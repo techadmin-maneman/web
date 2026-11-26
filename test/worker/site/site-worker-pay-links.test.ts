@@ -55,9 +55,10 @@ describe("a payment link's button", () => {
     expect(response.headers.get("Location")).toBe("https://maneman.in/pay-again");
   });
 
-  it("asks mm-api nothing for an address that is no token of ours", async () => {
+  it("asks mm-api nothing about an address that is no token of ours", async () => {
     const { asked } = await open("/pay/short", () => Response.json({ url: "https://rzp.io/rzp/S3qAbc" }));
 
-    expect(asked).toEqual([]);
+    // Only the cities its footer names (ADR 0327), never the address as a token.
+    expect(asked.map((request) => new URL(request.url).pathname)).toEqual(["/api/served-cities"]);
   });
 });

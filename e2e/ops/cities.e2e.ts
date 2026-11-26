@@ -5,7 +5,9 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
-import { answer, empty, json, type Answers, type OpsReply } from "./fixtures.ts";
+import { answer, empty, json, SERVICE_AREA, type Answers, type OpsReply } from "./fixtures.ts";
+import { areas } from "../../apps/ops/src/content/areas.ts";
+import { review } from "../../packages/ui/words.ts";
 import { cities as copy } from "../../apps/ops/src/content/cities.ts";
 import { deleting, EDITING } from "../../apps/ops/src/content/common.ts";
 
@@ -120,7 +122,11 @@ test("adds a city, sending it as typed", async ({ page }) => {
 test("changes a city's value where it reads, says what a new name moves, and sends the rest as they stand", async ({
   page,
 }) => {
-  await open(page, { "PATCH /api/cities/{name}": json({ city: { ...GURGAON, served: false } }) });
+  // Gurgaon here serves no pincode, so switching it off asks nothing first.
+  await open(page, {
+    "GET /api/service-area": json(SERVICE_AREA),
+    "PATCH /api/cities/{name}": json({ city: { ...GURGAON, served: false } }),
+  });
   const record = await recordOf(page, "Gurgaon");
   await expect(record).toContainText(copy.form.renames("Gurgaon"));
   await record.getByRole("button", { name: `${EDITING.change} ${copy.form.served}` }).click();
@@ -135,6 +141,35 @@ test("changes a city's value where it reads, says what a new name moves, and sen
     served: false,
     active: true,
   });
+});
+
+// Switching Noida off left its pincodes served: switching off now stops them, so the record asks first (ADR 0327).
+test("asks before switching off a city with pincodes served, saying what stays booked, then switches it off", async ({
+  page,
+}) => {
+  const served = SERVICE_AREA.pincodes.map((each) => ({ ...each, city: "Gurgaon", served: true }));
+  let sent = 0;
+  await open(page, {
+    "GET /api/service-area": json({ ...SERVICE_AREA, pincodes: served }),
+    "GET /api/service-area/stop-impact": json({ visits: 3, clients: 2 }),
+    "PATCH /api/cities/{name}": (route) => {
+      sent += 1;
+      return json({ city: { ...GURGAON, active: false } })(route);
+    },
+  });
+  const record = await recordOf(page, "Gurgaon");
+  await record.getByRole("button", { name: `${EDITING.change} ${copy.form.active}` }).click();
+  await record.getByRole("combobox", { name: copy.form.active }).selectOption(copy.form.no);
+  await record.getByRole("button", { name: EDITING.save }).click();
+
+  const check = record.getByRole("group", { name: copy.form.switchOff("Gurgaon", 3) });
+  await expect(check).toContainText(areas.served.chosen.stopLeaves(3, 2).trim());
+  await expect(check).toContainText(copy.form.staysOff);
+  expect(sent).toBe(0);
+  const patch = patched(page, "/api/cities/Gurgaon");
+  await check.getByRole("button", { name: review.send }).click();
+  expect((await patch).postDataJSON()).toMatchObject({ name: "Gurgaon", served: true, active: false });
+  await expect(check).toHaveCount(0);
 });
 
 test("shows a city’s own rule beside the national one, and gives it back to the national rule once emptied", async ({

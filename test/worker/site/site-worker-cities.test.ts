@@ -2,6 +2,7 @@
 // and the mm-site Worker writes them into each sentence on /, /areas and a city's page that names them, over the one
 // the page was built with, which names none; while mm-api cannot say, the page is served as built.
 
+import { env as worker } from "cloudflare:workers";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createSiteWorker } from "../../../site/src/worker.ts";
 import { citiesWords } from "../../../site/src/lib/cities.ts";
@@ -30,6 +31,8 @@ describe("the cities ops serve", () => {
     await pincode("122018", "Sector 65", "Gurgaon", true);
     await pincode("122002", "DLF Phase 2", "Gurgaon", true);
     await pincode("201301", "Sector 18", "Noida", false);
+    // Serving a pincode switches its city on (cityServedWith); these were written as served.
+    await worker.DB.prepare("UPDATE cities SET served = 1 WHERE name = 'Mumbai'").run();
     const answer = await request(appFor(), "/api/served-cities");
     expect(answer.headers.get("Cache-Control")).toBe("public, max-age=60");
     expect(await answer.json()).toEqual({
@@ -77,10 +80,18 @@ describe("the site Worker on a page that names the cities", () => {
     expect(html).not.toContain("Delhi");
   });
 
-  // Its footer keeps the cities served as it was built (site/src/components/Footer.astro, ADR 0326).
-  it("asks nothing for a page whose words name no city", async () => {
-    const page = await visit("/guides", () => Response.json({ cities: ["Gurgaon"] }));
-    expect(page.asked).toEqual([]);
+  // Noida switched off stayed in the footer of every page but these three until the next build (ADR 0327).
+  it("leaves out of any page's footer a city switched off since the build, and asks nothing for a flow's", async () => {
+    const { env: siteBindings, asked } = siteEnv(
+      () => Response.json({ cities: ["Gurgaon"] }),
+      `<!doctype html><html><head></head><body><footer><a data-city="Gurgaon">Gurgaon</a><a data-city="Noida">Noida</a></footer></body></html>`,
+    );
+    const html = await (await createSiteWorker().fetch(new Request("https://maneman.in/guides"), siteBindings)).text();
+    expect(html).toContain('<a data-city="Gurgaon">Gurgaon</a>');
+    expect(html).not.toContain("Noida");
+    expect(asked).toHaveLength(1);
+    const flow = await visit("/try", () => Response.json({ cities: ["Gurgaon"] }));
+    expect(flow.asked).toEqual([]);
   });
 });
 

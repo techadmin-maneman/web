@@ -15,6 +15,7 @@ import { useAccess } from "../lib/access.ts";
 import { citiesApi } from "./cities-api.ts";
 import type { Cities, City, CityRuleName } from "./types.ts";
 import styles from "./cities.module.css";
+import { useSwitchOff } from "./SwitchOff.tsx";
 
 const copy = words.form;
 const rules = words.rules;
@@ -100,13 +101,14 @@ function DeleteCity({ city, onDeleted }: Pick<Props, "city" | "onDeleted">) {
 export function CityRecord(props: Props) {
   const { city, cities, reread } = props;
   const mayChange = useAccess().mayCall("PATCH /api/cities/{name}");
-  const save = async (change: Partial<Fields>) => {
+  const send = async (change: Partial<Fields>) => {
     const answer = await citiesApi.changeCity(city.name, { ...fieldsOf(city), ...change });
     if (!answer.ok) return errorText(copy.errors, answer);
     if (answer.body.city.name !== city.name) props.onRenamed(answer.body.city.name);
     await reread();
     return null;
   };
+  const { save, panel } = useSwitchOff(city, send);
   const yesNo = [
     ["yes", copy.yes],
     ["no", copy.no],
@@ -157,6 +159,7 @@ export function CityRecord(props: Props) {
           save={(said) => save({ active: said === "yes" })}
         />
       </div>
+      {panel}
       <p className={styles.renames}>{copy.renames(city.name)}</p>
       <section className={styles.rules} aria-labelledby="city-rules">
         <h3 id="city-rules" className={styles.rulesTitle}>

@@ -180,7 +180,8 @@ this map, or when the map names something that no longer exists.
 - **Database work** (`src/domain/clients/`): `people`, `contact-updates` (what a CRM lead is still owed), `client-list`, `client-stage` (how far along a client is: lead, consulted, fitted or active), `active-clients` (each city's, package's and pincode's active clients, for Settings' tables), `client-documents` (their invoices and receipts, kept once viewed), `profile`, `fitted`, `hair-profiles`, `client-package` (the package a client is on), `worn-hair-system` (the hair system a client wears, and when its replacement opens), `client-notes`, `staff-notes` (staff's notes on a client), `client-alerts` (what every technician reads before they start), `app-alerts` (the client's own alerts in their app, and the pushes telling it), `handoff-notes` (the note left for the next technician),
   `address-change`, `number-change`, `number-codes`, `home-prompt`, `places`, `area-names`, `service-area`, `pincode-delete` (a pincode added by mistake, deleted while nothing names it),
   `pincode-directory` (India Post's pincodes, which ops open a city from), `pincode-launches` (launches scheduled for
-  a later day), `launch-runs` (those due, served by the cron on the day), `pincode-reach` (a city's
+  a later day), `launch-runs` (those due, served by the cron on the day), `city-off` (a city switched off in Cities,
+  its pincodes stopped and its launches cancelled), `pincode-reach` (a city's
   technicians, their reach from home, and its pincodes with whoever reaches each), `pincode-demand` (lookups where we
   do not serve, the next to open, and the last thirty days' launches), `launch-readiness` (what a city needs first, a pause, what stopping leaves)
 - **Rules** (`src/policy/`): `hair-profile`, `address-change`, `number-proof`, `client-notes`, `staff-notes`, `client-record` (the limits on alerts and handoff notes), `home-prompt`,

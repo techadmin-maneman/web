@@ -6,7 +6,7 @@
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { EditableRow } from "../../packages/ui/EditableRow.tsx";
+import { EditableRow, HANDED_ON } from "../../packages/ui/EditableRow.tsx";
 import { ChangeInDialog } from "../../packages/ui/change-in-dialog.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 
@@ -15,9 +15,9 @@ const WORDS = { change: "Change", save: "Save", cancel: "Cancel", saved: "Saved"
 let page: HTMLDivElement;
 let root: Root;
 let sent: string[];
-let answer: string | null;
+let answer: string | null | typeof HANDED_ON;
 /** A save still on its way, answered when the test says. */
-let held: Promise<string | null> | null;
+let held: Promise<string | null | typeof HANDED_ON> | null;
 
 /** The row, in a drawer unless said to stand on a page. */
 function show({ mayChange = true, onPage = false } = {}) {
@@ -175,6 +175,19 @@ describe("a value and its Change", () => {
     expect(refusal?.textContent).toBe(answer);
     expect(box()?.getAttribute("aria-invalid")).toBe("true");
     expect(box()?.getAttribute("aria-describedby")).toBe(refusal?.id);
+  });
+
+  // A city switched off asks first, beneath the rows: its row said Saved while nothing was (ADR 0327).
+  it("closes, saying nothing, where a question of its own asks before anything is kept", async () => {
+    answer = HANDED_ON;
+    show();
+    act(() => change()?.click());
+    type("75");
+    await submit();
+    expect(sent).toEqual(["75"]);
+    expect(box()).toBeNull();
+    expect(page.querySelector('[role="status"]')).toBeNull();
+    expect(page.querySelector('[role="alert"]')).toBeNull();
   });
 
   it("is plain words with nothing to press for a person who may only look", () => {

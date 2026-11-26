@@ -65,7 +65,15 @@ export const cities = {
       taken: "Another city has that name.",
       not_found: changed("That city has gone."),
       in_use: "Clients, pincodes or staff now name this city. Set Offered to No instead.",
+      no_service_area: "It holds every pincode served. Serve another city’s before switching this one off.",
     },
+    /** Asked before a city with pincodes served is switched off, which stops them (ADR 0327). */
+    switchOff: (city: string, pincodes: number) =>
+      pincodes === 1
+        ? `Switch ${city} off and stop its 1 served pincode?`
+        : `Switch ${city} off and stop its ${String(pincodes)} served pincodes?`,
+    /** Beneath it: switched on again, its pincodes stay off. */
+    staysOff: "Switched on again, its pincodes stay off until you serve them in Areas.",
   },
   /** The rules a city sets for itself, in its record; one emptied is the national rule's again. */
   rules: {

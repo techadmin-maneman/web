@@ -26224,7 +26224,7 @@ Request body:
 
 ### PATCH /api/cities/{name}
 
-A city changed; a new name moves every row that names it, in one batch
+A city changed, a new name moving every row that names it; switched off, its pincodes stop (ADR 0327)
 
 Request body:
 
@@ -26234,7 +26234,7 @@ Request body:
 }
 ```
 
-**200**: The city as it now stands
+**200**: The city as it now stands, its pincodes stopped where it was switched off
 
 ```json
 {
@@ -26251,7 +26251,7 @@ Request body:
 }
 ```
 
-**400**: invalid_request: fields names what was refused, zone where it is none of ours
+**400**: invalid_request: what was refused; no_service_area: it holds every pincode served
 
 ```json
 {
@@ -26268,7 +26268,8 @@ Request body:
             "code": {
               "type": "string",
               "enum": [
-                "invalid_request"
+                "invalid_request",
+                "no_service_area"
               ]
             }
           },

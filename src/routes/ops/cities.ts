@@ -4,9 +4,10 @@
 import { opsRoute } from "../../http/session-routes.ts";
 import { z } from "@hono/zod-openapi";
 import { GSTIN_FORMAT, STATE_CODE_FORMAT } from "../../config/gst.ts";
-import { addCity, changeCity, type CityFields } from "../../domain/cities/city-changes.ts";
+import { addCity, type CityFields } from "../../domain/cities/city-changes.ts";
 import { allCities, cityNamed, techniciansByCity } from "../../domain/cities/cities.ts";
 import { deletableCities } from "../../domain/cities/city-delete.ts";
+import { changeCitySwitching } from "../../domain/clients/city-off.ts";
 import { deletableZones } from "../../domain/cities/zones.ts";
 import { cityPrices, setCityPrice, withdrawCityPrice } from "../../domain/money/city-prices.ts";
 import { cityRules, setCityRule } from "../../domain/cities/city-rules.ts";
@@ -146,11 +147,11 @@ const NameParam = z.object({ name: z.string().min(1).max(60) });
 const changeRoute = opsRoute({
   method: "patch",
   path: "/api/cities/{name}",
-  summary: "A city changed; a new name moves every row that names it, in one batch",
+  summary: "A city changed, a new name moving every row that names it; switched off, its pincodes stop (ADR 0327)",
   request: { params: NameParam, body: { required: true, ...json(CityFieldsSchema) } },
   responses: {
-    200: cityAnswer("The city as it now stands"),
-    400: errorResponse("invalid_request: fields names what was refused, zone where it is none of ours"),
+    200: cityAnswer("The city as it now stands, its pincodes stopped where it was switched off"),
+    400: errorResponse("invalid_request: what was refused; no_service_area: it holds every pincode served"),
     404: errorResponse("not_found: no such city"),
     409: errorResponse("taken: another city has the new name"),
   },
@@ -356,11 +357,11 @@ function registerCityChanges(app: App): void {
 
   app.openapi(changeRoute, async (c) => {
     const change = { was: c.req.valid("param").name, fields: fieldsOf(c.req.valid("json")) };
-    const changed = await changeCity(c.env.DB, change, auditOf(c), c.var.deps.now());
+    const changed = await changeCitySwitching(c.env.DB, change, auditOf(c), c.var.deps.now());
     if (changed === "unknown_zone") return refuse(c, "invalid_request", ["zone"]);
     if (changed === "held") return refuse(c, "taken");
-    if (changed === "not_found") return refuse(c, "not_found");
-    return c.json({ city: changed }, 200);
+    if (changed === "not_found" || changed === "no_service_area") return refuse(c, changed);
+    return c.json({ city: changed.city }, 200);
   });
 }
 
