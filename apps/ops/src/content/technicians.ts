@@ -263,7 +263,7 @@ export const technicians = {
     saving: "Adding…",
     added: (name: string) => `${name} added. They can sign in now.`,
     /** Added, but the grade chosen did not save, so it is given on their details. */
-    addedNoGrade: (name: string) => `${name} added. Their pay grade did not save: give it in their details.`,
+    addedNoGrade: (name: string) => `${name} added. Their pay grade didn’t save. Set it in their details.`,
   },
   details: {
     title: "Details",

@@ -192,7 +192,6 @@ export function CityRecord(props: Props) {
         />
       </div>
       {panel}
-      <p className={styles.renames}>{copy.renames(city.name)}</p>
       <CityRules city={city} cities={cities} reread={reread} />
       <DeleteCity city={city} onDeleted={props.onDeleted} />
     </>

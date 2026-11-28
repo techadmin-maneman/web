@@ -55,7 +55,6 @@ export const cities = {
     add: "Add",
     yes: "Yes",
     no: "No",
-    renames: (name: string) => `Renaming ${name} moves its clients, technicians, pincodes and prices with it.`,
     errors: {
       ...common,
       name: "Letters, spaces, dots and hyphens.",

@@ -3992,14 +3992,6 @@
     "reviewed": true
   },
   {
-    "key": "site:guides/areasPage.streets",
-    "surface": "site",
-    "group": "Areas",
-    "where": "areasPage",
-    "text": "Check your pincode for the days we come.",
-    "reviewed": false
-  },
-  {
     "key": "site:guides/areasPage.next",
     "surface": "site",
     "group": "Areas",
@@ -4061,14 +4053,6 @@
     "group": "Guides",
     "where": "cityPage",
     "text": "Areas we cover in {city}",
-    "reviewed": false
-  },
-  {
-    "key": "site:guides/cityPage.streets",
-    "surface": "site",
-    "group": "Guides",
-    "where": "cityPage",
-    "text": "Check your pincode for the days we come.",
     "reviewed": false
   },
   {

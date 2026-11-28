@@ -6,7 +6,8 @@ import { useContext, useState, type Dispatch, type SetStateAction } from "react"
 import type { AreaChange, ServedPincode } from "../api.ts";
 import { afterSave, launchesIn } from "./served-draft.ts";
 import { areasApi } from "./areas-api.ts";
-import { OffCities, switchedOnBy } from "./off-cities.ts";
+import { areas } from "../content.ts";
+import { OffCities, servedIn, switchedOnBy } from "./off-cities.tsx";
 
 export type Saving =
   | { readonly step: "idle" | "saving" }
@@ -22,6 +23,13 @@ export interface Asking {
   readonly switching: readonly string[];
 }
 
+/** "Serve 2 pincodes in Gurgaon?", as the bar asks it. */
+function serveQuestion(pincodes: readonly ServedPincode[], changes: readonly AreaChange[]): string {
+  const cities = servedIn(pincodes, changes);
+  const named = cities.length < 2 ? (cities[0] ?? "") : `${cities.slice(0, -1).join(", ")} and ${cities.at(-1) ?? ""}`;
+  return areas.served.chosen.serveCheck(changes.filter((change) => change.served).length, named);
+}
+
 export function useAreaSaves(
   pincodes: readonly ServedPincode[],
   setPincodes: Dispatch<SetStateAction<readonly ServedPincode[]>>,
@@ -29,9 +37,10 @@ export function useAreaSaves(
 ) {
   const [saving, setSaving] = useState<Saving>({ step: "idle" });
   const [asking, setAsking] = useState<Asking | null>(null);
-  const off = useContext(OffCities);
+  const { off, switchedOn } = useContext(OffCities);
 
   const send = async (changes: readonly AreaChange[], notReadyReason?: string) => {
+    const switching = switchedOnBy(pincodes, changes, off);
     setSaving({ step: "saving" });
     const answer = await areasApi.setServiceArea(changes, notReadyReason);
     setAsking(null);
@@ -40,6 +49,7 @@ export function useAreaSaves(
       return;
     }
     setPincodes((held) => afterSave(held, changes));
+    if (switching.length > 0) switchedOn(switching);
     setSaving({ step: "saved", changed: answer.body.changed, alerted: answer.body.alerted });
     onSaved();
   };
@@ -52,9 +62,11 @@ export function useAreaSaves(
     if (changes.length === 0) return;
     const launching = launchesIn(pincodes, changes);
     const switching = switchedOnBy(pincodes, changes, off);
-    if (launching.length > 0 || question !== null || switching.length > 0) {
-      setAsking({ changes, launching, question, switching });
-    } else void send(changes);
+    if (launching.length > 0 || question !== null) setAsking({ changes, launching, question, switching });
+    // A row or a file that would switch a city on asks as the bar does, naming what it serves.
+    else if (switching.length > 0)
+      setAsking({ changes, launching, question: serveQuestion(pincodes, changes), switching });
+    else void send(changes);
   };
 
   return {

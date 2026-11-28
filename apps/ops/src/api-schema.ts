@@ -13029,8 +13029,6 @@ export interface paths {
                                 referred: number;
                                 /** @description How many asked to be told when we launch. */
                                 alerts: number;
-                                /** @description Its city is switched off, not served or not offered: marking it live switches it on. */
-                                city_off: boolean;
                             }[];
                             /** @description More than 200 pincodes have someone waiting; these are the longest waits. */
                             more: boolean;
@@ -13103,6 +13101,8 @@ export interface paths {
                             waiting: number;
                             alerts: number;
                             launched: boolean;
+                            /** @description Its city is switched off, not served or not offered: marking it live switches it on. */
+                            city_off: boolean;
                         };
                     };
                 };

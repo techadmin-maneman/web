@@ -2,10 +2,11 @@
 // the first paint is already the invite's, and the island wakes saying the same. The e2e server has no Worker, so the
 // page is written here as the Worker writes it.
 
-import { HOUSE_CARD } from "../src/config/house-card.ts";
+import { HOUSE_CARD, HOUSE_CARD_PAGE } from "../src/config/house-card.ts";
 import type { Page } from "@playwright/test";
 import { expect, fakeTurnstile, test } from "./support.ts";
 import { arrivalWords } from "../site/src/lib/invite-words.ts";
+import { referral } from "../site/src/content/referral.ts";
 
 const CODE = "RM4K7P";
 const INVITE = {
@@ -18,6 +19,7 @@ const INVITE = {
 };
 const REWARD = { referrer_visits: 3, friend_visits: 3, valid_days: 365 };
 const WORDS = arrivalWords(INVITE, REWARD, CODE);
+const WORDS_HOUSE = referral.arrival.card.house;
 
 const attribute = (value: string) => value.replaceAll("&", "&amp;").replaceAll('"', "&quot;");
 
@@ -85,4 +87,16 @@ test("paints the invite's words before the island wakes, and keeps them as it wa
   await page.waitForFunction(() => document.querySelectorAll("astro-island[ssr]").length === 0);
   expect(await said()).toEqual(written);
   expect(await page.evaluate(() => (window as Window & { changes?: string[] }).changes)).toEqual([]);
+});
+
+// The referrer's card failed before the island woke, so its fallback never ran, and the page kept a broken image.
+test("puts the house card in for a referrer's card that failed before the island woke", async ({ page }) => {
+  const wake = await writtenLanding(page);
+  await page.route("**/api/og/*", (route) => route.abort());
+  await page.goto(`/r/${CODE}`);
+  await page.waitForFunction(() => document.querySelector<HTMLImageElement>("[data-invite-card]")?.complete === true);
+  wake();
+  await page.waitForFunction(() => document.querySelectorAll("astro-island[ssr]").length === 0);
+  await expect(page.locator("[data-invite-card]")).toHaveAttribute("src", HOUSE_CARD_PAGE);
+  await expect(page.locator("[data-invite-card]")).toHaveAttribute("alt", WORDS_HOUSE);
 });

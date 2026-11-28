@@ -6,7 +6,6 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { App } from "../../../src/http/context.ts";
 import { aTechnicianInEveryCity } from "../clients.ts";
-import { aPerson } from "../fixtures/index.ts";
 import { appFor, fakeDependencies, markDatabase, NOW, request } from "../helpers.ts";
 import { pincode } from "../site/consultations-fixtures.ts";
 import { POST } from "./ops-settings-fixtures.ts";
@@ -100,24 +99,15 @@ describe("a city switched off", () => {
     expect(await cityOf("Noida")).toEqual({ served: 1, active: 1 });
   });
 
-  it("is named as switched off to Areas and the waitlist, which say serving there switches it on", async () => {
+  it("is named as switched off to Areas and to a launch, which say serving there switches it on", async () => {
     await send("PATCH", "/api/cities/Noida", { ...NOIDA, active: false });
     const area = await (await request(ops, "/api/service-area")).json<{ off_cities: string[] }>();
     expect(area.off_cities).toContain("Noida");
     expect(area.off_cities).not.toContain("Gurgaon");
-    const person = await aPerson();
-    await env.DB.prepare(
-      `INSERT INTO waitlist_entries (id, pincode, person_id, contact_consent_at, launch_alert, created_at)
-       VALUES ('w1', '201305', ?1, ?2, 0, ?2)`,
-    )
-      .bind(person.id, NOW.toISOString())
-      .run();
-    const waiting = await (
-      await request(ops, "/api/waitlist")
-    ).json<{
-      areas: { pincode: string; city_off: boolean }[];
-    }>();
-    expect(waiting.areas.find((each) => each.pincode === "201305")?.city_off).toBe(true);
+    const preview = await send("POST", "/api/pincodes/201305/launch", { confirm: false });
+    expect(await preview.json()).toMatchObject({ pincode: "201305", launched: false, city_off: true });
+    const gurgaon = await send("POST", "/api/pincodes/122018/launch", { confirm: false });
+    expect(await gurgaon.json()).toMatchObject({ city_off: false });
   });
 
   it("is off whichever switch is off: not served, or not offered", async () => {

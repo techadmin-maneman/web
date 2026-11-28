@@ -93,8 +93,6 @@ describe("the waitlist and a launch", () => {
           oldest: NOW.toISOString(),
           referred: 1,
           alerts: 1,
-          // Mumbai is switched off: marking its pincode live switches it on.
-          city_off: true,
         },
       ],
       more: false,
@@ -105,12 +103,15 @@ describe("the waitlist and a launch", () => {
       waiting: 1,
       alerts: 1,
       launched: false,
+      // Mumbai is switched off: marking its pincode live switches it on.
+      city_off: true,
     });
 
     const queue = fakeQueue();
     expect(await (await launch({ confirm: true, launch_on: "2026-09-15" }, queue)).json()).toMatchObject({
       alerts: 1,
       launched: true,
+      city_off: false,
     });
     expect(queue.sent).toHaveLength(1);
     const pincode = await env.DB.prepare("SELECT served, launched_at FROM serviceable_pincodes").first();

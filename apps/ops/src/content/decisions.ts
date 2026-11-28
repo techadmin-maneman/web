@@ -135,7 +135,7 @@ export const numberChanges = {
       const whose = name === "" ? "another record" : `${name}’s record`;
       return client
         ? `This number is on ${whose}, a client. It can’t be approved while they hold it.`
-        : `This number is on ${whose}, never a client. Approving moves it here.`;
+        : `This number is on ${whose}, a lead. Approving moves it here.`;
     },
     confirm: "Approve",
     reject: "Decline",

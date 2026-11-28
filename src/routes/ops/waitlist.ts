@@ -54,9 +54,6 @@ const waitlistRoute = opsRoute({
                   oldest: z.union([z.iso.datetime(), z.null()]),
                   referred: z.number().int(),
                   alerts: z.number().int().openapi({ description: "How many asked to be told when we launch." }),
-                  city_off: z.boolean().openapi({
-                    description: "Its city is switched off, not served or not offered: marking it live switches it on.",
-                  }),
                 })
                 .strict(),
             ),
@@ -105,6 +102,9 @@ const launchRoute = opsRoute({
             waiting: z.number().int(),
             alerts: z.number().int(),
             launched: z.boolean(),
+            city_off: z.boolean().openapi({
+              description: "Its city is switched off, not served or not offered: marking it live switches it on.",
+            }),
           })
           .strict(),
       ),
@@ -163,7 +163,6 @@ export function registerOpsWaitlist(app: App): void {
     const areas = await waitlistByPincode(c.env.DB, WAITLIST_AREAS + 1, await routeReach(c));
     const adding = await reachOf(c, "growth", "manage");
     const cities = (await listCities(c.env.DB)).filter((city) => reachesCity(adding, city.name));
-    const off = new Set(await switchedOffCities(c.env.DB));
     return c.json(
       {
         more: areas.length > WAITLIST_AREAS,
@@ -178,7 +177,6 @@ export function registerOpsWaitlist(app: App): void {
           oldest: area.oldest,
           referred: area.referred,
           alerts: area.alerts,
-          city_off: area.city !== null && off.has(area.city),
         })),
       },
       200,
@@ -199,7 +197,11 @@ export function registerOpsWaitlist(app: App): void {
 
     if (!confirm) {
       const preview = await launchPreview(db, pin);
-      return c.json({ pincode: pin, waiting: preview.waiting, alerts: preview.alerts, launched: false }, 200);
+      const cityOff = (await switchedOffCities(db)).includes(known.city);
+      return c.json(
+        { pincode: pin, waiting: preview.waiting, alerts: preview.alerts, launched: false, city_off: cityOff },
+        200,
+      );
     }
     const today = indiaDate(now);
     if (launchOn !== undefined && isLaunchInFuture(launchOn, today)) {
@@ -224,7 +226,11 @@ export function registerOpsWaitlist(app: App): void {
     });
     await queuePacedMessages(c, alerts);
     const waiting = await launchPreview(db, pin);
-    return c.json({ pincode: pin, waiting: waiting.waiting, alerts: alerts.length, launched: true }, 200);
+    const cityOff = (await switchedOffCities(db)).includes(known.city);
+    return c.json(
+      { pincode: pin, waiting: waiting.waiting, alerts: alerts.length, launched: true, city_off: cityOff },
+      200,
+    );
   });
 
   app.openapi(referrersRoute, async (c) => {

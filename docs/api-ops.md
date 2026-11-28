@@ -17522,10 +17522,6 @@ Who is waiting in the caller's cities, by pincode, the longest wait first
           "alerts": {
             "type": "integer",
             "description": "How many asked to be told when we launch."
-          },
-          "city_off": {
-            "type": "boolean",
-            "description": "Its city is switched off, not served or not offered: marking it live switches it on."
           }
         },
         "required": [
@@ -17537,8 +17533,7 @@ Who is waiting in the caller's cities, by pincode, the longest wait first
           "waiting",
           "oldest",
           "referred",
-          "alerts",
-          "city_off"
+          "alerts"
         ],
         "additionalProperties": false
       }
@@ -17630,13 +17625,18 @@ Request body:
     },
     "launched": {
       "type": "boolean"
+    },
+    "city_off": {
+      "type": "boolean",
+      "description": "Its city is switched off, not served or not offered: marking it live switches it on."
     }
   },
   "required": [
     "pincode",
     "waiting",
     "alerts",
-    "launched"
+    "launched",
+    "city_off"
   ],
   "additionalProperties": false
 }

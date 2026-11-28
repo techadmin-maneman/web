@@ -14,7 +14,6 @@ export const AREAS = {
       oldest: "2027-02-04T06:00:00.000Z",
       referred: 31,
       alerts: 84,
-      city_off: false,
     },
     {
       pincode: "400026",
@@ -26,7 +25,6 @@ export const AREAS = {
       oldest: "2027-03-19T06:00:00.000Z",
       referred: 12,
       alerts: 41,
-      city_off: false,
     },
     {
       pincode: "122018",
@@ -38,7 +36,6 @@ export const AREAS = {
       oldest: "2027-05-11T06:00:00.000Z",
       referred: 1,
       alerts: 2,
-      city_off: false,
     },
   ],
   more: false,
@@ -56,7 +53,6 @@ export const UNHELD = {
   oldest: "2027-04-02T06:00:00.000Z",
   referred: 0,
   alerts: 2,
-  city_off: false,
 } satisfies OpsReply<"/api/waitlist">["areas"][number];
 
 /** That pincode, once added. */
@@ -72,12 +68,18 @@ export const ADDED = {
   deletable: false,
 } satisfies OpsReply<"/api/pincodes", "post", 201>;
 
-export const PREVIEW = { pincode: "400050", waiting: 117, alerts: 84, launched: false } satisfies OpsReply<
-  "/api/pincodes/{pin}/launch",
-  "post"
->;
+export const PREVIEW = {
+  pincode: "400050",
+  waiting: 117,
+  alerts: 84,
+  launched: false,
+  city_off: false,
+} satisfies OpsReply<"/api/pincodes/{pin}/launch", "post">;
 
-export const LAUNCHED = { pincode: "400050", waiting: 117, alerts: 84, launched: true } satisfies OpsReply<
-  "/api/pincodes/{pin}/launch",
-  "post"
->;
+export const LAUNCHED = {
+  pincode: "400050",
+  waiting: 117,
+  alerts: 84,
+  launched: true,
+  city_off: false,
+} satisfies OpsReply<"/api/pincodes/{pin}/launch", "post">;

@@ -67,9 +67,9 @@ export const areas = {
       not_permitted: NOT_PERMITTED,
       not_found: "Unknown pincode. Add it first.",
       launch_in_future: "The launch date must be today or earlier.",
-      no_technician: "No technician here yet. Add one, or finish one’s training, in Technicians.",
+      no_technician: "No technician here yet. Add one, or end one’s training, in Technicians.",
       not_ready:
-        "Not ready: no one here can fit, or there’s no stockroom. Fix that, or an Admin can launch from Served with a reason.",
+        "Not ready: no one here is trained to fit, or there’s no stockroom. Fix that, or an Admin can launch from Served with a reason.",
       offline: OFFLINE,
       unconfirmed: UNCONFIRMED,
       unknown: FAILED,
@@ -137,6 +137,8 @@ export const areas = {
     schedule: "Schedule",
     scheduleTitle: (count: number, city: string) =>
       count === 1 ? `Schedule 1 pincode in ${city}` : `Schedule ${String(count)} pincodes in ${city}`,
+    /** Where the launch would switch its city on, on its day. */
+    switchesOn: (city: string) => `Going live switches ${city} on.`,
     day: "Goes live on",
     scheduling: "Scheduling…",
     scheduled: (count: number, day: string) =>
@@ -174,7 +176,7 @@ export const areas = {
     },
     fix: "Fix",
     /** A technician, one trained to fit and a stockroom stop a launch; the rest are for ops to weigh. */
-    blocks: "Won’t go live until someone here can fit and there’s a stockroom.",
+    blocks: "Won’t go live until someone here is trained to fit and there’s a stockroom.",
   },
   /** A city's map and its technicians' reach from home (docs/decisions/0223-reach-from-home.md). */
   reach: {
@@ -360,9 +362,9 @@ export const areas = {
       not_permitted: NOT_PERMITTED,
       no_service_area: "At least one pincode must stay served.",
       launch_in_future: "Launch dates must be today or earlier.",
-      no_technician: "No technician there yet. Add one, or finish one’s training, in Technicians.",
+      no_technician: "No technician there yet. Add one, or end one’s training, in Technicians.",
       not_ready:
-        "Not ready: no one here can fit, or there’s no stockroom. Fix that, or an Admin can launch with a reason.",
+        "Not ready: no one here is trained to fit, or there’s no stockroom. Fix that, or an Admin can launch with a reason.",
       /** A pincode we do not hold: one is added below, never by the file. */
       invalid_request: "Unknown pincode. Add it first.",
       offline: OFFLINE,

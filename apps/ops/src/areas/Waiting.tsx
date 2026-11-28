@@ -106,7 +106,9 @@ function LaunchOne({ launching, today, launchOn, mayRename, onLaunchOn, onCancel
           <dd>{area.referred}</dd>
         </div>
       </dl>
-      {area.city_off && !area.served && area.city !== null && <CheckWarning>{copy.switchesOn(area.city)}</CheckWarning>}
+      {preview.city_off && !area.served && area.city !== null && (
+        <CheckWarning>{copy.switchesOn(area.city)}</CheckWarning>
+      )}
       {mayRename && (
         <p className={shared.named}>
           <OpsLink to={settingsPath("areas")}>{waitlist.rename}</OpsLink>

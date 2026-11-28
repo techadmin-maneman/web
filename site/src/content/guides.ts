@@ -330,7 +330,6 @@ export const areasPage = {
   lead: "Your technician comes to your home, wherever we serve.",
   cities: "Your technician comes to your home in {cities}.",
   /** The pincodes we serve decide the streets, so a visitor checks theirs. */
-  streets: "Check your pincode for the days we come.",
   next: "Not in your city yet? Leave your number and we’ll tell you when we arrive.",
   check: "Check your pincode",
   /** Its list of the cities, each a page of its own. */
@@ -351,6 +350,5 @@ export const cityPage = {
   /** Over the hero's footage, at its top left. */
   area: "{city} · home service",
   areas: "Areas we cover in {city}",
-  streets: "Check your pincode for the days we come.",
   check: "Check your pincode",
 };

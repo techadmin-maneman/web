@@ -26,6 +26,7 @@ import { LegalLinks } from "../LegalLinks.tsx";
 import { Arrival, confirmation, PincodeAndForm } from "./PageParts.tsx";
 import { useLandingData } from "./useLandingData.ts";
 import { usePageFlow } from "./usePageFlow.ts";
+import { useEffect, useRef } from "preact/hooks";
 
 interface Props {
   turnstileSiteKey: string;
@@ -33,10 +34,25 @@ interface Props {
   allowStateSwitch: boolean;
 }
 
-/** The invite's card; the house card where the referrer's will not load. */
+/** The house card in place of the referrer's, which would not load. */
+function houseCardFor(image: HTMLImageElement): void {
+  image.src = HOUSE_CARD_PAGE;
+  image.alt = referral.arrival.card.house;
+}
+
+/**
+ * The invite's card; the house card where the referrer's will not load. The Worker writes the referrer's in before the
+ * island wakes, so one that failed by then is replaced as it does.
+ */
 function InviteCard(props: { card: ArrivalWords["card"] }) {
+  const image = useRef<HTMLImageElement>(null);
+  useEffect(() => {
+    const drawn = image.current;
+    if (drawn !== null && drawn.complete && drawn.naturalWidth === 0) houseCardFor(drawn);
+  }, []);
   return (
     <img
+      ref={image}
       class={styles.inviteCard}
       data-invite-card=""
       src={props.card.src}
@@ -46,8 +62,7 @@ function InviteCard(props: { card: ArrivalWords["card"] }) {
       fetchpriority="high"
       alt={props.card.alt}
       onError={(event) => {
-        event.currentTarget.src = HOUSE_CARD_PAGE;
-        event.currentTarget.alt = referral.arrival.card.house;
+        houseCardFor(event.currentTarget);
       }}
     />
   );
