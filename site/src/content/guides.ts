@@ -329,7 +329,7 @@ export const areasPage = {
   // As built, naming no city; the site's Worker writes in the cities ops serve (site/src/lib/cities.ts).
   lead: "Your technician comes to your home, wherever we serve.",
   cities: "Your technician comes to your home in {cities}.",
-  /** The pincodes we serve decide the streets, so a visitor checks theirs. */
+  /** Beneath the cities: where we do not come yet. */
   next: "Not in your city yet? Leave your number and we’ll tell you when we arrive.",
   check: "Check your pincode",
   /** Its list of the cities, each a page of its own. */

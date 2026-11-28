@@ -22,16 +22,18 @@ export function OffCitiesKept({ loaded, children }: { loaded: readonly string[];
   return <OffCities.Provider value={kept}>{children}</OffCities.Provider>;
 }
 
-/** The cities of the pincodes these changes would serve, each once. */
-export function servedIn(pincodes: readonly ServedPincode[], changes: readonly AreaChange[]): string[] {
-  const cities = new Set<string>();
-  for (const change of changes) {
-    if (!change.served) continue;
+/** The pincodes these changes would serve that are not served yet: a served one a file only re-dates is not. */
+export function newlyServed(pincodes: readonly ServedPincode[], changes: readonly AreaChange[]): ServedPincode[] {
+  return changes.flatMap((change) => {
     const held = pincodes.find((each) => each.pincode === change.pincode);
-    if (held !== undefined && !held.served) cities.add(held.city);
-  }
-  return [...cities];
+    return change.served && held !== undefined && !held.served ? [held] : [];
+  });
 }
+
+/** The cities of the pincodes these changes would serve, each once. */
+export const servedIn = (pincodes: readonly ServedPincode[], changes: readonly AreaChange[]): string[] => [
+  ...new Set(newlyServed(pincodes, changes).map((each) => each.city)),
+];
 
 /** The cities switched off that these changes would serve a pincode in, each once. */
 export const switchedOnBy = (

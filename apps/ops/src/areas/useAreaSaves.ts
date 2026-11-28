@@ -7,7 +7,7 @@ import type { AreaChange, ServedPincode } from "../api.ts";
 import { afterSave, launchesIn } from "./served-draft.ts";
 import { areasApi } from "./areas-api.ts";
 import { areas } from "../content.ts";
-import { OffCities, servedIn, switchedOnBy } from "./off-cities.tsx";
+import { newlyServed, OffCities, servedIn, switchedOnBy } from "./off-cities.tsx";
 
 export type Saving =
   | { readonly step: "idle" | "saving" }
@@ -27,7 +27,7 @@ export interface Asking {
 function serveQuestion(pincodes: readonly ServedPincode[], changes: readonly AreaChange[]): string {
   const cities = servedIn(pincodes, changes);
   const named = cities.length < 2 ? (cities[0] ?? "") : `${cities.slice(0, -1).join(", ")} and ${cities.at(-1) ?? ""}`;
-  return areas.served.chosen.serveCheck(changes.filter((change) => change.served).length, named);
+  return areas.served.chosen.serveCheck(newlyServed(pincodes, changes).length, named);
 }
 
 export function useAreaSaves(

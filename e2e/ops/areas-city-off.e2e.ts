@@ -53,6 +53,19 @@ test("asks before serving a pincode in a city switched off, then no more once it
   await expect(page.getByText(launch.switchesOn("Gurgaon"))).toHaveCount(0);
 });
 
+// A file that served one Gurgaon pincode and re-dated a served Delhi one asked "Serve 2 pincodes in Gurgaon?".
+test("asks of a file only about the pincodes it serves, not those it re-dates", async ({ page }) => {
+  await openAreas(page, ["Gurgaon"]);
+  await page.getByLabel(served.upload.label).setInputFiles({
+    name: "service-area.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from("pincode,served,launch_on\n122018,yes,\n110017,yes,2026-08-01\n"),
+  });
+  await page.getByRole("button", { name: served.upload.apply }).click();
+  const check = page.getByRole("group", { name: served.chosen.serveCheck(1, "Gurgaon") });
+  await expect(check).toContainText(launch.switchesOn("Gurgaon"));
+});
+
 test("says it in the launch check where serving messages people, and not for a city switched on", async ({ page }) => {
   await openAreas(page, ["Delhi"]);
   await serve(page, "110024");
