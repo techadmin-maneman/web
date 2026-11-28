@@ -15,8 +15,9 @@ export function codeInPath(): string {
   return INVITE_PATH.exec(location.pathname)?.[1]?.toUpperCase() ?? "";
 }
 
-/** The invite the Worker wrote into the page, if it did and it reads as one. */
+/** The invite the Worker wrote into the page, if it did and it reads as one. Null while it is built. */
 export function inviteInPage(): Invite | null {
+  if (typeof document === "undefined") return null;
   const written = document.getElementById("invite")?.dataset.invite;
   if (written === undefined || written === "") return null;
   try {

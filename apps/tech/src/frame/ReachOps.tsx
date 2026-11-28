@@ -1,6 +1,7 @@
 // The way to ops from anywhere the app tells the technician to ask them: a call to ops' phone, or a WhatsApp to it, which
-// arrives in the console's Care inbox. On paper each carries its icon, as the prototype draws them; where ops are the
-// screen's one ask, under a title that names them, as Me's Contact sheet, the call is filled and each says its way alone.
+// arrives in the console's Care inbox. On paper each carries its icon: the call the prototype's, the WhatsApp WhatsApp's
+// own mark. Where ops are the screen's one ask, under a title that names them, as Me's Contact sheet, the call is
+// filled and each says its way alone.
 
 import { BRAND_MARKS, GLYPHS } from "@maneman/brand/icons";
 import { ButtonLink } from "@maneman/ui/Button";

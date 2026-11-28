@@ -5,6 +5,7 @@
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { AreaSection } from "./AreaSection.tsx";
 import { Button } from "@maneman/ui/Button";
+import { describedBy, Missing } from "@maneman/ui/Missing";
 import { Checkbox, ChoiceGroup, Field, Select } from "@maneman/ui/Field";
 import { MUTED_ROW, Table } from "@maneman/ui/Table";
 import { Toast } from "@maneman/ui/Toast";
@@ -119,7 +120,7 @@ function PincodeTicks(props: {
   const { pincodes, ticked, onTicked } = props;
   const free = pincodes.filter((each) => each.held === null).map((each) => each.pincode);
   return (
-    <Table>
+    <Table className={shared.ticks}>
       <thead>
         <tr>
           <th scope="col">
@@ -236,6 +237,7 @@ export function OpenCity(props: { cities: readonly string[]; onAdded: (added: re
       setSaid(copy.added(result.added.length, city, result.held));
     });
 
+  const waitsForCity = pincodes !== null && city === "" && ticked.size > 0;
   return (
     <AreaSection id="area-open-city" title={copy.title}>
       <ChooseDistricts onShown={shown} />
@@ -267,12 +269,14 @@ export function OpenCity(props: { cities: readonly string[]; onAdded: (added: re
             variant="primary"
             size="small"
             disabled={city === "" || ticked.size === 0 || busy}
+            aria-describedby={describedBy("open-city-waits", waitsForCity)}
             onClick={() => void add()}
           >
             {busy ? copy.adding : copy.add(ticked.size)}
           </Button>
         </div>
       )}
+      <Missing id="open-city-waits" what={waitsForCity ? copy.cityFirst : null} />
       {said !== null && <Toast>{said}</Toast>}
       {code !== null && <Refusal className={shared.error} said={errorText(copy.errors, { code })} />}
       {pincodes !== null && <PincodeTicks pincodes={pincodes} ticked={ticked} onTicked={setTicked} />}

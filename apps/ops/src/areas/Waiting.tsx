@@ -27,6 +27,7 @@ import { useTableView, type Column } from "@maneman/ui/useTableView";
 import { AddPincode } from "./AddPincode.tsx";
 import shared from "./areas.module.css";
 import styles from "./waiting.module.css";
+import { CheckWarning } from "@maneman/ui/CheckPanel";
 import { LaunchPanel } from "./LaunchPanel.tsx";
 import { Refusal } from "@maneman/ui/Refusal";
 import { areasApi } from "./areas-api.ts";
@@ -105,6 +106,9 @@ function LaunchOne({ launching, today, launchOn, mayRename, onLaunchOn, onCancel
           <dd>{area.referred}</dd>
         </div>
       </dl>
+      {preview.city_off && !area.served && area.city !== null && (
+        <CheckWarning>{copy.switchesOn(area.city)}</CheckWarning>
+      )}
       {mayRename && (
         <p className={shared.named}>
           <OpsLink to={settingsPath("areas")}>{waitlist.rename}</OpsLink>

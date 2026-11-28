@@ -13101,6 +13101,8 @@ export interface paths {
                             waiting: number;
                             alerts: number;
                             launched: boolean;
+                            /** @description Its city is switched off, not served or not offered: marking it live switches it on. */
+                            city_off: boolean;
                         };
                     };
                 };
@@ -18899,6 +18901,8 @@ export interface paths {
                             pincodes: components["schemas"]["ServedPincode"][];
                             /** @description Our cities, which a pincode added must be in. */
                             cities: string[];
+                            /** @description Cities switched off, not served or not offered: serving a pincode in one switches it on. */
+                            off_cities: string[];
                             /** @description Clients whose stage is active, by pincode; a pincode with none is left out. */
                             active_clients: {
                                 [key: string]: number;
@@ -19458,7 +19462,7 @@ export interface paths {
         };
         options?: never;
         head?: never;
-        /** A city changed; a new name moves every row that names it, in one batch */
+        /** A city changed, a new name moving every row that names it; switched off, its pincodes stop (ADR 0327) */
         patch: {
             parameters: {
                 query?: never;
@@ -19474,7 +19478,7 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description The city as it now stands */
+                /** @description The city as it now stands, its pincodes stopped where it was switched off */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -19485,7 +19489,7 @@ export interface paths {
                         };
                     };
                 };
-                /** @description invalid_request: fields names what was refused, zone where it is none of ours */
+                /** @description invalid_request: what was refused; no_service_area: it holds every pincode served */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -19494,7 +19498,7 @@ export interface paths {
                         "application/json": components["schemas"]["ErrorResponse"] & ({
                             error: {
                                 /** @enum {string} */
-                                code: "invalid_request";
+                                code: "invalid_request" | "no_service_area";
                             } & {
                                 [key: string]: unknown;
                             };

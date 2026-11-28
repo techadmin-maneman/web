@@ -37,8 +37,8 @@ export interface Notice {
 }
 
 /**
- * The versions approved word for word: the try-on's three, and the consents, the landing's among them, by counsel
- * (ADR 0025).
+ * The versions approved word for word: the try-on's three, and the consents, the landing's and the booking form's
+ * among them, by counsel (ADR 0025).
  */
 const APPROVED_NOTICES: readonly string[] = [
   "photo-v1",
@@ -49,6 +49,7 @@ const APPROVED_NOTICES: readonly string[] = [
   "photo-v7",
   "gate-v7",
   "referral-consultation-v2",
+  "site-consultation-v2",
 ];
 
 function notice(version: string): Notice {

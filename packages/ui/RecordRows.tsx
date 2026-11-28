@@ -1,8 +1,9 @@
 // A record's values, each on a line of its own and changed where it reads (@maneman/ui/EditableRow;
 // docs/decisions/0212-editing-in-place.md): a line of words, a figure, an amount, or one of a few choices. Each saves
-// its own value; `save` answers null once kept, else the words of why not.
+// its own value; `save` answers null once kept, the words of why not, or HANDED_ON where a question of its own asks
+// first.
 
-import { EditableRow } from "./EditableRow.tsx";
+import { EditableRow, type HANDED_ON } from "./EditableRow.tsx";
 import { NumberInput, Select, TextArea, TextInput } from "./Field.tsx";
 import { rupees, rupeesTyped } from "@maneman/web-kit/money";
 import type { ReactNode } from "react";
@@ -12,7 +13,7 @@ import rows from "./record-rows.module.css";
 interface RowProps {
   readonly label: string;
   readonly mayChange: boolean;
-  readonly save: (typed: string) => Promise<string | null>;
+  readonly save: (typed: string) => Promise<string | null | typeof HANDED_ON>;
   readonly id?: string | undefined;
 }
 

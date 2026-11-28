@@ -18,7 +18,8 @@
 //
 // The home page, /areas and each city's page name the cities ops serve (GET /api/served-cities), kept a minute as the
 // reward is, so a launch reaches the site without a rebuild; each sentence that names them is built naming none. A
-// city's page, /areas/<city>, lists the areas served there, which it is built without. /gurgaon, where Gurgaon's paid
+// city's page, /areas/<city>, lists the areas served there, which it is built without. Every page with the footer
+// leaves out of its list of cities one switched off since the build (docs/decisions/0327-a-city-switched-off.md). /gurgaon, where Gurgaon's paid
 // ads first landed, is Gurgaon's page now (docs/decisions/0326-one-page-per-city.md).
 //
 // Every page goes through the Worker, which gives its content security policy a nonce of the request's own. Cloudflare
@@ -38,6 +39,7 @@ import type { Invite, ReferralReward } from "./lib/api.ts";
 import { partOf } from "./lib/byte-range.ts";
 import { citySlug, isServedCities, namingCities, type ServedCities } from "./lib/cities.ts";
 import { cardPath, HOUSE_CARD, INVITE_PATH, INVITE_PATH_IN_URL, isInvite } from "./lib/invite.ts";
+import { arrivalWords, drawnOnServer, type ArrivalWords } from "./lib/invite-words.ts";
 import { isReferralReward } from "./lib/reward.ts";
 
 export interface SiteEnv {
@@ -52,8 +54,8 @@ const NO_CODE = /^\/r\/?$/;
 /** A built film, /_astro/hero.<hash>.mp4. */
 const FILM = /^\/_astro\/[^/]+\.mp4$/;
 
-/** The pages that name the cities we come to. */
-const CITY_PAGES = new Set(["/", "/areas"]);
+/** The flows, which draw no footer (ADR 0265): the pages that name no city we come to. */
+const FLOW = /^\/(book|try|r)(\/|$)/;
 
 /** Where Gurgaon's paid ads first landed, with or without its slash, and the city's page it leads to, with the ad's tags. */
 const GURGAON = { from: /^\/gurgaon\/?$/, to: "/areas/gurgaon" } as const;
@@ -322,6 +324,27 @@ class Retitled {
   }
 }
 
+/**
+ * The landing's words of an invite, written in where the build left every invite's, so the page's first paint is
+ * already the invite's (site/src/lib/invite-words.ts). The island draws the same as it wakes.
+ */
+function inviteDrawn(rewriter: HTMLRewriter, words: ArrivalWords): void {
+  const { from, card } = words;
+  if (from !== null) rewriter.on("[data-invite-from]", { element: (element) => void element.setInnerContent(from) });
+  rewriter.on("[data-invite-card]", {
+    element: (element) => {
+      element.setAttribute("src", card.src);
+      element.setAttribute("alt", card.alt);
+    },
+  });
+  const offer = [words.offer, words.discount].filter((line) => line !== null);
+  rewriter.on("[data-invite-offer]", {
+    element: (element) => {
+      for (const line of offer) element.append("<p>", { html: true }).append(line).append("</p>", { html: true });
+    },
+  });
+}
+
 /** JSON for an island, written onto an element so the page needs no second request. */
 class Written {
   readonly attribute: string;
@@ -384,7 +407,7 @@ class AreasListed {
   }
 }
 
-/** A city's link, in a list of the cities we come to: left out while no pincode there is served. */
+/** A city's link, in a list of the cities we come to: left out while it is not served, as one switched off is not. */
 class UnservedLeftOut {
   private readonly served: ReadonlySet<string>;
 
@@ -472,19 +495,21 @@ export function createSiteWorker({ clock = Date.now }: SiteWorkerOptions = {}) {
     if (url.pathname === TERMS_PAGE && request.method === "GET") {
       // The terms as built say the days the guarantee began with; while mm-api cannot say, they stand. Either way the
       // page goes without its validators, so a browser never keeps a figure ops have changed since.
-      const [page, guarantee] = await Promise.all([
+      const [page, guarantee, cities] = await Promise.all([
         env.ASSETS.fetch(builtFile(request, `${url.origin}${TERMS_PAGE}`)),
         fitGuarantee(env, url.origin),
+        servedCities(env, url.origin),
       ]);
       if (!page.ok) return withNonce(page);
-      if (guarantee === null) return withNonce(withoutValidators(page));
-      const filled = new HTMLRewriter().on("[data-guarantee-days]", new Filled(legalDays(guarantee.days)));
+      const filled = new HTMLRewriter();
+      if (guarantee !== null) filled.on("[data-guarantee-days]", new Filled(legalDays(guarantee.days)));
+      if (cities !== null && cities.cities.length > 0) filled.on("[data-city]", new UnservedLeftOut(cities.cities));
       return withNonce(filled.transform(withoutValidators(page)));
     }
 
     const code = INVITE_PATH.exec(url.pathname)?.[1]?.toUpperCase();
     const cityPage = CITY_PAGE.test(url.pathname);
-    const namesCities = CITY_PAGES.has(url.pathname) || cityPage;
+    const namesCities = !FLOW.test(url.pathname);
     const saysReward = code !== undefined || url.pathname === REWARD_PAGE;
     if (!saysReward && !namesCities) return withNonce(await env.ASSETS.fetch(request));
 
@@ -515,6 +540,7 @@ export function createSiteWorker({ clock = Date.now }: SiteWorkerOptions = {}) {
       rewriter.on("head > title", new Retitled(invitePageTitle(invite)));
       rewriter.on("meta", new Meta(invite, reward, url.origin, code));
       if (invite !== null) rewriter.on("#invite", new Written("data-invite", JSON.stringify({ ...invite, code })));
+      if (drawnOnServer(invite)) inviteDrawn(rewriter, arrivalWords(invite, reward, code));
     }
     return withNonce(rewriter.transform(withoutValidators(page)));
   }

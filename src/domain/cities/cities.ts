@@ -27,6 +27,14 @@ export async function listCities(db: D1Database): Promise<City[]> {
   return results.map((row) => ({ name: row.name, served: row.served === 1 }));
 }
 
+/** The cities switched off, not served or not offered: serving a pincode in one switches it on (cityServedWith). */
+export async function switchedOffCities(db: D1Database): Promise<string[]> {
+  const { results } = await db
+    .prepare("SELECT name FROM cities WHERE served = 0 OR active = 0 ORDER BY sort, name")
+    .all<{ name: string }>();
+  return results.map((row) => row.name);
+}
+
 /**
  * The cities the dispatch board can be narrowed to: those we serve, and any other with a technician in it. A city
  * only on the waitlist would give an empty board.
@@ -44,13 +52,14 @@ export async function boardCities(db: D1Database): Promise<string[]> {
 }
 
 /**
- * The city of a pincode served now marked served too, so Cities, the filters and the pincodes say one thing: a city is
- * served once any pincode of it is.
+ * The city of a pincode served now switched on too, served and offered, so Cities, the filters, the site and the
+ * pincodes say one thing: a city is on once any pincode of it is served (docs/decisions/0327-a-city-switched-off.md).
  */
 export const cityServedWith = (db: D1Database, pincode: string): D1PreparedStatement =>
   db
     .prepare(
-      "UPDATE cities SET served = 1 WHERE served = 0 AND name = (SELECT city FROM serviceable_pincodes WHERE pincode = ?1)",
+      `UPDATE cities SET served = 1, active = 1
+       WHERE (served = 0 OR active = 0) AND name = (SELECT city FROM serviceable_pincodes WHERE pincode = ?1)`,
     )
     .bind(pincode);
 

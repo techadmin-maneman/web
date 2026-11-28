@@ -135,7 +135,7 @@ export function ChosenBar(props: {
   );
 }
 
-/** What a change waits on: who serving would message, or the bar's question. */
+/** What a change waits on: who serving would message, or the bar's question; either says a city it switches on. */
 export function AskingCheck(props: {
   readonly asking: Asking;
   readonly busy: boolean;
@@ -146,9 +146,21 @@ export function AskingCheck(props: {
   return (
     <div className={styles.inPanel}>
       {asking.launching.length > 0 ? (
-        <LaunchCheck launching={asking.launching} busy={props.busy} onSend={props.onSend} onCancel={props.onCancel} />
+        <LaunchCheck
+          launching={asking.launching}
+          switching={asking.switching}
+          busy={props.busy}
+          onSend={props.onSend}
+          onCancel={props.onCancel}
+        />
       ) : (
-        <CheckPanel question={asking.question ?? ""} busy={props.busy} onSend={props.onSend} onBack={props.onCancel} />
+        <CheckPanel
+          {...(asking.question === null ? {} : { question: asking.question })}
+          warnings={asking.switching.map(areas.launch.switchesOn)}
+          busy={props.busy}
+          onSend={props.onSend}
+          onBack={props.onCancel}
+        />
       )}
     </div>
   );

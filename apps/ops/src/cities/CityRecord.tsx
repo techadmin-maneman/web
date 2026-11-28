@@ -15,6 +15,7 @@ import { useAccess } from "../lib/access.ts";
 import { citiesApi } from "./cities-api.ts";
 import type { Cities, City, CityRuleName } from "./types.ts";
 import styles from "./cities.module.css";
+import { useSwitchOff } from "./SwitchOff.tsx";
 
 const copy = words.form;
 const rules = words.rules;
@@ -97,16 +98,43 @@ function DeleteCity({ city, onDeleted }: Pick<Props, "city" | "onDeleted">) {
   );
 }
 
+/** The rules a city sets for itself, each beside the national one. */
+function CityRules({ city, cities, reread }: Pick<Props, "city" | "cities" | "reread">) {
+  return (
+    <section className={styles.rules} aria-labelledby="city-rules">
+      <h3 id="city-rules" className={styles.rulesTitle}>
+        {rules.panel}
+      </h3>
+      <div className={form.record}>
+        {cities.rule_names.map((rule) => (
+          <OwnRule key={rule} city={city} cities={cities} reread={reread} rule={rule} />
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/** The record's rows, so the switch-off question gives the keyboard back to the one that asked. */
+const ROWS = {
+  name: "city-name",
+  stateCode: "city-state-code",
+  state: "city-state",
+  zone: "city-zone",
+  served: "city-served",
+  active: "city-offered",
+} as const;
+
 export function CityRecord(props: Props) {
   const { city, cities, reread } = props;
   const mayChange = useAccess().mayCall("PATCH /api/cities/{name}");
-  const save = async (change: Partial<Fields>) => {
+  const send = async (change: Partial<Fields>) => {
     const answer = await citiesApi.changeCity(city.name, { ...fieldsOf(city), ...change });
     if (!answer.ok) return errorText(copy.errors, answer);
     if (answer.body.city.name !== city.name) props.onRenamed(answer.body.city.name);
     await reread();
     return null;
   };
+  const { save, panel } = useSwitchOff(city, send);
   const yesNo = [
     ["yes", copy.yes],
     ["no", copy.no],
@@ -115,59 +143,56 @@ export function CityRecord(props: Props) {
     <>
       <div className={form.record}>
         <TextRow
+          id={ROWS.name}
           label={copy.name}
           value={city.name}
           maxLength={60}
           mayChange={mayChange}
-          save={(typed) => save({ name: typed.trim() })}
+          save={(typed) => save({ name: typed.trim() }, ROWS.name)}
         />
         <TextRow
+          id={ROWS.stateCode}
           label={copy.stateCode}
           value={city.state_code ?? ""}
           maxLength={2}
           mayChange={mayChange}
-          save={(typed) => save({ state_code: typed.trim().toUpperCase() })}
+          save={(typed) => save({ state_code: typed.trim().toUpperCase() }, ROWS.stateCode)}
         />
         <TextRow
+          id={ROWS.state}
           label={copy.state}
           value={city.state ?? ""}
           maxLength={60}
           mayChange={mayChange}
-          save={(typed) => save({ state: typed.trim() })}
+          save={(typed) => save({ state: typed.trim() }, ROWS.state)}
         />
         <ChoiceRow
+          id={ROWS.zone}
           label={copy.zone}
           value={city.zone ?? ""}
           choices={[["", copy.noZone], ...cities.zones.map((zone) => [zone, zone] as const)]}
           mayChange={mayChange}
-          save={(zone) => save({ zone: zone === "" ? null : zone })}
+          save={(zone) => save({ zone: zone === "" ? null : zone }, ROWS.zone)}
         />
         <ChoiceRow
+          id={ROWS.served}
           label={copy.served}
           value={city.served ? "yes" : "no"}
           choices={yesNo}
           mayChange={mayChange}
-          save={(said) => save({ served: said === "yes" })}
+          save={(said) => save({ served: said === "yes" }, ROWS.served)}
         />
         <ChoiceRow
+          id={ROWS.active}
           label={copy.active}
           value={city.active ? "yes" : "no"}
           choices={yesNo}
           mayChange={mayChange}
-          save={(said) => save({ active: said === "yes" })}
+          save={(said) => save({ active: said === "yes" }, ROWS.active)}
         />
       </div>
-      <p className={styles.renames}>{copy.renames(city.name)}</p>
-      <section className={styles.rules} aria-labelledby="city-rules">
-        <h3 id="city-rules" className={styles.rulesTitle}>
-          {rules.panel}
-        </h3>
-        <div className={form.record}>
-          {cities.rule_names.map((rule) => (
-            <OwnRule key={rule} city={city} cities={cities} reread={reread} rule={rule} />
-          ))}
-        </div>
-      </section>
+      {panel}
+      <CityRules city={city} cities={cities} reread={reread} />
       <DeleteCity city={city} onDeleted={props.onDeleted} />
     </>
   );

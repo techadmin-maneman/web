@@ -1,7 +1,8 @@
 # Rebuilds staging's site once the Words page publishes new words (docs/decisions/0127-publishing-the-words.md), or ops
-# change how long a kind of visit is booked for, which its prose says: on a ten-minute schedule, which GitHub runs about
-# every half hour, it asks staging for its latest publish and its lengths, and builds and deploys mm-site only for a
-# pair no run here has built yet. It builds the commit staging's mm-api runs, as
+# change how long a kind of visit is booked for, which its prose says, Customer Care's hours, its opening hours, or the
+# cities served, each with its page (docs/decisions/0327-a-city-switched-off.md): on a ten-minute schedule, which GitHub
+# runs about every half hour, it asks staging for each of them, and builds and deploys mm-site only for a set no run
+# here has built yet. It builds the commit staging's mm-api runs, as
 # /api/health names it, never main's head, which may not have passed its checks; and it ships only while staging still
 # runs that commit, since a staging deploy that lands meanwhile builds with the published words itself. Production takes
 # them with a release.
@@ -37,16 +38,20 @@ jobs:
       CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
       CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
     steps:
-      # The publish and the lengths together, so a length ops change is built as a publish is.
-      - name: Staging's latest publish, and its visit lengths
+      # The publish, the lengths, Care's hours and the cities served together, so a change to any is built as a
+      # publish is.
+      - name: Staging's latest publish, its visit lengths, Care's hours and the cities served
         id: latest
         run: |
           answer=$(curl -fsS --retry 3 \
             -H "CF-Access-Client-Id: $CF_ACCESS_CLIENT_ID" -H "CF-Access-Client-Secret: $CF_ACCESS_CLIENT_SECRET" \
             https://staging.maneman.in/api/site-words)
+          cities=$(curl -fsS --retry 3 \
+            -H "CF-Access-Client-Id: $CF_ACCESS_CLIENT_ID" -H "CF-Access-Client-Secret: $CF_ACCESS_CLIENT_SECRET" \
+            https://staging.maneman.in/api/served-cities | jq -c '.cities // []')
           publish=$(echo "$answer" | jq -r '.id // "none"')
-          lengths=$(echo "$answer" | jq -c '.lengths // {}' | sha256sum | cut -c1-12)
-          echo "id=$publish-$lengths" >> "$GITHUB_OUTPUT"
+          read_in=$(echo "$answer" | jq -c --argjson cities "$cities" '[.lengths // {}, .care_times // {}, $cities]')
+          echo "id=$publish-$(echo "$read_in" | sha256sum | cut -c1-12)" >> "$GITHUB_OUTPUT"
 
       - name: The commit staging runs
         id: running

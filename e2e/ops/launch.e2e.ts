@@ -100,7 +100,7 @@ test("says a city is not ready to go live, and where an Admin launches it anyway
 
 // "Send to 0" only marked the pincode live, and "The 1 who did not opt in are".
 test("says what the press does when nobody asked to be told, in words that agree", async ({ page }) => {
-  const quiet = { pincode: "400050", waiting: 1, alerts: 0, launched: false };
+  const quiet = { pincode: "400050", waiting: 1, alerts: 0, launched: false, city_off: false };
   await open(page, { [LAUNCH_BANDRA]: launchRoute(quiet, { ...quiet, launched: true }) });
   await page.getByRole("button", { name: "Mark 400050 live, Bandra W" }).click();
   const panel = page.getByRole("region", { name: "Mark 400050 live" });
@@ -114,7 +114,7 @@ test("says what the press does when nobody asked to be told, in words that agree
 
 // A pincode served from Settings showed "Live" with its waitlist untold and no way to tell them.
 test("tells those still waiting in a pincode already live", async ({ page }) => {
-  const left = { pincode: "122018", waiting: 4, alerts: 2, launched: false };
+  const left = { pincode: "122018", waiting: 4, alerts: 2, launched: false, city_off: false };
   await open(page, { [LAUNCH_SECTOR_65]: launchRoute(left, { ...left, launched: true }) });
   await page.getByRole("button", { name: "Tell those waiting in 122018, Sector 65" }).click();
   const panel = page.getByRole("region", { name: "Tell those waiting in 122018" });
@@ -127,7 +127,7 @@ test("tells those still waiting in a pincode already live", async ({ page }) => 
 });
 
 test("offers nothing to send where everyone in a live pincode has been told", async ({ page }) => {
-  const told = { pincode: "122018", waiting: 4, alerts: 0, launched: false };
+  const told = { pincode: "122018", waiting: 4, alerts: 0, launched: false, city_off: false };
   await open(page, { [LAUNCH_SECTOR_65]: launchRoute(told, told) });
   await page.getByRole("button", { name: "Tell those waiting in 122018, Sector 65" }).click();
   const panel = page.getByRole("region", { name: "Tell those waiting in 122018" });
@@ -167,7 +167,7 @@ test("leads to the area’s name only those whose access reaches Service area", 
 // Every pincode on staging's waitlist was outside the service area, so
 // "Mark live" answered "We have no such pincode", and no screen could add one.
 test("adds a pincode the service area does not hold, then marks it live in the same panel", async ({ page }) => {
-  const preview = { pincode: "560001", waiting: 3, alerts: 2, launched: false };
+  const preview = { pincode: "560001", waiting: 3, alerts: 2, launched: false, city_off: false };
   await open(
     page,
     {

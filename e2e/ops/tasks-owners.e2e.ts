@@ -80,7 +80,12 @@ test("gives a task to another member of staff who has signed in, and says so whe
   await page.keyboard.press("Escape");
   await expect(row(page, "Deepak Rao")).toContainText("Anil");
 
-  await answer(page, { "PUT /api/tasks/{group}/{id}/owner": fails(404, "not_found") });
+  // The board is answered again: a later answer's unmatched calls reach the local mm-api, whose staff list lacks
+  // whoever is signed in, and a re-read of the board there took Take away.
+  await answer(page, {
+    "GET /api/tasks": json(TASKS),
+    "PUT /api/tasks/{group}/{id}/owner": fails(404, "not_found"),
+  });
   await (await detail(page, "Sanjay Bhatia")).getByRole("button", { name: "Take · Sanjay Bhatia" }).click();
   await expect(page.getByText("Already handled. Here’s the latest.")).toBeVisible();
 });

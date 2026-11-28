@@ -55,7 +55,6 @@ export const cities = {
     add: "Add",
     yes: "Yes",
     no: "No",
-    renames: (name: string) => `A new name moves every client, technician, pincode and price named ${name}.`,
     errors: {
       ...common,
       name: "Letters, spaces, dots and hyphens.",
@@ -65,7 +64,39 @@ export const cities = {
       taken: "Another city has that name.",
       not_found: changed("That city has gone."),
       in_use: "Clients, pincodes or staff now name this city. Set Offered to No instead.",
+      no_service_area: "It’s the only city served. Serve another first.",
     },
+    /**
+     * Asked before a city is switched off, which stops its pincodes and cancels its launches (ADR 0327); null where
+     * the console may not count them.
+     */
+    switchOff: (city: string, pincodes: number | null) => {
+      if (pincodes === 0) return `Switch ${city} off?`;
+      if (pincodes === null) return `Switch ${city} off and stop every pincode served there?`;
+      return pincodes === 1
+        ? `Switch ${city} off and stop its 1 served pincode?`
+        : `Switch ${city} off and stop its ${String(pincodes)} served pincodes?`;
+    },
+    /** Asked of a city already off whose pincodes are still served, as one switched off before ADR 0327. */
+    stillServed: (city: string, pincodes: number | null) => {
+      if (pincodes === null) return `${city} is switched off. Stop any pincode still served there?`;
+      return pincodes === 1
+        ? `${city} is switched off. Stop its 1 served pincode too?`
+        : `${city} is switched off. Stop its ${String(pincodes)} served pincodes too?`;
+    },
+    /** Beneath it: the launches still to come that switching it off cancels. */
+    launches: (count: number | null) => {
+      if (count === null) return "Any scheduled launch is cancelled.";
+      return count === 1
+        ? "Its scheduled launch is cancelled."
+        : `Its ${String(count)} scheduled launches are cancelled.`;
+    },
+    /** Beneath it: switched on again, its pincodes stay off. */
+    staysOff: "Its pincodes stay off if it’s switched back on.",
+    /** Once it is sent. */
+    switchedOff: (city: string) => `${city} switched off.`,
+    /** Once it is sent, for a city already off: only its pincodes stopped. */
+    pincodesStopped: (city: string) => `${city}’s pincodes stopped.`,
   },
   /** The rules a city sets for itself, in its record; one emptied is the national rule's again. */
   rules: {
@@ -76,7 +107,7 @@ export const cities = {
     national: (figure: string) => `National: ${figure}`,
     errors: {
       ...common,
-      value: "A whole number the national rule takes, or blank for the national rule.",
+      value: "A whole number, or blank for the national rule.",
       not_found: changed("That city has gone."),
     },
     /** A city's figure refused against the national rule it keeps within. */

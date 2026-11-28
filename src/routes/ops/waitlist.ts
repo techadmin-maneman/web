@@ -6,7 +6,7 @@ import { opsRoute } from "../../http/session-routes.ts";
 import { z } from "@hono/zod-openapi";
 import { actorOf } from "../../http/audit.ts";
 import type { App } from "../../http/context.ts";
-import { listCities } from "../../domain/cities/cities.ts";
+import { listCities, switchedOffCities } from "../../domain/cities/cities.ts";
 import { reachBinding, withinReach } from "../../domain/clients/places.ts";
 import {
   launchedPincode,
@@ -102,6 +102,9 @@ const launchRoute = opsRoute({
             waiting: z.number().int(),
             alerts: z.number().int(),
             launched: z.boolean(),
+            city_off: z.boolean().openapi({
+              description: "Its city is switched off, not served or not offered: marking it live switches it on.",
+            }),
           })
           .strict(),
       ),
@@ -194,7 +197,11 @@ export function registerOpsWaitlist(app: App): void {
 
     if (!confirm) {
       const preview = await launchPreview(db, pin);
-      return c.json({ pincode: pin, waiting: preview.waiting, alerts: preview.alerts, launched: false }, 200);
+      const cityOff = (await switchedOffCities(db)).includes(known.city);
+      return c.json(
+        { pincode: pin, waiting: preview.waiting, alerts: preview.alerts, launched: false, city_off: cityOff },
+        200,
+      );
     }
     const today = indiaDate(now);
     if (launchOn !== undefined && isLaunchInFuture(launchOn, today)) {
@@ -219,7 +226,11 @@ export function registerOpsWaitlist(app: App): void {
     });
     await queuePacedMessages(c, alerts);
     const waiting = await launchPreview(db, pin);
-    return c.json({ pincode: pin, waiting: waiting.waiting, alerts: alerts.length, launched: true }, 200);
+    const cityOff = (await switchedOffCities(db)).includes(known.city);
+    return c.json(
+      { pincode: pin, waiting: waiting.waiting, alerts: alerts.length, launched: true, city_off: cityOff },
+      200,
+    );
   });
 
   app.openapi(referrersRoute, async (c) => {

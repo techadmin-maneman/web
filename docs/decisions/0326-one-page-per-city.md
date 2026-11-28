@@ -1,6 +1,7 @@
 # 0326. One page per city, and one footer
 
-- Status: accepted
+- Status: accepted. Amended by [ADR 0327](0327-a-city-switched-off.md): every page's footer leaves out a city
+  switched off, and staging's site rebuilds when the cities served change.
 - Date: 2026-11-26
 - Topic: The site
 - Amends [0321](0321-the-gurgaon-page.md): Gurgaon's paid ads land on Gurgaon's city page, not on a page of their own
