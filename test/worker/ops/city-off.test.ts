@@ -4,8 +4,8 @@
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
-import { cityServedWith } from "../../../src/domain/cities/cities.ts";
 import type { App } from "../../../src/http/context.ts";
+import { aTechnicianInEveryCity } from "../clients.ts";
 import { appFor, fakeDependencies, markDatabase, NOW, request } from "../helpers.ts";
 import { pincode } from "../site/consultations-fixtures.ts";
 import { POST } from "./ops-settings-fixtures.ts";
@@ -24,6 +24,8 @@ const servedIn = async (city: string) =>
       .bind(city)
       .all<{ pincode: string }>()
   ).results.map((row) => row.pincode);
+
+const cityOf = (name: string) => env.DB.prepare("SELECT served, active FROM cities WHERE name = ?1").bind(name).first();
 
 /** A launch of Noida's 201305 scheduled for Friday, as Areas › Launches writes one. */
 async function scheduledLaunch(): Promise<string> {
@@ -78,12 +80,23 @@ describe("a city switched off", () => {
   });
 
   // A city not offered took bookings for a pincode served there while the site named it nowhere.
-  it("is switched on again, served and offered, once a pincode of it is served", async () => {
+  it("is switched on again, served and offered, once a pincode of it is served in Areas", async () => {
+    await aTechnicianInEveryCity();
     await send("PATCH", "/api/cities/Noida", { ...NOIDA, active: false });
-    await env.DB.prepare("UPDATE serviceable_pincodes SET served = 1 WHERE pincode = '201305'").run();
-    await cityServedWith(env.DB, "201305").run();
-    const city = await env.DB.prepare("SELECT served, active FROM cities WHERE name = 'Noida'").first();
-    expect(city).toEqual({ served: 1, active: 1 });
+    const served = await send("POST", "/api/service-area", {
+      changes: [{ pincode: "201305", served: true, launch_on: null }],
+    });
+    expect(served.status).toBe(200);
+    expect(await cityOf("Noida")).toEqual({ served: 1, active: 1 });
+  });
+
+  it("is switched on again, served and offered, once a pincode of it is marked live from the waitlist", async () => {
+    await aTechnicianInEveryCity();
+    await send("PATCH", "/api/cities/Noida", { ...NOIDA, served: false });
+    const live = await send("POST", "/api/pincodes/201305/launch", { confirm: true });
+    expect(live.status).toBe(200);
+    expect(await servedIn("Noida")).toEqual(["201305"]);
+    expect(await cityOf("Noida")).toEqual({ served: 1, active: 1 });
   });
 
   it("is off whichever switch is off: not served, or not offered", async () => {

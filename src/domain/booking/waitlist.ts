@@ -8,6 +8,7 @@ import type { EnvironmentName } from "../../config/environments.ts";
 import { indiaInstant } from "../../lib/india-time.ts";
 import type { PlacesReached } from "../../policy/access.ts";
 import { launchDateAfter } from "../../policy/launch.ts";
+import { cityServedWith } from "../cities/cities.ts";
 import { namedArea } from "../clients/area-names.ts";
 import { auditStatement, type AuditEntry } from "../platform/audit.ts";
 import { consentGiven, latestConsentSql } from "../privacy/consents.ts";
@@ -158,8 +159,8 @@ async function alertStatements(
 
 /**
  * Everything one launch writes, for the caller's batch, from either tab of Areas: the pincode served from its launch
- * date (src/policy/launch.ts), an alert queued for each person who asked to be told, and the launch's audit entry,
- * which counts the alerts. `pacedAfter` is how many alerts the batch queues before these, so several pincodes launched
+ * date (src/policy/launch.ts), its city switched on (docs/decisions/0327-a-city-switched-off.md), an alert queued for
+ * each person who asked to be told, and the launch's audit entry, which counts the alerts. `pacedAfter` is how many alerts the batch queues before these, so several pincodes launched
  * together still leave in one paced line (src/domain/messages/paced-line.ts).
  */
 export async function launchStatements(
@@ -174,7 +175,11 @@ export async function launchStatements(
     // Midnight in India on the day, as every other time in the database is an instant.
     .bind(pin, indiaInstant(launchOn, "00:00").toISOString());
   const audited = auditStatement(db, { ...input.audit, detail: { alerts: queued.alerts.length } }, input.now);
-  return { launchOn, alerts: queued.alerts, statements: [serve, ...queued.statements, audited] };
+  return {
+    launchOn,
+    alerts: queued.alerts,
+    statements: [serve, cityServedWith(db, pin), ...queued.statements, audited],
+  };
 }
 
 /** Launches one pincode in one batch. Returns the alerts, each with the seconds to hold it back. */

@@ -122,7 +122,7 @@ export function useSwitchOff<Change extends Switches>(city: City, send: (change:
             const answer = await send(asking.change);
             setRefused(answer);
             if (answer !== null) return;
-            setDone(copy.switchedOff(city.name));
+            setDone(asking.turningOff ? copy.switchedOff(city.name) : copy.pincodesStopped(city.name));
             close(asking);
           })
         }

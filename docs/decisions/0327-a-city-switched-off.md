@@ -27,7 +27,8 @@ site follows by itself.
    alone, and a change to it cancels no launch: a launch scheduled for a city off is how ops serve it again. A city
    that holds every pincode served cannot be switched off (`no_service_area`), as Areas refuses to serve none.
 2. **Switched on again, it serves nothing** until ops serve its pincodes in Areas, with a launch day if they wish.
-   Serving a pincode, from Areas or by a launch on its day, switches its city on, served and offered.
+   Serving a pincode, from Areas, from its waitlist or by a launch on its day, switches its city on, served and
+   offered.
 3. **The site names no city switched off**, whatever its pincodes say: the cities served are those with a pincode
    served in a city not switched off.
 4. **The site follows by itself.** The site's Worker leaves a city switched off out of the footer of every page it

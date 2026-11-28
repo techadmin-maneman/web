@@ -96,6 +96,8 @@ export const cities = {
     staysOff: "Switched on again, its pincodes stay off until you serve them in Areas.",
     /** Once it is sent. */
     switchedOff: (city: string) => `${city} switched off.`,
+    /** Once it is sent, for a city already off: only its pincodes stopped. */
+    pincodesStopped: (city: string) => `${city}’s pincodes stopped.`,
   },
   /** The rules a city sets for itself, in its record; one emptied is the national rule's again. */
   rules: {

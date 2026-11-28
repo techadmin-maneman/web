@@ -195,22 +195,33 @@ test("asks without the counts where the pincodes cannot be read, and says a refu
 });
 
 // Mumbai was switched off before switching off stopped pincodes, and kept five served.
-test("asks of a city already off only about the pincodes it still serves", async ({ page }) => {
+test("asks of a city already off only about the pincodes it still serves, and says it stopped them", async ({
+  page,
+}) => {
   const served = SERVICE_AREA.pincodes.map((each) => ({ ...each, city: "Mumbai", served: true }));
   await open(page, {
     "GET /api/service-area": json({ ...SERVICE_AREA, pincodes: served }),
     "GET /api/service-area/stop-impact": json({ visits: 0, clients: 0 }),
+    "PATCH /api/cities/{name}": json({ city: MUMBAI }),
   });
   const record = await recordOf(page, "Mumbai");
-  await record.getByRole("button", { name: `${EDITING.change} ${copy.form.state}`, exact: true }).click();
-  await record.getByRole("textbox", { name: copy.form.state }).fill("Maharashtra state");
-  await record.getByRole("button", { name: EDITING.save }).click();
+  const change = record.getByRole("button", { name: `${EDITING.change} ${copy.form.state}`, exact: true });
+  const saveState = async () => {
+    await change.click();
+    await record.getByRole("textbox", { name: copy.form.state }).fill("Maharashtra state");
+    await record.getByRole("button", { name: EDITING.save }).click();
+  };
+  await saveState();
   const question = `${copy.form.stillServed("Mumbai", 3)}${areas.served.chosen.stopLeaves(0, 0)}`;
   const check = record.getByRole("group", { name: question });
   await expect(check).not.toContainText(copy.form.launches(null));
   await check.getByRole("button", { name: DISMISS.cancel }).click();
   await expect(check).toHaveCount(0);
-  await expect(record.getByRole("button", { name: `${EDITING.change} ${copy.form.state}`, exact: true })).toBeFocused();
+  await expect(change).toBeFocused();
+  // Mumbai was off already: what it did was stop its pincodes.
+  await saveState();
+  await check.getByRole("button", { name: review.send }).click();
+  await expect(page.getByRole("status").filter({ hasText: copy.form.pincodesStopped("Mumbai") })).toBeVisible();
 });
 
 test("shows a city’s own rule beside the national one, and gives it back to the national rule once emptied", async ({
