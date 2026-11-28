@@ -37,16 +37,17 @@ ourselves). This is not intuitive. Check where this kind of behaviour is repeate
    - A technician's leave: the last day and the two times show together; a time typed is part of one day, a last day
      typed is whole days.
      The technician app's "Type it instead" under its camera is that app's fallback by its own design, so it is left.
-4. **States as the redesign marks them**: a client's payment state is a badge in Money's tones; "In the books" is
-   words.
+4. **States as the redesign marks them**: a client's payment state, and a payment link's beside it, is a badge in
+   Money's tones; "In the books" is words.
 5. **Plain words**: the Care team's empty line is "No Care team yet. Add people on Staff."; Words names a place as
    "Top of the page, title", "Header, menu link 1", leaving a key's bare "label" or "text" off; Activity names staff by
    name in its sentences, and keeps the e-mail in its details and its download, where a person is matched.
 6. **The shared look's loose ends**: an icon link-button's lit square is rounded as the button squares are; a Delete
    in a record's foot or a quick reply's row sits in the row's line (`beside`), spaced by the row; a table row's action
-   cell sets right over the cells' left; the line that fills (`ProgressLine`) takes its height, track, ends and fills
-   from `--meter-*`, which the console sets to the redesign's 6 px meter on the faint line, navy, brass behind, gilt in
-   the dark.
+   cell sets right over the cells' left; a quick reply is a row, its words then its Change and Archive at the row's
+   end, beneath them where the row is too narrow; the line that fills (`ProgressLine`) takes its height, track, ends
+   and fills from `--meter-*`, which the console sets to the redesign's 6 px meter on the faint line, navy, brass
+   behind, gilt in the dark.
 
 ## Consequences
 
