@@ -19,20 +19,28 @@ site follows by itself.
 
 ## Decision
 
-1. **A city switched off, not served or not offered, stops every pincode served in it**, each audited as a stop in
-   Areas is, and cancels its launches still scheduled. The console asks first, as Areas does before stopping
-   pincodes: how many it stops, the visits booked there that stay booked, and that switching it on again serves none.
-   A city that holds every pincode served cannot be switched off (`no_service_area`), as Areas refuses to serve none.
+1. **A city switched off, not served or not offered, stops every pincode served in it**, each audited and keeping the
+   day it was launched, as a stop in Areas does, and as it goes from on to off cancels its launches still scheduled.
+   The console asks first, as Areas does before stopping pincodes: how many it stops, the visits booked there that
+   stay booked, the launches it cancels, and that switching it on again serves none; where it may not count them, it
+   asks without the counts. A city already off whose pincodes are still served, as Mumbai's were, is asked about those
+   alone, and a change to it cancels no launch: a launch scheduled for a city off is how ops serve it again. A city
+   that holds every pincode served cannot be switched off (`no_service_area`), as Areas refuses to serve none.
 2. **Switched on again, it serves nothing** until ops serve its pincodes in Areas, with a launch day if they wish.
+   Serving a pincode, from Areas or by a launch on its day, switches its city on, served and offered.
 3. **The site names no city switched off**, whatever its pincodes say: the cities served are those with a pincode
    served in a city not switched off.
-4. **The site follows by itself.** The site's Worker leaves a city switched off out of every page's footer at once.
-   Staging's site rebuilds when the cities served change, as for new words, so its city pages, sitemap and service
-   area follow within about half an hour. Production's does the same once the owner switches production on.
+4. **The site follows by itself.** The site's Worker leaves a city switched off out of the footer of every page it
+   answers at once, the guides' list now among them. Staging's site rebuilds when the cities served change, as for new
+   words, and when Customer Care's hours do, which it gives as the business's opening hours, so its city pages,
+   sitemap, service area and hours follow within about half an hour. Production's does the same once the owner
+   switches production on.
 
 ## Consequences
 
 - The switch-off is `src/domain/clients/city-off.ts`, beside the service area and the launches it changes.
 - Every page but the flows asks mm-api for the cities served, kept a minute, as the home page did; a page the Worker
   rewrites goes without the file's validators.
+- The page not found is the assets' own answer, not the Worker's: its footer keeps a city switched off until the next
+  build.
 - Tests: `test/worker/ops/city-off.test.ts`, `test/worker/site/site-worker-cities.test.ts`, `e2e/ops/cities.e2e.ts`.

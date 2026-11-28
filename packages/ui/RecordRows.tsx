@@ -1,6 +1,7 @@
 // A record's values, each on a line of its own and changed where it reads (@maneman/ui/EditableRow;
 // docs/decisions/0212-editing-in-place.md): a line of words, a figure, an amount, or one of a few choices. Each saves
-// its own value; `save` answers null once kept, else the words of why not.
+// its own value; `save` answers null once kept, the words of why not, or HANDED_ON where a question of its own asks
+// first.
 
 import { EditableRow, type HANDED_ON } from "./EditableRow.tsx";
 import { NumberInput, Select, TextArea, TextInput } from "./Field.tsx";

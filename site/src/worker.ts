@@ -385,7 +385,7 @@ class AreasListed {
   }
 }
 
-/** A city's link, in a list of the cities we come to: left out while no pincode there is served. */
+/** A city's link, in a list of the cities we come to: left out while it is not served, as one switched off is not. */
 class UnservedLeftOut {
   private readonly served: ReadonlySet<string>;
 

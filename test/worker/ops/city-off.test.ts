@@ -4,6 +4,7 @@
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
+import { cityServedWith } from "../../../src/domain/cities/cities.ts";
 import type { App } from "../../../src/http/context.ts";
 import { appFor, fakeDependencies, markDatabase, NOW, request } from "../helpers.ts";
 import { pincode } from "../site/consultations-fixtures.ts";
@@ -60,6 +61,29 @@ describe("a city switched off", () => {
     expect(stops.results.map((row) => row.subject_id)).toEqual(["201301", "201303"]);
     const state = await env.DB.prepare("SELECT state FROM pincode_launches WHERE id = ?1").bind(launch).first("state");
     expect(state).toBe("cancelled");
+    // Each keeps the day it was launched, as a stop in Areas does: the waitlist's lapse reads it.
+    const launched = await env.DB.prepare(
+      "SELECT launched_at FROM serviceable_pincodes WHERE pincode = '201301'",
+    ).first("launched_at");
+    expect(launched).toBe("2026-09-01T18:30:00.000Z");
+  });
+
+  // A launch scheduled for a city still off is how ops serve it again; changing its zone cancelled it.
+  it("cancels no launch of a city already off when it is changed again", async () => {
+    await send("PATCH", "/api/cities/Noida", { ...NOIDA, served: false });
+    const launch = await scheduledLaunch();
+    expect((await send("PATCH", "/api/cities/Noida", { ...NOIDA, served: false, zone: null })).status).toBe(200);
+    const state = await env.DB.prepare("SELECT state FROM pincode_launches WHERE id = ?1").bind(launch).first("state");
+    expect(state).toBe("scheduled");
+  });
+
+  // A city not offered took bookings for a pincode served there while the site named it nowhere.
+  it("is switched on again, served and offered, once a pincode of it is served", async () => {
+    await send("PATCH", "/api/cities/Noida", { ...NOIDA, active: false });
+    await env.DB.prepare("UPDATE serviceable_pincodes SET served = 1 WHERE pincode = '201305'").run();
+    await cityServedWith(env.DB, "201305").run();
+    const city = await env.DB.prepare("SELECT served, active FROM cities WHERE name = 'Noida'").first();
+    expect(city).toEqual({ served: 1, active: 1 });
   });
 
   it("is off whichever switch is off: not served, or not offered", async () => {

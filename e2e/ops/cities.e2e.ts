@@ -5,9 +5,9 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
-import { answer, empty, json, SERVICE_AREA, type Answers, type OpsReply } from "./fixtures.ts";
+import { answer, empty, fails, json, SERVICE_AREA, type Answers, type OpsReply } from "./fixtures.ts";
 import { areas } from "../../apps/ops/src/content/areas.ts";
-import { review } from "../../packages/ui/words.ts";
+import { DISMISS, review } from "../../packages/ui/words.ts";
 import { cities as copy } from "../../apps/ops/src/content/cities.ts";
 import { deleting, EDITING } from "../../apps/ops/src/content/common.ts";
 
@@ -152,6 +152,7 @@ test("asks before switching off a city with pincodes served, saying what stays b
   await open(page, {
     "GET /api/service-area": json({ ...SERVICE_AREA, pincodes: served }),
     "GET /api/service-area/stop-impact": json({ visits: 3, clients: 2 }),
+    "GET /api/pincode-launches": json({ launches: [] }),
     "PATCH /api/cities/{name}": (route) => {
       sent += 1;
       return json({ city: { ...GURGAON, active: false } })(route);
@@ -162,14 +163,54 @@ test("asks before switching off a city with pincodes served, saying what stays b
   await record.getByRole("combobox", { name: copy.form.active }).selectOption(copy.form.no);
   await record.getByRole("button", { name: EDITING.save }).click();
 
-  const check = record.getByRole("group", { name: copy.form.switchOff("Gurgaon", 3) });
-  await expect(check).toContainText(areas.served.chosen.stopLeaves(3, 2).trim());
+  // The row says nothing was saved: the question asks first, what stays booked in its own words.
+  const question = `${copy.form.switchOff("Gurgaon", 3)}${areas.served.chosen.stopLeaves(3, 2)}`;
+  const check = record.getByRole("group", { name: question });
   await expect(check).toContainText(copy.form.staysOff);
+  await expect(record.getByText(EDITING.saved)).toHaveCount(0);
   expect(sent).toBe(0);
   const patch = patched(page, "/api/cities/Gurgaon");
   await check.getByRole("button", { name: review.send }).click();
   expect((await patch).postDataJSON()).toMatchObject({ name: "Gurgaon", served: true, active: false });
   await expect(check).toHaveCount(0);
+  await expect(page.getByRole("status").filter({ hasText: copy.form.switchedOff("Gurgaon") })).toBeVisible();
+  await expect(record.getByRole("button", { name: `${EDITING.change} ${copy.form.active}` })).toBeFocused();
+});
+
+test("asks without the counts where the pincodes cannot be read, and says a refusal as one", async ({ page }) => {
+  await open(page, {
+    "GET /api/service-area": fails(503, "unavailable"),
+    "GET /api/pincode-launches": fails(503, "unavailable"),
+    "PATCH /api/cities/{name}": fails(400, "no_service_area"),
+  });
+  const record = await recordOf(page, "Gurgaon");
+  await record.getByRole("button", { name: `${EDITING.change} ${copy.form.served}` }).click();
+  await record.getByRole("combobox", { name: copy.form.served }).selectOption(copy.form.no);
+  await record.getByRole("button", { name: EDITING.save }).click();
+  const check = record.getByRole("group", { name: copy.form.switchOff("Gurgaon", null) });
+  await expect(check).toContainText(copy.form.launches(null));
+  await check.getByRole("button", { name: review.send }).click();
+  await expect(record.getByRole("alert")).toHaveText(copy.form.errors.no_service_area);
+  await expect(check).toBeVisible();
+});
+
+// Mumbai was switched off before switching off stopped pincodes, and kept five served.
+test("asks of a city already off only about the pincodes it still serves", async ({ page }) => {
+  const served = SERVICE_AREA.pincodes.map((each) => ({ ...each, city: "Mumbai", served: true }));
+  await open(page, {
+    "GET /api/service-area": json({ ...SERVICE_AREA, pincodes: served }),
+    "GET /api/service-area/stop-impact": json({ visits: 0, clients: 0 }),
+  });
+  const record = await recordOf(page, "Mumbai");
+  await record.getByRole("button", { name: `${EDITING.change} ${copy.form.state}`, exact: true }).click();
+  await record.getByRole("textbox", { name: copy.form.state }).fill("Maharashtra state");
+  await record.getByRole("button", { name: EDITING.save }).click();
+  const question = `${copy.form.stillServed("Mumbai", 3)}${areas.served.chosen.stopLeaves(0, 0)}`;
+  const check = record.getByRole("group", { name: question });
+  await expect(check).not.toContainText(copy.form.launches(null));
+  await check.getByRole("button", { name: DISMISS.cancel }).click();
+  await expect(check).toHaveCount(0);
+  await expect(record.getByRole("button", { name: `${EDITING.change} ${copy.form.state}`, exact: true })).toBeFocused();
 });
 
 test("shows a city’s own rule beside the national one, and gives it back to the national rule once emptied", async ({
