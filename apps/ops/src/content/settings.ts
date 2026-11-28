@@ -57,7 +57,7 @@ export const settings = {
     make: "Create codes",
     how: "Method",
     typed: "Type a code",
-    generated: "Generate single-use codes",
+    generated: "Generate codes",
     code: "Code",
     count: "How many",
     takesOff: "Discount",

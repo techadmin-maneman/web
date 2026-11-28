@@ -37,7 +37,7 @@ ourselves). This is not intuitive. Check where this kind of behaviour is repeate
    a box typed in chooses its way.
    - A technician's working hours: "Their city's hours", or "Their own week" with its days and times. A day or a time
      changed chooses their own week; the city's chosen again keeps what was typed.
-   - A discount code: "Type a code" with its box, or "Generate single-use codes" with how many. "Total uses" is in
+   - A discount code: "Type a code" with its box, or "Generate codes" with how many. "Total uses" is in
      view for a batch too, greyed, saying each generated code is used once; the cap for an amount off, greyed, saying
      it is only for a percentage.
    - A technician's leave: the first day, then "Whole days" with the last day, or "Part of one day" with its two times.

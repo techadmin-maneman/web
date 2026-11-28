@@ -177,7 +177,7 @@ function LeaveWhen({ entry, onChange: setEntry }: { entry: Entry; onChange: (ent
           )}
         </Field>
       </div>
-      <ChoiceGroup legend={copy.howLong} legendLook="hidden" className={styles.ways}>
+      <ChoiceGroup legend={copy.howLong} legendLook="hidden">
         <RadioWithFields
           name={name}
           label={copy.wholeDays}

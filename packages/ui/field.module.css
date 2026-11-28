@@ -328,6 +328,16 @@
     padding-left: calc(var(--radio-size) + var(--sp-12));
   }
 
+  /* Its boxes close beneath their way, whatever room they keep above them elsewhere. */
+  .optionFields > :first-child {
+    margin-top: 0;
+  }
+
+  /* One way's boxes set well apart from the next way, so each way reads as its own. */
+  .option + .option {
+    margin-top: var(--sp-24);
+  }
+
   .unchosen .optionFields,
   .unchosen .optionFields .box {
     color: var(--ui-text-muted);

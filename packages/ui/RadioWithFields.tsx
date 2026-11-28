@@ -27,7 +27,7 @@ export function RadioWithFields({
   readonly children: ReactNode;
 }) {
   return (
-    <div className={classes(!chosen && styles.unchosen, className)}>
+    <div className={classes(styles.option, !chosen && styles.unchosen, className)}>
       <Radio name={name} label={label} checked={chosen} onChange={onChoose} />
       <div className={styles.optionFields}>{children}</div>
     </div>
