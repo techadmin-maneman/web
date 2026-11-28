@@ -55,7 +55,7 @@ export const cities = {
     add: "Add",
     yes: "Yes",
     no: "No",
-    renames: (name: string) => `A new name moves every client, technician, pincode and price named ${name}.`,
+    renames: (name: string) => `Renaming ${name} moves its clients, technicians, pincodes and prices with it.`,
     errors: {
       ...common,
       name: "Letters, spaces, dots and hyphens.",
@@ -65,7 +65,7 @@ export const cities = {
       taken: "Another city has that name.",
       not_found: changed("That city has gone."),
       in_use: "Clients, pincodes or staff now name this city. Set Offered to No instead.",
-      no_service_area: "It holds every pincode served. Serve another city’s before switching this one off.",
+      no_service_area: "It’s the only city served. Serve another first.",
     },
     /**
      * Asked before a city is switched off, which stops its pincodes and cancels its launches (ADR 0327); null where
@@ -87,13 +87,13 @@ export const cities = {
     },
     /** Beneath it: the launches still to come that switching it off cancels. */
     launches: (count: number | null) => {
-      if (count === null) return "Any launch still to come there is cancelled.";
+      if (count === null) return "Any scheduled launch is cancelled.";
       return count === 1
-        ? "Its 1 launch still to come is cancelled."
-        : `Its ${String(count)} launches still to come are cancelled.`;
+        ? "Its scheduled launch is cancelled."
+        : `Its ${String(count)} scheduled launches are cancelled.`;
     },
     /** Beneath it: switched on again, its pincodes stay off. */
-    staysOff: "Switched on again, its pincodes stay off until you serve them in Areas.",
+    staysOff: "Its pincodes stay off if it’s switched back on.",
     /** Once it is sent. */
     switchedOff: (city: string) => `${city} switched off.`,
     /** Once it is sent, for a city already off: only its pincodes stopped. */
@@ -108,7 +108,7 @@ export const cities = {
     national: (figure: string) => `National: ${figure}`,
     errors: {
       ...common,
-      value: "A whole number the national rule takes, or blank for the national rule.",
+      value: "A whole number, or blank for the national rule.",
       not_found: changed("That city has gone."),
     },
     /** A city's figure refused against the national rule it keeps within. */

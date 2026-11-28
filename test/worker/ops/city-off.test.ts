@@ -6,6 +6,7 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { App } from "../../../src/http/context.ts";
 import { aTechnicianInEveryCity } from "../clients.ts";
+import { aPerson } from "../fixtures/index.ts";
 import { appFor, fakeDependencies, markDatabase, NOW, request } from "../helpers.ts";
 import { pincode } from "../site/consultations-fixtures.ts";
 import { POST } from "./ops-settings-fixtures.ts";
@@ -104,15 +105,13 @@ describe("a city switched off", () => {
     const area = await (await request(ops, "/api/service-area")).json<{ off_cities: string[] }>();
     expect(area.off_cities).toContain("Noida");
     expect(area.off_cities).not.toContain("Gurgaon");
-    await env.DB.batch([
-      env.DB.prepare(
-        "INSERT INTO people (id, created_at, mobile_e164, name) VALUES ('p1', ?1, '+919810000001', 'Rohit Malhotra')",
-      ).bind(NOW.toISOString()),
-      env.DB.prepare(
-        `INSERT INTO waitlist_entries (id, pincode, person_id, contact_consent_at, launch_alert, created_at)
-         VALUES ('w1', '201305', 'p1', ?1, 0, ?1)`,
-      ).bind(NOW.toISOString()),
-    ]);
+    const person = await aPerson();
+    await env.DB.prepare(
+      `INSERT INTO waitlist_entries (id, pincode, person_id, contact_consent_at, launch_alert, created_at)
+       VALUES ('w1', '201305', ?1, ?2, 0, ?2)`,
+    )
+      .bind(person.id, NOW.toISOString())
+      .run();
     const waiting = await (
       await request(ops, "/api/waitlist")
     ).json<{

@@ -3996,16 +3996,16 @@
     "surface": "site",
     "group": "Areas",
     "where": "areasPage",
-    "text": "Within each city, we serve by pincode. Check yours to see the days we can come.",
-    "reviewed": true
+    "text": "Check your pincode for the days we come.",
+    "reviewed": false
   },
   {
     "key": "site:guides/areasPage.next",
     "surface": "site",
     "group": "Areas",
     "where": "areasPage",
-    "text": "Not there yet? Leave your number on the booking page, and we’ll tell you when we reach your city.",
-    "reviewed": true
+    "text": "Not in your city yet? Leave your number and we’ll tell you when we arrive.",
+    "reviewed": false
   },
   {
     "key": "site:guides/areasPage.check",
@@ -4068,8 +4068,8 @@
     "surface": "site",
     "group": "Guides",
     "where": "cityPage",
-    "text": "Within the city, we serve by pincode. Check yours to see the days we can come.",
-    "reviewed": true
+    "text": "Check your pincode for the days we come.",
+    "reviewed": false
   },
   {
     "key": "site:guides/cityPage.check",
@@ -5156,7 +5156,7 @@
     "surface": "site",
     "group": "Invite page",
     "where": "referral",
-    "text": "60 minutes at home, and free. If you go ahead and your hair system is in the technician’s kit, you can be fitted the same day.",
+    "text": "60 minutes at home, and free. Fitted the same day if your hair system is in the technician’s kit.",
     "reviewed": false
   },
   {
