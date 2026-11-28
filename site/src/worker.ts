@@ -39,6 +39,7 @@ import type { Invite, ReferralReward } from "./lib/api.ts";
 import { partOf } from "./lib/byte-range.ts";
 import { citySlug, isServedCities, namingCities, type ServedCities } from "./lib/cities.ts";
 import { cardPath, HOUSE_CARD, INVITE_PATH, INVITE_PATH_IN_URL, isInvite } from "./lib/invite.ts";
+import { arrivalWords, drawnOnServer, type ArrivalWords } from "./lib/invite-words.ts";
 import { isReferralReward } from "./lib/reward.ts";
 
 export interface SiteEnv {
@@ -323,6 +324,27 @@ class Retitled {
   }
 }
 
+/**
+ * The landing's words of an invite, written in where the build left every invite's, so the page's first paint is
+ * already the invite's (site/src/lib/invite-words.ts). The island draws the same as it wakes.
+ */
+function inviteDrawn(rewriter: HTMLRewriter, words: ArrivalWords): void {
+  const { from, card } = words;
+  if (from !== null) rewriter.on("[data-invite-from]", { element: (element) => void element.setInnerContent(from) });
+  rewriter.on("[data-invite-card]", {
+    element: (element) => {
+      element.setAttribute("src", card.src);
+      element.setAttribute("alt", card.alt);
+    },
+  });
+  const offer = [words.offer, words.discount].filter((line) => line !== null);
+  rewriter.on("[data-invite-offer]", {
+    element: (element) => {
+      for (const line of offer) element.append("<p>", { html: true }).append(line).append("</p>", { html: true });
+    },
+  });
+}
+
 /** JSON for an island, written onto an element so the page needs no second request. */
 class Written {
   readonly attribute: string;
@@ -518,6 +540,7 @@ export function createSiteWorker({ clock = Date.now }: SiteWorkerOptions = {}) {
       rewriter.on("head > title", new Retitled(invitePageTitle(invite)));
       rewriter.on("meta", new Meta(invite, reward, url.origin, code));
       if (invite !== null) rewriter.on("#invite", new Written("data-invite", JSON.stringify({ ...invite, code })));
+      if (drawnOnServer(invite)) inviteDrawn(rewriter, arrivalWords(invite, reward, code));
     }
     return withNonce(rewriter.transform(withoutValidators(page)));
   }

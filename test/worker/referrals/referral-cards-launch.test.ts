@@ -93,6 +93,8 @@ describe("the waitlist and a launch", () => {
           oldest: NOW.toISOString(),
           referred: 1,
           alerts: 1,
+          // Mumbai is switched off: marking its pincode live switches it on.
+          city_off: true,
         },
       ],
       more: false,

@@ -9,7 +9,7 @@ import { z } from "@hono/zod-openapi";
 import { addPincode, serviceArea, setServiceArea } from "../../domain/clients/service-area.ts";
 import { deletePincode } from "../../domain/clients/pincode-delete.ts";
 import { cityOfPincode } from "../../domain/cities/cities.ts";
-import { listCities } from "../../domain/cities/cities.ts";
+import { listCities, switchedOffCities } from "../../domain/cities/cities.ts";
 import { actorOf } from "../../http/audit.ts";
 import type { App } from "../../http/context.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
@@ -32,6 +32,9 @@ const serviceAreaRoute = opsRoute({
           .object({
             pincodes: z.array(AreaSchema),
             cities: z.array(z.string()).openapi({ description: "Our cities, which a pincode added must be in." }),
+            off_cities: z.array(z.string()).openapi({
+              description: "Cities switched off, not served or not offered: serving a pincode in one switches it on.",
+            }),
             active_clients: z
               .record(z.string(), z.number().int())
               .openapi({ description: "Clients whose stage is active, by pincode; a pincode with none is left out." }),
@@ -154,13 +157,19 @@ const setServiceAreaRoute = opsRoute({
 
 export function registerOpsServiceArea(app: App): void {
   app.openapi(serviceAreaRoute, async (c) => {
-    const [pincodes, cities, active] = await Promise.all([
+    const [pincodes, cities, off, active] = await Promise.all([
       serviceArea(c.env.DB),
       listCities(c.env.DB),
+      switchedOffCities(c.env.DB),
       stageDays(c).then((days) => activeClientsBy(c.env.DB, "pincode", days)),
     ]);
     return c.json(
-      { pincodes, cities: cities.map((city) => city.name), active_clients: Object.fromEntries(active) },
+      {
+        pincodes,
+        cities: cities.map((city) => city.name),
+        off_cities: off,
+        active_clients: Object.fromEntries(active),
+      },
       200,
     );
   });

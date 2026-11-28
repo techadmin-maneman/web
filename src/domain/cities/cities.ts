@@ -27,6 +27,14 @@ export async function listCities(db: D1Database): Promise<City[]> {
   return results.map((row) => ({ name: row.name, served: row.served === 1 }));
 }
 
+/** The cities switched off, not served or not offered: serving a pincode in one switches it on (cityServedWith). */
+export async function switchedOffCities(db: D1Database): Promise<string[]> {
+  const { results } = await db
+    .prepare("SELECT name FROM cities WHERE served = 0 OR active = 0 ORDER BY sort, name")
+    .all<{ name: string }>();
+  return results.map((row) => row.name);
+}
+
 /**
  * The cities the dispatch board can be narrowed to: those we serve, and any other with a technician in it. A city
  * only on the waitlist would give an empty board.

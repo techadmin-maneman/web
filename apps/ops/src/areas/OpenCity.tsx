@@ -119,7 +119,7 @@ function PincodeTicks(props: {
   const { pincodes, ticked, onTicked } = props;
   const free = pincodes.filter((each) => each.held === null).map((each) => each.pincode);
   return (
-    <Table>
+    <Table className={shared.ticks}>
       <thead>
         <tr>
           <th scope="col">
@@ -273,6 +273,7 @@ export function OpenCity(props: { cities: readonly string[]; onAdded: (added: re
           </Button>
         </div>
       )}
+      {pincodes !== null && city === "" && ticked.size > 0 && <p className={shared.note}>{copy.cityFirst}</p>}
       {said !== null && <Toast>{said}</Toast>}
       {code !== null && <Refusal className={shared.error} said={errorText(copy.errors, { code })} />}
       {pincodes !== null && <PincodeTicks pincodes={pincodes} ticked={ticked} onTicked={setTicked} />}

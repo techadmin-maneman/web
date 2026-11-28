@@ -99,6 +99,28 @@ describe("a city switched off", () => {
     expect(await cityOf("Noida")).toEqual({ served: 1, active: 1 });
   });
 
+  it("is named as switched off to Areas and the waitlist, which say serving there switches it on", async () => {
+    await send("PATCH", "/api/cities/Noida", { ...NOIDA, active: false });
+    const area = await (await request(ops, "/api/service-area")).json<{ off_cities: string[] }>();
+    expect(area.off_cities).toContain("Noida");
+    expect(area.off_cities).not.toContain("Gurgaon");
+    await env.DB.batch([
+      env.DB.prepare(
+        "INSERT INTO people (id, created_at, mobile_e164, name) VALUES ('p1', ?1, '+919810000001', 'Rohit Malhotra')",
+      ).bind(NOW.toISOString()),
+      env.DB.prepare(
+        `INSERT INTO waitlist_entries (id, pincode, person_id, contact_consent_at, launch_alert, created_at)
+         VALUES ('w1', '201305', 'p1', ?1, 0, ?1)`,
+      ).bind(NOW.toISOString()),
+    ]);
+    const waiting = await (
+      await request(ops, "/api/waitlist")
+    ).json<{
+      areas: { pincode: string; city_off: boolean }[];
+    }>();
+    expect(waiting.areas.find((each) => each.pincode === "201305")?.city_off).toBe(true);
+  });
+
   it("is off whichever switch is off: not served, or not offered", async () => {
     expect((await send("PATCH", "/api/cities/Noida", { ...NOIDA, active: false })).status).toBe(200);
     expect(await servedIn("Noida")).toEqual([]);

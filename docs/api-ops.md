@@ -17522,6 +17522,10 @@ Who is waiting in the caller's cities, by pincode, the longest wait first
           "alerts": {
             "type": "integer",
             "description": "How many asked to be told when we launch."
+          },
+          "city_off": {
+            "type": "boolean",
+            "description": "Its city is switched off, not served or not offered: marking it live switches it on."
           }
         },
         "required": [
@@ -17533,7 +17537,8 @@ Who is waiting in the caller's cities, by pincode, the longest wait first
           "waiting",
           "oldest",
           "referred",
-          "alerts"
+          "alerts",
+          "city_off"
         ],
         "additionalProperties": false
       }
@@ -25551,6 +25556,13 @@ Every pincode we hold, its city, and whether a technician goes there
       },
       "description": "Our cities, which a pincode added must be in."
     },
+    "off_cities": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Cities switched off, not served or not offered: serving a pincode in one switches it on."
+    },
     "active_clients": {
       "type": "object",
       "additionalProperties": {
@@ -25562,6 +25574,7 @@ Every pincode we hold, its city, and whether a technician goes there
   "required": [
     "pincodes",
     "cities",
+    "off_cities",
     "active_clients"
   ],
   "additionalProperties": false

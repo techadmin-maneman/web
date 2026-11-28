@@ -6,7 +6,7 @@ import { opsRoute } from "../../http/session-routes.ts";
 import { z } from "@hono/zod-openapi";
 import { actorOf } from "../../http/audit.ts";
 import type { App } from "../../http/context.ts";
-import { listCities } from "../../domain/cities/cities.ts";
+import { listCities, switchedOffCities } from "../../domain/cities/cities.ts";
 import { reachBinding, withinReach } from "../../domain/clients/places.ts";
 import {
   launchedPincode,
@@ -54,6 +54,9 @@ const waitlistRoute = opsRoute({
                   oldest: z.union([z.iso.datetime(), z.null()]),
                   referred: z.number().int(),
                   alerts: z.number().int().openapi({ description: "How many asked to be told when we launch." }),
+                  city_off: z.boolean().openapi({
+                    description: "Its city is switched off, not served or not offered: marking it live switches it on.",
+                  }),
                 })
                 .strict(),
             ),
@@ -160,6 +163,7 @@ export function registerOpsWaitlist(app: App): void {
     const areas = await waitlistByPincode(c.env.DB, WAITLIST_AREAS + 1, await routeReach(c));
     const adding = await reachOf(c, "growth", "manage");
     const cities = (await listCities(c.env.DB)).filter((city) => reachesCity(adding, city.name));
+    const off = new Set(await switchedOffCities(c.env.DB));
     return c.json(
       {
         more: areas.length > WAITLIST_AREAS,
@@ -174,6 +178,7 @@ export function registerOpsWaitlist(app: App): void {
           oldest: area.oldest,
           referred: area.referred,
           alerts: area.alerts,
+          city_off: area.city !== null && off.has(area.city),
         })),
       },
       200,

@@ -31,6 +31,8 @@ export const areas = {
   /** The launch panel, for a pincode chosen on Waiting and for a save on Served alike. */
   launch: {
     label: (pincode: string) => `Mark ${pincode} live`,
+    /** Where serving a pincode would switch its city on. */
+    switchesOn: (city: string) => `${city} is switched off. Serving here switches it on.`,
     /** The panel's head for a pincode already live. */
     tellLabel: (pincode: string) => `Tell those waiting in ${pincode}`,
     /** The panel's head for a save on Served that marks several pincodes live. */
@@ -101,6 +103,8 @@ export const areas = {
     city: "Add them to",
     add: (count: number) => (count === 1 ? "Add 1 pincode" : `Add ${String(count)} pincodes`),
     adding: "Adding…",
+    /** Beneath Add while pincodes are ticked and no city is chosen. */
+    cityFirst: "Choose a city first.",
     added: (count: number, city: string, held: number) =>
       `${String(count)} added to ${city}, not served yet.${held === 0 ? "" : ` ${String(held)} already held.`}`,
     errors: {

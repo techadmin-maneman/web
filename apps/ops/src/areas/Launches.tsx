@@ -13,7 +13,7 @@ import { useLoad } from "@maneman/ui/useLoad";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { addDays, shortDate, todayInIndia } from "@maneman/web-kit/dates";
 import { errorText } from "@maneman/web-kit/refusal";
-import { useCallback, useState } from "react";
+import { useCallback, useContext, useState } from "react";
 import type { LaunchReadiness, PincodeLaunch } from "../api.ts";
 import { areas } from "../content.ts";
 import form from "@maneman/ui/forms.module.css";
@@ -22,6 +22,7 @@ import { FormActions } from "@maneman/ui/FormActions";
 import { Refusal } from "@maneman/ui/Refusal";
 import { OpsLink } from "../frame/Shell.tsx";
 import { useAccess } from "../lib/access.ts";
+import { OffCities } from "./off-cities.ts";
 import shared from "./areas.module.css";
 import { areasApi } from "./areas-api.ts";
 import { apiNow } from "@maneman/web-kit/clock";
@@ -179,9 +180,11 @@ function ScheduleForm(props: {
       if (answer.ok) props.onDone(copy.scheduled(props.pincodes.length, shortDate(day)));
       else setCode(answer.code);
     });
+  const off = useContext(OffCities).has(props.city);
   return (
     <Fieldset className={form.group} legend={copy.scheduleTitle(props.pincodes.length, props.city)} legendLook="title">
       <Readiness city={props.city} pincodes={props.pincodes} />
+      {off && <CheckWarning>{areas.launch.switchesOn(props.city)}</CheckWarning>}
       <Field label={copy.day} className={shared.field}>
         {(control) => (
           <DateInput
