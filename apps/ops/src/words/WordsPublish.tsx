@@ -3,6 +3,7 @@
 // shows them. Only its second press publishes.
 
 import { Note } from "@maneman/ui/Note";
+import { Notice } from "@maneman/ui/Notice";
 import { indiaDate, shortDate } from "@maneman/web-kit/dates";
 import { errorText, type Failure } from "@maneman/web-kit/refusal";
 import { useState } from "react";
@@ -26,7 +27,12 @@ function lastLine(published: WordsPublish | null): string {
 export function LastPublished({ published, unpublished }: { published: WordsPublish | null; unpublished: number }) {
   if (unpublished === 0) return <Note>{lastLine(published)}</Note>;
   const waiting = publish.waiting(unpublished);
-  return <Note>{published === null ? waiting : `${waiting} ${lastLine(published)}`}</Note>;
+  // Changes not yet on the site, in a notice on the warm wash, as the redesign draws them.
+  return (
+    <Notice tone="warning" icon="info">
+      {published === null ? waiting : `${waiting} ${lastLine(published)}`}
+    </Notice>
+  );
 }
 
 /** The check before a publish: the lines changed since the last, and when this environment's site shows them. */

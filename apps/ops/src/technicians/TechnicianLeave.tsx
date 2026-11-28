@@ -10,11 +10,12 @@ import { plainDate } from "@maneman/web-kit/plain-date";
 import { Toast } from "@maneman/ui/Toast";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { EmptyState } from "@maneman/ui/EmptyState";
-import { Checkbox, DateInput, Field, TextInput } from "@maneman/ui/Field";
+import { ChoiceGroup, DateInput, Field, TextInput } from "@maneman/ui/Field";
+import { RadioWithFields } from "@maneman/ui/RadioWithFields";
 import { Button } from "@maneman/ui/Button";
 import { failedRequestId, useLoad } from "@maneman/ui/useLoad";
 import { dayClock, indiaClock, indiaDate, shortDate } from "@maneman/web-kit/dates";
-import { useCallback, useState } from "react";
+import { useCallback, useId, useState } from "react";
 import { type JobOnLeave, type StandingLeave, type TechnicianSummary } from "../api.ts";
 import { OpsLink } from "../frame/Shell.tsx";
 import { technicians } from "../content.ts";
@@ -148,9 +149,16 @@ interface Entry {
   readonly toTime: string;
 }
 
-/** When the leave is: its days, or one day and the times of it away. */
-function LeaveWhen({ entry, onChange }: { entry: Entry; onChange: (entry: Entry) => void }) {
-  const setEntry = onChange;
+/**
+ * When the leave is: its first day, then whole days to a last day or part of that one day between two times, both ways
+ * in view and the one not chosen quieter. A time typed chooses part of the day and lets go of a last day, which part of
+ * one day cannot have; a last day typed chooses whole days.
+ */
+function LeaveWhen({ entry, onChange: setEntry }: { entry: Entry; onChange: (entry: Entry) => void }) {
+  const name = useId();
+  const partOfDay = (change: Partial<Entry>) => {
+    setEntry({ ...entry, ...change, partDay: true, to: "" });
+  };
   return (
     <>
       <div className={form.fields}>
@@ -168,46 +176,60 @@ function LeaveWhen({ entry, onChange }: { entry: Entry; onChange: (entry: Entry)
             />
           )}
         </Field>
-        {!entry.partDay && (
-          <Field className={styles.field} label={copy.to}>
-            {(control) => (
-              <DateInput
-                {...control}
-                required
-                value={entry.to}
-                onChange={(event) => {
-                  setEntry({ ...entry, to: event.target.value });
-                }}
-              />
-            )}
-          </Field>
-        )}
-        {entry.partDay && (
-          <>
+      </div>
+      <ChoiceGroup legend={copy.howLong} legendLook="hidden">
+        <RadioWithFields
+          name={name}
+          label={copy.wholeDays}
+          chosen={!entry.partDay}
+          onChoose={() => {
+            setEntry({ ...entry, partDay: false });
+          }}
+        >
+          <div className={form.fields}>
+            <Field className={styles.field} label={copy.to}>
+              {(control) => (
+                <DateInput
+                  {...control}
+                  required={!entry.partDay}
+                  value={entry.to}
+                  onChange={(event) => {
+                    const to = event.target.value;
+                    setEntry({ ...entry, to, partDay: to === "" ? entry.partDay : false });
+                  }}
+                />
+              )}
+            </Field>
+          </div>
+        </RadioWithFields>
+        <RadioWithFields
+          name={name}
+          label={copy.partDay}
+          chosen={entry.partDay}
+          onChoose={() => {
+            partOfDay({});
+          }}
+        >
+          <div className={form.fields}>
             <TimeField
+              className={styles.field}
               label={copy.fromTime}
               value={entry.fromTime}
-              onChange={(time) => {
-                setEntry({ ...entry, fromTime: time });
+              onChange={(fromTime) => {
+                partOfDay({ fromTime });
               }}
             />
             <TimeField
+              className={styles.field}
               label={copy.toTime}
               value={entry.toTime}
-              onChange={(time) => {
-                setEntry({ ...entry, toTime: time });
+              onChange={(toTime) => {
+                partOfDay({ toTime });
               }}
             />
-          </>
-        )}
-        <Checkbox
-          label={copy.partDay}
-          checked={entry.partDay}
-          onChange={(event) => {
-            setEntry({ ...entry, partDay: event.target.checked });
-          }}
-        />
-      </div>
+          </div>
+        </RadioWithFields>
+      </ChoiceGroup>
     </>
   );
 }

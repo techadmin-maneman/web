@@ -108,7 +108,7 @@ export function VisitAddress({
           />
         </FormDrawer>
       )}
-      {address === null ? <EmptyState look="panel" line={copy.noAddress} /> : <AddressRows address={address} />}
+      {address === null ? <EmptyState look="line" line={copy.noAddress} /> : <AddressRows address={address} />}
       {saved && <Toast>{copy.given.saved}</Toast>}
     </Panel>
   );

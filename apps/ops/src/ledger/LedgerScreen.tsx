@@ -70,9 +70,8 @@ const COLUMNS: readonly Column<Payment>[] = copy.payments.columns.map((label, at
   ...(at === 7 || at === 8 ? { choice: (row: Payment) => cellsOf(row)[at] ?? "" } : {}),
 }));
 
-/** The Status and Books columns, each a state in its tone; the CSV keeps their words. */
+/** The Status column, a state in its tone; In the books stays in plain words, as the redesign writes it. */
 const STATUS = 7;
-const BOOKS = 8;
 
 const STATUS_TONES: Readonly<Record<string, BadgeTone | undefined>> = {
   authorized: "attention",
@@ -86,9 +85,6 @@ const STATUS_TONES: Readonly<Record<string, BadgeTone | undefined>> = {
 function shown(row: Payment, at: number, words: string): ReactNode {
   if (words === copy.noClient) return <NoValue />;
   if (at === STATUS) return <Badge tone={STATUS_TONES[row.status] ?? "neutral"}>{words}</Badge>;
-  if (at === BOOKS && row.books !== "none") {
-    return <Badge tone={row.books === "applied" ? "done" : "attention"}>{words}</Badge>;
-  }
   return words;
 }
 

@@ -212,6 +212,7 @@ function HairSystemFoot(props: {
     <div className={styles.foot}>
       {piece.offered && access.mayCall("POST /api/consumables/{code}/retire") && (
         <DeleteAction
+          beside
           icon={ACTION_ICONS.archive}
           name={piece.name}
           tone="danger"
@@ -234,6 +235,7 @@ function HairSystemFoot(props: {
       )}
       {!piece.used && access.mayCall("POST /api/consumables/{code}/delete") && (
         <DeleteAction
+          beside
           name={piece.name}
           words={asked(copy.delete, piece.name, copy.deleteAsk)}
           send={() => itemsApi.deleteConsumable(piece.code)}

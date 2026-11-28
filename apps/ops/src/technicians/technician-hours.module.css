@@ -11,6 +11,12 @@
   flex-direction: column;
 }
 
+/* The week's boxes take the dialog's width, so its days and times wrap within it rather than run past its edge. */
+.editor {
+  flex: 1 1 100%;
+  min-width: 0;
+}
+
 .form {
   display: flex;
   flex-direction: column;

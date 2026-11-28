@@ -3,7 +3,7 @@
 // it reads (docs/decisions/0212-editing-in-place.md).
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
-import { Note } from "@maneman/ui/Note";
+import { Notice } from "@maneman/ui/Notice";
 import { Toast } from "@maneman/ui/Toast";
 import { PageActions } from "../frame/PageHead.tsx";
 import { Panel } from "@maneman/ui/Panel";
@@ -121,7 +121,7 @@ function NoTechnicians({ cities }: { cities: Cities }) {
   const names = cities.cities
     .filter((city) => city.served && city.active && city.technicians === 0)
     .map((city) => city.name);
-  return names.length === 0 ? null : <Note>{copy.noTechnicians(names)}</Note>;
+  return names.length === 0 ? null : <Notice tone="warning">{copy.noTechnicians(names)}</Notice>;
 }
 
 export function CityList({ cities, reread }: { cities: Cities; reread: () => Promise<void> }) {

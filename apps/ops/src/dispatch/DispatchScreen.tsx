@@ -3,6 +3,7 @@
 // the sheet its starts there and a reason, and the server checks again (docs/decisions/0034-clash-check.md,
 // 0069-dispatch-under-concurrency.md). The address keeps the week, city, search and visit (./address.ts).
 
+import { GLYPHS } from "@maneman/brand/icons";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { indiaDate, todayInIndia } from "@maneman/web-kit/dates";
 import { useCallback, useMemo, useRef, useState } from "react";
@@ -163,7 +164,7 @@ function BoardBody(props: {
         <div className={styles.scroll}>
           {board.technicians.length === 0 && <EmptyState look="panel" line={dispatch.board.empty} />}
           {board.technicians.length > 0 && rows.length === 0 && (
-            <EmptyState look="panel" line={dispatch.tools.nothingFound(search.settled.trim())} />
+            <EmptyState look="panel" icon={GLYPHS.search} line={dispatch.tools.nothingFound(search.settled.trim())} />
           )}
           {rows.length > 0 && !anyOfKind(board, rows, search.kind, view === "day" ? dayShown : undefined) && (
             <EmptyState look="panel" line={dispatch.kinds.none} />

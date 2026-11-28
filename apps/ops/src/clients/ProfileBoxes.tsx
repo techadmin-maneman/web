@@ -73,7 +73,7 @@ interface BoxProps {
   readonly setDraft: (next: Draft) => void;
 }
 
-/** What the client has tried, a tick each, named by the dialog's title, and a transplant's year once one is ticked. */
+/** What the client has tried, a tick each, named by the dialog's title, and a transplant's year, a year typed ticking it. */
 function RemediesBox({ control, draft, setDraft }: BoxProps) {
   const history = (next: Partial<HistoryForm>) => {
     setDraft({ ...draft, history: { ...draft.history, ...next } });
@@ -90,25 +90,32 @@ function RemediesBox({ control, draft, setDraft }: BoxProps) {
           }}
         />
       ))}
-      {draft.history.remedies.includes("transplant") && (
-        <Field label={copy.rows.transplant_year}>
-          {(own) => (
-            <TextInput
-              {...own}
-              aria-describedby={
-                [own["aria-describedby"], control["aria-describedby"]].filter(Boolean).join(" ") || undefined
-              }
-              aria-invalid={control["aria-invalid"] ?? own["aria-invalid"]}
-              width="figure"
-              inputMode="numeric"
-              value={draft.history.year}
-              onChange={(event) => {
-                history({ year: event.target.value });
-              }}
-            />
-          )}
-        </Field>
-      )}
+      <Field label={copy.rows.transplant_year}>
+        {(own) => (
+          <TextInput
+            {...own}
+            aria-describedby={
+              [own["aria-describedby"], control["aria-describedby"]].filter(Boolean).join(" ") || undefined
+            }
+            aria-invalid={control["aria-invalid"] ?? own["aria-invalid"]}
+            width="figure"
+            inputMode="numeric"
+            value={draft.history.year}
+            onChange={(event) => {
+              const year = event.target.value;
+              const remedies = draft.history.remedies;
+              history({
+                year,
+                // A year typed is a transplant had: its box ticks with it.
+                remedies:
+                  year.trim() === "" || remedies.includes("transplant")
+                    ? remedies
+                    : toggleRemedy(remedies, "transplant"),
+              });
+            }}
+          />
+        )}
+      </Field>
     </ChoiceGroup>
   );
 }

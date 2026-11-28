@@ -144,7 +144,7 @@ function NoteList(props: {
   };
   return (
     <>
-      {notes.length === 0 && <EmptyState look="panel" line={copy.none} />}
+      {notes.length === 0 && <EmptyState look="line" line={copy.none} />}
       <ul className={styles.notes}>
         {notes.map((note) =>
           open === note.id ? (

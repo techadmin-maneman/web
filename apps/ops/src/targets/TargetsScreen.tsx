@@ -24,6 +24,7 @@ import { targets as copy } from "../content/targets.ts";
 import { useAccess } from "../lib/access.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import form from "@maneman/ui/forms.module.css";
+import styles from "./targets.module.css";
 import { targetsApi } from "./targets-api.ts";
 
 type Targets = Success<paths["/api/targets"]["get"]>;
@@ -47,7 +48,9 @@ function ProgressNote(props: { month: string; measure: Measure; actual: number |
   return (
     <>
       {words}
-      {share !== null && <ProgressLine value={share} tone={share < BEHIND ? "accent" : "strong"} />}
+      {share !== null && (
+        <ProgressLine className={styles.meter} value={share} tone={share < BEHIND ? "accent" : "strong"} />
+      )}
     </>
   );
 }

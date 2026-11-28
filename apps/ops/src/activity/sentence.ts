@@ -5,6 +5,7 @@ import { ROUTE_NEEDS } from "@rules/policy/console-routes.ts";
 import { indiaDate, indiaTimeOf } from "@maneman/web-kit/dates";
 import type { components } from "../api-schema.ts";
 import { activity } from "../content/activity.ts";
+import { staffName } from "../lib/who.ts";
 import { CONSOLE_CALLS, DONE, REMEDY_PAST_LIMIT, SESSION_CALLS } from "../content/activity-sentences.ts";
 
 type Entry = components["schemas"]["ActivityEntry"];
@@ -71,12 +72,13 @@ function phraseOf(entry: Entry): string {
   return Object.hasOwn(DONE, entry.action) ? DONE[entry.action] : entry.action;
 }
 
-/** Who made the entry: a client or a technician by name, with their page; staff by e-mail; a job by its name. */
+/** Who made the entry: a client or a technician by name, with their page; staff by name; a job by its name. */
 function whoOf(actor: Entry["actor"]): Named {
   if (actor.kind === "client") return { words: actor.name ?? copy.aClient, opens: { kind: "client", id: actor.id } };
   if (actor.kind === "technician")
     return { words: actor.name ?? actor.id, opens: { kind: "technician", id: actor.id } };
-  return { words: actor.name ?? actor.id, opens: null };
+  // A member of staff by their name, as the redesign names them, where the log has only their e-mail.
+  return { words: actor.name ?? (actor.id.includes("@") ? staffName(actor.id) : actor.id), opens: null };
 }
 
 /** Kinds of record whose own ID says nothing to a reader: a random one. */
@@ -153,7 +155,8 @@ export function csvRows(entries: readonly Entry[]): string[][] {
       const call = routeOf(entry.detail);
       return [
         `${indiaDate(entry.at)} ${indiaTimeOf(entry.at)}`,
-        sentence.who.words,
+        // A member of staff by their e-mail, which a spreadsheet can sort and match; the sentence names them.
+        entry.actor.kind === "staff" ? entry.actor.id : sentence.who.words,
         copy.filters.kinds[entry.actor.kind],
         copy.surfaces[entry.surface],
         sentenceText(sentence),

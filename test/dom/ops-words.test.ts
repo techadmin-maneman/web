@@ -10,6 +10,8 @@ import { EDITING, review } from "../../apps/ops/src/content/common.ts";
 import { words as copy } from "../../apps/ops/src/content/words.ts";
 import { PageHead } from "../../apps/ops/src/frame/PageHead.tsx";
 import { WordsScreen } from "../../apps/ops/src/words/WordsScreen.tsx";
+import { placeOf } from "../../apps/ops/src/words/WordForm.tsx";
+import { WORD_LINES } from "../../src/domain/words/catalogue.ts";
 import { answered } from "./render-hook.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
@@ -200,7 +202,7 @@ describe("the Words page", () => {
       Response.json({ word: { ...HERO, now: HERO.text, changed: null, on_site: false } }),
     );
     await show();
-    await press(copy.open("Top of the page · Title"));
+    await press(copy.open("Top of the page, title"));
     expect(document.body.textContent).toContain(copy.versions.by("growth@maneman.test", "Mon 5 Oct"));
     await press(copy.form.toCode);
     expect(document.body.querySelector("textarea")?.value).toBe(HERO.text);
@@ -223,4 +225,10 @@ describe("the Words page", () => {
     await press(review.send);
     expect(document.body.querySelector('[role="status"]')?.textContent).toBe(copy.publish.done);
   });
+});
+
+// Two lines of one page with one name were two rows and two buttons alike: a label and the text beside it.
+it("names each line of a page by a place of its own", () => {
+  const places = WORD_LINES.map((line) => `${line.group}: ${placeOf({ ...line, now: line.text } as unknown as Word)}`);
+  expect(places.filter((place, at) => places.indexOf(place) !== at)).toEqual([]);
 });

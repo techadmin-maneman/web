@@ -7,10 +7,11 @@ import { CancelButton } from "@maneman/ui/CancelButton";
 import { AddressSearch } from "@maneman/ui/AddressSearch";
 import { EditableRow, OpenRow } from "@maneman/ui/EditableRow";
 import { FormDrawer } from "@maneman/ui/FormDrawer";
-import { Checkbox, Field, NumberInput, Select } from "@maneman/ui/Field";
+import { Checkbox, ChoiceGroup, Field, NumberInput, Radio, Select } from "@maneman/ui/Field";
+import { RadioWithFields } from "@maneman/ui/RadioWithFields";
 import { dayClock } from "@maneman/web-kit/dates";
 import { errorText } from "@maneman/web-kit/refusal";
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import type { Technician } from "../api.ts";
 import { FormActions } from "@maneman/ui/FormActions";
 import { EDITING } from "../content/common.ts";
@@ -83,58 +84,71 @@ const weekOf = (hours: readonly Day[]): Week => ({
   ends: hours[0]?.ends ?? "20:00",
 });
 
-/** The week's boxes: the city's hours, or the days worked and when they start and end. */
+/**
+ * The week's two ways, every box in view: the city's hours, or their own week, its days and when they start and end,
+ * quieter while the city's are chosen. A day or a time changed chooses their own week; the city's chosen again keeps
+ * what was typed, for a change of mind.
+ */
 function WeekBoxes({ week, onWeek }: { week: Week; onWeek: (week: Week) => void }) {
+  const name = useId();
+  const own = (change: Partial<Week>) => {
+    onWeek({ ...week, ...change, city: false });
+  };
   const toggle = (weekday: number) => {
-    onWeek({
-      ...week,
+    own({
       worked: week.worked.includes(weekday)
         ? week.worked.filter((each) => each !== weekday)
         : [...week.worked, weekday],
     });
   };
   return (
-    <span className={styles.form}>
-      <Checkbox
+    <ChoiceGroup legend={copy.title} legendLook="hidden" className={styles.form}>
+      <Radio
+        name={name}
         label={copy.useCity}
         checked={week.city}
-        onChange={(event) => {
-          onWeek({ ...week, city: event.target.checked });
+        onChange={() => {
+          onWeek({ ...week, city: true });
         }}
       />
-      {!week.city && (
-        <>
-          <span className={styles.days} role="group" aria-label={copy.worksOn}>
-            {WEEK.map((weekday) => (
-              <Checkbox
-                key={weekday}
-                label={nameOf(weekday)}
-                checked={week.worked.includes(weekday)}
-                onChange={() => {
-                  toggle(weekday);
-                }}
-              />
-            ))}
-          </span>
-          <span className={form.fields}>
-            <TimeField
-              label={copy.starts}
-              value={week.starts}
-              onChange={(starts) => {
-                onWeek({ ...week, starts });
+      <RadioWithFields
+        name={name}
+        label={copy.ownWeek}
+        chosen={!week.city}
+        onChoose={() => {
+          own({});
+        }}
+      >
+        <span className={styles.days} role="group" aria-label={copy.worksOn}>
+          {WEEK.map((weekday) => (
+            <Checkbox
+              key={weekday}
+              label={nameOf(weekday)}
+              checked={week.worked.includes(weekday)}
+              onChange={() => {
+                toggle(weekday);
               }}
             />
-            <TimeField
-              label={copy.ends}
-              value={week.ends}
-              onChange={(ends) => {
-                onWeek({ ...week, ends });
-              }}
-            />
-          </span>
-        </>
-      )}
-    </span>
+          ))}
+        </span>
+        <span className={form.fields}>
+          <TimeField
+            label={copy.starts}
+            value={week.starts}
+            onChange={(starts) => {
+              own({ starts });
+            }}
+          />
+          <TimeField
+            label={copy.ends}
+            value={week.ends}
+            onChange={(ends) => {
+              own({ ends });
+            }}
+          />
+        </span>
+      </RadioWithFields>
+    </ChoiceGroup>
   );
 }
 
@@ -165,7 +179,7 @@ function WeekRow(props: { technician: Technician; mayChange: boolean; onChange: 
       }}
     >
       {(control, week, setWeek) => (
-        <span id={control.id}>
+        <span id={control.id} className={styles.editor}>
           <WeekBoxes week={week} onWeek={setWeek} />
         </span>
       )}
@@ -223,9 +237,14 @@ function ReachRow(props: {
   );
 }
 
-export function TimeField(props: { label: string; value: string; onChange: (time: string) => void }) {
+export function TimeField(props: {
+  label: string;
+  value: string;
+  onChange: (time: string) => void;
+  className?: string | undefined;
+}) {
   return (
-    <Field label={props.label}>
+    <Field label={props.label} className={props.className}>
       {(control) => (
         <Select
           {...control}

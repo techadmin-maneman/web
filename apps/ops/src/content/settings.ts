@@ -56,8 +56,8 @@ export const settings = {
     title: "Discount codes",
     make: "Create codes",
     how: "Method",
-    typed: "Type one",
-    generated: "Generate",
+    typed: "Type a code",
+    generated: "Generate codes",
     code: "Code",
     count: "How many",
     takesOff: "Discount",
@@ -66,6 +66,8 @@ export const settings = {
     value: "Per cent",
     rupeesOff: "Amount off, Rs.",
     cap: "Cap, Rs. (optional)",
+    /** Beneath the cap, greyed, for an amount off. */
+    capOnlyPercent: "Only for a percentage.",
     covers: "Applies to",
     coverNames: {
       first_fit: "First fits, and consultation-and-fit visits",
@@ -74,6 +76,8 @@ export const settings = {
     },
     expires: "Last valid day (optional)",
     maxUses: "Total uses (optional)",
+    /** Beneath it, greyed, for a batch. */
+    maxUsesBatch: "Each generated code is used once.",
     oncePerClient: "Once per client",
     makeButton: "Make",
     /** What will be made, read beneath the boxes once they hold a code. */

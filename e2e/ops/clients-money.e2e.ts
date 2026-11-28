@@ -138,7 +138,9 @@ test("lists what the client has paid, and what for", async ({ page }) => {
   await expect(payment).toContainText("20 Aug 2027");
   await expect(payment).toContainText("Service visit of 22 Aug 2027");
   await expect(payment).toContainText("Rs. 2,360");
-  await expect(payment).toContainText("Paid · Ref MM-2027-0841");
+  // Its state a badge in Money's tones, its reference beside it.
+  await expect(payment.getByText(opsCopy.clients.payments.paymentStates.captured, { exact: true })).toBeVisible();
+  await expect(payment).toContainText(opsCopy.clients.payments.reference("MM-2027-0841"));
 });
 
 test("names the discount code a payment was made with, and what it took off", async ({ page }) => {
@@ -176,7 +178,9 @@ test("lists the payment links sent, and copies an open one’s address to send a
   await expect(open).toContainText("21 Sep 2027");
   await expect(open).toContainText("Service visit, visit of 2 Oct 2027");
   await expect(open).toContainText("Rs. 2,360");
-  await expect(open).toContainText("Unpaid · Ref MM-2027-0902");
+  // Its state a badge, as a payment's is, its reference beside it.
+  await expect(open.getByText(opsCopy.clients.links.states.open, { exact: true })).toBeVisible();
+  await expect(open).toContainText(opsCopy.clients.links.reference("MM-2027-0902"));
   await expect(open).toContainText("https://rzp.io/i/MMsv902");
 
   const copy = open.getByRole("button");
@@ -186,7 +190,8 @@ test("lists the payment links sent, and copies an open one’s address to send a
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("https://rzp.io/i/MMsv902");
 
   const paidLink = links.getByRole("row").nth(2);
-  await expect(paidLink).toContainText("Paid 20 Aug 2027 · Ref MM-2027-0841");
+  await expect(paidLink.getByText(opsCopy.clients.links.paidOn("20 Aug 2027"), { exact: true })).toBeVisible();
+  await expect(paidLink).toContainText(opsCopy.clients.links.reference("MM-2027-0841"));
   await expect(paidLink.getByRole("button")).toHaveCount(0);
 });
 

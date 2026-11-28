@@ -1,0 +1,42 @@
+// A notice on a page or a panel (docs/decisions/0328-a-notice-in-its-own-wash.md): what to read before acting, in a wash
+// of its own with an icon before the words, as a letterhead not set, a technician with no pay grade, or words not yet
+// published. Information on its tint; something to put right on the warm wash; something wrong on the red. The words
+// say it all; the icon is for the eye, so a screen reader hears the words alone.
+
+import type { ReactNode } from "react";
+import { GLYPHS } from "@maneman/brand/icons";
+import { classes } from "./classes.ts";
+import { Icon } from "./Icon.tsx";
+import styles from "./notice.module.css";
+
+export type NoticeTone = "info" | "warning" | "bad";
+
+/** A notice's two glyphs: the ringed i, and the warning triangle. */
+const NOTICE_GLYPHS = { info: GLYPHS.info, alert: GLYPHS.warning } as const;
+
+/** Each tone's glyph; a notice may draw the ringed i on a warm wash, where its words inform rather than warn. */
+const ICON_OF: Readonly<Record<NoticeTone, string>> = {
+  info: NOTICE_GLYPHS.info,
+  warning: NOTICE_GLYPHS.alert,
+  bad: NOTICE_GLYPHS.alert,
+};
+
+export function Notice({
+  tone = "info",
+  icon,
+  className,
+  children,
+}: {
+  readonly tone?: NoticeTone;
+  readonly icon?: keyof typeof NOTICE_GLYPHS;
+  readonly className?: string | undefined;
+  /** Its words, and where it leads, as a link to set what it says is missing. */
+  readonly children: ReactNode;
+}) {
+  return (
+    <div className={classes(styles.notice, styles[tone], className)}>
+      <Icon d={icon === undefined ? ICON_OF[tone] : NOTICE_GLYPHS[icon]} size="sm" />
+      <div className={styles.words}>{children}</div>
+    </div>
+  );
+}

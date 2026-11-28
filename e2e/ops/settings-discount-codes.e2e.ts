@@ -187,13 +187,18 @@ test.describe("the discount codes", () => {
   test("generates a batch of single-use codes, an amount off each", async ({ page }) => {
     await open(page, "/settings/discount-codes", { "POST /api/discount-codes": made(["A2B3C4D5", "E6F7G8H9"]) });
     const form = await makeForm(page);
-    await form.getByLabel(settingsCopy.discountCodes.how).selectOption({ label: "Generate" });
+    // Both ways in view, each with its box: a count typed chooses a batch.
+    await expect(form.getByLabel(settingsCopy.discountCodes.code, { exact: true })).toBeVisible();
     await form.getByLabel(settingsCopy.discountCodes.count).fill("2");
+    await expect(form.getByRole("radio", { name: settingsCopy.discountCodes.generated })).toBeChecked();
     await form.getByLabel(settingsCopy.discountCodes.takesOff).selectOption({ label: "Amount" });
     await form.getByLabel(settingsCopy.discountCodes.rupeesOff).fill("1000");
     await form.getByLabel(settingsCopy.discountCodes.coverNames.first_fit).check();
-    // A batch's codes are single-use: there is no total to set.
-    await expect(form.getByLabel("Total uses")).toHaveCount(0);
+    // A batch's codes are single-use: the total is in view, greyed, saying why; and the cap, for an amount off.
+    await expect(form.getByLabel(settingsCopy.discountCodes.maxUses)).toBeDisabled();
+    await expect(form.getByText(settingsCopy.discountCodes.maxUsesBatch)).toBeVisible();
+    await expect(form.getByLabel(settingsCopy.discountCodes.cap)).toBeDisabled();
+    await expect(form.getByText(settingsCopy.discountCodes.capOnlyPercent)).toBeVisible();
     const summary = form.getByRole("list", { name: copy.summary });
     await expect(summary).toContainText("2 single-use codes");
     await expect(summary).toContainText("Rs. 1,000 off before GST");

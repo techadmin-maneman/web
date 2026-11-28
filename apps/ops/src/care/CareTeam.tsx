@@ -23,6 +23,8 @@ import { AddForm } from "@maneman/ui/AddForm";
 import { ReadRow, TextRow } from "@maneman/ui/RecordRows";
 import { EDITING } from "../content/common.ts";
 import { care } from "../content/care.ts";
+import { OpsLink } from "../frame/Shell.tsx";
+import { settingsPath } from "../route.ts";
 import { useAccess } from "../lib/access.ts";
 import { Refused } from "@maneman/ui/Refusal";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
@@ -389,7 +391,16 @@ export function CareTeam() {
   if (loaded.state === "loading") return <PanelLoading />;
   if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
   const { team } = loaded.value;
-  if (team.length === 0) return <EmptyState look="panel" line={care.carePerson.noTeam} />;
+  if (team.length === 0) {
+    return (
+      <EmptyState
+        look="next"
+        line={care.carePerson.noTeam}
+        detail={care.carePerson.noTeamWhy}
+        action={<OpsLink to={settingsPath("staff")}>{care.carePerson.toStaff}</OpsLink>}
+      />
+    );
+  }
   const me = team.find((member) => member.email === loaded.value.me);
   const opened = team.find((member) => member.email === open);
   return (

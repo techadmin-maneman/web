@@ -64,10 +64,10 @@ async function recordOf(page: Page, place: string) {
 
 test("lists every line with the wording in force, who changed it, and whether the site has it", async ({ page }) => {
   await open(page);
-  await expect(row(page, "Top of the page · Title").getByRole("cell").nth(1)).toHaveText(
+  await expect(row(page, "Top of the page, title").getByRole("cell").nth(1)).toHaveText(
     `Hair, fitted at home.Changed by growth@maneman.test, Mon 5 Oct${copy.notOnSite}`,
   );
-  await expect(row(page, "Top of the page · Title").getByRole("cell").nth(2)).toHaveText(copy.review.notReviewed);
+  await expect(row(page, "Top of the page, title").getByRole("cell").nth(2)).toHaveText(copy.review.notReviewed);
   // As the redesign says it: how many lines wait for a publish, above the table and on the head's button; never
   // published, the line that waits says it all.
   await expect(page.getByText(copy.publish.waiting(1), { exact: true })).toBeVisible();
@@ -131,7 +131,7 @@ test("puts a line back to the code’s wording from its history, read in its box
       return json({ word: { ...HERO, now: HERO.text, changed: null } })(route);
     },
   });
-  const record = await recordOf(page, "Top of the page · Title");
+  const record = await recordOf(page, "Top of the page, title");
   await record.getByRole("button", { name: copy.form.toCode }).click();
   const box = record.getByRole("textbox", { name: copy.form.wording });
   await expect(box).toHaveValue(HERO.text);
@@ -159,7 +159,7 @@ test("names each line in plain words, and opens the page it sits on", async ({ p
     }),
   });
   await expect(page.getByText(/^Last published .+, automatically\.$/)).toBeVisible();
-  const record = await recordOf(page, "Bar at the foot · WhatsApp button");
+  const record = await recordOf(page, "Bar at the foot, WhatsApp button");
   await expect(record.getByRole("link", { name: copy.seePage })).toHaveAttribute("href", /^https?:\/\/[^/]+\/$/);
   await record.getByRole("button", { name: CLOSE }).click();
   await expect((await recordOf(page, "Visit reminder")).getByRole("link", { name: copy.seePage })).toHaveCount(0);

@@ -316,6 +316,39 @@
     color: var(--on-ink);
   }
 
+  /* ---- A choice with boxes of its own ---------------------------------------- */
+
+  /* Its boxes set in beneath its words (./Field.tsx, RadioWithFields), in view while another way is chosen, and
+     quieter then: their words and what is typed in them muted, a ticked box drawn as one that is off. */
+  .optionFields {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-12);
+    margin-top: var(--sp-8);
+    padding-left: calc(var(--radio-size) + var(--sp-12));
+  }
+
+  /* Its boxes close beneath their way, whatever room they keep above them elsewhere. */
+  .optionFields > :first-child {
+    margin-top: 0;
+  }
+
+  /* One way's boxes set well apart from the next way, so each way reads as its own. */
+  .option + .option {
+    margin-top: var(--sp-24);
+  }
+
+  .unchosen .optionFields,
+  .unchosen .optionFields .box {
+    color: var(--ui-text-muted);
+  }
+
+  .unchosen .optionFields .tick:has(.tickInput:checked) {
+    border-color: var(--ui-line-control);
+    background: var(--ui-box-off);
+    color: var(--ui-text-muted);
+  }
+
   /* ---- Choices that answer one question ------------------------------------- */
 
   .group {

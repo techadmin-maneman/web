@@ -50,7 +50,7 @@ describe("an entry as a sentence", () => {
         detail: { method: "POST", route: "/api/visits/:id/cancel", path: "/api/visits/a-1/cancel" },
       }),
     );
-    expect(sentenceText(said)).toBe("ops.lead@maneman.in cancelled a visit for Neha Kapoor");
+    expect(sentenceText(said)).toBe("Ops Lead cancelled a visit for Neha Kapoor");
     expect(said.named?.opens).toEqual({ kind: "visit", id: "a-1" });
   });
 
@@ -87,12 +87,12 @@ describe("an entry as a sentence", () => {
         subject: { kind: "x", id: "0a1b2c3d-4e5f-4a1b-8c2d-1e2f3a4b5c6d", label: null },
       }),
     );
-    expect(sentenceText(said)).toBe("ops.lead@maneman.in recorded why the visit did not go ahead");
+    expect(sentenceText(said)).toBe("Ops Lead recorded why the visit did not go ahead");
   });
 
   it("calls an erased client a client, and still links their record", () => {
     const said = sentenceOf(entry({ action: "person.erase", subject: { kind: "person", id: "p-2", label: null } }));
-    expect(sentenceText(said)).toBe(`ops.lead@maneman.in erased the record of ${activity.someClient}`);
+    expect(sentenceText(said)).toBe(`Ops Lead erased the record of ${activity.someClient}`);
     expect(said.named?.opens).toEqual({ kind: "client", id: "p-2" });
   });
 
@@ -103,7 +103,7 @@ describe("an entry as a sentence", () => {
         detail: { method: "GET", route: "/api/clients/:id", path: "/api/clients/p-1" },
       }),
     );
-    expect(sentenceText(said)).toBe("ops.lead@maneman.in opened the record of Neha Kapoor");
+    expect(sentenceText(said)).toBe("Ops Lead opened the record of Neha Kapoor");
   });
 
   it("never names an actor's own record after their name: a technician handing back their kit", () => {
@@ -122,7 +122,7 @@ describe("an entry as a sentence", () => {
   it("names the client whose visit a discount code went on or came off", () => {
     for (const action of ["discount_code.apply", "discount_code.remove"] as const) {
       const said = sentenceOf(entry({ action, subject: { kind: "appointment", id: "a-1", label: "Neha Kapoor" } }));
-      expect(sentenceText(said), action).toBe(`ops.lead@maneman.in ${DONE[action].replace("{name}", "Neha Kapoor")}`);
+      expect(sentenceText(said), action).toBe(`Ops Lead ${DONE[action].replace("{name}", "Neha Kapoor")}`);
       expect(said.named?.opens, action).toEqual({ kind: "visit", id: "a-1" });
     }
   });
@@ -132,8 +132,8 @@ describe("an entry as a sentence", () => {
       sentenceText(
         sentenceOf(entry({ action: "remedy.give", subject: { kind: "remedy", id: "r-1", label: null }, detail })),
       );
-    expect(given({ visits: 1, past_limit: true })).toBe(`ops.lead@maneman.in ${REMEDY_PAST_LIMIT}`);
-    expect(given({ visits: 1 })).toBe(`ops.lead@maneman.in ${DONE["remedy.give"]}`);
+    expect(given({ visits: 1, past_limit: true })).toBe(`Ops Lead ${REMEDY_PAST_LIMIT}`);
+    expect(given({ visits: 1 })).toBe(`Ops Lead ${DONE["remedy.give"]}`);
   });
 
   it("marks a refused call as refused", () => {
@@ -156,7 +156,7 @@ describe("the file Activity downloads", () => {
       "ops.lead@maneman.in",
       activity.filters.kinds.staff,
       activity.surfaces.ops,
-      "ops.lead@maneman.in wrote a note on Neha Kapoor",
+      "Ops Lead wrote a note on Neha Kapoor",
       activity.actions["ops.call"],
       "POST /api/clients/{id}/notes",
       "/api/clients/p-1/notes",

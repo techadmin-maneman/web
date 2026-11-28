@@ -61,16 +61,30 @@ function pageOf(word: Word): string | null {
   return path === undefined ? null : `${SITE}${path}`;
 }
 
-/** Where a line sits, as the table names it: "Header · Menu link 1 · Label"; a message by its name. */
+/** A part after the first, in the sentence's case: "Title" is "title"; a name that keeps its capitals keeps them. */
+const lowered = (part: string): string =>
+  /^[A-Z][a-z]/.test(part) && !part.startsWith("WhatsApp") ? part.charAt(0).toLowerCase() + part.slice(1) : part;
+
+/**
+ * The generic last part of a key, which says nothing a place does not: a menu link's "label". A "text" is kept, as a
+ * line's label and text may sit side by side, the guarantee's or the cookie bar's.
+ */
+const LEAVES = new Set(["label"]);
+
+/**
+ * Where a line sits, in plain words as the redesign names it: "Top of the page, title", "Header, menu link 1"; a
+ * message by its name.
+ */
 export function placeOf(word: Word): string {
   const path = word.key.replace(/^site:[^/]+\//, "").replace(/^message:/, "");
+  const names = path.split(".");
   const parts: string[] = [];
-  for (const name of path.split(".")) {
+  names.forEach((name, at) => {
     const last = parts.length - 1;
     if (/^\d+$/.test(name) && last >= 0) parts[last] = `${parts[last] ?? ""} ${String(Number(name) + 1)}`;
-    else parts.push(partOf(name));
-  }
-  return parts.join(" · ");
+    else if (!(LEAVES.has(name) && at === names.length - 1 && parts.length > 0)) parts.push(partOf(name));
+  });
+  return parts.map((part, at) => (at === 0 ? part : lowered(part))).join(", ");
 }
 
 export function WordRecord(props: {

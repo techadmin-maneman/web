@@ -78,6 +78,29 @@
     --progress-name-size: var(--fs-13);
     /* A panel's figures (./FigureGrid.tsx): each in the serif over its name, unless the app's look names it first. */
     --figure-direction: initial;
+    /* A notice (./Notice.tsx): a note in its own wash, an icon before its words. Information on the tint, something to
+       put right on the warm wash, something wrong on the red, unless the app's look gives its own. */
+    --notice-pad-y: var(--sp-12);
+    --notice-pad-x: var(--sp-16);
+    --notice-gap: var(--sp-8);
+    --notice-text: var(--fs-14);
+    --notice-radius: var(--ui-radius-box);
+    --notice-info-ground: var(--ui-tint);
+    --notice-warning-ground: var(--ui-wash);
+    --notice-bad-ground: var(--red-050);
+    /* Nothing yet in a panel (./EmptyState.tsx): a tick in a ring of the tint, unless the app's look gives its own. */
+    --empty-pad-y: var(--sp-40);
+    --empty-pad-x: var(--sp-24);
+    --empty-ring: var(--sp-40);
+    --empty-ring-ground: var(--ui-tint);
+    --empty-ring-ink: var(--ui-strong);
+    /* A line filling (./Progress.tsx, ProgressLine): a rule's weight on the tint, square, in the strong ink, or the
+       accent for the one thing a screen marks, unless the app's look gives its own. */
+    --meter-height: var(--progress-line);
+    --meter-track: var(--ui-tint);
+    --meter-radius: 0;
+    --meter-fill: var(--ui-strong);
+    --meter-accent: var(--ui-accent);
     --figure-font: initial;
     --figure-weight: initial;
     --figure-size: var(--fs-24);

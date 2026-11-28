@@ -30,6 +30,7 @@
     min-width: var(--tap);
     max-width: var(--tap);
     text-decoration: none;
+    border-radius: var(--ui-radius-button);
   }
 
   .iconOnly.compact {

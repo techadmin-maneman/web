@@ -75,6 +75,7 @@ export function CodeRecord(props: {
         )}
         {code.switched_off === null && access.mayCall("POST /api/discount-codes/{id}/off") && (
           <DeleteAction
+            beside
             icon={ACTION_ICONS.powerOff}
             name={code.code}
             tone="danger"
@@ -86,6 +87,7 @@ export function CodeRecord(props: {
         )}
         {code.deletable && access.mayCall("POST /api/discount-codes/{id}/delete") && (
           <DeleteAction
+            beside
             name={code.code}
             send={() => discountCodesApi.deleteDiscountCode(code.id)}
             refusal={(refused) => errorText(copy.errors, { code: refused })}

@@ -92,6 +92,7 @@ export const technicians = {
     starts: "Starts",
     ends: "Ends",
     useCity: "Their city’s hours",
+    ownWeek: "Their own week",
     home: "Day starts from",
     noHome: "Not set",
     /**
@@ -182,6 +183,9 @@ export const technicians = {
     addLabel: (technician: string) => `Record leave for ${technician}`,
     from: "First day",
     to: "Last day",
+    /** Said to a screen reader: the question the two ways answer. */
+    howLong: "How long",
+    wholeDays: "Whole days",
     partDay: "Part of one day",
     fromTime: "From",
     toTime: "Until",

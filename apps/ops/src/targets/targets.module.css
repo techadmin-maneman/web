@@ -1,0 +1,5 @@
+/* What ./TargetsScreen.tsx alone draws: a measure's line set 6 px under its figure, as the redesign's meter. */
+
+.meter {
+  margin-top: calc(var(--sp-4) + var(--sp-2));
+}

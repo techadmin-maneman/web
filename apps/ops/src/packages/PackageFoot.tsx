@@ -122,6 +122,7 @@ export function PackageFoot(props: {
       )}
       {!retired && access.mayCall("POST /api/packages/{code}/retire") && (
         <DeleteAction
+          beside
           icon={ACTION_ICONS.archive}
           name={chosen.name}
           tone="danger"
@@ -133,6 +134,7 @@ export function PackageFoot(props: {
       )}
       {chosen.deletable && access.mayCall("DELETE /api/packages/{code}") && (
         <DeleteAction
+          beside
           name={chosen.name}
           words={asked(copy.foot.delete, chosen.name, copy.foot.deleteAsk)}
           send={() => packagesApi.remove(chosen.code)}

@@ -153,8 +153,9 @@
     color: var(--ui-text-muted);
   }
 
-  /* A row's own buttons, at its end (ACTIONS). */
-  .actions {
+  /* A row's own buttons, at its end (ACTIONS): set right, over the cells' own left. */
+  .actions,
+  .table :is(th, td).actions {
     white-space: nowrap;
     text-align: right;
   }
