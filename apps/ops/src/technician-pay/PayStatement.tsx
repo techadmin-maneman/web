@@ -22,6 +22,7 @@ import type { components } from "../api-schema.ts";
 import { type TechnicianPay as Pay } from "../api.ts";
 import { technicianPay } from "../content/technician-pay.ts";
 import { OpsLink } from "../frame/Shell.tsx";
+import { textLinkLook } from "@maneman/ui/TextLink";
 import { PageActions, useHeaderSub } from "../frame/PageHead.tsx";
 import { csvText } from "../lib/csv.ts";
 import { saveFile } from "../lib/save-file.ts";
@@ -213,7 +214,9 @@ function Ungraded({ pay }: { pay: Pay }) {
   return (
     <Notice tone="warning">
       {copy.ungraded(ungraded.map((each) => each.name))}{" "}
-      <OpsLink to={settingsPath("pay-grades")}>{copy.setGrades}</OpsLink>
+      <OpsLink to={settingsPath("pay-grades")} className={textLinkLook({ inline: true })}>
+        {copy.setGrades}
+      </OpsLink>
     </Notice>
   );
 }

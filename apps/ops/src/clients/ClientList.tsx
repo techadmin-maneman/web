@@ -3,6 +3,7 @@
 // Its view (docs/decisions/0307-the-people-rulings.md) and the page are kept in the address, so a list narrowed one way
 // can be kept as a bookmark and sent to a colleague: "/clients?view=lead".
 
+import { GLYPHS } from "@maneman/brand/icons";
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { ToggleButton } from "@maneman/ui/ToggleButton";
 import { Badge } from "@maneman/ui/Badge";
@@ -185,7 +186,7 @@ function Rows({ listed, needs }: { listed: Listed; needs: Needs }) {
   const today = todayInIndia(apiNow());
   const now = new Date(apiNow());
   const phone = useIsPhone();
-  if (listed.clients.length === 0) return <EmptyState look="panel" line={copy.none} />;
+  if (listed.clients.length === 0) return <EmptyState look="panel" icon={GLYPHS.search} line={copy.none} />;
   if (phone) return <PhoneRows listed={listed} needs={needs} />;
   return (
     <div className={styles.listScroll}>

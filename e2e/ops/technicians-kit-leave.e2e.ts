@@ -175,6 +175,29 @@ test("says so when the dates do not make a period, and records nothing", async (
   await expect(main.getByRole("alert")).toContainText("The last day must follow the first");
 });
 
+// Part of one day is one day: a last day typed before a time is let go where it reads, not kept and sent as one day.
+test("records part of one day, letting go of a last day typed before its times", async ({ page }) => {
+  await open(page);
+  const main = await pageOf(page, "Imran Qureshi", "Leave");
+  await main.getByRole("button", { name: "Record leave for Imran Qureshi" }).click();
+  const leave = opsCopy.technicians.leave;
+  await main.getByLabel(leave.from).fill("2027-10-12");
+  await main.getByLabel(leave.to).fill("2027-10-14");
+  await expect(main.getByRole("radio", { name: leave.wholeDays })).toBeChecked();
+
+  await main.getByLabel(leave.toTime, { exact: true }).selectOption("16:00");
+  await expect(main.getByRole("radio", { name: leave.partDay })).toBeChecked();
+  await expect(main.getByLabel(leave.to)).toHaveValue("");
+  const sent = page.waitForRequest((request) => request.url().endsWith(LEAVE) && request.method() === "POST");
+  await main.getByRole("button", { name: leave.save }).click();
+  expect((await sent).postDataJSON()).toEqual({
+    from: "2027-10-12",
+    to: "2027-10-12",
+    from_time: "14:00",
+    to_time: "16:00",
+  });
+});
+
 // Taking leave back put a technician into the booking pool at once, with no check, unlike every other change.
 test("takes leave back only once asked, saying they can be booked on those days again", async ({ page }) => {
   await open(page);

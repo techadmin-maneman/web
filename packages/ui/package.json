@@ -58,6 +58,7 @@
     "./NoticeLine": "./NoticeLine.tsx",
     "./Note": "./Note.tsx",
     "./Notice": "./Notice.tsx",
+    "./RadioWithFields": "./RadioWithFields.tsx",
     "./PageHeader": "./PageHeader.tsx",
     "./Pager": "./Pager.tsx",
     "./Panel": "./Panel.tsx",

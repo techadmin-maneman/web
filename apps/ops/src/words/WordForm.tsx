@@ -65,8 +65,11 @@ function pageOf(word: Word): string | null {
 const lowered = (part: string): string =>
   /^[A-Z][a-z]/.test(part) && !part.startsWith("WhatsApp") ? part.charAt(0).toLowerCase() + part.slice(1) : part;
 
-/** The generic last part of a key, which says nothing a place does not: a menu link's "label". */
-const LEAVES = new Set(["label", "text"]);
+/**
+ * The generic last part of a key, which says nothing a place does not: a menu link's "label". A "text" is kept, as a
+ * line's label and text may sit side by side, the guarantee's or the cookie bar's.
+ */
+const LEAVES = new Set(["label"]);
 
 /**
  * Where a line sits, in plain words as the redesign names it: "Top of the page, title", "Header, menu link 1"; a

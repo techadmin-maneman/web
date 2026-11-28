@@ -41,3 +41,8 @@
   gap: var(--sp-4);
   margin-top: var(--sp-8);
 }
+
+/* The two ways, whole days or part of one, beneath the first day and apart from each other. */
+.ways > * + * {
+  margin-top: var(--sp-12);
+}

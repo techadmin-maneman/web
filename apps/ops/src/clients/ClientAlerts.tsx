@@ -89,7 +89,7 @@ function AlertList(props: {
   };
   return (
     <>
-      {alerts.length === 0 && <EmptyState look="panel" line={copy.none} />}
+      {alerts.length === 0 && <EmptyState look="line" line={copy.none} />}
       <ul className={styles.notes}>
         {alerts.map((alert) => (
           <li key={alert.id} className={styles.noteItem}>

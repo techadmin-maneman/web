@@ -1,7 +1,8 @@
 // Nothing to show yet. On a page, the client app's design: one line in the serif and one beneath it, a glyph above
 // where Photos draws one, and a way on beneath. In a console panel, a table or a record's tab, the console redesign's
-// one look (docs/decisions/0328-a-notice-in-its-own-wash.md): a tick in a ring, what there is none of, why beneath
-// where it says, and the way to add the first beneath that, all at the middle.
+// one look (docs/decisions/0328-a-notice-in-its-own-wash.md): a glyph in a ring, a tick unless the caller names
+// another, what there is none of, why beneath where it says, and the way to add the first beneath that, all at the
+// middle. In a narrow card at a page's side, as the redesign's side cards say it: one muted line.
 
 import type { ReactNode } from "react";
 import { ICONS } from "@maneman/brand/icons";
@@ -19,19 +20,22 @@ export function EmptyState(
         readonly icon?: string;
         readonly action?: ReactNode;
       }
-    | { readonly look: "panel"; readonly line: ReactNode; readonly action?: ReactNode }
+    | { readonly look: "panel"; readonly line: ReactNode; readonly action?: ReactNode; readonly icon?: string }
     | {
         readonly look: "next";
         readonly line: string;
         readonly detail?: string | undefined;
         readonly action?: ReactNode;
-      },
+        readonly icon?: string;
+      }
+    | { readonly look: "line"; readonly line: ReactNode },
 ) {
+  if (props.look === "line") return <p className={styles.quiet}>{props.line}</p>;
   if (props.look === "panel" || props.look === "next") {
     return (
       <div className={styles.empty}>
         <span className={styles.ring}>
-          <Icon d={ICONS.tick} size="sm" />
+          <Icon d={props.icon ?? ICONS.tick} size="sm" />
         </span>
         <p className={styles.title}>{props.line}</p>
         {props.look === "next" && props.detail !== undefined && <p className={styles.detail}>{props.detail}</p>}

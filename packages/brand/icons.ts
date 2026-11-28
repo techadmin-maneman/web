@@ -127,6 +127,9 @@ export const GLYPHS = {
   /** A client's page's Call. */
   phone:
     "M5 4.5 H8.5 L10 8.5 L8 10 C9 12.2 11.8 15 14 16 L15.5 14 L19.5 15.5 V19 C19.5 19.6 19 20 18.5 20 C10.5 19.5 4.5 13.5 4 5.5 C4 5 4.4 4.5 5 4.5 Z",
+  /** A notice's icon (packages/ui/Notice.tsx), the redesign's own: a ringed i, and a warning triangle. */
+  info: "M3 12 A9 9 0 1 0 21 12 A9 9 0 1 0 3 12 M12 11 V17 M12 7.5 V7.51",
+  warning: "M12 3 L2 20 H22 Z M12 10 V14 M12 17.5 V17.51",
 } as const;
 
 /** The client app's tab bar (design/phase2/Client App, the tabs() data). */

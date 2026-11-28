@@ -216,7 +216,7 @@ export function Photos({ photos, name }: { photos: ReturnType<typeof usePhotos>;
   if (state.step === "none") {
     return (
       <section className={styles.photos} aria-label={copy.title(name)}>
-        <EmptyState look="panel" line={copy.empty} />
+        <EmptyState look="panel" icon={ACTION_ICONS.camera} line={copy.empty} />
       </section>
     );
   }

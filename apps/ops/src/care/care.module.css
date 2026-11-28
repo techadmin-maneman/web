@@ -218,12 +218,19 @@
   border-top: var(--hairline) solid var(--ui-line);
 }
 
-/* A quick reply's Change and Archive, side by side; the question Archive asks wraps within the row. */
+/* A quick reply's Change and Archive, side by side, each at its own height. */
 .replyActions {
   display: flex;
   flex-wrap: wrap;
+  align-items: flex-start;
   justify-content: flex-end;
   gap: var(--sp-8);
   min-width: 0;
   margin-left: auto;
+}
+
+/* While Archive asks its question, the row's full width beneath the words, lined up with them. */
+.replyActions:has(> div) {
+  flex-basis: 100%;
+  justify-content: flex-start;
 }

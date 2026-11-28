@@ -4,7 +4,7 @@
 
 import { InlineMessage } from "@maneman/ui/InlineMessage";
 import { Checkbox, ChoiceGroup, DateInput, Field, NumberInput, Select, TextInput } from "@maneman/ui/Field";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { CODE_LENGTH } from "@rules/policy/discount-codes.ts";
 import { settings } from "../content/settings.ts";
 import {
@@ -21,6 +21,7 @@ import {
   type Draft,
 } from "./discount-draft.ts";
 import { AddForm } from "@maneman/ui/AddForm";
+import { RadioWithFields } from "@maneman/ui/RadioWithFields";
 import type { DiscountCode } from "../api.ts";
 import form from "@maneman/ui/forms.module.css";
 import { discountCodesApi } from "./discount-codes-api.ts";
@@ -31,60 +32,64 @@ const copy = settings.discountCodes;
 /** A change to some of the draft's boxes. */
 type Edit = (change: Partial<Draft>) => void;
 
-/** One code ops type, or how many are generated: both boxes in view, the one typed in the way chosen. */
+/** One code ops type, or how many are generated: each way with its box, both in view, the one typed in chosen. */
 function WhatIsMade({ draft, most, edit }: { draft: Draft; most: number; edit: Edit }) {
+  const name = useId();
   return (
-    <div className={form.fields}>
-      <Field label={copy.how} className={form.field}>
-        {(control) => (
-          <Select
-            {...control}
-            width="choice"
-            value={draft.how}
-            onChange={(event) => {
-              edit({ how: event.target.value === "generated" ? "generated" : "typed" });
-            }}
-          >
-            <option value="typed">{copy.typed}</option>
-            <option value="generated">{copy.generated}</option>
-          </Select>
-        )}
-      </Field>
-      <Field
-        label={copy.code}
-        box="code"
-
-        error={codeError(draft)}
-        className={form.field}
+    <ChoiceGroup className={form.choices} legend={copy.how}>
+      <RadioWithFields
+        name={name}
+        label={copy.typed}
+        chosen={draft.how === "typed"}
+        onChoose={() => {
+          edit({ how: "typed" });
+        }}
       >
-        {(control) => (
-          <TextInput
-            {...control}
-            width="area"
-            autoCapitalize="characters"
-            maxLength={CODE_LENGTH.max}
-            value={draft.code}
-            onChange={(event) => {
-              edit({ code: event.target.value, how: "typed" });
-            }}
-          />
-        )}
-      </Field>
-      <Field label={copy.count} className={form.field} box="count">
-        {(control) => (
-          <NumberInput
-            {...control}
-            width="figure"
-            min={1}
-            max={most}
-            value={draft.count}
-            onChange={(event) => {
-              edit({ count: event.target.value, how: "generated" });
-            }}
-          />
-        )}
-      </Field>
-    </div>
+        <Field
+          label={copy.code}
+          box="code"
+
+          error={codeError(draft)}
+          className={form.field}
+        >
+          {(control) => (
+            <TextInput
+              {...control}
+              width="area"
+              autoCapitalize="characters"
+              maxLength={CODE_LENGTH.max}
+              value={draft.code}
+              onChange={(event) => {
+                edit({ code: event.target.value, how: "typed" });
+              }}
+            />
+          )}
+        </Field>
+      </RadioWithFields>
+      <RadioWithFields
+        name={name}
+        label={copy.generated}
+        chosen={draft.how === "generated"}
+        onChoose={() => {
+          edit({ how: "generated" });
+        }}
+      >
+        <Field label={copy.count} className={form.field} box="count">
+          {(control) => (
+            <NumberInput
+              {...control}
+              width="figure"
+              min={1}
+              max={most}
+              value={draft.count}
+              onChange={(event) => {
+                edit({ count: event.target.value, how: "generated" });
+              }}
+            />
+          )}
+        </Field>
+      </RadioWithFields>
+    </ChoiceGroup>
   );
 }
 
@@ -121,7 +126,12 @@ function WhatItTakesOff({ draft, edit }: { draft: Draft; edit: Edit }) {
           />
         )}
       </Field>
-      <Field label={copy.cap} className={form.field} box="cap">
+      <Field
+        label={copy.cap}
+        className={form.field}
+        box="cap"
+        hint={draft.kind === "percent" ? undefined : copy.capOnlyPercent}
+      >
         {(control) => (
           <NumberInput
             {...control}
@@ -180,21 +190,26 @@ function Limits({ draft, today, edit }: { draft: Draft; today: string; edit: Edi
             />
           )}
         </Field>
-        {!isBatch(draft) && (
-          <Field label={copy.maxUses} className={form.field} box="max_uses">
-            {(control) => (
-              <NumberInput
-                {...control}
-                width="figure"
-                min={1}
-                value={draft.maxUses}
-                onChange={(event) => {
-                  edit({ maxUses: event.target.value });
-                }}
-              />
-            )}
-          </Field>
-        )}
+        <Field
+          label={copy.maxUses}
+          className={form.field}
+          box="max_uses"
+          hint={isBatch(draft) ? copy.maxUsesBatch : undefined}
+        >
+          {(control) => (
+            <NumberInput
+              {...control}
+              width="figure"
+              min={1}
+              // A generated code is single-use, so the box is in view but cannot be filled for a batch.
+              disabled={isBatch(draft)}
+              value={isBatch(draft) ? "" : draft.maxUses}
+              onChange={(event) => {
+                edit({ maxUses: event.target.value });
+              }}
+            />
+          )}
+        </Field>
       </div>
 
       <Checkbox

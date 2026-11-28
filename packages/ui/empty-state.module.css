@@ -1,5 +1,5 @@
 /* Nothing to show yet (./EmptyState.tsx): on a page, a line in the serif and one beneath it, as the client app's
-   design draws them; in the console, one muted line, set in from a panel's edges as a note is (./note.module.css). */
+   design draws them; in a console panel, a glyph in a ring and the words beneath; in a side card, one muted line. */
 
 @layer base, ui;
 
@@ -75,5 +75,19 @@
 
   .empty > :last-child:not(.title, .detail) {
     margin-top: var(--sp-12);
+  }
+
+  /* In a narrow card at a page's side: one muted line, set in from the card's edges as a note is. */
+  .quiet {
+    margin: 0;
+    padding: var(--sp-16) var(--note-inset);
+    font-size: var(--fs-15);
+    line-height: var(--lh-160);
+    color: var(--on-surface-muted);
+  }
+
+  /* With more beneath it in the card, the room below is that part's own. */
+  .quiet:has(+ *) {
+    padding-bottom: 0;
   }
 }
