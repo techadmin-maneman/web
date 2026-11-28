@@ -57252,7 +57252,7 @@
     },
     "/api/cities/{name}": {
       "patch": {
-        "summary": "A city changed; a new name moves every row that names it, in one batch",
+        "summary": "A city changed, a new name moving every row that names it; switched off, its pincodes stop (ADR 0327)",
         "parameters": [
           {
             "schema": {
@@ -57277,7 +57277,7 @@
         },
         "responses": {
           "200": {
-            "description": "The city as it now stands",
+            "description": "The city as it now stands, its pincodes stopped where it was switched off",
             "content": {
               "application/json": {
                 "schema": {
@@ -57296,7 +57296,7 @@
             }
           },
           "400": {
-            "description": "invalid_request: fields names what was refused, zone where it is none of ours",
+            "description": "invalid_request: what was refused; no_service_area: it holds every pincode served",
             "content": {
               "application/json": {
                 "schema": {
@@ -57313,7 +57313,8 @@
                             "code": {
                               "type": "string",
                               "enum": [
-                                "invalid_request"
+                                "invalid_request",
+                                "no_service_area"
                               ]
                             }
                           },

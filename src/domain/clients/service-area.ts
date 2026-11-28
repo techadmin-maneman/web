@@ -27,7 +27,6 @@ import { auditStatement, type AuditActor, type AuditEntry } from "../platform/au
 import { isActiveCity } from "../cities/cities.ts";
 import { ALERT_WORDS } from "../../config/alert-words.ts";
 import type { AlertOnce, ResolveAlert } from "../platform/alerts.ts";
-import { cityServedWith } from "../cities/cities.ts";
 import {
   launchPreview,
   launchStatements,
@@ -313,7 +312,7 @@ export async function setServiceArea(
       });
       alerts.push(...launch.alerts);
       statements.push(pincodeSet(was, change, launch.launchOn));
-      statements.push(...launch.statements, cityServedWith(db, change.pincode));
+      statements.push(...launch.statements);
     } else if (servingChanged(was, change)) {
       statements.push(
         pincodeSet(was, change, change.launch_on),

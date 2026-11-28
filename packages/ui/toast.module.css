@@ -3,17 +3,17 @@
 @layer base, ui;
 
 @layer ui {
-  /* The console's: centred, above the page's bars (--toast-lift). */
+  /* The console's: centred, above the page's bars (--toast-lift), as wide as the window less 16 px each side. */
   .region {
     position: fixed;
+    right: var(--sp-16);
     bottom: var(--toast-lift);
-    left: 50%;
+    left: var(--sp-16);
     z-index: var(--z-bar);
     display: flex;
     flex-direction: column;
     gap: var(--sp-8);
     align-items: center;
-    transform: translateX(-50%);
     pointer-events: none;
   }
 

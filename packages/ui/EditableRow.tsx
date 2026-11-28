@@ -10,7 +10,8 @@
 //     {(control, typed, type) => <NumberInput {...control} width="figure" value={typed} onChange={…} />}
 //   </EditableRow>
 //
-// `save` answers null once the change is kept, or the words of why it was not.
+// `save` answers null once the change is kept, the words of why it was not, or HANDED_ON where a question of its own
+// asks first: the box closes then, saying nothing.
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { useContext, useEffect, useId, useRef, useState, type ReactNode, type RefObject } from "react";
@@ -36,6 +37,9 @@ export interface EditingWords {
   readonly now?: string;
 }
 
+/** What `save` answers when a question of its own asks before anything is kept: the box closes, saying nothing. */
+export const HANDED_ON = Symbol("handed on");
+
 /** How long "Saved" stays beside the value, in milliseconds. */
 const SAVED_FOR = 4000;
 
@@ -52,8 +56,8 @@ interface EditableRowProps<Draft> {
   readonly mayChange?: boolean;
   /** What the box holds as it opens: the value as it stands. */
   readonly start: () => Draft;
-  /** Keeps the change: null once kept, else the words of why not. */
-  readonly save: (draft: Draft) => Promise<string | null>;
+  /** Keeps the change: null once kept, the words of why not, or HANDED_ON where a question of its own asks first. */
+  readonly save: (draft: Draft) => Promise<string | null | typeof HANDED_ON>;
   /** The box, or boxes, given the control's ids, the draft and the way to change it. */
   readonly children: (control: FieldControl, draft: Draft, setDraft: (next: Draft) => void) => ReactNode;
   /** What the figure counts, after the box: "minutes". */
@@ -68,7 +72,11 @@ interface EditableRowProps<Draft> {
 }
 
 /** A row's state: the draft while its box is open, what was refused, whether it just saved, and the focus between. */
-function useEditing<Draft>(start: () => Draft, save: (draft: Draft) => Promise<string | null>, opened: boolean) {
+function useEditing<Draft>(
+  start: () => Draft,
+  save: (draft: Draft) => Promise<string | null | typeof HANDED_ON>,
+  opened: boolean,
+) {
   const [draft, setDraft] = useState<Draft | null>(() => (opened ? start() : null));
   const [refusal, setRefusal] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
@@ -125,6 +133,10 @@ function useEditing<Draft>(start: () => Draft, save: (draft: Draft) => Promise<s
     once(async () => {
       if (draft === null) return;
       const why = await save(draft);
+      if (why === HANDED_ON) {
+        close();
+        return;
+      }
       if (why !== null) {
         setRefusal(why);
         return;

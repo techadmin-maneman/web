@@ -70,9 +70,8 @@ const year = new Date().getFullYear();
         {showAreas && (
           <div class="column">
             <span class={capsLook("title")}>{areas.title}</span>
-            {/* The cities served as this page was built. On the home page, /areas and a city's page the Worker also
-                leaves out one no longer served (site/src/worker.ts); elsewhere its link leads to /areas until the next
-                build. */}
+            {/* The cities served as this page was built; the Worker leaves out one switched off since
+                (site/src/worker.ts), and the next build drops it. */}
             {SERVED_CITIES.map((city) => (
               <a
                 class={textLinkLook({ tone: "ink", quiet: true, className: "item" })}

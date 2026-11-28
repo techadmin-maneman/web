@@ -44,13 +44,14 @@ export async function boardCities(db: D1Database): Promise<string[]> {
 }
 
 /**
- * The city of a pincode served now marked served too, so Cities, the filters and the pincodes say one thing: a city is
- * served once any pincode of it is.
+ * The city of a pincode served now switched on too, served and offered, so Cities, the filters, the site and the
+ * pincodes say one thing: a city is on once any pincode of it is served (docs/decisions/0327-a-city-switched-off.md).
  */
 export const cityServedWith = (db: D1Database, pincode: string): D1PreparedStatement =>
   db
     .prepare(
-      "UPDATE cities SET served = 1 WHERE served = 0 AND name = (SELECT city FROM serviceable_pincodes WHERE pincode = ?1)",
+      `UPDATE cities SET served = 1, active = 1
+       WHERE (served = 0 OR active = 0) AND name = (SELECT city FROM serviceable_pincodes WHERE pincode = ?1)`,
     )
     .bind(pincode);
 

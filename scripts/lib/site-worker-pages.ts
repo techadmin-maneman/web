@@ -8,6 +8,8 @@ export const SITE_WORKER_PAGES = [
   "/areas",
   "/areas/*",
   "/book",
+  // The guides' list, which draws the footer, as each guide does.
+  "/guides",
   "/guides/*",
   // Where Gurgaon's paid ads first landed, sent on to the city's page (docs/decisions/0326-one-page-per-city.md).
   "/gurgaon",
