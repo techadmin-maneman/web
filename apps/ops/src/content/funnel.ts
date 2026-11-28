@@ -113,7 +113,7 @@ export const funnel = {
   },
   dashboards: {
     title: "Dashboards",
-    note: "Built on the nightly reporting copy, in Zoho Analytics.",
+    note: "In Zoho Analytics, updated nightly.",
     links: [
       { name: "Growth", href: `${DASHBOARDS}568020000000043225` },
       { name: "Daily flash", href: `${DASHBOARDS}568020000000037490` },

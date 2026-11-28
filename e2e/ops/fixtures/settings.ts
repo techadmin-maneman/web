@@ -452,6 +452,7 @@ export const SERVICE_AREA = {
     },
   ],
   cities: ["Gurgaon", "Delhi", "Mumbai"],
+  off_cities: [],
   active_clients: { "110017": 1240 },
 } satisfies OpsReply<"/api/service-area">;
 

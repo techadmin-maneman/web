@@ -68,12 +68,18 @@ export const ADDED = {
   deletable: false,
 } satisfies OpsReply<"/api/pincodes", "post", 201>;
 
-export const PREVIEW = { pincode: "400050", waiting: 117, alerts: 84, launched: false } satisfies OpsReply<
-  "/api/pincodes/{pin}/launch",
-  "post"
->;
+export const PREVIEW = {
+  pincode: "400050",
+  waiting: 117,
+  alerts: 84,
+  launched: false,
+  city_off: false,
+} satisfies OpsReply<"/api/pincodes/{pin}/launch", "post">;
 
-export const LAUNCHED = { pincode: "400050", waiting: 117, alerts: 84, launched: true } satisfies OpsReply<
-  "/api/pincodes/{pin}/launch",
-  "post"
->;
+export const LAUNCHED = {
+  pincode: "400050",
+  waiting: 117,
+  alerts: 84,
+  launched: true,
+  city_off: false,
+} satisfies OpsReply<"/api/pincodes/{pin}/launch", "post">;

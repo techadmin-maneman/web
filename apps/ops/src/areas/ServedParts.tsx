@@ -20,6 +20,7 @@ import type { AreaChange, ServedPincode } from "../api.ts";
 import { areas } from "../content.ts";
 import form from "@maneman/ui/forms.module.css";
 import styles from "./served-parts.module.css";
+import { CheckWarning } from "@maneman/ui/CheckPanel";
 import { LaunchPanel } from "./LaunchPanel.tsx";
 import { NotReady } from "./NotReady.tsx";
 import { rowOf, type FileChange, type Row, type Upload } from "./served-draft.ts";
@@ -114,11 +115,14 @@ export function PincodeRow({ pincode, chosen, onChoose, onSave, onDeleted }: Pin
  */
 export function LaunchCheck({
   launching,
+  switching,
   busy,
   onSend,
   onCancel,
 }: {
   launching: readonly ServedPincode[];
+  /** The cities switched off that this switches on. */
+  switching: readonly string[];
   busy: boolean;
   onSend: () => void;
   onCancel: () => void;
@@ -139,7 +143,11 @@ export function LaunchCheck({
       note={launch.note(quiet)}
       onSend={onSend}
       onCancel={onCancel}
-    />
+    >
+      {switching.map((city) => (
+        <CheckWarning key={city}>{launch.switchesOn(city)}</CheckWarning>
+      ))}
+    </LaunchPanel>
   );
 }
 

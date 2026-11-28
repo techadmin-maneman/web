@@ -5,6 +5,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { HOUSE_CARD } from "../../../src/config/house-card.ts";
 import { createSiteWorker, type SiteEnv } from "../../../site/src/worker.ts";
+import type { Invite } from "../../../site/src/lib/api.ts";
+import { arrivalWords } from "../../../site/src/lib/invite-words.ts";
 import { VALID, type Api, isRewardRequest, REWARD, withReward, siteEnv, logged } from "./site-worker-fixtures.ts";
 
 const UNKNOWN = {
@@ -39,6 +41,21 @@ describe("the site Worker at /r/:code", () => {
     expect(page.meta("og:description")).toContain("3 service visits free");
     expect(page.meta("og:image")).toBe("https://maneman.in/api/og/RM4K7P.jpg?v=3");
     expect(JSON.parse(page.invite)).toEqual({ ...VALID, code: "RM4K7P" });
+  });
+
+  // Until the island woke, the page said "You have an invite" beside the house card.
+  it("writes who the invite is from, its card and what it earns into the page, as the island draws them", async () => {
+    const page = await open(withReward());
+    const words = arrivalWords(VALID as Invite, REWARD, "RM4K7P");
+    expect(page.html).toContain(`<div data-invite-from="">${String(words.from)}</div>`);
+    expect(page.html).toContain(`src="${words.card.src}" alt="${words.card.alt}"`);
+    expect(page.html).toContain(`<div data-invite-offer=""><p>${String(words.offer)}</p></div>`);
+  });
+
+  it("leaves a code it does not know to the island, which lays its page out", async () => {
+    const page = await open(withReward(() => Response.json({ ...VALID, state: "unknown", referrer_first_name: null })));
+    expect(page.html).toContain('<div data-invite-from="">You have an invite</div>');
+    expect(page.html).toContain('<div data-invite-offer=""></div>');
   });
 
   // Ops set what each side gets (docs/decisions/0107-referral-rewards-in-the-console.md).

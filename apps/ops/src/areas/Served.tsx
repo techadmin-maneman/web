@@ -38,6 +38,7 @@ import {
 } from "./served-draft.ts";
 import { ActiveClients, CityTabs, PincodeRow, SaveNotes, UploadFile } from "./ServedParts.tsx";
 import { AskingCheck, ChosenBar } from "./Chosen.tsx";
+import { OffCitiesKept } from "./off-cities.tsx";
 import { useAreaSaves } from "./useAreaSaves.ts";
 import { areasApi } from "./areas-api.ts";
 import { apiNow } from "@maneman/web-kit/clock";
@@ -313,7 +314,9 @@ export function Served() {
   if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
   return (
     <ActiveClients.Provider value={loaded.value.active_clients}>
-      <Area pincodes={loaded.value.pincodes} cities={loaded.value.cities} />
+      <OffCitiesKept loaded={loaded.value.off_cities}>
+        <Area pincodes={loaded.value.pincodes} cities={loaded.value.cities} />
+      </OffCitiesKept>
     </ActiveClients.Provider>
   );
 }

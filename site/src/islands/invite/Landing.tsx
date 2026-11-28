@@ -3,7 +3,8 @@
 // asking for everything at once, as the design draws it.
 //
 // The invite arrives in the page itself: the mm-site Worker writes it onto #invite, which the island reads as it wakes,
-// and the preview WhatsApp fetches is the referrer's own card (site/src/worker.ts). Where
+// and writes in who it is from, its card and what it earns, so the first paint is already the invite's; the preview
+// WhatsApp fetches is the referrer's own card (site/src/worker.ts). Where
 // it is missing, in local dev, a page served straight from the assets, or mm-api not answering the Worker, the island
 // fetches it, and any code books. What a referral earns, as ops set it
 // (docs/decisions/0107-referral-rewards-in-the-console.md), arrives the same way, onto <body>, and is fetched where it
@@ -15,9 +16,8 @@
 import { capsLook } from "@maneman/ui/Caps";
 import { CARD_HEIGHT, CARD_WIDTH } from "@rules/config/referral-cards.ts";
 import { inviteReward, referral } from "../../content/referral.ts";
-import type { Invite } from "../../lib/api.ts";
-import { cardPath, HOUSE_CARD, HOUSE_CARD_PAGE } from "../../lib/invite.ts";
-import { fill } from "../../lib/text.ts";
+import { HOUSE_CARD_PAGE } from "../../lib/invite.ts";
+import { arrivalWords, type ArrivalWords } from "../../lib/invite-words.ts";
 import { IslandBoundary } from "../IslandBoundary.tsx";
 import styles from "./Invite.module.css";
 import { codeInPath } from "./page.ts";
@@ -26,6 +26,7 @@ import { LegalLinks } from "../LegalLinks.tsx";
 import { Arrival, confirmation, PincodeAndForm } from "./PageParts.tsx";
 import { useLandingData } from "./useLandingData.ts";
 import { usePageFlow } from "./usePageFlow.ts";
+import { useEffect, useRef } from "preact/hooks";
 
 interface Props {
   turnstileSiteKey: string;
@@ -33,39 +34,35 @@ interface Props {
   allowStateSwitch: boolean;
 }
 
-/** Who the invite is from: a partner, a client who agreed to be named, or no one named. */
-function fromLine(name: string | null, partner: string | null): string {
-  if (partner !== null) return fill(referral.arrival.partner, { partner });
-  return name === null ? referral.arrival.unnamed : fill(referral.arrival.invited, { name });
-}
-
-/** The invite's heading, which for a code we do not know promises nothing the invite would have. */
-function inviteHeading(invite: Invite | null): string {
-  if (invite?.state === "unknown") return referral.arrival.unknown.title;
-  return referral.arrival.title;
+/** The house card in place of the referrer's, which would not load. */
+function houseCardFor(image: HTMLImageElement): void {
+  image.src = HOUSE_CARD_PAGE;
+  image.alt = referral.arrival.card.house;
 }
 
 /**
- * The invite's card, the referrer's own where they have one, and the house card where it will not load: the house
- * card's WebP, the lighter of its two files.
+ * The invite's card; the house card where the referrer's will not load. The Worker writes the referrer's in before the
+ * island wakes, so one that failed by then is replaced as it does.
  */
-function InviteCard(props: { invite: Invite | null }) {
-  const card = props.invite === null ? HOUSE_CARD : cardPath(props.invite, codeInPath());
-  const src = card === HOUSE_CARD ? HOUSE_CARD_PAGE : card;
-  const name = props.invite?.referrer_first_name ?? null;
-  const { personal, house } = referral.arrival.card;
+function InviteCard(props: { card: ArrivalWords["card"] }) {
+  const image = useRef<HTMLImageElement>(null);
+  useEffect(() => {
+    const drawn = image.current;
+    if (drawn !== null && drawn.complete && drawn.naturalWidth === 0) houseCardFor(drawn);
+  }, []);
   return (
     <img
+      ref={image}
       class={styles.inviteCard}
-      src={src}
+      data-invite-card=""
+      src={props.card.src}
       width={CARD_WIDTH}
       height={CARD_HEIGHT}
       // The page's largest first paint on a wide screen.
       fetchpriority="high"
-      alt={src === HOUSE_CARD_PAGE || name === null ? house : fill(personal, { name })}
+      alt={props.card.alt}
       onError={(event) => {
-        event.currentTarget.src = HOUSE_CARD_PAGE;
-        event.currentTarget.alt = house;
+        houseCardFor(event.currentTarget);
       }}
     />
   );
@@ -80,21 +77,25 @@ function LandingPage(props: Props) {
   // Only a valid invite carries its visits; the API books any other without them.
   const credits = invite?.state === "valid";
   const unknown = invite?.state === "unknown";
+  // The Worker wrote these into the page already (site/src/lib/invite-words.ts).
+  const words = arrivalWords(invite, landing.reward, codeInPath());
 
   const done = confirmation(page, name, reward, { top: <FlowTop onBack={null} />, how: "both" });
   if (done !== null) return done;
-  const offer = credits && reward !== null ? referral.arrival.offer(reward) : null;
-  const discount = unknown ? null : (invite?.discount ?? null);
   const form = { name, invited: true, credits, reward, turnstileSiteKey: props.turnstileSiteKey };
   return (
-    <Arrival top={<FlowTop onBack={null} />} aside={<InviteCard invite={invite} />}>
-      {!unknown && <div class={capsLook(styles.from)}>{fromLine(name, invite?.partner ?? null)}</div>}
+    <Arrival top={<FlowTop onBack={null} />} aside={<InviteCard card={words.card} />}>
+      {words.from !== null && (
+        <div class={capsLook(styles.from)} data-invite-from="">
+          {words.from}
+        </div>
+      )}
       <h1 ref={page.heading} tabIndex={-1} class={styles.title}>
-        {inviteHeading(invite)}
+        {words.heading}
       </h1>
-      <div class={styles.offer}>
-        {offer !== null && <p>{offer}</p>}
-        {discount !== null && <p>{referral.arrival.discount(discount)}</p>}
+      <div class={styles.offer} data-invite-offer="">
+        {words.offer !== null && <p>{words.offer}</p>}
+        {words.discount !== null && <p>{words.discount}</p>}
         {unknown && (
           <p>
             <span class={styles.unknownTitle}>{referral.arrival.unknown.notice}</span>

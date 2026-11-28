@@ -1,6 +1,7 @@
 // The footer's last line: the company's notices, then the area and the company's pages elsewhere, kept together at
 // its end however it wraps (site/src/components/Footer.astro).
 import { expect, test } from "./support.ts";
+import { BRAND_MARK_INSET } from "../packages/brand/icons.ts";
 import * as siteCopy from "../site/src/content/site.ts";
 
 // At about 900 px the company's icons fell alone to the left of a second line.
@@ -38,4 +39,6 @@ test("links the company's pages elsewhere, and draws WhatsApp's own mark beside 
   const mark = foot.getByRole("link", { name: siteCopy.whatsapp.label }).locator("svg");
   await expect(mark).toHaveAttribute("fill", "currentColor");
   await expect(mark).toHaveAttribute("stroke", "none");
+  // Drawn a little in from the box's edge, the same size as the line icons beside it.
+  await expect(mark.locator("path")).toHaveAttribute("transform", BRAND_MARK_INSET);
 });

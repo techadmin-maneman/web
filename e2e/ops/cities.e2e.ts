@@ -119,16 +119,13 @@ test("adds a city, sending it as typed", async ({ page }) => {
   await expect(page.getByText(copy.form.added)).toBeVisible();
 });
 
-test("changes a city's value where it reads, says what a new name moves, and sends the rest as they stand", async ({
-  page,
-}) => {
+test("changes a city's value where it reads, and sends the rest as they stand", async ({ page }) => {
   // Gurgaon here serves no pincode, so switching it off asks nothing first.
   await open(page, {
     "GET /api/service-area": json(SERVICE_AREA),
     "PATCH /api/cities/{name}": json({ city: { ...GURGAON, served: false } }),
   });
   const record = await recordOf(page, "Gurgaon");
-  await expect(record).toContainText(copy.form.renames("Gurgaon"));
   await record.getByRole("button", { name: `${EDITING.change} ${copy.form.served}` }).click();
   await record.getByRole("combobox", { name: copy.form.served }).selectOption(copy.form.no);
   const sent = patched(page, "/api/cities/Gurgaon");

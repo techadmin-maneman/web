@@ -19,7 +19,6 @@ const { city } = Astro.props;
       {fill(cityPage.areas, { city })}
     </h2>
     <ul class="areas" data-areas-of={city}></ul>
-    <p class="streets">{cityPage.streets}</p>
     <a class={buttonLook({ variant: "primary", size: "action", className: "check" })} href="/book" data-filled>
       {cityPage.check}
     </a>
@@ -39,10 +38,6 @@ const { city } = Astro.props;
   .areas :global(li) {
     padding: var(--site-gap-page-lede) 0;
     border-bottom: var(--hairline) solid var(--site-line);
-  }
-  .streets {
-    margin: var(--site-gap-near) 0 0;
-    max-width: var(--measure-short);
   }
   .check {
     margin-top: var(--sp-24);

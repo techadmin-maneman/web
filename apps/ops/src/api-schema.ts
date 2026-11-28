@@ -13101,6 +13101,8 @@ export interface paths {
                             waiting: number;
                             alerts: number;
                             launched: boolean;
+                            /** @description Its city is switched off, not served or not offered: marking it live switches it on. */
+                            city_off: boolean;
                         };
                     };
                 };
@@ -18899,6 +18901,8 @@ export interface paths {
                             pincodes: components["schemas"]["ServedPincode"][];
                             /** @description Our cities, which a pincode added must be in. */
                             cities: string[];
+                            /** @description Cities switched off, not served or not offered: serving a pincode in one switches it on. */
+                            off_cities: string[];
                             /** @description Clients whose stage is active, by pincode; a pincode with none is left out. */
                             active_clients: {
                                 [key: string]: number;

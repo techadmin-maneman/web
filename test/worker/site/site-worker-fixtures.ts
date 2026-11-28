@@ -16,7 +16,9 @@ export const PAGE = `<!doctype html><html><head>
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-</head><body><div id="invite" data-invite=""></div><p>The landing</p></body></html>`;
+</head><body><div id="invite" data-invite=""><div data-invite-from="">You have an invite</div>
+<img data-invite-card="" src="/house.webp" alt="A Mane Man before and after"><div data-invite-offer=""></div></div>
+<p>The landing</p></body></html>`;
 
 export const VALID = {
   state: "valid",

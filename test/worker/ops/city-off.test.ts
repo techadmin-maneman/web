@@ -99,6 +99,17 @@ describe("a city switched off", () => {
     expect(await cityOf("Noida")).toEqual({ served: 1, active: 1 });
   });
 
+  it("is named as switched off to Areas and to a launch, which say serving there switches it on", async () => {
+    await send("PATCH", "/api/cities/Noida", { ...NOIDA, active: false });
+    const area = await (await request(ops, "/api/service-area")).json<{ off_cities: string[] }>();
+    expect(area.off_cities).toContain("Noida");
+    expect(area.off_cities).not.toContain("Gurgaon");
+    const preview = await send("POST", "/api/pincodes/201305/launch", { confirm: false });
+    expect(await preview.json()).toMatchObject({ pincode: "201305", launched: false, city_off: true });
+    const gurgaon = await send("POST", "/api/pincodes/122018/launch", { confirm: false });
+    expect(await gurgaon.json()).toMatchObject({ city_off: false });
+  });
+
   it("is off whichever switch is off: not served, or not offered", async () => {
     expect((await send("PATCH", "/api/cities/Noida", { ...NOIDA, active: false })).status).toBe(200);
     expect(await servedIn("Noida")).toEqual([]);

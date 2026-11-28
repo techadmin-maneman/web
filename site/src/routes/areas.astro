@@ -29,7 +29,6 @@ const trail = [
   <p slot="lead" class="page-lede" data-cities={areasPage.cities}>
     {areasPage.lead}
   </p>
-  <p class="streets">{areasPage.streets}</p>
   <p class="next">{areasPage.next}</p>
   <a class={buttonLook({ variant: "primary", size: "action", className: "book" })} href="/book">
     {areasPage.check}
@@ -52,11 +51,8 @@ const trail = [
 </TextPage>
 
 <style>
-  .streets {
-    margin: var(--site-gap-near) 0 0;
-  }
   .next {
-    margin: var(--site-gap-page-lede) 0 0;
+    margin: var(--site-gap-near) 0 0;
   }
   .book {
     margin-top: var(--sp-24);
