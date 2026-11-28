@@ -1,0 +1,38 @@
+/* A notice (./Notice.tsx): its icon and its words on one wash, the icon at the first line's height. */
+
+@layer base, ui;
+
+@layer ui {
+  .notice {
+    display: flex;
+    gap: var(--notice-gap);
+    align-items: flex-start;
+    margin: 0;
+    padding: var(--notice-pad-y) var(--notice-pad-x);
+    border-radius: var(--notice-radius);
+    font-size: var(--notice-text);
+    line-height: var(--lh-160);
+    color: var(--ui-text);
+  }
+
+  .notice > svg {
+    flex: none;
+    margin-top: var(--sp-2);
+  }
+
+  .info {
+    background: var(--notice-info-ground);
+  }
+
+  .warning {
+    background: var(--notice-warning-ground);
+  }
+
+  .bad {
+    background: var(--notice-bad-ground);
+  }
+
+  .words {
+    min-width: 0;
+  }
+}

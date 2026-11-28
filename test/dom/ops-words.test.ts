@@ -200,7 +200,7 @@ describe("the Words page", () => {
       Response.json({ word: { ...HERO, now: HERO.text, changed: null, on_site: false } }),
     );
     await show();
-    await press(copy.open("Top of the page · Title"));
+    await press(copy.open("Top of the page, title"));
     expect(document.body.textContent).toContain(copy.versions.by("growth@maneman.test", "Mon 5 Oct"));
     await press(copy.form.toCode);
     expect(document.body.querySelector("textarea")?.value).toBe(HERO.text);

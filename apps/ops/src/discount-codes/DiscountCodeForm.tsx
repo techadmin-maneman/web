@@ -31,7 +31,7 @@ const copy = settings.discountCodes;
 /** A change to some of the draft's boxes. */
 type Edit = (change: Partial<Draft>) => void;
 
-/** One code ops type, or how many are generated. */
+/** One code ops type, or how many are generated: both boxes in view, the one typed in the way chosen. */
 function WhatIsMade({ draft, most, edit }: { draft: Draft; most: number; edit: Edit }) {
   return (
     <div className={form.fields}>
@@ -50,48 +50,45 @@ function WhatIsMade({ draft, most, edit }: { draft: Draft; most: number; edit: E
           </Select>
         )}
       </Field>
-      {draft.how === "typed" ? (
-        <Field
-          label={copy.code}
-          box="code"
+      <Field
+        label={copy.code}
+        box="code"
 
-          error={codeError(draft)}
-          className={form.field}
-        >
-          {(control) => (
-            <TextInput
-              {...control}
-              width="area"
-              autoCapitalize="characters"
-              maxLength={CODE_LENGTH.max}
-              value={draft.code}
-              onChange={(event) => {
-                edit({ code: event.target.value });
-              }}
-            />
-          )}
-        </Field>
-      ) : (
-        <Field label={copy.count} className={form.field} box="count">
-          {(control) => (
-            <NumberInput
-              {...control}
-              width="figure"
-              min={1}
-              max={most}
-              value={draft.count}
-              onChange={(event) => {
-                edit({ count: event.target.value });
-              }}
-            />
-          )}
-        </Field>
-      )}
+        error={codeError(draft)}
+        className={form.field}
+      >
+        {(control) => (
+          <TextInput
+            {...control}
+            width="area"
+            autoCapitalize="characters"
+            maxLength={CODE_LENGTH.max}
+            value={draft.code}
+            onChange={(event) => {
+              edit({ code: event.target.value, how: "typed" });
+            }}
+          />
+        )}
+      </Field>
+      <Field label={copy.count} className={form.field} box="count">
+        {(control) => (
+          <NumberInput
+            {...control}
+            width="figure"
+            min={1}
+            max={most}
+            value={draft.count}
+            onChange={(event) => {
+              edit({ count: event.target.value, how: "generated" });
+            }}
+          />
+        )}
+      </Field>
     </div>
   );
 }
 
-/** What each code takes off: a percentage with an optional cap, or an amount. */
+/** What each code takes off: a percentage with an optional cap, or an amount; the cap in view for either. */
 function WhatItTakesOff({ draft, edit }: { draft: Draft; edit: Edit }) {
   return (
     <div className={form.fields}>
@@ -124,21 +121,21 @@ function WhatItTakesOff({ draft, edit }: { draft: Draft; edit: Edit }) {
           />
         )}
       </Field>
-      {draft.kind === "percent" && (
-        <Field label={copy.cap} className={form.field} box="cap">
-          {(control) => (
-            <NumberInput
-              {...control}
-              width="amount"
-              min={1}
-              value={draft.cap}
-              onChange={(event) => {
-                edit({ cap: event.target.value });
-              }}
-            />
-          )}
-        </Field>
-      )}
+      <Field label={copy.cap} className={form.field} box="cap">
+        {(control) => (
+          <NumberInput
+            {...control}
+            width="amount"
+            min={1}
+            // A cap limits a percentage; an amount off is its own limit, so the box is in view but cannot be filled.
+            disabled={draft.kind !== "percent"}
+            value={draft.cap}
+            onChange={(event) => {
+              edit({ cap: event.target.value });
+            }}
+          />
+        )}
+      </Field>
     </div>
   );
 }

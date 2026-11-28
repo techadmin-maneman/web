@@ -28,6 +28,7 @@ import { clients } from "../content.ts";
 import { useAccess } from "../lib/access.ts";
 import styles from "./clients.module.css";
 import { RefundPayment } from "./RefundPayment.tsx";
+import { LinkStateCell, StateCell } from "./PaymentState.tsx";
 import { Refusal } from "@maneman/ui/Refusal";
 import { clientsApi } from "./clients-api.ts";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
@@ -58,25 +59,6 @@ function codeOf(entry: ClientPayment): string | null {
   if (entry.kind === "refund" || entry.discount_code === null) return null;
   const { code, amount_off: off } = entry.discount_code;
   return copy.code(clients.visits.code.applied(code, off === null ? null : rupees(off)));
-}
-
-/**
- * What a late change or a charged no-show kept of a payment; null where nothing was kept, a dispute gave it back, or
- * ops refunded it all since.
- */
-function keptOf(entry: ClientPayment): string | null {
-  if (entry.kind === "refund" || entry.status === "refunded") return null;
-  if (entry.charge !== null) return copy.kept(rupees(entry.charge.amount), copy.keptFor[entry.charge.change]);
-  const charged = entry.no_show?.charge ?? null;
-  if (charged === null || charged.kept === 0 || entry.no_show?.dispute === "refunded") return null;
-  return copy.kept(rupees(charged.kept), copy.keptFor.no_show);
-}
-
-function stateOf(entry: ClientPayment): string {
-  const state = entry.kind === "refund" ? copy.refundStates[entry.status] : copy.paymentStates[entry.status];
-  const reference = entry.kind === "payment" && entry.reference !== null ? copy.reference(entry.reference) : null;
-  const upi = entry.kind === "payment" && entry.utr !== null ? copy.byUpi(entry.utr) : null;
-  return [state, upi, keptOf(entry), reference].filter((part) => part !== null).join(" · ");
 }
 
 function CodeLine({ entry }: { entry: ClientPayment }) {
@@ -113,7 +95,9 @@ function PaymentTable({ payments }: { payments: readonly ClientPayment[] }) {
               <CodeLine entry={entry} />
             </td>
             <td className={styles.figureCell}>{rupees(entry.amount)}</td>
-            <td className={styles.quietCell}>{stateOf(entry)}</td>
+            <td className={styles.quietCell}>
+              <StateCell entry={entry} />
+            </td>
             <td className={ACTIONS}>{entry.kind === "payment" && <RefundPayment entry={entry} />}</td>
           </tr>
         ))}
@@ -135,11 +119,6 @@ function PaymentTable({ payments }: { payments: readonly ClientPayment[] }) {
 /** "Natural hair system, visit of 25 Sep 2027". */
 const linkWhatOf = (link: ClientPaymentLink): string =>
   linkCopy.what(link.product, link.visit_date === null ? null : plainDate(link.visit_date));
-
-function linkStateOf(link: ClientPaymentLink): string {
-  const state = link.paid_at === null ? linkCopy.states[link.state] : linkCopy.paidOn(longDate(link.paid_at));
-  return link.reference === null ? state : `${state} · ${linkCopy.reference(link.reference)}`;
-}
 
 /** An open link's address, to read out to the client or send them again. */
 function CopyLink({ url, what }: { url: string; what: string }) {
@@ -190,7 +169,7 @@ function LinkTable({ links }: { links: readonly ClientPaymentLink[] }) {
             <td>{linkWhatOf(link)}</td>
             <td className={styles.figureCell}>{rupees(link.amount)}</td>
             <td className={styles.quietCell}>
-              {linkStateOf(link)}
+              <LinkStateCell link={link} />
               {link.state === "open" && link.short_url !== null && (
                 <CopyLink url={link.short_url} what={linkWhatOf(link)} />
               )}

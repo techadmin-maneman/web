@@ -174,31 +174,34 @@ export function QuickRepliesPanel() {
         <ul className={classes(styles.quick, styles.leave)}>
           {replies.map((reply) => (
             <li key={reply.id}>
-              <span className={styles.who}>{reply.title}</span> · {reply.text}{" "}
+              <span>
+                <span className={styles.who}>{reply.title}</span> · {reply.text}
+              </span>
               {mayKeep && (
-                <DrawerButton icon={ACTION_ICONS.pencil} label={copy.change(reply.title)}>
-                  {(close) => (
-                    <ReplyForm
-                      reply={reply}
-                      onAdded={() => {
-                        retry();
-                        close();
-                      }}
-                      onCancel={close}
-                    />
-                  )}
-                </DrawerButton>
-              )}
-              {mayKeep && (
-                <DeleteAction
-                  icon={ACTION_ICONS.archive}
-                  name={reply.title}
-                  tone="danger"
-                  words={copy.retiring}
-                  send={() => careApi.retireQuickReply(reply.id)}
-                  refusal={(code) => errorText(copy.errors, { code })}
-                  onDeleted={retry}
-                />
+                <span className={styles.replyActions}>
+                  <DrawerButton icon={ACTION_ICONS.pencil} label={copy.change(reply.title)}>
+                    {(close) => (
+                      <ReplyForm
+                        reply={reply}
+                        onAdded={() => {
+                          retry();
+                          close();
+                        }}
+                        onCancel={close}
+                      />
+                    )}
+                  </DrawerButton>
+                  <DeleteAction
+                    beside
+                    icon={ACTION_ICONS.archive}
+                    name={reply.title}
+                    tone="danger"
+                    words={copy.retiring}
+                    send={() => careApi.retireQuickReply(reply.id)}
+                    refusal={(code) => errorText(copy.errors, { code })}
+                    onDeleted={retry}
+                  />
+                </span>
               )}
             </li>
           ))}

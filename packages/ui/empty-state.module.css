@@ -37,64 +37,43 @@
     color: var(--on-surface-muted);
   }
 
-  /* A record's tab with nothing yet: what is missing, why beneath, the next action at the right. */
-  .next {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--sp-12) var(--sp-16);
-    padding: var(--sp-20);
-    border: var(--hairline) dashed var(--ui-line-control);
-  }
-
-  .nextWords {
+  /* In a console panel, a table or a record's tab: a tick in a ring, what there is none of, why beneath, and the way
+     to add the first, all at the middle. */
+  .empty {
     display: flex;
     flex-direction: column;
-    gap: var(--sp-4);
-    min-width: 0;
-  }
-
-  .nextWords p {
-    margin: 0;
-  }
-
-  .nextLine {
-    font-size: var(--fs-15);
-    font-weight: var(--weight-medium);
-    color: var(--ui-text);
-  }
-
-  .nextDetail {
-    font-size: var(--fs-14);
-    line-height: var(--lh-145);
+    align-items: center;
+    padding: var(--empty-pad-y) var(--empty-pad-x);
+    text-align: center;
     color: var(--ui-text-muted);
   }
 
-  .panel {
-    margin: 0;
-    padding: var(--sp-16) var(--note-inset);
-    font-size: var(--fs-15);
-    line-height: var(--lh-160);
-    color: var(--on-surface-muted);
-  }
-
-  /* With more beneath it in the panel, the room below is that part's own. */
-  .panel:has(+ *) {
-    padding-bottom: 0;
-  }
-
-  /* The line and the way to add the first, on one row: the line at the left, the action at the right. */
-  .panelActing {
-    display: flex;
-    flex-wrap: wrap;
+  .ring {
+    display: inline-flex;
     align-items: center;
-    justify-content: space-between;
-    gap: var(--sp-8) var(--sp-16);
-    padding-right: var(--note-inset);
+    justify-content: center;
+    width: var(--empty-ring);
+    height: var(--empty-ring);
+    border-radius: 50%;
+    background: var(--empty-ring-ground);
+    color: var(--empty-ring-ink);
   }
 
-  .panelActing > .panel {
-    padding-bottom: var(--sp-16);
+  .title {
+    margin: var(--sp-12) 0 var(--sp-4);
+    font-size: var(--fs-15);
+    font-weight: var(--weight-semibold);
+    color: var(--ui-text);
+  }
+
+  .detail {
+    max-width: var(--measure-line);
+    margin: 0 auto;
+    font-size: var(--fs-14);
+    line-height: var(--lh-145);
+  }
+
+  .empty > :last-child:not(.title, .detail) {
+    margin-top: var(--sp-12);
   }
 }

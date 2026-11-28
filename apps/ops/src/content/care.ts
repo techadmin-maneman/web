@@ -89,7 +89,7 @@ export const care = {
     move: "Move",
     moving: "Moving…",
     moved: (who: string) => `Moved to ${who}.`,
-    noTeam: "Nobody has Customer Care Act or Manage for all cities yet.",
+    noTeam: "No Care team yet. Add people on Staff.",
     errors: {
       email: changed("No longer on the Care team."),
       not_found: changed("Not found."),

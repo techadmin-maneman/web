@@ -52,8 +52,10 @@
   .track {
     display: block;
     flex: 1;
-    height: var(--progress-line);
-    background: var(--ui-tint);
+    height: var(--meter-height);
+    overflow: hidden;
+    border-radius: var(--meter-radius);
+    background: var(--meter-track);
   }
 
   .fill {
@@ -62,7 +64,7 @@
     height: 100%;
     border: 0;
     background: transparent;
-    color: var(--ui-strong);
+    color: var(--meter-fill);
     appearance: none;
   }
 
@@ -79,6 +81,6 @@
   }
 
   .accent {
-    color: var(--ui-accent);
+    color: var(--meter-accent);
   }
 }

@@ -10,6 +10,7 @@ import { openClient } from "./clients-fixtures.ts";
 import { shell, states } from "../../apps/ops/src/content.ts";
 import { activity } from "../../apps/ops/src/content/activity.ts";
 import { CONSOLE_CALLS, DONE } from "../../apps/ops/src/content/activity-sentences.ts";
+import { staffName } from "../../apps/ops/src/lib/who.ts";
 
 const NOW = new Date("2026-11-24T06:30:00.000Z");
 
@@ -65,10 +66,12 @@ test("writes each entry as a sentence under its day, the client a link, the days
   const today = page.getByRole("region", { name: activity.today });
   const note = today.getByRole("listitem").filter({ hasText: "Neha Kapoor" });
   await expect(note).toContainText(
-    said("ops.lead@maneman.in", CONSOLE_CALLS["POST /api/clients/{id}/notes"], "Neha Kapoor"),
+    said(staffName("ops.lead@maneman.in"), CONSOLE_CALLS["POST /api/clients/{id}/notes"], "Neha Kapoor"),
   );
   await expect(note.getByRole("link", { name: "Neha Kapoor" })).toHaveAttribute("href", /\/clients\/p-neha/);
-  await expect(today.getByRole("listitem").nth(1)).toContainText(said("growth@maneman.in", DONE["spend.add"]));
+  await expect(today.getByRole("listitem").nth(1)).toContainText(
+    said(staffName("growth@maneman.in"), DONE["spend.add"]),
+  );
 
   const yesterday = page.getByRole("region", { name: activity.yesterday });
   await expect(yesterday.getByRole("listitem")).toContainText(activity.columns.refused);

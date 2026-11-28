@@ -134,7 +134,20 @@
 }
 
 .quick {
-  padding: 0 var(--sp-20) var(--sp-16);
+  padding: var(--sp-8) var(--sp-20) var(--sp-16);
+}
+
+/* A quick reply a row: its title and words, then its Change and Archive at the row's end, beneath where too narrow. */
+.quick > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-8) var(--sp-12);
+  padding: var(--sp-8) 0;
+}
+
+.quick > li + li {
+  border-top: var(--hairline) solid var(--ui-line);
 }
 
 .stranger {
@@ -203,4 +216,14 @@
   gap: var(--sp-8);
   padding: var(--sp-8);
   border-top: var(--hairline) solid var(--ui-line);
+}
+
+/* A quick reply's Change and Archive, side by side; the question Archive asks wraps within the row. */
+.replyActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--sp-8);
+  min-width: 0;
+  margin-left: auto;
 }

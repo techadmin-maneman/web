@@ -15,8 +15,9 @@
     font-size: var(--fs-14);
   }
 
-  /* In a row's line of buttons, set off from the one before it as theirs are (./Button.tsx's RowButton). */
-  .beside:not(:first-child) {
+  /* In a table row's line of buttons, set off from the one before it as theirs are (./Button.tsx's RowButton); a
+     record's foot spaces its own. */
+  td > .beside:not(:first-child) {
     margin-left: var(--sp-8);
   }
 

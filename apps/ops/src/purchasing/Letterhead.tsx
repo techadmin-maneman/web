@@ -3,11 +3,11 @@
 // Once set, each line changes where it reads (docs/decisions/0212-editing-in-place.md), the rest sent as they stand.
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { Notice } from "@maneman/ui/Notice";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
 import { PageActions } from "../frame/PageHead.tsx";
 import styles from "./purchasing.module.css";
 import { Field, TextArea, TextInput } from "@maneman/ui/Field";
-import { Note } from "@maneman/ui/Note";
 import { errorText } from "@maneman/web-kit/refusal";
 import { useState } from "react";
 import { purchasing } from "../content/purchasing.ts";
@@ -177,7 +177,7 @@ function LetterheadRows({ letter, onSaved }: { letter: Letter; onSaved: (next: O
 }
 
 /**
- * The letterhead as the redesign draws it: unset, a line above the orders and Set it, which opens its form in a
+ * The letterhead as the redesign draws it: unset, a notice above the orders and Set it, which opens its form in a
  * drawer; set, the page's Letterhead, its lines changed where they read.
  */
 export function Letterhead({ orders, onSaved }: { orders: Orders; onSaved: (next: Orders, said: string) => void }) {
@@ -192,7 +192,7 @@ export function Letterhead({ orders, onSaved }: { orders: Orders; onSaved: (next
     );
   }
   return (
-    <Note>
+    <Notice>
       <span className={styles.letterheadNote}>
         {copy.missing}{" "}
         <DrawerButton icon={ACTION_ICONS.fileText} label={copy.set} title={copy.title}>
@@ -206,6 +206,6 @@ export function Letterhead({ orders, onSaved }: { orders: Orders; onSaved: (next
           )}
         </DrawerButton>
       </span>
-    </Note>
+    </Notice>
   );
 }

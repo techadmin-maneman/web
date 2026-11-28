@@ -20,6 +20,7 @@
   --console-canvas: #f2f3f5;
   --console-sunk: #f7f8fa;
   --console-line: #e1e4e9;
+  --console-line-2: #edeff2; /* a meter's track */
   --console-control: #858c96; /* a control's edge: the board's faint grey, deepened to clear 3:1 on the canvas */
   --console-ink: #1a1f27;
   --console-ink-2: #3c4450;
@@ -27,6 +28,7 @@
   --console-amber-wash: #f7f1e4;
   --console-blue: #3d5a85; /* a consultation's edge on the board */
   --console-blue-wash: #eaf0f7;
+  --console-red-wash: #fbefec; /* a notice of something wrong */
   --console-sel: #eef1f6; /* a person's initials, and what is chosen, on white */
   /* Its dark theme's. */
   --console-dark-canvas: #0f1521;
@@ -44,6 +46,7 @@
   --console-dark-amber-wash: #33291a;
   --console-dark-blue: #8daad6;
   --console-dark-blue-wash: #1a2840;
+  --console-dark-red-wash: #3a1d17;
   --console-dark-sel: #1e2a40;
 
   --ops-row: 34px; /* a table row: dense but not cramped */
@@ -143,6 +146,27 @@
   --figure-weight: var(--weight-semibold);
   --figure-size: var(--fs-18);
   --figure-label-size: var(--ops-caption);
+  /* A notice, as the redesign's note: 11 by 14 px in, 10 px from its icon, its words at 13.5 px, on the blue wash for
+     information, the amber for something to put right and the red for something wrong. */
+  --notice-pad-y: 11px;
+  --notice-pad-x: 14px;
+  --notice-gap: 10px;
+  --notice-text: 13.5px;
+  --notice-info-ground: var(--console-blue-wash);
+  --notice-warning-ground: var(--console-amber-wash);
+  --notice-bad-ground: var(--console-red-wash);
+  /* Nothing yet, as the redesign's empty state: 44 by 24 px in, a 44 px ring of the chosen tint, its tick in navy. */
+  --empty-ring: var(--tap);
+  --empty-pad-y: var(--empty-ring);
+  --empty-pad-x: var(--sp-24);
+  --empty-ring-ground: var(--console-sel);
+  --empty-ring-ink: var(--navy-900);
+  /* A meter, as the redesign's: 6 px, its ends rounded, on the faint line, in navy, the brass where it is behind. */
+  --meter-height: 6px;
+  --meter-radius: calc(var(--meter-height) / 2);
+  --meter-track: var(--console-line-2);
+  --meter-fill: var(--navy-900);
+  --meter-accent: var(--brass);
   --visit-replacement-ground: var(--console-amber-wash);
   /* A state's badge is a pill 22 px high, its words 12 px after a dot in its colour. */
   --badge-height: calc(var(--sp-20) + var(--sp-2));

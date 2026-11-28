@@ -4,7 +4,7 @@
 
 import { SubmitButton } from "@maneman/ui/SubmitButton";
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
-import { Note } from "@maneman/ui/Note";
+import { Notice } from "@maneman/ui/Notice";
 import { PageActions, useHeaderSub } from "../frame/PageHead.tsx";
 import { Button } from "@maneman/ui/Button";
 import { CancelButton } from "@maneman/ui/CancelButton";
@@ -80,13 +80,13 @@ function PackageFigures({ each, costs }: { readonly each: Package; readonly cost
   );
 }
 
-/** Beneath the list: the packages on sale but not yet sold, for want of a priced hair system, named. */
+/** Beneath the list, in a notice: the packages on sale but not yet sold, for want of a priced hair system, named. */
 function Unsellable({ packages: { packages, today } }: { readonly packages: Packages }) {
   useHeaderSub(copy.inclusive);
   const names = packages
     .filter((each) => !each.offered && (each.retired_date === null || each.retired_date > today))
     .map((each) => each.name);
-  return names.length === 0 ? null : <Note>{copy.unsellable(names)}</Note>;
+  return names.length === 0 ? null : <Notice tone="warning">{copy.unsellable(names)}</Notice>;
 }
 
 function PackageList(props: {

@@ -83,11 +83,16 @@ const weekOf = (hours: readonly Day[]): Week => ({
   ends: hours[0]?.ends ?? "20:00",
 });
 
-/** The week's boxes: the city's hours, or the days worked and when they start and end. */
+/**
+ * The week's boxes, every one in view: the city's hours, and the days worked and when they start and end. A day or a
+ * time changed is their own week; the city's hours ticked again keeps what was typed, for a change of mind.
+ */
 function WeekBoxes({ week, onWeek }: { week: Week; onWeek: (week: Week) => void }) {
+  const own = (change: Partial<Week>) => {
+    onWeek({ ...week, ...change, city: false });
+  };
   const toggle = (weekday: number) => {
-    onWeek({
-      ...week,
+    own({
       worked: week.worked.includes(weekday)
         ? week.worked.filter((each) => each !== weekday)
         : [...week.worked, weekday],
@@ -102,38 +107,34 @@ function WeekBoxes({ week, onWeek }: { week: Week; onWeek: (week: Week) => void 
           onWeek({ ...week, city: event.target.checked });
         }}
       />
-      {!week.city && (
-        <>
-          <span className={styles.days} role="group" aria-label={copy.worksOn}>
-            {WEEK.map((weekday) => (
-              <Checkbox
-                key={weekday}
-                label={nameOf(weekday)}
-                checked={week.worked.includes(weekday)}
-                onChange={() => {
-                  toggle(weekday);
-                }}
-              />
-            ))}
-          </span>
-          <span className={form.fields}>
-            <TimeField
-              label={copy.starts}
-              value={week.starts}
-              onChange={(starts) => {
-                onWeek({ ...week, starts });
-              }}
-            />
-            <TimeField
-              label={copy.ends}
-              value={week.ends}
-              onChange={(ends) => {
-                onWeek({ ...week, ends });
-              }}
-            />
-          </span>
-        </>
-      )}
+      <span className={styles.days} role="group" aria-label={copy.worksOn}>
+        {WEEK.map((weekday) => (
+          <Checkbox
+            key={weekday}
+            label={nameOf(weekday)}
+            checked={week.worked.includes(weekday)}
+            onChange={() => {
+              toggle(weekday);
+            }}
+          />
+        ))}
+      </span>
+      <span className={form.fields}>
+        <TimeField
+          label={copy.starts}
+          value={week.starts}
+          onChange={(starts) => {
+            own({ starts });
+          }}
+        />
+        <TimeField
+          label={copy.ends}
+          value={week.ends}
+          onChange={(ends) => {
+            own({ ends });
+          }}
+        />
+      </span>
     </span>
   );
 }
@@ -165,7 +166,7 @@ function WeekRow(props: { technician: Technician; mayChange: boolean; onChange: 
       }}
     >
       {(control, week, setWeek) => (
-        <span id={control.id}>
+        <span id={control.id} className={styles.editor}>
           <WeekBoxes week={week} onWeek={setWeek} />
         </span>
       )}

@@ -1,9 +1,10 @@
 // Nothing to show yet. On a page, the client app's design: one line in the serif and one beneath it, a glyph above
-// where Photos draws one, and a way on beneath. In a console panel or table, one muted line, with the way to add the
-// first at its right where there is one. Where a record's tab has nothing yet, what is missing and why, in a box ruled
-// in dashes, with the next action at its right.
+// where Photos draws one, and a way on beneath. In a console panel, a table or a record's tab, the console redesign's
+// one look (docs/decisions/0328-a-notice-in-its-own-wash.md): a tick in a ring, what there is none of, why beneath
+// where it says, and the way to add the first beneath that, all at the middle.
 
 import type { ReactNode } from "react";
+import { ICONS } from "@maneman/brand/icons";
 import { classes } from "./classes.ts";
 import { Icon } from "./Icon.tsx";
 import styles from "./empty-state.module.css";
@@ -26,25 +27,18 @@ export function EmptyState(
         readonly action?: ReactNode;
       },
 ) {
-  if (props.look === "panel") {
-    if (props.action === undefined || props.action === null) return <p className={styles.panel}>{props.line}</p>;
+  if (props.look === "panel" || props.look === "next") {
     return (
-      <div className={styles.panelActing}>
-        <p className={styles.panel}>{props.line}</p>
+      <div className={styles.empty}>
+        <span className={styles.ring}>
+          <Icon d={ICONS.tick} size="sm" />
+        </span>
+        <p className={styles.title}>{props.line}</p>
+        {props.look === "next" && props.detail !== undefined && <p className={styles.detail}>{props.detail}</p>}
         {props.action}
       </div>
     );
   }
-  if (props.look === "next")
-    return (
-      <div className={styles.next}>
-        <div className={styles.nextWords}>
-          <p className={styles.nextLine}>{props.line}</p>
-          {props.detail !== undefined && <p className={styles.nextDetail}>{props.detail}</p>}
-        </div>
-        {props.action}
-      </div>
-    );
   const [first, second] = props.lines;
   return (
     <div className={classes(styles.page, props.tight === true ? styles.tight : undefined)}>

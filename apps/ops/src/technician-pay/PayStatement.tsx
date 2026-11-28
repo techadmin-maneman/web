@@ -11,7 +11,7 @@ import { Field, Select } from "@maneman/ui/Field";
 import { FormDrawer } from "@maneman/ui/FormDrawer";
 import { NoValue } from "@maneman/ui/NoValue";
 import { TextButton } from "@maneman/ui/TextLink";
-import { InlineMessage } from "@maneman/ui/InlineMessage";
+import { Notice } from "@maneman/ui/Notice";
 import { Panel } from "@maneman/ui/Panel";
 import { RowHead } from "@maneman/ui/RowHead";
 import { FIGURE, Table, TableScroll } from "@maneman/ui/Table";
@@ -206,15 +206,15 @@ function StatementTable({ lines, pay }: { lines: readonly Line[]; pay: Pay }) {
   );
 }
 
-/** Technicians with no grade, named above the month, since nothing they do is paid until they have one. */
+/** Technicians with no grade, named above the month in a notice, since nothing they do is paid until they have one. */
 function Ungraded({ pay }: { pay: Pay }) {
   const ungraded = pay.technicians.filter((each) => each.grade_id === null);
   if (ungraded.length === 0) return null;
   return (
-    <InlineMessage tone="note">
+    <Notice tone="warning">
       {copy.ungraded(ungraded.map((each) => each.name))}{" "}
       <OpsLink to={settingsPath("pay-grades")}>{copy.setGrades}</OpsLink>
-    </InlineMessage>
+    </Notice>
   );
 }
 

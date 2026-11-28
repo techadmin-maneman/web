@@ -229,6 +229,7 @@
   --header-h: var(--btn-lg);
   --measure-column: 660px;
   --measure-form: 440px;
+  --measure-line: 44ch; /* a short line of words, as an empty state's why */
 }
 
 /*

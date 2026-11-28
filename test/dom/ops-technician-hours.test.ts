@@ -128,6 +128,26 @@ describe("a technician's week", () => {
     expect(changed).toBe(1);
   });
 
+  // Every day and time is in view from the start: a day changed is their own week, with no box to untick first.
+  it("shows the days and hours beside the city's, and makes a day changed their own week", async () => {
+    show(IMRAN);
+    opened();
+    const city = page.querySelector<HTMLInputElement>(`input[type="checkbox"]`);
+    expect(city?.checked).toBe(true);
+    expect(label("Sunday")).not.toBeNull();
+    act(() => {
+      label("Sunday")?.click();
+    });
+    expect(city?.checked).toBe(false);
+    await act(async () => {
+      button(EDITING.save)?.click();
+      await answered();
+    });
+    expect(sent.map((each) => each.body)).toEqual([
+      { days: [1, 2, 3, 4, 5, 6].map((weekday) => ({ weekday, starts: "09:00", ends: "20:00" })) },
+    ]);
+  });
+
   it("goes back to the city's hours as a week of no days", async () => {
     show({ ...IMRAN, hours: [{ weekday: 1, starts: "09:00", ends: "18:00" }] });
     opened();

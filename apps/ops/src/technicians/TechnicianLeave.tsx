@@ -148,7 +148,10 @@ interface Entry {
   readonly toTime: string;
 }
 
-/** When the leave is: its days, or one day and the times of it away. */
+/**
+ * When the leave is: its days, or one day and the times of it away, every box in view. A time typed makes it part of a
+ * day, the last day typed whole days.
+ */
 function LeaveWhen({ entry, onChange }: { entry: Entry; onChange: (entry: Entry) => void }) {
   const setEntry = onChange;
   return (
@@ -168,38 +171,32 @@ function LeaveWhen({ entry, onChange }: { entry: Entry; onChange: (entry: Entry)
             />
           )}
         </Field>
-        {!entry.partDay && (
-          <Field className={styles.field} label={copy.to}>
-            {(control) => (
-              <DateInput
-                {...control}
-                required
-                value={entry.to}
-                onChange={(event) => {
-                  setEntry({ ...entry, to: event.target.value });
-                }}
-              />
-            )}
-          </Field>
-        )}
-        {entry.partDay && (
-          <>
-            <TimeField
-              label={copy.fromTime}
-              value={entry.fromTime}
-              onChange={(time) => {
-                setEntry({ ...entry, fromTime: time });
+        <Field className={styles.field} label={copy.to}>
+          {(control) => (
+            <DateInput
+              {...control}
+              required={!entry.partDay}
+              value={entry.to}
+              onChange={(event) => {
+                setEntry({ ...entry, to: event.target.value, partDay: false });
               }}
             />
-            <TimeField
-              label={copy.toTime}
-              value={entry.toTime}
-              onChange={(time) => {
-                setEntry({ ...entry, toTime: time });
-              }}
-            />
-          </>
-        )}
+          )}
+        </Field>
+        <TimeField
+          label={copy.fromTime}
+          value={entry.fromTime}
+          onChange={(time) => {
+            setEntry({ ...entry, fromTime: time, partDay: true });
+          }}
+        />
+        <TimeField
+          label={copy.toTime}
+          value={entry.toTime}
+          onChange={(time) => {
+            setEntry({ ...entry, toTime: time, partDay: true });
+          }}
+        />
         <Checkbox
           label={copy.partDay}
           checked={entry.partDay}

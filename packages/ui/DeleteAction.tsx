@@ -122,7 +122,7 @@ export function DeleteAction<Body>({
   readonly words?: DeleteWords;
   /** Its icon where it is not a deletion: a retirement's archive, a switch's power. */
   readonly icon?: string;
-  /** In a table row's actions, its button beside the row's others rather than on a line of its own. */
+  /** In a row of buttons, a table row's actions or a record's foot: its button in the row's line, not on its own. */
   readonly beside?: boolean;
   /** A word to type before the second press goes, for a switch that reaches everyone. */
   readonly typed?: string;
