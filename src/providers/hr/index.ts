@@ -1,0 +1,110 @@
+// Frappe HR, for staff records and leave (docs/hr/frappe-hr-design.md), behind an interface: only this file knows which
+// implementation runs, and only frappe.ts knows Frappe. Staging and production share the one site, so the Frappe
+// implementation holds staging to Test employees itself: no caller can step around it.
+
+import type { FrappeSettings } from "../../config/hr-settings.ts";
+import { hmacBase64, secretsMatch } from "../../lib/hash.ts";
+import { ProviderError } from "../provider-error.ts";
+import type { VendorFetchDependencies } from "../vendor-fetch.ts";
+import { createFrappeHr } from "./frappe.ts";
+import { createStubHr } from "./stub.ts";
+
+/** The kinds of leave the console names; Frappe's other kinds (maternity and the like) read as null. */
+export const HR_LEAVE_TYPES = ["casual", "sick", "privilege", "unpaid"] as const;
+export type HrLeaveType = (typeof HR_LEAVE_TYPES)[number];
+
+export interface HrEmployee {
+  /** Frappe's name for them, e.g. HR-EMP-00002. */
+  readonly id: string;
+  readonly name: string;
+  /** As HR typed it; the console reads it as an Indian mobile number. */
+  readonly mobile: string | null;
+  /** Their branch, which is a city of ours. */
+  readonly branch: string | null;
+  readonly role: "technician" | "care" | "office" | null;
+  /** The console technician they are linked to; null until linked. */
+  readonly technicianId: string | null;
+  /** Their company e-mail, which a Care member signs in to the console with. */
+  readonly email: string | null;
+  readonly active: boolean;
+  /** India's date they leave, or left; null for none. */
+  readonly relievingDate: string | null;
+  readonly test: boolean;
+  /** Frappe's own stamp of the last change, in the site's clock. */
+  readonly modified: string;
+}
+
+export interface HrLeave {
+  readonly id: string;
+  readonly employeeId: string;
+  /** Null for a kind the console does not name; it still keeps them away. */
+  readonly type: HrLeaveType | null;
+  readonly from: string;
+  readonly to: string;
+  /** The day taken as half a day; null for whole days. */
+  readonly halfDayOn: string | null;
+  readonly cancelled: boolean;
+  /** Written by the console's own integration user. */
+  readonly byIntegration: boolean;
+  readonly modified: string;
+}
+
+export interface NewHrLeave {
+  readonly employeeId: string;
+  readonly type: HrLeaveType;
+  readonly from: string;
+  readonly to: string;
+  readonly halfDayOn: string | null;
+}
+
+export interface HrProvider {
+  /** Null for no employee of that name. */
+  employee(id: string): Promise<HrEmployee | null>;
+  /** Every employee Frappe changed after `since`, oldest change first. */
+  employeesChangedSince(since: string): Promise<HrEmployee[]>;
+  linkTechnician(employeeId: string, technicianId: string): Promise<void>;
+  /** Null for no application of that name. */
+  leave(id: string): Promise<HrLeave | null>;
+  /** Every submitted or cancelled application Frappe changed after `since`, oldest change first. */
+  leaveChangedSince(since: string): Promise<HrLeave[]>;
+  /** The days left of each kind with a balance, as of `on`. */
+  balances(employeeId: string, on: string): Promise<Record<Exclude<HrLeaveType, "unpaid">, number>>;
+  /** The days Frappe counts for the leave: weekly offs and holidays within it are not counted. */
+  leaveDays(leave: NewHrLeave): Promise<number>;
+  /** The days of this kind the employee may take over those dates; unpaid leave has no limit. */
+  available(employeeId: string, type: HrLeaveType, from: string, to: string): Promise<number>;
+  /** Makes the leave an approved application and submits it; its name. */
+  submitLeave(leave: NewHrLeave): Promise<string>;
+  /** Cancels the application; one cancelled already is left as it is. */
+  cancelLeave(applicationId: string): Promise<void>;
+  /** Gives the employee a holiday list from a date, in place of any other from that date. */
+  assignHolidayList(employeeId: string, list: string, from: string): Promise<void>;
+}
+
+/** Why Frappe's side did not happen: staging's guard, Frappe refusing the record, or Frappe not answering. */
+export class HrRefused extends ProviderError {
+  override readonly name = "HrRefused";
+  readonly reason: "not_test" | "validation" | "unavailable";
+
+  constructor(reason: HrRefused["reason"], message: string, status = 0) {
+    super(status, reason, message, { refusal: reason !== "unavailable" });
+    this.reason = reason;
+  }
+}
+
+/** Whether Frappe signed the body: X-Frappe-Webhook-Signature is base64 HMAC-SHA256 of it under the webhook secret. */
+export async function signedByFrappe(secret: string, body: string, signature: string): Promise<boolean> {
+  if (signature === "") return false;
+  return secretsMatch(signature, await hmacBase64(secret, body));
+}
+
+export function createHrProvider(
+  kind: "frappe" | "stub" | "none",
+  settings: FrappeSettings | null,
+  deps: VendorFetchDependencies,
+): HrProvider | null {
+  if (kind === "none") return null;
+  if (kind === "stub") return createStubHr();
+  if (settings === null) throw new Error('HR_PROVIDER is "frappe" with no Frappe settings');
+  return createFrappeHr(settings, deps);
+}

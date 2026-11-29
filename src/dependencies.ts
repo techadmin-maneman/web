@@ -17,6 +17,7 @@ import { createPaymentsProvider, type PaymentsProvider } from "./providers/payme
 import { BACKGROUND_TIMEOUT_MS, WAITED_TIMEOUT_MS } from "./providers/zoho-http.ts";
 import { createGeocodeProvider, type GeocodeProvider } from "./providers/geocode/index.ts";
 import { createRoutesProvider, type RoutesProvider } from "./providers/routes/index.ts";
+import { createHrProvider, type HrProvider } from "./providers/hr/index.ts";
 import { createPush, type Push } from "./providers/web-push.ts";
 import { devNow } from "./lib/dev-clock.ts";
 
@@ -45,6 +46,8 @@ export interface Dependencies {
   readonly geocode: GeocodeProvider;
   /** The dispatch board's drive times and day map; null where ROUTES_PROVIDER is "none". */
   readonly routes: RoutesProvider | null;
+  /** Frappe HR, for staff records and leave; null where HR_PROVIDER is "none". */
+  readonly hr: HrProvider | null;
   /** Draws a client's referral card from their first fit's photographs. */
   readonly cards: CardComposer;
   /** Wakes a technician's phone to show its newest alert. */
@@ -119,6 +122,7 @@ export function productionDependencies(config: StaticConfig): DependencyFactory 
     const routes = lazily(() =>
       createRoutesProvider(providers.ROUTES_PROVIDER, settings.routes.apiKey, { fetch: httpFetch, log }),
     );
+    const hr = lazily(() => createHrProvider(providers.HR_PROVIDER, settings.frappe, { fetch: httpFetch, log }));
     return {
       fetch: httpFetch,
       now,
@@ -158,6 +162,9 @@ export function productionDependencies(config: StaticConfig): DependencyFactory 
       },
       get routes() {
         return routes();
+      },
+      get hr() {
+        return hr();
       },
       get cards() {
         return cards();

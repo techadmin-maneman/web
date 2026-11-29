@@ -1,0 +1,273 @@
+// The Frappe HR provider (src/providers/hr/frappe.ts; docs/hr/frappe-hr-design.md): leave applications as the console
+// sends them, Frappe's refusals in the console's terms, the signed webhook, and staging's guard that touches test
+// employees alone. Frappe's API is answered here by a fake site.
+
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createLogger } from "../../../src/log.ts";
+import type { FrappeSettings } from "../../../src/config/hr-settings.ts";
+import { HrRefused, signedByFrappe } from "../../../src/providers/hr/index.ts";
+import { createFrappeHr } from "../../../src/providers/hr/frappe.ts";
+
+const log = createLogger();
+beforeEach(() => {
+  vi.spyOn(console, "log").mockImplementation(() => undefined);
+  vi.spyOn(console, "warn").mockImplementation(() => undefined);
+});
+
+const SETTINGS: FrappeSettings = {
+  url: "https://hr.example.frappe.cloud",
+  apiKey: "k".repeat(15),
+  apiSecret: "s".repeat(15),
+  webhookSecret: null,
+  testOnly: false,
+};
+
+const INTEGRATION_USER = "hr-integration@example.com";
+
+interface Call {
+  readonly method: string;
+  readonly path: string;
+  readonly body: Record<string, unknown> | null;
+}
+
+/** A fake Frappe site: employees by name, and answers by "METHOD path" for anything else. */
+function site(options: {
+  employees?: Record<string, Record<string, unknown>>;
+  answers?: Record<string, { status: number; body: unknown }>;
+}) {
+  const calls: Call[] = [];
+  const fetch: typeof globalThis.fetch = async (input, init) => {
+    const request = new Request(input, init);
+    const url = new URL(request.url);
+    const text = request.method === "GET" ? "" : await request.text();
+    const body = text === "" ? null : (JSON.parse(text) as Record<string, unknown>);
+    const path = decodeURIComponent(url.pathname) + url.search;
+    calls.push({ method: request.method, path, body });
+    const answer = options.answers?.[`${request.method} ${decodeURIComponent(url.pathname)}`];
+    if (answer !== undefined) return Response.json(answer.body, { status: answer.status });
+    if (url.pathname === "/api/method/frappe.auth.get_logged_user") return Response.json({ message: INTEGRATION_USER });
+    const employee = /^\/api\/resource\/Employee\/(.+)$/.exec(decodeURIComponent(url.pathname))?.[1];
+    if (employee !== undefined && request.method === "GET") {
+      const found = options.employees?.[employee];
+      return found === undefined
+        ? Response.json({ exc_type: "DoesNotExistError" }, { status: 404 })
+        : Response.json({ data: { name: employee, company: "Mane Man", modified: "2026-12-01 10:00:00", ...found } });
+    }
+    if (request.method === "POST" && url.pathname === "/api/resource/Leave Application".replace(" ", "%20")) {
+      return Response.json({ data: { name: "HR-LAP-2026-00001", ...body } });
+    }
+    return Response.json({ data: {} });
+  };
+  return { calls, fetch };
+}
+
+const TEST_TECHNICIAN = { employee_name: "Test Tech", mm_test_employee: 1, mm_console_role: "Technician" };
+const REAL_TECHNICIAN = { employee_name: "Real Tech", mm_test_employee: 0, mm_console_role: "Technician" };
+
+describe("a leave the console sends", () => {
+  it("is an approved application, submitted, saying only that the console recorded it", async () => {
+    const fake = site({ employees: { "HR-EMP-00002": TEST_TECHNICIAN } });
+    const hr = createFrappeHr(SETTINGS, { fetch: fake.fetch, log });
+    const name = await hr.submitLeave({
+      employeeId: "HR-EMP-00002",
+      type: "sick",
+      from: "2026-12-07",
+      to: "2026-12-08",
+      halfDayOn: "2026-12-08",
+    });
+    expect(name).toBe("HR-LAP-2026-00001");
+    const insert = fake.calls.find((c) => c.method === "POST" && c.path.startsWith("/api/resource/Leave Application"));
+    expect(insert?.body).toMatchObject({
+      employee: "HR-EMP-00002",
+      company: "Mane Man",
+      leave_type: "Sick Leave",
+      from_date: "2026-12-07",
+      to_date: "2026-12-08",
+      half_day: 1,
+      half_day_date: "2026-12-08",
+      status: "Approved",
+      leave_approver: INTEGRATION_USER,
+      description: "Recorded in the console",
+      follow_via_email: 0,
+    });
+    const submit = fake.calls.find((c) => c.method === "PUT" && c.path.startsWith("/api/resource/Leave Application/"));
+    expect(submit?.body).toEqual({ docstatus: 1 });
+  });
+
+  it("sends each type by Frappe's own name", async () => {
+    const fake = site({ employees: { "HR-EMP-00002": TEST_TECHNICIAN } });
+    const hr = createFrappeHr(SETTINGS, { fetch: fake.fetch, log });
+    for (const type of ["casual", "sick", "privilege", "unpaid"] as const) {
+      await hr.submitLeave({ employeeId: "HR-EMP-00002", type, from: "2026-12-07", to: "2026-12-07", halfDayOn: null });
+    }
+    const types = fake.calls
+      .filter((c) => c.method === "POST" && c.path.startsWith("/api/resource/Leave Application"))
+      .map((c) => c.body?.leave_type);
+    expect(types).toEqual(["Casual Leave", "Sick Leave", "Privilege Leave", "Leave Without Pay"]);
+  });
+});
+
+describe("staging's guard", () => {
+  const staging = { ...SETTINGS, testOnly: true };
+
+  it("refuses to read a real employee", async () => {
+    const fake = site({ employees: { "HR-EMP-00003": REAL_TECHNICIAN } });
+    const hr = createFrappeHr(staging, { fetch: fake.fetch, log });
+    await expect(hr.employee("HR-EMP-00003")).rejects.toMatchObject({ reason: "not_test" });
+  });
+
+  it("refuses to write for a real employee before writing anything", async () => {
+    const fake = site({ employees: { "HR-EMP-00003": REAL_TECHNICIAN } });
+    const hr = createFrappeHr(staging, { fetch: fake.fetch, log });
+    const leave = { employeeId: "HR-EMP-00003", type: "casual" as const, from: "2026-12-07", to: "2026-12-07" };
+    await expect(hr.submitLeave({ ...leave, halfDayOn: null })).rejects.toBeInstanceOf(HrRefused);
+    await expect(hr.linkTechnician("HR-EMP-00003", "tech-1")).rejects.toMatchObject({ reason: "not_test" });
+    await expect(hr.assignHolidayList("HR-EMP-00003", "Field: off Tuesday", "2026-12-01")).rejects.toMatchObject({
+      reason: "not_test",
+    });
+    expect(fake.calls.filter((c) => c.method !== "GET")).toEqual([]);
+  });
+
+  it("reads a test employee", async () => {
+    const fake = site({ employees: { "HR-EMP-00002": TEST_TECHNICIAN } });
+    const hr = createFrappeHr(staging, { fetch: fake.fetch, log });
+    expect(await hr.employee("HR-EMP-00002")).toMatchObject({ id: "HR-EMP-00002", role: "technician", test: true });
+  });
+
+  it("asks Frappe for test employees alone when reading what changed", async () => {
+    const fake = site({});
+    const hr = createFrappeHr(staging, { fetch: fake.fetch, log });
+    await hr.employeesChangedSince("2026-12-01 00:00:00");
+    const list = fake.calls.find((c) => c.path.startsWith("/api/resource/Employee?"));
+    expect(new URLSearchParams(list?.path.split("?")[1]).get("filters")).toContain('["mm_test_employee","=",1]');
+  });
+});
+
+describe("Frappe's refusals", () => {
+  const leave = { employeeId: "HR-EMP-00002", type: "casual" as const, from: "2026-12-07", to: "2026-12-07" };
+
+  it("are a refusal of the record, in Frappe's words, when it will not take it", async () => {
+    const fake = site({
+      employees: { "HR-EMP-00002": TEST_TECHNICIAN },
+      answers: {
+        "POST /api/resource/Leave Application": {
+          status: 417,
+          body: { exception: "frappe.exceptions.ValidationError: Insufficient leave balance for Casual Leave" },
+        },
+      },
+    });
+    const hr = createFrappeHr(SETTINGS, { fetch: fake.fetch, log });
+    await expect(hr.submitLeave({ ...leave, halfDayOn: null })).rejects.toMatchObject({
+      reason: "validation",
+      message: "Insufficient leave balance for Casual Leave",
+    });
+  });
+
+  it("are Frappe being unavailable when it fails, or cannot be reached", async () => {
+    const failing = site({
+      employees: { "HR-EMP-00002": TEST_TECHNICIAN },
+      answers: { "POST /api/resource/Leave Application": { status: 502, body: {} } },
+    });
+    const hr = createFrappeHr(SETTINGS, { fetch: failing.fetch, log });
+    await expect(hr.submitLeave({ ...leave, halfDayOn: null })).rejects.toMatchObject({ reason: "unavailable" });
+
+    const unreachable = createFrappeHr(SETTINGS, {
+      fetch: () => Promise.reject(new TypeError("network")),
+      log,
+    });
+    await expect(unreachable.employee("HR-EMP-00002")).rejects.toMatchObject({ reason: "unavailable" });
+  });
+});
+
+describe("leave read back from Frappe", () => {
+  it("names the console's type, says whether it was cancelled, and whether the console sent it", async () => {
+    const fake = site({
+      answers: {
+        "GET /api/resource/Leave Application": {
+          status: 200,
+          body: {
+            data: [
+              {
+                name: "HR-LAP-2026-00004",
+                employee: "HR-EMP-00002",
+                leave_type: "Privilege Leave",
+                from_date: "2026-12-14",
+                to_date: "2026-12-15",
+                half_day: 0,
+                half_day_date: null,
+                docstatus: 1,
+                status: "Approved",
+                owner: "hr@example.com",
+                modified: "2026-12-01 11:00:00",
+              },
+              {
+                name: "HR-LAP-2026-00005",
+                employee: "HR-EMP-00002",
+                leave_type: "Maternity leave",
+                from_date: "2026-12-20",
+                to_date: "2026-12-20",
+                half_day: 1,
+                half_day_date: "2026-12-20",
+                docstatus: 2,
+                status: "Cancelled",
+                owner: INTEGRATION_USER,
+                modified: "2026-12-01 12:00:00",
+              },
+            ],
+          },
+        },
+      },
+    });
+    const hr = createFrappeHr(SETTINGS, { fetch: fake.fetch, log });
+    expect(await hr.leaveChangedSince("2026-12-01 00:00:00")).toEqual([
+      {
+        id: "HR-LAP-2026-00004",
+        employeeId: "HR-EMP-00002",
+        type: "privilege",
+        from: "2026-12-14",
+        to: "2026-12-15",
+        halfDayOn: null,
+        cancelled: false,
+        byIntegration: false,
+        modified: "2026-12-01 11:00:00",
+      },
+      {
+        id: "HR-LAP-2026-00005",
+        employeeId: "HR-EMP-00002",
+        type: null,
+        from: "2026-12-20",
+        to: "2026-12-20",
+        halfDayOn: "2026-12-20",
+        cancelled: true,
+        byIntegration: true,
+        modified: "2026-12-01 12:00:00",
+      },
+    ]);
+  });
+});
+
+describe("Frappe's webhook signature", () => {
+  const secret = "w".repeat(40);
+  const body = '{\n "doctype": "Employee",\n "modified": "2026-12-01 10:00:00",\n "name": "HR-EMP-00002"\n}';
+
+  async function signatureOf(text: string): Promise<string> {
+    const key = await crypto.subtle.importKey(
+      "raw",
+      new TextEncoder().encode(secret),
+      { name: "HMAC", hash: "SHA-256" },
+      false,
+      ["sign"],
+    );
+    const signed = new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(text)));
+    return btoa(String.fromCharCode(...signed));
+  }
+
+  it("is the base64 HMAC-SHA256 of the body under the webhook secret", async () => {
+    expect(await signedByFrappe(secret, body, await signatureOf(body))).toBe(true);
+  });
+
+  it("fails for a body altered by one character, and for no signature", async () => {
+    expect(await signedByFrappe(secret, body.replace("00002", "00003"), await signatureOf(body))).toBe(false);
+    expect(await signedByFrappe(secret, body, "")).toBe(false);
+  });
+});

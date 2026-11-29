@@ -23,6 +23,7 @@ const VENDOR_NAMES = {
   "cloudflare-analytics": "Cloudflare analytics",
   "chat-webhook": "Chat webhook",
   healthchecks: "Heartbeat monitor",
+  "frappe-hr": "Frappe HR",
   "web-push": "Web push",
 } as const;
 
