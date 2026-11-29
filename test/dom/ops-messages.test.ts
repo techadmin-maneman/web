@@ -21,6 +21,7 @@ import { RECORD } from "../../e2e/ops/fixtures/clients.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 import { Shell } from "../../apps/ops/src/frame/Shell.tsx";
 import { ARJUN, IMRAN, STRANGER } from "./ops-messages-fixtures.ts";
+import { phoneWords } from "../../apps/ops/src/lib/phone.ts";
 
 const LEAVE = { id: "7b0c8e3a-4d59-4a6b-8c7d-2e3f4a5b6c7d", from: "2026-10-20", to: "2026-10-22" };
 
@@ -264,12 +265,12 @@ const carePersonFact = () =>
     ?.nextElementSibling?.textContent;
 
 describe("the Messages page", () => {
-  it("lists the chats waiting on us, a number we don’t know by that", async () => {
+  it("lists the chats waiting on us, a number we don’t know by the number", async () => {
     await show();
     expect(asked).toContain("/api/conversations?view=open");
     expect(document.body.textContent).toContain("Arjun Mehta");
     expect(document.body.textContent).toContain(ARJUN.last_line);
-    expect(document.body.textContent).toContain(copy.unknown);
+    expect(document.body.textContent).toContain(phoneWords(STRANGER.mobile));
   });
 
   it("opens a chat with our automatic messages in it, and how far each got", async () => {
@@ -539,7 +540,7 @@ describe("the Messages page", () => {
     const panel = () => document.body.querySelector(`section[aria-label="${copy.stranger.title}"]`) ?? page;
     const named = (text: string) =>
       [...panel().querySelectorAll("button")].find((each) => each.textContent.trim() === text);
-    await click(chatButton(copy.unknown));
+    await click(chatButton(phoneWords(STRANGER.mobile)));
     expect(document.body.textContent).toContain(copy.stranger.title);
     type(panel().querySelector<HTMLInputElement>('input[maxlength="60"]') ?? undefined, "Arjun");
     await click(named(copy.stranger.search));

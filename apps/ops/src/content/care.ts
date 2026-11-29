@@ -4,7 +4,7 @@
 import { changed, FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
 
 export const care = {
-  title: "Messages",
+  title: "Chats",
   views: { mine: "Mine", open: "Waiting on us", waiting: "Waiting on client", closed: "Closed", all: "All" },
   show: "Show",
   none: "No chats here.",
@@ -24,7 +24,6 @@ export const care = {
     at: "Last",
     open: "Open",
   },
-  unknown: "Number we don’t know",
   /** "Imran Khan · Technician": one of ours writing to our number. */
   technicianName: (name: string) => `${name} · Technician`,
   /** When our reply is due, "21 Sep, 11:42 am"; past it, overdue. */

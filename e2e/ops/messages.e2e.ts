@@ -185,9 +185,9 @@ test("opens the Care team beside the chats, where a member goes on shift without
     },
   });
   await page.goto("/messages");
-  // The trail names Messages once, with nothing to follow back to the page it is on.
+  // The trail names the chats page once, Chats, with nothing to follow back to the page it is on.
   const trail = page.getByRole("navigation", { name: shell.crumbs });
-  await expect(trail).toHaveText(shell.nav.messages);
+  await expect(trail).toHaveText(shell.sections.messages);
   await expect(trail.getByRole("link")).toHaveCount(0);
   await page.getByRole("link", { name: copy.team.title, exact: true }).click();
   await expect(page).toHaveURL(/\/care-team$/);

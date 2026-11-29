@@ -27,6 +27,7 @@ import form from "@maneman/ui/forms.module.css";
 import styles from "./messages-screen.module.css";
 import { SearchInput } from "@maneman/ui/SearchInput";
 import { apiNow } from "@maneman/web-kit/clock";
+import { phoneWords } from "../lib/phone.ts";
 
 const VIEWS: readonly ConversationView[] = ["open", "mine", "waiting", "closed", "all"];
 
@@ -97,10 +98,10 @@ function Search({ search, onSearch }: { search: string; onSearch: (search: strin
   );
 }
 
-/** Who the chat is with, as the list names them: the client, one of our technicians, or a number we don't know. */
+/** Who the chat is with, as the list names them: the client, one of our technicians, or, not one we know, the number. */
 const nameOf = (conversation: Conversation): string =>
   conversation.technician === null
-    ? (conversation.person?.name ?? copy.unknown)
+    ? (conversation.person?.name ?? phoneWords(conversation.mobile))
     : copy.technicianName(conversation.technician.name);
 
 /** How long the chat has waited on us, "38 min"; one not waiting on us, the day it last moved. */
