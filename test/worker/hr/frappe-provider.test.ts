@@ -281,6 +281,56 @@ describe("finding what Frappe holds", () => {
   });
 });
 
+describe("a check-in the console logs", () => {
+  const checkin = {
+    employeeId: "HR-EMP-00002",
+    logType: "IN" as const,
+    at: "2026-12-14T04:12:30.000Z",
+    latitude: 28.4595,
+    longitude: 77.0266,
+    marker: "technician:tech-1:2026-12-14:IN",
+  };
+
+  it("is an Employee Checkin at the site's clock, where the phone stood, named for the console", async () => {
+    const fake = site({
+      employees: { "HR-EMP-00002": TEST_TECHNICIAN },
+      answers: { "GET /api/resource/Employee Checkin": { status: 200, body: { data: [] } } },
+    });
+    const hr = createFrappeHr(SETTINGS, { fetch: fake.fetch, log });
+    expect(await hr.logCheckin(checkin)).toBe("logged");
+    const made = fake.calls.find((c) => c.method === "POST" && c.path.startsWith("/api/resource/Employee Checkin"));
+    expect(made?.body).toEqual({
+      employee: "HR-EMP-00002",
+      log_type: "IN",
+      time: "2026-12-14 09:42:30",
+      device_id: "technician:tech-1:2026-12-14:IN",
+      latitude: 28.4595,
+      longitude: 77.0266,
+    });
+  });
+
+  it("logged already under its name is left as it is", async () => {
+    const fake = site({
+      employees: { "HR-EMP-00002": TEST_TECHNICIAN },
+      answers: {
+        "GET /api/resource/Employee Checkin": { status: 200, body: { data: [{ name: "EMP-CKIN-12-2026-000001" }] } },
+      },
+    });
+    const hr = createFrappeHr(SETTINGS, { fetch: fake.fetch, log });
+    expect(await hr.logCheckin(checkin)).toBe("already");
+    expect(fake.calls.filter((c) => c.method !== "GET")).toEqual([]);
+  });
+
+  it("of a real employee is refused on staging before anything is written", async () => {
+    const fake = site({ employees: { "HR-EMP-00003": REAL_TECHNICIAN } });
+    const hr = createFrappeHr(SETTINGS, { fetch: fake.fetch, log });
+    await expect(hr.logCheckin({ ...checkin, employeeId: "HR-EMP-00003" })).rejects.toMatchObject({
+      reason: "not_test",
+    });
+    expect(fake.calls.filter((c) => c.method !== "GET")).toEqual([]);
+  });
+});
+
 describe("a holiday list given to an employee", () => {
   it("is left as it is when the list in force from that day is the same", async () => {
     const fake = site({

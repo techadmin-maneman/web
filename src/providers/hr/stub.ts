@@ -27,6 +27,7 @@ export function createStubHr(): HrProvider {
       Promise.resolve({ days: type === "unpaid" ? Number.POSITIVE_INFINITY : BALANCES[type], until: to }),
     submitLeave: () => Promise.resolve(`STUB-LAP-${String((made += 1))}`),
     cancelLeave: () => Promise.resolve(null),
+    logCheckin: () => Promise.resolve("logged"),
     assignHolidayList: () => Promise.resolve(),
   };
 }

@@ -1,6 +1,7 @@
 // The HR sync's work from the cron (docs/hr/frappe-hr-design.md): sending the leave waiting to reach Frappe, reading
 // what Frappe changed that a webhook missed, and switching off the technicians Frappe says have left.
 
+import { sendAttendance } from "../domain/hr/attendance.ts";
 import { switchOffRelieved } from "../domain/hr/employees.ts";
 import { pushPending, type PushContext } from "../domain/hr/leave-push.ts";
 import { reconcile } from "../domain/hr/reconcile.ts";
@@ -39,6 +40,13 @@ export async function hrPendingJob(cron: CronContext) {
 export async function hrReconcileJob(cron: CronContext) {
   const context = await syncContext(cron);
   return context === null ? { employees: 0, leave: 0, sent: 0 } : reconcile(context);
+}
+
+/** Each night: each linked technician's day, from their visits' check-ins and closes, as Frappe's attendance. */
+export async function hrAttendanceJob(cron: CronContext) {
+  const context = await syncContext(cron);
+  if (context === null) return { logged: 0, refused: 0 };
+  return sendAttendance(context, cron.slot?.date ?? indiaDate(context.now));
 }
 
 /** Each night: every linked technician and Care member holds the field list of their weekly off, from today. */

@@ -3,6 +3,7 @@
 
 import {
   HrRefused,
+  type HrCheckin,
   type HrEmployee,
   type HrLeave,
   type HrProvider,
@@ -19,6 +20,8 @@ export interface FakeHr extends HrProvider {
   readonly allocations: Map<string, readonly { readonly from: string; readonly to: string }[]>;
   /** Days that are weekly offs or holidays for everyone, which leave over them does not count. */
   readonly daysOff: Set<string>;
+  /** The check-ins and check-outs it holds, by the console's marker. */
+  readonly checkins: Map<string, HrCheckin>;
   /** The next calls of this method fail so, in turn; null lets that call through. */
   failNext(method: keyof HrProvider, error: HrRefused | null): void;
   /** Runs `work` when this method is next called, before Frappe answers: something done meanwhile in the console. */
@@ -59,6 +62,7 @@ export function fakeHr(): FakeHr {
   const left = new Map<string, number>();
   const allocations: FakeHr["allocations"] = new Map();
   const daysOff = new Set<string>();
+  const checkins = new Map<string, HrCheckin>();
   const failures = new Map<string, (HrRefused | null)[]>();
   const meanwhile = new Map<string, (() => Promise<unknown>)[]>();
   let made = 0;
@@ -81,6 +85,7 @@ export function fakeHr(): FakeHr {
     left,
     allocations,
     daysOff,
+    checkins,
     failNext(method, error) {
       failures.set(method, [...(failures.get(method) ?? []), error]);
     },
@@ -185,6 +190,12 @@ export function fakeHr(): FakeHr {
       if (held === undefined) return null;
       applications.set(applicationId, { ...held, cancelled: true });
       return held;
+    },
+    async logCheckin(checkin) {
+      await record("logCheckin", [checkin]);
+      if (checkins.has(checkin.marker)) return "already";
+      checkins.set(checkin.marker, checkin);
+      return "logged";
     },
     async assignHolidayList(employeeId, list, from) {
       await record("assignHolidayList", [employeeId, list, from]);

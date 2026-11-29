@@ -58,6 +58,18 @@ export interface NewHrLeave {
   readonly halfDayOn: string | null;
 }
 
+/** A technician's arrival or leaving on a day, as Frappe's attendance reads it from their visits. */
+export interface HrCheckin {
+  readonly employeeId: string;
+  readonly logType: "IN" | "OUT";
+  /** The instant, as an ISO string. */
+  readonly at: string;
+  readonly latitude: number | null;
+  readonly longitude: number | null;
+  /** The console's name for it ("technician:<id>:<date>:IN"), so a rerun finds it. */
+  readonly marker: string;
+}
+
 /** What is left of a kind of leave from a day, and the last day of the allocation it is left in. */
 export interface HrAllowance {
   readonly days: number;
@@ -94,6 +106,8 @@ export interface HrProvider {
   submitLeave(leave: NewHrLeave & { readonly marker: string }): Promise<string>;
   /** Cancels the application; one cancelled already is left as it is. The application as it stood; null for none. */
   cancelLeave(applicationId: string): Promise<HrLeave | null>;
+  /** Records the check-in or check-out; one recorded already under its marker is left as it is. */
+  logCheckin(checkin: HrCheckin): Promise<"logged" | "already">;
   /** Gives the employee a holiday list from a date, in place of any other from that date. */
   assignHolidayList(employeeId: string, list: string, from: string): Promise<void>;
 }
