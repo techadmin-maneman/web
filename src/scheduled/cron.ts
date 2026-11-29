@@ -88,7 +88,7 @@ import {
   stockRisksJob,
 } from "./stock-jobs.ts";
 import { clientAlertsJob } from "./client-alerts.ts";
-import { hrRelievingJob } from "./hr-jobs.ts";
+import { hrPendingJob, hrRelievingJob } from "./hr-jobs.ts";
 
 export interface CronContext {
   readonly env: Env;
@@ -430,6 +430,8 @@ export const CRON_JOBS: readonly CronJob[] = [
   // A visit its technician has not begun past its arrival window (docs/decisions/0277-alerts-that-come-sooner.md).
   { name: "visits_not_begun", needs: "nothing", every: 5, at: 3, run: visitsNotBegunJob },
   { name: "requeue_messages", needs: "nothing", every: 5, at: 4, run: requeueMessages },
+  // Leave recorded or taken back in the console, still to reach Frappe HR (src/domain/hr/leave-push.ts).
+  { name: "hr_pending", needs: "hr", every: 5, at: 3, run: hrPendingJob },
   { name: "alerts_retold", needs: "nothing", every: 5, at: 4, run: alertsRetoldJob },
   // A technician's time to leave and running over, the day ahead in the hour ops set, and a push for each (ADR 0250).
   { name: "tech_alerts", needs: "nothing", every: 5, at: 0, run: techAlertsJob },

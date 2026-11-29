@@ -191,11 +191,20 @@ function frappeSite(settings: FrappeSettings, deps: VendorFetchDependencies & { 
 
 const testFilter = (site: Site): unknown[] => (site.testOnly ? [["mm_test_employee", "=", 1]] : []);
 
-function employees(site: Site): Pick<HrProvider, "employee" | "employeesChangedSince" | "linkTechnician"> {
+function employees(
+  site: Site,
+): Pick<HrProvider, "employee" | "employeeByEmail" | "employeesChangedSince" | "linkTechnician"> {
   return {
     async employee(id) {
       const doc = await site.employeeDoc(id);
       return doc === null ? null : employeeOf(doc);
+    },
+    async employeeByEmail(email) {
+      const [row] = await site.list("employee_by_email", "Employee", {
+        fields: EMPLOYEE_FIELDS,
+        filters: [["company_email", "=", email], ...testFilter(site)],
+      });
+      return row === undefined ? null : employeeOf(row);
     },
     async employeesChangedSince(since) {
       const rows = await site.list("employees_changed", "Employee", {
@@ -212,13 +221,27 @@ function employees(site: Site): Pick<HrProvider, "employee" | "employeesChangedS
   };
 }
 
-function leaveReads(site: Site): Pick<HrProvider, "leave" | "leaveChangedSince"> {
+function leaveReads(site: Site): Pick<HrProvider, "leave" | "leaveOn" | "leaveChangedSince"> {
   return {
     async leave(id) {
       const doc = dataOf(await site.call("leave", "GET", resource("Leave Application", id))) as Doc | null;
       if (doc === null) return null;
       await site.existing(text(doc.employee) ?? "");
       return leaveOf(doc, await site.me());
+    },
+    async leaveOn(employeeId, from, to) {
+      await site.existing(employeeId);
+      const rows = await site.list("leave_on", "Leave Application", {
+        fields: LEAVE_FIELDS,
+        filters: [
+          ["employee", "=", employeeId],
+          ["docstatus", "=", 1],
+          ["from_date", "<=", to],
+          ["to_date", ">=", from],
+        ],
+      });
+      const user = await site.me();
+      return rows.map((row) => leaveOf(row, user));
     },
     async leaveChangedSince(since) {
       const rows = await site.list("leave_changed", "Leave Application", {

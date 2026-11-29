@@ -12,6 +12,7 @@ import { errorResponse, refuse } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
 import { withinRouteReach } from "../../http/staff-access.ts";
 import { indiaDate } from "../../lib/india-time.ts";
+import { pushLeaveSoon } from "../../http/hr-push.ts";
 
 const decisionRoute = opsRoute({
   method: "post",
@@ -60,6 +61,10 @@ export function registerOpsLeaveRequests(app: App): void {
       },
     });
     if (decided === "gone") return refuse(c, "superseded");
+    const recorded = await c.env.DB.prepare("SELECT leave_id FROM leave_requests WHERE id = ?1")
+      .bind(id)
+      .first<string | null>("leave_id");
+    if (recorded !== null) await pushLeaveSoon(c, "technician", recorded);
     if (decision === "declined") {
       const entry = {
         surface: "ops" as const,

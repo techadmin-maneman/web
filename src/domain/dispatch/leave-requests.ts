@@ -6,6 +6,7 @@ import type { Rows } from "../../lib/rows.ts";
 import { addDays } from "../../lib/india-time.ts";
 import type { AuditEntry } from "../platform/audit.ts";
 import { LEAVE_MAX_DAYS, recordLeave } from "./leave.ts";
+import { leaveTypeOf } from "../../providers/hr/index.ts";
 
 type Row = Rows["leave_requests"];
 
@@ -90,6 +91,7 @@ export async function decideLeaveRequest(
       toTime: null,
       note: claimed.note,
       actor: input.staff,
+      leaveType: leaveTypeOf(claimed.leave_type),
     },
     today: input.today,
     now: input.now,

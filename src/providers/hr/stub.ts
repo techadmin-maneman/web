@@ -12,9 +12,11 @@ export function createStubHr(): HrProvider {
   let made = 0;
   return {
     employee: () => Promise.resolve(null),
+    employeeByEmail: () => Promise.resolve(null),
     employeesChangedSince: () => Promise.resolve([]),
     linkTechnician: () => Promise.resolve(),
     leave: () => Promise.resolve(null),
+    leaveOn: () => Promise.resolve([]),
     leaveChangedSince: () => Promise.resolve([]),
     balances: () => Promise.resolve({ ...BALANCES }),
     leaveDays: ({ from, to, halfDayOn }) => {

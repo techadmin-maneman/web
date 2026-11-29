@@ -78,6 +78,10 @@ export function fakeHr(): FakeHr {
       await record("employee", [id]);
       return employees.get(id) ?? null;
     },
+    async employeeByEmail(email) {
+      await record("employeeByEmail", [email]);
+      return [...employees.values()].find((e) => e.email === email) ?? null;
+    },
     async employeesChangedSince(since) {
       await record("employeesChangedSince", [since]);
       return [...employees.values()]
@@ -92,6 +96,12 @@ export function fakeHr(): FakeHr {
     async leave(id) {
       await record("leave", [id]);
       return applications.get(id) ?? null;
+    },
+    async leaveOn(employeeId, from, to) {
+      await record("leaveOn", [employeeId, from, to]);
+      return [...applications.values()].filter(
+        (l) => l.employeeId === employeeId && !l.cancelled && l.from <= to && l.to >= from,
+      );
     },
     async leaveChangedSince(since) {
       await record("leaveChangedSince", [since]);

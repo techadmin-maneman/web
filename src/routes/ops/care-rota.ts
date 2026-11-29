@@ -11,6 +11,7 @@ import { actorOf, staffMemberOf } from "../../http/audit.ts";
 import { careTeam, moveAllClients, setCareName } from "../../domain/care/care-people.ts";
 import { addLeave, deleteLeave, setOnShift, setWeeklyOff } from "../../domain/care/cover.ts";
 import { indiaDate } from "../../lib/india-time.ts";
+import { pushLeaveSoon } from "../../http/hr-push.ts";
 
 const DATE = z.iso.date();
 const done = { description: "Done", ...json(z.object({ ok: z.literal(true) }).strict()) };
@@ -122,7 +123,9 @@ export function registerOpsCareRota(app: App): void {
     const { email, from, to } = c.req.valid("json");
     if (!(await onTheTeam(c, email))) return refuse(c, "invalid_request", ["email"]);
     if (to < from || to < indiaDate(c.var.deps.now())) return refuse(c, "invalid_request", ["to"]);
-    return c.json({ id: await addLeave(c.env.DB, { ...changeOf(c), email, from, to }) }, 200);
+    const id = await addLeave(c.env.DB, { ...changeOf(c), email, from, to });
+    await pushLeaveSoon(c, "care", id);
+    return c.json({ id }, 200);
   });
 
   app.openapi(nameRoute, async (c) => {
@@ -146,7 +149,10 @@ export function registerOpsCareRota(app: App): void {
   });
 
   app.openapi(deleteRoute, async (c) => {
-    const deleted = await deleteLeave(c.env.DB, { ...changeOf(c), id: c.req.valid("param").id });
-    return deleted ? c.json({ ok: true as const }, 200) : refuse(c, "not_found");
+    const { id } = c.req.valid("param");
+    const deleted = await deleteLeave(c.env.DB, { ...changeOf(c), id });
+    if (!deleted) return refuse(c, "not_found");
+    await pushLeaveSoon(c, "care", id);
+    return c.json({ ok: true as const }, 200);
   });
 }

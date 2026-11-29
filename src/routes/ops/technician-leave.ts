@@ -13,6 +13,7 @@ import { errorResponse, refuse } from "../../http/errors.ts";
 import { withinRouteReach } from "../../http/staff-access.ts";
 import { indiaDate } from "../../lib/india-time.ts";
 import { DayTime } from "../schemas/technician-days.ts";
+import { pushLeaveSoon } from "../../http/hr-push.ts";
 
 /** Part of one day, India's clock; both null for whole days. */
 const LEAVE_TIMES = {
@@ -160,6 +161,7 @@ export function registerOpsTechnicianLeave(app: App): void {
     if (outcome.kind === "no_such_technician") return refuse(c, "not_found");
     if (outcome.kind === "bad_dates") return refuse(c, "invalid_request", ["to"]);
     if (outcome.kind === "bad_times") return refuse(c, "invalid_request", ["from_time", "to_time"]);
+    await pushLeaveSoon(c, "technician", outcome.id);
     return c.json({ id: outcome.id, jobs: outcome.jobs }, 200);
   });
 
@@ -187,6 +189,7 @@ export function registerOpsTechnicianLeave(app: App): void {
       now,
     );
     if (!cancelled) return refuse(c, "not_found");
+    await pushLeaveSoon(c, "technician", leave);
     return c.json({ cancelled: true }, 200);
   });
 }

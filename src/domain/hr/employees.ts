@@ -18,7 +18,7 @@ import {
 } from "../dispatch/technician-roster.ts";
 import { auditStatement, type AuditEntry } from "../platform/audit.ts";
 import type { AuditAction } from "../platform/audit-actions.ts";
-import { staffTaskGroup, writeStaffTask } from "../ops/staff-tasks.ts";
+import { FRAPPE, taskOnce } from "./tasks.ts";
 
 export interface HrContext {
   readonly db: D1Database;
@@ -29,8 +29,6 @@ export interface HrContext {
 
 export type EmployeeOutcome = "linked" | "created" | "updated" | "task" | "ignored";
 
-const FRAPPE = { kind: "system", id: "frappe" } as const;
-
 const audit = (action: AuditAction, id: string, detail?: AuditEntry["detail"]): AuditEntry => ({
   surface: "ops",
   actor: FRAPPE,
@@ -40,27 +38,9 @@ const audit = (action: AuditAction, id: string, detail?: AuditEntry["detail"]): 
   ...(detail === undefined ? {} : { detail }),
 });
 
-/** A task for Operations, once: the same words while one is open are not written again. */
-async function taskOnce(context: HrContext, what: string, city: string | null): Promise<void> {
-  const { db, now } = context;
-  const open = await db.prepare("SELECT 1 FROM staff_tasks WHERE done_at IS NULL AND what = ?1").bind(what).first();
-  if (open !== null) return;
-  await writeStaffTask(
-    db,
-    { what, department: "operations", personId: null, city, dueAt: now, owner: null },
-    {
-      by: FRAPPE.id,
-      now,
-      audit: {
-        surface: "ops",
-        actor: FRAPPE,
-        action: "task.write",
-        requestId: null,
-        detail: { group: staffTaskGroup("operations") },
-      },
-    },
-  );
-}
+/** A task for Operations, once while it is open (./tasks.ts). */
+const taskFor = (context: HrContext, what: string, city: string | null) =>
+  taskOnce(context.db, context.now, what, city);
 
 /** One of our cities, by the employee's branch; null for a branch that is none. */
 async function cityOf(db: D1Database, branch: string | null): Promise<string | null> {
@@ -94,6 +74,14 @@ async function link(context: HrContext, technicianId: string, employee: HrEmploy
       .prepare("UPDATE technicians SET hr_employee = ?2, hr_relieving_date = ?3, updated_at = ?4 WHERE id = ?1")
       .bind(technicianId, employee.id, employee.relievingDate, now.toISOString()),
     auditStatement(db, audit("technician.change", technicianId, { fields: "hr_employee" }), now),
+    // Their leave still to come, recorded before Frappe knew them, goes to Frappe now (./leave-push.ts).
+    db
+      .prepare(
+        `UPDATE technician_leave SET hr_queued_at = ?2, hr_synced_at = NULL, hr_error = NULL
+         WHERE technician_id = ?1 AND cancelled_at IS NULL AND to_date >= ?3
+           AND id NOT IN (SELECT leave_id FROM hr_leave_links WHERE leave_kind = 'technician')`,
+      )
+      .bind(technicianId, now.toISOString(), indiaDate(now)),
   ]);
   await context.hr.linkTechnician(employee.id, technicianId);
 }
@@ -106,7 +94,7 @@ async function join(context: HrContext, employee: HrEmployee): Promise<EmployeeO
   if (!employee.active) return "ignored";
   const mobileE164 = toE164(employee.mobile ?? "");
   if (mobileE164 === null) {
-    await taskOnce(context, `Frappe's ${employee.name} has no mobile number to sign in with. Add one in Frappe.`, null);
+    await taskFor(context, `Frappe's ${employee.name} has no mobile number to sign in with. Add one in Frappe.`, null);
     return "task";
   }
   const sameNumber = await db
@@ -119,7 +107,7 @@ async function join(context: HrContext, employee: HrEmployee): Promise<EmployeeO
   }
   const city = await cityOf(db, employee.branch);
   if (sameNumber !== null || (await nameTaken(db, employee.name))) {
-    await taskOnce(
+    await taskFor(
       context,
       sameNumber !== null
         ? clash(employee)
@@ -143,7 +131,7 @@ async function join(context: HrContext, employee: HrEmployee): Promise<EmployeeO
   if (
     (await addTechnician(db, technician, audit("technician.add", id, { hr_employee: employee.id }), now)) !== "added"
   ) {
-    await taskOnce(context, clash(employee), city);
+    await taskFor(context, clash(employee), city);
     return "task";
   }
   await link(context, id, employee);
@@ -177,7 +165,7 @@ async function follow(context: HrContext, employee: HrEmployee, linked: Linked):
     const visits = await visitsAfter(db, linked.id, leaving);
     if (visits > 0) {
       const what = `${current.name} leaves on ${dayMonth(leaving)}. ${String(visits)} visit${visits === 1 ? "" : "s"} after then to move.`;
-      await taskOnce(context, what, current.city);
+      await taskFor(context, what, current.city);
     }
   }
   const mobileE164 = toE164(employee.mobile ?? "");
@@ -197,7 +185,7 @@ async function follow(context: HrContext, employee: HrEmployee, linked: Linked):
     now,
   });
   if (changed === "number_in_use") {
-    await taskOnce(context, clash(employee), current.city);
+    await taskFor(context, clash(employee), current.city);
     return "task";
   }
   return "updated";

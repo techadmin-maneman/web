@@ -143,6 +143,47 @@ describe("staging's guard", () => {
   });
 });
 
+describe("finding what Frappe holds", () => {
+  it("finds an employee by their company e-mail, behind staging's guard", async () => {
+    const fake = site({
+      answers: {
+        "GET /api/resource/Employee": {
+          status: 200,
+          body: {
+            data: [{ name: "HR-EMP-00004", employee_name: "Neha Care", mm_test_employee: 0, mm_console_role: "Care" }],
+          },
+        },
+      },
+    });
+    const live = createFrappeHr(SETTINGS, { fetch: fake.fetch, log });
+    expect(await live.employeeByEmail("neha@example.com")).toMatchObject({ id: "HR-EMP-00004", role: "care" });
+    const asked = fake.calls.find((c) => c.path.startsWith("/api/resource/Employee?"));
+    expect(new URLSearchParams(asked?.path.split("?")[1]).get("filters")).toBe(
+      '[["company_email","=","neha@example.com"]]',
+    );
+    const staging = createFrappeHr({ ...SETTINGS, testOnly: true }, { fetch: fake.fetch, log });
+    await staging.employeeByEmail("neha@example.com");
+    const guarded = fake.calls.filter((c) => c.path.startsWith("/api/resource/Employee?")).at(-1);
+    expect(new URLSearchParams(guarded?.path.split("?")[1]).get("filters")).toContain('["mm_test_employee","=",1]');
+  });
+
+  it("finds the submitted applications over some of a span of days", async () => {
+    const fake = site({
+      employees: { "HR-EMP-00002": TEST_TECHNICIAN },
+      answers: { "GET /api/resource/Leave Application": { status: 200, body: { data: [] } } },
+    });
+    const hr = createFrappeHr(SETTINGS, { fetch: fake.fetch, log });
+    await hr.leaveOn("HR-EMP-00002", "2026-12-07", "2026-12-09");
+    const asked = fake.calls.find((c) => c.path.startsWith("/api/resource/Leave Application?"));
+    expect(JSON.parse(new URLSearchParams(asked?.path.split("?")[1]).get("filters") ?? "null")).toEqual([
+      ["employee", "=", "HR-EMP-00002"],
+      ["docstatus", "=", 1],
+      ["from_date", "<=", "2026-12-09"],
+      ["to_date", ">=", "2026-12-07"],
+    ]);
+  });
+});
+
 describe("Frappe's refusals", () => {
   const leave = { employeeId: "HR-EMP-00002", type: "casual" as const, from: "2026-12-07", to: "2026-12-07" };
 

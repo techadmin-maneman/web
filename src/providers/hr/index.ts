@@ -13,6 +13,10 @@ import { createStubHr } from "./stub.ts";
 export const HR_LEAVE_TYPES = ["casual", "sick", "privilege", "unpaid"] as const;
 export type HrLeaveType = (typeof HR_LEAVE_TYPES)[number];
 
+/** A kind of leave as D1 holds it, or null for none or for one the console no longer names. */
+export const leaveTypeOf = (value: string | null): HrLeaveType | null =>
+  HR_LEAVE_TYPES.find((type) => type === value) ?? null;
+
 export interface HrEmployee {
   /** Frappe's name for them, e.g. HR-EMP-00002. */
   readonly id: string;
@@ -60,11 +64,15 @@ export interface NewHrLeave {
 export interface HrProvider {
   /** Null for no employee of that name. */
   employee(id: string): Promise<HrEmployee | null>;
+  /** The employee with this company e-mail, as a Care member signs in with it; null for none. */
+  employeeByEmail(email: string): Promise<HrEmployee | null>;
   /** Every employee Frappe changed after `since`, oldest change first. */
   employeesChangedSince(since: string): Promise<HrEmployee[]>;
   linkTechnician(employeeId: string, technicianId: string): Promise<void>;
   /** Null for no application of that name. */
   leave(id: string): Promise<HrLeave | null>;
+  /** The employee's submitted applications over any of the days from `from` to `to`. */
+  leaveOn(employeeId: string, from: string, to: string): Promise<HrLeave[]>;
   /** Every submitted or cancelled application Frappe changed after `since`, oldest change first. */
   leaveChangedSince(since: string): Promise<HrLeave[]>;
   /** The days left of each kind with a balance, as of `on`. */
