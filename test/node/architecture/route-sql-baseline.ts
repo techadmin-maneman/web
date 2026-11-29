@@ -6,7 +6,6 @@ export const ROUTE_SQL: Readonly<Record<string, number>> = {
   "src/routes/client/data.ts": 1,
   "src/routes/client/problems.ts": 1,
   "src/routes/dev-visits.ts": 1,
-  "src/routes/ops/cities.ts": 1,
   "src/routes/ops/client-consents.ts": 1,
   "src/routes/ops/client-photos.ts": 1,
   "src/routes/ops/clients.ts": 2,

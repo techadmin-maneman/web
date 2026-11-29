@@ -2,7 +2,16 @@
 // each section of the navigation and each page of Settings, at each place they hold a role, and the money they see.
 // Staff shows it on a person's record, and before a role is given or taken back, as what that adds or takes away.
 
-import { LEVELS, NATIONAL, takesIn, type Level, type Place, type ZoneOfCity } from "@rules/policy/access.ts";
+import {
+  LEVELS,
+  NATIONAL,
+  takesIn,
+  type Grant,
+  type Level,
+  type Place,
+  type ZoneOfCity,
+} from "@rules/policy/access.ts";
+import { DEPARTMENT_AREAS } from "@rules/policy/decide.ts";
 import { AREAS, SETTING_AREAS, type Area } from "@rules/policy/areas.ts";
 import { ROUTE_NEEDS, SIGNED_IN } from "@rules/policy/console-routes.ts";
 import { BY_RULE, OWN_AREAS, ROUTE_AREAS } from "@rules/policy/route-areas.ts";
@@ -212,4 +221,25 @@ export function changeOf(before: readonly HeldRole[], after: readonly HeldRole[]
     adds: narrowed(gained(was, now, places, true), zoneOf),
     takes: narrowed(gained(was, now, places, false), zoneOf),
   };
+}
+
+/** What a person's grants reach that their roles would not: each area and level, by the grant's place. */
+export interface Loss {
+  readonly place: Place;
+  readonly lost: readonly { readonly area: Area; readonly level: Level }[];
+}
+
+/** At the switch, what each grant gives in its department's areas (DEPARTMENT_AREAS) that the roles kept do not. */
+export function lossesOf(grants: readonly Grant[], roles: readonly HeldRole[], zoneOf: ZoneOfCity): Loss[] {
+  const byPlace = new Map<string, { place: Place; lost: { area: Area; level: Level }[] }>();
+  for (const grant of grants) {
+    for (const area of DEPARTMENT_AREAS[grant.department]) {
+      if (rolesAllow(roles, { area, level: grant.level, where: grant.place, zoneOf })) continue;
+      const key = placeKey(grant.place);
+      const entry = byPlace.get(key) ?? { place: grant.place, lost: [] };
+      if (!entry.lost.some((each) => each.area === area)) entry.lost.push({ area, level: grant.level });
+      byPlace.set(key, entry);
+    }
+  }
+  return [...byPlace.values()];
 }

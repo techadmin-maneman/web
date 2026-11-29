@@ -102,6 +102,50 @@ export const roles = {
       ...ERRORS,
     },
   },
+  /** On Staff, before roles take over, and for the week after. */
+  switching: {
+    title: "Switch to roles",
+    note: "Each person’s grants, matched to roles. Leave out any you don’t want, or give others on their record first.",
+    none: "Nobody to switch.",
+    /** One of the roles proposed for a person, ticked to be given at the switch. */
+    give: (role: string) => `Give ${role}`,
+    loses: (lost: string) => `Loses ${lost}.`,
+    lost: (area: string, level: string) => `${area} (${level})`,
+    at: (lost: string, place: string) => `${lost} in ${place}`,
+    typed: "ROLES",
+    use: {
+      open: "Use roles",
+      label: () => "Use roles",
+      warning: () => "Use roles? Access control turns on, and anyone without a role can’t use the console.",
+      confirm: "Use roles",
+      sending: "Switching…",
+    },
+    errors: {
+      last_admin: "Keep an Admin role in: someone must hold Admin nationally.",
+      access_model: changed("Roles decide already."),
+      invalid_request: changed("A role or a person changed."),
+      not_permitted: "Only national Admin · Manage can switch.",
+      ...ERRORS,
+    },
+    decided: {
+      title: "Roles decide",
+      since: (date: string) => `Since ${date}.`,
+      until: (date: string) => `You can switch back until ${date}.`,
+      back: {
+        open: "Switch back",
+        label: () => "Switch back to grants",
+        warning: () => "Switch back to grants? Access control stays on.",
+        confirm: "Switch back",
+        sending: "Switching…",
+      },
+      errors: {
+        window_passed: "The week to switch back has passed.",
+        access_model: changed("Grants decide already."),
+        not_permitted: "Only national Admin · Manage can switch.",
+        ...ERRORS,
+      },
+    },
+  },
   /** What a person's roles let them open, by place. */
   sight: {
     title: "What they’ll see",

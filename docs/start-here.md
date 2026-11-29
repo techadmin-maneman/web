@@ -316,11 +316,12 @@ docs/tracking.md).
 - **Database work** (`src/domain/ops/`): `needs-a-hand`, `alert-names`, `tasks`, `task-queues` (the board's queues), `custom-order-tasks` (a paid custom order's order to send and piece to fit), `task-facts` (what each task turns on),
   `task-reach` (whose cities each is in), `task-closures`, `task-owners`, `task-snoozes`, `staff-tasks` (tasks written by hand), `grievances`, `activity`, `staff`,
   `task-spans` (when each task opened and closed), `targets` (each month's plan, city by city), `roles` (the business's
-  own roles and who holds which, at a place)
+  own roles and who holds which, at a place), `access-switch` (the switch from grants to roles, and back within a
+  week), `last-admin` (the last national Admin, kept in the write itself)
 - **Rules** (`src/policy/`): `tasks`, `alerts`, `client-errors`, `grievances`, `ops-settings`, `console-routes`, `access`,
-  `decision-reasons`, `areas`, `route-areas`, `roles`, `role-edits`
+  `decision-reasons`, `areas`, `route-areas`, `roles`, `role-edits`, `decide`
 - **Routes** (`src/routes/`): `ops/alerts`, `ops/tasks`, `ops/grievances`, `ops/settings`, `ops/staff`,
-  `ops/whoami`, `ops/storage`, `ops/activity`, `ops/targets`, `ops/roles`
+  `ops/whoami`, `ops/storage`, `ops/activity`, `ops/targets`, `ops/roles`, `ops/access-switch`
 - **Screens:** `apps/ops/src/tasks/`, `apps/ops/src/grievances/`, `apps/ops/src/settings/`, `apps/ops/src/activity/`,
   `apps/ops/src/targets/`
 - **Tests:** `test/worker/ops/`, `e2e/ops/tasks.e2e.ts`, `e2e/ops/grievances.e2e.ts`, `e2e/ops/settings.e2e.ts`,

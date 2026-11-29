@@ -32,6 +32,8 @@ export interface RolesBook {
   readonly held: readonly StaffRole[];
   /** Whether grants or roles decide what each person may do. */
   readonly model: "grants" | "roles";
+  /** When roles took over; null while grants decide. */
+  readonly rolesSince: string | null;
 }
 
 interface Change {
@@ -62,7 +64,7 @@ export async function readRolesBook(db: D1Database): Promise<RolesBook> {
     db.prepare(
       "SELECT id, email, role, geography, place, given_by, given_at FROM staff_roles ORDER BY email, given_at, id",
     ),
-    db.prepare("SELECT model FROM staff_access_mode WHERE id = 1"),
+    db.prepare("SELECT model, roles_since FROM staff_access_mode WHERE id = 1"),
   ]);
   const levelRows = (levels?.results ?? []) as LevelRow[];
   const custom = ((roles?.results ?? []) as { id: string; name: string }[]).map((role) => ({
@@ -80,8 +82,9 @@ export async function readRolesBook(db: D1Database): Promise<RolesBook> {
       ? []
       : [{ id: row.id, email: row.email, role: row.role, place, givenBy: row.given_by, givenAt: row.given_at }];
   });
-  const model = ((mode?.results ?? []) as { model: string }[])[0]?.model === "roles" ? "roles" : "grants";
-  return { custom, held: heldRoles, model };
+  const row = ((mode?.results ?? []) as { model: string; roles_since: string | null }[])[0];
+  const model = row?.model === "roles" ? "roles" : "grants";
+  return { custom, held: heldRoles, model, rolesSince: row?.roles_since ?? null };
 }
 
 const placeName = (place: Place): string | null => (place.geography === "national" ? null : place.name);
@@ -207,7 +210,6 @@ export async function giveRole(
   ]);
 }
 
-/** A role taken back from a member of staff. */
 /**
  * A role taken back, and audited. Taking a national Admin role is written only while another active person holds one
  * (./last-admin.ts); false where it was not.

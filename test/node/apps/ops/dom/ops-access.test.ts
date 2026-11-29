@@ -20,12 +20,14 @@ const enforced = (grants: StaffGrant[], mayCall: string[]): Staff => ({
   enforced: true,
   listed: true,
   grants,
+  model: "grants",
+  roles: [],
   may_call: mayCall,
 });
 
 describe("what the console offers the person signed in", () => {
   it("offers everything while the Staff list is not enforced, as the API refuses nothing then", () => {
-    const access = accessOf({ enforced: false, listed: false, grants: [], may_call: [] });
+    const access = accessOf({ enforced: false, listed: false, grants: [], model: "grants", roles: [], may_call: [] });
     expect(access.mayCall("POST /api/deletion-requests/{id}/decision")).toBe(true);
     expect(access.reaches(WAIVING_A_NO_SHOW)).toBe(true);
   });
@@ -60,7 +62,7 @@ describe("what the console offers the person signed in", () => {
   });
 
   it("reaches nothing for a person switched off, whatever they hold", () => {
-    const off = accessOf({ enforced: true, listed: false, grants: [national("finance", "manage")], may_call: [] });
+    const off = accessOf({ ...enforced([national("finance", "manage")], []), listed: false });
     expect(off.reaches(WAIVING_A_NO_SHOW)).toBe(false);
   });
 });

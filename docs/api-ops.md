@@ -68668,13 +68668,21 @@ For the switch from grants: each member of staff's grants, and the roles propose
         "roles"
       ],
       "description": "Whether grants or roles decide, until switched."
+    },
+    "roles_since": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "When roles took over; null while grants decide."
     }
   },
   "required": [
     "built_in",
     "custom",
     "held",
-    "model"
+    "model",
+    "roles_since"
   ],
   "additionalProperties": false
 }

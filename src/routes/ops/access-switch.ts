@@ -1,7 +1,7 @@
 // The switch from grants to roles (docs/decisions/0337-the-switch.md): a national Admin, a person, uses roles, giving
 // the roles they confirmed from the proposal and turning access control on; or, within a week, uses grants again,
-// access control left on. Someone left with no role may use nothing once it is on, as the owner chose; nobody may be
-// left holding Admin nationally.
+// access control left on. Someone left with no role may use nothing once it is on; somebody must be left holding
+// Admin nationally.
 
 import { opsRoute } from "../../http/session-routes.ts";
 import { z } from "@hono/zod-openapi";

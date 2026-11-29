@@ -54,6 +54,7 @@ const BookSchema = z
       )
       .openapi({ description: "The roles held at the caller's own places." }),
     model: z.enum(["grants", "roles"]).openapi({ description: "Whether grants or roles decide, until switched." }),
+    roles_since: z.string().nullable().openapi({ description: "When roles took over; null while grants decide." }),
   })
   .strict()
   .openapi("RolesBook");
@@ -194,6 +195,7 @@ function bookFor(roles: RolesBook, staff: StaffBook, access: CallerAccess) {
         given_at: held.givenAt,
       })),
     model: roles.model,
+    roles_since: roles.rolesSince,
   };
 }
 
@@ -201,8 +203,6 @@ async function currentBook(c: Context<AppEnv>, access: CallerAccess) {
   const [roles, staff] = await Promise.all([readRolesBook(c.env.DB), readStaffBook(c.env.DB)]);
   return bookFor(roles, staff, access);
 }
-
-/** A place as sent, if a role may name it: none for national, a zone, or a city we have. */
 
 const change = (c: Context<AppEnv>) => ({ actor: actorOf(c), requestId: c.var.requestId, now: c.var.deps.now() });
 const nameTaken = (roles: RolesBook, name: string, except?: string) =>

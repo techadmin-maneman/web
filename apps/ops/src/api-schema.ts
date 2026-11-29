@@ -35902,6 +35902,8 @@ export interface components {
              * @enum {string}
              */
             model: "grants" | "roles";
+            /** @description When roles took over; null while grants decide. */
+            roles_since: string | null;
         };
         RoleLevels: {
             /** @enum {string} */
