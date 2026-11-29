@@ -11,6 +11,11 @@
   flex-shrink: 0;
 }
 
+/* On a phone, the search the whole of its line, as the toolbar's end draws one. */
+.phoneToolbar {
+  --search-width: 100%;
+}
+
 .listScroll {
   overflow-x: auto;
 }

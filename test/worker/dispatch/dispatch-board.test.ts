@@ -281,6 +281,14 @@ describe("what the board carries of each visit", () => {
     expect(JSON.parse(entry?.detail ?? "{}")).toMatchObject({ move_id: moveId });
   });
 
+  // The day draws a technician in training as not taking visits (docs/decisions/0332-the-rest-as-drawn.md).
+  it("says which technicians are in training, till ops mark it done", async () => {
+    await env.DB.prepare("UPDATE technicians SET training_end_date = '2026-09-01' WHERE id = ?1").bind(SAMEER).run();
+    const technicians = (await board("from=2026-09-22")).technicians;
+    expect(technicians.find((each) => each.technician_id === IMRAN)?.in_training).toBe(false);
+    expect(technicians.find((each) => each.technician_id === SAMEER)?.in_training).toBe(true);
+  });
+
   it("carries no client for one who has been erased", async () => {
     await insertJob(A, { type: "service", start: TUESDAY["09:00"], technician: IMRAN });
     await env.DB.prepare("UPDATE people SET erased_at = ?1 WHERE id = ?2").bind(NOW.toISOString(), ROHIT).run();

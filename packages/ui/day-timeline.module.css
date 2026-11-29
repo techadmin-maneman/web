@@ -15,7 +15,8 @@
     position: sticky;
     left: 0;
     z-index: var(--z-sticky);
-    min-width: calc(var(--sp-64) * 2.5);
+    /* Room for their initials beside their name and its line, as the redesign's lane draws them. */
+    min-width: calc(var(--sp-64) * 3.25);
     padding: var(--sp-8) var(--sp-12);
     background: var(--ui-raised);
     text-align: start;
@@ -25,6 +26,18 @@
   .head {
     border-top: var(--hairline) solid var(--ui-line);
     font-size: var(--fs-14);
+  }
+
+  /* The mark, their initials, beside the name, its line and the day's load. */
+  .who {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-8);
+  }
+
+  .words {
+    flex: 1;
+    min-width: 0;
   }
 
   .name,

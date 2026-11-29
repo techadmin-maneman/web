@@ -31211,6 +31211,12 @@ export interface components {
             conversations: components["schemas"]["Conversation"][];
             /** @description Asked as `cursor`, the next page; null on the last. */
             next_cursor: string | null;
+            /** @description How many the chips count, over the same search and city: waiting on us, the caller's own still open, and waiting on the client. */
+            counts: {
+                open: number;
+                mine: number;
+                waiting: number;
+            };
         };
         CareTeam: {
             team: components["schemas"]["CareMember"][];
@@ -32046,6 +32052,8 @@ export interface components {
                 name: string;
                 initials: string;
                 zone: string | null;
+                /** @description In training: takes no visits till ops mark it done. */
+                in_training: boolean;
                 days: {
                     /** Format: date */
                     date: string;
@@ -32696,7 +32704,7 @@ export interface components {
         Tasks: {
             /** @description How many are past their day in India, across every group. */
             overdue: number;
-            /** @description More were waiting than one look reads (2000 a statement): every count is whole, but the overdue figure may be short. */
+            /** @description More were waiting than one look reads (2000 a statement): each group's count is whole, but the overdue figures, and each group's unowned and mine, may be short. */
             truncated: boolean;
             /** @description The members of staff a task may be given to: those who have used the console in the last 90 days, by e-mail. */
             staff: string[];
@@ -32709,6 +32717,12 @@ export interface components {
                 group: "untold_move" | "move_unanswered" | "reschedule_request" | "visit_not_begun" | "visit_left_open" | "unassigned_visit" | "recall_call" | "unanswered_chat" | "message_undelivered" | "city_matter" | "remedy_approval" | "leave_conflict" | "leave_request" | "address_to_confirm" | "consultation_request" | "first_fit_to_book" | "heard_from_missing" | "replacement_order" | "made_to_order_ask" | "custom_order_to_send" | "custom_piece_to_fit" | "stock_at_risk" | "at_risk_client" | "partial_visit" | "consumables_short" | "fit_unsigned" | "fit_guarantee_claim" | "low_rating" | "erasure_follow_up" | "kit_request" | "referral_review" | "no_show_decision" | "no_show_dispute" | "number_change" | "erasure_request" | "grievance" | "draft_invoice" | "payment_owed" | "upi_due" | "payment_to_refund" | "staff_task_operations" | "staff_task_customer_care" | "staff_task_finance" | "staff_task_growth" | "staff_task_admin";
                 /** @description How many are waiting in the group in the caller's cities, all of them. */
                 count: number;
+                /** @description Of those, how many are past their day in India. */
+                overdue: number;
+                /** @description Of those, how many nobody has taken. */
+                unowned: number;
+                /** @description Of those, how many are the caller's own. */
+                mine: number;
                 /** @description Ops may close a task of the group without doing its thing, with a reason. */
                 closable: boolean;
                 /** @description Its tasks may be snoozed: all but the requests about a client's own data. */

@@ -81,7 +81,7 @@ export async function clientRoutes(page: Page, over: Answers = {}): Promise<void
     [READ_CUSTOM_ORDERS]: json(NO_CUSTOM_ORDERS),
     "GET /api/clients/{id}/notes": json({ notes: [] }),
     "GET /api/clients/{id}/alerts": json({ alerts: [] }),
-    "GET /api/conversations": json({ conversations: [], next_cursor: null }),
+    "GET /api/conversations": json({ conversations: [], next_cursor: null, counts: { open: 0, mine: 0, waiting: 0 } }),
     "GET /api/clients/{id}/photos/{photo_id}": jpeg(await inkPhoto()),
     ...over,
   });

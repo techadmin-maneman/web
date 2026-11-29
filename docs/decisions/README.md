@@ -2,7 +2,7 @@
 
 Every decision this repository was built on, oldest first. A record says what was decided and why, and is not rewritten to say something else: a later record changes it, and says so in its own header (ADR 0001). **Changed by** gathers those later records, from either side, so an old record's reader knows to read on. How each part of the business works today, with the few records that still govern it, is on its page in [how it works](../how-it-works/README.md).
 
-This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0332. 0090 and 0091 were taken for records never written, and stay unused.
+This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0333. 0090 and 0091 were taken for records never written, and stay unused.
 
 ## By topic
 
@@ -364,6 +364,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 - [0329](0329-filters-on-pills-and-dates-one-way.md) Filters on pills, a period on one pill, and dates written one way
 - [0330](0330-technicians-and-their-pay-as-drawn.md) Technicians and their pay, as the redesign draws them
 - [0331](0331-a-clients-pages-as-drawn.md) A client's pages, as the redesign draws them
+- [0332](0332-the-rest-as-drawn.md) The rest of the screens, as the redesign draws them
 
 ## Every decision, oldest first
 
@@ -698,3 +699,4 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0329](0329-filters-on-pills-and-dates-one-way.md) | Filters on pills, a period on one pill, and dates written one way | 2026-11-29 | accepted |  |
 | [0330](0330-technicians-and-their-pay-as-drawn.md) | Technicians and their pay, as the redesign draws them | 2026-11-29 | accepted |  |
 | [0331](0331-a-clients-pages-as-drawn.md) | A client's pages, as the redesign draws them | 2026-11-29 | accepted |  |
+| [0332](0332-the-rest-as-drawn.md) | The rest of the screens, as the redesign draws them | 2026-11-29 | accepted |  |

@@ -14,7 +14,7 @@ import { Toast } from "@maneman/ui/Toast";
 import { useLiveLoad } from "@maneman/ui/useLoad";
 import { indiaDate, minutesBetween, shortDate } from "@maneman/web-kit/dates";
 import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
-import { careApi, type Conversation, type ConversationView } from "./care-api.ts";
+import { careApi, type Conversation, type ConversationCounts, type ConversationView } from "./care-api.ts";
 import { care as copy } from "../content/care.ts";
 import { today } from "../content/today.ts";
 import { ChatClient } from "./ChatClient.tsx";
@@ -27,14 +27,20 @@ import form from "@maneman/ui/forms.module.css";
 import styles from "./messages-screen.module.css";
 import { SearchInput } from "@maneman/ui/SearchInput";
 import { apiNow } from "@maneman/web-kit/clock";
+import { phoneWords } from "../lib/phone.ts";
+import { useIsPhone } from "../lib/media.ts";
 
 const VIEWS: readonly ConversationView[] = ["open", "mine", "waiting", "closed", "all"];
 
 /** How often the list is read again while it is in view, for new chats and the clients' replies. */
 const LIST_EVERY_MS = 20_000;
 
-/** The views, a chip each, every one in sight. */
-function ViewChoice({ view, onView }: { view: ConversationView; onView: (view: ConversationView) => void }) {
+/** How many the chips count, once the list is read: waiting on us, the person's own, and waiting on the client. */
+type Counts = ConversationCounts | null;
+
+/** The views, a chip each, every one in sight; the open ones with how many they hold. */
+function ViewChoice(props: { view: ConversationView; onView: (view: ConversationView) => void; counts: Counts }) {
+  const { view, onView, counts } = props;
   return (
     <div className={styles.views} role="radiogroup" aria-label={copy.show}>
       {VIEWS.map((each) => (
@@ -43,6 +49,7 @@ function ViewChoice({ view, onView }: { view: ConversationView; onView: (view: C
           asRadio
           filled
           pressed={view === each}
+          count={each === "closed" || each === "all" ? undefined : counts?.[each]}
           onClick={() => {
             onView(each);
           }}
@@ -97,10 +104,10 @@ function Search({ search, onSearch }: { search: string; onSearch: (search: strin
   );
 }
 
-/** Who the chat is with, as the list names them: the client, one of our technicians, or a number we don't know. */
+/** Who the chat is with, as the list names them: the client, one of our technicians, or, not one we know, the number. */
 const nameOf = (conversation: Conversation): string =>
   conversation.technician === null
-    ? (conversation.person?.name ?? copy.unknown)
+    ? (conversation.person?.name ?? phoneWords(conversation.mobile))
     : copy.technicianName(conversation.technician.name);
 
 /** How long the chat has waited on us, "38 min"; one not waiting on us, the day it last moved. */
@@ -189,17 +196,68 @@ function useLinkedChat(
   }, [linked, drawn, pane]);
 }
 
+/** The view's older pages, read beneath the latest on asking. */
+function useOlder(view: ConversationView, search: string) {
+  const [older, setOlder] = useState<Older | null>(null);
+  const [loadingOlder, setLoadingOlder] = useState(false);
+  const showOlder = async (cursor: string) => {
+    setLoadingOlder(true);
+    const answer = await careApi.conversations(view, search, cursor);
+    setLoadingOlder(false);
+    if (!answer.ok) return;
+    setOlder({
+      conversations: [...(older?.conversations ?? []), ...answer.body.conversations],
+      next: answer.body.next_cursor,
+    });
+  };
+  return { older, loadingOlder, showOlder };
+}
+
+/** Tells the page the chips' counts each time the list is read, so it keeps them while another view is read. */
+function useCounted(counts: ConversationCounts | null, onCounts: (counts: ConversationCounts) => void) {
+  useEffect(() => {
+    if (counts !== null) onCounts(counts);
+  }, [counts, onCounts]);
+}
+
+/**
+ * At a desk, the first chat of the first read opened as though chosen, as the redesign draws it, and held as a chosen
+ * one is: a read that puts another first, or a reply that moves it out of the view, leaves it open. A phone lists.
+ */
+function useFirstChat(
+  conversations: readonly Conversation[] | null,
+  on: { opened: Conversation | null; setOpened: (chat: Conversation) => void; phone: boolean },
+) {
+  const { opened, setOpened, phone } = on;
+  const done = useRef(false);
+  useEffect(() => {
+    if (done.current || conversations === null) return;
+    done.current = true;
+    const first = conversations[0];
+    if (!phone && opened === null && first !== undefined) setOpened(first);
+  }, [conversations, opened, setOpened, phone]);
+}
+
 /** The view's chats, the latest page kept current while it is in view, and older pages added beneath on asking. */
-function Conversations({ view, search, tools }: { view: ConversationView; search: string; tools: ReactNode }) {
+function Conversations(props: {
+  view: ConversationView;
+  search: string;
+  tools: ReactNode;
+  /** The chips' counts, each time the list is read. */
+  onCounts: (counts: ConversationCounts) => void;
+}) {
+  const { view, search, tools, onCounts } = props;
   const load = useCallback(() => careApi.conversations(view, search), [view, search]);
   const { loaded, refresh, retry } = useLiveLoad(load, LIST_EVERY_MS);
   // The chat open beside the list, held by itself: a reply that moves it out of this view, as a sent reply moves it
   // from waiting on us to waiting on the client, leaves it open until Care close it or open another.
   const [opened, setOpened] = useState<Conversation | null>(null);
-  const [older, setOlder] = useState<Older | null>(null);
-  const [loadingOlder, setLoadingOlder] = useState(false);
+  const { older, loadingOlder, showOlder } = useOlder(view, search);
   const pane = useRef<HTMLDivElement>(null);
+  const phone = useIsPhone();
   useLinkedChat(setOpened, pane, loaded.state === "loaded");
+  useFirstChat(loaded.state === "loaded" ? loaded.value.conversations : null, { opened, setOpened, phone });
+  useCounted(loaded.state === "loaded" ? loaded.value.counts : null, onCounts);
   const arrived = useNewChats(loaded.state === "loaded" ? loaded.value.conversations : null);
   if (loaded.state !== "loaded")
     return (
@@ -212,16 +270,7 @@ function Conversations({ view, search, tools }: { view: ConversationView; search
     );
   const conversations = shownOf(loaded.value.conversations, older);
   const next = older === null ? loaded.value.next_cursor : older.next;
-  const showOlder = async (cursor: string) => {
-    setLoadingOlder(true);
-    const answer = await careApi.conversations(view, search, cursor);
-    setLoadingOlder(false);
-    if (!answer.ok) return;
-    setOlder({
-      conversations: [...(older?.conversations ?? []), ...answer.body.conversations],
-      next: answer.body.next_cursor,
-    });
-  };
+  // At a desk the first chat opens beside the list until another is chosen, as the redesign draws it; a phone lists.
   const open = conversations.find((each) => each.id === opened?.id) ?? opened;
   return (
     <div className={styles.inbox}>
@@ -235,7 +284,7 @@ function Conversations({ view, search, tools }: { view: ConversationView; search
               <ConversationRow
                 key={conversation.id}
                 conversation={conversation}
-                open={conversation.id === opened?.id}
+                open={conversation.id === open?.id}
                 onOpen={(id) => {
                   setOpened(conversations.find((each) => each.id === id) ?? null);
                   pane.current?.scrollIntoView({ block: "nearest" });
@@ -273,14 +322,17 @@ function Conversations({ view, search, tools }: { view: ConversationView; search
 export function MessagesScreen() {
   const [view, setView] = useState<ConversationView>("open");
   const [search, setSearch] = useState("");
+  // Kept here, so another view's chips keep their counts while it is read.
+  const [counts, setCounts] = useState<Counts>(null);
   return (
     <Conversations
       key={`${view}:${search}`}
       view={view}
       search={search}
+      onCounts={setCounts}
       tools={
         <div className={styles.tools}>
-          <ViewChoice view={view} onView={setView} />
+          <ViewChoice view={view} onView={setView} counts={counts} />
           <Search search={search} onSearch={setSearch} />
         </div>
       }

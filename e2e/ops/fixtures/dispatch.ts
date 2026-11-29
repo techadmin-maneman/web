@@ -95,6 +95,7 @@ const row = (
   name: technician.name,
   initials: technician.initials,
   zone: technician.zone,
+  in_training: false,
   days: DATES.map((date, day) => ({
     date,
     blocks: blocks.filter((each) => each.day === day).map((each) => each.block),

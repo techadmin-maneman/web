@@ -6,7 +6,7 @@
 import { GLYPHS } from "@maneman/brand/icons";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { indiaDate, todayInIndia } from "@maneman/web-kit/dates";
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState, type RefObject } from "react";
 import type { Board, BoardQuery, BoardRow } from "../api.ts";
 import { PageActions, useHeaderSub } from "../frame/PageHead.tsx";
 import { dispatch } from "../content.ts";
@@ -38,6 +38,7 @@ import { isBlackout, kmFrom, startsFrom, daysFrom } from "./rooms.ts";
 import { useAskedVisit, useClientCalls } from "./useBoardCalls.ts";
 import { useMove, type Move } from "./useMove.ts";
 import { apiNow } from "@maneman/web-kit/clock";
+import { BookAVisit } from "./BookAVisit.tsx";
 
 type Moving = ReturnType<typeof useMove>;
 
@@ -130,6 +131,8 @@ function BoardBody(props: {
   onOpen: (job: Job, from: HTMLElement) => void;
   onLand: (to: Target) => void;
   onRoutes: ((date: string) => void) | null;
+  /** A visit booked from the head: the board is read again. */
+  onBooked: () => void;
 }) {
   const { board, search, view, inHand, onOpen, onLand } = props;
   const phone = useIsPhone();
@@ -141,6 +144,7 @@ function BoardBody(props: {
   return (
     <>
       <PageActions>
+        <BookAVisit onBooked={props.onBooked} />
         <BoardControls
           view={view}
           onView={props.onView}
@@ -237,6 +241,16 @@ function useAsked() {
   return { asked, query, setQuery, onWeek, find, setFind, view, setView, kind, setKind };
 }
 
+/** Gives the keyboard back to what the drawer or the move was opened from, else to the board. */
+function useRestore(opener: RefObject<HTMLElement | null>, area: RefObject<HTMLDivElement | null>) {
+  return useCallback(() => {
+    const from = opener.current;
+    opener.current = null;
+    if (from?.isConnected === true) from.focus();
+    else area.current?.focus();
+  }, [opener, area]);
+}
+
 export function DispatchScreen() {
   const { asked, query, onWeek, find, setFind, view, setView, kind, setKind } = useAsked();
   const [over, set] = useOver();
@@ -253,12 +267,7 @@ export function DispatchScreen() {
   useAskedVisit({ board, visit: asked.visit, area, opener, setOpened: set.opened, setNotice: set.notice });
   const { told, withdraw } = useClientCalls(refresh, set.notice);
 
-  const restore = useCallback(() => {
-    const from = opener.current;
-    opener.current = null;
-    if (from?.isConnected === true) from.focus();
-    else area.current?.focus();
-  }, []);
+  const restore = useRestore(opener, area);
 
   const { rooms, choosing, bar, take, land, unpick, stop, send } = useMove([move, setMove], {
     weekFrom: board?.from ?? null,
@@ -338,6 +347,7 @@ export function DispatchScreen() {
               onOpen={open}
               onLand={land}
               onRoutes={access.mayCall("GET /api/dispatch/day") ? set.routesOn : null}
+              onBooked={() => void refresh()}
             />
           )}
           {board !== null && <Tray unassigned={boardOfKind(board, kind).unassigned} onOpen={open} />}

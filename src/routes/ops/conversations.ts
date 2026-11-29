@@ -19,6 +19,7 @@ import {
   PAGE_THREADS,
   PIECE_REPORTS,
   type InboxContext,
+  countConversations,
 } from "../../domain/care/inbox.ts";
 import { coverOn } from "../../domain/care/cover.ts";
 import { failWornPiece } from "../../domain/inventory/piece-failures.ts";
@@ -122,6 +123,14 @@ const listRoute = opsRoute({
               .array(ConversationSchema)
               .openapi({ description: `At most ${String(PAGE_THREADS)}, the latest first.` }),
             next_cursor: NextCursor,
+            counts: z
+              .object({ open: z.number().int(), mine: z.number().int(), waiting: z.number().int() })
+              .strict()
+              .openapi({
+                description:
+                  "How many the chips count, over the same search and city: waiting on us, the caller's own still " +
+                  "open, and waiting on the client.",
+              }),
           })
           .strict()
           .openapi("Conversations"),
@@ -273,9 +282,13 @@ export function registerOpsConversations(app: App): void {
     const { view, search, cursor, city } = c.req.valid("query");
     const before = cursor === undefined ? undefined : placeOf(cursor);
     if (before === null || (before !== undefined && !THREAD_PLACE.test(before))) return refuse(c, "invalid_request");
-    const page = await listConversations(c.env.DB, { view, me, search, before, city }, await inboxContext(c));
+    const context = await inboxContext(c);
+    const [page, counts] = await Promise.all([
+      listConversations(c.env.DB, { view, me, search, before, city }, context),
+      countConversations(c.env.DB, { me, search, city }, context),
+    ]);
     const next = page.nextBefore === null ? null : cursorOf(page.nextBefore);
-    return c.json({ conversations: page.conversations, next_cursor: next }, 200);
+    return c.json({ conversations: page.conversations, next_cursor: next, counts }, 200);
   });
 
   app.openapi(threadRoute, async (c) => {

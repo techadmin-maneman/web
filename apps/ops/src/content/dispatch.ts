@@ -12,7 +12,7 @@ export const dispatch = {
   /** A block's state, where it is no longer simply booked: drawn on the block itself. */
   chips: { completed: "Done", terminated: "Not done", proposal: "Move proposed", proposed: "Proposed" },
   /** The key beneath the board: a block's edge by its kind of visit. */
-  legend: { service: "Consultation or service", replacement: "Replacement", fit: "First fit", ghost: "Proposed move" },
+  legend: { service: "Consultation or service", replacement: "Replacement", fit: "First fit", ghost: "Move proposed" },
   /** A job with neither a client nor a kind on it, which a title still has to name. */
   unnamed: "this visit",
   /** A day's head: how much of its working technicians' time is booked. */
@@ -127,6 +127,12 @@ export const dispatch = {
     empty: "No technicians on this board.",
     /** A day ops recorded leave on: no job can be dropped there, and none is offered (ADR 0062). */
     away: "Away",
+    /** A technician in training, the whole day: they take no visits till ops mark it done. */
+    training: "Training, not taking visits",
+    /** The week's cell and the name's line for a technician in training. */
+    trainingShort: "Training",
+    trainingLabel: (technician: string) => `${technician} is in training, not taking visits`,
+    inTraining: "In training",
     awayLabel: (technician: string, date: string) => `${technician} is away on ${date}`,
     /** Leave over part of a day: "Away 2–5 pm". */
     awayFor: (hours: string) => `Away ${hours}`,
@@ -357,6 +363,8 @@ export const dispatch = {
     sendQuietly: "Move",
     sending: "Moving…",
   },
+  /** Book a visit from the head: the client found first, then their own booking panel. */
+  book: { title: "Book a visit", erased: "This client was erased, so no visit can be booked for them." },
   /** A day on the road, opened from a column's head (ADR 0120). */
   routes: {
     open: "Routes",

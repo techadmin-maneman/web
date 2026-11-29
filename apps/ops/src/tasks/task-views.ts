@@ -43,19 +43,38 @@ function ofKindAndClient(rows: readonly Row[], filter: TaskFilter): Row[] {
   );
 }
 
-/** The rows the filter asks for, and how many each view would hold beside them. */
-export function narrowed(
-  rows: readonly Row[],
-  filter: TaskFilter,
-  me: string | null,
-  now: Date,
-): { rows: Row[]; counts: Readonly<Record<TaskView, number>> } {
-  const found = ofKindAndClient(rows, filter);
-  const count = (view: TaskView) => found.filter((row) => inView(view, row, me, now)).length;
-  return {
-    rows: found.filter((row) => inView(filter.view, row, me, now)),
-    counts: { all: found.length, mine: count("mine"), nobody: count("nobody"), overdue: count("overdue") },
-  };
+/** The rows the filter asks for. */
+export function narrowed(rows: readonly Row[], filter: TaskFilter, me: string | null, now: Date): Row[] {
+  return ofKindAndClient(rows, filter).filter((row) => inView(filter.view, row, me, now));
+}
+
+/** A group's own counts of each view, as the board read them: every task waiting, not only those it lists. */
+const READ_COUNTS = { all: "count", mine: "mine", nobody: "unowned", overdue: "overdue" } as const;
+
+/**
+ * How many each view holds, as the head counts what is open: a group whose tasks are all listed counts its rows; one
+ * that lists only its longest waiting takes the board's own count, put right for those taken, given or closed here
+ * since. A client's search counts the rows it finds, as nothing else names a client.
+ */
+export function viewCounts(
+  groups: readonly TaskGroup[],
+  rows: { readonly read: readonly Row[]; readonly now: readonly Row[] },
+  asked: { readonly filter: TaskFilter; readonly me: string | null; readonly now: Date },
+): Readonly<Record<TaskView, number>> {
+  const { filter, me, now } = asked;
+  const count = (view: TaskView, list: readonly Row[], group: Group) =>
+    list.filter((row) => row.group === group && inView(view, row, me, now)).length;
+  const searched = filter.search.trim() !== "";
+  const viewCount = (view: TaskView) =>
+    groups
+      .filter((group) => filter.kind === "" || group.group === filter.kind)
+      .reduce((sum, group) => {
+        const found = ofKindAndClient(rows.now, filter);
+        if (searched || group.tasks.length >= group.count) return sum + count(view, found, group.group);
+        const read = group[READ_COUNTS[view]];
+        return sum + read - count(view, rows.read, group.group) + count(view, rows.now, group.group);
+      }, 0);
+  return { all: viewCount("all"), mine: viewCount("mine"), nobody: viewCount("nobody"), overdue: viewCount("overdue") };
 }
 
 /** Tasks opened on one kind, as Today's Needs you opens it. */

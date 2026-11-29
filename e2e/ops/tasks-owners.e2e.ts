@@ -1,7 +1,7 @@
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
-import { answer, empty, fails, json, TASKS, TASKS_READ_ON, type OpsReply } from "./fixtures.ts";
-import { detail, NO_ALERTS, open, list, row, rows } from "./tasks-fixtures.ts";
+import { answer, empty, fails, json, TASKS, TASKS_READ_ON, type OpsReply, LISTED_WHOLE } from "./fixtures.ts";
+import { CLOSABLE, detail, NO_ALERTS, open, list, row, rows } from "./tasks-fixtures.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
 
 // The counts were cut at 200 tasks across every group, and said nothing of it.
@@ -15,7 +15,7 @@ test("counts the board whole when it lists only its longest waits, and says when
     truncated: true,
     groups: [{ ...first, count: 73 }],
   });
-  await expect(page.getByText(opsCopy.tasks.openWithAlerts(73, 0), { exact: true })).toBeVisible();
+  await expect(page.getByText(opsCopy.tasks.openWithAlerts(73, 0, 0), { exact: true })).toBeVisible();
   await expect(rows(page)).toHaveCount(first.tasks.length);
   await expect(page.getByText(opsCopy.tasks.truncated)).toBeVisible();
 });
@@ -102,8 +102,7 @@ test("closes a visit left partly done with a reason, and it leaves the list", as
       {
         group: "partial_visit",
         count: 2,
-        closable: true,
-        snoozable: true,
+        ...CLOSABLE,
         tasks: [
           {
             id: "98000000-0000-4000-8000-000000000001",
@@ -176,8 +175,7 @@ test("says why a fit closed with Canâ€™t fit today was not fitted", async ({ pag
       {
         group: "partial_visit",
         count: 1,
-        closable: true,
-        snoozable: true,
+        ...CLOSABLE,
         tasks: [
           {
             id: "98000000-0000-4000-8000-000000000003",
@@ -221,6 +219,7 @@ test("records a call about a move from its drawer, and opens each of the boardâ€
       {
         group: "untold_move",
         count: 1,
+        ...LISTED_WHOLE,
         closable: false,
         snoozable: true,
         tasks: [
@@ -239,6 +238,7 @@ test("records a call about a move from its drawer, and opens each of the boardâ€
       {
         group: "leave_conflict",
         count: 1,
+        ...LISTED_WHOLE,
         closable: false,
         snoozable: true,
         tasks: [
@@ -348,6 +348,12 @@ test("keeps the alerts in a tab of their own, a kind's together, and sends a fai
 
   const needsAHand = page.getByRole("region", { name: opsCopy.needsAHand.title });
   const listed = TASKS.groups.reduce((sum, group) => sum + group.count, 0);
+  // Past their day in India on the board's clock: due before its midnight, 18:30 the day before in UTC.
+  const midnight = new Date(TASKS_READ_ON);
+  midnight.setUTCHours(18, 30, 0, 0);
+  if (midnight > TASKS_READ_ON) midnight.setUTCDate(midnight.getUTCDate() - 1);
+  const dues: string[] = TASKS.groups.flatMap((group) => group.tasks.map((task: { due: string }) => task.due));
+  const overdue = dues.filter((due) => new Date(due) < midnight).length;
   await expect(needsAHand).toBeHidden();
   await page.getByRole("button", { name: opsCopy.needsAHand.views.alerts(2) }).click();
   await expect(page.getByRole("button", { name: opsCopy.needsAHand.views.tasks(listed) })).toBeVisible();
@@ -355,7 +361,7 @@ test("keeps the alerts in a tab of their own, a kind's together, and sends a fai
   await expect(needsAHand.getByRole("heading", { level: 3 })).toHaveText(["WhatsApp message failed", "Stock low"]);
   await expect(needsAHand.getByRole("listitem").first()).toContainText("Rohit Malhotra's visit on 20 Sep 2027");
   // The head counts them beside the tasks, which it once left out.
-  await expect(page.getByText(opsCopy.tasks.openWithAlerts(listed, 2), { exact: true })).toBeVisible();
+  await expect(page.getByText(opsCopy.tasks.openWithAlerts(listed, overdue, 2), { exact: true })).toBeVisible();
   await expect(needsAHand.getByRole("listitem").first()).toContainText("WhatsApp message failed");
   await expect(needsAHand.getByRole("listitem").nth(1)).toContainText("3 times since Tue 21 Sep");
   await expect(needsAHand.getByRole("link", { name: "Open Â· Stock low" })).toHaveAttribute("href", "/stock");
@@ -363,7 +369,7 @@ test("keeps the alerts in a tab of their own, a kind's together, and sends a fai
 
   await needsAHand.getByRole("button", { name: "Send again Â· WhatsApp message failed" }).click();
   await expect(needsAHand.getByRole("listitem")).toHaveCount(1);
-  await expect(page.getByText(opsCopy.tasks.openWithAlerts(listed, 1), { exact: true })).toBeVisible();
+  await expect(page.getByText(opsCopy.tasks.openWithAlerts(listed, overdue, 1), { exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { level: 2, name: opsCopy.needsAHand.title })).toBeFocused();
   expect(sentAgain).toEqual(["/api/alerts/97000000-0000-4000-8000-000000000001/send-again"]);
 });

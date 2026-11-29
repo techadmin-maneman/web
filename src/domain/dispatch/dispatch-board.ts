@@ -92,6 +92,8 @@ interface BoardRow {
   readonly name: string;
   readonly initials: string;
   readonly zone: string | null;
+  /** In training, who takes no visits till ops mark it done (docs/decisions/0278-a-technician-in-training-takes-no-visits.md). */
+  readonly in_training: boolean;
   readonly days: BoardDay[];
 }
 
@@ -200,8 +202,19 @@ const BOARD_JOBS = `
 /** The board's seven days from `from`. */
 export const weekFrom = (from: string): string[] =>
   Array.from({ length: BOARD_DAYS }, (_, index) => addDays(from, index));
+/** A technician as the board reads them: training is 1 while they are in training, reached 1 within reach. */
+interface TechnicianRow {
+  id: string;
+  name: string;
+  initials: string;
+  zone: string | null;
+  training: number;
+  reached: number;
+}
+
 /** The technicians on the board, each with whether staff access by place reaches them (1) or not (0). */
-const BOARD_TECHNICIANS = `SELECT id, name, initials, zone, ${withinReach("technician", "t", "?1")} AS reached
+const BOARD_TECHNICIANS = `SELECT id, name, initials, zone, training_end_date IS NOT NULL AS training,
+    ${withinReach("technician", "t", "?1")} AS reached
   FROM technicians t WHERE active = 1 ORDER BY name`;
 const EVERYWHERE: PlacesReached = { kind: "everywhere" };
 /**
@@ -242,10 +255,7 @@ export async function dispatchBoard(
   // Read before the board, so a change made while it is read moves the version past this one.
   const version = await boardVersion(db);
   const [technicians, scheduled, untold, cities, schedule] = await Promise.all([
-    db
-      .prepare(BOARD_TECHNICIANS)
-      .bind(reachBinding(reach))
-      .all<{ id: string; name: string; initials: string; zone: string | null; reached: number }>(),
+    db.prepare(BOARD_TECHNICIANS).bind(reachBinding(reach)).all<TechnicianRow>(),
     db
       .prepare(BOARD_JOBS)
       .bind(fromAt, toAt, options.city, FREE_CHANGE_NOTICE_HOURS, reachBinding(reach))
@@ -284,6 +294,7 @@ export async function dispatchBoard(
       name: technician.name,
       initials: technician.initials,
       zone: technician.zone,
+      in_training: technician.training === 1,
       days,
     };
   });

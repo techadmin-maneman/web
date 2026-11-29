@@ -51,7 +51,8 @@ export const shell = {
     tasks: "Tasks",
     dispatch: "Dispatch",
     clients: "Clients",
-    messages: "Messages",
+    // The chats page within Messages; the entry stays "Messages".
+    messages: "Chats",
     "care-team": "Care team",
     technicians: "Technicians",
     stock: "Stock",

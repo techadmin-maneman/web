@@ -36,7 +36,11 @@ const carePerson = (page: import("@playwright/test").Page) =>
 
 test("lists the chats waiting on us, and opens one with our automatic messages in it", async ({ page }) => {
   await answer(page, {
-    "GET /api/conversations": json({ conversations: [ARJUN], next_cursor: null }),
+    "GET /api/conversations": json({
+      conversations: [ARJUN],
+      next_cursor: null,
+      counts: { open: 0, mine: 0, waiting: 0 },
+    }),
     "GET /api/care-team": json({
       team: [
         {
@@ -85,7 +89,8 @@ test("lists the chats waiting on us, and opens one with our automatic messages i
   await expect(page.getByRole("heading", { level: 1, name: copy.title })).toBeVisible();
   const chat = chatRow(page, "Arjun Mehta");
   await expect(chat).toContainText(ARJUN.last_line ?? "");
-  await expect(page.getByText(copy.choose)).toBeVisible();
+  // At a desk the first chat opens beside the list, as the redesign draws it.
+  await expect(chat).toHaveAttribute("aria-current", "true");
   await chat.click();
   await expect(chat).toHaveAttribute("aria-current", "true");
   // The chat's head says when our reply was due, the Care person is beside it with the client.
@@ -115,7 +120,11 @@ test("lists the chats waiting on us, and opens one with our automatic messages i
 test("names a Care person by the name clients know them by, once a manager has set one", async ({ page }) => {
   const named = { ...ARJUN, care_name: "Asha" };
   await answer(page, {
-    "GET /api/conversations": json({ conversations: [named], next_cursor: null }),
+    "GET /api/conversations": json({
+      conversations: [named],
+      next_cursor: null,
+      counts: { open: 0, mine: 0, waiting: 0 },
+    }),
     "GET /api/conversations/{id}": json({ conversation: named, items: [], close_reason: null, piece_report: null }),
   });
   await page.goto("/messages");
@@ -126,7 +135,11 @@ test("names a Care person by the name clients know them by, once a manager has s
 // The panel beside a chat is a narrow column; every action in it is drawn as its icon, and stays a square in it.
 test("keeps each of the client panel's icons a square, at a desk and on a phone", async ({ page }) => {
   await answer(page, {
-    "GET /api/conversations": json({ conversations: [ARJUN], next_cursor: null }),
+    "GET /api/conversations": json({
+      conversations: [ARJUN],
+      next_cursor: null,
+      counts: { open: 0, mine: 0, waiting: 0 },
+    }),
     "GET /api/conversations/{id}": json({ conversation: ARJUN, items: [], close_reason: null, piece_report: null }),
     "GET /api/conversations/{id}/report-photos": json({
       photos: [
@@ -160,7 +173,11 @@ test("keeps each of the client panel's icons a square, at a desk and on a phone"
 test("opens the Care team beside the chats, where a member goes on shift without Settings", async ({ page }) => {
   let sent: unknown = null;
   await answer(page, {
-    "GET /api/conversations": json({ conversations: [ARJUN], next_cursor: null }),
+    "GET /api/conversations": json({
+      conversations: [ARJUN],
+      next_cursor: null,
+      counts: { open: 0, mine: 0, waiting: 0 },
+    }),
     "GET /api/care-team": json({
       team: [
         {
@@ -185,9 +202,9 @@ test("opens the Care team beside the chats, where a member goes on shift without
     },
   });
   await page.goto("/messages");
-  // The trail names Messages once, with nothing to follow back to the page it is on.
+  // The trail names the chats page once, Chats, with nothing to follow back to the page it is on.
   const trail = page.getByRole("navigation", { name: shell.crumbs });
-  await expect(trail).toHaveText(shell.nav.messages);
+  await expect(trail).toHaveText(shell.sections.messages);
   await expect(trail.getByRole("link")).toHaveCount(0);
   await page.getByRole("link", { name: copy.team.title, exact: true }).click();
   await expect(page).toHaveURL(/\/care-team$/);
@@ -200,7 +217,11 @@ test("opens the Care team beside the chats, where a member goes on shift without
 // Four ways to search: Messages took a box and a Find; it now finds as it is typed.
 test("finds a chat by the client's name as it is typed, with no Find to press", async ({ page }) => {
   await answer(page, {
-    "GET /api/conversations": json({ conversations: [ARJUN], next_cursor: null }),
+    "GET /api/conversations": json({
+      conversations: [ARJUN],
+      next_cursor: null,
+      counts: { open: 0, mine: 0, waiting: 0 },
+    }),
     "GET /api/care-team": json({ team: [], me: null }),
   });
   await page.goto("/messages");
@@ -217,7 +238,8 @@ test("says so when a chat new to the list comes in as it reads itself again", as
   await page.clock.install();
   let conversations = [ARJUN];
   await answer(page, {
-    "GET /api/conversations": (route) => json({ conversations, next_cursor: null })(route),
+    "GET /api/conversations": (route) =>
+      json({ conversations, next_cursor: null, counts: { open: 0, mine: 0, waiting: 0 } })(route),
     "GET /api/care-team": json({ team: [], me: null }),
   });
   await page.goto("/messages");
@@ -234,11 +256,44 @@ test("says so when a chat new to the list comes in as it reads itself again", as
 
 // A reply left the chat waiting on the client, so the list of those waiting on us, read again, no longer held it:
 // the chat closed under Care's hands.
+// The first chat opened by itself at a desk is held as one chosen: a read that puts another client first must never
+// swap the thread, or the reply being written, to them.
+test("holds the first chat it opened when a later read puts another chat first", async ({ page }) => {
+  await page.clock.install();
+  const newer = {
+    ...ARJUN,
+    id: "c0000000-0000-4000-8000-000000000077",
+    person: { id: "22000000-0000-4000-8000-000000000077", name: "Kabir Suri" },
+  };
+  let conversations = [ARJUN];
+  await answer(page, {
+    "GET /api/conversations": (route) =>
+      json({ conversations, next_cursor: null, counts: { open: 0, mine: 0, waiting: 0 } })(route),
+    "GET /api/care-team": json({ team: [], me: null }),
+    "GET /api/conversations/{id}": json({
+      conversation: ARJUN,
+      items: [{ kind: "in", at: ARJUN.last_message_at, author: "client", text: ARJUN.last_line, delivery: null }],
+      close_reason: null,
+      piece_report: null,
+    }),
+  });
+  await page.goto("/messages");
+  const chat = page.getByRole("region", { name: copy.thread.title("Arjun Mehta") });
+  await expect(chat).toBeVisible();
+
+  conversations = [newer, ARJUN];
+  await page.clock.runFor(21_000);
+  await expect(chatRow(page, "Kabir Suri")).toBeVisible();
+  await expect(chat).toBeVisible();
+  await expect(chatRow(page, "Arjun Mehta")).toHaveAttribute("aria-current", "true");
+});
+
 test("keeps a chat open when, read again, the list it was opened from no longer holds it", async ({ page }) => {
   await page.clock.install();
   let conversations = [ARJUN];
   await answer(page, {
-    "GET /api/conversations": (route) => json({ conversations, next_cursor: null })(route),
+    "GET /api/conversations": (route) =>
+      json({ conversations, next_cursor: null, counts: { open: 0, mine: 0, waiting: 0 } })(route),
     "GET /api/care-team": json({ team: [], me: null }),
     "GET /api/conversations/{id}": json({
       conversation: ARJUN,

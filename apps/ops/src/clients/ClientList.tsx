@@ -283,7 +283,7 @@ function ListToolbar({ search, views }: { search: ReactNode; views: ReactNode })
   const phone = useIsPhone();
   if (phone) {
     return (
-      <Toolbar label={copy.narrow}>
+      <Toolbar label={copy.narrow} className={styles.phoneToolbar}>
         {search}
         {views}
       </Toolbar>

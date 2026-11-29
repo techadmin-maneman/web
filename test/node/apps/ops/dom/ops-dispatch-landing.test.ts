@@ -44,6 +44,7 @@ const row = (id: string, name: string, blocks: Block[]): BoardRow => ({
   technician_id: id,
   name,
   initials: name.slice(0, 1),
+  in_training: false,
   zone: null,
   days: [{ date: "2025-09-19", blocks }],
 });

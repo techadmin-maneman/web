@@ -5,7 +5,7 @@ import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { CLIENT, empty, json, PIECES, type OpsReply } from "./fixtures.ts";
 import { openClient } from "./clients-fixtures.ts";
-import { detail, NO_ALERTS, open } from "./tasks-fixtures.ts";
+import { CLOSABLE, detail, NO_ALERTS, open } from "./tasks-fixtures.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
 
 const copy = opsCopy.clients.pieces.failure;
@@ -71,8 +71,7 @@ test("closes a guarantee claim with its hair system at fault, why from the job s
       {
         group: "fit_guarantee_claim",
         count: 1,
-        closable: true,
-        snoozable: true,
+        ...CLOSABLE,
         tasks: [
           {
             id: claim,

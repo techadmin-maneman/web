@@ -7,6 +7,7 @@ import { client } from "../api.ts";
 import type { paths } from "../api-schema.ts";
 
 export type Conversation = Success<paths["/api/conversations"]["get"]>["conversations"][number];
+export type ConversationCounts = Success<paths["/api/conversations"]["get"]>["counts"];
 export type ConversationView = NonNullable<
   NonNullable<paths["/api/conversations"]["get"]["parameters"]["query"]>["view"]
 >;

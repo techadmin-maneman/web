@@ -42,6 +42,7 @@ const WAITING = {
     },
   ],
   next_cursor: null,
+  counts: { open: 1, mine: 0, waiting: 0 },
 } satisfies OpsReply<"/api/conversations">;
 
 /** Who is signed in, with one grant across the country, or in one city. */

@@ -6,6 +6,12 @@ import type { OpsReply } from "../answer.ts";
 import { CLIENT } from "./clients.ts";
 
 /**
+ * A board group's own view counts where it lists all it holds: the console counts its views from the rows then, so
+ * these are left at nought.
+ */
+export const LISTED_WHOLE = { overdue: 0, unowned: 0, mine: 0 } as const;
+
+/**
  * The board's own case: Vikram's visit was booked for 11:30, the technician
  * checked in at 11:31, 240 m out against a 200 m fence, the WhatsApp was delivered at 11:32, and they
  * closed the job at 11:47. The second is a client who never agreed to WhatsApp
@@ -200,6 +206,7 @@ export const TASKS = {
     {
       group: "replacement_order",
       count: 2,
+      ...LISTED_WHOLE,
       closable: false,
       snoozable: true,
       tasks: [
@@ -226,6 +233,7 @@ export const TASKS = {
     {
       group: "referral_review",
       count: 2,
+      ...LISTED_WHOLE,
       closable: false,
       snoozable: true,
       tasks: [
@@ -252,6 +260,7 @@ export const TASKS = {
     {
       group: "no_show_decision",
       count: 2,
+      ...LISTED_WHOLE,
       closable: false,
       snoozable: true,
       tasks: [
@@ -278,6 +287,7 @@ export const TASKS = {
     {
       group: "number_change",
       count: 1,
+      ...LISTED_WHOLE,
       closable: false,
       snoozable: false,
       tasks: [
@@ -295,6 +305,7 @@ export const TASKS = {
     {
       group: "erasure_request",
       count: 1,
+      ...LISTED_WHOLE,
       closable: false,
       snoozable: false,
       tasks: [

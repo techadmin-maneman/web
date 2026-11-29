@@ -52,11 +52,11 @@ export const tasks = {
   // Not drawn: the list's heading, the tasks open, as the page's bar already says "Tasks".
   /** The head's count, in oxblood, as the board writes "4 overdue". */
   openCount: (count: number) => `${quantity(count)} open`,
-  /** The head's count: the tasks open, and the alerts beside them, "90 open · 3 alerts". */
-  openWithAlerts: (count: number, alerts: number) =>
-    alerts === 0
-      ? `${quantity(count)} open`
-      : `${quantity(count)} open · ${quantity(alerts)} ${alerts === 1 ? "alert" : "alerts"}`,
+  /** Beside the title, as the redesign writes it: "176 open, 142 overdue", and the alerts after, "· 3 alerts". */
+  openWithAlerts: (count: number, overdue: number, alerts: number) => {
+    const open = overdue === 0 ? `${quantity(count)} open` : `${quantity(count)} open, ${quantity(overdue)} overdue`;
+    return alerts === 0 ? open : `${open} · ${quantity(alerts)} ${alerts === 1 ? "alert" : "alerts"}`;
+  },
   overdue: (count: number) => `${quantity(count)} overdue`,
   /** The head's count as a screen reader names it, with what it does. */
   overdueJump: (count: number) => `${quantity(count)} overdue, go to the first`,
@@ -71,8 +71,8 @@ export const tasks = {
     /** The four views, each with how many it shows, in the words the console already gives each. */
     views: { all: "All", mine: "Mine", nobody: "Unassigned", overdue: "Overdue" },
   },
-  /** The table's columns, in the words Today's list headed its own with, and an owner's label's. */
-  columns: { what: "What", who: "Who", due: "Due", owner: "Owner" },
+  /** The table's columns, as the redesign heads them, and the task's details' terms. */
+  columns: { what: "Task", who: "Client", due: "Due", owner: "Assigned" },
   /** Each group, lettered in small caps as the board letters its own two. */
   groups: {
     // A group the board does not draw (docs/decisions/0069-dispatch-under-concurrency.md).

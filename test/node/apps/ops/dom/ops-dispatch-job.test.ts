@@ -53,7 +53,14 @@ const block = (overrides: Partial<Block> = {}): Block => ({
   ...overrides,
 });
 
-const ROW = { technician_id: "t1", name: "Imran Qureshi", initials: "IQ", zone: null, days: [] } satisfies BoardRow;
+const ROW = {
+  technician_id: "t1",
+  name: "Imran Qureshi",
+  initials: "IQ",
+  zone: null,
+  in_training: false,
+  days: [],
+} satisfies BoardRow;
 
 const onBoard = (overrides: Partial<Block> = {}): BlockJob => ({
   kind: "block",

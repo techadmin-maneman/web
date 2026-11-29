@@ -54,7 +54,11 @@ const card = (page: Page, title: string) => page.getByRole("region", { name: tit
 
 test("names the client's Care person in the head, and reads no chats for someone who may not", async ({ page }) => {
   await openClient(page, `/clients/${CLIENT.id}/visits`, {
-    "GET /api/conversations": json({ conversations: [CHAT], next_cursor: null }),
+    "GET /api/conversations": json({
+      conversations: [CHAT],
+      next_cursor: null,
+      counts: { open: 0, mine: 0, waiting: 0 },
+    }),
   });
   await expect(page.getByText(words.head.care("Priya"))).toBeVisible();
 });

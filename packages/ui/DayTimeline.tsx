@@ -33,6 +33,8 @@ export interface TimelineRow {
   readonly key: string;
   /** Who the row is: their name. */
   readonly head: ReactNode;
+  /** Before the name, who they are at a glance: their initials. */
+  readonly mark?: ReactNode;
   /** A line beneath the name: where they work, their visits and hours. */
   readonly meta?: ReactNode;
   /** How much of the day shown is booked, 0 to 1, as a bar beneath. */
@@ -103,16 +105,21 @@ export function TimelineLegend({
 function RowHead({ row }: { readonly row: TimelineRow }) {
   return (
     <th scope="row" className={classes(styles.head, row.tone === "warning" && styles.warning)}>
-      <span className={styles.name}>{row.head}</span>
-      {row.meta !== undefined && <span className={styles.meta}>{row.meta}</span>}
-      {row.load !== undefined && (
-        <progress
-          className={styles.load}
-          max={100}
-          value={Math.round(Math.min(1, Math.max(0, row.load)) * 100)}
-          aria-hidden="true"
-        />
-      )}
+      <span className={styles.who}>
+        {row.mark}
+        <span className={styles.words}>
+          <span className={styles.name}>{row.head}</span>
+          {row.meta !== undefined && <span className={styles.meta}>{row.meta}</span>}
+          {row.load !== undefined && (
+            <progress
+              className={styles.load}
+              max={100}
+              value={Math.round(Math.min(1, Math.max(0, row.load)) * 100)}
+              aria-hidden="true"
+            />
+          )}
+        </span>
+      </span>
     </th>
   );
 }

@@ -13,7 +13,7 @@ import { isFittedStage } from "./client-states.ts";
  * What Book a visit opens on: what the client app offers them next, a replacement where the piece falls due first;
  * else a fitted client's service, a consulted lead's first fit, anyone else's consultation.
  */
-function firstChoiceOf(record: ClientRecord): Choice {
+export function firstChoiceOf(record: ClientRecord): Choice {
   if (record.next_visit !== null) return record.next_visit.type;
   if (isFittedStage(record.stage)) return "service";
   const consulted = record.visits.past.some((visit) => visit.type === "consultation" && visit.status === "completed");

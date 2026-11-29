@@ -55,7 +55,7 @@ function TechnicianVisits(props: {
         {dispatch.day.phoneHead(row.name, visits.length)}
       </h2>
       {visits.length === 0 ? (
-        <EmptyState look="panel" line={narrowed ? dispatch.kinds.none : dispatch.routes.none} />
+        <EmptyState look="panel" line={noneLine(row.in_training, narrowed)} />
       ) : (
         <ListRows>
           {visits.map((block) => {
@@ -79,6 +79,12 @@ function TechnicianVisits(props: {
       )}
     </section>
   );
+}
+
+/** What a day with nothing to show says: a technician in training, a kind with none, or a day with none. */
+function noneLine(training: boolean, narrowed: boolean): string {
+  if (training) return dispatch.board.training;
+  return narrowed ? dispatch.kinds.none : dispatch.routes.none;
 }
 
 /** Where the keyboard is, which the drawer gives it back to. */

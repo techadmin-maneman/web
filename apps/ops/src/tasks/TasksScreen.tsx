@@ -32,7 +32,7 @@ import { keyOf, TaskTable, type Listed } from "./TaskTable.tsx";
 import { TaskDrawer, type Acting } from "./TaskDetail.tsx";
 import { TaskFilters } from "./TaskFilters.tsx";
 import { WriteTask } from "./WriteTask.tsx";
-import { filterOf, narrowed, type Row, type TaskFilter } from "./task-views.ts";
+import { filterOf, narrowed, NO_FILTER, viewCounts, type Row, type TaskFilter } from "./task-views.ts";
 import { subOf } from "./task-subs.ts";
 import styles from "./tasks-screen.module.css";
 
@@ -124,9 +124,10 @@ function MoreRows({ found, all, onToggle }: { found: number; all: boolean; onTog
   );
 }
 
-/** How many are open, beside the page's title, told to the page for its Tasks tab. */
-function useOpenCount(open: number, alerts: number, onOpen: (count: number) => void): void {
-  useHeaderSub(tasks.openWithAlerts(open, alerts));
+/** How many are open and how many of those overdue, beside the page's title; told to the page for its Tasks tab. */
+function useOpenCount(counts: { open: number; overdue: number }, alerts: number, onOpen: (count: number) => void) {
+  const { open, overdue } = counts;
+  useHeaderSub(tasks.openWithAlerts(open, overdue, alerts));
   useEffect(() => {
     onOpen(open);
   }, [open, onOpen]);
@@ -185,14 +186,14 @@ function TaskQueue({ alerts, onOpen, filter, onFilter }: QueueProps) {
   const [all, setAll] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const board = loaded.state === "loaded" ? loaded.value : null;
-  const open = board === null ? 0 : board.groups.reduce((sum, group) => sum + group.count, 0) - closed.length;
-  useOpenCount(open, alerts, onOpen);
-
   const now = new Date(apiNow());
   const me = signedIn.state === "loaded" ? signedIn.value.signed_in_as : null;
   const rows = board === null ? [] : rowsOf(board, closed, owners);
+  const asRead = { read: board === null ? [] : rowsOf(board, [], new Map()), now: rows };
+  const whole = viewCounts(board?.groups ?? [], asRead, { filter: NO_FILTER, me, now });
+  useOpenCount({ open: whole.all, overdue: whole.overdue }, alerts, onOpen);
   const found = narrowed(rows, filter, me, now);
-  const listed = all ? found.rows : found.rows.slice(0, SHOWN_FIRST);
+  const listed = all ? found : found.slice(0, SHOWN_FIRST);
   const selection = useRowSelection(listed.map(keyOf));
 
   if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
@@ -235,13 +236,13 @@ function TaskQueue({ alerts, onOpen, filter, onFilter }: QueueProps) {
     <>
       <WriteTask me={me} staff={board.staff} />
       {snoozed !== null && <Toast key={snoozed.count}>{tasks.snooze.done(snoozedUntil(snoozed.until))}</Toast>}
-      <TaskFilters filter={filter} counts={found.counts} onFilter={onFilter} />
+      <TaskFilters filter={filter} counts={viewCounts(board.groups, asRead, { filter, me, now })} onFilter={onFilter} />
       <BoardNotes truncated={board.truncated} lapsed={board.lapsed} shown={lapsed.shown} onToggle={lapsed.toggle} />
       {chooses && <BulkActions rows={chosen} actingOn={actingOn} onClear={selection.clear} onKeep={selection.only} />}
       <Panel titleId="tasks" title={tasks.title} headingRef={heading}>
-        {found.rows.length === 0 && <EmptyState look="panel" line={tasks.empty} />}
-        {found.rows.length > 0 && (phone ? <TaskList {...shown} /> : <TaskTable {...shown} />)}
-        <MoreRows found={found.rows.length} all={all} onToggle={setAll} />
+        {found.length === 0 && <EmptyState look="panel" line={tasks.empty} />}
+        {found.length > 0 && (phone ? <TaskList {...shown} /> : <TaskTable {...shown} />)}
+        <MoreRows found={found.length} all={all} onToggle={setAll} />
       </Panel>
       {openRow !== undefined && (
         <TaskDrawer

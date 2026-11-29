@@ -19,7 +19,7 @@ import {
 } from "./fixtures.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
 import { DISMISS } from "../../packages/ui/words.ts";
-import { PLAIN } from "./tasks-fixtures.ts";
+import { CLOSABLE, PLAIN } from "./tasks-fixtures.ts";
 import {
   AVAILABILITY,
   HOLD,
@@ -353,8 +353,7 @@ test("books a first fit left partly done again, free, from its Tasks row, and th
       {
         group: "partial_visit",
         count: 1,
-        closable: true,
-        snoozable: true,
+        ...CLOSABLE,
         tasks: [
           {
             id: FIT,

@@ -49486,11 +49486,33 @@ Request body:
         }
       ],
       "description": "Asked as `cursor`, the next page; null on the last."
+    },
+    "counts": {
+      "type": "object",
+      "properties": {
+        "open": {
+          "type": "integer"
+        },
+        "mine": {
+          "type": "integer"
+        },
+        "waiting": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "open",
+        "mine",
+        "waiting"
+      ],
+      "additionalProperties": false,
+      "description": "How many the chips count, over the same search and city: waiting on us, the caller's own still open, and waiting on the client."
     }
   },
   "required": [
     "conversations",
-    "next_cursor"
+    "next_cursor",
+    "counts"
   ],
   "additionalProperties": false
 }
@@ -53727,6 +53749,10 @@ Request body:
               }
             ]
           },
+          "in_training": {
+            "type": "boolean",
+            "description": "In training: takes no visits till ops mark it done."
+          },
           "days": {
             "type": "array",
             "items": {
@@ -53756,6 +53782,7 @@ Request body:
           "name",
           "initials",
           "zone",
+          "in_training",
           "days"
         ],
         "additionalProperties": false
@@ -56450,7 +56477,7 @@ Request body:
     },
     "truncated": {
       "type": "boolean",
-      "description": "More were waiting than one look reads (2000 a statement): every count is whole, but the overdue figure may be short."
+      "description": "More were waiting than one look reads (2000 a statement): each group's count is whole, but the overdue figures, and each group's unowned and mine, may be short."
     },
     "staff": {
       "type": "array",
@@ -56526,6 +56553,18 @@ Request body:
             "type": "integer",
             "description": "How many are waiting in the group in the caller's cities, all of them."
           },
+          "overdue": {
+            "type": "integer",
+            "description": "Of those, how many are past their day in India."
+          },
+          "unowned": {
+            "type": "integer",
+            "description": "Of those, how many nobody has taken."
+          },
+          "mine": {
+            "type": "integer",
+            "description": "Of those, how many are the caller's own."
+          },
           "closable": {
             "type": "boolean",
             "description": "Ops may close a task of the group without doing its thing, with a reason."
@@ -56545,6 +56584,9 @@ Request body:
         "required": [
           "group",
           "count",
+          "overdue",
+          "unowned",
+          "mine",
           "closable",
           "snoozable",
           "tasks"

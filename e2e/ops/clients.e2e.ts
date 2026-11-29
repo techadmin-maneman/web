@@ -20,6 +20,7 @@ import {
   TASKS_READ_ON,
   TECHNICIANS,
   type OpsReply,
+  LISTED_WHOLE,
 } from "./fixtures.ts";
 import {
   READ_RECORD,
@@ -52,6 +53,7 @@ const OPEN_FOR_ROHIT = {
     {
       group: "replacement_order",
       count: 1,
+      ...LISTED_WHOLE,
       closable: false,
       snoozable: true,
       tasks: [
@@ -69,6 +71,7 @@ const OPEN_FOR_ROHIT = {
     {
       group: "number_change",
       count: 1,
+      ...LISTED_WHOLE,
       closable: false,
       snoozable: false,
       tasks: [

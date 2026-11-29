@@ -252,6 +252,11 @@
   margin-right: var(--sp-12);
 }
 
+/* Beneath the day's board, as the week's caption sits beneath its table. */
+.dayLegend {
+  margin: 0;
+}
+
 /* Its left edge is its kind's colour (.svc and the rest), so the key sets only that edge's width and style. */
 .key {
   display: inline-block;

@@ -26,7 +26,7 @@ function answer(url: string): Promise<Response> {
   const path = new URL(url, "https://ops.maneman.test").pathname;
   asked.push(path);
   if (path === "/api/conversations") {
-    const list = Response.json({ conversations: [ARJUN], next_cursor: null });
+    const list = Response.json({ conversations: [ARJUN], next_cursor: null, counts: { open: 0, mine: 0, waiting: 0 } });
     return new Promise((resolve) =>
       setTimeout(() => {
         resolve(list);

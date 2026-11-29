@@ -116,8 +116,8 @@ const TasksSchema = z
     overdue: z.number().int().openapi({ description: "How many are past their day in India, across every group." }),
     truncated: z.boolean().openapi({
       description:
-        `More were waiting than one look reads (${String(READ_CAP)} a statement): every count is whole, but the ` +
-        "overdue figure may be short.",
+        `More were waiting than one look reads (${String(READ_CAP)} a statement): each group's count is whole, but ` +
+        "the overdue figures, and each group's unowned and mine, may be short.",
     }),
     staff: z.array(z.string()).openapi({
       description:
@@ -143,6 +143,9 @@ const TasksSchema = z
             .number()
             .int()
             .openapi({ description: "How many are waiting in the group in the caller's cities, all of them." }),
+          overdue: z.number().int().openapi({ description: "Of those, how many are past their day in India." }),
+          unowned: z.number().int().openapi({ description: "Of those, how many nobody has taken." }),
+          mine: z.number().int().openapi({ description: "Of those, how many are the caller's own." }),
           closable: z
             .boolean()
             .openapi({ description: "Ops may close a task of the group without doing its thing, with a reason." }),
@@ -319,13 +322,20 @@ export function registerOpsTasks(app: App): void {
       opsInputs(c),
     ]);
     const { tasks, lapsed } = splitLapsed(board.tasks, { seen, asked, now, lapseDays: inputs.taskLapseDays });
-    // In the policy's order, and a group with nothing in it is left out, as the board draws none.
+    const identity = c.var.accessIdentity;
+    const me = identity?.kind === "staff" ? identity.email : null;
+    // In the policy's order, and a group with nothing in it is left out, as the board draws none. Its views' counts
+    // are of every task read, not only those shown, so Tasks' chips say what its head says.
     const groups = seen
       .map((group) => {
-        const shown = tasks.filter((task) => task.group === group).slice(0, TASKS_SHOWN);
+        const theirs = tasks.filter((task) => task.group === group);
+        const shown = theirs.slice(0, TASKS_SHOWN);
         return {
           group,
           count: (board.counts.get(group) ?? 0) - lapsed.filter((task) => task.group === group).length,
+          overdue: overdueCount(theirs, now),
+          unowned: theirs.filter((task) => task.owner === null).length,
+          mine: me === null ? 0 : theirs.filter((task) => task.owner === me).length,
           closable: isClosable(group),
           snoozable: isSnoozable(group),
           tasks: shown.map(taskBody),

@@ -35,6 +35,9 @@ interface Body {
   groups: {
     group: string;
     count: number;
+    overdue: number;
+    unowned: number;
+    mine: number;
     closable: boolean;
     tasks: { id: string; person: unknown; detail: string | null; owner: string | null }[];
   }[];
@@ -94,6 +97,34 @@ describe("GET /api/tasks", () => {
     const listed = tasksIn(body, "grievance");
     expect(listed).toHaveLength(TASKS_SHOWN);
     expect(listed[0]?.id).toBe("55555555-5555-4555-8555-000000000000");
+  });
+
+  // Tasks' chips count every task, as its head does, not only those listed (docs/decisions/0332-the-rest-as-drawn.md).
+  it("counts a group's overdue, its unowned and the caller's own over every task, not only those listed", async () => {
+    const hour = 3_600_000;
+    const ids = Array.from(
+      { length: TASKS_SHOWN + 10 },
+      (_, n) => `55555555-5555-4555-8555-${String(n).padStart(12, "0")}`,
+    );
+    await env.DB.batch(
+      ids.map((id, n) =>
+        env.DB.prepare(
+          "INSERT INTO grievances (id, person_id, text, state, created_at) VALUES (?1, ?2, 'Words', 'open', ?3)",
+        ).bind(id, PERSON, new Date(Date.parse("2026-09-01T06:00:00.000Z") + n * hour).toISOString()),
+      ),
+    );
+    // The last two, past what the board lists: one the caller's own, one another's.
+    const given = (id: string, owner: string) =>
+      env.DB.prepare(
+        `INSERT INTO task_owners (task_group, subject_id, episode, owner, assigned_by, assigned_at)
+         VALUES ('grievance', ?1, '', ?2, 'ops@localhost', '2026-09-20T06:00:00.000Z')`,
+      ).bind(id, owner);
+    await env.DB.batch([given(ids.at(-1) ?? "", "ops@localhost"), given(ids.at(-2) ?? "", "anil@maneman.in")]);
+
+    const body = await tasks();
+    const group = body.groups.find((each) => each.group === "grievance");
+    expect(group).toMatchObject({ count: TASKS_SHOWN + 10, unowned: TASKS_SHOWN + 8, mine: 1, overdue: body.overdue });
+    expect(tasksIn(body, "grievance")).toHaveLength(TASKS_SHOWN);
   });
 
   // A queue past what one look reads was counted only as far as it read.
