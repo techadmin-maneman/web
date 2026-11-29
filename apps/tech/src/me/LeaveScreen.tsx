@@ -1,10 +1,12 @@
 // Leave, from Me (src/routes/tech/leave.ts; docs/prompts/tech-redesign.md, "Me"), in the new look: a new ask, from one
-// day to another with a line why, and each ask not yet past with where it stands. Ops decide each on Tasks; an
-// approved one keeps those days clear of visits. Asking needs signal, and says so without it.
+// day to another, of a kind, with a line why, and each ask not yet past with where it stands. Each kind shows what is
+// left of it this year, from Frappe HR, where Frappe knows the technician. Ops decide each ask on Tasks; an approved
+// one keeps those days clear of visits. Asking needs signal, and says so without it.
 
 import { Button } from "@maneman/ui/Button";
+import { CARD_NOTE, ChoiceCard } from "@maneman/ui/ChoiceCard";
 import { ErrorRef } from "@maneman/ui/ErrorRef";
-import { DayInput, Field, TextInput } from "@maneman/ui/Field";
+import { ChoiceGroup, DayInput, Field, TextInput } from "@maneman/ui/Field";
 import { SectionHead } from "@maneman/ui/SectionHead";
 import { useLoad } from "@maneman/ui/useLoad";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
@@ -13,7 +15,7 @@ import { sayNow } from "../lang/index.ts";
 import { dayDate, spanEnds } from "../lib/when.ts";
 import { apiNow } from "@maneman/web-kit/clock";
 import { useState } from "react";
-import { api, type LeaveRequests } from "../api.ts";
+import { api, type LeaveKind, type LeaveRequests } from "../api.ts";
 import { CardFrame } from "../frame/CardFrame.tsx";
 import { Failed, Loading } from "../frame/States.tsx";
 import { leave as copy, reference } from "../content.ts";
@@ -66,10 +68,50 @@ function Days(props: {
   );
 }
 
-function Ask({ offline, onAsked }: { readonly offline: boolean; readonly onAsked: (asks: LeaveRequests) => void }) {
+const KINDS: readonly LeaveKind[] = ["casual", "sick", "privilege", "unpaid"];
+
+/** The kinds two to a row, each with what is left of it; unpaid leave, and a technician Frappe does not know, show none. */
+function Kinds(props: {
+  readonly kind: LeaveKind;
+  readonly balances: LeaveRequests["balances"];
+  readonly onKind: (kind: LeaveKind) => void;
+}) {
+  return (
+    <ChoiceGroup legend={copy.kind}>
+      <div className={styles.kinds}>
+        {KINDS.map((each) => (
+          <ChoiceCard
+            key={each}
+            name="leave-kind"
+            look="round"
+            checked={props.kind === each}
+            onChange={() => {
+              props.onKind(each);
+            }}
+          >
+            <span className={styles.kind}>
+              <span>{copy.kinds[each]}</span>
+              {each !== "unpaid" && props.balances !== null && (
+                <span className={CARD_NOTE}>{copy.left(props.balances[each])}</span>
+              )}
+            </span>
+          </ChoiceCard>
+        ))}
+      </div>
+    </ChoiceGroup>
+  );
+}
+
+function Ask(props: {
+  readonly offline: boolean;
+  readonly balances: LeaveRequests["balances"];
+  readonly onAsked: (asks: LeaveRequests) => void;
+}) {
+  const { offline, onAsked } = props;
   const today = todayInIndia(apiNow());
   const [from, setFrom] = useState(today);
   const [to, setTo] = useState(today);
+  const [kind, setKind] = useState<LeaveKind>("casual");
   const [note, setNote] = useState("");
   const [busy, once] = useOneAtATime();
   const [problem, setProblem] = useState<Problem | null>(null);
@@ -77,7 +119,8 @@ function Ask({ offline, onAsked }: { readonly offline: boolean; readonly onAsked
     once(async () => {
       setProblem(null);
       const why = note.trim();
-      const answer = await api.askLeave(why === "" ? { from, to } : { from, to, note: why });
+      const asked = { from, to, leave_type: kind };
+      const answer = await api.askLeave(why === "" ? asked : { ...asked, note: why });
       if (answer.ok) {
         setNote("");
         onAsked(answer.body);
@@ -97,6 +140,7 @@ function Ask({ offline, onAsked }: { readonly offline: boolean; readonly onAsked
         }}
         onTo={setTo}
       />
+      <Kinds kind={kind} balances={props.balances} onKind={setKind} />
       <Field label={copy.note}>
         {(control) => (
           <TextInput
@@ -148,7 +192,7 @@ export function LeaveScreen() {
     <CardFrame title={copy.title} back="/me" foot={null}>
       <div className={styles.page}>
         <SectionHead title={copy.askTitle} ruled={false} />
-        <Ask offline={offline} onAsked={setAfter} />
+        <Ask offline={offline} balances={asks?.balances ?? null} onAsked={setAfter} />
         <SectionHead title={copy.askedTitle} size="list" className={styles.section} />
         {asks === null && loaded.state === "loading" && <Loading onPaper />}
         {asks === null && loaded.state === "failed" && (

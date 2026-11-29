@@ -30996,6 +30996,11 @@ export interface components {
         LeaveDecision: {
             /** @enum {string} */
             decision: "approved" | "declined";
+            /**
+             * @description The kind to record on approving, in place of the one asked for.
+             * @enum {string}
+             */
+            leave_type?: "casual" | "sick" | "privilege" | "unpaid";
         };
         DirectoryDistricts: {
             districts: {
@@ -31869,6 +31874,11 @@ export interface components {
             from: string;
             /** Format: date */
             to: string;
+            /**
+             * @description The kind, as Frappe HR counts balances; casual where none.
+             * @enum {string}
+             */
+            leave_type?: "casual" | "sick" | "privilege" | "unpaid";
         };
         CareName: {
             /** Format: email */
@@ -33213,6 +33223,11 @@ export interface components {
             from_time?: string;
             /** @description For leave over part of one day: when it ends. */
             to_time?: string;
+            /**
+             * @description The kind, as Frappe HR counts balances; casual where none.
+             * @enum {string}
+             */
+            leave_type?: "casual" | "sick" | "privilege" | "unpaid";
         };
         /** @description What charging the case would do, worked out as charging does. */
         NoShowChargePreview: {
@@ -33541,6 +33556,8 @@ export interface components {
             /** Format: date */
             to: string;
             note: string | null;
+            /** @description The kind asked for; null for none. */
+            leave_type: ("casual" | "sick" | "privilege" | "unpaid") | null;
         } | {
             /** @enum {string} */
             group: "address_to_confirm";

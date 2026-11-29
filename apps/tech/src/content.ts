@@ -1514,6 +1514,10 @@ export const leave = localised({
   from: "From",
   to: "To",
   note: "Reason",
+  kind: "Type",
+  kinds: { casual: "Casual", sick: "Sick", privilege: "Privilege", unpaid: "Unpaid" },
+  /** "8 days left": what is left of a kind this year. */
+  left: (days: number) => `${counted(days, "day", "days")} left`,
   ask: "Ask",
   needsSignal: "Needs signal",
   badDates: "Pick days from today on, the last no earlier than the first.",

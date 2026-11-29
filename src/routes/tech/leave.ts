@@ -9,6 +9,9 @@ import { json } from "../../http/openapi.ts";
 import { techRoute } from "../../http/session-routes.ts";
 import { technicianOf } from "../../http/technician-session.ts";
 import { indiaDate } from "../../lib/india-time.ts";
+import { HR_LEAVE_TYPES } from "../../providers/hr/index.ts";
+import type { Context } from "hono";
+import type { AppEnv } from "../../http/context.ts";
 
 const LeaveRequestsSchema = z
   .object({
@@ -21,9 +24,15 @@ const LeaveRequestsSchema = z
           note: z.union([z.string(), z.null()]),
           state: z.enum(["asked", "approved", "declined"]),
           requested_at: z.iso.datetime(),
+          leave_type: z.union([z.enum(HR_LEAVE_TYPES), z.null()]).openapi({ description: "Null for none named." }),
         })
         .strict(),
     ),
+    balances: z
+      .union([z.object({ casual: z.number(), sick: z.number(), privilege: z.number() }).strict(), z.null()])
+      .openapi({
+        description: "The days left of each kind, from Frappe HR; null where Frappe does not know them yet.",
+      }),
   })
   .strict()
   .openapi("TechnicianLeaveRequests", { description: "The asks not yet past, the latest first." });
@@ -39,6 +48,10 @@ const LeaveAskSchema = z
       .max(300)
       .optional()
       .openapi({ description: "Why, in a line; never a medical detail." }),
+    leave_type: z
+      .enum(HR_LEAVE_TYPES)
+      .optional()
+      .openapi({ description: "The kind; a phone on the release before sends none, and Frappe takes it as casual." }),
   })
   .strict()
   .openapi("TechnicianLeaveAsk");
@@ -66,19 +79,40 @@ const askRoute = techRoute({
   },
 });
 
+/** What is left of each kind, from Frappe; null where HR is off, Frappe does not know them, or does not answer. */
+async function balancesOf(c: Context<AppEnv>, technicianId: string, today: string) {
+  const hr = c.var.deps.hr;
+  if (hr === null) return null;
+  const employee = await c.env.DB.prepare("SELECT hr_employee FROM technicians WHERE id = ?1")
+    .bind(technicianId)
+    .first<string | null>("hr_employee");
+  if (employee === null) return null;
+  return hr.balances(employee, today).catch(() => null);
+}
+
+/** The asks, and what is left of each kind. */
+async function leaveOf(c: Context<AppEnv>, technicianId: string, today: string) {
+  const [requests, balances] = await Promise.all([
+    requestsOf(c.env.DB, technicianId, today),
+    balancesOf(c, technicianId, today),
+  ]);
+  return { requests, balances };
+}
+
 export function registerTechLeave(app: App): void {
   app.openapi(listRoute, async (c) => {
     const today = indiaDate(c.var.deps.now());
-    return c.json({ requests: await requestsOf(c.env.DB, technicianOf(c).technicianId, today) }, 200);
+    return c.json(await leaveOf(c, technicianOf(c).technicianId, today), 200);
   });
 
   app.openapi(askRoute, async (c) => {
-    const { from, to, note } = c.req.valid("json");
+    const { from, to, note, leave_type: leaveType } = c.req.valid("json");
     const now = c.var.deps.now();
     const today = indiaDate(now);
     const { technicianId } = technicianOf(c);
-    const asked = await requestLeave(c.env.DB, { technicianId, from, to, note: note ?? null, today, now });
+    const ask = { technicianId, from, to, note: note ?? null, leaveType: leaveType ?? null, today, now };
+    const asked = await requestLeave(c.env.DB, ask);
     if (asked === "bad_dates") return refuse(c, "invalid_request", ["to"]);
-    return c.json({ requests: await requestsOf(c.env.DB, technicianId, today) }, 201);
+    return c.json(await leaveOf(c, technicianId, today), 201);
   });
 }

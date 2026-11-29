@@ -46411,6 +46411,16 @@ For the switch from grants: each member of staff's grants, and the roles propose
         "approved",
         "declined"
       ]
+    },
+    "leave_type": {
+      "type": "string",
+      "enum": [
+        "casual",
+        "sick",
+        "privilege",
+        "unpaid"
+      ],
+      "description": "The kind to record on approving, in place of the one asked for."
     }
   },
   "required": [
@@ -50578,6 +50588,16 @@ For the switch from grants: each member of staff's grants, and the roles propose
     "to": {
       "type": "string",
       "format": "date"
+    },
+    "leave_type": {
+      "type": "string",
+      "enum": [
+        "casual",
+        "sick",
+        "privilege",
+        "unpaid"
+      ],
+      "description": "The kind, as Frappe HR counts balances; casual where none."
     }
   },
   "required": [
@@ -56960,6 +56980,16 @@ For the switch from grants: each member of staff's grants, and the roles propose
       "type": "string",
       "pattern": "^([01]\\d|2[0-3]):(00|15|30|45)$",
       "description": "For leave over part of one day: when it ends."
+    },
+    "leave_type": {
+      "type": "string",
+      "enum": [
+        "casual",
+        "sick",
+        "privilege",
+        "unpaid"
+      ],
+      "description": "The kind, as Frappe HR counts balances; casual where none."
     }
   },
   "required": [
@@ -58261,6 +58291,23 @@ For the switch from grants: each member of staff's grants, and the roles propose
               "type": "null"
             }
           ]
+        },
+        "leave_type": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "casual",
+                "sick",
+                "privilege",
+                "unpaid"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The kind asked for; null for none."
         }
       },
       "required": [
@@ -58268,7 +58315,8 @@ For the switch from grants: each member of staff's grants, and the roles propose
         "technician",
         "from",
         "to",
-        "note"
+        "note",
+        "leave_type"
       ],
       "additionalProperties": false
     },

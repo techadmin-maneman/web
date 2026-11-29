@@ -261,7 +261,7 @@ export const QUEUES: readonly Queue[] = [
     group: "leave_request",
     sql: `SELECT 'leave_request' AS "group", r.id AS id, NULL AS person_id, NULL AS person_name,
          r.from_date || ' ' || t.name AS detail,
-         json_object('technician', t.name, 'from', r.from_date, 'to', r.to_date, 'note', r.note) AS facts,
+         json_object('technician', t.name, 'from', r.from_date, 'to', r.to_date, 'note', r.note, 'leave_type', r.leave_type) AS facts,
          r.requested_at AS since, NULL AS due_by, '' AS episode
     FROM leave_requests r JOIN technicians t ON t.id = r.technician_id
    WHERE r.decision IS NULL`,

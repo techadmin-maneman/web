@@ -13127,6 +13127,23 @@ One of the client's try-on looks, under the card's own unlock, never cached
           "requested_at": {
             "type": "string",
             "format": "date-time"
+          },
+          "leave_type": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "casual",
+                  "sick",
+                  "privilege",
+                  "unpaid"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null for none named."
           }
         },
         "required": [
@@ -13135,14 +13152,44 @@ One of the client's try-on looks, under the card's own unlock, never cached
           "to",
           "note",
           "state",
-          "requested_at"
+          "requested_at",
+          "leave_type"
         ],
         "additionalProperties": false
       }
+    },
+    "balances": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "casual": {
+              "type": "number"
+            },
+            "sick": {
+              "type": "number"
+            },
+            "privilege": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "casual",
+            "sick",
+            "privilege"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The days left of each kind, from Frappe HR; null where Frappe does not know them yet."
     }
   },
   "required": [
-    "requests"
+    "requests",
+    "balances"
   ],
   "additionalProperties": false,
   "description": "The asks not yet past, the latest first."
@@ -13168,6 +13215,16 @@ One of the client's try-on looks, under the card's own unlock, never cached
       "minLength": 1,
       "maxLength": 300,
       "description": "Why, in a line; never a medical detail."
+    },
+    "leave_type": {
+      "type": "string",
+      "enum": [
+        "casual",
+        "sick",
+        "privilege",
+        "unpaid"
+      ],
+      "description": "The kind; a phone on the release before sends none, and Frappe takes it as casual."
     }
   },
   "required": [

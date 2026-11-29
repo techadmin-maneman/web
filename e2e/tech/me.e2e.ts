@@ -19,8 +19,9 @@ test("opens from its tab, and lists leave, what waits to send, and the way to op
     note: null,
     state,
     requested_at: "2030-07-01T05:00:00.000Z",
+    leave_type: "casual" as const,
   });
-  fake.leave = { requests: [ask("asked"), ask("asked"), ask("approved")] };
+  fake.leave = { requests: [ask("asked"), ask("asked"), ask("approved")], balances: null };
   await page.goto("/");
   await tab(page, techCopy.tabs.me).click();
 

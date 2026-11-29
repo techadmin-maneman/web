@@ -62,9 +62,39 @@ test("asks for leave from the phone, and shows the ask with ops", async ({ page 
   await page.getByRole("link", { name: techCopy.me.leave, exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: techCopy.leave.title })).toBeVisible();
   await expect(page.getByText(techCopy.leave.none)).toBeVisible();
+  await expect(page.getByRole("radio", { name: new RegExp(`^${techCopy.leave.kinds.casual}`) })).toBeChecked();
+  await expect(page.getByText(techCopy.leave.left(3.75))).toBeVisible();
+  await page.getByRole("radio", { name: new RegExp(`^${techCopy.leave.kinds.sick}`) }).check();
   await page.getByLabel(techCopy.leave.note).fill("Sister's wedding");
   await page.getByRole("button", { name: techCopy.leave.ask, exact: true }).click();
   await expect(page.getByText(techCopy.leave.states.asked)).toBeVisible();
-  expect(fake.writes.at(-1)?.body).toMatchObject({ note: "Sister's wedding" });
+  expect(fake.writes.at(-1)?.body).toMatchObject({ note: "Sister's wedding", leave_type: "sick" });
   expect(await axeViolations(page)).toEqual([]);
+});
+
+// Each kind's card with what is left of it, two to a row, held within a 360 px screen with its text at 130%.
+test("shows every kind of leave and what is left of it at 360 px, with its text at 130%", async ({ page }) => {
+  await fakeTech(page);
+  for (const [width, zoom] of [
+    [360, "1"],
+    [390, "1"],
+    [390, "1.3"],
+  ] as const) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto("/leave");
+    // The app's policy refuses a style tag; the property set from script is drawn as zoom draws larger text.
+    await page.evaluate((scale) => {
+      document.documentElement.style.setProperty("zoom", scale);
+    }, zoom);
+    for (const kind of Object.values(techCopy.leave.kinds)) {
+      await expect(page.getByText(kind, { exact: true })).toBeVisible();
+    }
+    await expect(page.getByText(techCopy.leave.left(9))).toBeVisible();
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
+    const shots = process.env.LEAVE_SHOTS_DIR;
+    if (shots !== undefined) {
+      await page.screenshot({ path: `${shots}/tech-leave-${String(width)}-${zoom}.png`, fullPage: true });
+    }
+  }
 });

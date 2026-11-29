@@ -458,7 +458,12 @@
     "Booked. It’s on Today.": "बुक हो गया। यह आज में है।",
     "The client’s fit is already booked.": "क्लाइंट का फ़िट पहले से बुक है।",
     "Your day has no room for it now. Ops can book the fit.": "आज आपके दिन में अब इसकी जगह नहीं है। ऑप्स फ़िट बुक कर सकते हैं।",
-    "fit booked": "फ़िट बुक है"
+    "fit booked": "फ़िट बुक है",
+    "Type": "प्रकार",
+    "Casual": "कैज़ुअल",
+    "Sick": "बीमारी",
+    "Privilege": "अर्जित",
+    "Unpaid": "बिना वेतन"
   },
   "templates": {
     "{rejectBody} Fix it and tap Next.": "{rejectBody} ठीक करें और अगला दबाएँ।"
@@ -1203,6 +1208,10 @@
     {
       "match": "^(.+) is in your kit\\. Fit from ([^·]+)\\.$",
       "hi": "$1 आपकी किट में है। $2 से फ़िट करें।"
+    },
+    {
+      "match": "^([^·]+) days? left$",
+      "hi": "$1 दिन बाकी"
     }
   ],
   "dateTokens": {

@@ -39,6 +39,12 @@ export const UNCONFIRMED = "We couldn’t confirm that went through. Check befor
 /** A refusal with no words of its own. */
 export const FAILED = "That didn’t work. Try again.";
 
+/** The kinds of leave, as Frappe HR counts balances. */
+export const LEAVE_KINDS = {
+  label: "Type",
+  names: { casual: "Casual", sick: "Sick", privilege: "Privilege", unpaid: "Unpaid" },
+} as const;
+
 /** What a disabled action waits for, said beneath it (@maneman/ui/Missing) and with its name on hover. */
 export const WAITING_FOR = {
   reason: "Write a reason.",

@@ -14,6 +14,7 @@ import { withinRouteReach } from "../../http/staff-access.ts";
 import { indiaDate } from "../../lib/india-time.ts";
 import { DayTime } from "../schemas/technician-days.ts";
 import { pushLeaveSoon } from "../../http/hr-push.ts";
+import { HR_LEAVE_TYPES } from "../../providers/hr/index.ts";
 
 /** Part of one day, India's clock; both null for whole days. */
 const LEAVE_TIMES = {
@@ -28,9 +29,25 @@ const LeaveRequestSchema = z
     note: z.string().min(1).max(200).optional().openapi({ description: "Why, in ops' words. Never a medical detail." }),
     from_time: DayTime.optional().openapi({ description: "For leave over part of one day: when it starts." }),
     to_time: DayTime.optional().openapi({ description: "For leave over part of one day: when it ends." }),
+    leave_type: z
+      .enum(HR_LEAVE_TYPES)
+      .optional()
+      .openapi({ description: "The kind, as Frappe HR counts balances; casual where none." }),
   })
   .strict()
   .openapi("TechnicianLeaveRequest");
+
+/** The leave ops asked for, as it is recorded. */
+const leaveAsked = (technicianId: string, actor: string, asked: z.infer<typeof LeaveRequestSchema>) => ({
+  technicianId,
+  from: asked.from,
+  to: asked.to,
+  fromTime: asked.from_time ?? null,
+  toTime: asked.to_time ?? null,
+  note: asked.note ?? null,
+  actor,
+  leaveType: asked.leave_type ?? null,
+});
 const JobOnLeaveSchema = z
   .object({
     appointment_id: z.uuid(),
@@ -132,21 +149,14 @@ export function registerOpsTechnicianLeave(app: App): void {
   app.openapi(leaveRoute, async (c) => {
     const staff = actorOf(c);
     const { id } = c.req.valid("param");
-    const { from, to, note, from_time: fromTime, to_time: toTime } = c.req.valid("json");
+    const asked = c.req.valid("json");
+    const { from, to } = asked;
     const now = c.var.deps.now();
     if (!(await withinRouteReach(c, "technician", id))) return refuse(c, "not_found");
 
     const outcome = await recordLeave({
       db: c.env.DB,
-      leave: {
-        technicianId: id,
-        from,
-        to,
-        fromTime: fromTime ?? null,
-        toTime: toTime ?? null,
-        note: note ?? null,
-        actor: staff.id,
-      },
+      leave: leaveAsked(id, staff.id, asked),
       today: indiaDate(now),
       now,
       audit: {

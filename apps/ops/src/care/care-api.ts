@@ -5,6 +5,7 @@
 import type { Sent, Success } from "@maneman/web-kit/api";
 import { client } from "../api.ts";
 import type { paths } from "../api-schema.ts";
+import type { LeaveKind } from "../lib/LeaveKind.tsx";
 
 export type Conversation = Success<paths["/api/conversations"]["get"]>["conversations"][number];
 export type ConversationCounts = Success<paths["/api/conversations"]["get"]>["counts"];
@@ -49,8 +50,8 @@ export const careApi = {
     client.post("/api/clients/{id}/care-person", { path: { id: personId }, body: { email } }),
   setDaysOff: (email: string, weekdays: readonly number[]) =>
     client.post("/api/care-team/days-off", { body: { email, weekdays: [...weekdays] } }),
-  addLeave: (email: string, from: string, to: string) =>
-    client.post("/api/care-team/leave", { body: { email, from, to } }),
+  addLeave: (email: string, from: string, to: string, leaveType: LeaveKind) =>
+    client.post("/api/care-team/leave", { body: { email, from, to, leave_type: leaveType } }),
   deleteLeave: (id: string) => client.post("/api/care-team/leave/{id}/delete", { path: { id } }),
   setCareName: (email: string, name: string) => client.post("/api/care-team/name", { body: { email, name } }),
   setOnShift: (on: boolean) => client.post("/api/care-team/shift", { body: { on } }),
