@@ -91,6 +91,9 @@ const SMALL_TABLES = new Set([
   // One or two Frappe applications a leave, as technician_leave grows; and the hourly pass's two marks.
   "hr_leave_links",
   "hr_sync_marks",
+  // A row a month sent to Frappe's payroll; and the rates a visit pays, a grade, kind and city each, by date.
+  "hr_payroll_sends",
+  "visit_pay_rates",
   "cities",
   // Each city's learned drive times: a row a city, weekday or weekend, and hour, 48 at most.
   "drive_factors",

@@ -88,7 +88,14 @@ import {
   stockRisksJob,
 } from "./stock-jobs.ts";
 import { clientAlertsJob } from "./client-alerts.ts";
-import { hrAttendanceJob, hrPendingJob, hrReconcileJob, hrRelievingJob, hrWeeklyOffsJob } from "./hr-jobs.ts";
+import {
+  hrAttendanceJob,
+  hrPayrollInputsJob,
+  hrPendingJob,
+  hrReconcileJob,
+  hrRelievingJob,
+  hrWeeklyOffsJob,
+} from "./hr-jobs.ts";
 
 export interface CronContext {
   readonly env: Env;
@@ -480,6 +487,8 @@ export const CRON_JOBS: readonly CronJob[] = [
   { name: "hr_weekly_offs", needs: "hr", every: 60, at: 13, slot: { hour: 1 }, run: hrWeeklyOffsJob },
   // The day's attendance in Frappe HR, from the visits' check-ins and closes (src/domain/hr/attendance.ts).
   { name: "hr_attendance", needs: "hr", every: 60, at: 41, slot: { hour: 23 }, run: hrAttendanceJob },
+  // On the 1st, the month before's visit and holiday pay to Frappe's payroll (src/domain/hr/payroll-inputs.ts).
+  { name: "hr_payroll_inputs", needs: "hr", every: 60, at: 42, slot: { hour: 6 }, run: hrPayrollInputsJob },
   { name: "expiring_stock", needs: "nothing", every: 60, at: 55, slot: { hour: 9 }, run: expiringStockJob },
   { name: "overdue_transfers", needs: "nothing", every: 60, at: 25, slot: { hour: 9 }, run: overdueTransfersJob },
   { name: "missed_jobs", needs: "nothing", every: 60, at: 34, run: missedJobsJob },

@@ -91,6 +91,12 @@ export const MORE_GROUPS: readonly RestoreGroup[] = [
       "Nothing by hand: the next passes link each leave again to the application Frappe already holds for its days",
   },
   {
+    what: "Pay sent to Frappe HR's payroll",
+    tables: ["hr_payroll_sends"],
+    leftAtT: "A month sent since shows on Technician pay as not sent",
+    putBackBy: "Sending the month again from Technician pay, which replaces what Frappe holds for it",
+  },
+  {
     what: "The database's identity, and the restore's own switch",
     tables: ["deployment_identity", "maintenance"],
     leftAtT: "The identity is the same at every minute. Going back undoes the switch, so the steps turn it on again",

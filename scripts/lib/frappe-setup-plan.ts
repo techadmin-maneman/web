@@ -188,6 +188,13 @@ function salaryComponents(): DocStep[] {
       depends_on_payment_days: 0,
       is_tax_applicable: 1,
     }),
+    // A month's visit pay that rose after its payroll was submitted, paid with the next month's.
+    component("Visit pay arrear", {
+      salary_component_abbr: "VPA",
+      type: "Earning",
+      depends_on_payment_days: 0,
+      is_tax_applicable: 1,
+    }),
     component("Holiday pay", {
       salary_component_abbr: "HP",
       type: "Earning",
@@ -306,6 +313,21 @@ function customFields(): DocStep[] {
       no_copy: 1,
       search_index: 1,
     }),
+    // The employee's Test tick, carried on each application: a webhook's condition sees the document alone.
+    fieldOf("Leave Application", "mm_test_employee", "mm_console_leave", {
+      label: "Test employee",
+      fieldtype: "Check",
+      fetch_from: "employee.mm_test_employee",
+      read_only: 1,
+    }),
+    // What the console sent each line for ("visit-pay:<technician>:<month>"), so sending again replaces it.
+    fieldOf("Additional Salary", "mm_console_ref", "amount", {
+      label: "Console line",
+      fieldtype: "Data",
+      read_only: 1,
+      no_copy: 1,
+      search_index: 1,
+    }),
   ];
 }
 
@@ -315,8 +337,8 @@ function webhooks(console: "staging" | "production", url: string): DocStep[] {
   const events: readonly [string, string, string][] = [
     ["Employee", "after_insert", `doc.mm_test_employee ${testOnly}`],
     ["Employee", "on_update", `doc.mm_test_employee ${testOnly}`],
-    ["Leave Application", "on_submit", `frappe.db.get_value("Employee", doc.employee, "mm_test_employee") ${testOnly}`],
-    ["Leave Application", "on_cancel", `frappe.db.get_value("Employee", doc.employee, "mm_test_employee") ${testOnly}`],
+    ["Leave Application", "on_submit", `doc.mm_test_employee ${testOnly}`],
+    ["Leave Application", "on_cancel", `doc.mm_test_employee ${testOnly}`],
   ];
   return events.map(([doctype, event, condition]) => ({
     doctype: "Webhook",

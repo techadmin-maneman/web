@@ -18502,6 +18502,102 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/technician-pay/send-to-payroll": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send a month's visit pay and holiday pay to Frappe HR's payroll */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        month: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The month as it now stands in payroll, and how many people Frappe refused */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PayrollSent"];
+                    };
+                };
+                /** @description invalid_request: month is YYYY-MM */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_request";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "access_required" | "not_permitted";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description unavailable: HR is not switched on here */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "unavailable";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/settings": {
         parameters: {
             query?: never;
@@ -34345,6 +34441,20 @@ export interface components {
                 /** @description Paise in all; null where no rate was in force. */
                 amount: number | null;
             }[];
+            /** @description The month's last send to Frappe HR's payroll; null where it has not gone. */
+            payroll: components["schemas"]["PayrollSend"] | null;
+        };
+        PayrollSend: {
+            /** @description When it last went. */
+            sent_at: string;
+            /** @description Who sent it; cron for the send on the 1st. */
+            sent_by: string;
+            /** @description Lines Frappe took new or changed. */
+            lines_sent: number;
+            /** @description Technicians with visits at no rate in force, whose pay for them was held back. */
+            without_rate: string[];
+            /** @description Technicians with pay and no Frappe employee, whose pay was held back. */
+            not_in_frappe: string[];
         };
         PayGradeAdd: {
             name: string;
@@ -34373,6 +34483,19 @@ export interface components {
              * @description India's date it applies from, today or later; today if left out.
              */
             from?: string;
+        };
+        PayrollSent: {
+            /** @description When it last went. */
+            sent_at: string;
+            /** @description Who sent it; cron for the send on the 1st. */
+            sent_by: string;
+            /** @description Lines Frappe took new or changed. */
+            lines_sent: number;
+            /** @description Technicians with visits at no rate in force, whose pay for them was held back. */
+            without_rate: string[];
+            /** @description Technicians with pay and no Frappe employee, whose pay was held back. */
+            not_in_frappe: string[];
+            refused: number;
         };
         OpsSetting: components["schemas"]["NumberRule"] | components["schemas"]["ChoiceRule"];
         NumberRule: {

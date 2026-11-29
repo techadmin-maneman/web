@@ -25011,6 +25011,145 @@ Request body:
 }
 ```
 
+### POST /api/technician-pay/send-to-payroll
+
+Send a month's visit pay and holiday pay to Frappe HR's payroll
+
+Request body:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "month": {
+      "type": "string",
+      "pattern": "^\\d{4}-(0[1-9]|1[0-2])$"
+    }
+  },
+  "required": [
+    "month"
+  ],
+  "additionalProperties": false
+}
+```
+
+**200**: The month as it now stands in payroll, and how many people Frappe refused
+
+```json
+{
+  "$ref": "#/components/schemas/PayrollSent"
+}
+```
+
+**400**: invalid_request: month is YYYY-MM
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**503**: unavailable: HR is not switched on here
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "unavailable"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
 ### GET /api/settings
 
 Every business rule ops may change, with its unit, its bounds and who last set it
@@ -60918,14 +61057,70 @@ For the switch from grants: each member of staff's grants, and the roles propose
         ],
         "additionalProperties": false
       }
+    },
+    "payroll": {
+      "anyOf": [
+        {
+          "$ref": "#/components/schemas/PayrollSend"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The month's last send to Frappe HR's payroll; null where it has not gone."
     }
   },
   "required": [
     "month",
-    "lines"
+    "lines",
+    "payroll"
   ],
   "additionalProperties": false,
   "description": "Each technician's visits closed in the month, by kind and city, at the rate in force on each one's day."
+}
+```
+
+### PayrollSend
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "sent_at": {
+      "type": "string",
+      "description": "When it last went."
+    },
+    "sent_by": {
+      "type": "string",
+      "description": "Who sent it; cron for the send on the 1st."
+    },
+    "lines_sent": {
+      "type": "integer",
+      "description": "Lines Frappe took new or changed."
+    },
+    "without_rate": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Technicians with visits at no rate in force, whose pay for them was held back."
+    },
+    "not_in_frappe": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Technicians with pay and no Frappe employee, whose pay was held back."
+    }
+  },
+  "required": [
+    "sent_at",
+    "sent_by",
+    "lines_sent",
+    "without_rate",
+    "not_in_frappe"
+  ],
+  "additionalProperties": false
 }
 ```
 
@@ -61053,6 +61248,54 @@ For the switch from grants: each member of staff's grants, and the roles propose
   },
   "required": [
     "grade_id"
+  ],
+  "additionalProperties": false
+}
+```
+
+### PayrollSent
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "sent_at": {
+      "type": "string",
+      "description": "When it last went."
+    },
+    "sent_by": {
+      "type": "string",
+      "description": "Who sent it; cron for the send on the 1st."
+    },
+    "lines_sent": {
+      "type": "integer",
+      "description": "Lines Frappe took new or changed."
+    },
+    "without_rate": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Technicians with visits at no rate in force, whose pay for them was held back."
+    },
+    "not_in_frappe": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Technicians with pay and no Frappe employee, whose pay was held back."
+    },
+    "refused": {
+      "type": "integer"
+    }
+  },
+  "required": [
+    "sent_at",
+    "sent_by",
+    "lines_sent",
+    "without_rate",
+    "not_in_frappe",
+    "refused"
   ],
   "additionalProperties": false
 }

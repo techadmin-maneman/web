@@ -5,6 +5,7 @@ import {
   HrRefused,
   type HrCheckin,
   type HrEmployee,
+  type HrPayLine,
   type HrLeave,
   type HrProvider,
   type NewHrLeave,
@@ -22,6 +23,12 @@ export interface FakeHr extends HrProvider {
   readonly daysOff: Set<string>;
   /** The check-ins and check-outs it holds, by the console's marker. */
   readonly checkins: Map<string, HrCheckin>;
+  /** The pay lines standing, by the console's marker. */
+  readonly payLines: Map<string, HrPayLine>;
+  /** Each employee's base salary, in rupees; none where not set. */
+  readonly bases: Map<string, number>;
+  /** "HR-EMP-00002:2026-11" for each slip submitted. */
+  readonly submitted: Set<string>;
   /** The next calls of this method fail so, in turn; null lets that call through. */
   failNext(method: keyof HrProvider, error: HrRefused | null): void;
   /** Runs `work` when this method is next called, before Frappe answers: something done meanwhile in the console. */
@@ -63,6 +70,9 @@ export function fakeHr(): FakeHr {
   const allocations: FakeHr["allocations"] = new Map();
   const daysOff = new Set<string>();
   const checkins = new Map<string, HrCheckin>();
+  const payLines = new Map<string, HrPayLine>();
+  const bases = new Map<string, number>();
+  const submitted = new Set<string>();
   const failures = new Map<string, (HrRefused | null)[]>();
   const meanwhile = new Map<string, (() => Promise<unknown>)[]>();
   let made = 0;
@@ -86,6 +96,9 @@ export function fakeHr(): FakeHr {
     allocations,
     daysOff,
     checkins,
+    payLines,
+    bases,
+    submitted,
     failNext(method, error) {
       failures.set(method, [...(failures.get(method) ?? []), error]);
     },
@@ -196,6 +209,24 @@ export function fakeHr(): FakeHr {
       if (checkins.has(checkin.marker)) return "already";
       checkins.set(checkin.marker, checkin);
       return "logged";
+    },
+    async baseSalary(employeeId, on) {
+      await record("baseSalary", [employeeId, on]);
+      return bases.get(employeeId) ?? null;
+    },
+    async slipSubmitted(employeeId, month) {
+      await record("slipSubmitted", [employeeId, month]);
+      return submitted.has(`${employeeId}:${month}`);
+    },
+    async payLine(employeeId, marker) {
+      await record("payLine", [employeeId, marker]);
+      return payLines.get(marker)?.amount ?? null;
+    },
+    async sendPayLine(line) {
+      await record("sendPayLine", [line]);
+      if (payLines.get(line.marker)?.amount === line.amount) return "same";
+      payLines.set(line.marker, line);
+      return "sent";
     },
     async assignHolidayList(employeeId, list, from) {
       await record("assignHolidayList", [employeeId, list, from]);

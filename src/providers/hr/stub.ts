@@ -28,6 +28,10 @@ export function createStubHr(): HrProvider {
     submitLeave: () => Promise.resolve(`STUB-LAP-${String((made += 1))}`),
     cancelLeave: () => Promise.resolve(null),
     logCheckin: () => Promise.resolve("logged"),
+    baseSalary: () => Promise.resolve(null),
+    slipSubmitted: () => Promise.resolve(false),
+    payLine: () => Promise.resolve(null),
+    sendPayLine: () => Promise.resolve("sent"),
     assignHolidayList: () => Promise.resolve(),
   };
 }

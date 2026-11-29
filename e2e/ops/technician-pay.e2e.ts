@@ -92,6 +92,7 @@ const STATEMENT = {
       amount: null,
     },
   ],
+  payroll: null,
 } satisfies OpsReply<"/api/technician-pay/statement">;
 
 /** Settings' Pay grades, where the grades and their rates are set. */
@@ -225,6 +226,57 @@ async function statement(page: Page, read: Answer) {
   await page.goto("/technician-pay");
 }
 
+// Visit and holiday pay go to Frappe HR's payroll from here (docs/hr/frappe-hr-design.md), once a month has ended.
+test("sends last month to payroll, then says when it went and whose pay was held back", async ({ page }) => {
+  const sentAt = "2026-09-01T00:42:00.000Z";
+  let payroll: OpsReply<"/api/technician-pay/statement">["payroll"] = null;
+  let asked: unknown = null;
+  await answer(page, {
+    "GET /api/whoami": signedInLocally(PAY.cities),
+    "GET /api/technician-pay": json(PAY),
+    "GET /api/technician-pay/statement": (route) => json({ ...STATEMENT, payroll })(route),
+    "POST /api/technician-pay/send-to-payroll": async (route) => {
+      asked = route.request().postDataJSON();
+      payroll = {
+        sent_at: sentAt,
+        sent_by: "finance@maneman.in",
+        lines_sent: 1,
+        without_rate: ["Test technician One"],
+        not_in_frappe: [],
+      };
+      await json({ ...payroll, refused: 0 })(route);
+    },
+  });
+  await page.goto("/technician-pay");
+  await page.getByRole("button", { name: copy.statement.payroll.send, exact: true }).click();
+  await expect(
+    page.getByText(copy.statement.payroll.sent(sentAt, "finance@maneman.in"), { exact: false }),
+  ).toBeVisible();
+  expect(asked).toEqual({ month: "2026-08" });
+  await expect(
+    page.getByText(copy.statement.payroll.withoutRate(["Test technician One"]), { exact: false }),
+  ).toBeVisible();
+  const shots = process.env.LEAVE_SHOTS_DIR;
+  for (const width of [360, 390, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    if (shots !== undefined) await page.screenshot({ path: `${shots}/ops-pay-payroll-${String(width)}.png` });
+  }
+});
+
+test("offers no send for the month still running, and says so when payroll is not connected", async ({ page }) => {
+  await answer(page, {
+    "GET /api/whoami": signedInLocally(PAY.cities),
+    "GET /api/technician-pay": json(PAY),
+    "GET /api/technician-pay/statement": json(STATEMENT),
+    "POST /api/technician-pay/send-to-payroll": fails(503, "unavailable"),
+  });
+  await page.goto("/technician-pay");
+  await page.getByRole("button", { name: copy.statement.payroll.send, exact: true }).click();
+  await expect(page.getByText(copy.statement.payroll.off)).toBeVisible();
+  await page.getByRole("combobox", { name: copy.statement.month }).selectOption("2026-09");
+  await expect(page.getByRole("button", { name: copy.statement.payroll.send, exact: true })).toHaveCount(0);
+});
+
 test("opens a technician's pay by visit, by city and rate, a visit no rate covered said so", async ({ page }) => {
   await statement(page, json(STATEMENT));
   await page.getByRole("button", { name: copy.statement.openLabel("Test technician One") }).click();
@@ -251,6 +303,7 @@ test("gives no warning for a technician switched off since the month", async ({ 
         amount: 480_000,
       },
     ],
+    payroll: null,
   } satisfies OpsReply<"/api/technician-pay/statement">;
   await statement(page, json(gone));
   const row = page.getByRole("region", { name: copy.statement.title }).getByRole("row").filter({
@@ -261,7 +314,7 @@ test("gives no warning for a technician switched off since the month", async ({ 
 });
 
 test("says so when no visit closed in the month", async ({ page }) => {
-  await statement(page, json({ month: "2026-08", lines: [] }));
+  await statement(page, json({ month: "2026-08", lines: [], payroll: null }));
   await expect(page.getByRole("region", { name: copy.statement.title })).toContainText(copy.statement.none);
   await expect(page.getByRole("button", { name: copy.statement.download })).toHaveCount(0);
 });

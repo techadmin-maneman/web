@@ -331,6 +331,97 @@ describe("a check-in the console logs", () => {
   });
 });
 
+describe("a line of pay the console sends", () => {
+  const line = {
+    employeeId: "HR-EMP-00002",
+    component: "Visit pay" as const,
+    amount: 1500.5,
+    payrollDate: "2026-11-30",
+    marker: "visit-pay:tech-1:2026-11",
+  };
+  const standing = (docstatus: number, amount: number) => ({
+    "GET /api/resource/Additional Salary": {
+      status: 200,
+      body: { data: [{ name: "HR-ADS-2026-00004", amount, docstatus }] },
+    },
+  });
+  const writes = (fake: ReturnType<typeof site>) =>
+    fake.calls.filter((c) => c.method !== "GET").map((c) => `${c.method} ${c.path.split("?")[0] ?? ""}`);
+
+  it("is a submitted Additional Salary, added to the structure, named for the console", async () => {
+    const fake = site({
+      employees: { "HR-EMP-00002": TEST_TECHNICIAN },
+      answers: {
+        "GET /api/resource/Additional Salary": { status: 200, body: { data: [] } },
+        "POST /api/resource/Additional Salary": { status: 200, body: { data: { name: "HR-ADS-2026-00005" } } },
+      },
+    });
+    expect(await createFrappeHr(SETTINGS, { fetch: fake.fetch, log }).sendPayLine(line)).toBe("sent");
+    const made = fake.calls.find((c) => c.method === "POST");
+    expect(made?.body).toEqual({
+      employee: "HR-EMP-00002",
+      company: "Mane Man",
+      salary_component: "Visit pay",
+      amount: 1500.5,
+      payroll_date: "2026-11-30",
+      overwrite_salary_structure_amount: 0,
+      mm_console_ref: "visit-pay:tech-1:2026-11",
+    });
+    expect(fake.calls.find((c) => c.method === "PUT")?.body).toMatchObject({ docstatus: 1 });
+  });
+
+  it("sent again at another amount cancels the one standing and submits its successor", async () => {
+    const fake = site({
+      employees: { "HR-EMP-00002": TEST_TECHNICIAN },
+      answers: {
+        ...standing(1, 1000),
+        "POST /api/resource/Additional Salary": { status: 200, body: { data: { name: "HR-ADS-2026-00005" } } },
+      },
+    });
+    expect(await createFrappeHr(SETTINGS, { fetch: fake.fetch, log }).sendPayLine(line)).toBe("sent");
+    expect(writes(fake)).toEqual([
+      "POST /api/method/frappe.client.cancel",
+      "POST /api/resource/Additional Salary",
+      "PUT /api/resource/Additional Salary/HR-ADS-2026-00005",
+    ]);
+  });
+
+  it("sent again at the same amount changes nothing, and a draft an earlier send left is submitted", async () => {
+    const same = site({ employees: { "HR-EMP-00002": TEST_TECHNICIAN }, answers: standing(1, 1500.5) });
+    expect(await createFrappeHr(SETTINGS, { fetch: same.fetch, log }).sendPayLine(line)).toBe("same");
+    expect(writes(same)).toEqual([]);
+    const draft = site({ employees: { "HR-EMP-00002": TEST_TECHNICIAN }, answers: standing(0, 1000) });
+    expect(await createFrappeHr(SETTINGS, { fetch: draft.fetch, log }).sendPayLine(line)).toBe("sent");
+    expect(writes(draft)).toEqual(["PUT /api/resource/Additional Salary/HR-ADS-2026-00004"]);
+  });
+
+  it("reads the base in force on a day, and whether a month's slip is submitted", async () => {
+    const fake = site({
+      employees: { "HR-EMP-00002": TEST_TECHNICIAN },
+      answers: {
+        "GET /api/resource/Salary Structure Assignment": { status: 200, body: { data: [{ base: 31000 }] } },
+        "GET /api/resource/Salary Slip": { status: 200, body: { data: [{ name: "Sal Slip/HR-EMP-00002/00001" }] } },
+      },
+    });
+    const hr = createFrappeHr(SETTINGS, { fetch: fake.fetch, log });
+    expect(await hr.baseSalary("HR-EMP-00002", "2027-01-31")).toBe(31000);
+    expect(await hr.slipSubmitted("HR-EMP-00002", "2026-11")).toBe(true);
+    const slips = fake.calls.find((c) => c.path.startsWith("/api/resource/Salary Slip?"));
+    expect(JSON.parse(new URLSearchParams(slips?.path.split("?")[1]).get("filters") ?? "null")).toEqual([
+      ["employee", "=", "HR-EMP-00002"],
+      ["docstatus", "=", 1],
+      ["start_date", "=", "2026-11-01"],
+    ]);
+  });
+
+  it("of a real employee is refused on staging before anything is written", async () => {
+    const fake = site({ employees: { "HR-EMP-00003": REAL_TECHNICIAN } });
+    const hr = createFrappeHr(SETTINGS, { fetch: fake.fetch, log });
+    await expect(hr.sendPayLine({ ...line, employeeId: "HR-EMP-00003" })).rejects.toMatchObject({ reason: "not_test" });
+    expect(writes(fake)).toEqual([]);
+  });
+});
+
 describe("a holiday list given to an employee", () => {
   it("is left as it is when the list in force from that day is the same", async () => {
     const fake = site({

@@ -1,6 +1,6 @@
 // Attendance from the technicians' visits (src/domain/hr/attendance.ts; docs/hr/frappe-hr-design.md, "Attendance"): a
 // check-in at the day's first check-in at a door, where the phone stood, and a check-out at the close of the day's
-// last visit, each once. The visits are on Tuesday 22 September 2026.
+// last visit, each once.
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";

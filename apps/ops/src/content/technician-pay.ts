@@ -1,7 +1,7 @@
 // The Technician pay page's words (Finance; docs/decisions/0122-technician-pay-per-visit.md). The page imports them
 // itself, so they stay out of the console's first load.
 
-import { fullMonth } from "@maneman/web-kit/dates";
+import { dayMonth, fullMonth, indiaClock, indiaDate } from "@maneman/web-kit/dates";
 import { changed, FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
 
 export const technicianPay = {
@@ -118,6 +118,16 @@ export const technicianPay = {
         ? `${names[0] ?? ""} has no pay grade and isn’t being paid.`
         : `${String(names.length)} technicians have no pay grade and aren’t being paid.`,
     setGrades: "Set pay grades",
+    /** The month's visit and holiday pay sent to Frappe HR's payroll (docs/hr/frappe-hr-design.md). */
+    payroll: {
+      send: "Send to payroll",
+      sent: (at: string, by: string) =>
+        `Sent to payroll ${dayMonth(indiaDate(at))}, ${indiaClock(at)}${by === "cron" ? "" : `, by ${by}`}.`,
+      withoutRate: (names: readonly string[]) => `Not sent for visits with no rate: ${names.join(", ")}.`,
+      notInFrappe: (names: readonly string[]) => `Not in Frappe HR, so not sent: ${names.join(", ")}.`,
+      refused: (count: number) => `Frappe refused ${String(count)} ${count === 1 ? "person" : "people"}. Send again.`,
+      off: "Payroll isn’t connected here.",
+    },
   },
   done: { saved: "Saved.", deleted: "Grade deleted." },
   errors: {

@@ -286,6 +286,9 @@ export const ROWS_AT_T: readonly string[] = [
   `INSERT INTO hr_leave_links (application, leave_kind, leave_id, part, from_frappe, linked_at)
      VALUES ('HR-LAP-2026-00001', 'technician', 'tl1', 'typed', 0, '${AT}')`,
   `INSERT INTO hr_sync_marks (kind, seen_until) VALUES ('leave', '2026-10-10 12:00:00.000000')`,
+  // A month's visit and holiday pay sent to Frappe HR's payroll (src/domain/hr/payroll-inputs.ts).
+  `INSERT INTO hr_payroll_sends (month, sent_at, sent_by, lines_sent, without_rate, not_in_frappe)
+     VALUES ('2026-09', '${AT}', 'cron', 1, '[]', '[]')`,
   `INSERT INTO technician_hours (technician_id, weekday, starts, ends, set_by, set_at)
      VALUES ('t1', 1, '09:00', '18:00', 'ops@example.com', '${AT}')`,
   `INSERT INTO alerts (id, key, message, count, first_seen_at, last_seen_at)

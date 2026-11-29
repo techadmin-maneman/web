@@ -70,6 +70,21 @@ export interface HrCheckin {
   readonly marker: string;
 }
 
+/** The pay the console sends to a month's payroll, by Frappe's salary components (scripts/lib/frappe-setup-plan.ts). */
+const HR_PAY_COMPONENTS = ["Visit pay", "Visit pay arrear", "Holiday pay"] as const;
+
+/** A line of pay for a month's payroll, sent as an Additional Salary. */
+export interface HrPayLine {
+  readonly employeeId: string;
+  readonly component: (typeof HR_PAY_COMPONENTS)[number];
+  /** Rupees, to the paisa. */
+  readonly amount: number;
+  /** A day of the payroll's month. */
+  readonly payrollDate: string;
+  /** The console's name for the line ("visit-pay:<technician>:<month>"), so sending again replaces it. */
+  readonly marker: string;
+}
+
 /** What is left of a kind of leave from a day, and the last day of the allocation it is left in. */
 export interface HrAllowance {
   readonly days: number;
@@ -108,6 +123,14 @@ export interface HrProvider {
   cancelLeave(applicationId: string): Promise<HrLeave | null>;
   /** Records the check-in or check-out; one recorded already under its marker is left as it is. */
   logCheckin(checkin: HrCheckin): Promise<"logged" | "already">;
+  /** The employee's base salary in force on the day, in rupees; null where none is assigned. */
+  baseSalary(employeeId: string, on: string): Promise<number | null>;
+  /** Whether the employee's salary slip for the month is submitted: what it pays can no longer change. */
+  slipSubmitted(employeeId: string, month: string): Promise<boolean>;
+  /** The amount of the line standing under the marker, in rupees; null for none. */
+  payLine(employeeId: string, marker: string): Promise<number | null>;
+  /** Sends the line in place of the one under its marker; "same" where that one stands at the amount already. */
+  sendPayLine(line: HrPayLine): Promise<"sent" | "same">;
   /** Gives the employee a holiday list from a date, in place of any other from that date. */
   assignHolidayList(employeeId: string, list: string, from: string): Promise<void>;
 }

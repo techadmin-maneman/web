@@ -3,10 +3,11 @@
 
 import { sendAttendance } from "../domain/hr/attendance.ts";
 import { switchOffRelieved } from "../domain/hr/employees.ts";
+import { sendPayrollInputs } from "../domain/hr/payroll-inputs.ts";
 import { pushPending, type PushContext } from "../domain/hr/leave-push.ts";
 import { reconcile } from "../domain/hr/reconcile.ts";
 import { assignAllWeeklyOffs } from "../domain/hr/weekly-off.ts";
-import { indiaDate } from "../lib/india-time.ts";
+import { addDays, indiaDate, monthOf } from "../lib/india-time.ts";
 import type { CronContext } from "./cron.ts";
 
 /** Each night: technicians whose relieving date has passed are switched off (src/domain/hr/employees.ts). */
@@ -47,6 +48,15 @@ export async function hrAttendanceJob(cron: CronContext) {
   const context = await syncContext(cron);
   if (context === null) return { logged: 0, refused: 0 };
   return sendAttendance(context, cron.slot?.date ?? indiaDate(context.now));
+}
+
+/** On the 1st: the month before's visit pay and holiday pay, to Frappe's payroll (src/domain/hr/payroll-inputs.ts). */
+export async function hrPayrollInputsJob(cron: CronContext) {
+  const context = await syncContext(cron);
+  const today = cron.slot?.date ?? indiaDate(cron.deps.now());
+  if (context === null || !today.endsWith("-01")) return { sent: 0, refused: 0 };
+  const sent = await sendPayrollInputs(context, monthOf(addDays(today, -1)), "cron");
+  return { sent: sent.sent, refused: sent.refused };
 }
 
 /** Each night: every linked technician and Care member holds the field list of their weekly off, from today. */

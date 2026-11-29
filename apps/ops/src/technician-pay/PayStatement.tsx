@@ -16,6 +16,7 @@ import { Panel } from "@maneman/ui/Panel";
 import { RowHead } from "@maneman/ui/RowHead";
 import { FIGURE, Table, TableScroll } from "@maneman/ui/Table";
 import { useLoad } from "@maneman/ui/useLoad";
+import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { rupees, rupeesTyped } from "@maneman/web-kit/money";
 import { useCallback, useState } from "react";
 import type { components } from "../api-schema.ts";
@@ -24,6 +25,7 @@ import { technicianPay } from "../content/technician-pay.ts";
 import { OpsLink } from "../frame/Shell.tsx";
 import { textLinkLook } from "@maneman/ui/TextLink";
 import { PageActions, useHeaderSub } from "../frame/PageHead.tsx";
+import { useAccess } from "../lib/access.ts";
 import { csvText } from "../lib/csv.ts";
 import { saveFile } from "../lib/save-file.ts";
 import { settingsPath } from "../route.ts";
@@ -34,6 +36,7 @@ import { technicianPayApi } from "./technician-pay-api.ts";
 const copy = technicianPay.statement;
 
 type Line = components["schemas"]["PayStatement"]["lines"][number];
+type Payroll = NonNullable<components["schemas"]["PayStatement"]["payroll"]>;
 type Kind = Line["kind"];
 
 /** Every kind of visit pay names. */
@@ -227,6 +230,19 @@ function Ungraded({ pay }: { pay: Pay }) {
   );
 }
 
+/** When the month last went to payroll, and whose pay was held back. */
+function PayrollState({ payroll, problem }: { payroll: Payroll | null; problem: string | null }) {
+  if (payroll === null && problem === null) return null;
+  const words = copy.payroll;
+  return (
+    <Notice tone={problem === null ? "info" : "warning"}>
+      {problem ?? (payroll === null ? "" : words.sent(payroll.sent_at, payroll.sent_by))}
+      {payroll !== null && payroll.without_rate.length > 0 && <> {words.withoutRate(payroll.without_rate)}</>}
+      {payroll !== null && payroll.not_in_frappe.length > 0 && <> {words.notInFrappe(payroll.not_in_frappe)}</>}
+    </Notice>
+  );
+}
+
 /** The month shown, of the twelve to today's. */
 function MonthPick(props: { months: readonly string[]; month: string; onMonth: (month: string) => void }) {
   return (
@@ -260,23 +276,52 @@ export function PayStatement({ pay }: { pay: Pay }) {
   const [loaded, retry] = useLoad(load);
   useHeaderSub(copy.monthHead(month, month === months[0]));
   const lines = loaded.state === "loaded" ? loaded.value.lines : [];
+  // A month goes to payroll once it has ended, by Finance who may send everyone's.
+  const maySend = useAccess().mayCall("POST /api/technician-pay/send-to-payroll") && month !== months[0];
+  const [sending, once] = useOneAtATime();
+  const [problem, setProblem] = useState<string | null>(null);
+  const send = () =>
+    once(async () => {
+      setProblem(null);
+      const answer = await technicianPayApi.sendToPayroll(month);
+      if (!answer.ok) {
+        setProblem(answer.status === 503 ? copy.payroll.off : technicianPay.errors.unknown);
+        return;
+      }
+      if (answer.body.refused > 0) setProblem(copy.payroll.refused(answer.body.refused));
+      retry();
+    });
   return (
     <>
-      {lines.length > 0 && (
+      {(lines.length > 0 || maySend) && (
         <PageActions>
-          <Button
-            icon={ACTION_ICONS.download}
-            variant="outline"
-            size="control"
-            onClick={() => {
-              saveFile(copy.fileName(month), statementCsv(lines), "text/csv");
-            }}
-          >
-            {copy.download}
-          </Button>
+          {maySend && (
+            <Button
+              icon={ACTION_ICONS.send}
+              variant="primary"
+              size="control"
+              busy={sending}
+              onClick={() => void send()}
+            >
+              {copy.payroll.send}
+            </Button>
+          )}
+          {lines.length > 0 && (
+            <Button
+              icon={ACTION_ICONS.download}
+              variant="outline"
+              size="control"
+              onClick={() => {
+                saveFile(copy.fileName(month), statementCsv(lines), "text/csv");
+              }}
+            >
+              {copy.download}
+            </Button>
+          )}
         </PageActions>
       )}
       <Ungraded pay={pay} />
+      <PayrollState payroll={loaded.state === "loaded" ? loaded.value.payroll : null} problem={problem} />
       <Panel
         titleId="pay-statement"
         title={copy.title}

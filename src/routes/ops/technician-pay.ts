@@ -20,6 +20,8 @@ import {
   VISIT_PAY_KINDS,
 } from "../../domain/field/technician-pay.ts";
 import { payStatement } from "../../domain/field/pay-statement.ts";
+import { payrollSent } from "../../domain/hr/payroll-inputs.ts";
+import { PayrollSendSchema } from "../schemas/payroll.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
 import { routeReach, withinRouteReach } from "../../http/staff-access.ts";
@@ -118,6 +120,9 @@ const StatementSchema = z
         })
         .strict(),
     ),
+    payroll: z
+      .union([PayrollSendSchema, z.null()])
+      .openapi({ description: "The month's last send to Frappe HR's payroll; null where it has not gone." }),
   })
   .strict()
   .openapi("PayStatement", {
@@ -268,8 +273,12 @@ export function registerOpsTechnicianPay(app: App): void {
 
   app.openapi(statementRoute, async (c) => {
     const { month } = c.req.valid("query");
-    const [reach, lines] = await Promise.all([routeReach(c), payStatement(c.env.DB, month)]);
-    return c.json({ month, lines: lines.filter((line) => reachesCity(reach, line.city)) }, 200);
+    const [reach, lines, payroll] = await Promise.all([
+      routeReach(c),
+      payStatement(c.env.DB, month),
+      payrollSent(c.env.DB, month),
+    ]);
+    return c.json({ month, lines: lines.filter((line) => reachesCity(reach, line.city)), payroll }, 200);
   });
 
   app.openapi(addGradeRoute, async (c) => {
