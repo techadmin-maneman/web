@@ -52,6 +52,7 @@ export const RULE_GROUPS = [
       "move_proposal_hours",
       "leave_notice_min",
       "day_ahead_hour",
+      "half_day_leave_hours",
     ],
   },
   { id: "reminders", rules: ["reminder_hour", "credit_reminder_days", "check_in_days"] },

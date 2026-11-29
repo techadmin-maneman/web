@@ -27,6 +27,7 @@ import { care } from "../content/care.ts";
 import { OpsLink } from "../frame/Shell.tsx";
 import { settingsPath } from "../route.ts";
 import { useAccess } from "../lib/access.ts";
+import { LeaveKindField, type LeaveKind } from "../lib/LeaveKind.tsx";
 import { Refused } from "@maneman/ui/Refusal";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import { careApi, type CareMember } from "./care-api.ts";
@@ -91,13 +92,14 @@ function DaysOff({
 function AddLeave({ member, onDone }: { member: CareMember; onDone: (added: boolean) => Promise<void> }) {
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
+  const [kind, setKind] = useState<LeaveKind>("casual");
   return (
     <AddForm
       title={copy.addLeaveLabel(member.email)}
       words={copy}
       errors={copy.errors}
       boxes={["from", "to"]}
-      send={() => careApi.addLeave(member.email, from, to)}
+      send={() => careApi.addLeave(member.email, from, to, kind)}
       onAdded={() => onDone(true)}
       onCancel={() => void onDone(false)}
     >
@@ -125,6 +127,7 @@ function AddLeave({ member, onDone }: { member: CareMember; onDone: (added: bool
             />
           )}
         </Field>
+        <LeaveKindField value={kind} onChange={setKind} className={form.field} />
       </div>
     </AddForm>
   );

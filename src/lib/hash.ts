@@ -17,6 +17,12 @@ export async function saltedHash(salt: string, value: string): Promise<string> {
   return toHex(await crypto.subtle.sign("HMAC", await hmacKey(salt), encoder.encode(value)));
 }
 
+/** HMAC-SHA256 of the value under the secret, base64: how Frappe signs its webhooks. */
+export async function hmacBase64(secret: string, value: string): Promise<string> {
+  const signed = new Uint8Array(await crypto.subtle.sign("HMAC", await hmacKey(secret), encoder.encode(value)));
+  return btoa(String.fromCharCode(...signed));
+}
+
 /** A secret as an HMAC-SHA256 key, to sign with and verify by. */
 function hmacKey(secret: string): Promise<CryptoKey> {
   return crypto.subtle.importKey("raw", encoder.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, [

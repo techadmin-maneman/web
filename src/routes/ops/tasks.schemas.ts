@@ -6,6 +6,7 @@ import { z } from "@hono/zod-openapi";
 import { BOOKING_WINDOWS } from "../../config/scheduling.ts";
 import { VISIT_TYPES } from "../../config/visit-types.ts";
 import { RESCHEDULE_REASONS } from "../../domain/dispatch/reschedule-requests.ts";
+import { HR_LEAVE_TYPES } from "../../providers/hr/index.ts";
 
 const instant = z.iso.datetime();
 const day = z.iso.date();
@@ -76,6 +77,9 @@ export const TaskFactsSchema = z
       from: z.iso.date(),
       to: z.iso.date(),
       note: z.union([z.string(), z.null()]),
+      leave_type: z
+        .union([z.enum(HR_LEAVE_TYPES), z.null()])
+        .openapi({ description: "The kind asked for; null for none." }),
     }),
     facts("address_to_confirm", { starts_at: instant }),
     facts("heard_from_missing", { consulted_at: instant }),

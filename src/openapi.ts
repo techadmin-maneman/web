@@ -23,6 +23,7 @@ const DOCUMENTATION_CONFIG: StaticConfig = {
     ANALYTICS_PROVIDER: "stub",
     META_CAPI_PROVIDER: "stub",
     GOOGLE_ADS_PROVIDER: "stub",
+    HR_PROVIDER: "stub",
   },
   settings: {
     leadMobileDailyLimit: 15,
@@ -43,6 +44,7 @@ const DOCUMENTATION_CONFIG: StaticConfig = {
     zohoCrm: null,
     zohoBooks: null,
     razorpay: null,
+    frappe: null,
     geocode: { apiKey: null, dailyCeiling: 0 },
     routes: { apiKey: null },
     analytics: { clientKeySecret: null },

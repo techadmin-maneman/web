@@ -681,7 +681,7 @@ describe("the Messages page", () => {
     await click(named(copy.team.add));
     expect(posted.at(-1)).toEqual({
       path: "/api/care-team/leave",
-      body: { email: "asha@maneman.test", from: "2026-11-02", to: "2026-11-03" },
+      body: { email: "asha@maneman.test", from: "2026-11-02", to: "2026-11-03", leave_type: "casual" },
     });
     await click(button(copy.team.takeBackLabel(copy.team.period(...plainRange(LEAVE.from, LEAVE.to)))));
     expect(asked).toContain(`/api/care-team/leave/${LEAVE.id}/delete`);

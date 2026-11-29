@@ -16,6 +16,7 @@ export const REAL = {
   ANALYTICS_PROVIDER: "none",
   META_CAPI_PROVIDER: "none",
   GOOGLE_ADS_PROVIDER: "none",
+  HR_PROVIDER: "none",
 };
 
 export const STUBS = {
@@ -31,6 +32,7 @@ export const STUBS = {
   ANALYTICS_PROVIDER: "stub",
   META_CAPI_PROVIDER: "stub",
   GOOGLE_ADS_PROVIDER: "stub",
+  HR_PROVIDER: "stub",
 };
 
 /** Vars and secrets every environment needs, with valid values. */

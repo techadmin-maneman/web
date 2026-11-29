@@ -44,7 +44,12 @@ const DOCS = tracked("docs", "README.md", "CONTRIBUTING.md").filter(
     file.endsWith(".md") &&
     !/^docs\/(archive|prompts|decisions|fidelity)\//.test(file) &&
     // Each is a dated record of what was proven or planned, kept as it was.
-    !["docs/verification.md", "docs/codebase-upgrade-plan.md", "docs/open-points-settled.md"].includes(file),
+    ![
+      "docs/verification.md",
+      "docs/codebase-upgrade-plan.md",
+      "docs/open-points-settled.md",
+      "docs/hr/frappe-hr-plan.md",
+    ].includes(file),
 );
 
 const CODE = tracked("src", "scripts", "test", "e2e", "apps", "packages", "site/src").filter(

@@ -8,6 +8,7 @@ import { axeViolations } from "../a11y.ts";
 import { answer, json, type OpsReply } from "./answer.ts";
 import { care as copy } from "../../apps/ops/src/content/care.ts";
 import { shell } from "../../apps/ops/src/content/shell.ts";
+import { LEAVE_KINDS } from "../../apps/ops/src/content/common.ts";
 
 type Conversation = OpsReply<"/api/conversations">["conversations"][number];
 
@@ -212,6 +213,52 @@ test("opens the Care team beside the chats, where a member goes on shift without
   await expect(page.getByRole("heading", { level: 1, name: copy.team.title })).toBeVisible();
   await page.getByRole("button", { name: copy.team.goOn }).click();
   await expect.poll(() => sent).toEqual({ on: true });
+});
+
+// Leave for a Care member is of a kind, as Frappe HR counts balances (docs/hr/frappe-hr-design.md).
+test("adds leave for a Care member of the kind chosen", async ({ page }) => {
+  let added: unknown = null;
+  const asha = {
+    email: "asha@maneman.test",
+    on_team: true,
+    name: "Asha",
+    clients: 12,
+    weekly_off: [0],
+    leave: [],
+    off_today: false,
+    covered_by: null,
+    on_shift_since: null,
+    day_off: false,
+    open_chats: 1,
+  };
+  await answer(page, {
+    "GET /api/care-team": json({ team: [asha], me: "ops@maneman.test" }),
+    "POST /api/care-team/leave": (route) => {
+      added = route.request().postDataJSON();
+      return json({ id: "3f0a1a7e-6c1b-4a3a-9a54-6a2f0a8d1c11" })(route);
+    },
+  });
+  for (const width of [360, 390, 1440]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto("/care-team");
+    await page.getByRole("button", { name: copy.team.open(asha.email) }).click();
+    await page.getByRole("button", { name: copy.team.addLeaveLabel(asha.email) }).click();
+    const form = page.getByRole("group", { name: copy.team.addLeaveLabel(asha.email) });
+    await form.getByLabel(copy.team.from).fill("2027-10-12");
+    await form.getByLabel(copy.team.to).fill("2027-10-13");
+    await form.getByLabel(LEAVE_KINDS.label).selectOption("sick");
+    const shots = process.env.LEAVE_SHOTS_DIR;
+    if (shots !== undefined) await page.screenshot({ path: `${shots}/ops-care-leave-${String(width)}.png` });
+  }
+  await page.getByRole("button", { name: copy.team.add, exact: true }).click();
+  await expect
+    .poll(() => added)
+    .toEqual({
+      email: asha.email,
+      from: "2027-10-12",
+      to: "2027-10-13",
+      leave_type: "sick",
+    });
 });
 
 // Four ways to search: Messages took a box and a Find; it now finds as it is typed.

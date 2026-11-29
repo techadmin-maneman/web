@@ -2,6 +2,7 @@
 // member on or off shift as they mark it, their weekly days off and leave as a Customer Care manager sets them, and the
 // member covering each one who is off (src/policy/care-cover.ts). Each change to days off is audited.
 
+import type { HrLeaveType } from "../../providers/hr/index.ts";
 import { coversOf, isOff, type OffDays } from "../../policy/care-cover.ts";
 import { auditStatement, type AuditAction, type AuditActor } from "../platform/audit.ts";
 import { careTeam } from "./care-people.ts";
@@ -174,13 +175,36 @@ export async function setWeeklyOff(
 /** Leave for a member, from one India date to another, both included. */
 export async function addLeave(
   db: D1Database,
-  change: Change & { readonly email: string; readonly from: string; readonly to: string },
+  change: Change & {
+    readonly email: string;
+    readonly from: string;
+    readonly to: string;
+    /** Its kind, as Frappe HR counts balances; null for none named. */
+    readonly leaveType?: HrLeaveType | null;
+    /** Recorded from Frappe HR, which holds it already: it waits for nothing. */
+    readonly fromHr?: boolean;
+  },
 ): Promise<string> {
   const id = crypto.randomUUID();
+  const at = change.now.toISOString();
   await db.batch([
+    // It waits to be sent to Frappe HR (src/domain/hr/leave-push.ts).
     db
-      .prepare("INSERT INTO care_leave (id, email, from_date, to_date, set_by, set_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6)")
-      .bind(id, change.email, change.from, change.to, change.actor.id, change.now.toISOString()),
+      .prepare(
+        `INSERT INTO care_leave (id, email, from_date, to_date, set_by, set_at, leave_type, hr_queued_at, hr_synced_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)`,
+      )
+      .bind(
+        id,
+        change.email,
+        change.from,
+        change.to,
+        change.actor.id,
+        at,
+        change.leaveType ?? null,
+        change.fromHr === true ? null : at,
+        change.fromHr === true ? at : null,
+      ),
     audited(db, change, {
       action: "care_leave.add",
       email: change.email,
@@ -216,6 +240,10 @@ export async function deleteLeave(db: D1Database, change: Change & { readonly id
   if (leave === null) return false;
   await db.batch([
     db.prepare("DELETE FROM care_leave WHERE id = ?1").bind(change.id),
+    // What Frappe HR holds of it waits to be cancelled there (src/domain/hr/leave-push.ts).
+    db
+      .prepare("UPDATE hr_leave_links SET cancel_queued_at = ?2 WHERE leave_kind = 'care' AND leave_id = ?1")
+      .bind(change.id, change.now.toISOString()),
     audited(db, change, {
       action: "care_leave.delete",
       email: leave.email,

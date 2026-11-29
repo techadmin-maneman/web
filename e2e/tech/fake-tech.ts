@@ -326,7 +326,7 @@ export async function fakeTech(page: Page, empty = false, on: Page | BrowserCont
         { kind: "first_fit", city: "Gurgaon", visits: 2, rate: null, amount: null },
       ],
     },
-    leave: { requests: [] },
+    leave: { requests: [], balances: { casual: 9, sick: 7, privilege: 3.75 } },
     options: {
       packages: [
         {
@@ -463,7 +463,12 @@ export async function fakeTech(page: Page, empty = false, on: Page | BrowserCont
         });
       }
       if (path === "/api/tech/leave") {
-        const ask = route.request().postDataJSON() as { from: string; to: string; note?: string };
+        const ask = route.request().postDataJSON() as {
+          from: string;
+          to: string;
+          note?: string;
+          leave_type?: "casual" | "sick" | "privilege" | "unpaid";
+        };
         fake.writes.push({ path, eventId, startsAt, body: ask });
         const asked = {
           id: randomUUID(),
@@ -472,8 +477,9 @@ export async function fakeTech(page: Page, empty = false, on: Page | BrowserCont
           note: ask.note ?? null,
           state: "asked" as const,
           requested_at: new Date().toISOString(),
+          leave_type: ask.leave_type ?? null,
         };
-        fake.leave = { requests: [asked, ...fake.leave.requests] };
+        fake.leave = { ...fake.leave, requests: [asked, ...fake.leave.requests] };
         return reply(route, 201, fake.leave);
       }
       // Safety's writes are asked straight, never queued (docs/decisions/0248-safety.md).

@@ -11,6 +11,8 @@ import { actorOf, staffMemberOf } from "../../http/audit.ts";
 import { careTeam, moveAllClients, setCareName } from "../../domain/care/care-people.ts";
 import { addLeave, deleteLeave, setOnShift, setWeeklyOff } from "../../domain/care/cover.ts";
 import { indiaDate } from "../../lib/india-time.ts";
+import { assignWeeklyOffSoon, pushLeaveSoon } from "../../http/hr-push.ts";
+import { HR_LEAVE_TYPES } from "../../providers/hr/index.ts";
 
 const DATE = z.iso.date();
 const done = { description: "Done", ...json(z.object({ ok: z.literal(true) }).strict()) };
@@ -41,7 +43,20 @@ const leaveRoute = opsRoute({
   request: {
     body: {
       required: true,
-      ...json(z.object({ email: z.email(), from: DATE, to: DATE }).strict().openapi("CareLeave")),
+      ...json(
+        z
+          .object({
+            email: z.email(),
+            from: DATE,
+            to: DATE,
+            leave_type: z
+              .enum(HR_LEAVE_TYPES)
+              .optional()
+              .openapi({ description: "The kind, as Frappe HR counts balances; casual where none." }),
+          })
+          .strict()
+          .openapi("CareLeave"),
+      ),
     },
   },
   responses: {
@@ -115,14 +130,17 @@ export function registerOpsCareRota(app: App): void {
     const { email, weekdays } = c.req.valid("json");
     if (!(await onTheTeam(c, email))) return refuse(c, "invalid_request", ["email"]);
     await setWeeklyOff(c.env.DB, { ...changeOf(c), email, weekdays: [...new Set(weekdays)].sort() });
+    await assignWeeklyOffSoon(c, "care", email);
     return c.json({ ok: true as const }, 200);
   });
 
   app.openapi(leaveRoute, async (c) => {
-    const { email, from, to } = c.req.valid("json");
+    const { email, from, to, leave_type: leaveType } = c.req.valid("json");
     if (!(await onTheTeam(c, email))) return refuse(c, "invalid_request", ["email"]);
     if (to < from || to < indiaDate(c.var.deps.now())) return refuse(c, "invalid_request", ["to"]);
-    return c.json({ id: await addLeave(c.env.DB, { ...changeOf(c), email, from, to }) }, 200);
+    const id = await addLeave(c.env.DB, { ...changeOf(c), email, from, to, leaveType: leaveType ?? null });
+    await pushLeaveSoon(c, "care", id);
+    return c.json({ id }, 200);
   });
 
   app.openapi(nameRoute, async (c) => {
@@ -146,7 +164,10 @@ export function registerOpsCareRota(app: App): void {
   });
 
   app.openapi(deleteRoute, async (c) => {
-    const deleted = await deleteLeave(c.env.DB, { ...changeOf(c), id: c.req.valid("param").id });
-    return deleted ? c.json({ ok: true as const }, 200) : refuse(c, "not_found");
+    const { id } = c.req.valid("param");
+    const deleted = await deleteLeave(c.env.DB, { ...changeOf(c), id });
+    if (!deleted) return refuse(c, "not_found");
+    await pushLeaveSoon(c, "care", id);
+    return c.json({ ok: true as const }, 200);
   });
 }

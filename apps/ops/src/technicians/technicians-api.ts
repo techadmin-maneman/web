@@ -3,6 +3,7 @@
 // and changed, in one place.
 
 import { client, type TechnicianChange, type NewTechnician } from "../api.ts";
+import type { LeaveKind } from "../lib/LeaveKind.tsx";
 
 export const techniciansApi = {
   technicians: () => client.get("/api/technicians"),
@@ -30,7 +31,13 @@ export const techniciansApi = {
   /** Both dates inclusive. Those days are then refused to booking and to the dispatch board alike (ADR 0062). */
   recordLeave: (
     id: string,
-    leave: { from: string; to: string; note: string | null; times: { from: string; to: string } | null },
+    leave: {
+      from: string;
+      to: string;
+      note: string | null;
+      times: { from: string; to: string } | null;
+      kind: LeaveKind;
+    },
   ) =>
     client.post("/api/technicians/{id}/leave", {
       path: { id },
@@ -39,6 +46,7 @@ export const techniciansApi = {
         to: leave.to,
         ...(leave.note === null ? {} : { note: leave.note }),
         ...(leave.times === null ? {} : { from_time: leave.times.from, to_time: leave.times.to }),
+        leave_type: leave.kind,
       },
     }),
   cancelLeave: (id: string, leaveId: string) =>

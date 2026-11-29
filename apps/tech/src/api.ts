@@ -55,6 +55,8 @@ export type CheckIn = Schema["CheckIn"];
 export type PieceLookup = Schema["PieceLookup"];
 export type Kit = Schema["TechnicianKit"];
 export type LeaveRequests = Schema["TechnicianLeaveRequests"];
+/** A kind of leave, as Frappe HR counts balances. */
+export type LeaveKind = NonNullable<Schema["TechnicianLeaveAsk"]["leave_type"]>;
 export type Checklists = Schema["TechnicianChecklists"]["checklists"];
 export type Alerts = Schema["TechnicianAlerts"];
 export type Alert = Alerts["alerts"][number];
@@ -272,7 +274,7 @@ export const api = {
   /** The technician's asks for leave not yet past, and where each stands. */
   leave: () => client.get("/api/tech/leave", { patience: PATIENCE_MS.read }),
   /** An ask for leave, which ops decide on Tasks. Asked straight, with signal. */
-  askLeave: (ask: { from: string; to: string; note?: string }) =>
+  askLeave: (ask: { from: string; to: string; note?: string; leave_type: LeaveKind }) =>
     client.post("/api/tech/leave", { body: ask, patience: PATIENCE_MS.write }),
   /**
    * A top-up received in hand: all of it, or of a hair system the pieces scanned, the rest still to come or missing.
