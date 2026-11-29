@@ -91,9 +91,17 @@ const levelsCode = (levels: RoleLevels): string =>
     .map(([area, level]) => `${area}:${level}`)
     .join(";");
 
-/** Who held a role, as the audit keeps them: "asha@maneman.in@national;imran@maneman.in@Gurgaon". */
-export const holdersCode = (held: readonly StaffRole[]): string =>
-  held.map((each) => `${each.email}@${placeName(each.place) ?? "national"}`).join(";");
+/** A place as the audit keeps it, as a grant's: "national", "zone:NCR", "city:Gurgaon". */
+const placeCode = (place: Place): string =>
+  place.geography === "national" ? "national" : `${place.geography}:${place.name}`;
+
+/** Who held a role, as the audit keeps them: "asha@maneman.in@national;imran@maneman.in@city:Gurgaon". */
+const holdersCode = (held: readonly StaffRole[]): string =>
+  held.map((each) => `${each.email}@${placeCode(each.place)}`).join(";");
+
+/** The roles a person held, as the audit keeps them: "viewer:national;city_manager:city:Gurgaon". */
+export const rolesCode = (held: readonly StaffRole[]): string =>
+  held.map((each) => `${each.role}:${placeCode(each.place)}`).join(";");
 const levelRows = (db: D1Database, id: string, levels: RoleLevels) =>
   Object.entries(levels).map(([area, level]) =>
     db.prepare("INSERT INTO role_levels (role_id, area, level) VALUES (?1, ?2, ?3)").bind(id, area, level),
@@ -232,7 +240,8 @@ function nearestRoles(grant: Grant): readonly { readonly role: BuiltInRole; read
   const managesPlace = level === "manage" && place.geography !== "national";
   if (department === "admin" && level === "manage" && place.geography === "national") return [at("admin")];
   if (managesPlace) return [at(place.geography === "zone" ? "zone_manager" : "city_manager")];
-  // Operations, or Admin short of MANAGE, nationally: the field and the stock, without Money.
+  // Operations ACT anywhere, Operations MANAGE nationally, or Admin short of MANAGE: the field and the stock, at
+  // the grant's place, without Money.
   return [at("dispatcher"), at("supply_chain")];
 }
 

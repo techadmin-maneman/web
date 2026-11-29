@@ -4,6 +4,7 @@
 
 import type { Task, TaskGroup } from "../api.ts";
 import { daysUntil } from "../lib/due.ts";
+import { subjectOf } from "../lib/task-links.ts";
 
 type Group = TaskGroup["group"];
 
@@ -33,18 +34,17 @@ function inView(view: TaskView, row: Row, me: string | null, now: Date): boolean
   return true;
 }
 
-/** Whom a task is about, as the board searches it: the client's name and number, or a technician's name. */
-const whoOf = (task: Row["task"]): string =>
-  task.facts.group === "leave_request" || task.facts.group === "kit_request"
-    ? task.facts.technician
-    : `${task.person?.name ?? ""} ${task.person?.mobile ?? ""}`;
+/** Whom a task is about, as the board searches it: what its Who column shows, and a client's number. */
+const whoOf = ({ group, task }: Pick<Row, "group" | "task">): string =>
+  `${subjectOf(group, task)} ${task.person?.mobile ?? ""}`;
 
 /** The rows of the kind asked, and of the client or technician found by part of a name, or a client's number. */
 function ofKindAndClient(rows: readonly Row[], filter: TaskFilter): Row[] {
   const search = filter.search.trim().toLowerCase();
   return rows.filter(
     ({ group, task }) =>
-      (filter.kind === "" || group === filter.kind) && (search === "" || whoOf(task).toLowerCase().includes(search)),
+      (filter.kind === "" || group === filter.kind) &&
+      (search === "" || whoOf({ group, task }).toLowerCase().includes(search)),
   );
 }
 

@@ -12,7 +12,7 @@ import { errorResponse, refuse } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
 import { callerAccess, goesAhead } from "../../http/staff-access.ts";
 import { rolesMayGo } from "../../http/roles-may-go.ts";
-import { holdersCode } from "../../domain/ops/roles.ts";
+import { rolesCode } from "../../domain/ops/roles.ts";
 import {
   addServiceToken,
   readStaffBook,
@@ -285,8 +285,9 @@ export function registerOpsStaff(app: App): void {
     if (leavesNoNationalAdmin(staff.people, email, entry)) {
       return refuse(c, "last_admin");
     }
-    // Switched off, their roles stop with them: each within the caller's reach, and never the last national Admin.
-    if (before?.active === true && !entry.active) {
+    // Switched on or off, their roles start or stop with them: each within the caller's reach, and never the last
+    // national Admin.
+    if (before !== null && before.active !== entry.active) {
       const roles = await rolesMayGo(c, access, staff, email);
       if (roles.verdict !== "go") return refuse(c, roles.verdict);
     }
@@ -365,7 +366,7 @@ function registerStaffDelete(app: App): void {
     await deleteStaffMember(c.env.DB, {
       email,
       before,
-      wasRoles: holdersCode(roles.roles),
+      wasRoles: rolesCode(roles.roles),
       actor: actorOf(c),
       requestId: c.var.requestId,
       now: c.var.deps.now(),

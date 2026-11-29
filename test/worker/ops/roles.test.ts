@@ -228,6 +228,43 @@ describe("a member of staff taken off the list", () => {
     await post(owner(), "/api/staff/roles", { email: ASHA, role: "admin", geography: "national", place: null });
     expect(await errorCode(await post(owner(), "/api/staff/delete", { email: ASHA }))).toBe("last_admin");
   });
+
+  it("is audited with each role they held, by role and place", async () => {
+    await listStaff("lead@maneman.in", ["operations:act:city:Gurgaon"]);
+    await post(owner(), "/api/staff/roles", {
+      email: "lead@maneman.in",
+      role: "viewer",
+      geography: "national",
+      place: null,
+    });
+    await post(owner(), "/api/staff/roles", {
+      email: "lead@maneman.in",
+      role: "city_manager",
+      geography: "city",
+      place: "Gurgaon",
+    });
+    expect((await post(owner(), "/api/staff/delete", { email: "lead@maneman.in" })).status).toBe(200);
+    const row = await env.DB.prepare("SELECT detail FROM audit_log WHERE action = 'staff.delete'").first<{
+      detail: string;
+    }>();
+    expect(JSON.parse(row?.detail ?? "{}")).toMatchObject({ was_roles: "viewer:national;city_manager:city:Gurgaon" });
+  });
+
+  it("is switched off or on only where the caller reaches every role they hold, and never off with the last Admin", async () => {
+    const lead = (active: boolean) => ({ email: "lead@maneman.in", active, grants: [] });
+    await listStaff("lead@maneman.in", []);
+    await post(owner(), "/api/staff/roles", {
+      email: "lead@maneman.in",
+      role: "admin",
+      geography: "national",
+      place: null,
+    });
+    expect(await errorCode(await post(owner(), "/api/staff", lead(false)))).toBe("last_admin");
+    await post(owner(), "/api/staff/roles", { email: OWNER, role: "admin", geography: "national", place: null });
+    expect(await errorCode(await post(gurgaonAdmin(), "/api/staff", lead(false)))).toBe("not_permitted");
+    expect((await post(owner(), "/api/staff", lead(false))).status).toBe(200);
+    expect(await errorCode(await post(gurgaonAdmin(), "/api/staff", lead(true)))).toBe("not_permitted");
+  });
 });
 
 describe("the proposal from grants", () => {

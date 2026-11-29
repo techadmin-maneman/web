@@ -27,7 +27,7 @@ roles themselves, who holds them, and the check that reads them. Grants still de
      asked even while the list is not enforced, as running access is;
    - deleting one somebody holds asks for confirmation first, then takes it back from them;
    - nobody may take back the last Admin role held nationally by an active person. That includes taking someone off
-     the Staff list or switching them off, which also asks Admin MANAGE over each role they hold
+     the Staff list or switching them off; that, and switching them on, also asks Admin MANAGE over each role they hold
      (`src/http/roles-may-go.ts`);
    - the design's place-bound roles: Admin is given only nationally, a City manager at a city, and a Zone manager at a
      zone.
@@ -42,14 +42,16 @@ roles themselves, who holds them, and the check that reads them. Grants still de
    - `role.delete` also keeps who held it;
    - `staff.role_give` is written only when the role was new to them;
    - `staff.role_take` is written for each role taken back;
-   - `staff.delete` keeps the roles they held.
+   - `staff.delete` keeps the roles they held, each by role and place.
 7. **Grants still decide.** `staff_access_mode.model` stays `grants` until the switch, which comes with the Staff and
    Roles screens.
 
 ## Consequences
 
-- **The proposal** maps each grant to the nearest built-in role. It never proposes Money a grant did not hold:
-  - a national Operations MANAGE, or Admin short of MANAGE, is proposed Dispatcher and Supply chain, not a City manager;
+- **The proposal** maps each grant to the nearest built-in role. It proposes no Money nationally that a grant did not
+  hold, and Money in a place only as that place's City or Zone manager, as the design gives it:
+  - Operations ACT anywhere, a national Operations MANAGE, or Admin short of MANAGE is proposed Dispatcher and Supply
+    chain at the grant's place: Supply chain MANAGE where Operations ACT was held;
   - a place's Operations or Admin MANAGE is proposed that place's City or Zone manager;
   - some proposals narrow (Finance VIEW becomes Viewer), and the switch's preview shows what each adds and takes away.
 - Two national Admins taking each other's Admin role at the same moment could both pass the last-Admin check, as on the

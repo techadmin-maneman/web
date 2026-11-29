@@ -77,6 +77,35 @@ describe("the views of Tasks", () => {
     expect(narrowed(ROWS, { ...NO_FILTER, search: "98123" }, ME, NOW)).toHaveLength(3);
   });
 
+  // The search finds what the Who column shows: a technician's name, or a stranger's number on an unanswered chat.
+  it("finds a task by whom it is about, a technician or a number we don't know", () => {
+    const kit: Row = {
+      group: "kit_request",
+      task: {
+        ...task("4", "", "2027-09-25T18:30:00.000Z"),
+        person: null,
+        facts: { group: "kit_request", technician: "Sameer Bhatt", items: [] },
+      },
+      owner: null,
+    };
+    const chat: Row = {
+      group: "unanswered_chat",
+      task: {
+        ...task("5", "", "2027-09-25T18:30:00.000Z"),
+        person: null,
+        facts: { group: "unanswered_chat", mobile: "+919810099011" },
+      },
+      owner: null,
+    };
+    const rows = [...ROWS, kit, chat];
+    expect(narrowed(rows, { ...NO_FILTER, search: "sameer" }, ME, NOW).map((row) => row.group)).toEqual([
+      "kit_request",
+    ]);
+    expect(narrowed(rows, { ...NO_FILTER, search: "99011" }, ME, NOW).map((row) => row.group)).toEqual([
+      "unanswered_chat",
+    ]);
+  });
+
   it("has no one's own while nobody is known to be signed in", () => {
     expect(narrowed(ROWS, { ...NO_FILTER, view: "mine" }, null, NOW)).toEqual([]);
   });
