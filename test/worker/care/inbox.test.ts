@@ -6,6 +6,7 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { Settings } from "../../../src/config/settings.ts";
 import type { App } from "../../../src/http/context.ts";
+import { anAddress } from "../fixtures/index.ts";
 import { appFor, captureLogs, fakeDependencies, fakeQueue, LOCAL_SETTINGS, markDatabase, request } from "../helpers.ts";
 import { insertPerson } from "../tryon-fixtures.ts";
 
@@ -206,6 +207,24 @@ describe("the Care inbox's list, a page at a time", () => {
     await env.DB.prepare("UPDATE conversations SET state = 'closed' WHERE mobile_e164 = '+919811000003'").run();
     expect((await page("")).counts).toEqual({ open: 57, mine: 0, waiting: 2 });
     expect((await page("search=arjun")).counts).toEqual({ open: 1, mine: 0, waiting: 0 });
+  });
+
+  it("counts the caller's own, and narrows the counts to a city's clients as the list is", async () => {
+    await sixtyThreads();
+    // Arjun is the caller's, and lives in Gurgaon; every other thread is a number we don't know.
+    await env.DB.batch([
+      env.DB.prepare(
+        `INSERT INTO care_owners (person_id, email, since, assigned_by)
+         VALUES ('p1', 'ops@localhost', '2026-09-01T06:00:00.000Z', 'system')`,
+      ),
+      env.DB.prepare(
+        "INSERT INTO serviceable_pincodes (pincode, area, city, served) VALUES ('122018', 'Sector 65', 'Gurgaon', 1)",
+      ),
+    ]);
+    await anAddress("p1");
+    expect((await page("")).counts).toEqual({ open: 60, mine: 1, waiting: 0 });
+    expect((await page("city=Gurgaon")).counts).toEqual({ open: 1, mine: 1, waiting: 0 });
+    expect((await page("city=Delhi")).counts).toEqual({ open: 0, mine: 0, waiting: 0 });
   });
 
   it("finds a chat by the client's name, or by part of a number", async () => {

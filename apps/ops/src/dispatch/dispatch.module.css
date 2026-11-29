@@ -174,3 +174,14 @@
 .suggest > button {
   align-self: flex-start;
 }
+
+/* The day's row of visits nobody is on: the warning sign where a technician's initials stand, so the names line up. */
+.nobodyMark {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: var(--initials-small-size);
+  height: var(--initials-small-size);
+  color: var(--status-warning);
+}

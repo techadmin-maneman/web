@@ -23,6 +23,8 @@ import type { InHand } from "./MoveBar.tsx";
 import styles from "./dispatch.module.css";
 import { Initials } from "@maneman/ui/Initials";
 import { Legend } from "./Grid.tsx";
+import { Icon } from "@maneman/ui/Icon";
+import { GLYPHS } from "@maneman/brand/icons";
 
 const copy = dispatch.day;
 
@@ -155,6 +157,11 @@ function nobodyRow(props: Props, steps: readonly number[], jobs: readonly Unassi
   return {
     key: "nobody",
     head: tasks.groups.unassigned_visit,
+    mark: (
+      <span className={styles.nobodyMark}>
+        <Icon d={GLYPHS.warning} size="sm" />
+      </span>
+    ),
     meta: copy.nobodyMeta(jobs.length),
     tone: "warning",
     cells: cellsOf(steps, spans, []).map((cell): TimelineCell => {

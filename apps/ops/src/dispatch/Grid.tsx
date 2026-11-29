@@ -221,6 +221,16 @@ function AwayMark({ technician, date, blocks }: { technician: BoardRow; date: st
   );
 }
 
+/** A day of a technician in training, who takes no visits till ops mark it done. */
+function TrainingMark({ technician }: { technician: BoardRow }) {
+  return (
+    <span className={classes(styles.awayMark, capsLook(label.caps))}>
+      <span aria-hidden="true">{dispatch.board.trainingShort}</span>
+      <VisuallyHidden>{dispatch.board.trainingLabel(technician.name)}</VisuallyHidden>
+    </span>
+  );
+}
+
 /** Leave over part of the day, which the room the board offers already keeps clear of. */
 function AwayHoursMark({ technician, date, hours }: { technician: BoardRow; date: string; hours: string }) {
   const copy = dispatch.board;
@@ -238,8 +248,12 @@ function AwayHoursMark({ technician, date, hours }: { technician: BoardRow; date
  */
 const Cell = memo(function Cell({ technician, date, blocks, ghosts, away, awayHours, found, onOpen }: CellProps) {
   return (
-    <td className={away ? `${styles.cell ?? ""} ${styles.away ?? ""}` : styles.cell}>
-      {away && <AwayMark technician={technician} date={date} blocks={blocks} />}
+    <td className={away || technician.in_training ? `${styles.cell ?? ""} ${styles.away ?? ""}` : styles.cell}>
+      {technician.in_training ? (
+        <TrainingMark technician={technician} />
+      ) : (
+        away && <AwayMark technician={technician} date={date} blocks={blocks} />
+      )}
       {awayHours !== null && <AwayHoursMark technician={technician} date={date} hours={awayHours} />}
       {blocks.map((block) => (
         <BlockButton
@@ -268,7 +282,11 @@ const TechnicianRow = memo(function TechnicianRow({ technician, dates, days, ...
     <tr>
       <th className={styles.tech} scope="row">
         <span>{technician.name}</span>
-        {technician.zone !== null && <span className={styles.zone}>{technician.zone}</span>}
+        {technician.in_training ? (
+          <span className={styles.zone}>{dispatch.board.inTraining}</span>
+        ) : (
+          technician.zone !== null && <span className={styles.zone}>{technician.zone}</span>
+        )}
       </th>
       {dates.map((date) => (
         <Cell
@@ -331,7 +349,6 @@ export function Legend({ as: Tag = "caption" }: { as?: "caption" | "p" }) {
       <span className={classes(styles.key, styles.ghost)}>{words.ghost}</span>
       <Badge tone="done">{dispatch.chips.completed}</Badge>
       <Badge tone="warning">{dispatch.chips.terminated}</Badge>
-      <Badge tone="attention">{dispatch.chips.proposal}</Badge>
     </Tag>
   );
 }

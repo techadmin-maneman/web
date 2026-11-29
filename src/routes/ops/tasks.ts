@@ -116,8 +116,8 @@ const TasksSchema = z
     overdue: z.number().int().openapi({ description: "How many are past their day in India, across every group." }),
     truncated: z.boolean().openapi({
       description:
-        `More were waiting than one look reads (${String(READ_CAP)} a statement): every count is whole, but the ` +
-        "overdue figure may be short.",
+        `More were waiting than one look reads (${String(READ_CAP)} a statement): each group's count is whole, but ` +
+        "the overdue figures, and each group's unowned and mine, may be short.",
     }),
     staff: z.array(z.string()).openapi({
       description:

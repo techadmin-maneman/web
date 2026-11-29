@@ -196,31 +196,10 @@ function useLinkedChat(
   }, [linked, drawn, pane]);
 }
 
-/** The view's chats, the latest page kept current while it is in view, and older pages added beneath on asking. */
-function Conversations(props: { view: ConversationView; search: string; tools: (counts: Counts) => ReactNode }) {
-  const { view, search } = props;
-  const load = useCallback(() => careApi.conversations(view, search), [view, search]);
-  const { loaded, refresh, retry } = useLiveLoad(load, LIST_EVERY_MS);
-  // The chat open beside the list, held by itself: a reply that moves it out of this view, as a sent reply moves it
-  // from waiting on us to waiting on the client, leaves it open until Care close it or open another.
-  const [opened, setOpened] = useState<Conversation | null>(null);
+/** The view's older pages, read beneath the latest on asking. */
+function useOlder(view: ConversationView, search: string) {
   const [older, setOlder] = useState<Older | null>(null);
   const [loadingOlder, setLoadingOlder] = useState(false);
-  const pane = useRef<HTMLDivElement>(null);
-  const phone = useIsPhone();
-  useLinkedChat(setOpened, pane, loaded.state === "loaded");
-  const arrived = useNewChats(loaded.state === "loaded" ? loaded.value.conversations : null);
-  if (loaded.state !== "loaded")
-    return (
-      <div className={styles.inbox}>
-        <div className={styles.list}>
-          {props.tools(null)}
-          {loaded.state === "loading" ? <PanelLoading /> : <PanelFailed onRetry={retry} requestId={loaded.requestId} />}
-        </div>
-      </div>
-    );
-  const conversations = shownOf(loaded.value.conversations, older);
-  const next = older === null ? loaded.value.next_cursor : older.next;
   const showOlder = async (cursor: string) => {
     setLoadingOlder(true);
     const answer = await careApi.conversations(view, search, cursor);
@@ -231,13 +210,72 @@ function Conversations(props: { view: ConversationView; search: string; tools: (
       next: answer.body.next_cursor,
     });
   };
+  return { older, loadingOlder, showOlder };
+}
+
+/** Tells the page the chips' counts each time the list is read, so it keeps them while another view is read. */
+function useCounted(counts: ConversationCounts | null, onCounts: (counts: ConversationCounts) => void) {
+  useEffect(() => {
+    if (counts !== null) onCounts(counts);
+  }, [counts, onCounts]);
+}
+
+/**
+ * At a desk, the first chat of the first read opened as though chosen, as the redesign draws it, and held as a chosen
+ * one is: a read that puts another first, or a reply that moves it out of the view, leaves it open. A phone lists.
+ */
+function useFirstChat(
+  conversations: readonly Conversation[] | null,
+  on: { opened: Conversation | null; setOpened: (chat: Conversation) => void; phone: boolean },
+) {
+  const { opened, setOpened, phone } = on;
+  const done = useRef(false);
+  useEffect(() => {
+    if (done.current || conversations === null) return;
+    done.current = true;
+    const first = conversations[0];
+    if (!phone && opened === null && first !== undefined) setOpened(first);
+  }, [conversations, opened, setOpened, phone]);
+}
+
+/** The view's chats, the latest page kept current while it is in view, and older pages added beneath on asking. */
+function Conversations(props: {
+  view: ConversationView;
+  search: string;
+  tools: ReactNode;
+  /** The chips' counts, each time the list is read. */
+  onCounts: (counts: ConversationCounts) => void;
+}) {
+  const { view, search, tools, onCounts } = props;
+  const load = useCallback(() => careApi.conversations(view, search), [view, search]);
+  const { loaded, refresh, retry } = useLiveLoad(load, LIST_EVERY_MS);
+  // The chat open beside the list, held by itself: a reply that moves it out of this view, as a sent reply moves it
+  // from waiting on us to waiting on the client, leaves it open until Care close it or open another.
+  const [opened, setOpened] = useState<Conversation | null>(null);
+  const { older, loadingOlder, showOlder } = useOlder(view, search);
+  const pane = useRef<HTMLDivElement>(null);
+  const phone = useIsPhone();
+  useLinkedChat(setOpened, pane, loaded.state === "loaded");
+  useFirstChat(loaded.state === "loaded" ? loaded.value.conversations : null, { opened, setOpened, phone });
+  useCounted(loaded.state === "loaded" ? loaded.value.counts : null, onCounts);
+  const arrived = useNewChats(loaded.state === "loaded" ? loaded.value.conversations : null);
+  if (loaded.state !== "loaded")
+    return (
+      <div className={styles.inbox}>
+        <div className={styles.list}>
+          {tools}
+          {loaded.state === "loading" ? <PanelLoading /> : <PanelFailed onRetry={retry} requestId={loaded.requestId} />}
+        </div>
+      </div>
+    );
+  const conversations = shownOf(loaded.value.conversations, older);
+  const next = older === null ? loaded.value.next_cursor : older.next;
   // At a desk the first chat opens beside the list until another is chosen, as the redesign draws it; a phone lists.
-  const open =
-    conversations.find((each) => each.id === opened?.id) ?? opened ?? (phone ? null : (conversations[0] ?? null));
+  const open = conversations.find((each) => each.id === opened?.id) ?? opened;
   return (
     <div className={styles.inbox}>
       <div className={styles.list}>
-        {props.tools(loaded.value.counts)}
+        {tools}
         {conversations.length === 0 ? (
           <Note>{copy.none}</Note>
         ) : (
@@ -284,17 +322,20 @@ function Conversations(props: { view: ConversationView; search: string; tools: (
 export function MessagesScreen() {
   const [view, setView] = useState<ConversationView>("open");
   const [search, setSearch] = useState("");
+  // Kept here, so another view's chips keep their counts while it is read.
+  const [counts, setCounts] = useState<Counts>(null);
   return (
     <Conversations
       key={`${view}:${search}`}
       view={view}
       search={search}
-      tools={(counts) => (
+      onCounts={setCounts}
+      tools={
         <div className={styles.tools}>
           <ViewChoice view={view} onView={setView} counts={counts} />
           <Search search={search} onSearch={setSearch} />
         </div>
-      )}
+      }
     />
   );
 }

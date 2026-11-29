@@ -256,6 +256,38 @@ test("says so when a chat new to the list comes in as it reads itself again", as
 
 // A reply left the chat waiting on the client, so the list of those waiting on us, read again, no longer held it:
 // the chat closed under Care's hands.
+// The first chat opened by itself at a desk is held as one chosen: a read that puts another client first must never
+// swap the thread, or the reply being written, to them.
+test("holds the first chat it opened when a later read puts another chat first", async ({ page }) => {
+  await page.clock.install();
+  const newer = {
+    ...ARJUN,
+    id: "c0000000-0000-4000-8000-000000000077",
+    person: { id: "22000000-0000-4000-8000-000000000077", name: "Kabir Suri" },
+  };
+  let conversations = [ARJUN];
+  await answer(page, {
+    "GET /api/conversations": (route) =>
+      json({ conversations, next_cursor: null, counts: { open: 0, mine: 0, waiting: 0 } })(route),
+    "GET /api/care-team": json({ team: [], me: null }),
+    "GET /api/conversations/{id}": json({
+      conversation: ARJUN,
+      items: [{ kind: "in", at: ARJUN.last_message_at, author: "client", text: ARJUN.last_line, delivery: null }],
+      close_reason: null,
+      piece_report: null,
+    }),
+  });
+  await page.goto("/messages");
+  const chat = page.getByRole("region", { name: copy.thread.title("Arjun Mehta") });
+  await expect(chat).toBeVisible();
+
+  conversations = [newer, ARJUN];
+  await page.clock.runFor(21_000);
+  await expect(chatRow(page, "Kabir Suri")).toBeVisible();
+  await expect(chat).toBeVisible();
+  await expect(chatRow(page, "Arjun Mehta")).toHaveAttribute("aria-current", "true");
+});
+
 test("keeps a chat open when, read again, the list it was opened from no longer holds it", async ({ page }) => {
   await page.clock.install();
   let conversations = [ARJUN];

@@ -32704,7 +32704,7 @@ export interface components {
         Tasks: {
             /** @description How many are past their day in India, across every group. */
             overdue: number;
-            /** @description More were waiting than one look reads (2000 a statement): every count is whole, but the overdue figure may be short. */
+            /** @description More were waiting than one look reads (2000 a statement): each group's count is whole, but the overdue figures, and each group's unowned and mine, may be short. */
             truncated: boolean;
             /** @description The members of staff a task may be given to: those who have used the console in the last 90 days, by e-mail. */
             staff: string[];

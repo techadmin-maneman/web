@@ -22,6 +22,7 @@ import { useAccess } from "../lib/access.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import { CloseChat, Composer } from "./Composer.tsx";
 import styles from "./thread.module.css";
+import { phoneWords } from "../lib/phone.ts";
 
 const thread = copy.thread;
 
@@ -33,7 +34,7 @@ const THREAD_EVERY_MS = 10_000;
  * client, or the number we don't know.
  */
 export const whoOf = (conversation: Conversation): string =>
-  conversation.technician?.name ?? conversation.person?.name ?? conversation.mobile;
+  conversation.technician?.name ?? conversation.person?.name ?? phoneWords(conversation.mobile);
 
 /** Beneath what they wrote: their first name, or the number we don't know. */
 const themOf = (conversation: Conversation): string => {

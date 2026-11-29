@@ -56477,7 +56477,7 @@ Request body:
     },
     "truncated": {
       "type": "boolean",
-      "description": "More were waiting than one look reads (2000 a statement): every count is whole, but the overdue figure may be short."
+      "description": "More were waiting than one look reads (2000 a statement): each group's count is whole, but the overdue figures, and each group's unowned and mine, may be short."
     },
     "staff": {
       "type": "array",
