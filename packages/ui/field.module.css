@@ -146,6 +146,8 @@
   .pill {
     width: auto;
     min-width: 0;
+    /* As wide as the choice it shows, where the browser sizes a box to its words. */
+    field-sizing: content;
     /* A list's longest choice sets a select's width; a pill stops at a box's, its choice cut short if need be. */
     max-width: var(--box-area);
     padding-left: var(--sp-12);
@@ -372,30 +374,36 @@
      between, each a written-out day (.day) with its own unseen calendar beneath. */
   .days {
     display: inline-flex;
-    align-items: center;
-    gap: var(--sp-4);
+    align-items: stretch;
     min-height: var(--control-height);
     margin-top: var(--sp-8);
-    padding: 0 var(--sp-12);
     border: var(--hairline) solid var(--ui-line-control);
     border-radius: var(--toggle-radius, var(--ui-radius-box));
     background: var(--ui-box);
     font-size: var(--control-text);
   }
 
+  /* Each day the pill's whole height, its share of the ends its tap: a finger finds it anywhere on its half. */
   .days .day {
     width: auto;
     height: auto;
     min-width: 0;
     min-height: 0;
     margin-top: 0;
-    padding: 0 var(--sp-4);
+    padding: 0 var(--sp-12);
     border: 0;
+    border-radius: inherit;
     background: none;
     font-size: inherit;
   }
 
+  /* A day not yet chosen reads as its name, quietly, not as a day picked. */
+  .days .dayEmpty {
+    color: var(--ui-text-muted);
+  }
+
   .daysDash {
+    align-self: center;
     color: var(--ui-text-muted);
   }
 

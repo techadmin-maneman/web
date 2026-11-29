@@ -505,7 +505,7 @@ export const settings = {
       } on the dispatch board.`,
     uncounted: "Booked visits couldn’t be counted. Check the dispatch board.",
     none: "No closed days.",
-    /** "Tue 20 Oct to Thu 22 Oct", and "Tue 20 Oct" for one day. */
+    /** "20 to 22 Oct"; one day is written by its caller, "Tue 20 Oct". */
     period: (from: string, to: string) => (from === to ? from : `${from} to ${to}`),
     setBy: (who: string, when: string) => `Closed by ${who} on ${when}`,
     unrecorded: "Closed before this page existed.",

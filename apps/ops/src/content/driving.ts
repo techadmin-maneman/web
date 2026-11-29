@@ -15,7 +15,7 @@ export const driving = {
   periods: { "1": "The last week", "4": "The last 4 weeks", "8": "The last 8 weeks" },
   by: "Show",
   bys: { day: "By day", week: "By week" },
-  /** "Mon 24 Aug to Sun 20 Sep" */
+  /** "24 Aug to 20 Sep" */
   span: (from: string, to: string) => `${from} to ${to}`,
   drives: "Drives",
   planned: "Planned",

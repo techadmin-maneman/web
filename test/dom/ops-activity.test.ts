@@ -32,7 +32,7 @@ function choose(select: HTMLSelectElement | null, value: string) {
 }
 
 beforeEach(() => {
-  // The filters open in a drawer beside the page, as a modal dialog.
+  // A filter's drawer elsewhere on the page opens as a modal dialog.
   openDialogsAsJsdomCan();
   reads = [];
   vi.stubGlobal(
@@ -100,6 +100,28 @@ describe("the Activity page", () => {
     show();
     await settle();
     expect(reads).toHaveLength(2);
+  });
+
+  // Clear left the form's draft empty while the address kept the client: the next Show sent the choice without it.
+  it("keeps the client a link narrowed to through Clear, into the next filter shown", async () => {
+    await act(async () => {
+      root.render(createElement(ActivityScreen));
+      await Promise.resolve();
+    });
+    await settle();
+    act(() => {
+      [...document.body.querySelectorAll("button")]
+        .find((each) => each.textContent.trim() === activity.filters.clear)
+        ?.click();
+    });
+    await settle();
+    const who = document.body.querySelector<HTMLSelectElement>(`form[aria-label="${activity.filters.label}"] select`);
+    const kind = who?.options[1]?.value ?? "";
+    choose(who, kind);
+    show();
+    await settle();
+    const asked = new URLSearchParams(reads.at(-1));
+    expect([asked.get("actor_kind"), asked.get("person")]).toEqual([kind, "p-1"]);
   });
 
   it("reads the pages opened too when its box in the bar is ticked, and keeps them through the filters' Clear", async () => {

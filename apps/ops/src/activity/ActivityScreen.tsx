@@ -2,6 +2,8 @@
 // newest first, a panel a day (./Entries.tsx), as the redesign draws it; a row's time opens what the log kept. Its
 // filters live in the page's address (./filters.ts), so a client's whole record, linked from their History tab, opens
 // already narrowed; what is shown can be downloaded as a file.
+
+import { plainRange } from "@maneman/web-kit/plain-date";
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
 import { Chip } from "@maneman/ui/Chip";
@@ -12,7 +14,7 @@ import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { Toolbar } from "@maneman/ui/Toolbar";
 import { useLoad } from "@maneman/ui/useLoad";
 import { apiNow } from "@maneman/web-kit/clock";
-import { dayMonth, indiaDate, rangeEnds, todayInIndia } from "@maneman/web-kit/dates";
+import { dayMonth, indiaDate, todayInIndia } from "@maneman/web-kit/dates";
 import { useCallback, useMemo, useState } from "react";
 import { type ActivityEntry } from "../api.ts";
 import { activity } from "../content/activity.ts";
@@ -43,7 +45,7 @@ function useDaysShown(entries: readonly ActivityEntry[], shown: boolean) {
   if (shown && newest !== undefined && oldest !== undefined) {
     const [first, last] = [indiaDate(oldest.at), indiaDate(newest.at)];
     if (first === last) sub = first === today ? copy.today : dayMonth(first);
-    else sub = last === today ? copy.untilToday(dayMonth(first)) : copy.days(...rangeEnds(first, last));
+    else sub = last === today ? copy.untilToday(dayMonth(first)) : copy.days(...plainRange(first, last));
   }
   useHeaderSub(sub);
 }
@@ -135,7 +137,7 @@ export function RecordActivity({ person }: { person: string }) {
   );
 }
 
-/** Each filter set, a chip with its way off: a client or visit a link narrowed to, and what Filter chose. */
+/** A client or visit a link narrowed the log to, a chip each with its way off. */
 function Applied({ filters, onApply }: { filters: Filters; onApply: (filters: Filters) => void }) {
   return appliedOf(filters).map(({ name, words }) => (
     <Chip
@@ -153,13 +155,15 @@ function Applied({ filters, onApply }: { filters: Filters; onApply: (filters: Fi
 export function ActivityScreen() {
   const [filters, setFilters] = useState(() => filtersOf(window.location.search));
   const apply = (next: Filters) => {
+    // The same filters shown again read nothing again.
+    if (activityPath(next) === activityPath(filters)) return;
     window.history.replaceState(window.history.state, "", activityPath(next));
     setFilters(next);
   };
   return (
     <div className={styles.log}>
       <Toolbar label={copy.filters.label}>
-        <Narrow key={activityPath(filters)} filters={filters} onApply={apply} />
+        <Narrow filters={filters} onApply={apply} />
         <Applied filters={filters} onApply={apply} />
         <Checkbox
           label={copy.filters.reads}

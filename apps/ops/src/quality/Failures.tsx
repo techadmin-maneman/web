@@ -40,6 +40,7 @@ function WayChoice({ way, onWay }: { way: Way; onWay: (way: Way) => void }) {
       {(control) => (
         <Select
           {...control}
+          pill
           width="choice"
           value={way}
           onChange={(event) => {

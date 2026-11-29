@@ -46,7 +46,7 @@ export const technicians = {
     /** The jobs checked in by the end of the arrival window, of all done: "92%". */
     onTime: (onTime: number, jobs: number) => `${String(Math.round((onTime / jobs) * 100))}%`,
     /** Beneath the table, where the board writes its own note: what the two columns count. */
-    period: (from: string, to: string) => `Jobs ${from} – ${to}`,
+    period: (from: string, to: string) => `Jobs ${from} to ${to}`,
     /** The board's fifth column, which no route can answer (docs/open-points.md, item 59). */
   },
   /** A technician's head: where they stand today beside their name, their facts beneath, and its actions. */
@@ -183,7 +183,7 @@ export const technicians = {
    */
   leave: {
     none: "No leave recorded.",
-    /** "19 Sep to 23 Sep", and "19 Sep" for a single day. */
+    /** "19 to 23 Sep", and "19 Sep" for a single day. */
     period: (from: string, to: string) => (from === to ? from : `${from} to ${to}`),
     add: "Record leave",
     addLabel: (technician: string) => `Record leave for ${technician}`,

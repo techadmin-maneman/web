@@ -22,8 +22,11 @@
     max-width: var(--search-width);
   }
 
-  /* Its boxes' labels are read, not shown, so nothing above them needs room. */
-  .toolbar :is(input, select) {
+  /* Its boxes' labels are read, not shown, so nothing above them needs room: a day or a period on a pill included,
+     whose box is the date input's own frame. */
+  .toolbar :is(input, select),
+  .toolbar :has(> input[type="date"]),
+  .toolbar [role="group"]:has(input[type="date"]) {
     margin-top: 0;
   }
 

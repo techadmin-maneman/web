@@ -1,18 +1,19 @@
 // Money · Payments: Finance's ledger. Every payment over the days chosen, the newest first, found by client or
 // reference, with where Books stands with each, and the whole list saved as a CSV; and the payment links still unpaid
 // (src/domain/money/payment-ledger.ts).
+
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { NoValue } from "@maneman/ui/NoValue";
 import { Badge, type BadgeTone } from "@maneman/ui/Badge";
-import { plainDate } from "@maneman/web-kit/plain-date";
+import { plainDate, plainRange } from "@maneman/web-kit/plain-date";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Note } from "@maneman/ui/Note";
 import { Panel } from "@maneman/ui/Panel";
 import { ACTIONS, Table, TableScroll } from "@maneman/ui/Table";
 import { useLoad, type Loaded } from "@maneman/ui/useLoad";
-import { addDays, dayMonth, indiaDate, rangeEnds, todayInIndia } from "@maneman/web-kit/dates";
+import { addDays, indiaDate, todayInIndia } from "@maneman/web-kit/dates";
 import { DateRange } from "@maneman/ui/DateRange";
 import { rupees } from "@maneman/web-kit/money";
 import { type ReactNode, useCallback, useState } from "react";
@@ -195,7 +196,7 @@ function Links({ links }: { links: readonly Link[] }) {
 }
 
 function Counted({ ledger }: { ledger: Ledger }) {
-  useHeaderSub(copy.counted(...rangeEnds(ledger.from, ledger.to)));
+  useHeaderSub(copy.counted(...plainRange(ledger.from, ledger.to)));
   return null;
 }
 
@@ -223,8 +224,8 @@ function Days(props: {
       toLabel={copy.to}
       from={props.from}
       to={props.to}
-      shownFrom={dayMonth(props.from)}
-      shownTo={dayMonth(props.to)}
+      shownFrom={plainDate(props.from)}
+      shownTo={plainDate(props.to)}
       max={props.today}
       onFrom={props.onFrom}
       onTo={props.onTo}

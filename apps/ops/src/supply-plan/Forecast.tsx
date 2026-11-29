@@ -99,6 +99,7 @@ export function ForecastPanel({ cities }: { cities: readonly string[] }) {
           {(control) => (
             <Select
               {...control}
+              pill
               width="choice"
               value={city}
               onChange={(event) => {

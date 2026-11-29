@@ -2,6 +2,8 @@
 // the try-ons and how far the new clients went, then by channel what was spent and what it brought, the cohorts'
 // revenue after their first fit, and what clients told ops; by the client's channel or their last touch's, for every
 // channel or one. The Zoho Analytics dashboards beyond it (src/domain/analytics/acquisition.ts).
+
+import { plainRange, plainDate } from "@maneman/web-kit/plain-date";
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { BarChart } from "@maneman/ui/BarChart";
 import { Button } from "@maneman/ui/Button";
@@ -9,7 +11,7 @@ import { Split } from "@maneman/ui/Layout";
 import { StatTile, StatTiles } from "@maneman/ui/StatTile";
 import { roundRupees, rupees } from "@maneman/web-kit/money";
 import { quantity } from "@maneman/web-kit/figures";
-import { dayMonth, fullMonth, rangeEnds, todayInIndia } from "@maneman/web-kit/dates";
+import { fullMonth, todayInIndia, weekStart } from "@maneman/web-kit/dates";
 import { apiNow } from "@maneman/web-kit/clock";
 import { DayInput, Field } from "@maneman/ui/Field";
 import { Segmented } from "@maneman/ui/Segmented";
@@ -101,7 +103,7 @@ function Dashboards() {
 }
 
 function Counted({ figures }: { figures: Acquisition }) {
-  useHeaderSub(copy.counted(...rangeEnds(figures.from, figures.to)));
+  useHeaderSub(copy.counted(...plainRange(figures.from, figures.to)));
   return null;
 }
 
@@ -137,7 +139,9 @@ function Asking({ asked, onAsk }: { asked: Asked; onAsk: (asked: Asked) => void 
             pill
             value={asked.starting}
             shown={
-              asked.period === "week" ? copy.weekOf(dayMonth(asked.starting)) : fullMonth(asked.starting.slice(0, 7))
+              asked.period === "week"
+                ? copy.weekOf(plainDate(weekStart(asked.starting)))
+                : fullMonth(asked.starting.slice(0, 7))
             }
             onChange={(event) => {
               if (event.target.value !== "") onAsk({ ...asked, starting: event.target.value });

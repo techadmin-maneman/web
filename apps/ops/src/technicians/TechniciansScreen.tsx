@@ -1,6 +1,8 @@
 // Technicians: who works, their city, and the jobs they have finished and how those ran, one row each. Nothing records
 // a technician's skills, so Leave stands in the design's Skill column (docs/open-points.md, item 59). A name opens
 // their page (./TechnicianScreen.tsx); they are added here (./TechnicianForms.tsx).
+
+import { plainRange } from "@maneman/web-kit/plain-date";
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { quantity } from "@maneman/web-kit/figures";
 import { textLinkLook } from "@maneman/ui/TextLink";
@@ -16,7 +18,7 @@ import { useIsPhone } from "../lib/media.ts";
 import { capsLook } from "@maneman/ui/Caps";
 import { Button } from "@maneman/ui/Button";
 import { failedRequestId, useLoad } from "@maneman/ui/useLoad";
-import { addDays, listDate, rangeEnds, todayInIndia } from "@maneman/web-kit/dates";
+import { addDays, listDate, todayInIndia } from "@maneman/web-kit/dates";
 import { Segmented } from "@maneman/ui/Segmented";
 import { useCallback, useState, type ReactNode } from "react";
 import {
@@ -310,7 +312,7 @@ function RosterTable({
 
 /** The days the figures count, beside the page's title. */
 function Period({ from, to }: { from: string; to: string }) {
-  useHeaderSub(technicians.work.period(...rangeEnds(from, lastDay(to))));
+  useHeaderSub(technicians.work.period(...plainRange(from, lastDay(to))));
   return null;
 }
 

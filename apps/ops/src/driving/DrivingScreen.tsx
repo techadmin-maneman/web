@@ -1,6 +1,8 @@
 // Reports › Driving (docs/decisions/0294-learned-drive-times.md): over the last week, 4 or 8, the drives between jobs
 // by city and by technician, a day or a week a row, what booking plans for them against what they took; and every
 // city's learned drive times, each with its drives and whether it has enough to be used.
+
+import { plainRange } from "@maneman/web-kit/plain-date";
 import { Field, Select } from "@maneman/ui/Field";
 import { Stack } from "@maneman/ui/Layout";
 import { Note } from "@maneman/ui/Note";
@@ -14,7 +16,7 @@ import { Narrowing, SortHeads, TableEnd } from "@maneman/ui/TableTools";
 import { Toolbar } from "@maneman/ui/Toolbar";
 import { useLoad } from "@maneman/ui/useLoad";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
-import { dayClock, rangeEnds, shortDate } from "@maneman/web-kit/dates";
+import { dayClock, shortDate } from "@maneman/web-kit/dates";
 import { quantity } from "@maneman/web-kit/figures";
 import { useCallback, useState } from "react";
 import { hoursAndMinutes } from "../content/common.ts";
@@ -223,7 +225,7 @@ function Learned({ report, everyCity }: Omit<Shown, "by">) {
 
 /** The days the figures count, beside the page's title. */
 function Span({ from, to }: { from: string; to: string }) {
-  useHeaderSub(copy.span(...rangeEnds(from, to)));
+  useHeaderSub(copy.span(...plainRange(from, to)));
   return null;
 }
 

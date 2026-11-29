@@ -76,6 +76,16 @@ const ACTION_OPTIONS = ACTIONS.map((action): [string, string] => [action, activi
 
 export function Narrow({ filters, onApply }: { filters: Filters; onApply: (filters: Filters) => void }) {
   const [draft, setDraft] = useState(filters);
+  // A filter changed from outside the form, a chip taken off or the pages-opened box, comes into the draft alone: what
+  // was chosen and not yet shown stays, and the form, and the keyboard in it, stay where they are.
+  const [seen, setSeen] = useState(filters);
+  if (seen !== filters) {
+    const changed = (Object.keys({ ...seen, ...filters }) as (keyof Filters)[]).filter(
+      (name) => seen[name] !== filters[name],
+    );
+    setSeen(filters);
+    setDraft({ ...draft, ...Object.fromEntries(changed.map((name) => [name, filters[name]])) });
+  }
   const box = (name: keyof Filters) => ({
     value: draft[name]?.toString(),
     onChange: (value: string) => {
@@ -112,8 +122,9 @@ export function Narrow({ filters, onApply }: { filters: Filters; onApply: (filte
           variant="outline"
           size="small"
           onClick={() => {
-            setDraft({});
-            onApply({ person: filters.person, visit: filters.visit, reads: filters.reads });
+            const kept = { person: filters.person, visit: filters.visit, reads: filters.reads };
+            setDraft(kept);
+            onApply(kept);
           }}
         >
           {copy.clear}

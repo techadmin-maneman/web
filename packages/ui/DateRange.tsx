@@ -1,8 +1,9 @@
-// A period from one day to another, as the redesign's one range pill: "23 Aug – 21 Sep", each day written out over the
+// A period from one day to another, as the redesign's one range pill: "23 Aug to 21 Sep", each day written out over the
 // phone's own calendar (./Field.tsx, DayInput), so a tap on either day opens it. Its styles sit with the boxes' it
 // adjusts (./field.module.css).
 
 import { DayInput } from "./Field.tsx";
+import { RANGE_TO } from "./words.ts";
 import styles from "./field.module.css";
 
 export function DateRange(props: {
@@ -23,6 +24,7 @@ export function DateRange(props: {
   return (
     <div role="group" aria-label={props.label} className={styles.days}>
       <DayInput
+        className={props.from === "" ? styles.dayEmpty : undefined}
         aria-label={props.fromLabel}
         value={props.from}
         shown={props.shownFrom}
@@ -33,9 +35,10 @@ export function DateRange(props: {
         }}
       />
       <span className={styles.daysDash} aria-hidden="true">
-        –
+        {RANGE_TO}
       </span>
       <DayInput
+        className={props.to === "" ? styles.dayEmpty : undefined}
         aria-label={props.toLabel}
         value={props.to}
         shown={props.shownTo}

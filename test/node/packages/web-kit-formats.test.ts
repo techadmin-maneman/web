@@ -3,6 +3,7 @@ import {
   addDays,
   dayMonth,
   rangeEnds,
+  weekStart,
   fullDate,
   indiaClock,
   indiaDate,
@@ -269,8 +270,20 @@ function sourcesUnder(dir: string): string[] {
 
 describe("a range of days", () => {
   it("writes its ends one way: the month once within a month, each month across two, one day once", () => {
-    expect(rangeEnds("2026-11-15", "2026-11-22")).toEqual(["15", "22 Nov"]);
-    expect(rangeEnds("2026-10-24", "2026-11-22")).toEqual(["24 Oct", "22 Nov"]);
-    expect(rangeEnds("2026-11-22", "2026-11-22")).toEqual(["22 Nov", "22 Nov"]);
+    expect(rangeEnds("2026-11-15", "2026-11-22", 2026)).toEqual(["15", "22 Nov"]);
+    expect(rangeEnds("2026-10-24", "2026-11-22", 2026)).toEqual(["24 Oct", "22 Nov"]);
+    expect(rangeEnds("2026-11-22", "2026-11-22", 2026)).toEqual(["22 Nov", "22 Nov"]);
+  });
+
+  it("writes the year where the period is not this year's, and each year where it runs into the next", () => {
+    expect(rangeEnds("2027-10-12", "2027-10-14", 2026)).toEqual(["12", "14 Oct 2027"]);
+    expect(rangeEnds("2025-11-30", "2026-11-29", 2026)).toEqual(["30 Nov 2025", "29 Nov 2026"]);
+    expect(rangeEnds("2026-12-24", "2027-01-02", 2026)).toEqual(["24 Dec 2026", "2 Jan 2027"]);
+  });
+
+  it("counts a week from its Monday", () => {
+    expect(weekStart("2026-11-29")).toBe("2026-11-23");
+    expect(weekStart("2026-11-23")).toBe("2026-11-23");
+    expect(weekStart("2026-11-25")).toBe("2026-11-23");
   });
 });
