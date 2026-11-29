@@ -43,6 +43,7 @@ function You() {
     <Group name={shell.account.you}>
       <ListRow mark={<Initials name={name} small />} title={name} meta={person ? who : undefined} />
       <ListRow
+        icon={ACTION_ICONS.moon}
         title={shell.account.theme}
         action={
           <span className={styles.themes} role="group" aria-label={shell.account.theme}>
