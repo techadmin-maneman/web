@@ -12,12 +12,14 @@
 import { isOneOf } from "../lib/one-of.ts";
 
 /**
- * Which decisions need a reason, queue by queue. Everything that charges,
- * grants or refuses the client does; confirming a number change or erasing an
- * account does only what the client asked for.
+ * Which decisions need a reason, queue by queue. Everything that charges or
+ * refuses the client does; confirming a number change or erasing an account
+ * does only what the client asked for. A held referral reward released takes
+ * none, as the redesign draws it: the hold's signals already say why it was
+ * held. One kept held does (docs/decisions/0333-the-last-screens-as-drawn.md).
  */
 const NEEDS_A_REASON = {
-  referral: ["approve", "reject"],
+  referral: ["reject"],
   no_show: ["charged", "waived"],
   // A disputed charge, refunded or upheld.
   no_show_dispute: ["refunded", "upheld"],

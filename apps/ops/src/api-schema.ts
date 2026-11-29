@@ -7443,7 +7443,7 @@ export interface paths {
                         };
                     };
                 };
-                /** @description invalid_request: a decision needs a reason */
+                /** @description invalid_request: keeping a reward held needs a reason */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -31084,7 +31084,7 @@ export interface components {
         ReferralDecision: {
             /** @enum {string} */
             decision: "approve" | "reject";
-            /** @description Required either way, and kept with the decision (src/policy/decision-reasons.ts). */
+            /** @description Required to keep a reward held (reject), and kept with the decision; a release needs none (src/policy/decision-reasons.ts). */
             reason: string | null;
         };
         PartnerStatements: {

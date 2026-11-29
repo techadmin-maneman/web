@@ -10085,7 +10085,7 @@ Request body:
 }
 ```
 
-**400**: invalid_request: a decision needs a reason
+**400**: invalid_request: keeping a reward held needs a reason
 
 ```json
 {
@@ -48852,7 +48852,7 @@ Request body:
         "null"
       ],
       "maxLength": 300,
-      "description": "Required either way, and kept with the decision (src/policy/decision-reasons.ts)."
+      "description": "Required to keep a reward held (reject), and kept with the decision; a release needs none (src/policy/decision-reasons.ts)."
     }
   },
   "required": [

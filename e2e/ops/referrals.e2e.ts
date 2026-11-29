@@ -56,63 +56,55 @@ test("reaches either client’s page from the pair", async ({ page }) => {
   expect(new URL(page.url()).pathname).toBe(`/clients/${HELD.held[0]?.referred.person_id ?? ""}/referrals`);
 });
 
-test("asks why before it approves one, and sends the reason with the approval", async ({ page }) => {
+// Released as the redesign draws it, in one press: the hold's signals already say why it was held.
+test("releases a reward in one press, with no reason asked", async ({ page }) => {
   await open(page);
   const grant = page.getByRole("listitem").filter({ hasText: FIRST });
-  await grant.getByRole("button", { name: opsCopy.referrals.queue.approve, exact: true }).click();
-
-  // The field takes the keyboard as it opens, where the button stood.
-  await expect(grant.getByLabel(opsCopy.referrals.queue.reason.label.approve)).toBeFocused();
-  const confirm = grant.getByRole("button", { name: opsCopy.referrals.queue.reason.confirm.approve });
-  await expect(confirm).toBeDisabled();
-  await grant.getByLabel(opsCopy.referrals.queue.reason.label.approve).fill("Father and son, two households");
   const sent = page.waitForRequest((request) => request.url().includes("/decision") && request.method() === "POST");
-  await confirm.click();
-  expect((await sent).postDataJSON()).toEqual({ decision: "approve", reason: "Father and son, two households" });
+  await grant.getByRole("button", { name: opsCopy.referrals.queue.release, exact: true }).click();
+  expect((await sent).postDataJSON()).toEqual({ decision: "approve", reason: null });
   await expect(page.getByText(FIRST)).toBeHidden();
   // The row is gone, so the keyboard goes to the queue's heading and not to the top of the page.
   await expect(page.getByRole("heading", { name: opsCopy.referrals.queue.title })).toBeFocused();
 });
 
-test("asks why before it rejects one, and will not send an empty reason", async ({ page }) => {
+test("asks why before it keeps one held, and will not send an empty reason", async ({ page }) => {
   await open(page, json({ state: "rejected" }));
   const grant = page.getByRole("listitem").filter({ hasText: FIRST });
-  await grant.getByRole("button", { name: opsCopy.referrals.queue.reject, exact: true }).click();
+  await grant.getByRole("button", { name: opsCopy.referrals.queue.keepHeld, exact: true }).click();
 
-  const confirm = grant.getByRole("button", { name: opsCopy.referrals.queue.reason.confirm.reject });
+  // The field takes the keyboard as it opens, where the button stood.
+  await expect(grant.getByLabel(opsCopy.referrals.queue.reason.label)).toBeFocused();
+  const confirm = grant.getByRole("button", { name: opsCopy.referrals.queue.reason.confirm });
   await expect(confirm).toBeDisabled();
-  await grant.getByLabel(opsCopy.referrals.queue.reason.label.reject).fill("Same flat, one household");
+  await grant.getByLabel(opsCopy.referrals.queue.reason.label).fill("Same flat, one household");
   const sent = page.waitForRequest((request) => request.url().includes("/decision") && request.method() === "POST");
   await confirm.click();
   expect((await sent).postDataJSON()).toEqual({ decision: "reject", reason: "Same flat, one household" });
   await expect(page.getByText(FIRST)).toBeHidden();
 });
 
-test("hands the keyboard back to the button that asked when the reason is not given", async ({ page }) => {
+test("hands the keyboard back to Keep held when the reason is not given", async ({ page }) => {
   await open(page);
   const grant = page.getByRole("listitem").filter({ hasText: FIRST });
-  await grant.getByRole("button", { name: opsCopy.referrals.queue.reject, exact: true }).click();
+  await grant.getByRole("button", { name: opsCopy.referrals.queue.keepHeld, exact: true }).click();
   await grant.getByRole("button", { name: DISMISS.cancel }).click();
-  await expect(grant.getByRole("button", { name: opsCopy.referrals.queue.reject, exact: true })).toBeFocused();
+  await expect(grant.getByRole("button", { name: opsCopy.referrals.queue.keepHeld, exact: true })).toBeFocused();
 });
 
 test("says so when someone else has decided the grant already", async ({ page }) => {
   await open(page, fails(404, "not_found"));
   const grant = page.getByRole("listitem").filter({ hasText: FIRST });
-  await grant.getByRole("button", { name: opsCopy.referrals.queue.approve, exact: true }).click();
-  await grant.getByLabel(opsCopy.referrals.queue.reason.label.approve).fill("Two households at one address");
-  await grant.getByRole("button", { name: opsCopy.referrals.queue.reason.confirm.approve }).click();
+  await grant.getByRole("button", { name: opsCopy.referrals.queue.release, exact: true }).click();
   await expect(page.getByText("Already decided. Here’s the latest.")).toBeVisible();
   await expect(page.getByText(FIRST)).toBeVisible();
 });
 
-// A grant held for a consultation and fit not yet paid can be rejected, and approved once it is paid.
-test("says an approval waits for the friend’s payment, and keeps the grant held", async ({ page }) => {
+// A grant held for a consultation and fit not yet paid can be kept held, and released once it is paid.
+test("says a release waits for the friend’s payment, and keeps the grant held", async ({ page }) => {
   await open(page, fails(409, "not_paid"));
   const grant = page.getByRole("listitem").filter({ hasText: FIRST });
-  await grant.getByRole("button", { name: opsCopy.referrals.queue.approve, exact: true }).click();
-  await grant.getByLabel(opsCopy.referrals.queue.reason.label.approve).fill("Two households at one address");
-  await grant.getByRole("button", { name: opsCopy.referrals.queue.reason.confirm.approve }).click();
+  await grant.getByRole("button", { name: opsCopy.referrals.queue.release, exact: true }).click();
   await expect(page.getByRole("alert")).toContainText("The friend hasn’t paid yet");
   await expect(page.getByText(FIRST)).toBeVisible();
 });
@@ -187,14 +179,14 @@ test("says so when the queue cannot be loaded, and loads it on Try again", async
   await expect(page.getByText(FIRST)).toBeVisible();
 });
 
-test("meets WCAG 2.2 AA with a queue, and with a rejection open", async ({ page }) => {
+test("meets WCAG 2.2 AA with a queue, and with Keep held's reason open", async ({ page }) => {
   await open(page, json({ state: "rejected" }));
   expect(await axeViolations(page)).toEqual([]);
 
   await page
     .getByRole("listitem")
     .filter({ hasText: FIRST })
-    .getByRole("button", { name: opsCopy.referrals.queue.reject, exact: true })
+    .getByRole("button", { name: opsCopy.referrals.queue.keepHeld, exact: true })
     .click();
   expect(await axeViolations(page)).toEqual([]);
 });
