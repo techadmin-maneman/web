@@ -108,14 +108,12 @@ describe("a city's prices and GST registration, only with Money there", () => {
 
 describe("the inbox, for a reader in the chat's city", () => {
   it("lists the chat to Care in its client's city", async () => {
-    const city = await (
-      await env.DB.prepare(
-        "SELECT p.city FROM addresses a JOIN serviceable_pincodes p ON p.pincode = a.pincode WHERE a.person_id = ?1",
-      )
-        .bind(CLIENT)
-        .first<{ city: string }>()
-    )?.city;
-    expect(city).toBe("Gurgaon");
+    const placed = await env.DB.prepare(
+      "SELECT p.city FROM addresses a JOIN serviceable_pincodes p ON p.pincode = a.pincode WHERE a.person_id = ?1",
+    )
+      .bind(CLIENT)
+      .first<{ city: string }>();
+    expect(placed?.city).toBe("Gurgaon");
     const care = await staffAs("care.gurgaon@maneman.in", ["customer_care:view:city:Gurgaon"]);
     expect(await (await request(care, "/api/conversations")).text()).toContain(CHAT);
   });
