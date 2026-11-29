@@ -1,8 +1,9 @@
-// The HR sync's work from the cron (docs/hr/frappe-hr-design.md): sending the leave waiting to reach Frappe, and
-// switching off the technicians Frappe says have left.
+// The HR sync's work from the cron (docs/hr/frappe-hr-design.md): sending the leave waiting to reach Frappe, reading
+// what Frappe changed that a webhook missed, and switching off the technicians Frappe says have left.
 
 import { switchOffRelieved } from "../domain/hr/employees.ts";
-import { pushPending } from "../domain/hr/leave-push.ts";
+import { pushPending, type PushContext } from "../domain/hr/leave-push.ts";
+import { reconcile } from "../domain/hr/reconcile.ts";
 import { indiaDate } from "../lib/india-time.ts";
 import type { CronContext } from "./cron.ts";
 
@@ -11,16 +12,21 @@ export const hrRelievingJob = async ({ env, deps, slot }: CronContext) => ({
   switched_off: await switchOffRelieved(env.DB, slot?.date ?? indiaDate(deps.now()), deps.now()),
 });
 
-/** Every five minutes: leave recorded or taken back in the console that has not yet reached Frappe. */
-export async function hrPendingJob({ env, deps, config, inputs }: CronContext) {
+/** What the sync works with; null where HR_PROVIDER is "none". */
+async function syncContext({ env, deps, config, inputs }: CronContext): Promise<PushContext | null> {
   const hr = deps.hr;
-  if (hr === null) return { sent: 0 };
-  const context = {
-    db: env.DB,
-    hr,
-    environment: config.environment,
-    now: deps.now(),
-    hours: (await inputs()).workingHours,
-  };
-  return { sent: await pushPending(context) };
+  if (hr === null) return null;
+  return { db: env.DB, hr, environment: config.environment, now: deps.now(), hours: (await inputs()).workingHours };
+}
+
+/** Every five minutes: leave recorded or taken back in the console that has not yet reached Frappe. */
+export async function hrPendingJob(cron: CronContext) {
+  const context = await syncContext(cron);
+  return context === null ? { sent: 0 } : { sent: await pushPending(context) };
+}
+
+/** Each hour: what Frappe changed that a webhook missed, and the leave Frappe refused, sent again. */
+export async function hrReconcileJob(cron: CronContext) {
+  const context = await syncContext(cron);
+  return context === null ? { employees: 0, leave: 0, sent: 0 } : reconcile(context);
 }

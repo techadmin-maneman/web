@@ -88,7 +88,7 @@ import {
   stockRisksJob,
 } from "./stock-jobs.ts";
 import { clientAlertsJob } from "./client-alerts.ts";
-import { hrPendingJob, hrRelievingJob } from "./hr-jobs.ts";
+import { hrPendingJob, hrReconcileJob, hrRelievingJob } from "./hr-jobs.ts";
 
 export interface CronContext {
   readonly env: Env;
@@ -471,6 +471,8 @@ export const CRON_JOBS: readonly CronJob[] = [
   { name: "forecast_accuracy", needs: "nothing", every: 60, at: 30, run: forecastAccuracyJob },
   { name: "forecast", needs: "nothing", every: 60, at: 40, run: forecastJob },
   { name: "kit_check", needs: "nothing", every: 60, at: 35, run: kitCheckJob },
+  // What Frappe HR changed that a webhook missed (src/domain/hr/reconcile.ts).
+  { name: "hr_reconcile", needs: "hr", every: 60, at: 47, run: hrReconcileJob },
   { name: "cycle_counts", needs: "nothing", every: 60, at: 45, slot: { hour: 9 }, run: cycleCountsJob },
   // Technicians Frappe HR says have left, switched off the day after their last (src/scheduled/hr-jobs.ts).
   { name: "hr_relieving", needs: "hr", every: 60, at: 7, slot: { hour: 0 }, run: hrRelievingJob },
