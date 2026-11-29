@@ -181,6 +181,8 @@ export async function addLeave(
     readonly to: string;
     /** Its kind, as Frappe HR counts balances; null for none named. */
     readonly leaveType?: HrLeaveType | null;
+    /** Recorded from Frappe HR, which holds it already: it waits for nothing. */
+    readonly fromHr?: boolean;
   },
 ): Promise<string> {
   const id = crypto.randomUUID();
@@ -189,10 +191,20 @@ export async function addLeave(
     // It waits to be sent to Frappe HR (src/domain/hr/leave-push.ts).
     db
       .prepare(
-        `INSERT INTO care_leave (id, email, from_date, to_date, set_by, set_at, leave_type, hr_queued_at)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?6)`,
+        `INSERT INTO care_leave (id, email, from_date, to_date, set_by, set_at, leave_type, hr_queued_at, hr_synced_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)`,
       )
-      .bind(id, change.email, change.from, change.to, change.actor.id, at, change.leaveType ?? null),
+      .bind(
+        id,
+        change.email,
+        change.from,
+        change.to,
+        change.actor.id,
+        at,
+        change.leaveType ?? null,
+        change.fromHr === true ? null : at,
+        change.fromHr === true ? at : null,
+      ),
     audited(db, change, {
       action: "care_leave.add",
       email: change.email,

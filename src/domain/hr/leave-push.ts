@@ -5,7 +5,7 @@
 // holds for the same days is linked, not sent again.
 
 import { rangeEnds } from "@maneman/web-kit/dates";
-import { addDays, monthOf, weekdayOf } from "../../lib/india-time.ts";
+import { addDays, indiaDate, monthOf, weekdayOf } from "../../lib/india-time.ts";
 import { hoursOfCity, type WorkingHours } from "../../policy/start-times.ts";
 import { HrRefused, leaveTypeOf, type NewHrLeave } from "../../providers/hr/index.ts";
 import type { HrContext } from "./employees.ts";
@@ -18,6 +18,9 @@ export interface PushContext extends HrContext {
 
 export type LeaveKind = "technician" | "care";
 export type PushOutcome = "sent" | "not_sent" | "error";
+
+/** India's first day of last month: leave that ended before it is past payroll's reach. */
+export const firstOfLastMonth = (now: Date): string => `${monthOf(addDays(`${monthOf(indiaDate(now))}-01`, -1))}-01`;
 
 /** Part of a day of this much of its working hours, or more, is half a day's leave in Frappe. */
 const HALF_DAY_MINUTES = 240;
@@ -246,7 +249,7 @@ async function tellOfStale(context: PushContext, kind: LeaveKind): Promise<void>
  */
 export async function pushPending(context: PushContext, options: { errored?: boolean } = {}): Promise<number> {
   const { db, now } = context;
-  const oldest = `${monthOf(addDays(`${monthOf(now.toISOString().slice(0, 10))}-01`, -1))}-01`;
+  const oldest = firstOfLastMonth(now);
   let sent = 0;
   for (const kind of ["technician", "care"] as const) {
     await db
