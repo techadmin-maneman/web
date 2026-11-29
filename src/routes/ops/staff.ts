@@ -384,7 +384,7 @@ function registerStaffDelete(app: App): void {
       wasRoles: rolesCode(roles.roles),
       guard: [
         ...(isNationalAdmin(before) ? (["grants"] as const) : []),
-        ...(roles.roles.some(adminNationally) ? (["roles"] as const) : []),
+        ...(before.active && roles.roles.some(adminNationally) ? (["roles"] as const) : []),
       ],
       actor: actorOf(c),
       requestId: c.var.requestId,

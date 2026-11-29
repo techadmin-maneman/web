@@ -214,9 +214,13 @@ export async function giveRole(
  * A role taken back, and audited. Taking a national Admin role is written only while another active person holds one
  * (./last-admin.ts); false where it was not.
  */
-export async function takeRole(db: D1Database, input: Change & { readonly held: StaffRole }): Promise<boolean> {
+export async function takeRole(
+  db: D1Database,
+  input: Change & { readonly held: StaffRole; readonly holderActive: boolean },
+): Promise<boolean> {
   const { held, actor, requestId, now } = input;
-  const by = held.role === "admin" && held.place.geography === "national" ? (["roles"] as const) : [];
+  const admin = held.role === "admin" && held.place.geography === "national" && input.holderActive;
+  const by = admin ? (["roles"] as const) : [];
   const entry = {
     surface: "ops",
     actor,

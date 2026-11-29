@@ -4,7 +4,14 @@
 
 import { describe, expect, it } from "vitest";
 import type { RolesBook } from "../../../../../apps/ops/src/api.ts";
-import { changeOf, heldRoles, settingsSaid, sightAt, sightsOf } from "../../../../../apps/ops/src/lib/role-preview.ts";
+import {
+  changeOf,
+  heldRoles,
+  lossesOf,
+  settingsSaid,
+  sightAt,
+  sightsOf,
+} from "../../../../../apps/ops/src/lib/role-preview.ts";
 import { NATIONAL } from "../../../../../src/policy/access.ts";
 import { BUILT_IN_ROLES } from "../../../../../src/policy/roles.ts";
 
@@ -138,5 +145,18 @@ describe("what a person's roles let them see", () => {
 
   it("opens nothing for nobody's roles", () => {
     expect(sightsOf([], ZONE_OF)).toEqual([]);
+  });
+
+  it("says, at the switch, each area a grant reached where the roles kept give less, and what they give", () => {
+    const financeView = [{ department: "finance", level: "view", place: NATIONAL }] as const;
+    expect(lossesOf(financeView, heldRoles(BOOK, [given("viewer")]), ZONE_OF)).toEqual([
+      { place: NATIONAL, lost: [{ area: "money", was: "view", now: null }] },
+    ]);
+    const lead = [{ department: "operations", level: "manage", place: GURGAON }] as const;
+    const asManager = heldRoles(BOOK, [given("city_manager", "city", "Gurgaon")]);
+    expect(lossesOf(lead, asManager, ZONE_OF)).toEqual([
+      { place: GURGAON, lost: [{ area: "supply_chain", was: "manage", now: "act" }] },
+    ]);
+    expect(lossesOf(financeView, heldRoles(BOOK, [given("finance")]), ZONE_OF)).toEqual([]);
   });
 });

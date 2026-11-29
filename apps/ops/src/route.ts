@@ -6,6 +6,7 @@
 import { clients, settingsGroupNames, settingsPageNames, shell, technicians } from "./content.ts";
 import { RULE_GROUPS, OTHER_GROUP, type RuleGroupId } from "./settings/rule-groups.ts";
 import type { OpsSettingName } from "@rules/policy/ops-settings.ts";
+import { SETTING_AREAS } from "@rules/policy/areas.ts";
 
 /** The router the apps share (packages/ui/router.tsx): the console's pages take it from here. */
 export { followsHere, go, redirect, usePath } from "@maneman/ui/router";
@@ -387,9 +388,26 @@ export type MayCall = ReadonlySet<string> | null;
 export const mayOpen = (mayCall: MayCall, page: Page): boolean =>
   mayCall === null || mayCall.has(sectionOf(page).reads);
 
-/** Whether the person may open one of Settings' pages. */
-export const mayOpenSetting = (mayCall: MayCall, tab: SettingsTab): boolean =>
-  mayCall === null || mayCall.has(settingsPageOf(tab).reads);
+/** In the calls whoami lets through, where roles decide: that they do, and each area a role reaches at View. */
+export const ROLES_DECIDE = "roles decide";
+export const areaReached = (area: string): string => `reaches ${area}`;
+
+/** The areas a page of rules reads: each of its rules' own (SETTING_AREAS). */
+const rulesAreas = (page: SettingsPage): string[] =>
+  "rules" in page
+    ? RULE_GROUPS.filter((group) => (page.rules as readonly string[]).includes(group.id)).flatMap((group) =>
+        group.rules.map((rule) => SETTING_AREAS[rule]),
+      )
+    : [];
+
+/** Whether the person may open one of Settings' pages; under roles, a page of rules only where one of its areas is theirs. */
+export function mayOpenSetting(mayCall: MayCall, tab: SettingsTab): boolean {
+  if (mayCall === null) return true;
+  const page = settingsPageOf(tab);
+  if (!mayCall.has(page.reads)) return false;
+  if (!mayCall.has(ROLES_DECIDE) || !("rules" in page)) return true;
+  return rulesAreas(page).some((area) => mayCall.has(areaReached(area)));
+}
 
 /** The first of Settings' pages the person may open; null for one who may open none. */
 export function firstSetting(mayCall: MayCall): SettingsTab | null {

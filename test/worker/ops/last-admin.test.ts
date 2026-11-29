@@ -48,8 +48,8 @@ beforeEach(async () => {
 describe("the last national Admin, in the write", () => {
   it("keeps one Admin role when two are taken back at once", async () => {
     const [one, two] = [await giveAdminRole(ONE), await giveAdminRole(TWO)];
-    expect(await takeRole(env.DB, { held: held(one, ONE), ...change })).toBe(true);
-    expect(await takeRole(env.DB, { held: held(two, TWO), ...change })).toBe(false);
+    expect(await takeRole(env.DB, { held: held(one, ONE), holderActive: true, ...change })).toBe(true);
+    expect(await takeRole(env.DB, { held: held(two, TWO), holderActive: true, ...change })).toBe(false);
     const left = await env.DB.prepare("SELECT email FROM staff_roles WHERE role = 'admin'").all();
     expect(left.results).toEqual([{ email: TWO }]);
     const audits = await env.DB.prepare("SELECT COUNT(*) AS n FROM audit_log WHERE action = 'staff.role_take'").first();

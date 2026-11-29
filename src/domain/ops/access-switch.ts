@@ -3,10 +3,8 @@
 // control left on. Each is audited with what it changed.
 
 import type { Place } from "../../policy/access.ts";
+import { SWITCH_BACK_DAYS } from "../../policy/roles.ts";
 import { auditStatement, type AuditActor } from "../platform/audit.ts";
-
-/** How long after the switch grants may decide again; after it, grants are dropped. */
-const UNDO_DAYS = 7;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -41,9 +39,9 @@ export async function accessModel(db: D1Database): Promise<AccessModel> {
   };
 }
 
-/** Whether grants may still decide again: within UNDO_DAYS of the switch. */
+/** Whether grants may still decide again: within SWITCH_BACK_DAYS of the switch. */
 export const mayUndo = (rolesSince: string | null, now: Date): boolean =>
-  rolesSince !== null && now.getTime() - Date.parse(rolesSince) < UNDO_DAYS * DAY_MS;
+  rolesSince !== null && now.getTime() - Date.parse(rolesSince) < SWITCH_BACK_DAYS * DAY_MS;
 
 const placeName = (place: Place): string | null => (place.geography === "national" ? null : place.name);
 

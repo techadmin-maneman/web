@@ -3,6 +3,7 @@
 // reach it, by the same rules the API asks it with.
 
 import { describe, expect, it } from "vitest";
+import { BUILT_IN_ROLES } from "../../../../../src/policy/roles.ts";
 import type { Whoami } from "../../../../../apps/ops/src/api.ts";
 import { accessOf, REFUNDING_A_DISPUTE, taskNeed, WAIVING_A_NO_SHOW } from "../../../../../apps/ops/src/lib/access.ts";
 
@@ -64,5 +65,21 @@ describe("what the console offers the person signed in", () => {
   it("reaches nothing for a person switched off, whatever they hold", () => {
     const off = accessOf({ ...enforced([national("finance", "manage")], []), listed: false });
     expect(off.reaches(WAIVING_A_NO_SHOW)).toBe(false);
+  });
+
+  it("decides by the roles whoami names once roles decide, Serve anyway's need included", () => {
+    const admin = accessOf({
+      ...enforced([], []),
+      model: "roles",
+      roles: [{ levels: BUILT_IN_ROLES.admin.levels, geography: "national", place: null }],
+    });
+    expect(admin.reaches({ department: "admin", level: "manage", area: "settings_business" })).toBe(true);
+    const manager = accessOf({
+      ...enforced([], []),
+      model: "roles",
+      roles: [{ levels: BUILT_IN_ROLES.city_manager.levels, geography: "city", place: "Gurgaon" }],
+    });
+    expect(manager.reaches(WAIVING_A_NO_SHOW)).toBe(true);
+    expect(manager.reaches({ department: "admin", level: "manage", area: "settings_business" })).toBe(false);
   });
 });

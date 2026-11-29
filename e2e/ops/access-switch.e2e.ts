@@ -88,7 +88,7 @@ test("proposes each person's roles, says what one would lose, and uses the roles
   await expect(panel).toBeVisible();
   const viewer = copy.person.held(BUILT_IN_ROLES.viewer.name, "National");
   await expect(panel.getByRole("checkbox", { name: copy.switching.give(viewer) })).toBeChecked();
-  await expect(panel.getByText(new RegExp(`^Loses ${copy.areas.money}`))).toBeVisible();
+  await expect(panel.getByText(new RegExp(`${copy.areas.money}: View to None nationally`))).toBeVisible();
   expect(await axeViolations(page)).toEqual([]);
 
   await panel.getByRole("checkbox", { name: copy.switching.give(viewer) }).uncheck();

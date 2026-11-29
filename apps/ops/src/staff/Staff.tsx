@@ -60,7 +60,9 @@ interface RolesProps {
 function Enforcement({ staff, onChanged }: PanelProps) {
   const words = copy.enforcement;
   const on = staff.enforced.on;
-  const onWords = useRolesDecide() ? words.onRoles : words.on;
+  const rolesDecide = useRolesDecide();
+  const onWords = rolesDecide ? words.onRoles : words.on;
+  const starting = rolesDecide ? { ...words.starting, warning: words.starting.warningRoles } : words.starting;
   const { set_by: setBy, set_at: setAt } = staff.enforced;
   return (
     <Panel titleId="staff-enforcement" title={words.title}>
@@ -73,7 +75,7 @@ function Enforcement({ staff, onChanged }: PanelProps) {
             key={String(on)}
             name={copy.title}
             tone={on ? "danger" : "primary"}
-            words={on ? words.stopping : words.starting}
+            words={on ? words.stopping : starting}
             typed={on ? words.typed : undefined}
             send={() => staffApi.setEnforcement(!on)}
             refusal={(code) => errorText(words.errors, { code })}

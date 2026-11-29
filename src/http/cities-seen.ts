@@ -4,7 +4,7 @@
 import type { Context } from "hono";
 import { allCities } from "../domain/cities/cities.ts";
 import { stateRegistrations } from "../domain/cities/gst-registrations.ts";
-import { deletableZones } from "../domain/cities/zones.ts";
+import { deletableZones, zoneNames } from "../domain/cities/zones.ts";
 import { cityPrices } from "../domain/money/city-prices.ts";
 import { reachesCity } from "../policy/access.ts";
 import type { AppEnv } from "./context.ts";
@@ -15,7 +15,7 @@ export async function citiesSeen(c: Context<AppEnv>, today: string) {
   const db = c.env.DB;
   const [cities, zones, deletable, registrations, prices, here, money] = await Promise.all([
     allCities(db),
-    db.prepare("SELECT name FROM zones ORDER BY sort, name").all<{ name: string }>(),
+    zoneNames(db),
     deletableZones(db),
     stateRegistrations(db),
     cityPrices(db, today),
@@ -28,7 +28,7 @@ export async function citiesSeen(c: Context<AppEnv>, today: string) {
   const zoneShown = (zone: string) => here.kind === "everywhere" || shown.some((city) => city.zone === zone);
   return {
     cities: shown,
-    zones: zones.results.map((row) => row.name).filter(zoneShown),
+    zones: zones.filter(zoneShown),
     deletableZones: deletable.filter(zoneShown),
     registrations: registrations.filter((each) => money.kind === "everywhere" || paidStates.has(each.state_code)),
     prices: prices.filter((price) => paid.has(price.city)),

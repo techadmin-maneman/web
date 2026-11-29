@@ -223,21 +223,23 @@ export function changeOf(before: readonly HeldRole[], after: readonly HeldRole[]
   };
 }
 
-/** What a person's grants reach that their roles would not: each area and level, by the grant's place. */
+/** What a person's grants reach that their roles would not: each area, the grant's level and the roles' own, by place. */
 export interface Loss {
   readonly place: Place;
-  readonly lost: readonly { readonly area: Area; readonly level: Level }[];
+  readonly lost: readonly { readonly area: Area; readonly was: Level; readonly now: Level | null }[];
 }
 
-/** At the switch, what each grant gives in its department's areas (DEPARTMENT_AREAS) that the roles kept do not. */
+/** At the switch, each area a grant's department works in (DEPARTMENT_AREAS) where the roles kept give less. */
 export function lossesOf(grants: readonly Grant[], roles: readonly HeldRole[], zoneOf: ZoneOfCity): Loss[] {
-  const byPlace = new Map<string, { place: Place; lost: { area: Area; level: Level }[] }>();
+  const byPlace = new Map<string, { place: Place; lost: { area: Area; was: Level; now: Level | null }[] }>();
   for (const grant of grants) {
     for (const area of DEPARTMENT_AREAS[grant.department]) {
-      if (rolesAllow(roles, { area, level: grant.level, where: grant.place, zoneOf })) continue;
+      const at = { area, where: grant.place, zoneOf };
+      if (rolesAllow(roles, { ...at, level: grant.level })) continue;
+      const now = [...LEVELS].reverse().find((level) => rolesAllow(roles, { ...at, level })) ?? null;
       const key = placeKey(grant.place);
       const entry = byPlace.get(key) ?? { place: grant.place, lost: [] };
-      if (!entry.lost.some((each) => each.area === area)) entry.lost.push({ area, level: grant.level });
+      if (!entry.lost.some((each) => each.area === area)) entry.lost.push({ area, was: grant.level, now });
       byPlace.set(key, entry);
     }
   }

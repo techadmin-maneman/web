@@ -77,6 +77,9 @@ export const ROLE_PLACES: Readonly<Partial<Record<BuiltInRole, Place["geography"
   admin: "national",
 };
 
+/** How long after the switch to roles grants may decide again (docs/decisions/0337-the-switch.md). */
+export const SWITCH_BACK_DAYS = 7;
+
 /** The areas that hold no place of their own: a role reaches them only where it is given nationally. */
 const PLACELESS_AREAS: readonly Area[] = ["reports", "settings_system"];
 

@@ -143,7 +143,9 @@ export async function callerAccessOf(
     const person = await db.prepare(PERSON_LISTED).bind(tokenActsAs).all<ListedRow>();
     const active = person.results[0]?.active === 1;
     const caller = { kind: "person", active, grants: grantsOf(heldGrants(person.results)) } as const;
-    return { enforced, zoneOf, caller, ...(await rolesOf(tokenActsAs)) };
+    // A token acting as a person holds that person's roles and no more: never a bootstrap admin's.
+    const roles = mode?.model === "roles" ? { roles: await rolesHeld(db, tokenActsAs) } : {};
+    return { enforced, zoneOf, caller, ...roles };
   }
   if (identity.kind === "service") {
     return { enforced, zoneOf, caller: { kind: "service", allowed: found.length > 0 }, ...(await rolesOf(null)) };

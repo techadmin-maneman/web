@@ -8,7 +8,9 @@ import type { RouteNeed } from "@rules/policy/console-routes.ts";
 import { meetsNeed, runsAccess } from "@rules/policy/decide.ts";
 import { api, type Answer, type StaffGrant, type Whoami } from "../api.ts";
 import type { paths } from "../api-schema.ts";
-import type { MayCall } from "../route.ts";
+import { areaReached, ROLES_DECIDE, type MayCall } from "../route.ts";
+import { AREAS } from "@rules/policy/areas.ts";
+import { rolesAllow } from "@rules/policy/roles.ts";
 
 /** The choices inside a call that ask more than the call does, as the API asks them. */
 export {
@@ -50,7 +52,20 @@ export function useAccessSettled(): boolean {
 
 export function useMayCall(): MayCall {
   const staff = useStaff();
-  return useMemo(() => (staff === undefined ? null : new Set(staff.may_call)), [staff]);
+  return useMemo(() => {
+    if (staff === undefined) return null;
+    const calls = new Set(staff.may_call);
+    const access = callerOf(staff);
+    if (staff.enforced && access.roles !== undefined) {
+      calls.add(ROLES_DECIDE);
+      const roles = access.roles;
+      for (const area of AREAS) {
+        if (rolesAllow(roles, { area, level: "view", where: "anywhere", zoneOf: NO_ZONES }))
+          calls.add(areaReached(area));
+      }
+    }
+    return calls;
+  }, [staff]);
 }
 
 type Method = "get" | "put" | "post" | "patch" | "delete";

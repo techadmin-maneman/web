@@ -215,7 +215,7 @@ export function registerOpsSettings(app: App): void {
   app.openapi(settingsRoute, async (c) => {
     const [states, access] = await Promise.all([settingStates(c.env.DB), callerAccess(c)]);
     // Under roles, each rule only to one whose roles reach its area; grants read every rule, the same everywhere.
-    const seen = states.filter((state) => meetsNeed(access, ruleNeed(state.setting.name, "view")));
+    const seen = states.filter((state) => !access.enforced || meetsNeed(access, ruleNeed(state.setting.name, "view")));
     return c.json({ settings: seen.map((state) => stateBody(state, c.var.config.settings)) }, 200);
   });
 

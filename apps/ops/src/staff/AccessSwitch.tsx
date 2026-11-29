@@ -1,11 +1,11 @@
 // The switch to roles on Staff (docs/decisions/0337-the-switch.md), for whoever runs access. Before it: each person's
-// grants matched to roles, each role ticked to be given, and what a person would lose said; Use roles then gives the
-// ticked roles and turns access control on. For a week after: when roles took over, and Switch back.
+// grants matched to roles, each role ticked to be given, and where a person's level would move, said; Use roles then
+// gives the ticked roles and turns access control on. For a week after: when roles took over, and Switch back.
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { DeleteAction } from "@maneman/ui/DeleteAction";
 import { EmptyState } from "@maneman/ui/EmptyState";
-import { Checkbox } from "@maneman/ui/Field";
+import { Checkbox, ChoiceGroup } from "@maneman/ui/Field";
 import form from "@maneman/ui/forms.module.css";
 import { Note } from "@maneman/ui/Note";
 import { Panel } from "@maneman/ui/Panel";
@@ -14,6 +14,7 @@ import { useLoad } from "@maneman/ui/useLoad";
 import { apiNow } from "@maneman/web-kit/clock";
 import { longDate } from "@maneman/web-kit/dates";
 import { errorText } from "@maneman/web-kit/refusal";
+import { SWITCH_BACK_DAYS } from "@rules/policy/roles.ts";
 import { useState } from "react";
 import type { AccessProposal, RolesBook, StaffList } from "../api.ts";
 import { roles } from "../content/roles.ts";
@@ -21,25 +22,24 @@ import { useRunsAccess } from "../lib/access.ts";
 import { grantWords, placeWords } from "../lib/grants.ts";
 import { heldRoles, lossesOf, roleName, zonesOfCities } from "../lib/role-preview.ts";
 import { rolesApi } from "../roles/index.ts";
+import styles from "./staff.module.css";
 
 const copy = roles.switching;
 
 type Proposed = AccessProposal["people"][number]["roles"][number];
+type Person = StaffList["people"][number];
 
 const keyOf = (email: string, role: Proposed) => `${email}|${role.role}|${role.geography}|${role.place ?? ""}`;
 
-/** A week from when roles took over, as the API allows switching back. */
-const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** Everything decided in the console changes with the switch, so it opens again from the top. */
 const reopen = () => {
   window.location.reload();
 };
 
-/** "Loses Money (Manage) in Gurgaon."; empty where the roles kept reach all the grants do. */
-function lossWords(staff: StaffList, book: RolesBook, email: string, kept: readonly Proposed[]): string {
-  const person = staff.people.find((each) => each.email === email);
-  if (person === undefined) return "";
+/** "Supply chain: Manage to Act in Gurgaon; Money: View to None nationally."; empty where the roles keep every level. */
+function movesOf(staff: StaffList, book: RolesBook, person: Person, kept: readonly Proposed[]): string {
   const grants = person.grants.map((grant) => ({
     department: grant.department,
     level: grant.level,
@@ -48,18 +48,54 @@ function lossWords(staff: StaffList, book: RolesBook, email: string, kept: reado
         ? { geography: "national" as const }
         : { geography: grant.geography, name: grant.place },
   }));
-  const held = heldRoles(book, [...book.held.filter((each) => each.email === email), ...kept]);
-  const losses = lossesOf(grants, held, zonesOfCities(staff.zones));
-  if (losses.length === 0) return "";
-  const said = losses.map((loss) =>
+  const held = heldRoles(book, [...book.held.filter((each) => each.email === person.email), ...kept]);
+  const said = lossesOf(grants, held, zonesOfCities(staff.zones)).map((loss) =>
     copy.at(
-      loss.lost.map((each) => copy.lost(roles.areas[each.area], roles.levels[each.level])).join(", "),
+      loss.lost
+        .map((each) => copy.lost(roles.areas[each.area], roles.levels[each.was], roles.levels[each.now ?? "none"]))
+        .join(", "),
       loss.place.geography === "national"
         ? null
         : placeWords({ geography: loss.place.geography, place: loss.place.name }),
     ),
   );
-  return copy.loses(said.join("; "));
+  return said.length === 0 ? "" : `${said.join("; ")}.`;
+}
+
+function PersonProposed(props: {
+  readonly staff: StaffList;
+  readonly book: RolesBook;
+  readonly person: Person;
+  readonly proposed: readonly Proposed[];
+  readonly left: ReadonlySet<string>;
+  readonly onToggle: (key: string) => void;
+}) {
+  const { person, proposed, left } = props;
+  const kept = proposed.filter((role) => !left.has(keyOf(person.email, role)));
+  const grants = person.grants.map(grantWords).join(", ");
+  const moves = proposed.length === 0 ? copy.nothing : movesOf(props.staff, props.book, person, kept);
+  return (
+    <li className={form.rule}>
+      <ChoiceGroup
+        legend={<span className={styles.email}>{person.email}</span>}
+        hint={[grants === "" ? "" : `${grants}.`, moves].filter((said) => said !== "").join(" ")}
+      >
+        {proposed.map((role) => {
+          const key = keyOf(person.email, role);
+          return (
+            <Checkbox
+              key={key}
+              label={copy.give(roles.person.held(roleName(props.book, role.role), placeWords(role)))}
+              checked={!left.has(key)}
+              onChange={() => {
+                props.onToggle(key);
+              }}
+            />
+          );
+        })}
+      </ChoiceGroup>
+    </li>
+  );
 }
 
 function SwitchToRoles({ staff, book }: { staff: StaffList; book: RolesBook }) {
@@ -67,12 +103,19 @@ function SwitchToRoles({ staff, book }: { staff: StaffList; book: RolesBook }) {
   const [left, setLeft] = useState<ReadonlySet<string>>(new Set());
   if (loaded.state === "loading") return <PanelLoading />;
   if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
-  const people = loaded.value.people.filter((person) => person.roles.length > 0);
-  const keptOf = (email: string, proposed: readonly Proposed[]) =>
-    proposed.filter((role) => !left.has(keyOf(email, role)));
+  const proposedFor = (email: string) => loaded.value.people.find((each) => each.email === email)?.roles ?? [];
+  const people = staff.people.filter((person) => person.active);
   const give = people.flatMap((person) =>
-    keptOf(person.email, person.roles).map((role) => ({ email: person.email, ...role })),
+    proposedFor(person.email)
+      .filter((role) => !left.has(keyOf(person.email, role)))
+      .map((role) => ({ email: person.email, ...role })),
   );
+  const toggle = (key: string) => {
+    const next = new Set(left);
+    if (next.has(key)) next.delete(key);
+    else next.add(key);
+    setLeft(next);
+  };
   return (
     <Panel titleId="access-switch" title={copy.title}>
       <Note>{copy.note}</Note>
@@ -81,35 +124,15 @@ function SwitchToRoles({ staff, book }: { staff: StaffList; book: RolesBook }) {
       ) : (
         <ul className={form.rules}>
           {people.map((person) => (
-            <li key={person.email} className={form.rule}>
-              <p className={form.period}>{person.email}</p>
-              <p className={form.set}>
-                {staff.people
-                  .find((each) => each.email === person.email)
-                  ?.grants.map(grantWords)
-                  .join(", ")}
-              </p>
-              {person.roles.map((role) => {
-                const key = keyOf(person.email, role);
-                const name = roles.person.held(roleName(book, role.role), placeWords(role));
-                return (
-                  <Checkbox
-                    key={key}
-                    label={copy.give(name)}
-                    checked={!left.has(key)}
-                    onChange={() => {
-                      const next = new Set(left);
-                      if (next.has(key)) next.delete(key);
-                      else next.add(key);
-                      setLeft(next);
-                    }}
-                  />
-                );
-              })}
-              {lossWords(staff, book, person.email, keptOf(person.email, person.roles)) !== "" && (
-                <Note>{lossWords(staff, book, person.email, keptOf(person.email, person.roles))}</Note>
-              )}
-            </li>
+            <PersonProposed
+              key={person.email}
+              staff={staff}
+              book={book}
+              person={person}
+              proposed={proposedFor(person.email)}
+              left={left}
+              onToggle={toggle}
+            />
           ))}
         </ul>
       )}
@@ -131,7 +154,7 @@ function SwitchToRoles({ staff, book }: { staff: StaffList; book: RolesBook }) {
 
 function RolesDecide({ rolesSince }: { rolesSince: string }) {
   const words = copy.decided;
-  const until = new Date(Date.parse(rolesSince) + WEEK_MS);
+  const until = new Date(Date.parse(rolesSince) + SWITCH_BACK_DAYS * DAY_MS);
   const mayGoBack = apiNow() < until.getTime();
   return (
     <Panel titleId="access-switch" title={words.title}>

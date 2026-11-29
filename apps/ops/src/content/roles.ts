@@ -109,8 +109,10 @@ export const roles = {
     none: "Nobody to switch.",
     /** One of the roles proposed for a person, ticked to be given at the switch. */
     give: (role: string) => `Give ${role}`,
-    loses: (lost: string) => `Loses ${lost}.`,
-    lost: (area: string, level: string) => `${area} (${level})`,
+    /** "Money: View to None", a level each area a grant reached moves to. */
+    lost: (area: string, was: string, now: string) => `${area}: ${was} to ${now}`,
+    /** Someone listed with no role proposed. */
+    nothing: "No role. Sees nothing once roles decide.",
     /** "Money (View) in Gurgaon", "Money (View) nationally" */
     at: (lost: string, place: string | null) => (place === null ? `${lost} nationally` : `${lost} in ${place}`),
     typed: "ROLES",

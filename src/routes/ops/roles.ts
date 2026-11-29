@@ -286,7 +286,8 @@ function registerHolding(app: App): void {
     const active = new Set(staff.people.filter((person) => person.active).map((person) => person.email));
     if (leavesNoNationalAdminRole(roles.held, [held], active)) return refuse(c, "last_admin");
     // Two admins taking each other's at once: the write itself keeps the last.
-    if (!(await takeRole(c.env.DB, { held, ...change(c) }))) return refuse(c, "last_admin");
+    const holderActive = active.has(held.email);
+    if (!(await takeRole(c.env.DB, { held, holderActive, ...change(c) }))) return refuse(c, "last_admin");
     return c.json(await currentBook(c, access), 200);
   });
 }

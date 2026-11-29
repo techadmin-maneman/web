@@ -35,14 +35,17 @@ left for it. The owner ruled on 29 November 2026:
    - Read from any place, being the same everywhere: Settings' rules, day times, the job sheet, the Care team rota.
    - Narrowed to the reader's cities: Cities (its zones and rules with it), closed days, the service area, and the
      Care inbox.
-   - A chat is its client's city's. A stranger's names no city and is seen only by one who reaches everywhere. This
-     narrows [0129](0129-the-care-inbox.md)'s one central team to each city's Care where Care is given by city.
-   - Under roles, Settings lists only the rules in areas the reader reaches, and a rule changes only with its own
-     area's MANAGE, nationally.
+   - A chat is its client's city's, checked at the chat route's own level: reading it asks View there, answering it
+     Act there. A stranger's names no city and is reached only from everywhere. This narrows
+     [0129](0129-the-care-inbox.md)'s one central team to each city's Care where Care is given by city.
+   - Under roles, Settings lists only the rules in areas the reader reaches (every rule while the list is not
+     enforced), and a rule changes only with its own area's MANAGE, nationally. The console opens a page of rules,
+     and offers each rule's Change, the same way.
    - A city's prices, and its state's GST registration, show on Cities only where the reader has Money.
    - Activity, targets' progress and partner statements stay national, as 0334 has them.
 4. **The switch** (`POST /api/access/roles`, migration 0243).
-   - Only a national Admin, a person, makes it, even while the list is not enforced.
+   - Only whoever runs access, a person, makes it, even while the list is not enforced: Admin MANAGE nationally under
+     grants, Settings · Team MANAGE given nationally under roles, which among the built-in roles only Admin holds.
    - "Use roles" gives the roles the admin confirmed from the proposal, makes roles decide, and turns access control
      on, in one batch, audited `access.roles_use`.
    - It is refused when nobody active would hold Admin nationally.
@@ -65,7 +68,15 @@ left for it. The owner ruled on 29 November 2026:
 - Left for later:
   - The service area's map, reach and stop-impact reads, and every change of a city's own settings, stay national.
   - A city's own rules are read in its city, and changed nationally, until the owner asks otherwise.
+  - Three things still read grants after the switch, until the last access release moves them to roles with dropping
+    grants: who is on the Care team and gets a client's first chat (`src/domain/care/care-people.ts`), the lead alerts
+    pushed to Care on shift (`src/domain/leads/lead-alerts.ts`), and the Zoho dashboards each person is shared
+    (`src/domain/analytics/access.ts`).
+  - A service token acting as a person (staging) holds that person's roles alone, never a bootstrap admin's.
 - Tests:
   - `test/node/policy/decide.test.ts`, including the table test that gives every route an area;
   - `test/worker/ops/access-switch.test.ts` and `test/worker/ops/last-admin.test.ts`;
-  - the own-place reads in `test/worker/ops/staff-access.test.ts`, `growth-places.test.ts` and `city-reach.test.ts`.
+  - the own-place reads in `test/worker/ops/own-place-reads.test.ts`, `staff-access.test.ts` and
+    `growth-places.test.ts`;
+  - the console under roles in `test/node/apps/ops/dom/ops-access.test.ts`, and what a person would lose in
+    `ops-role-preview.test.ts`.
