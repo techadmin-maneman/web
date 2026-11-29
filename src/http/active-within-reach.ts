@@ -1,5 +1,5 @@
-// How many active clients each city, pincode or package has, counted within the reader's reach (ADR 0313), so a
-// person whose access holds one city reads that city's clients alone.
+// How many active clients each city or pincode has, counted within the reader's reach as Packages counts its own
+// (ADR 0313), so a person whose access holds one city reads that city's clients alone.
 
 import type { Context } from "hono";
 import { activeClientsBy } from "../domain/clients/active-clients.ts";

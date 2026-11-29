@@ -366,7 +366,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 - [0331](0331-a-clients-pages-as-drawn.md) A client's pages, as the redesign draws them
 - [0332](0332-the-rest-as-drawn.md) The rest of the screens, as the redesign draws them
 - [0333](0333-the-last-screens-as-drawn.md) The last of the screens, as the redesign draws them
-- [0334](0334-the-areas.md) The areas: each route, rule and task in one, before roles decide
+- [0334](0334-the-areas.md) The areas: each route, rule, task and alert in one, before roles decide
 
 ## Every decision, oldest first
 
@@ -703,4 +703,4 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0331](0331-a-clients-pages-as-drawn.md) | A client's pages, as the redesign draws them | 2026-11-29 | accepted |  |
 | [0332](0332-the-rest-as-drawn.md) | The rest of the screens, as the redesign draws them | 2026-11-29 | accepted |  |
 | [0333](0333-the-last-screens-as-drawn.md) | The last of the screens, as the redesign draws them | 2026-11-29 | accepted |  |
-| [0334](0334-the-areas.md) | The areas: each route, rule and task in one, before roles decide | 2026-11-29 | accepted |  |
+| [0334](0334-the-areas.md) | The areas: each route, rule, task and alert in one, before roles decide | 2026-11-29 | accepted |  |

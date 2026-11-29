@@ -1,8 +1,8 @@
-// The roles design's areas (docs/ops-redesign/02-roles-and-access.md): the console split finer than today's
-// departments, so each job's access is exactly its work. Every ops route (./route-areas.ts), settings rule and group of
-// tasks belongs to one. Grants still decide who may call a route, by department (./console-routes.ts); roles will
+// The roles design's areas (docs/ops-redesign/02-roles-and-access.md): every route (./route-areas.ts), settings rule,
+// group of tasks and kind of alert belongs to one. Grants still decide, by department (./console-routes.ts); roles will
 // decide by these once they are switched on (docs/decisions/0334-the-areas.md).
 
+import { alertDepartment } from "./alerts.ts";
 import type { OpsSettingName } from "./ops-settings.ts";
 import type { TaskGroup } from "./tasks.ts";
 
@@ -25,7 +25,7 @@ export const AREAS = [
 ] as const;
 export type Area = (typeof AREAS)[number];
 
-/** Each settings rule's area: the Settings group whose page shows it. */
+/** Each settings rule's area: the Settings group whose page shows it, but for purchase orders' approval, Finance's. */
 export const SETTING_AREAS: Readonly<Record<OpsSettingName, Area>> = {
   change_notice_hours: "settings_visits",
   late_change_charge: "settings_visits",
@@ -70,9 +70,9 @@ export const SETTING_AREAS: Readonly<Record<OpsSettingName, Area>> = {
   stock_quality: "settings_inventory",
   cycle_counts: "settings_inventory",
   kit_check: "settings_inventory",
-  po_second_approval_above_rupees: "settings_inventory",
-  po_own_approval: "settings_inventory",
-  po_rupees_to_one: "settings_inventory",
+  po_second_approval_above_rupees: "money",
+  po_own_approval: "money",
+  po_rupees_to_one: "money",
   custom_order_grace_days: "settings_inventory",
   scorecard_days: "settings_inventory",
   planning_period_days: "settings_inventory",
@@ -132,3 +132,19 @@ export const TASK_AREAS: Readonly<Record<TaskGroup, Area>> = {
   staff_task_growth: "growth",
   staff_task_admin: "settings_team",
 };
+
+/** The alerts about stock: Operations' today, Supply chain's in the areas. */
+const SUPPLY_ALERTS: readonly string[] = ["low_stock", "stock_expiring", "transfer_overdue"];
+
+/** Each department's other alerts, by the area they go to; Admin's are about the system itself. */
+const ALERT_AREA_OF = {
+  operations: "dispatch",
+  customer_care: "clients_care",
+  finance: "money",
+  growth: "growth",
+  admin: "settings_system",
+} as const satisfies Record<ReturnType<typeof alertDepartment>, Area>;
+
+/** The area whose people see a kind of alert and act on it, from its department (./alerts.ts). */
+export const alertArea = (kind: string): Area =>
+  SUPPLY_ALERTS.includes(kind) ? "supply_chain" : ALERT_AREA_OF[alertDepartment(kind)];
