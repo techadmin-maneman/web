@@ -17,8 +17,8 @@ import { actorOf } from "../../http/audit.ts";
 import type { App } from "../../http/context.ts";
 import { errorBody, errorResponse, refuse } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
-import { opsInputs, stageDays } from "../../http/ops-inputs.ts";
-import { activeClientsBy } from "../../domain/clients/active-clients.ts";
+import { opsInputs } from "../../http/ops-inputs.ts";
+import { activeWithinReach } from "../../http/active-within-reach.ts";
 import { indiaDate } from "../../lib/india-time.ts";
 import { CITY_SETTING_NAMES } from "../../policy/city-settings.ts";
 import { PRICE_BOUNDS } from "../../policy/ops-settings.ts";
@@ -303,7 +303,7 @@ export function registerOpsCities(app: App): void {
       cityRules(db),
       cityPrices(db, today),
       opsInputs(c),
-      stageDays(c).then((days) => activeClientsBy(db, "city", days)),
+      activeWithinReach(c, "city", "admin"),
     ]);
     const ruleRows = [...rules].flatMap(([city, set]) =>
       CITY_SETTING_NAMES.flatMap((rule) => {

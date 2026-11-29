@@ -3,8 +3,7 @@
 // launches it (docs/decisions/0071-what-ops-see-before-a-setting-changes.md).
 
 import { opsRoute } from "../../http/session-routes.ts";
-import { stageDays } from "../../http/ops-inputs.ts";
-import { activeClientsBy } from "../../domain/clients/active-clients.ts";
+import { activeWithinReach } from "../../http/active-within-reach.ts";
 import { z } from "@hono/zod-openapi";
 import { addPincode, serviceArea, setServiceArea } from "../../domain/clients/service-area.ts";
 import { deletePincode } from "../../domain/clients/pincode-delete.ts";
@@ -161,7 +160,7 @@ export function registerOpsServiceArea(app: App): void {
       serviceArea(c.env.DB),
       listCities(c.env.DB),
       switchedOffCities(c.env.DB),
-      stageDays(c).then((days) => activeClientsBy(c.env.DB, "pincode", days)),
+      activeWithinReach(c, "pincode", "growth"),
     ]);
     return c.json(
       {
