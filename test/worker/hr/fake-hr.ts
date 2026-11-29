@@ -21,6 +21,8 @@ export interface FakeHr extends HrProvider {
   readonly daysOff: Set<string>;
   /** The next calls of this method fail so, in turn; null lets that call through. */
   failNext(method: keyof HrProvider, error: HrRefused | null): void;
+  /** Runs `work` when this method is next called, before Frappe answers: something done meanwhile in the console. */
+  during(method: keyof HrProvider, work: () => Promise<unknown>): void;
   /** An application HR entered and approved in Frappe itself; its name. */
   enter(leave: NewHrLeave): string;
 }
@@ -58,11 +60,13 @@ export function fakeHr(): FakeHr {
   const allocations: FakeHr["allocations"] = new Map();
   const daysOff = new Set<string>();
   const failures = new Map<string, (HrRefused | null)[]>();
+  const meanwhile = new Map<string, (() => Promise<unknown>)[]>();
   let made = 0;
 
   /** Records the call, and throws the failure set for it; awaited, as Frappe's answer would be. */
   async function record(method: keyof HrProvider, args: unknown[]): Promise<void> {
     calls.push({ method, args });
+    await meanwhile.get(method)?.shift()?.();
     const failure = failures.get(method)?.shift();
     await Promise.resolve();
     if (failure !== undefined && failure !== null) throw failure;
@@ -79,6 +83,9 @@ export function fakeHr(): FakeHr {
     daysOff,
     failNext(method, error) {
       failures.set(method, [...(failures.get(method) ?? []), error]);
+    },
+    during(method, work) {
+      meanwhile.set(method, [...(meanwhile.get(method) ?? []), work]);
     },
     enter(leave) {
       made += 1;

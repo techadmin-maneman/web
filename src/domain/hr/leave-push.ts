@@ -11,6 +11,14 @@ import { addDays, indiaDate, monthOf, weekdayOf } from "../../lib/india-time.ts"
 import { hoursOfCity, type WorkingHours } from "../../policy/start-times.ts";
 import { HrRefused, leaveTypeOf, type HrLeave, type NewHrLeave } from "../../providers/hr/index.ts";
 import type { HrContext } from "./employees.ts";
+import {
+  cancelling,
+  cancelRefused,
+  LEAVE_STATEMENTS as STATEMENTS,
+  staleCancels,
+  type Overlap,
+  type Read,
+} from "./leave-statements.ts";
 import { closeTasks, taskOnce } from "./tasks.ts";
 import { failureReason } from "../../log.ts";
 
@@ -61,110 +69,6 @@ interface Waiting {
   readonly city: string | null;
 }
 
-/**
- * Each kind's statements, written out for its own table so each can be planned from the source. The waiting rows are
- * read through each table's partial index of leave not yet sent; the pass sends 20 of each kind a run at most.
- */
-const STATEMENTS = {
-  technician: {
-    read: (db: D1Database, id: string) =>
-      db
-        .prepare(
-          `SELECT l.from_date, l.to_date, l.from_time, l.to_time, l.leave_type, l.cancelled_at IS NOT NULL AS cancelled,
-             l.hr_queued_at, l.hr_error, t.name AS who, t.hr_employee AS key, t.id AS technician_id, t.city
-           FROM technician_leave l JOIN technicians t ON t.id = l.technician_id WHERE l.id = ?1`,
-        )
-        .bind(id),
-    sent: (db: D1Database, id: string, at: string) =>
-      db.prepare("UPDATE technician_leave SET hr_synced_at = ?2, hr_error = NULL WHERE id = ?1").bind(id, at),
-    refused: (db: D1Database, id: string, error: string) =>
-      db.prepare("UPDATE technician_leave SET hr_error = ?2 WHERE id = ?1").bind(id, error),
-    // A taking back is still sent: Frappe would otherwise keep leave the console no longer has.
-    pastReach: (db: D1Database, oldest: string, at: string) =>
-      db
-        .prepare(
-          `UPDATE technician_leave SET hr_synced_at = ?2
-           WHERE hr_synced_at IS NULL AND hr_queued_at IS NOT NULL AND to_date < ?1 AND cancelled_at IS NULL`,
-        )
-        .bind(oldest, at),
-    waiting: (db: D1Database, errored: number) =>
-      db
-        .prepare(
-          `SELECT id FROM technician_leave WHERE hr_synced_at IS NULL AND hr_queued_at IS NOT NULL
-             AND (hr_error IS NULL OR ?1 = 1) ORDER BY hr_queued_at LIMIT 20`,
-        )
-        .bind(errored),
-    stale: (db: D1Database, before: string) =>
-      db
-        .prepare(
-          `SELECT id FROM technician_leave
-           WHERE hr_synced_at IS NULL AND hr_queued_at IS NOT NULL AND hr_queued_at < ?1`,
-        )
-        .bind(before),
-    requeue: (db: D1Database, over: Overlap) =>
-      db
-        .prepare(
-          `UPDATE technician_leave SET hr_queued_at = ?5, hr_synced_at = NULL, hr_error = NULL
-           WHERE technician_id = ?1 AND id != ?2 AND cancelled_at IS NULL AND hr_queued_at IS NOT NULL
-             AND hr_synced_at IS NOT NULL AND from_date <= ?4 AND to_date >= ?3`,
-        )
-        .bind(over.who, over.except, over.from, over.to, over.at),
-  },
-  care: {
-    read: (db: D1Database, id: string) =>
-      db
-        .prepare(
-          `SELECT l.from_date, l.to_date, NULL AS from_time, NULL AS to_time, l.leave_type, 0 AS cancelled,
-             l.hr_queued_at, l.hr_error, COALESCE(n.name, l.email) AS who, l.email AS key, NULL AS technician_id,
-             NULL AS city
-           FROM care_leave l LEFT JOIN care_names n ON n.email = l.email WHERE l.id = ?1`,
-        )
-        .bind(id),
-    sent: (db: D1Database, id: string, at: string) =>
-      db.prepare("UPDATE care_leave SET hr_synced_at = ?2, hr_error = NULL WHERE id = ?1").bind(id, at),
-    refused: (db: D1Database, id: string, error: string) =>
-      db.prepare("UPDATE care_leave SET hr_error = ?2 WHERE id = ?1").bind(id, error),
-    pastReach: (db: D1Database, oldest: string, at: string) =>
-      db
-        .prepare(
-          `UPDATE care_leave SET hr_synced_at = ?2
-           WHERE hr_synced_at IS NULL AND hr_queued_at IS NOT NULL AND to_date < ?1`,
-        )
-        .bind(oldest, at),
-    waiting: (db: D1Database, errored: number) =>
-      db
-        .prepare(
-          `SELECT id FROM care_leave WHERE hr_synced_at IS NULL AND hr_queued_at IS NOT NULL
-             AND (hr_error IS NULL OR ?1 = 1) ORDER BY hr_queued_at LIMIT 20`,
-        )
-        .bind(errored),
-    stale: (db: D1Database, before: string) =>
-      db
-        .prepare(
-          `SELECT id FROM care_leave WHERE hr_synced_at IS NULL AND hr_queued_at IS NOT NULL AND hr_queued_at < ?1`,
-        )
-        .bind(before),
-    requeue: (db: D1Database, over: Overlap) =>
-      db
-        .prepare(
-          `UPDATE care_leave SET hr_queued_at = ?5, hr_synced_at = NULL, hr_error = NULL
-           WHERE email = ?1 AND id != ?2 AND hr_queued_at IS NOT NULL AND hr_synced_at IS NOT NULL
-             AND from_date <= ?4 AND to_date >= ?3`,
-        )
-        .bind(over.who, over.except, over.from, over.to, over.at),
-  },
-} as const;
-
-/** Whose leave, the one leave left out, and the days whose leave goes again. */
-interface Overlap {
-  /** The technician's ID, or the Care member's e-mail. */
-  readonly who: string;
-  readonly except: string;
-  readonly from: string;
-  readonly to: string;
-  readonly at: string;
-}
-
 const readLeave = (db: D1Database, kind: LeaveKind, id: string) => STATEMENTS[kind].read(db, id).first<Waiting>();
 
 const linksOf = async (db: D1Database, kind: LeaveKind, id: string) =>
@@ -180,14 +84,7 @@ const link = (
   kind: LeaveKind,
   id: string,
   made: { application: string; part: "typed" | "unpaid"; fromFrappe: boolean; now: Date },
-) =>
-  db
-    .prepare(
-      `INSERT OR IGNORE INTO hr_leave_links (application, leave_kind, leave_id, part, from_frappe, linked_at)
-       VALUES (?1, ?2, ?3, ?4, ?5, ?6)`,
-    )
-    .bind(made.application, kind, id, made.part, made.fromFrappe ? 1 : 0, made.now.toISOString())
-    .run();
+) => STATEMENTS[kind].link(db, id, { ...made, at: made.now.toISOString() }).run();
 
 /**
  * The person's other leave over those days, sent while this leave's applications covered them: it goes again, as
@@ -207,12 +104,23 @@ function waitingWords(leave: Waiting): string {
   return `${leave.who}'s leave ${from === to ? `on ${to}` : `from ${from} to ${to}`} hasn't reached Frappe`;
 }
 
-/** Marks the leave sent, clears what Frappe last said, and closes the task about it waiting. */
-async function settled(context: Pick<PushContext, "db" | "now">, kind: LeaveKind, id: string, leave: Waiting) {
+/**
+ * Marks the leave sent, unless it changed while the push ran (`read`, what the push began from), clears what Frappe
+ * last said, and closes the task about it waiting.
+ */
+async function settled(
+  context: Pick<PushContext, "db" | "now">,
+  target: { readonly kind: LeaveKind; readonly id: string; readonly read: Read },
+  leave: Waiting,
+) {
   const { db, now } = context;
-  await STATEMENTS[kind].sent(db, id, now.toISOString()).run();
+  await STATEMENTS[target.kind].sent(db, target.id, now.toISOString(), target.read).run();
   await closeTasks(db, now, waitingWords(leave));
 }
+
+/** The words a task about a deleted leave's application still standing in Frappe opens with. */
+const standingWords = (application: string) =>
+  `Frappe still holds leave application ${application}, deleted in the console`;
 
 /** A technician's working day on a date: their own week's, none on a day it leaves out, or their city's. */
 async function dayOf(context: PushContext, technicianId: string, date: string) {
@@ -318,11 +226,15 @@ async function send(
   return made > 0 || held.length > 0 ? "sent" : "not_sent";
 }
 
-/** Cancels the leave's applications, and sends again the person's other leave they covered. */
-async function takeBack(context: PushContext, kind: LeaveKind, id: string, leave: Waiting | null) {
-  const { db, hr } = context;
-  const applications = await linksOf(db, kind, id);
-  for (const application of applications) {
+/** Cancels the applications, and sends again the person's other leave they covered. */
+async function takeBack(
+  context: PushContext,
+  target: { readonly kind: LeaveKind; readonly id: string; readonly applications: readonly string[] },
+  leave: Waiting | null,
+) {
+  const { hr } = context;
+  const { kind, id } = target;
+  for (const application of target.applications) {
     const was = await hr.cancelLeave(application);
     if (was === null) continue;
     const who =
@@ -331,39 +243,70 @@ async function takeBack(context: PushContext, kind: LeaveKind, id: string, leave
         : ((await hr.employee(was.employeeId))?.email?.toLowerCase() ?? null);
     if (who !== null) await requeueOverlapping(context, kind, { who, except: id, from: was.from, to: was.to });
   }
-  return applications.length;
 }
 
-/** Sends the leave, or its taking back, to Frappe; it is marked sent, or keeps Frappe's reason for the next pass. */
+/** A deleted leave's applications cancelled in Frappe, its links let go, and the task about them closed. */
+async function cancelDeleted(context: PushContext, kind: LeaveKind, id: string, applications: readonly string[]) {
+  const { db, now } = context;
+  await takeBack(context, { kind, id, applications }, null);
+  await db
+    .prepare("DELETE FROM hr_leave_links WHERE application IN (SELECT value FROM json_each(?1))")
+    .bind(JSON.stringify(applications))
+    .run();
+  for (const application of applications) await closeTasks(db, now, standingWords(application));
+}
+
+/**
+ * Sends the leave, or its taking back, to Frappe; it is marked sent, or keeps Frappe's reason for the next pass. Leave
+ * deleted in the console has its applications cancelled, or keeps Frappe's reason on its links.
+ */
 export async function pushLeave(context: PushContext, kind: LeaveKind, leaveId: string): Promise<PushOutcome> {
-  const { db, hr } = context;
+  const { db, hr, now } = context;
   const leave = await readLeave(db, kind, leaveId);
+  const linked = await linksOf(db, kind, leaveId);
+  const read = { queuedAt: leave?.hr_queued_at ?? null, links: linked };
   try {
-    if (leave === null || leave.cancelled === 1) {
-      const cancelled = await takeBack(context, kind, leaveId, leave);
-      if (leave === null) {
+    if (leave === null) {
+      await cancelDeleted(context, kind, leaveId, linked);
+      return linked.length > 0 ? "sent" : "not_sent";
+    }
+    if (leave.cancelled === 1) {
+      await takeBack(context, { kind, id: leaveId, applications: linked }, leave);
+      await settled(context, { kind, id: leaveId, read }, leave);
+      return linked.length > 0 ? "sent" : "not_sent";
+    }
+    const employeeId = kind === "technician" ? leave.key : ((await hr.employeeByEmail(leave.key ?? ""))?.id ?? null);
+    const outcome =
+      employeeId === null ? "not_sent" : await send(context, { kind, id: leaveId, linked }, leave, employeeId);
+    await settled(context, { kind, id: leaveId, read: { ...read, links: await linksOf(db, kind, leaveId) } }, leave);
+    return outcome;
+  } catch (error) {
+    // Staging's guard: a real employee's leave is not staging's to send, nor their applications staging's to cancel.
+    if (error instanceof HrRefused && error.reason === "not_test") {
+      if (leave !== null) await settled(context, { kind, id: leaveId, read }, leave);
+      else
         await db
           .prepare("DELETE FROM hr_leave_links WHERE leave_kind = ?1 AND leave_id = ?2")
           .bind(kind, leaveId)
           .run();
-      } else await settled(context, kind, leaveId, leave);
-      return cancelled > 0 ? "sent" : "not_sent";
-    }
-    const linked = await linksOf(db, kind, leaveId);
-    const employeeId = kind === "technician" ? leave.key : ((await hr.employeeByEmail(leave.key ?? ""))?.id ?? null);
-    const outcome =
-      employeeId === null ? "not_sent" : await send(context, { kind, id: leaveId, linked }, leave, employeeId);
-    await settled(context, kind, leaveId, leave);
-    return outcome;
-  } catch (error) {
-    // Staging's guard: a real employee's leave is not staging's to send.
-    if (error instanceof HrRefused && error.reason === "not_test") {
-      if (leave !== null) await settled(context, kind, leaveId, leave);
       return "not_sent";
     }
     // Scrubbed and cut short: Frappe's words may repeat an e-mail or a number, and they are kept and shown on Tasks.
-    if (leave !== null) await STATEMENTS[kind].refused(db, leaveId, failureReason(error, 200)).run();
+    const why = failureReason(error, 200);
+    if (leave !== null) await STATEMENTS[kind].refused(db, leaveId, why, now.toISOString()).run();
+    else await cancelRefused(db, kind, leaveId, why).run();
     return "error";
+  }
+}
+
+/** Applications of deleted leave Frappe has not cancelled in a day: one task each, naming why. */
+async function tellOfStaleCancels(context: PushContext): Promise<void> {
+  const { db, now } = context;
+  const before = new Date(now.getTime() - 24 * HOUR_MS).toISOString();
+  const { results } = await staleCancels(db, before).all<{ application: string; cancel_error: string | null }>();
+  for (const { application, cancel_error: error } of results) {
+    const about = standingWords(application);
+    await taskOnce(db, now, { what: `${about}: ${error ?? "it is still waiting"}`, city: null, about });
   }
 }
 
@@ -396,19 +339,19 @@ export async function pushPending(context: PushContext, options: { errored?: boo
     )
     .first<{ technician: number; care: number; deleted: number }>();
   let sent = 0;
+  const errored = options.errored === true ? 1 : 0;
   if (waits?.deleted === 1) {
-    const { results } = await db
-      .prepare("SELECT DISTINCT leave_kind, leave_id FROM hr_leave_links WHERE cancel_queued_at IS NOT NULL")
-      .all<{ leave_kind: LeaveKind; leave_id: string }>();
+    const { results } = await cancelling(db, errored).all<{ leave_kind: LeaveKind; leave_id: string }>();
     for (const { leave_kind: kind, leave_id: id } of results) {
       if ((await pushLeave(context, kind, id)) === "sent") sent += 1;
     }
+    await tellOfStaleCancels(context);
   }
   const oldest = firstOfLastMonth(now);
   for (const kind of ["technician", "care"] as const) {
     if (waits?.[kind] !== 1) continue;
     await STATEMENTS[kind].pastReach(db, oldest, now.toISOString()).run();
-    const waiting = STATEMENTS[kind].waiting(db, options.errored === true ? 1 : 0);
+    const waiting = STATEMENTS[kind].waiting(db, errored);
     const { results } = await waiting.all<{ id: string }>();
     for (const { id } of results) if ((await pushLeave(context, kind, id)) === "sent") sent += 1;
     await tellOfStale(context, kind);

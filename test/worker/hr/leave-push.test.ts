@@ -9,6 +9,7 @@ import { addLeave, deleteLeave } from "../../../src/domain/care/cover.ts";
 import { cancelLeave, recordLeave } from "../../../src/domain/dispatch/leave.ts";
 import { deleteTechnician } from "../../../src/domain/dispatch/technician-roster.ts";
 import { applyEmployee } from "../../../src/domain/hr/employees.ts";
+import { applyFrappeLeave } from "../../../src/domain/hr/leave-pull.ts";
 import { halfDayOf, pushLeave, pushPending } from "../../../src/domain/hr/leave-push.ts";
 import { WORKING_HOURS } from "../../../src/policy/start-times.ts";
 import { HrRefused } from "../../../src/providers/hr/index.ts";
@@ -61,8 +62,11 @@ async function leave(
   return recorded.id;
 }
 
-const takeBack = (id: string) =>
-  cancelLeave(env.DB, { technicianId: IMRAN, leaveId: id, actor: "ops@example.com", audit }, NOW);
+const takeBack = (id: string, at = NOW) =>
+  cancelLeave(env.DB, { technicianId: IMRAN, leaveId: id, actor: "ops@example.com", audit }, at);
+
+/** A moment after NOW: something done in the console while a push runs. */
+const MEANWHILE = new Date(NOW.getTime() + 1000);
 
 const submitted = () => [...hr.applications.values()].map((a) => a.submitted);
 /** What Frappe holds as approved leave: type, first and last day. */
@@ -254,6 +258,35 @@ describe("leave beside other leave", () => {
   });
 });
 
+describe("a change in the console while a push runs", () => {
+  it("taking the leave back, is sent by the next pass rather than lost", async () => {
+    const id = await leave({ from: "2026-09-24", to: "2026-09-24" });
+    hr.during("submitLeave", async () => {
+      await takeBack(id, MEANWHILE);
+      await pushLeave(context(MEANWHILE), "technician", id);
+    });
+    await pushLeave(context(), "technician", id);
+    expect((await row(id))?.hr_synced_at).toBeNull();
+    await pushPending(context(MEANWHILE));
+    expect(standing()).toEqual([]);
+  });
+
+  it("taking back the leave that covered its days, sends them on the next pass", async () => {
+    const first = await leave({ from: "2026-09-24", to: "2026-09-26" });
+    await pushLeave(context(), "technician", first);
+    const longer = await leave({ from: "2026-09-24", to: "2026-09-27" });
+    hr.during("submitLeave", async () => {
+      await takeBack(first, MEANWHILE);
+      await pushLeave(context(MEANWHILE), "technician", first);
+    });
+    await pushLeave(context(), "technician", longer);
+    expect(standing()).toEqual(["casual 2026-09-27..2026-09-27"]);
+    await pushPending(context(MEANWHILE));
+    expect(standing()).toEqual(["casual 2026-09-24..2026-09-26", "casual 2026-09-27..2026-09-27"]);
+    expect((await links(longer)).length).toBe(2);
+  });
+});
+
 describe("leave from before a technician was linked", () => {
   it("is sent once Frappe's employee is linked to them", async () => {
     const id = await leave({ from: "2026-09-24", to: "2026-09-24" }, UNLINKED);
@@ -269,9 +302,18 @@ describe("leave from before a technician was linked", () => {
 });
 
 describe("a Care member's leave", () => {
-  it("reaches Frappe for the employee with their company e-mail, and is cancelled once deleted", async () => {
+  const change = { actor: { kind: "staff", id: "ops@example.com" }, now: NOW, requestId: "req-1" } as const;
+  const careLeave = (from: string, to: string) => addLeave(env.DB, { ...change, email: "neha@example.com", from, to });
+  const cancelErrors = () =>
+    env.DB.prepare("SELECT cancel_error FROM hr_leave_links WHERE leave_kind = 'care'")
+      .all<{ cancel_error: string | null }>()
+      .then((r) => r.results.map((link) => link.cancel_error));
+
+  beforeEach(() => {
     hr.employees.set("HR-EMP-00007", anEmployee({ id: "HR-EMP-00007", role: "care", email: "neha@example.com" }));
-    const change = { actor: { kind: "staff", id: "ops@example.com" }, now: NOW, requestId: "req-1" } as const;
+  });
+
+  it("reaches Frappe for the employee with their company e-mail, and is cancelled once deleted", async () => {
     const id = await addLeave(env.DB, { ...change, email: "neha@example.com", from: "2026-09-24", to: "2026-09-25" });
     expect(await pushPending(context())).toBe(1);
     expect(submitted()).toEqual([
@@ -282,19 +324,77 @@ describe("a Care member's leave", () => {
     expect([...hr.applications.values()].map((a) => a.cancelled)).toEqual([true]);
     expect(await links(id)).toEqual([]);
   });
+
+  it("deleted, sends again the member's leave its application covered, found by their e-mail", async () => {
+    const first = await careLeave("2026-09-24", "2026-09-26");
+    await pushPending(context());
+    await careLeave("2026-09-24", "2026-09-27");
+    await pushPending(context());
+    expect(standing()).toEqual(["casual 2026-09-24..2026-09-26", "casual 2026-09-27..2026-09-27"]);
+    await deleteLeave(env.DB, { ...change, now: MEANWHILE, id: first });
+    await pushPending(context(MEANWHILE));
+    await pushPending(context(MEANWHILE));
+    expect(standing()).toEqual(["casual 2026-09-24..2026-09-26", "casual 2026-09-27..2026-09-27"]);
+    expect([...hr.applications.values()].filter((a) => !a.cancelled).map((a) => a.id)).not.toContain(
+      "HR-LAP-2026-00001",
+    );
+  });
+
+  it("deleted, whose cancel Frappe refuses, keeps why, waits for the hour, and is a task after a day", async () => {
+    const id = await careLeave("2026-09-24", "2026-09-24");
+    await pushPending(context());
+    await deleteLeave(env.DB, { ...change, id });
+    const refusal = new HrRefused("validation", "Leave Application is linked with Salary Slip");
+    hr.failNext("cancelLeave", refusal);
+    await pushPending(context());
+    expect(await cancelErrors()).toEqual(["Leave Application is linked with Salary Slip"]);
+    await pushPending(context());
+    expect(hr.calls.filter((c) => c.method === "cancelLeave")).toHaveLength(1);
+    const later = new Date(NOW.getTime() + 25 * HOUR_MS);
+    hr.failNext("cancelLeave", refusal);
+    await pushPending(context(later), { errored: true });
+    expect(await openTasks()).toEqual([
+      "Frappe still holds leave application HR-LAP-2026-00001, deleted in the console: Leave Application is linked with Salary Slip",
+    ]);
+    await pushPending(context(later), { errored: true });
+    expect(standing()).toEqual([]);
+    expect(await openTasks()).toEqual([]);
+    expect(await cancelErrors()).toEqual([]);
+  });
+
+  it("deleted, whose employee staging's guard refuses, is let go: not staging's to cancel", async () => {
+    const id = await careLeave("2026-09-24", "2026-09-24");
+    await pushPending(context());
+    await deleteLeave(env.DB, { ...change, id });
+    hr.failNext("cancelLeave", new HrRefused("not_test", "HR-EMP-00007 is not a Test employee"));
+    await pushPending(context());
+    expect(await links(id)).toEqual([]);
+    expect(standing()).toEqual(["casual 2026-09-24..2026-09-24"]);
+  });
 });
 
 describe("a technician deleted in the console", () => {
-  it("has the leave the console sent cancelled in Frappe, and the pass moves on", async () => {
+  it("has the leave the console sent cancelled in Frappe, HR's own left, and the pass moves on", async () => {
     const id = await leave({ from: "2026-09-24", to: "2026-09-24" }, UNLINKED);
     await env.DB.prepare("UPDATE technicians SET hr_employee = 'HR-EMP-00005' WHERE id = ?1").bind(UNLINKED).run();
     hr.employees.set("HR-EMP-00005", anEmployee({ id: "HR-EMP-00005", name: "Sameer Bhatt" }));
     await pushLeave(context(), "technician", id);
+    const entered = hr.enter({
+      employeeId: "HR-EMP-00005",
+      type: "sick",
+      from: "2026-10-05",
+      to: "2026-10-05",
+      halfDayOn: null,
+    });
+    const application = hr.applications.get(entered);
+    if (application === undefined) throw new Error("not entered");
+    expect(await applyFrappeLeave(context(), application)).toBe("recorded");
     const waiting = await leave({ from: "2026-10-01", to: "2026-10-01" }, UNLINKED);
     const deletion = { ...audit, action: "technician.delete", subject: { kind: "technician", id: UNLINKED } } as const;
     expect(await deleteTechnician(env.DB, UNLINKED, deletion, NOW)).toBe("deleted");
     expect(await pushPending(context())).toBe(1);
-    expect(standing()).toEqual([]);
+    expect(standing()).toEqual(["sick 2026-10-05..2026-10-05"]);
+    expect(hr.calls.filter((c) => c.method === "cancelLeave").map((c) => c.args)).toEqual([["HR-LAP-2026-00001"]]);
     expect(await links(id)).toEqual([]);
     expect(await row(waiting)).toBeNull();
   });
@@ -351,6 +451,27 @@ describe("the five-minute pass", () => {
     expect(await openTasks()).toHaveLength(1);
     await pushPending(context(later), { errored: true });
     expect(await openTasks()).toEqual([]);
+  });
+
+  it("retries the least lately tried first, so leave waiting weeks does not hold back a passing refusal", async () => {
+    hr.allocations.set("HR-EMP-00002:casual", [{ from: "2026-01-01", to: "2026-09-30" }]);
+    for (let day = 1; day <= 20; day += 1) {
+      const october = await leave({
+        from: `2026-10-${String(day).padStart(2, "0")}`,
+        to: `2026-10-${String(day).padStart(2, "0")}`,
+      });
+      await env.DB.prepare("UPDATE technician_leave SET hr_queued_at = ?2 WHERE id = ?1")
+        .bind(october, new Date(NOW.getTime() - HOUR_MS).toISOString())
+        .run();
+    }
+    await pushPending(context());
+    const passing = await leave({ from: "2026-09-24", to: "2026-09-24" });
+    hr.failNext("submitLeave", new HrRefused("unavailable", "Frappe answered 502"));
+    await pushPending(context(new Date(NOW.getTime() + 60_000)));
+    expect(await row(passing)).toMatchObject({ hr_error: "Frappe answered 502" });
+    await pushPending(context(new Date(NOW.getTime() + HOUR_MS)), { errored: true });
+    await pushPending(context(new Date(NOW.getTime() + 2 * HOUR_MS)), { errored: true });
+    expect((await row(passing))?.hr_synced_at).not.toBeNull();
   });
 
   it("sends a taking back of leave past payroll's reach, which Frappe would otherwise keep", async () => {

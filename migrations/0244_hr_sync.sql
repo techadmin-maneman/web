@@ -17,11 +17,14 @@ ALTER TABLE technician_leave ADD COLUMN hr_synced_at TEXT;
 ALTER TABLE technician_leave ADD COLUMN hr_queued_at TEXT;
 -- Why Frappe last refused it, in Frappe's words; NULL once it reached Frappe.
 ALTER TABLE technician_leave ADD COLUMN hr_error TEXT;
+-- When Frappe last refused it, so the hourly retries take the least lately tried first; NULL once it reached Frappe.
+ALTER TABLE technician_leave ADD COLUMN hr_tried_at TEXT;
 
 ALTER TABLE care_leave ADD COLUMN leave_type TEXT CHECK (leave_type IN ('casual', 'sick', 'privilege', 'unpaid'));
 ALTER TABLE care_leave ADD COLUMN hr_synced_at TEXT;
 ALTER TABLE care_leave ADD COLUMN hr_queued_at TEXT;
 ALTER TABLE care_leave ADD COLUMN hr_error TEXT;
+ALTER TABLE care_leave ADD COLUMN hr_tried_at TEXT;
 
 -- The kind a technician asked for; NULL for an ask from before types.
 ALTER TABLE leave_requests ADD COLUMN leave_type TEXT CHECK (leave_type IN ('casual', 'sick', 'privilege', 'unpaid'));
@@ -43,7 +46,9 @@ CREATE TABLE hr_leave_links (
   from_frappe INTEGER NOT NULL CHECK (from_frappe IN (0, 1)),
   linked_at TEXT NOT NULL,
   -- When the leave was deleted in the console, so its application waits to be cancelled in Frappe; NULL otherwise.
-  cancel_queued_at TEXT
+  cancel_queued_at TEXT,
+  -- Why Frappe last refused that cancel, in Frappe's words; NULL until it does.
+  cancel_error TEXT
 );
 
 CREATE INDEX hr_leave_links_by_leave ON hr_leave_links (leave_kind, leave_id);

@@ -5,6 +5,7 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { applyEmployee, switchOffRelieved } from "../../../src/domain/hr/employees.ts";
+import { HrRefused } from "../../../src/providers/hr/index.ts";
 import { markDatabase, NOW } from "../helpers.ts";
 import { anEmployee, fakeHr, type FakeHr } from "./fake-hr.ts";
 import { aPerson, aTechnician, aVisit } from "../fixtures/index.ts";
@@ -106,6 +107,14 @@ describe("a linked technician changed in Frappe", () => {
     expect(hr.calls.filter((c) => c.method === "linkTechnician").map((c) => c.args)).toEqual([
       ["HR-EMP-00009", LINKED],
     ]);
+  });
+
+  it("whose link Frappe refuses to take is still followed, and the link tried again next time", async () => {
+    hr.failNext("linkTechnician", new HrRefused("validation", "Value already exists for Console technician ID"));
+    expect(await applyEmployee(context(), sameer({ technicianId: null, branch: "Delhi" }))).toBe("updated");
+    expect(await technician(LINKED)).toMatchObject({ city: "Delhi" });
+    await applyEmployee(context(), sameer({ technicianId: null, branch: "Delhi" }));
+    expect(hr.calls.filter((c) => c.method === "linkTechnician")).toHaveLength(2);
   });
 
   it("moves to the city of their new branch", async () => {

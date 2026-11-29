@@ -122,6 +122,7 @@ export interface Rows {
     readonly hr_synced_at: string | null;
     readonly hr_queued_at: string | null;
     readonly hr_error: string | null;
+    readonly hr_tried_at: string | null;
   };
   readonly care_names: {
     readonly email: string;
@@ -735,6 +736,7 @@ export interface Rows {
     readonly from_frappe: number;
     readonly linked_at: string;
     readonly cancel_queued_at: string | null;
+    readonly cancel_error: string | null;
   };
   readonly hr_sync_marks: {
     readonly kind: string;
@@ -1956,6 +1958,7 @@ export interface Rows {
     readonly hr_synced_at: string | null;
     readonly hr_queued_at: string | null;
     readonly hr_error: string | null;
+    readonly hr_tried_at: string | null;
   };
   readonly technician_updates: {
     readonly id: string;

@@ -459,6 +459,7 @@ Made by `0117_care_days_off.sql`; changed by `0244_hr_sync.sql`.
 | `hr_synced_at` | TEXT | yes |  |  |  |
 | `hr_queued_at` | TEXT | yes |  |  |  |
 | `hr_error` | TEXT | yes |  |  |  |
+| `hr_tried_at` | TEXT | yes |  |  |  |
 
 Indexes:
 
@@ -1692,6 +1693,7 @@ Made by `0244_hr_sync.sql`.
 | `from_frappe` | INTEGER | no |  |  | 1 for leave entered in Frappe and recorded here; 0 for leave recorded here and sent there. |
 | `linked_at` | TEXT | no |  |  |  |
 | `cancel_queued_at` | TEXT | yes |  |  | When the leave was deleted in the console, so its application waits to be cancelled in Frappe; NULL otherwise. |
+| `cancel_error` | TEXT | yes |  |  | Why Frappe last refused that cancel, in Frappe's words; NULL until it does. |
 
 Indexes:
 
@@ -4132,6 +4134,7 @@ Made by `0034_leave_and_asked_window.sql`; changed by `0090_board_version.sql`, 
 | `hr_synced_at` | TEXT | yes |  |  | When the leave, or its taking back, last reached Frappe; NULL while it waits. |
 | `hr_queued_at` | TEXT | yes |  |  | When it began waiting to reach Frappe; NULL for leave from before the sync, which is never sent. |
 | `hr_error` | TEXT | yes |  |  | Why Frappe last refused it, in Frappe's words; NULL once it reached Frappe. |
+| `hr_tried_at` | TEXT | yes |  |  | When Frappe last refused it, so the hourly retries take the least lately tried first; NULL once it reached Frappe. |
 
 Indexes:
 

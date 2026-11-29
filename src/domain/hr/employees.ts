@@ -158,8 +158,11 @@ async function follow(context: HrContext, employee: HrEmployee, linked: Linked):
   const { db, now } = context;
   const current = await rosterTechnician(db, linked.id);
   if (current === null) return "ignored";
-  // Frappe's copy of the link, written when they were linked; written again where that write did not land.
-  if (employee.technicianId !== linked.id) await context.hr.linkTechnician(employee.id, linked.id);
+  // Frappe's copy of the link, written when they were linked; written again where that write did not land. One Frappe
+  // refuses is tried again the next time the employee comes, and keeps nothing else from following them meanwhile.
+  if (employee.technicianId !== linked.id) {
+    await context.hr.linkTechnician(employee.id, linked.id).catch(() => undefined);
+  }
   if (linked.hr_employee === null || linked.hr_relieving_date !== employee.relievingDate) {
     await hrLinkStatement(db, {
       technicianId: linked.id,

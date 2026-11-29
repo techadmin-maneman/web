@@ -259,7 +259,7 @@ this map, or when the map names something that no longer exists.
 
 ### Frappe HR
 
-- **Database work** (`src/domain/hr/`): `employees` (joiners and leavers from Frappe), `leave-push` (leave recorded here, sent to Frappe), `leave-pull` (leave entered in Frappe, recorded here), `reconcile` (the hourly pass over what Frappe changed), `weekly-off` (each person's weekly off, as Frappe's holiday lists), `tasks` (what the sync cannot settle, on Tasks)
+- **Database work** (`src/domain/hr/`): `employees` (joiners and leavers from Frappe), `leave-push` (leave recorded here, sent to Frappe), `leave-statements` (its SQL, a statement for each table), `leave-pull` (leave entered in Frappe, recorded here), `reconcile` (the hourly pass over what Frappe changed), `weekly-off` (each person's weekly off, as Frappe's holiday lists), `tasks` (what the sync cannot settle, on Tasks)
 - **Routes** (`src/routes/`): `hooks/frappe` (Frappe's signed webhook)
 - **Providers:** `src/providers/hr/` (Frappe HR's API, and the stand-in)
 - **Tests:** `test/worker/hr/`, `test/node/tooling/frappe-setup-plan.test.ts`
