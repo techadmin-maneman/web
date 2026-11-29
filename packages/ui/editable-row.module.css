@@ -31,6 +31,33 @@
     border-bottom: 0;
   }
 
+  /* An item of a list, on a page too: its name small above its words, which run from the start, Change at the end. */
+  .item {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: var(--sp-4);
+  }
+
+  .item .label,
+  .setting.item .label {
+    font-size: var(--fs-13);
+    font-weight: inherit;
+    color: var(--ui-text-muted);
+  }
+
+  /* Change at the foot of the item's words, where a list draws the item's other buttons. */
+  .item .reading,
+  .setting.item .reading {
+    align-items: flex-end;
+    justify-content: space-between;
+  }
+
+  /* Its words in the middle of Change's height when they are a line, filling it when they run on. */
+  .item .shown,
+  .setting.item .shown {
+    flex: 1 1 auto;
+    align-self: center;
+  }
+
   .editing {
     align-items: start;
     background: var(--ui-raised);

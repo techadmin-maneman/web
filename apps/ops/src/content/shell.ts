@@ -150,6 +150,8 @@ export const shell = {
     label: (initials: string) => `${initials}, your account`,
     /** The navigation's foot, read out with the name it shows. */
     named: (name: string) => `Account, ${name}`,
+    /** More's last group, on a phone: the person signed in, the theme, and the way out. */
+    you: "You",
     signOut: "Sign out",
     theme: "Theme",
     themes: { system: "System", light: "Light", dark: "Dark" },

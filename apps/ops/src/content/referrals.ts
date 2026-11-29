@@ -26,15 +26,14 @@ export const referrals = {
       // The friend did not sign off their fit.
       fit_not_signed: "Fit not signed off",
     },
-    approve: "Approve",
-    reject: "Reject",
-    /**
-     * The design requires a reason for both decisions
-     * (docs/prompts/phase2-frontend.md) and draws no field for either.
-     */
+    /** A held reward released at once; or kept held, with why, as the redesign draws them. */
+    release: "Release",
+    keepHeld: "Keep held",
     reason: {
-      label: { approve: "Reason for approving", reject: "Reason for rejecting" },
-      confirm: { approve: "Approve reward", reject: "Reject reward" },
+      label: "Why keep it held",
+      /** Beneath the box: keeping it held is the reward refused, for good, and both clients are told. */
+      final: "This refuses the reward for good, and both clients are told.",
+      confirm: "Keep it held",
     },
     /** The board draws no empty queue. */
     empty: "Nothing held for review.",
@@ -42,8 +41,8 @@ export const referrals = {
     errors: {
       not_permitted: NOT_PERMITTED,
       not_found: changed("Already decided."),
-      // A consultation and fit is sold only once paid, so its grant waits for the payment; it can be rejected now.
-      not_paid: "The friend hasn’t paid yet. Approve once they have, or reject now.",
+      // A consultation and fit is sold only once paid, so its grant waits, still held, for the payment.
+      not_paid: "The friend hasn’t paid yet. Release it once they have.",
       offline: OFFLINE,
       unconfirmed: UNCONFIRMED,
       unknown: FAILED,

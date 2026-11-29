@@ -44,15 +44,31 @@
   border-top: var(--hairline) solid var(--ui-line);
 }
 
-/* What storage and the database hold, two plain lines under the console's heading. */
+/* What storage and the database hold, a meter each under the console's heading, ruled off from any rule beneath. */
 .storage {
-  padding: var(--sp-12) var(--sp-20);
-  border-bottom: var(--hairline) solid var(--ui-line);
+  display: grid;
+  gap: var(--sp-12);
+  padding: var(--sp-12) var(--sp-20) var(--sp-16);
   font-size: var(--fs-14);
   line-height: var(--lh-160);
+}
+
+/* A store's name and its figure on one line, its meter the width of both beneath. */
+.meter {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--sp-4) var(--sp-12);
+}
+
+.held {
+  font-variant-numeric: tabular-nums;
   color: var(--ui-text-muted);
 }
 
-.storage p {
-  margin: 0;
+.line {
+  grid-column: 1 / -1;
+}
+
+.storage:not(:last-child) {
+  border-bottom: var(--hairline) solid var(--ui-line);
 }

@@ -65,9 +65,16 @@ const decisionRoute = opsRoute({
         z
           .object({
             decision: z.enum(["approve", "reject"]),
-            reason: z.string().trim().max(REASON_MAX_CHARS).nullable().openapi({
-              description: "Required either way, and kept with the decision (src/policy/decision-reasons.ts).",
-            }),
+            reason: z
+              .string()
+              .trim()
+              .max(REASON_MAX_CHARS)
+              .nullable()
+              .openapi({
+                description:
+                  "Required to keep a reward held (reject), and kept with the decision; a release needs none " +
+                  "(src/policy/decision-reasons.ts).",
+              }),
           })
           .strict()
           .openapi("ReferralDecision"),
@@ -76,7 +83,7 @@ const decisionRoute = opsRoute({
   },
   responses: {
     200: { description: "Decided", ...json(z.object({ state: z.enum(["approved", "rejected"]) }).strict()) },
-    400: errorResponse("invalid_request: a decision needs a reason"),
+    400: errorResponse("invalid_request: keeping a reward held needs a reason"),
     404: errorResponse("not_found: no held grant by that ID in the caller's cities, or another decision came first"),
     409: errorResponse(
       "not_paid: the friend's consultation and fit is not paid yet, so the grant can be rejected but not approved",

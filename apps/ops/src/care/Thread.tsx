@@ -129,7 +129,7 @@ const keyOf = (item: ThreadItem): string =>
   `${item.kind}-${item.at}-${item.kind === "auto" ? item.message : (item.text ?? "")}`;
 
 /** The chat's items with each row of our automatic messages folded into one line. */
-function Items({ items, them }: { items: readonly ThreadItem[]; them: string }) {
+function Items({ items, them, who }: { items: readonly ThreadItem[]; them: string; who: string }) {
   const runs: ThreadItem[][] = [];
   for (const item of items) {
     const last = runs.at(-1);
@@ -137,15 +137,19 @@ function Items({ items, them }: { items: readonly ThreadItem[]; them: string }) 
     else runs.push([item]);
   }
   return (
-    <ol className={styles.items}>
-      {runs.map((run) =>
-        run[0]?.kind === "auto" ? (
-          <AutoRun key={keyOf(run[0])} items={run} them={them} />
-        ) : (
-          run.map((item) => <Item key={keyOf(item)} item={item} them={them} />)
-        ),
-      )}
-    </ol>
+    // A box the keyboard must reach to scroll the chat (WCAG 2.1.1), as a table's is: most chats hold no control.
+    // eslint-disable-next-line jsx-a11y-x/no-noninteractive-tabindex
+    <div className={styles.scroll} tabIndex={0} role="group" aria-label={thread.title(who)}>
+      <ol className={styles.items}>
+        {runs.map((run) =>
+          run[0]?.kind === "auto" ? (
+            <AutoRun key={keyOf(run[0])} items={run} them={them} />
+          ) : (
+            run.map((item) => <Item key={keyOf(item)} item={item} them={them} />)
+          ),
+        )}
+      </ol>
+    </div>
   );
 }
 
@@ -219,7 +223,7 @@ export function Thread({
           />
         )}
       </header>
-      {items.length === 0 ? <Note>{thread.empty}</Note> : <Items items={items} them={themOf(conversation)} />}
+      {items.length === 0 ? <Note>{thread.empty}</Note> : <Items items={items} them={themOf(conversation)} who={who} />}
       {said !== null && <Toast>{said}</Toast>}
       {mayAct && (
         <Composer

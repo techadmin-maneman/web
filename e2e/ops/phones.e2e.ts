@@ -8,6 +8,7 @@ import { answer, BOARD, CLIENT, HAIR_PROFILE, HELD, json, REFERRERS, TASKS, TASK
 import { READ_HAIR_PROFILE, openClient } from "./clients-fixtures.ts";
 import { open as openTechnicians } from "./technicians-fixtures.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
+import { ROUTE_NEEDS } from "../../src/policy/console-routes.ts";
 import { EDITING, tables } from "../../packages/ui/words.ts";
 import { today } from "../../apps/ops/src/content/today.ts";
 import { quality } from "../../apps/ops/src/content/quality.ts";
@@ -105,6 +106,36 @@ test("names the account's button from the initials it shows", async ({ page }) =
   const account = page.getByRole("button", { name: /, your account$/ });
   const initials = (await account.innerText()).trim();
   await expect(account).toHaveAccessibleName(opsCopy.shell.account.label(initials));
+});
+
+// More stopped at Settings: the person signed in, the theme and the way out were only behind the initials at the top.
+test("ends More with the person signed in, every theme in sight, and the way out", async ({ page }) => {
+  await page.setViewportSize(PHONE);
+  await answer(page, {
+    "GET /api/whoami": json({
+      signed_in_as: "anil.verma@maneman.in",
+      sign_out: "/cdn-cgi/access/logout",
+      staff: { enforced: false, listed: false, grants: [], may_call: Object.keys(ROUTE_NEEDS) },
+      cities: ["Gurgaon"],
+      every_city: true,
+    }),
+  });
+  let signedOut = false;
+  await page.route("**/cdn-cgi/access/logout", (route) => {
+    signedOut = true;
+    return route.fulfill({ body: "" });
+  });
+  await page.goto("/more");
+  const you = page.getByRole("region", { name: opsCopy.shell.account.you });
+  await expect(you).toContainText("Anil Verma");
+  await expect(you).toContainText("anil.verma@maneman.in");
+  const themes = you.getByRole("group", { name: opsCopy.shell.account.theme });
+  await expect(themes.getByRole("button")).toHaveCount(3);
+  await themes.getByRole("button", { name: opsCopy.shell.account.themes.dark }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  expect(await axeViolations(page)).toEqual([]);
+  await you.getByRole("button", { name: opsCopy.shell.account.signOut }).click();
+  await expect.poll(() => signedOut).toBe(true);
 });
 
 // Money's tabs ran off the screen, and the page open was one of those cut off.

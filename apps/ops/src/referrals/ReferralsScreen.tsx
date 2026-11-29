@@ -1,6 +1,6 @@
-// Referrals: the grants the fraud rules held, approved or rejected with a reason here
-// (docs/decisions/0048-referrals.md, src/policy/decision-reasons.ts), over every referrer's figures. The partners who
-// refer on their own code are Settings' (./Partners.tsx). Approving a grant releases its credits.
+// Referrals: the grants the fraud rules held, released here in one press, or kept held, which refuses them, with a
+// reason (docs/decisions/0048-referrals.md, src/policy/decision-reasons.ts), over every referrer's figures. The
+// partners who refer on their own code are Settings' (./Partners.tsx). Releasing a grant gives its credits.
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { useHeaderSub } from "../frame/PageHead.tsx";
@@ -28,15 +28,17 @@ import { Narrowing, SortHeads, TableEnd } from "@maneman/ui/TableTools";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
 import styles from "./referrals.module.css";
 import { Refusal } from "@maneman/ui/Refusal";
+import { describedBy, Missing } from "@maneman/ui/Missing";
+import { WAITING_FOR } from "../content/common.ts";
 import { referralsApi } from "./referrals-api.ts";
 import { apiNow } from "@maneman/web-kit/clock";
 
 type Choice = "approve" | "reject";
 
-/** Where a row is in its decision: waiting, asked for a reason, sending, or refused by the API. */
+/** Where a row is in its decision: waiting, asked why it is kept held, sending, or refused by the API. */
 type Decision =
   | { readonly step: "open" }
-  | { readonly step: "asking"; readonly choice: Choice }
+  | { readonly step: "asking" }
   | { readonly step: "sending"; readonly choice: Choice }
   | { readonly step: "failed"; readonly code: string };
 
@@ -76,27 +78,70 @@ function GrantHead({ grant, now }: { grant: Held; now: Date }) {
   );
 }
 
+/** Why it is kept held, asked for where Keep held stood; Cancel hands the keyboard back to it. */
+function KeepHeldReason(props: {
+  /** The grant's, so the line saying what Keep it held waits for is its own. */
+  readonly id: string;
+  readonly reason: string;
+  readonly onReason: (reason: string) => void;
+  readonly sending: boolean;
+  readonly onKeep: () => void;
+  readonly onCancel: () => void;
+}) {
+  const copy = referrals.queue;
+  return (
+    <div className={styles.reason}>
+      <Field label={copy.reason.label} hint={copy.reason.final}>
+        {(control) => (
+          <TextArea
+            {...control}
+            className={styles.reasonField}
+            maxLength={REASON_MAX_CHARS}
+            // The field stands where the button that asked for it stood, so the keyboard goes to it.
+            autoFocus
+            value={props.reason}
+            onChange={(event) => {
+              props.onReason(event.target.value);
+            }}
+          />
+        )}
+      </Field>
+      <div className={styles.actions}>
+        <Button
+          variant="danger"
+          size="small"
+          icon={ACTION_ICONS.circleX}
+          disabled={props.sending || props.reason.trim() === ""}
+          aria-describedby={describedBy(`keep-waits-${props.id}`, props.reason.trim() === "" && !props.sending)}
+          onClick={props.onKeep}
+        >
+          {props.sending ? copy.deciding : copy.reason.confirm}
+        </Button>
+        <CancelButton disabled={props.sending} onClick={props.onCancel} />
+      </div>
+      <Missing
+        id={`keep-waits-${props.id}`}
+        what={props.reason.trim() === "" && !props.sending ? WAITING_FOR.reason : null}
+      />
+    </div>
+  );
+}
+
 function HeldGrant({ grant, now, mayDecide, onDecided }: HeldGrantProps) {
   const [decision, setDecision] = useState<Decision>({ step: "open" });
   const [reason, setReason] = useState("");
-  const openers = { approve: useRef<HTMLButtonElement>(null), reject: useRef<HTMLButtonElement>(null) };
+  const keepButton = useRef<HTMLButtonElement>(null);
   const copy = referrals.queue;
 
   const decide = async (choice: Choice) => {
     setDecision({ step: "sending", choice });
-    const answer = await referralsApi.decideReferral(grant.id, choice, reason.trim());
+    const answer = await referralsApi.decideReferral(grant.id, choice, choice === "reject" ? reason.trim() : null);
     if (answer.ok) onDecided();
     else setDecision({ step: "failed", code: answer.code });
   };
 
-  /** Back to the two buttons, and the keyboard back to the one that asked, rather than to the top of the page. */
-  const keepHeld = (from: Choice) => {
-    setDecision({ step: "open" });
-    requestAnimationFrame(() => openers[from].current?.focus());
-  };
-
-  // Both decisions are made in the same two steps, so the reason is asked for either way.
-  const asking = decision.step === "asking" || decision.step === "sending" ? decision : null;
+  // Released at once, as the redesign draws it; kept held only once ops have said why.
+  const asking = decision.step === "asking" || (decision.step === "sending" && decision.choice === "reject");
   const sending = decision.step === "sending";
   return (
     <>
@@ -108,65 +153,41 @@ function HeldGrant({ grant, now, mayDecide, onDecided }: HeldGrantProps) {
           </li>
         ))}
       </ul>
-      {asking !== null && (
-        <div className={styles.reason}>
-          <Field label={copy.reason.label[asking.choice]}>
-            {(control) => (
-              <TextArea
-                {...control}
-                className={styles.reasonField}
-                maxLength={REASON_MAX_CHARS}
-                // The field stands where the button that asked for it stood, so the keyboard goes to it.
-                autoFocus
-                value={reason}
-                onChange={(event) => {
-                  setReason(event.target.value);
-                }}
-              />
-            )}
-          </Field>
-          <div className={styles.actions}>
-            <Button
-              variant={asking.choice === "approve" ? "primary" : "danger"}
-              size="small"
-              icon={asking.choice === "approve" ? ACTION_ICONS.circleCheck : ACTION_ICONS.circleX}
-              disabled={sending || reason.trim() === ""}
-              onClick={() => void decide(asking.choice)}
-            >
-              {sending ? copy.deciding : copy.reason.confirm[asking.choice]}
-            </Button>
-            <CancelButton
-              disabled={sending}
-              onClick={() => {
-                keepHeld(asking.choice);
-              }}
-            />
-          </div>
-        </div>
+      {asking && (
+        <KeepHeldReason
+          id={grant.id}
+          reason={reason}
+          onReason={setReason}
+          sending={sending}
+          onKeep={() => void decide("reject")}
+          onCancel={() => {
+            setDecision({ step: "open" });
+            requestAnimationFrame(() => keepButton.current?.focus());
+          }}
+        />
       )}
-      {asking === null && mayDecide && (
+      {!asking && mayDecide && (
         <div className={styles.actions}>
           <Button
             icon={ACTION_ICONS.circleCheck}
             variant="primary"
             size="small"
-            ref={openers.approve}
-            onClick={() => {
-              setDecision({ step: "asking", choice: "approve" });
-            }}
+            busy={sending}
+            onClick={() => void decide("approve")}
           >
-            {copy.approve}
+            {sending ? copy.deciding : copy.release}
           </Button>
           <Button
             icon={ACTION_ICONS.circleX}
-            variant="danger"
+            variant="outline"
             size="small"
-            ref={openers.reject}
+            ref={keepButton}
+            disabled={sending}
             onClick={() => {
-              setDecision({ step: "asking", choice: "reject" });
+              setDecision({ step: "asking" });
             }}
           >
-            {copy.reject}
+            {copy.keepHeld}
           </Button>
         </div>
       )}

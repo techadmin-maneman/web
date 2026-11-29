@@ -69,7 +69,7 @@ export function ListRead({ title, list }: { title: string; list: EditedList }) {
         <p className={form.set}>{setLineOf(list)}</p>
         <ol className={styles.items}>
           {list.items.map((item) => (
-            <li className={styles.item} key={item.code}>
+            <li className={styles.readItem} key={item.code}>
               {item.label}
             </li>
           ))}
@@ -110,6 +110,7 @@ function ItemRow(props: {
   const withClient = editor.clientLabel !== undefined && item.client !== item.label;
   return (
     <EditableRow<Words>
+      item
       className={styles.row}
       label={editor.itemLabel(position)}
       words={EDITING}
@@ -174,6 +175,8 @@ function AddItem(props: {
           {(control) => (
             <TextInput
               {...control}
+              // Asked for from the list's head, the boxes open at its foot: the keyboard, and the page, go to them.
+              autoFocus
               width="area"
               maxLength={editor.longest}
               value={words.label}
@@ -292,35 +295,19 @@ function useListSaves(props: Props) {
   return { said, refused, busy, errors, send, press };
 }
 
-/** Another item: its button, then its boxes in place, while the list has room. */
-function MoreItems(props: { editor: Props; add: (words: Words) => ReturnType<Props["send"]> }) {
-  const [adding, setAdding] = useState(false);
-  if (adding) {
-    return (
-      <AddItem
-        editor={props.editor}
-        add={props.add}
-        onDone={() => {
-          setAdding(false);
-        }}
-      />
-    );
-  }
+/** In the list's head, as the redesign draws it: another item, written at the list's foot, while the list has room. */
+function AddButton(props: { editor: Props; adding: boolean; onAdd: () => void }) {
   return (
-    <div className={styles.add}>
-      <Button
-        icon={ACTION_ICONS.plus}
-        variant="outline"
-        size="small"
-        narrow
-        disabled={props.editor.list.items.length >= props.editor.most}
-        onClick={() => {
-          setAdding(true);
-        }}
-      >
-        {props.editor.addLabel}
-      </Button>
-    </div>
+    <Button
+      icon={ACTION_ICONS.plus}
+      variant="outline"
+      size="small"
+      narrow
+      disabled={props.adding || props.editor.list.items.length >= props.editor.most}
+      onClick={props.onAdd}
+    >
+      {props.editor.addLabel}
+    </Button>
   );
 }
 
@@ -338,8 +325,18 @@ export function ListEditor(props: Props) {
   const { said, refused, busy, errors, send, press } = useListSaves(props);
   const lines: readonly Line[] = list.items;
   const off = list.retired;
+  const [adding, setAdding] = useState(false);
+  const addButton = (
+    <AddButton
+      editor={props}
+      adding={adding}
+      onAdd={() => {
+        setAdding(true);
+      }}
+    />
+  );
   return (
-    <Panel titleId={`${props.id}-title`} title={title}>
+    <Panel titleId={`${props.id}-title`} title={title} actions={addButton}>
       <div className={styles.body}>
         <p className={form.set}>{setLineOf(list)}</p>
         {withClient && <p className={form.set}>{copy.clientNote}</p>}
@@ -376,10 +373,15 @@ export function ListEditor(props: Props) {
         </ol>
         {said !== null && <Toast>{said}</Toast>}
         {refused !== null && <Refusal className={form.error} said={refused} />}
-        <MoreItems
-          editor={props}
-          add={(words) => send([...lines, { code: null, label: words.label, client: words.client }])}
-        />
+        {adding && (
+          <AddItem
+            editor={props}
+            add={(words) => send([...lines, { code: null, label: words.label, client: words.client }])}
+            onDone={() => {
+              setAdding(false);
+            }}
+          />
+        )}
         {off.length > 0 && (
           <Removed off={off} shut={lines.length >= most || busy} onPutBack={(item) => void press([...lines, item])} />
         )}

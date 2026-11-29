@@ -3,6 +3,20 @@
  * rows, its hair systems' table and a hair system's own rows beneath it, and the record's foot.
  */
 
+/* The views over the list, a chip each: they run on to a second line rather than out of the panel. */
+.views {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-8);
+  padding: var(--sp-12) var(--sp-20);
+  border-bottom: var(--hairline) solid var(--ui-line);
+}
+
+/* A price not set yet, in the colour of the row's own "Not priced". */
+.unpriced {
+  color: var(--status-attention);
+}
+
 .add {
   display: flex;
   flex-wrap: wrap;

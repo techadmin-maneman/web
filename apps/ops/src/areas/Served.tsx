@@ -4,8 +4,9 @@
 // (docs/decisions/0071-what-ops-see-before-a-setting-changes.md).
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
-import { AreaSection } from "./AreaSection.tsx";
+import { DrawerButton } from "@maneman/ui/DrawerButton";
 import { Toast } from "@maneman/ui/Toast";
+import { PageActions } from "../frame/PageHead.tsx";
 import { Checkbox } from "@maneman/ui/Field";
 import { Panel } from "@maneman/ui/Panel";
 import { Button } from "@maneman/ui/Button";
@@ -158,21 +159,29 @@ function FromFile(props: {
   );
 }
 
-/** A pincode the file does not hold, added beneath the table, and what was added last. */
-function AddBeneath(props: { cities: readonly string[]; onAdded: (rows: readonly ServedPincode[]) => void }) {
+/** A pincode the file does not hold, added from the page's head, as the redesign draws it; and what was added last. */
+function AddInHead(props: { cities: readonly string[]; onAdded: (rows: readonly ServedPincode[]) => void }) {
   const [added, setAdded] = useState<ServedPincode | null>(null);
   return (
-    <AreaSection id="area-add" title={areas.add.title}>
-      <AddPincode
-        pincode={null}
-        cities={props.cities}
-        onAdded={(held) => {
-          props.onAdded([held]);
-          setAdded(held);
-        }}
-      />
+    <>
+      <PageActions>
+        <DrawerButton icon={ACTION_ICONS.mapPinPlus} primary label={areas.add.title}>
+          {(close) => (
+            <AddPincode
+              pincode={null}
+              cities={props.cities}
+              onAdded={(held) => {
+                props.onAdded([held]);
+                setAdded(held);
+                close();
+              }}
+              onCancel={close}
+            />
+          )}
+        </DrawerButton>
+      </PageActions>
       {added !== null && <Toast>{areas.add.added(added.pincode, added.city)}</Toast>}
-    </AreaSection>
+    </>
   );
 }
 
@@ -289,7 +298,7 @@ function Area({ pincodes: loadedPincodes, cities }: { pincodes: readonly ServedP
   );
 }
 
-/** Beneath the pincodes, a panel each: the city's reach and launches, a city opened, a pincode added. */
+/** Beneath the pincodes, a panel each: the city's reach and launches, and a city opened; a pincode is added in the head. */
 function Beneath(props: {
   city: string;
   cities: readonly string[];
@@ -303,7 +312,7 @@ function Beneath(props: {
       {access.mayCall("POST /api/pincodes/from-directory") && (
         <OpenCity cities={props.cities} onAdded={props.onAdded} />
       )}
-      {access.mayCall("POST /api/pincodes") && <AddBeneath cities={props.cities} onAdded={props.onAdded} />}
+      {access.mayCall("POST /api/pincodes") && <AddInHead cities={props.cities} onAdded={props.onAdded} />}
     </>
   );
 }

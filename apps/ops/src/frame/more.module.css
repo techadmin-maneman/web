@@ -8,4 +8,12 @@
 
 .name {
   margin: 0;
+  color: var(--ui-text-muted);
+}
+
+/* The themes beneath their row's name, a button each. */
+.themes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-8);
 }

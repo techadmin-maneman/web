@@ -9,6 +9,7 @@ import { Button } from "@maneman/ui/Button";
 import { Stack } from "@maneman/ui/Layout";
 import { Note } from "@maneman/ui/Note";
 import { Panel } from "@maneman/ui/Panel";
+import { ProgressLine } from "@maneman/ui/Progress";
 import { useLoad } from "@maneman/ui/useLoad";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { useState, type ReactNode } from "react";
@@ -149,11 +150,13 @@ function Group({
       {(singles.length > 0 || children !== undefined) && (
         <Panel id={section.id} titleId={`${section.id}-title`} title={GROUP_NAMES[section.id]}>
           {children}
-          <SettingPairs className={styles.singles}>
-            {singles.map((rule) => (
-              <Rule key={rule.name} rule={rule} allowed={allowed} onSaved={onSaved} />
-            ))}
-          </SettingPairs>
+          {singles.length > 0 && (
+            <SettingPairs className={styles.singles}>
+              {singles.map((rule) => (
+                <Rule key={rule.name} rule={rule} allowed={allowed} onSaved={onSaved} />
+              ))}
+            </SettingPairs>
+          )}
         </Panel>
       )}
       {section.rules
@@ -167,6 +170,17 @@ function Group({
   );
 }
 
+/** One store: its name, what it holds of what it may, and a line filled that far. */
+function Meter({ name, held, most }: { readonly name: string; readonly held: number; readonly most: number }) {
+  return (
+    <div className={styles.meter}>
+      <span>{name}</span>
+      <span className={styles.held}>{settings.heldOf(held, most)}</span>
+      <ProgressLine value={most > 0 ? held / most : 0} className={styles.line} />
+    </div>
+  );
+}
+
 /** What photographs and referral cards hold in R2, and the database, once read; nothing while they are not. */
 function Storage() {
   const [loaded] = useLoad(settingsApi.storage);
@@ -174,8 +188,8 @@ function Storage() {
   const storage = loaded.value;
   return (
     <div className={styles.storage}>
-      <p>{settings.storage(storage.held_bytes, storage.share_bytes)}</p>
-      <p>{settings.database(storage.database_bytes, storage.database_limit_bytes)}</p>
+      <Meter name={settings.stores.photos} held={storage.held_bytes} most={storage.share_bytes} />
+      <Meter name={settings.stores.database} held={storage.database_bytes} most={storage.database_limit_bytes} />
     </div>
   );
 }

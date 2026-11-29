@@ -19,21 +19,26 @@ function initialsOf(who: string): string {
   return letters.toUpperCase();
 }
 
-function ThemeChoice() {
+/** The themes, a button each, the one in force pressed: here and in More's "You". */
+export function ThemeButtons() {
   const [theme, choose] = useTheme();
+  return THEMES.map((each) => (
+    <ToggleButton
+      key={each}
+      pressed={theme === each}
+      onClick={() => {
+        choose(each);
+      }}
+    >
+      {shell.account.themes[each]}
+    </ToggleButton>
+  ));
+}
+
+function ThemeChoice() {
   return (
     <PopoverGroup label={shell.account.theme}>
-      {THEMES.map((each) => (
-        <ToggleButton
-          key={each}
-          pressed={theme === each}
-          onClick={() => {
-            choose(each);
-          }}
-        >
-          {shell.account.themes[each]}
-        </ToggleButton>
-      ))}
+      <ThemeButtons />
     </PopoverGroup>
   );
 }

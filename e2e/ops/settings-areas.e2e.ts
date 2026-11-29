@@ -351,7 +351,9 @@ test.describe("the service area", () => {
       deletable: false,
     };
     await open(page, "/settings/areas", { "POST /api/pincodes": json(added, 201) });
-    const form = page.getByRole("group", { name: opsCopy.areas.add.title });
+    // From the page's head, as the redesign draws it.
+    await page.getByRole("button", { name: opsCopy.areas.add.title }).click();
+    const form = page.getByRole("dialog", { name: opsCopy.areas.add.title });
     await expect(form.getByText(WAITING_FOR.pincode, { exact: true })).toBeVisible();
     await form.getByLabel(opsCopy.areas.add.pincode).fill("400050");
     await form.getByLabel(opsCopy.areas.add.area).fill("Bandra West");
@@ -368,6 +370,7 @@ test.describe("the service area", () => {
     await expect(page.getByRole("status").filter({ hasText: "400050 added to Mumbai." })).toHaveText(
       "400050 added to Mumbai.",
     );
+    await expect(form).toBeHidden();
     expect(adds).toBe(1);
     await expect(page.getByRole("button", { name: "Mumbai · 0 of 1" })).toHaveAttribute("aria-current", "true");
     await expect(row(page, "400050")).toContainText("Bandra West");
@@ -493,7 +496,9 @@ test.describe("the service area", () => {
 
   test("refuses a pincode the API could not hold before it is sent", async ({ page }) => {
     await open(page, "/settings/areas");
-    const form = page.getByRole("group", { name: opsCopy.areas.add.title });
+    // From the page's head, as the redesign draws it.
+    await page.getByRole("button", { name: opsCopy.areas.add.title }).click();
+    const form = page.getByRole("dialog", { name: opsCopy.areas.add.title });
     await form.getByLabel(opsCopy.areas.add.pincode).fill("012345");
     await expect(form.getByRole("alert")).toHaveText(opsCopy.areas.add.badPincode);
     // The refusal is the box's own: a screen reader hears it with the box.

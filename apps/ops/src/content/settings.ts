@@ -48,9 +48,9 @@ export const settings = {
   ruleIn: (group: string, page: string) => `${group}, ${page}`,
   /** On a phone, where the navigation is not drawn: the groups, a tab each. */
   groups: "Settings’ groups",
-  /** What is held of what may be, each in the unit that reads best: "17 MB of 10 GB", "1.2 GB of 4 GB". */
-  storage: (held: number, share: number) => `Photos and referral cards: ${size(held)} of ${size(share)}`,
-  database: (held: number, limit: number) => `Database: ${size(held)} of ${size(limit)}`,
+  /** The Console's meters: what each store holds of what it may, in the unit that reads best: "1.2 GB of 4 GB". */
+  stores: { photos: "Photos and referral cards", database: "Database" },
+  heldOf: (held: number, most: number) => `${size(held)} of ${size(most)}`,
   /** No board draws discount codes (docs/decisions/0108-discount-codes.md). */
   discountCodes: {
     title: "Discount codes",
@@ -117,6 +117,10 @@ export const settings = {
       state: "State",
     },
     states: { live: "Live", ended: "Ended", off: "Off" },
+    /** The chips over the list: the codes a booking may take, those ended or switched off, or every one. */
+    views: { label: "Show", live: "Live", done: "Ended or off", all: "All" },
+    /** A chip whose view holds no code, as Packages says it. */
+    noneShown: "None here.",
     offSince: (day: string) => `Off since ${day}`,
     coverShort: {
       first_fit: "First fit",

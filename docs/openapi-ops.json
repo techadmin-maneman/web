@@ -8841,7 +8841,7 @@
               "null"
             ],
             "maxLength": 300,
-            "description": "Required either way, and kept with the decision (src/policy/decision-reasons.ts)."
+            "description": "Required to keep a reward held (reject), and kept with the decision; a release needs none (src/policy/decision-reasons.ts)."
           }
         },
         "required": [
@@ -37956,7 +37956,7 @@
             }
           },
           "400": {
-            "description": "invalid_request: a decision needs a reason",
+            "description": "invalid_request: keeping a reward held needs a reason",
             "content": {
               "application/json": {
                 "schema": {

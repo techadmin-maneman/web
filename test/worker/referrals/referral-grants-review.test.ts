@@ -95,7 +95,7 @@ describe("ops' review", () => {
       "SELECT action, subject_id FROM audit_log WHERE action = 'referral.decide'",
     ).first();
     expect(audit).toEqual({ action: "referral.decide", subject_id: ATTRIBUTION });
-    // The console asks for a reason on either decision; an approval keeps it too.
+    // A release needs no reason, and one given is kept with it.
     const reviewed = await env.DB.prepare("SELECT review_reason FROM referral_attributions WHERE id = ?1")
       .bind(ATTRIBUTION)
       .first<{ review_reason: string | null }>();
@@ -106,16 +106,16 @@ describe("ops' review", () => {
     expect((await decide({ decision: "approve", reason: "Again" })).status).toBe(404);
   });
 
-  // "Both require a reason": until now only the browser asked, so credits could be granted with none.
-  it("approves only with a reason, and grants nothing without one", async () => {
+  // Released as the redesign draws it, with one press: the hold's signals already say why it was held.
+  it("releases a reward with no reason, and grants it", async () => {
     await held();
-    for (const reason of [null, "", "   "]) {
-      const answer = await decide({ decision: "approve", reason });
-      expect(answer.status, JSON.stringify(reason)).toBe(400);
-      expect(await answer.json()).toMatchObject({ error: { code: "invalid_request", fields: ["reason"] } });
-    }
-    expect((await state())?.grant_state).toBe("held");
-    expect((await creditBalance(env.DB, REFERRER, NOW)).visits).toBe(0);
+    expect(await (await decide({ decision: "approve", reason: null })).json()).toEqual({ state: "approved" });
+    expect((await state())?.grant_state).toBe("approved");
+    expect((await creditBalance(env.DB, REFERRER, NOW)).visits).toBe(3);
+    const reviewed = await env.DB.prepare("SELECT review_reason FROM referral_attributions WHERE id = ?1")
+      .bind(ATTRIBUTION)
+      .first<{ review_reason: string | null }>();
+    expect(reviewed?.review_reason).toBeNull();
   });
 
   it("rejects only with a reason, and grants nothing", async () => {

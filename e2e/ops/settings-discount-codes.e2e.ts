@@ -19,6 +19,23 @@ test.describe("the discount codes", () => {
     await asked;
     await expect(page.getByRole("button", { name: copy.findButton, exact: true })).toHaveCount(0);
   });
+  // The chips count the codes listed, so a search counts what it found; a chip with none says so.
+  test("counts the codes a search finds on its chips, and says when the one chosen has none", async ({ page }) => {
+    const typo = DISCOUNT_CODES.codes.filter((code) => code.code === "TYPO10");
+    await open(page, "/settings/discount-codes", {
+      "GET /api/discount-codes": (route) =>
+        json(route.request().url().includes("code=") ? { ...DISCOUNT_CODES, codes: typo } : DISCOUNT_CODES)(route),
+    });
+    await page.getByRole("search", { name: copy.find }).getByLabel(copy.find).fill("TYP");
+    const views = page.getByRole("radiogroup", { name: copy.views.label });
+    const chip = (name: string) => views.getByRole("radio").filter({ hasText: name });
+    await expect(chip(copy.views.all)).toContainText("1");
+    await expect(chip(copy.views.live)).toContainText("0");
+    await expect(chip(copy.views.done)).toContainText("1");
+    await expect(page.getByText(copy.noneShown, { exact: true })).toBeVisible();
+    await chip(copy.views.done).click();
+    await expect(row(page, "TYPO10")).toBeVisible();
+  });
   const made = (codes: string[]) => json({ codes }, 201);
   const row = (page: Page, code: string) =>
     page.getByRole("row").filter({ has: page.getByRole("button", { name: copy.open(code), exact: true }) });
@@ -26,6 +43,9 @@ test.describe("the discount codes", () => {
     await page.getByRole("button", { name: copy.open(code), exact: true }).click();
     return page.getByRole("dialog", { name: code });
   };
+  /** A view of the list, by its chip: the codes a booking may take, those ended or switched off, or every one. */
+  const view = (page: Page, name: string) =>
+    page.getByRole("radiogroup", { name: copy.views.label }).getByRole("radio").filter({ hasText: name });
   /** Make codes is shut until asked for. */
   const makeForm = async (page: Page) => {
     await page.getByRole("button", { name: settingsCopy.discountCodes.make }).click();
@@ -79,6 +99,7 @@ test.describe("the discount codes", () => {
       "Rs. 64,000",
       "Sat 18 Sep",
     ]);
+    await view(page, copy.views.all).click();
     await expect(row(page, "TYPO10")).toContainText("Ended Wed 1 Sep");
     const typo = await recordOf(page, "TYPO10");
     await expect(typo.getByRole("button", { name: deleting.label("TYPO10") })).toBeVisible();
@@ -91,8 +112,20 @@ test.describe("the discount codes", () => {
     await expect(wedding.getByRole("button", { name: copy.change, exact: true })).toHaveCount(0);
   });
 
-  test("lists the codes switched off with the rest, marked Off, their figures kept", async ({ page }) => {
+  // Codes ended or switched off ran among the live; they sit under a chip of their own, as the redesign draws them.
+  test("lists the live codes first, and those ended or switched off under their own chip, figures kept", async ({
+    page,
+  }) => {
     await open(page, "/settings/discount-codes");
+    await expect(view(page, copy.views.live)).toBeChecked();
+    await expect(view(page, copy.views.live)).toContainText("1");
+    await expect(view(page, copy.views.done)).toContainText("2");
+    await expect(view(page, copy.views.all)).toContainText("3");
+    await expect(row(page, "RPLC2K")).toHaveCount(0);
+    await expect(row(page, "TYPO10")).toHaveCount(0);
+    await view(page, copy.views.done).click();
+    await expect(row(page, "WEDDNG25")).toHaveCount(0);
+    await expect(row(page, "TYPO10")).toContainText(settingsCopy.discountCodes.states.ended);
     await expect(row(page, "RPLC2K")).toContainText(settingsCopy.discountCodes.states.off);
     await expect(row(page, "RPLC2K")).toContainText("Rs. 13,000");
     await expect(row(page, "RPLC2K")).toContainText("Fri 10 Sep");
@@ -102,6 +135,7 @@ test.describe("the discount codes", () => {
 
   test("sorts the codes by what was paid, and narrows them to what they apply to", async ({ page }) => {
     await open(page, "/settings/discount-codes");
+    await view(page, copy.views.all).click();
     const rows = page.getByRole("table").first().getByRole("row");
     await page.getByRole("button", { name: settingsCopy.discountCodes.figures.paid, exact: true }).click();
     await expect(rows.nth(1)).toContainText("TYPO10");
@@ -124,6 +158,7 @@ test.describe("the discount codes", () => {
       },
       "GET /api/discount-codes": (route) => json(deleted ? left : DISCOUNT_CODES)(route),
     });
+    await view(page, copy.views.all).click();
     const record = await recordOf(page, "TYPO10");
     await record.getByRole("button", { name: deleting.label("TYPO10") }).click();
     await expect(record.getByText(deleting.warning("TYPO10"))).toBeVisible();
@@ -138,6 +173,7 @@ test.describe("the discount codes", () => {
     if (typo === undefined) throw new Error("the fixture has no unused code");
     const path = `/api/discount-codes/${typo.id}`;
     await open(page, "/settings/discount-codes", { [`PATCH ${path}` as const]: empty() });
+    await view(page, copy.views.all).click();
     const record = await recordOf(page, "TYPO10");
     await record.getByRole("button", { name: copy.change, exact: true }).click();
     const form = record.getByRole("group", { name: copy.changeTitle("TYPO10") });
