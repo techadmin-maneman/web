@@ -11,6 +11,7 @@ import { createCachedIdentityCheck, type IdentityCheck, type StaticConfig } from
 import { createCachedOpsInputs, type ReadOpsInputs } from "./domain/platform/ops-settings.ts";
 import { requireAccess } from "./http/access.ts";
 import { requireStaffAccess } from "./http/staff-access.ts";
+import { chatWithinReach } from "./http/chat-reach.ts";
 import { REQUEST_ID_HEADER, type App, type AppEnv } from "./http/context.ts";
 import { ErrorResponseSchema, refuse } from "./http/errors.ts";
 import { requireSameOrigin } from "./http/origin.ts";
@@ -226,6 +227,9 @@ export function createApp(
   // The ops console is staff only: every call needs a valid Access token, and is audited (ADR 0031); then the Staff
   // list decides what the caller may do.
   if (surface === "ops") app.use("/api/*", requireAccess, auditCall, requireStaffAccess, keyedWrite);
+  // A chat is kept to its client's city, as the inbox lists them.
+  if (surface === "ops")
+    app.use("/api/conversations/:id/*", chatWithinReach).use("/api/conversations/:id", chatWithinReach);
   // The public site's writes are guarded by Turnstile; the other surfaces carry session cookies.
   if (surface !== "public") app.use("/api/*", requireSameOrigin);
 

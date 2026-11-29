@@ -33,6 +33,26 @@ import {
 } from "../../policy/ops-settings.ts";
 import type { Settings } from "../../config/settings.ts";
 import { ceilingsIn } from "../../policy/rate-limits.ts";
+import { callerAccess, permits } from "../../http/staff-access.ts";
+import type { Level } from "../../policy/access.ts";
+import { SETTING_AREAS, type Area } from "../../policy/areas.ts";
+import type { RouteNeed } from "../../policy/console-routes.ts";
+import { meetsNeed } from "../../policy/decide.ts";
+
+/** A rule's area under roles (SETTING_AREAS); none for a name the register does not hold, which no role then reaches. */
+const areaOfRule = (name: string): Area | undefined =>
+  Object.entries(SETTING_AREAS).find(([rule]) => rule === name)?.[1];
+
+/** What a rule asks under roles: its own area, read from any place, changed only nationally, as Admin asks it under grants. */
+function ruleNeed(name: string, level: Level): RouteNeed {
+  const area = areaOfRule(name);
+  return {
+    department: "admin",
+    level,
+    ...(area === undefined ? {} : { area }),
+    ...(level === "view" ? { ownPlaces: true as const } : {}),
+  };
+}
 
 /** One number, or one per key: the two shapes a rule of numbers takes. */
 const NumberValue = z.union([z.number().int(), z.record(z.string(), z.number().int())]);
@@ -193,14 +213,17 @@ async function conflictIn(db: D1Database, setting: OpsSetting, value: SettingVal
 
 export function registerOpsSettings(app: App): void {
   app.openapi(settingsRoute, async (c) => {
-    const states = await settingStates(c.env.DB);
-    return c.json({ settings: states.map((state) => stateBody(state, c.var.config.settings)) }, 200);
+    const [states, access] = await Promise.all([settingStates(c.env.DB), callerAccess(c)]);
+    // Under roles, each rule only to one whose roles reach its area; grants read every rule, the same everywhere.
+    const seen = states.filter((state) => meetsNeed(access, ruleNeed(state.setting.name, "view")));
+    return c.json({ settings: seen.map((state) => stateBody(state, c.var.config.settings)) }, 200);
   });
 
   app.openapi(setSettingRoute, async (c) => {
     // The path only takes a name the register holds; zod refuses any other with 400.
     const setting = settingNamed(c.req.valid("param").name);
     if (setting === undefined) throw new Error("the route allowed a name the register does not hold");
+    if (!(await permits(c, ruleNeed(c.req.valid("param").name, "manage")))) return refuse(c, "not_permitted");
     const { value } = c.req.valid("json");
 
     let kept: SettingValue | null = null;

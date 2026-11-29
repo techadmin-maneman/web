@@ -25,6 +25,8 @@ import { coverOn } from "../../domain/care/cover.ts";
 import { failWornPiece } from "../../domain/inventory/piece-failures.ts";
 import { indiaDate } from "../../lib/india-time.ts";
 import { addNote, CLOSE_REASONS, closeConversation, replyTo } from "../../domain/care/replies.ts";
+import { routeReach } from "../../http/staff-access.ts";
+import { narrowedTo } from "../../policy/access.ts";
 
 const ConversationSchema = z
   .object({
@@ -283,9 +285,11 @@ export function registerOpsConversations(app: App): void {
     const before = cursor === undefined ? undefined : placeOf(cursor);
     if (before === null || (before !== undefined && !THREAD_PLACE.test(before))) return refuse(c, "invalid_request");
     const context = await inboxContext(c);
+    const reached = narrowedTo(await routeReach(c), city);
+    const cities = reached.kind === "everywhere" ? undefined : [...reached.cities];
     const [page, counts] = await Promise.all([
-      listConversations(c.env.DB, { view, me, search, before, city }, context),
-      countConversations(c.env.DB, { me, search, city }, context),
+      listConversations(c.env.DB, { view, me, search, before, cities }, context),
+      countConversations(c.env.DB, { me, search, cities }, context),
     ]);
     const next = page.nextBefore === null ? null : cursorOf(page.nextBefore);
     return c.json({ conversations: page.conversations, next_cursor: next, counts }, 200);

@@ -268,8 +268,12 @@ describe("a grant of Growth in one city", () => {
     expect(pincodes.results).toEqual([{ pincode: "110017" }, { pincode: "110099" }, { pincode: "122018" }]);
   });
 
-  it("leaves the service area to a national grant", async () => {
-    expect((await get(delhi, "/api/service-area")).status).toBe(403);
+  it("reads the service area of its own city, and leaves changing it to a national grant", async () => {
+    const read = await get(delhi, "/api/service-area");
+    expect(read.status).toBe(200);
+    const body = await read.text();
+    expect(body).toContain("110017");
+    expect(body).not.toContain("122018");
     expect((await post(delhi, "/api/service-area", {})).status).toBe(403);
   });
 });

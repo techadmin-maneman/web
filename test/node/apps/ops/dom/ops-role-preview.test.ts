@@ -50,9 +50,11 @@ describe("what a person's roles let them see", () => {
     const inCity = sightAt(roles, GURGAON, ZONE_OF);
     expect(inCity.entries).toEqual(expect.arrayContaining(["dispatch", "clients", "money"]));
     expect(inCity.entries).not.toContain("reports");
-    // Prices read each place's own; Scheduling's pages read every place at once, which wants a role given nationally.
-    expect(settingsSaid(inCity.settings)).toContainEqual({ group: "prices" });
-    expect(settingsSaid(inCity.settings)).not.toContainEqual({ group: "scheduling" });
+    // Their city's Business, Scheduling and Visits; Targets alone reads every place at once (ADR 0337).
+    expect(settingsSaid(inCity.settings)).toEqual(
+      expect.arrayContaining([{ group: "scheduling" }, { group: "visits" }, { group: "prices" }]),
+    );
+    expect(settingsSaid(inCity.settings)).not.toContainEqual({ group: "business" });
     expect(inCity.money).toBe("manage");
     expect(sightAt(roles, NATIONAL, ZONE_OF).entries).not.toContain("dispatch");
   });

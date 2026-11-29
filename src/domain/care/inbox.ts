@@ -138,8 +138,11 @@ export interface InboxAsked {
   readonly search?: string | undefined;
   /** The thread the last page ended on, as `nextBefore` gave it. */
   readonly before?: string | undefined;
-  /** The city whose clients' threads alone are listed; every thread when left out. */
-  readonly city?: string | undefined;
+  /**
+   * The cities whose clients' threads alone are listed: the caller's reach, narrowed to a city asked for; every
+   * thread when left out. A stranger's thread, in no city, only then.
+   */
+  readonly cities?: readonly string[] | undefined;
 }
 
 /** How many the chips count: waiting on us, the caller's own still open, and waiting on the client. */
@@ -155,7 +158,7 @@ export interface InboxCounts {
  */
 export async function countConversations(
   db: D1Database,
-  { me, search = "", city }: Omit<InboxAsked, "view" | "before">,
+  { me, search = "", cities }: Omit<InboxAsked, "view" | "before">,
   context: InboxContext,
 ): Promise<InboxCounts> {
   const covered = [...context.cover].filter(([, by]) => by === me).map(([off]) => off);
@@ -172,7 +175,7 @@ export async function countConversations(
       JSON.stringify([me, ...covered]),
       search.trim(),
       search.replace(/\D/g, ""),
-      city === undefined ? null : JSON.stringify([city]),
+      cities === undefined ? null : JSON.stringify(cities),
     )
     .first<InboxCounts>();
   return row ?? { open: 0, mine: 0, waiting: 0 };
@@ -193,7 +196,7 @@ const placeOf = (row: ListRow) => `${row.last_message_at}_${row.id}`;
  */
 export async function listConversations(
   db: D1Database,
-  { view, me, search = "", before, city }: InboxAsked,
+  { view, me, search = "", before, cities }: InboxAsked,
   context: InboxContext,
 ): Promise<InboxPage> {
   const covered = [...context.cover].filter(([, by]) => by === me).map(([off]) => off);
@@ -227,7 +230,7 @@ export async function listConversations(
       digits,
       beforeAt,
       beforeId,
-      city === undefined ? null : JSON.stringify([city]),
+      cities === undefined ? null : JSON.stringify(cities),
     )
     .all<ListRow>();
   const page = results.slice(0, PAGE_THREADS);
