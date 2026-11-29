@@ -4586,6 +4586,7 @@ Razorpay's webhook: payments and refunds
             "slot_times_in_use",
             "not_permitted",
             "last_admin",
+            "access_model",
             "in_use",
             "figures_conflict",
             "transfer_settled",

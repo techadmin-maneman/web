@@ -80,7 +80,10 @@ describe("the last national Admin, in the write", () => {
   });
 
   it("writes a change that takes no Admin as before", async () => {
-    const entry = { active: true, grants: [...ADMIN.grants, { department: "growth", level: "view", place: NATIONAL }] };
+    const entry: StaffEntry = {
+      active: true,
+      grants: [...ADMIN.grants, { department: "growth", level: "view", place: NATIONAL }],
+    };
     expect(await saveStaffMember(env.DB, { email: TWO, entry, before: ADMIN, ...change })).toBe(true);
   });
 });

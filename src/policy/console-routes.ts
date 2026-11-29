@@ -411,6 +411,7 @@ export const ROUTE_NEEDS: Readonly<Record<string, RouteNeed | typeof SIGNED_IN>>
   "POST /api/staff/roles": inOwnPlaces("admin", "manage"),
   "POST /api/staff/roles/take": inOwnPlaces("admin", "manage"),
   "GET /api/access/proposal": need("admin", "manage"),
+  "POST /api/access/roles": need("admin", "manage"),
 };
 
 /** Waiving a no-show's charge gives money back, so it asks more than charging it does, in the case's city. */

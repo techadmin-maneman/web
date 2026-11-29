@@ -11266,6 +11266,137 @@ One thread: the chat and our automatic messages to the client, in order
 }
 ```
 
+### POST /api/access/roles
+
+Use roles in place of grants, with the roles confirmed, or, within a week of that, use grants again
+
+Request body:
+
+```json
+{
+  "$ref": "#/components/schemas/AccessSwitch"
+}
+```
+
+**200**: What decides now
+
+```json
+{
+  "$ref": "#/components/schemas/AccessModel"
+}
+```
+
+**400**: invalid_request: a role given is not ours, at a place a role may not name, or to nobody listed
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required, or not_permitted: only a national Admin, a person, makes the switch
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**409**: access_model: that one decides already; last_admin: nobody active would hold Admin nationally; window_passed: grants may decide again only within a week of the switch
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "window_passed",
+                "last_admin",
+                "access_model"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
 ### GET /api/care-team
 
 The Care team, the fewest clients first, with each one's days off and who covers them today
@@ -40440,6 +40571,7 @@ For the switch from grants: each member of staff's grants, and the roles propose
             "slot_times_in_use",
             "not_permitted",
             "last_admin",
+            "access_model",
             "in_use",
             "figures_conflict",
             "transfer_settled",
@@ -44913,6 +45045,7 @@ For the switch from grants: each member of staff's grants, and the roles propose
             "slot_times_in_use",
             "not_permitted",
             "last_admin",
+            "access_model",
             "in_use",
             "figures_conflict",
             "transfer_settled",
@@ -50391,6 +50524,97 @@ For the switch from grants: each member of staff's grants, and the roles propose
 }
 ```
 
+### AccessModel
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "model": {
+      "type": "string",
+      "enum": [
+        "grants",
+        "roles"
+      ]
+    },
+    "roles_since": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "When roles took over; null while grants decide."
+    },
+    "enforced": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "model",
+    "roles_since",
+    "enforced"
+  ],
+  "additionalProperties": false
+}
+```
+
+### AccessSwitch
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "use": {
+      "type": "string",
+      "enum": [
+        "roles",
+        "grants"
+      ]
+    },
+    "give": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          },
+          "geography": {
+            "type": "string",
+            "enum": [
+              "national",
+              "zone",
+              "city"
+            ]
+          },
+          "place": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "email",
+          "role",
+          "geography",
+          "place"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 1000,
+      "description": "Using roles: the proposal's roles the admin confirmed, given as roles take over."
+    }
+  },
+  "required": [
+    "use"
+  ],
+  "additionalProperties": false
+}
+```
+
 ### CareTeam
 
 ```json
@@ -54316,7 +54540,9 @@ For the switch from grants: each member of staff's grants, and the roles propose
         "role.change",
         "role.delete",
         "staff.role_give",
-        "staff.role_take"
+        "staff.role_take",
+        "access.roles_use",
+        "access.roles_back"
       ]
     },
     "subject": {
@@ -67317,6 +67543,168 @@ For the switch from grants: each member of staff's grants, and the roles propose
           },
           "description": "A person's grants; none for a service token."
         },
+        "model": {
+          "type": "string",
+          "enum": [
+            "grants",
+            "roles"
+          ],
+          "description": "Whether grants or roles decide."
+        },
+        "roles": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "levels": {
+                "type": "object",
+                "properties": {
+                  "dispatch": {
+                    "type": "string",
+                    "enum": [
+                      "view",
+                      "act",
+                      "manage"
+                    ]
+                  },
+                  "supply_chain": {
+                    "type": "string",
+                    "enum": [
+                      "view",
+                      "act",
+                      "manage"
+                    ]
+                  },
+                  "clients_care": {
+                    "type": "string",
+                    "enum": [
+                      "view",
+                      "act",
+                      "manage"
+                    ]
+                  },
+                  "money": {
+                    "type": "string",
+                    "enum": [
+                      "view",
+                      "act",
+                      "manage"
+                    ]
+                  },
+                  "growth": {
+                    "type": "string",
+                    "enum": [
+                      "view",
+                      "act",
+                      "manage"
+                    ]
+                  },
+                  "reports": {
+                    "type": "string",
+                    "enum": [
+                      "view",
+                      "act",
+                      "manage"
+                    ]
+                  },
+                  "settings_business": {
+                    "type": "string",
+                    "enum": [
+                      "view",
+                      "act",
+                      "manage"
+                    ]
+                  },
+                  "settings_scheduling": {
+                    "type": "string",
+                    "enum": [
+                      "view",
+                      "act",
+                      "manage"
+                    ]
+                  },
+                  "settings_visits": {
+                    "type": "string",
+                    "enum": [
+                      "view",
+                      "act",
+                      "manage"
+                    ]
+                  },
+                  "settings_prices": {
+                    "type": "string",
+                    "enum": [
+                      "view",
+                      "act",
+                      "manage"
+                    ]
+                  },
+                  "settings_growth": {
+                    "type": "string",
+                    "enum": [
+                      "view",
+                      "act",
+                      "manage"
+                    ]
+                  },
+                  "settings_care": {
+                    "type": "string",
+                    "enum": [
+                      "view",
+                      "act",
+                      "manage"
+                    ]
+                  },
+                  "settings_inventory": {
+                    "type": "string",
+                    "enum": [
+                      "view",
+                      "act",
+                      "manage"
+                    ]
+                  },
+                  "settings_team": {
+                    "type": "string",
+                    "enum": [
+                      "view",
+                      "act",
+                      "manage"
+                    ]
+                  },
+                  "settings_system": {
+                    "type": "string",
+                    "enum": [
+                      "view",
+                      "act",
+                      "manage"
+                    ]
+                  }
+                }
+              },
+              "geography": {
+                "type": "string",
+                "enum": [
+                  "national",
+                  "zone",
+                  "city"
+                ]
+              },
+              "place": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "levels",
+              "geography",
+              "place"
+            ],
+            "additionalProperties": false
+          },
+          "description": "Once roles decide, each role a person holds, with its levels; else none."
+        },
         "may_call": {
           "type": "array",
           "items": {
@@ -67334,6 +67722,8 @@ For the switch from grants: each member of staff's grants, and the roles propose
         "enforced",
         "listed",
         "grants",
+        "model",
+        "roles",
         "may_call"
       ],
       "additionalProperties": false
