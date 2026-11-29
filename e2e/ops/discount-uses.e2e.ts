@@ -1,9 +1,11 @@
 // Discount codes' Every use (docs/decisions/0338-every-use.md): the page's switch shows every use of every code, each
-// client opening their page; a code or a month asks for those alone, and older uses come a page at a time.
+// client opening their page; a code or a month asks for those alone, older uses come a page at a time and keep what was
+// asked, and a failed read leaves the filters as they were.
 
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
-import { answer, DISCOUNT_CODES, json, type OpsReply } from "./fixtures.ts";
+import { answer, DISCOUNT_CODES, fails, json, type OpsReply } from "./fixtures.ts";
+import { states } from "../../apps/ops/src/content.ts";
 import { settings as settingsCopy } from "../../apps/ops/src/content/settings.ts";
 
 const copy = settingsCopy.discountCodes;
@@ -60,21 +62,41 @@ test("shows every use of every code, each client opening their page, older ones 
   await expect(panel.getByRole("button", { name: copy.uses.older })).toHaveCount(0);
 });
 
-test("asks for one code's uses, or one month's", async ({ page }) => {
-  const asked: string[] = [];
+test("asks for one code's uses, or one month's, and keeps asking for them page to page", async ({ page }) => {
+  const asked: URLSearchParams[] = [];
   await answer(page, {
     "GET /api/discount-codes": json(DISCOUNT_CODES),
     "GET /api/discount-code-uses": (route) => {
-      asked.push(new URL(route.request().url()).search);
-      return json({ uses: [], next_cursor: null })(route);
+      const query = new URL(route.request().url()).searchParams;
+      asked.push(query);
+      if (query.has("cursor")) return json({ uses: [], next_cursor: null })(route);
+      return json(query.has("code") ? USES : { uses: [], next_cursor: null })(route);
     },
   });
   await page.goto("/settings/discount-codes");
   await page.getByRole("radio", { name: copy.shown.uses }).check();
   const panel = page.getByRole("region", { name: copy.uses.title });
   await expect(panel.getByText(copy.uses.none)).toBeVisible();
+  const filters = page.getByRole("search", { name: copy.uses.narrow });
   const code = DISCOUNT_CODES.codes[0]?.code ?? "";
-  await panel.getByLabel(copy.uses.code, { exact: true }).selectOption(code);
-  await expect(panel.getByText(copy.uses.noneFound)).toBeVisible();
-  expect(asked.at(-1)).toBe(`?code=${code}`);
+  await filters.getByLabel(copy.uses.code, { exact: true }).selectOption(code);
+  await expect(panel.getByRole("link", { name: "Vihaan Sood" })).toBeVisible();
+  expect(asked.at(-1)?.toString()).toBe(`code=${code}`);
+
+  await panel.getByRole("button", { name: copy.uses.older }).click();
+  await expect(panel.getByRole("button", { name: copy.uses.older })).toHaveCount(0);
+  expect(Object.fromEntries(asked.at(-1) ?? [])).toEqual({ code, cursor: USES.next_cursor });
+});
+
+test("keeps what was asked when the uses do not come", async ({ page }) => {
+  await answer(page, {
+    "GET /api/discount-codes": json(DISCOUNT_CODES),
+    "GET /api/discount-code-uses": fails(503, "unavailable"),
+  });
+  await page.goto("/settings/discount-codes");
+  await page.getByRole("radio", { name: copy.shown.uses }).check();
+  const filters = page.getByRole("search", { name: copy.uses.narrow });
+  await filters.getByRole("searchbox", { name: copy.uses.find }).fill("vihaan");
+  await expect(page.getByRole("alert")).toContainText(states.failed);
+  await expect(filters.getByRole("searchbox", { name: copy.uses.find })).toHaveValue("vihaan");
 });

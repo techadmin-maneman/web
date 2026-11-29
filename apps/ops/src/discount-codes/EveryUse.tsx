@@ -5,23 +5,26 @@
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
 import { EmptyState } from "@maneman/ui/EmptyState";
-import { Field, Select, TextInput } from "@maneman/ui/Field";
+import { Field, Select } from "@maneman/ui/Field";
 import form from "@maneman/ui/forms.module.css";
 import { ViewRows } from "@maneman/ui/ListRow";
 import { Panel } from "@maneman/ui/Panel";
+import { SearchInput } from "@maneman/ui/SearchInput";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { Table } from "@maneman/ui/Table";
+import { Toolbar } from "@maneman/ui/Toolbar";
 import { useLoad } from "@maneman/ui/useLoad";
 import { fullMonth, shortDate, todayInIndia } from "@maneman/web-kit/dates";
 import { rupees } from "@maneman/web-kit/money";
-import { useCallback, useDeferredValue, useState } from "react";
+import { useCallback, useDeferredValue, useMemo, useState } from "react";
 import type { DiscountCodeUses } from "../api.ts";
 import { clients } from "../content/clients.ts";
 import { settings } from "../content/settings.ts";
 import { OpsLink } from "../frame/Shell.tsx";
+import { useMayCall } from "../lib/access.ts";
 import { useIsPhone } from "../lib/media.ts";
 import { whoWords } from "../lib/who.ts";
-import { clientPath } from "../route.ts";
+import { clientPath, mayFollow } from "../route.ts";
 import { discountCodesApi } from "./discount-codes-api.ts";
 import styles from "./discount-codes.module.css";
 
@@ -40,11 +43,11 @@ function monthsTo(today: string): string[] {
 }
 
 const dateOf = (use: Use) => shortDate(todayInIndia(Date.parse(use.at)));
-const visitOf = (use: Use) =>
+const visitOf = (use: Use): string | null =>
   use.visit !== null && use.visit in clients.visits.types
     ? clients.visits.types[use.visit as keyof typeof clients.visits.types]
-    : copy.notYet;
-const discountOf = (use: Use) => (use.amount_off === null ? copy.notYet : rupees(use.amount_off));
+    : null;
+const discountOf = (use: Use): string | null => (use.amount_off === null ? null : rupees(use.amount_off));
 
 function appliedBy(use: Use): string {
   if (use.given_by === "client") return copy.byClient;
@@ -52,25 +55,7 @@ function appliedBy(use: Use): string {
   return whoWords(use.given_by_id);
 }
 
-function Client({ use }: { use: Use }) {
-  return <OpsLink to={clientPath(use.person_id, "visits")}>{use.client ?? clients.unknown}</OpsLink>;
-}
-
-function UsesList({ uses }: { uses: readonly Use[] }) {
-  const phone = useIsPhone();
-  if (phone) {
-    return (
-      <ViewRows
-        rows={uses}
-        label={copy.title}
-        row={(use) => ({
-          key: use.id,
-          title: <Client use={use} />,
-          meta: copy.line(use.code, dateOf(use), discountOf(use)),
-        })}
-      />
-    );
-  }
+function UsesTable({ uses }: { uses: readonly Use[] }) {
   return (
     <Table>
       <thead>
@@ -92,15 +77,39 @@ function UsesList({ uses }: { uses: readonly Use[] }) {
             <td>{dateOf(use)}</td>
             <td>{use.code}</td>
             <th scope="row">
-              <Client use={use} />
+              <OpsLink to={clientPath(use.person_id, "visits")}>{use.client ?? clients.unknown}</OpsLink>
             </th>
-            <td>{visitOf(use)}</td>
-            <td className={styles.figure}>{discountOf(use)}</td>
+            <td>{visitOf(use) ?? copy.notYet}</td>
+            <td className={styles.figure}>{discountOf(use) ?? copy.notYet}</td>
             <td>{appliedBy(use)}</td>
           </tr>
         ))}
       </tbody>
     </Table>
+  );
+}
+
+/** A phone's rows: each opens its client, the discount at its end. */
+function UsesRows({ uses }: { uses: readonly Use[] }) {
+  const mayCall = useMayCall();
+  return (
+    <ViewRows
+      rows={uses}
+      label={copy.title}
+      row={(use) => {
+        const to = clientPath(use.person_id, "visits");
+        const visit = visitOf(use);
+        // A booking not yet made says so in its line; its price is not yet to come.
+        const unpriced = visit === null ? undefined : copy.notPriced;
+        return {
+          key: use.id,
+          title: use.client ?? clients.unknown,
+          meta: copy.line(use.code, dateOf(use), visit ?? copy.notBooked),
+          end: discountOf(use) ?? unpriced,
+          to: mayFollow(mayCall, to) ? to : undefined,
+        };
+      }}
+    />
   );
 }
 
@@ -111,6 +120,8 @@ interface Asked {
   readonly month: string;
 }
 
+type Query = { search?: string; code?: string; month?: string };
+
 function Filters(props: {
   readonly asked: Asked;
   readonly codes: readonly string[];
@@ -119,23 +130,20 @@ function Filters(props: {
 }) {
   const { asked, onAsk } = props;
   return (
-    <div className={form.fields}>
-      <Field label={copy.find} className={form.field}>
-        {(control) => (
-          <TextInput
-            {...control}
-            type="search"
-            value={asked.search}
-            onChange={(event) => {
-              onAsk({ ...asked, search: event.target.value });
-            }}
-          />
-        )}
-      </Field>
-      <Field label={copy.code} className={form.field}>
+    <Toolbar label={copy.narrow}>
+      <SearchInput
+        label={copy.find}
+        value={asked.search}
+        maxLength={80}
+        onChange={(search) => {
+          onAsk({ ...asked, search });
+        }}
+      />
+      <Field label={copy.code} labelHidden>
         {(control) => (
           <Select
             {...control}
+            pill
             width="choice"
             value={asked.code}
             onChange={(event) => {
@@ -151,10 +159,11 @@ function Filters(props: {
           </Select>
         )}
       </Field>
-      <Field label={copy.month} className={form.field}>
+      <Field label={copy.month} labelHidden>
         {(control) => (
           <Select
             {...control}
+            pill
             width="choice"
             value={asked.month}
             onChange={(event) => {
@@ -170,51 +179,38 @@ function Filters(props: {
           </Select>
         )}
       </Field>
-    </div>
+    </Toolbar>
   );
 }
 
-export function EveryUse({ codes, today }: { codes: readonly string[]; today: string }) {
-  const [asked, setAsked] = useState<Asked>({ search: "", code: "", month: "" });
+/**
+ * The uses asked for, a page at a time, older pages added beneath. It is drawn afresh for each thing asked, so an
+ * older page, or its failure, belongs to what was asked when it came.
+ */
+function Uses({ query }: { query: Query }) {
+  const [loaded, retry] = useLoad(useCallback(() => discountCodesApi.uses(query), [query]));
   const [older, setOlder] = useState<{ uses: Use[]; next: string | null } | null>(null);
-  const [olderState, setOlderState] = useState<{ loading: boolean; failed: string | null | undefined }>({
-    loading: false,
-    failed: undefined,
-  });
-  const search = useDeferredValue(asked.search.trim());
-  const load = useCallback(
-    () =>
-      discountCodesApi.uses({
-        ...(search === "" ? {} : { search }),
-        ...(asked.code === "" ? {} : { code: asked.code }),
-        ...(asked.month === "" ? {} : { month: asked.month }),
-      }),
-    [search, asked.code, asked.month],
-  );
-  const [loaded, retry] = useLoad(load);
-  const onAsk = (next: Asked) => {
-    setOlder(null);
-    setAsked(next);
-  };
+  const [loadingOlder, setLoadingOlder] = useState(false);
+  const [olderFailed, setOlderFailed] = useState<{ requestId: string | null } | null>(null);
+  const phone = useIsPhone();
+  if (loaded.state === "loading") return <PanelLoading />;
   if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
-  const page = loaded.state === "loaded" ? loaded.value : null;
-  const uses = [...(page?.uses ?? []), ...(older?.uses ?? [])];
-  const next = older === null ? (page?.next_cursor ?? null) : older.next;
+  const uses = [...loaded.value.uses, ...(older?.uses ?? [])];
+  const next = older === null ? loaded.value.next_cursor : older.next;
   const showOlder = async (cursor: string) => {
-    setOlderState({ loading: true, failed: undefined });
-    const answer = await discountCodesApi.uses({ cursor });
-    setOlderState({ loading: false, failed: answer.ok ? undefined : answer.requestId });
+    setLoadingOlder(true);
+    const answer = await discountCodesApi.uses({ ...query, cursor });
+    setLoadingOlder(false);
+    setOlderFailed(answer.ok ? null : { requestId: answer.requestId });
     if (answer.ok) setOlder({ uses: [...(older?.uses ?? []), ...answer.body.uses], next: answer.body.next_cursor });
   };
-  const filtered = search !== "" || asked.code !== "" || asked.month !== "";
+  const filtered = Object.keys(query).length > 0;
   return (
     <Panel titleId="discount-uses" title={copy.title}>
-      <Filters asked={asked} codes={codes} today={today} onAsk={onAsk} />
-      {page === null && <PanelLoading />}
-      {page !== null && uses.length === 0 && <EmptyState look="panel" line={filtered ? copy.noneFound : copy.none} />}
-      {uses.length > 0 && <UsesList uses={uses} />}
-      {olderState.failed !== undefined && next !== null && (
-        <PanelFailed onRetry={() => void showOlder(next)} requestId={olderState.failed} />
+      {uses.length === 0 && <EmptyState look="panel" line={filtered ? copy.noneFound : copy.none} />}
+      {uses.length > 0 && (phone ? <UsesRows uses={uses} /> : <UsesTable uses={uses} />)}
+      {olderFailed !== null && next !== null && (
+        <PanelFailed onRetry={() => void showOlder(next)} requestId={olderFailed.requestId} />
       )}
       {next !== null && (
         <div className={form.recordFoot}>
@@ -222,7 +218,7 @@ export function EveryUse({ codes, today }: { codes: readonly string[]; today: st
             icon={ACTION_ICONS.chevronDown}
             variant="outline"
             size="small"
-            busy={olderState.loading}
+            busy={loadingOlder}
             onClick={() => void showOlder(next)}
           >
             {copy.older}
@@ -230,5 +226,31 @@ export function EveryUse({ codes, today }: { codes: readonly string[]; today: st
         </div>
       )}
     </Panel>
+  );
+}
+
+/** The code choice offers the codes the Codes view lists before anything is typed there: the latest made. */
+function useCodeNames(): readonly string[] {
+  const [loaded] = useLoad(useCallback(() => discountCodesApi.discountCodes(), []));
+  return loaded.state === "loaded" ? loaded.value.codes.map((code) => code.code) : [];
+}
+
+export function EveryUse({ today }: { today: string }) {
+  const [asked, setAsked] = useState<Asked>({ search: "", code: "", month: "" });
+  const codes = useCodeNames();
+  const search = useDeferredValue(asked.search.trim());
+  const query = useMemo<Query>(
+    () => ({
+      ...(search === "" ? {} : { search }),
+      ...(asked.code === "" ? {} : { code: asked.code }),
+      ...(asked.month === "" ? {} : { month: asked.month }),
+    }),
+    [search, asked.code, asked.month],
+  );
+  return (
+    <>
+      <Filters asked={asked} codes={codes} today={today} onAsk={setAsked} />
+      <Uses key={JSON.stringify(query)} query={query} />
+    </>
   );
 }

@@ -15,17 +15,19 @@ after access control, and approved the plan on 30 November 2026.
 1. **The read:** `GET /api/discount-code-uses` (`src/domain/money/discount-uses-list.ts`).
    - Every use of every code, newest first: when it was made, the code, the client, the visit's kind, what it took
      off, and who applied it (the client's app, a technician or a member of staff).
-   - A use taken off again is left out.
-   - It is found by any part of a client's name or a code, by one code, or by the month it was made in.
-   - It comes 50 at a time, the next page from the last use's time and ID.
-   - It is asked as the codes are (Finance VIEW, Money under roles), kept to the reader's places: each use to its
-     client's city.
+   - Only uses that stand are listed, as the codes' figures count them: not taken off again, not on a hold let go or
+     past its time, and not on a cancelled visit. A use on a booked hold shows the visit it became.
+   - It is found by any part of a client's name or a code, by one code, or by the month in India it was made in.
+   - It comes 50 at a time, the next page from the last use's time and ID, asked with the same search and choices.
+   - It needs Finance VIEW (Money under roles), and is kept to the reader's own cities: each use to its client's city.
 2. **The page:** a Codes and Every use switch under the figures.
    - Every use shows its search and its Code and Month choices above a table: date, code, client, visit, discount,
-     applied by. A phone draws a row a use.
+     applied by. A phone draws a row a use, the whole row opening the client.
+   - The Code choice offers the codes the Codes view lists before anything is typed there: the latest 200 made. An
+     older code is found by typing it.
    - Each client opens their page.
    - "Not yet" stands for a booking not yet a visit and a discount not yet priced.
-   - Older uses come with Show older.
+   - Older uses come with Show older. A read that fails says so where the uses stand, the search and choices kept.
 
 ## Consequences
 

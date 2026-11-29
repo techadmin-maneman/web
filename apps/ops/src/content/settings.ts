@@ -58,6 +58,7 @@ export const settings = {
     shown: { label: "Show", codes: "Codes", uses: "Every use" },
     uses: {
       title: "Every use",
+      narrow: "Find and narrow uses",
       find: "Client or code",
       code: "Code",
       allCodes: "All codes",
@@ -68,11 +69,13 @@ export const settings = {
       byTechnician: "Technician",
       /** A booking not yet a visit, or a discount not yet priced. */
       notYet: "Not yet",
+      notBooked: "Not booked yet",
+      notPriced: "Not priced yet",
       none: "No uses yet.",
       noneFound: "No uses match.",
       older: "Show older",
-      /** A phone's row: "FIRSTFIT300 · Fri 20 Nov · Rs. 300". */
-      line: (code: string, date: string, discount: string) => `${code} · ${date} · ${discount}`,
+      /** A phone's row: "FIRSTFIT300 · Fri 20 Nov · First fit". */
+      line: (code: string, date: string, visit: string) => `${code} · ${date} · ${visit}`,
     },
     make: "Create codes",
     how: "Method",

@@ -43,7 +43,7 @@ const usesRoute = opsRoute({
         .string()
         .regex(/^\d{4}-\d{2}$/)
         .optional()
-        .openapi({ description: "The month the use was made in, as 2026-11." }),
+        .openapi({ description: "The month in India the use was made in, as 2026-11." }),
       cursor: z.string().max(120).optional().openapi({ description: "The last page's next_cursor." }),
     }),
   },
@@ -72,6 +72,7 @@ export function registerOpsDiscountCodeUses(app: App): void {
       month: month ?? null,
       reach: reachBinding(await routeReach(c)),
       before: cursor === undefined ? null : { at, id },
+      now: c.var.deps.now(),
     });
     return c.json(
       {

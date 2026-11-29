@@ -28622,7 +28622,7 @@ export interface paths {
                     /** @description Any part of a client's name or a code. */
                     search?: string;
                     code?: string;
-                    /** @description The month the use was made in, as 2026-11. */
+                    /** @description The month in India the use was made in, as 2026-11. */
                     month?: string;
                     /** @description The last page's next_cursor. */
                     cursor?: string;
