@@ -5,10 +5,9 @@ import { opsRoute } from "../../http/session-routes.ts";
 import { z } from "@hono/zod-openapi";
 import { GSTIN_FORMAT, STATE_CODE_FORMAT } from "../../config/gst.ts";
 import { addCity, type CityFields } from "../../domain/cities/city-changes.ts";
-import { allCities, cityNamed, techniciansByCity } from "../../domain/cities/cities.ts";
+import { cityNamed, techniciansByCity } from "../../domain/cities/cities.ts";
 import { deletableCities } from "../../domain/cities/city-delete.ts";
 import { changeCitySwitching } from "../../domain/clients/city-off.ts";
-import { deletableZones } from "../../domain/cities/zones.ts";
 import { cityPrices, setCityPrice, withdrawCityPrice } from "../../domain/money/city-prices.ts";
 import { cityRules, setCityRule } from "../../domain/cities/city-rules.ts";
 import { removeRegistration, setRegistration, stateRegistrations } from "../../domain/cities/gst-registrations.ts";
@@ -24,6 +23,7 @@ import { CITY_SETTING_NAMES } from "../../policy/city-settings.ts";
 import { PRICE_BOUNDS } from "../../policy/ops-settings.ts";
 import { cityRuleConflict } from "../../http/setting-standing.ts";
 import { PRICE_TIER } from "../../policy/services.ts";
+import { citiesSeen } from "../../http/cities-seen.ts";
 
 /** A city's name as the console shows it: letters, spaces, dots, hyphens and apostrophes. */
 const CITY_NAME = /^\p{L}[\p{L} .'-]{0,59}$/u;
@@ -294,16 +294,13 @@ export function registerOpsCities(app: App): void {
   app.openapi(citiesRoute, async (c) => {
     const db = c.env.DB;
     const today = indiaDate(c.var.deps.now());
-    const [cities, technicians, deletable, zones, registrations, rules, prices, inputs, active] = await Promise.all([
-      allCities(db),
+    const [seen, technicians, deletable, rules, inputs, active] = await Promise.all([
+      citiesSeen(c, today),
       techniciansByCity(db),
       deletableCities(db),
-      db.prepare("SELECT name FROM zones ORDER BY sort, name").all<{ name: string }>(),
-      stateRegistrations(db),
       cityRules(db),
-      cityPrices(db, today),
       opsInputs(c),
-      activeWithinReach(c, "city", "admin"),
+      activeWithinReach(c, "city", { department: "admin", level: "view", area: "settings_business" }),
     ]);
     const ruleRows = [...rules].flatMap(([city, set]) =>
       CITY_SETTING_NAMES.flatMap((rule) => {
@@ -315,19 +312,19 @@ export function registerOpsCities(app: App): void {
     );
     return c.json(
       {
-        cities: cities.map((city) => ({
+        cities: seen.cities.map((city) => ({
           ...city,
           technicians: technicians.get(city.name) ?? 0,
           active_clients: active.get(city.name) ?? 0,
           deletable: deletable.has(city.name),
         })),
-        zones: zones.results.map((row) => row.name),
-        deletable_zones: await deletableZones(db),
-        registrations,
-        rules: ruleRows,
+        zones: seen.zones,
+        deletable_zones: seen.deletableZones,
+        registrations: seen.registrations,
+        rules: ruleRows.filter((row) => seen.city(row.city)),
         rule_names: [...CITY_SETTING_NAMES],
         national: { checkin_radius_m: inputs.checkinRadiusM, reminder_hour: inputs.reminderHour },
-        prices,
+        prices: seen.prices,
         today,
       },
       200,

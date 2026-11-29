@@ -1,4 +1,4 @@
--- Migration number: 0243
+-- Migration number: 0244
 -- The console kept in step with Frappe HR (docs/hr/frappe-hr-design.md): each technician's Frappe employee, each
 -- leave's type and its sync, the Frappe leave applications each leave is, and how far each hourly pass has read.
 -- Only new columns and tables: the Worker already deployed reads and writes none of them.

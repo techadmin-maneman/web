@@ -6,7 +6,8 @@ import { LEVELS, type Grant, type Level, type Place } from "../../policy/access.
 import { AREAS, type Area } from "../../policy/areas.ts";
 import { BUILT_IN_ROLES, type BuiltInRole, type RoleLevels } from "../../policy/roles.ts";
 import { isOneOf } from "../../lib/one-of.ts";
-import { auditStatement, type AuditActor } from "../platform/audit.ts";
+import { auditStatement, auditStatementWhen, type AuditActor } from "../platform/audit.ts";
+import { guardOf, wentThrough } from "./last-admin.ts";
 import { placeOf } from "./staff.ts";
 
 /** One of the business's own roles. */
@@ -31,6 +32,8 @@ export interface RolesBook {
   readonly held: readonly StaffRole[];
   /** Whether grants or roles decide what each person may do. */
   readonly model: "grants" | "roles";
+  /** When roles took over; null while grants decide. */
+  readonly rolesSince: string | null;
 }
 
 interface Change {
@@ -61,7 +64,7 @@ export async function readRolesBook(db: D1Database): Promise<RolesBook> {
     db.prepare(
       "SELECT id, email, role, geography, place, given_by, given_at FROM staff_roles ORDER BY email, given_at, id",
     ),
-    db.prepare("SELECT model FROM staff_access_mode WHERE id = 1"),
+    db.prepare("SELECT model, roles_since FROM staff_access_mode WHERE id = 1"),
   ]);
   const levelRows = (levels?.results ?? []) as LevelRow[];
   const custom = ((roles?.results ?? []) as { id: string; name: string }[]).map((role) => ({
@@ -79,8 +82,9 @@ export async function readRolesBook(db: D1Database): Promise<RolesBook> {
       ? []
       : [{ id: row.id, email: row.email, role: row.role, place, givenBy: row.given_by, givenAt: row.given_at }];
   });
-  const model = ((mode?.results ?? []) as { model: string }[])[0]?.model === "roles" ? "roles" : "grants";
-  return { custom, held: heldRoles, model };
+  const row = ((mode?.results ?? []) as { model: string; roles_since: string | null }[])[0];
+  const model = row?.model === "roles" ? "roles" : "grants";
+  return { custom, held: heldRoles, model, rolesSince: row?.roles_since ?? null };
 }
 
 const placeName = (place: Place): string | null => (place.geography === "national" ? null : place.name);
@@ -206,24 +210,31 @@ export async function giveRole(
   ]);
 }
 
-/** A role taken back from a member of staff. */
-export async function takeRole(db: D1Database, input: Change & { readonly held: StaffRole }): Promise<void> {
+/**
+ * A role taken back, and audited. Taking a national Admin role is written only while another active person holds one
+ * (./last-admin.ts); false where it was not.
+ */
+export async function takeRole(
+  db: D1Database,
+  input: Change & { readonly held: StaffRole; readonly holderActive: boolean },
+): Promise<boolean> {
   const { held, actor, requestId, now } = input;
-  await db.batch([
-    db.prepare("DELETE FROM staff_roles WHERE id = ?1").bind(held.id),
-    auditStatement(
-      db,
-      {
-        surface: "ops",
-        actor,
-        action: "staff.role_take",
-        subject: { kind: "staff", id: held.email },
-        requestId,
-        detail: { role: held.role, place: placeName(held.place) ?? "national" },
-      },
-      now,
-    ),
+  const admin = held.role === "admin" && held.place.geography === "national" && input.holderActive;
+  const by = admin ? (["roles"] as const) : [];
+  const entry = {
+    surface: "ops",
+    actor,
+    action: "staff.role_take",
+    subject: { kind: "staff", id: held.email },
+    requestId,
+    detail: { role: held.role, place: placeName(held.place) ?? "national" },
+  } as const;
+  const results = await db.batch([
+    db.prepare(`DELETE FROM staff_roles WHERE id = ?1 AND ${guardOf("?2", by)} AND ?2 = ?2`).bind(held.id, held.email),
+    auditStatementWhen(db, entry, now, { sql: `${guardOf("?10", by)} AND ?11 = ?11`, binds: [held.email, held.id] }),
+    db.prepare(`SELECT (${guardOf("?1", by)} AND ?2 = ?2) AS kept`).bind(held.email, held.id),
   ]);
+  return wentThrough(results);
 }
 
 /**

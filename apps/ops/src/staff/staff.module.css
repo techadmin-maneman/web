@@ -35,3 +35,8 @@
 .metaLine {
   display: block;
 }
+
+/* An e-mail as a group's name in the switch (./AccessSwitch.tsx): a long one breaks rather than run past the panel. */
+.email {
+  overflow-wrap: anywhere;
+}

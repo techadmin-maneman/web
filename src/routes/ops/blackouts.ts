@@ -22,6 +22,8 @@ import { errorResponse, refuse } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
 import { indiaDate } from "../../lib/india-time.ts";
 import { isBlackoutReason } from "../../policy/blackouts.ts";
+import { routeReach } from "../../http/staff-access.ts";
+import { EVERYWHERE, reachesCity, type PlacesReached } from "../../policy/access.ts";
 
 /** A city of ours a day is closed in; left out, or null, for every city. */
 const CitySchema = z.string().min(1).max(60).openapi({ description: "One of the cities the list names." });
@@ -130,9 +132,14 @@ const removeRoute = opsRoute({
 });
 
 export function registerOpsBlackouts(app: App): void {
-  const list = async (db: D1Database, today: string) => {
+  const list = async (db: D1Database, today: string, reached: PlacesReached) => {
     const [blackouts, cities] = await Promise.all([blackoutsFrom(db, today), listCities(db)]);
-    return { blackouts, today, max_days: BLACKOUT_MAX_DAYS, cities: cities.map((city) => city.name) };
+    return {
+      blackouts: blackouts.filter((each) => each.city === null || reachesCity(reached, each.city)),
+      today,
+      max_days: BLACKOUT_MAX_DAYS,
+      cities: cities.map((city) => city.name).filter((city) => reachesCity(reached, city)),
+    };
   };
   /** The city asked for, where it is one of ours; null for every city, or undefined for one we do not have. */
   const cityAsked = async (db: D1Database, city: string | undefined): Promise<string | null | undefined> => {
@@ -140,7 +147,9 @@ export function registerOpsBlackouts(app: App): void {
     return (await listCities(db)).some((each) => each.name === city) ? city : undefined;
   };
 
-  app.openapi(listRoute, async (c) => c.json(await list(c.env.DB, indiaDate(c.var.deps.now())), 200));
+  app.openapi(listRoute, async (c) =>
+    c.json(await list(c.env.DB, indiaDate(c.var.deps.now()), await routeReach(c)), 200),
+  );
 
   app.openapi(bookedRoute, async (c) => {
     const today = indiaDate(c.var.deps.now());
@@ -161,7 +170,7 @@ export function registerOpsBlackouts(app: App): void {
     const city = await cityAsked(c.env.DB, asked);
     if (city === undefined) return refuse(c, "invalid_request", ["city"]);
     await addBlackouts(c.env.DB, { from, to, city, reason, actor: actorOf(c), requestId: c.var.requestId, now });
-    return c.json(await list(c.env.DB, today), 200);
+    return c.json(await list(c.env.DB, today, EVERYWHERE), 200);
   });
 
   app.openapi(removeRoute, async (c) => {
@@ -181,6 +190,6 @@ export function registerOpsBlackouts(app: App): void {
       now,
     });
     if (removed === "not_found") return refuse(c, "not_found");
-    return c.json(await list(c.env.DB, today), 200);
+    return c.json(await list(c.env.DB, today, EVERYWHERE), 200);
   });
 }

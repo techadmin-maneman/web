@@ -37,6 +37,8 @@ const NO_COSTS = json({
     enforced: true,
     listed: true,
     grants: [{ department: "operations", level: "manage", geography: "national", place: null }],
+    model: "grants",
+    roles: [],
     may_call: Object.keys(ROUTE_NEEDS).filter((call) => call !== "GET /api/consumables"),
   },
   cities: ["Gurgaon"],

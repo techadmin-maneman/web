@@ -33,6 +33,7 @@ import {
   type RuleSection,
 } from "./rule-groups.ts";
 import { settingsApi } from "./settings-api.ts";
+import { SETTING_AREAS } from "@rules/policy/areas.ts";
 import styles from "./rules.module.css";
 
 const copy = settings.rules;
@@ -108,8 +109,13 @@ function Rule({
   readonly allowed: Allowed;
   readonly onSaved: (saved: OpsSetting) => void;
 }) {
+  const access = useAccess();
   const single = typeof rule.value === "number";
   const pricedInPrices = allowed.mayOpenPrices && CHARGES_A_LATE_FEE.includes(rule.name);
+  const area = Object.entries(SETTING_AREAS).find(([name]) => name === rule.name)?.[1];
+  const mayChange =
+    allowed.mayChange &&
+    access.reaches({ department: "admin", level: "manage", ...(area === undefined ? {} : { area }) });
   return (
     <div
       className={styles.rule}
@@ -123,8 +129,8 @@ function Rule({
           <OpsLink to={settingsPath("services")}>{copy.lateFees}</OpsLink>
         </Note>
       )}
-      <RuleRows rule={rule} mayChange={allowed.mayChange} onSaved={onSaved} />
-      {allowed.mayChange && <Standard rule={rule} onSaved={onSaved} />}
+      <RuleRows rule={rule} mayChange={mayChange} onSaved={onSaved} />
+      {mayChange && <Standard rule={rule} onSaved={onSaved} />}
     </div>
   );
 }

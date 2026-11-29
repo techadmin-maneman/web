@@ -11,7 +11,14 @@ import { enforce, listStaff, opsAs, person, type GrantCode } from "./staff-fixtu
 
 const ACCESS = { teamDomain: "maneman.cloudflareaccess.com", opsAudience: "ops-audience" };
 /** A fresh database lists nobody and does not enforce the list; with no bootstrap admin, every call goes ahead. */
-const NOT_LISTED = { enforced: false, listed: false, grants: [], may_call: Object.keys(ROUTE_NEEDS) };
+const NOT_LISTED = {
+  enforced: false,
+  listed: false,
+  grants: [],
+  model: "grants",
+  roles: [],
+  may_call: Object.keys(ROUTE_NEEDS),
+};
 
 beforeEach(async () => {
   await markDatabase();

@@ -50,6 +50,8 @@ const NO_FINANCE = json({
     enforced: true,
     listed: true,
     grants: [{ department: "operations", level: "manage", geography: "national", place: null }],
+    model: "grants",
+    roles: [],
     may_call: Object.keys(ROUTE_NEEDS).filter((call) => !call.includes("/api/technician-pay")),
   },
   cities: ["Gurgaon", "Noida"],

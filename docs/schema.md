@@ -445,7 +445,7 @@ Indexes:
 
 Leave for a Care team member, from one date to another; their chats are covered meanwhile (ADR 0134).
 
-Made by `0117_care_days_off.sql`; changed by `0243_hr_sync.sql`.
+Made by `0117_care_days_off.sql`; changed by `0244_hr_sync.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -1681,7 +1681,7 @@ Indexes:
 
 Each Frappe HR leave application a leave in the console is, and which side it began on (docs/hr).
 
-Made by `0243_hr_sync.sql`.
+Made by `0244_hr_sync.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -1700,7 +1700,7 @@ Indexes:
 
 How far the hourly Frappe HR pass has read each kind of change it applies (docs/hr).
 
-Made by `0243_hr_sync.sql`.
+Made by `0244_hr_sync.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -1856,7 +1856,7 @@ Indexes:
 
 A technician's ask for leave from their phone, which Operations approve or decline on Tasks; an approval records the leave and names it.
 
-Made by `0195_leave_requests.sql`; changed by `0243_hr_sync.sql`.
+Made by `0195_leave_requests.sql`; changed by `0244_hr_sync.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -3407,7 +3407,7 @@ Made by `0069_staff_and_access.sql`; changed by `0121_care_shifts.sql`.
 
 One row: whether the console enforces the Staff list yet, whether grants or roles decide, and who last switched it (ADRs 0109, 0335).
 
-Made by `0069_staff_and_access.sql`; changed by `0242_roles.sql`.
+Made by `0069_staff_and_access.sql`; changed by `0242_roles.sql`, `0243_roles_since.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -3416,6 +3416,7 @@ Made by `0069_staff_and_access.sql`; changed by `0242_roles.sql`.
 | `set_by` | TEXT | yes |  |  |  |
 | `set_at` | TEXT | yes |  |  |  |
 | `model` | TEXT | no | `'grants'` |  |  |
+| `roles_since` | TEXT | yes |  |  |  |
 
 ## staff_grants
 
@@ -4110,7 +4111,7 @@ Made by `0187_technician_days.sql`.
 
 A technician's leave, in whole days or between two times of one day, which the clash check reads beside `slot_claims` (ADR 0062, ADR 0210).
 
-Made by `0034_leave_and_asked_window.sql`; changed by `0090_board_version.sql`, `0187_technician_days.sql`, `0243_hr_sync.sql`.
+Made by `0034_leave_and_asked_window.sql`; changed by `0090_board_version.sql`, `0187_technician_days.sql`, `0244_hr_sync.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -4161,7 +4162,7 @@ Indexes:
 
 Each technician: name, initials, mobile number, zone and city, as ops keep them on the Technicians page. `fsm_id` is the ID FSM gave a technician it once held, otherwise one of ours. `city` places them for staff access (ADR 0032, ADR 0052, ADR 0109, ADR 0110).
 
-Made by `0011_fsm_mirror.sql`; changed by `0027_pieces_and_zones.sql`, `0046_hand_written_technicians.sql`, `0081_technician_city.sql`, `0090_board_version.sql`, `0097_technician_sign_in_stopped.sql`, `0106_technician_test_record.sql`, `0107_city_blackouts_and_fitters.sql`, `0108_technician_pay.sql`, `0133_stock_places.sql`, `0187_technician_days.sql`, `0199_technician_reach.sql`, `0201_trigger_clocks.sql`, `0223_technician_training.sql`, `0228_technician_radius.sql`, `0236_technician_start.sql`, `0243_hr_sync.sql`.
+Made by `0011_fsm_mirror.sql`; changed by `0027_pieces_and_zones.sql`, `0046_hand_written_technicians.sql`, `0081_technician_city.sql`, `0090_board_version.sql`, `0097_technician_sign_in_stopped.sql`, `0106_technician_test_record.sql`, `0107_city_blackouts_and_fitters.sql`, `0108_technician_pay.sql`, `0133_stock_places.sql`, `0187_technician_days.sql`, `0199_technician_reach.sql`, `0201_trigger_clocks.sql`, `0223_technician_training.sql`, `0228_technician_radius.sql`, `0236_technician_start.sql`, `0244_hr_sync.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |

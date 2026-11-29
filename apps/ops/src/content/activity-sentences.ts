@@ -171,6 +171,7 @@ export const CONSOLE_CALLS: Readonly<Record<string, string>> = {
   "DELETE /api/roles/{id}": "deleted a role",
   "POST /api/staff/roles": "gave a role",
   "POST /api/staff/roles/take": "took a role back",
+  "POST /api/access/roles": "switched what decides access",
   "POST /api/standard-costs": "set a standard cost",
   "POST /api/stock-photos": "added a stock photograph",
   "POST /api/stock/counts": "recorded a stock count",
@@ -527,5 +528,7 @@ export const DONE: Readonly<Record<ActivityAction, string>> = {
   "role.delete": "deleted a role",
   "staff.role_give": "gave a role to {name}",
   "staff.role_take": "took a role back from {name}",
+  "access.roles_use": "switched access to roles",
+  "access.roles_back": "switched access back to grants",
   "staff.delete": "removed {name} from staff",
 };

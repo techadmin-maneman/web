@@ -93,7 +93,8 @@ describe("once the Staff list is enforced", () => {
     await listStaff("delhi@maneman.in", ["customer_care:manage:city:Delhi", "admin:view:zone:NCR"]);
     const delhi = opsAs(person("delhi@maneman.in"));
 
-    expect((await request(delhi, "/api/settings")).status).toBe(403);
+    expect((await request(delhi, "/api/targets")).status).toBe(403);
+    expect((await request(delhi, "/api/settings")).status).toBe(200);
     expect((await request(delhi, "/api/staff")).status).toBe(200);
     expect((await request(delhi, "/api/grievances")).status).toBe(200);
   });
@@ -213,12 +214,12 @@ describe("GET /api/whoami", () => {
     expect((await request(money, "/api/dispatch")).status).toBe(403);
   });
 
-  it("names the Staff list to a city's Admin, which keeps to their places, and not the national settings", async () => {
+  it("names the Staff list to a city's Admin, which keeps to their places, and not the national targets", async () => {
     await enforce();
     await listStaff("delhi.admin@maneman.in", ["admin:view:city:Delhi"]);
     const routes = await mayCall(person("delhi.admin@maneman.in"));
     expect(routes).toContain("GET /api/staff");
-    expect(routes).not.toContain("GET /api/settings");
+    expect(routes).not.toContain("GET /api/targets");
   });
 
   it("names nothing but who is signed in, the health check and the console's errors to a person not on the list", async () => {

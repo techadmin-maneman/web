@@ -27,7 +27,7 @@ export function NotReady({
   const access = useAccess();
   const [reason, setReason] = useState("");
   if (saving.step !== "failed" || saving.code !== "not_ready") return null;
-  if (!access.reaches({ department: "admin", level: "manage" })) return null;
+  if (!access.reaches({ department: "admin", level: "manage", area: "settings_business" })) return null;
   const { changes } = saving;
   return (
     <>

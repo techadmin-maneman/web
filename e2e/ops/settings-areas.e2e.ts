@@ -288,6 +288,8 @@ test.describe("the service area", () => {
           enforced: true,
           listed: true,
           grants: [{ department: "growth", level: "manage", geography: "national", place: null }],
+          model: "grants",
+          roles: [],
           may_call: Object.keys(ROUTE_NEEDS),
         },
         cities: ["Delhi", "Gurgaon"],

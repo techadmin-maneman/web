@@ -7224,6 +7224,7 @@ One of the client's try-on looks, under the card's own unlock, never cached
             "slot_times_in_use",
             "not_permitted",
             "last_admin",
+            "access_model",
             "in_use",
             "figures_conflict",
             "transfer_settled",

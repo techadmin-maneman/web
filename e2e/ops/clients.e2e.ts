@@ -151,6 +151,8 @@ test("offers the clients opened this session, and forgets them on sign-out", asy
         enforced: false,
         listed: true,
         grants: [],
+        model: "grants",
+        roles: [],
         may_call: ["GET /api/clients/{id}", "POST /api/clients/find", "GET /api/clients/{id}/hair-profile"],
       },
       cities: [],

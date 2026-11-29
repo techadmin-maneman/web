@@ -228,6 +228,8 @@ const ACTIONS: Readonly<Record<ActivityAction, string>> = {
   "role.delete": "Role deleted",
   "staff.role_give": "Role given",
   "staff.role_take": "Role taken back",
+  "access.roles_use": "Switched to roles",
+  "access.roles_back": "Switched back to grants",
   "staff.delete": "Staff member removed",
 };
 
