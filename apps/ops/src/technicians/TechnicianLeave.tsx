@@ -285,13 +285,15 @@ function LeaveForm({
       }}
     >
       <LeaveWhen entry={entry} onChange={setEntry} />
-      <LeaveKindField
-        className={styles.field}
-        value={entry.kind}
-        onChange={(kind) => {
-          setEntry({ ...entry, kind });
-        }}
-      />
+      <div className={form.fields}>
+        <LeaveKindField
+          className={styles.field}
+          value={entry.kind}
+          onChange={(kind) => {
+            setEntry({ ...entry, kind });
+          }}
+        />
+      </div>
       <Field className={styles.field} label={copy.note}>
         {(control) => (
           <TextInput

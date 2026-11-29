@@ -69,23 +69,23 @@ function Days(props: {
 
 const KINDS: readonly LeaveKind[] = ["casual", "sick", "privilege", "unpaid"];
 
-/**
- * What a kind's row says under its name: the days left of it, a line kept while they load, so nothing below moves when
- * they come; nothing for unpaid leave, or where Frappe does not know the technician.
- */
-function leftOf(kind: LeaveKind, balances: LeaveRequests["balances"], loading: boolean): string | undefined {
-  if (kind === "unpaid") return undefined;
-  if (loading) return " ";
-  return balances === null ? undefined : copy.left(balances[kind]);
+/** What a kind's row says under its name: the days left of it; nothing for unpaid leave, or where Frappe gave none. */
+function leftOf(kind: LeaveKind, balances: LeaveRequests["balances"]): string | undefined {
+  if (kind === "unpaid" || balances === null) return undefined;
+  return copy.left(balances[kind]);
 }
 
-/** The kinds, one a row as the app's other choices of a few, each with what is left of it. */
+/**
+ * The kinds, one a row as the app's other choices of a few, each with what is left of it; drawn once the days left
+ * have come or will not, so no row grows or shrinks after it appears.
+ */
 function Kinds(props: {
   readonly kind: LeaveKind;
   readonly balances: LeaveRequests["balances"];
   readonly loading: boolean;
   readonly onKind: (kind: LeaveKind) => void;
 }) {
+  if (props.loading) return <Loading onPaper />;
   return (
     <ChoiceGroup legend={copy.kind} ruled>
       {KINDS.map((each) => (
@@ -93,7 +93,7 @@ function Kinds(props: {
           key={each}
           name="leave-kind"
           label={copy.kinds[each]}
-          detail={leftOf(each, props.balances, props.loading)}
+          detail={leftOf(each, props.balances)}
           checked={props.kind === each}
           onChange={() => {
             props.onKind(each);
