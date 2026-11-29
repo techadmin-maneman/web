@@ -13,6 +13,7 @@ export function createStubHr(): HrProvider {
   return {
     employee: () => Promise.resolve(null),
     employeeByEmail: () => Promise.resolve(null),
+    employeeByExpenseUser: () => Promise.resolve(null),
     employeesChangedSince: () => Promise.resolve([]),
     linkTechnician: () => Promise.resolve(),
     leave: () => Promise.resolve(null),

@@ -16,6 +16,7 @@ export const SETTINGS: ZohoBooksSettings = {
   accountsHost: "accounts.zoho.in",
   apiHost: "www.zohoapis.in",
   orgId: "60088931635",
+  expense: null,
   refundAccountId: null,
   bankAccountId: null,
   gatewayFeesAccountId: null,

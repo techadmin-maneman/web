@@ -746,6 +746,15 @@ export interface Rows {
     readonly without_rate: string;
     readonly not_in_frappe: string;
   };
+  readonly hr_reimbursements: {
+    readonly report_id: string;
+    readonly report_number: string;
+    readonly employee_id: string;
+    readonly month: string;
+    readonly amount_paise: number;
+    readonly sent_at: string;
+    readonly reimbursed_at: string | null;
+  };
   readonly hr_sync_marks: {
     readonly kind: string;
     readonly seen_until: string;

@@ -21,6 +21,8 @@ export interface FakeHr extends HrProvider {
   readonly allocations: Map<string, readonly { readonly from: string; readonly to: string }[]>;
   /** Days that are weekly offs or holidays for everyone, which leave over them does not count. */
   readonly daysOff: Set<string>;
+  /** Each employee's Zoho Expense user, as their Frappe record names it: a user ID or an e-mail. */
+  readonly expenseUsers: Map<string, string>;
   /** The check-ins and check-outs it holds, by the console's marker. */
   readonly checkins: Map<string, HrCheckin>;
   /** The pay lines standing, by the console's marker. */
@@ -70,6 +72,7 @@ export function fakeHr(): FakeHr {
   const allocations: FakeHr["allocations"] = new Map();
   const daysOff = new Set<string>();
   const checkins = new Map<string, HrCheckin>();
+  const expenseUsers = new Map<string, string>();
   const payLines = new Map<string, HrPayLine>();
   const bases = new Map<string, number>();
   const submitted = new Set<string>();
@@ -96,6 +99,7 @@ export function fakeHr(): FakeHr {
     allocations,
     daysOff,
     checkins,
+    expenseUsers,
     payLines,
     bases,
     submitted,
@@ -126,6 +130,14 @@ export function fakeHr(): FakeHr {
     async employeeByEmail(email) {
       await record("employeeByEmail", [email]);
       return [...employees.values()].find((e) => e.email === email) ?? null;
+    },
+    async employeeByExpenseUser(user) {
+      await record("employeeByExpenseUser", [user]);
+      return (
+        [...employees.values()].find(
+          (e) => expenseUsers.get(e.id) === user.id || (user.email !== null && expenseUsers.get(e.id) === user.email),
+        ) ?? null
+      );
     },
     async employeesChangedSince(since) {
       await record("employeesChangedSince", [since]);

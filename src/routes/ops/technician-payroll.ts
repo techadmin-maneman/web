@@ -37,7 +37,8 @@ export function registerOpsTechnicianPayroll(app: App): void {
     const hr = c.var.deps.hr;
     if (hr === null) return refuse(c, "unavailable");
     const { month } = c.req.valid("json");
-    const sent = await sendPayrollInputs(await hrContext(c, hr), month, actorOf(c).id);
+    const sender = { by: actorOf(c).id, expense: c.var.deps.expense };
+    const sent = await sendPayrollInputs(await hrContext(c, hr), month, sender);
     const record = await payrollSent(c.env.DB, month);
     if (record === null) return refuse(c, "unavailable");
     return c.json({ ...record, refused: sent.refused }, 200);

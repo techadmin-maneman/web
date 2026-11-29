@@ -119,6 +119,8 @@
     "ZOHO_BOOKS_ORG_ID": "",
     "BOOKS_REFUND_ACCOUNT_ID": "",
     "BOOKS_BANK_ACCOUNT_ID": "",
+    "ZOHO_EXPENSE_ORG_ID": "",
+    "ZOHO_EXPENSE_ACCOUNT_ID": "",
     "BOOKS_GATEWAY_FEES_ACCOUNT_ID": "",
     // Razorpay's GSTIN and its state, as its tax invoice to us names them, so its fee's GST is input credit.
     "BOOKS_GATEWAY_GSTIN": "",
@@ -278,6 +280,8 @@
         "ZOHO_BOOKS_ORG_ID": "60088931635",
         "BOOKS_REFUND_ACCOUNT_ID": "4242595000001556003",
         "BOOKS_BANK_ACCOUNT_ID": "",
+        "ZOHO_EXPENSE_ORG_ID": "",
+        "ZOHO_EXPENSE_ACCOUNT_ID": "",
         "BOOKS_GATEWAY_FEES_ACCOUNT_ID": "",
         // Razorpay's GSTIN and its state, as its tax invoice to us names them, so its fee's GST is input credit.
         "BOOKS_GATEWAY_GSTIN": "",
@@ -445,6 +449,8 @@
         "ZOHO_BOOKS_ORG_ID": "60088931635",
         "BOOKS_REFUND_ACCOUNT_ID": "4242595000001556003",
         "BOOKS_BANK_ACCOUNT_ID": "4242595000001689024",
+        "ZOHO_EXPENSE_ORG_ID": "",
+        "ZOHO_EXPENSE_ACCOUNT_ID": "",
         "BOOKS_GATEWAY_FEES_ACCOUNT_ID": "4242595000000000507",
         // Razorpay's GSTIN and its state, as its tax invoice to us names them, so its fee's GST is input credit.
         "BOOKS_GATEWAY_GSTIN": "29AANCR6717K1ZN",

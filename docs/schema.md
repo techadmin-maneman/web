@@ -56,7 +56,7 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 | The storage meter | `stored_objects`, `storage_meter` | Objects stored or deleted since are counted wrongly, as R2 is not restored | The rows since `<T>` |
 | Housekeeping | `alerts`, `vendor_breakers`, `board_version`, `cron_jobs`, `cron_runs`, `credit_expiry_cursor`, `counters`, `idempotency`, `number_codes`, `otp_challenges`, `tryon_sessions`, `events`, `zoho_access_tokens` | Nothing that lasts | Nothing |
 | Leave kept in step with Frappe HR | `hr_leave_links`, `hr_sync_marks` | Leave linked to Frappe since is unlinked, and the hourly pass reads Frappe's changes again from where it was | Nothing by hand: the next passes link each leave again to the application Frappe already holds for its days |
-| Pay sent to Frappe HR's payroll | `hr_payroll_sends` | A month sent since shows on Technician pay as not sent | Sending the month again from Technician pay, which replaces what Frappe holds for it |
+| Pay sent to Frappe HR's payroll | `hr_payroll_sends`, `hr_reimbursements` | A month sent since shows on Technician pay as not sent, and an expense report paid since may go in a later month | Sending the month again from Technician pay, which replaces what Frappe holds for it |
 | The database's identity, and the restore's own switch | `deployment_identity`, `maintenance` | The identity is the same at every minute. Going back undoes the switch, so the steps turn it on again | Nothing |
 
 ## Tables
@@ -125,6 +125,7 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 - [handoff_notes](#handoff_notes): The note a technician leaves at a visit's close for whoever takes the client's next job, one a visit, shown as Handoff on that job (ADR 0242).
 - [hr_leave_links](#hr_leave_links): Each Frappe HR leave application a leave in the console is, and which side it began on (docs/hr).
 - [hr_payroll_sends](#hr_payroll_sends): Each month's visit and holiday pay sent to Frappe HR's payroll, and what was held back (docs/hr).
+- [hr_reimbursements](#hr_reimbursements): Each Zoho Expense report paid with salary: the month it went in, and when it was marked paid (docs/hr).
 - [hr_sync_marks](#hr_sync_marks): How far the hourly Frappe HR pass has read each kind of change it applies (docs/hr).
 - [idempotency](#idempotency): The stored answer to each `Idempotency-Key`, so a request sent again gets its first answer (ADR 0011).
 - [job_events](#job_events): The technician app's writes, each once by the ID the phone gave it, and whether it has reached FSM (ADR 0038, ADR 0065).
@@ -1716,6 +1717,26 @@ Made by `0245_hr_payroll.sql`.
 | `lines_sent` | INTEGER | no |  |  | How many lines Frappe took new or changed. |
 | `without_rate` | TEXT | no |  |  | The technicians with visits at no rate in force, a JSON array of names: those visits' pay was held back. |
 | `not_in_frappe` | TEXT | no |  |  | The technicians with pay and no Frappe employee, a JSON array of names: their pay was held back. |
+
+## hr_reimbursements
+
+Each Zoho Expense report paid with salary: the month it went in, and when it was marked paid (docs/hr).
+
+Made by `0245_hr_payroll.sql`.
+
+| Column | Type | May be empty | Default | Key | What it holds |
+| --- | --- | --- | --- | --- | --- |
+| `report_id` | TEXT | no |  | primary key | Zoho Expense's ID for the report. |
+| `report_number` | TEXT | no |  |  | Its number, e.g. ER-00012, as the person and Finance know it. |
+| `employee_id` | TEXT | no |  |  | The Frappe employee it is owed to. |
+| `month` | TEXT | no |  |  | India's month whose payroll it went in, YYYY-MM. |
+| `amount_paise` | INTEGER | no |  |  | What was owed, in paise. |
+| `sent_at` | TEXT | no |  |  | When it was sent to payroll. |
+| `reimbursed_at` | TEXT | yes |  |  | When Zoho Expense was told it was paid; NULL until the month's salaries are. |
+
+Indexes:
+
+- `hr_reimbursements_by_month`: on (`month`)
 
 ## hr_sync_marks
 

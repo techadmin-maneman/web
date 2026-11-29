@@ -92,8 +92,9 @@ export const MORE_GROUPS: readonly RestoreGroup[] = [
   },
   {
     what: "Pay sent to Frappe HR's payroll",
-    tables: ["hr_payroll_sends"],
-    leftAtT: "A month sent since shows on Technician pay as not sent",
+    tables: ["hr_payroll_sends", "hr_reimbursements"],
+    leftAtT:
+      "A month sent since shows on Technician pay as not sent, and an expense report paid since may go in a later month",
     putBackBy: "Sending the month again from Technician pay, which replaces what Frappe holds for it",
   },
   {

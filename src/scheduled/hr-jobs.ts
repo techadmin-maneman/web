@@ -55,7 +55,10 @@ export async function hrPayrollInputsJob(cron: CronContext) {
   const context = await syncContext(cron);
   const today = cron.slot?.date ?? indiaDate(cron.deps.now());
   if (context === null || !today.endsWith("-01")) return { sent: 0, refused: 0 };
-  const sent = await sendPayrollInputs(context, monthOf(addDays(today, -1)), "cron");
+  const sent = await sendPayrollInputs(context, monthOf(addDays(today, -1)), {
+    by: "cron",
+    expense: cron.deps.expense,
+  });
   return { sent: sent.sent, refused: sent.refused };
 }
 

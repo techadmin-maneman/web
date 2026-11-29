@@ -19,7 +19,7 @@ const RITU = "ritu@maneman.test";
 
 let hr: FakeHr;
 const context = () => ({ db: env.DB, hr, environment: "staging" as const, now: NOW });
-const send = (month: string) => sendPayrollInputs(context(), month, "finance@maneman.test");
+const send = (month: string) => sendPayrollInputs(context(), month, { by: "finance@maneman.test", expense: null });
 
 /** A visit of the technician's, closed as done, of the kind given. */
 async function closed(technicianId: string, start: string, type = "service"): Promise<string> {

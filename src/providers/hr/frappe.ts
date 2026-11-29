@@ -21,7 +21,10 @@ import { HrRefused, type HrAllowance, type HrCheckin, type HrLeaveType, type HrP
 
 function employees(
   site: Site,
-): Pick<HrProvider, "employee" | "employeeByEmail" | "employeesChangedSince" | "linkTechnician"> {
+): Pick<
+  HrProvider,
+  "employee" | "employeeByEmail" | "employeeByExpenseUser" | "employeesChangedSince" | "linkTechnician"
+> {
   return {
     async employee(id) {
       const doc = await site.employeeDoc(id);
@@ -31,6 +34,16 @@ function employees(
       const [row] = await site.list("employee_by_email", "Employee", {
         fields: EMPLOYEE_FIELDS,
         filters: [["company_email", "=", email], ...testFilter(site)],
+      });
+      return row === undefined ? null : employeeOf(row);
+    },
+    async employeeByExpenseUser(user) {
+      const [row] = await site.list("employee_by_expense_user", "Employee", {
+        fields: EMPLOYEE_FIELDS,
+        filters: [
+          ["mm_zoho_expense_user", "in", [user.id, ...(user.email === null ? [] : [user.email])]],
+          ...testFilter(site),
+        ],
       });
       return row === undefined ? null : employeeOf(row);
     },

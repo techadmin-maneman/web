@@ -8,6 +8,7 @@ import { createAccessVerifier, type AccessVerifier } from "./providers/cloudflar
 import { createLogger, type Logger } from "./log.ts";
 import { createAlert, createLeadNotice, type Alert, type LeadNotice } from "./providers/alerts.ts";
 import { createBooksProvider, type BooksProvider } from "./providers/books/index.ts";
+import { createExpenseProvider, type ExpenseProvider } from "./providers/expense/index.ts";
 import { createCodeSender, type CodeSender } from "./providers/codes.ts";
 import { createCardComposer, type CardComposer } from "./providers/cards.ts";
 import { createCrmProvider, type CrmProvider } from "./providers/crm/index.ts";
@@ -40,6 +41,8 @@ export interface Dependencies {
   readonly codes: CodeSender;
   /** Zoho Books, for customers, invoices and receipts. */
   readonly books: BooksProvider;
+  /** Zoho Expense's approved reports, paid with salary; null where it is not connected. */
+  readonly expense: ExpenseProvider | null;
   /** Razorpay, for orders and refunds. */
   readonly payments: PaymentsProvider;
   /** The address search, and the coordinate the geofence measures against. */
@@ -158,6 +161,7 @@ export function productionDependencies(config: StaticConfig): DependencyFactory 
       get books() {
         return books();
       },
+      expense: createExpenseProvider(providers.BOOKS_PROVIDER, settings.zohoBooks, zoho),
       get payments() {
         return payments();
       },

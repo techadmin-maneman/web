@@ -71,12 +71,12 @@ export interface HrCheckin {
 }
 
 /** The pay the console sends to a month's payroll, by Frappe's salary components (scripts/lib/frappe-setup-plan.ts). */
-const HR_PAY_COMPONENTS = ["Visit pay", "Visit pay arrear", "Holiday pay"] as const;
+type HrPayComponent = "Visit pay" | "Visit pay arrear" | "Holiday pay" | "Expense reimbursement";
 
 /** A line of pay for a month's payroll, sent as an Additional Salary. */
 export interface HrPayLine {
   readonly employeeId: string;
-  readonly component: (typeof HR_PAY_COMPONENTS)[number];
+  readonly component: HrPayComponent;
   /** Rupees, to the paisa. */
   readonly amount: number;
   /** A day of the payroll's month. */
@@ -96,6 +96,8 @@ export interface HrProvider {
   employee(id: string): Promise<HrEmployee | null>;
   /** The employee with this company e-mail, as a Care member signs in with it; null for none. */
   employeeByEmail(email: string): Promise<HrEmployee | null>;
+  /** The employee whose Zoho Expense user (on their record) is this user's ID or e-mail; null for none. */
+  employeeByExpenseUser(user: { readonly id: string; readonly email: string | null }): Promise<HrEmployee | null>;
   /** Every employee Frappe changed after `since`, oldest change first. */
   employeesChangedSince(since: string): Promise<HrEmployee[]>;
   linkTechnician(employeeId: string, technicianId: string): Promise<void>;

@@ -17,3 +17,25 @@ CREATE TABLE hr_payroll_sends (
   -- The technicians with pay and no Frappe employee, a JSON array of names: their pay was held back.
   not_in_frappe TEXT NOT NULL
 );
+
+-- Each Zoho Expense report paid with salary (docs/hr/frappe-hr-design.md, "Expense reimbursements"): the month whose
+-- payroll it went in, so no report is sent twice, and when Zoho Expense was told it was paid.
+CREATE TABLE hr_reimbursements (
+  -- Zoho Expense's ID for the report.
+  report_id TEXT PRIMARY KEY,
+  -- Its number, e.g. ER-00012, as the person and Finance know it.
+  report_number TEXT NOT NULL,
+  -- The Frappe employee it is owed to.
+  employee_id TEXT NOT NULL,
+  -- India's month whose payroll it went in, YYYY-MM.
+  month TEXT NOT NULL,
+  -- What was owed, in paise.
+  amount_paise INTEGER NOT NULL CHECK (amount_paise > 0),
+  -- When it was sent to payroll.
+  sent_at TEXT NOT NULL,
+  -- When Zoho Expense was told it was paid; NULL until the month's salaries are.
+  reimbursed_at TEXT
+);
+
+-- A month's reports, which the payout marks reimbursed.
+CREATE INDEX hr_reimbursements_by_month ON hr_reimbursements (month);

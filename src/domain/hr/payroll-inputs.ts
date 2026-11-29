@@ -8,8 +8,10 @@ import { careTeam } from "../care/care-people.ts";
 import { payStatement } from "../field/pay-statement.ts";
 import { addDays, indiaDateSql, indiaInstant, monthOf, weekdayOf } from "../../lib/india-time.ts";
 import { nationalHolidaysIn } from "../../policy/national-holidays.ts";
+import type { ExpenseProvider } from "../../providers/expense/index.ts";
 import { HrRefused, type HrPayLine } from "../../providers/hr/index.ts";
 import type { HrContext } from "./employees.ts";
+import { collectReimbursements } from "./reimbursements.ts";
 import { taskOnce } from "./tasks.ts";
 
 /** A month's last send to payroll, as the Technician pay page shows it. */
@@ -147,8 +149,16 @@ async function each(tally: { sent: number; refused: number }, send: () => Promis
   }
 }
 
-/** Sends the month's visit pay and holiday pay to Frappe, and records the send for the Technician pay page. */
-export async function sendPayrollInputs(context: HrContext, month: string, by: string): Promise<PayrollSent> {
+/**
+ * Sends the month's visit pay, holiday pay and, where Zoho Expense is connected, its approved expense reports to Frappe,
+ * and records the send for the Technician pay page.
+ */
+export async function sendPayrollInputs(
+  context: HrContext,
+  month: string,
+  sender: { readonly by: string; readonly expense: ExpenseProvider | null },
+): Promise<PayrollSent> {
+  const { by, expense } = sender;
   const { db, hr, now } = context;
   const { totals, withoutRate } = await visitPayOf(db, month);
   const { results: technicians } = await db
@@ -175,6 +185,7 @@ export async function sendPayrollInputs(context: HrContext, month: string, by: s
       return sendHolidayPay(context, person, month, (await careWorked(db, member.email, holidays)).length);
     });
   }
+  if (expense !== null) await each(tally, async () => (await collectReimbursements(context, expense, month)).sent);
   await db
     .prepare(
       `INSERT INTO hr_payroll_sends (month, sent_at, sent_by, lines_sent, without_rate, not_in_frappe)

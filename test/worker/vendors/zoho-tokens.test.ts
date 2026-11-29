@@ -190,6 +190,7 @@ const connected = {
       clientId: "1000.BOOKSCLIENT",
       refreshToken: "1000.books-refresh",
       orgId: "60088931635",
+      expense: null,
       refundAccountId: null,
       bankAccountId: null,
       gatewayFeesAccountId: null,

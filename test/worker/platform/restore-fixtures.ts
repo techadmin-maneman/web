@@ -289,6 +289,8 @@ export const ROWS_AT_T: readonly string[] = [
   // A month's visit and holiday pay sent to Frappe HR's payroll (src/domain/hr/payroll-inputs.ts).
   `INSERT INTO hr_payroll_sends (month, sent_at, sent_by, lines_sent, without_rate, not_in_frappe)
      VALUES ('2026-09', '${AT}', 'cron', 1, '[]', '[]')`,
+  `INSERT INTO hr_reimbursements (report_id, report_number, employee_id, month, amount_paise, sent_at)
+     VALUES ('16367000000081005', 'ER-00001', 'HR-EMP-00002', '2026-09', 120050, '${AT}')`,
   `INSERT INTO technician_hours (technician_id, weekday, starts, ends, set_by, set_at)
      VALUES ('t1', 1, '09:00', '18:00', 'ops@example.com', '${AT}')`,
   `INSERT INTO alerts (id, key, message, count, first_seen_at, last_seen_at)

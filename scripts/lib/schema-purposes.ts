@@ -25,6 +25,8 @@ export const PURPOSES: Readonly<Record<string, string>> = {
     "What each service, a kind of visit at a tier of the price book, is expected to use of each consumable: where the technician's steppers start (ADR 0087).",
   hr_leave_links: "Each Frappe HR leave application a leave in the console is, and which side it began on (docs/hr).",
   hr_sync_marks: "How far the hourly Frappe HR pass has read each kind of change it applies (docs/hr).",
+  hr_reimbursements:
+    "Each Zoho Expense report paid with salary: the month it went in, and when it was marked paid (docs/hr).",
   hr_payroll_sends: "Each month's visit and holiday pay sent to Frappe HR's payroll, and what was held back (docs/hr).",
   purchase_orders:
     "Each purchase order to a supplier: its state from drafted to closed or cancelled, who approved, sent or cancelled it, and when (ADR 0166).",
