@@ -16,6 +16,7 @@ import * as opsCopy from "../../apps/ops/src/content.ts";
 import { WAITING_FOR } from "../../apps/ops/src/content/common.ts";
 import { ROUTE_NEEDS } from "../../src/policy/console-routes.ts";
 import { DISMISS, states } from "../../packages/ui/words.ts";
+import { rolesOf } from "./fixtures/whoami.ts";
 
 /** Someone who may read the deletion requests but not decide them: every call but the decision. */
 const READ_ONLY = json({
@@ -24,9 +25,9 @@ const READ_ONLY = json({
   staff: {
     enforced: true,
     listed: true,
-    grants: [{ department: "operations", level: "view", geography: "national", place: null }],
-    model: "grants",
-    roles: [],
+    grants: [],
+    model: "roles",
+    roles: rolesOf([{ department: "operations", level: "view", geography: "national", place: null }]),
     may_call: Object.keys(ROUTE_NEEDS).filter((call) => call !== "POST /api/deletion-requests/{id}/decision"),
   },
   cities: ["Gurgaon"],

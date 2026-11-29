@@ -5,19 +5,15 @@
 import { opsRoute } from "../../http/session-routes.ts";
 import { z } from "@hono/zod-openapi";
 import type { Context } from "hono";
-import { routePath } from "hono/route";
 import { actorOf } from "../../http/audit.ts";
 import type { App, AppEnv } from "../../http/context.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
-import { teamCaller } from "../../policy/decide.ts";
-
-/** A role held that is Admin, given nationally: the one the last-Admin rule keeps. */
-const adminNationally = (held: { readonly role: string; readonly place: { readonly geography: string } }) =>
-  held.role === "admin" && held.place.geography === "national";
 import { callerAccess, goesAhead } from "../../http/staff-access.ts";
+import { fitsPlace, placeSent, roleKnown } from "../../http/role-place.ts";
 import { rolesMayGo } from "../../http/roles-may-go.ts";
-import { rolesCode } from "../../domain/ops/roles.ts";
+import { mayRunAccessHere } from "../../http/runs-access.ts";
+import { readRolesBook, rolesCode, type RolesBook } from "../../domain/ops/roles.ts";
 import {
   addServiceToken,
   readStaffBook,
@@ -25,45 +21,27 @@ import {
   deleteStaffMember,
   saveStaffMember,
   setEnforced,
+  type FirstRole,
   type StaffBook,
 } from "../../domain/ops/staff.ts";
-import {
-  can,
-  DEPARTMENTS,
-  GEOGRAPHIES,
-  isNationalAdmin,
-  leavesNoNationalAdmin,
-  LEVELS,
-  mayEdit,
-  mayRunAccess,
-  maySee,
-  NATIONAL,
-  samePlace,
-  type CallerAccess,
-  type Grant,
-  type Place,
-} from "../../policy/access.ts";
+import { GEOGRAPHIES, NATIONAL, type CallerAccess } from "../../policy/access.ts";
+import { runsAccess } from "../../policy/decide.ts";
+import { mayGiveRole, maySeeMember, teamReaches } from "../../policy/role-edits.ts";
 
-export const GrantSchema = z
+const FirstRoleSchema = z
   .object({
-    department: z.enum(DEPARTMENTS),
-    level: z
-      .enum(LEVELS)
-      .openapi({ description: "view < act < manage: each level can do what the ones before it can." }),
+    role: z
+      .string()
+      .min(1)
+      .max(60)
+      .openapi({ description: "A built-in role's key, or one of the business's own's id." }),
     geography: z.enum(GEOGRAPHIES),
     place: z
       .union([z.string().trim().min(1).max(60), z.null()])
       .openapi({ description: "The zone's or the city's name; null for national." }),
   })
   .strict()
-  .openapi("StaffGrant");
-
-type GrantJson = z.infer<typeof GrantSchema>;
-
-export function grantJson(grant: Grant): GrantJson {
-  const place = grant.place.geography === "national" ? null : grant.place.name;
-  return { department: grant.department, level: grant.level, geography: grant.place.geography, place };
-}
+  .openapi("StaffFirstRole");
 
 const StaffBookSchema = z
   .object({
@@ -76,14 +54,13 @@ const StaffBookSchema = z
       .strict(),
     may_run_access: z.boolean().openapi({
       description:
-        "Whether the caller may switch enforcement and change the service tokens: a person with Admin MANAGE nationally.",
+        "Whether the caller may switch enforcement and change the service tokens: a person with Settings · Team MANAGE given nationally.",
     }),
     people: z.array(
       z
         .object({
           email: z.string(),
           active: z.boolean(),
-          grants: z.array(GrantSchema),
           added_by: z.string(),
           added_at: z.iso.datetime(),
           changed_by: z.union([z.string(), z.null()]),
@@ -95,7 +72,7 @@ const StaffBookSchema = z
       z.object({ client_id: z.string(), label: z.string(), added_by: z.string(), added_at: z.iso.datetime() }).strict(),
     ),
     zones: z.array(z.object({ name: z.string(), cities: z.array(z.string()) }).strict()),
-    cities: z.array(z.string()).openapi({ description: "Every city a grant may name." }),
+    cities: z.array(z.string()).openapi({ description: "Every city a role may be given in." }),
   })
   .strict()
   .openapi("StaffBook");
@@ -105,11 +82,10 @@ const SaveSchema = z
     email: z.email().max(254).openapi({ description: "Their Cloudflare Access e-mail." }),
     active: z
       .boolean()
-      .openapi({ description: "False keeps them listed, with their grants, but lets them in nowhere." }),
-    grants: z
-      .array(GrantSchema)
-      .max(40)
-      .openapi({ description: "Every grant they are to hold; this replaces them all." }),
+      .openapi({ description: "False keeps them listed, with their roles, but lets them in nowhere." }),
+    first_role: FirstRoleSchema.optional().openapi({
+      description: "The role someone not yet listed is added with, which they need; never sent for someone listed.",
+    }),
   })
   .strict()
   .openapi("StaffSave");
@@ -138,30 +114,32 @@ const readRoute = opsRoute({
 const saveRoute = opsRoute({
   method: "post",
   path: "/api/staff",
-  summary: "Add a member of staff, or replace their grants and whether they are let in",
+  summary: "Add a member of staff with their first role, or switch one on or off",
   request: { body: { required: true, ...json(SaveSchema) } },
   responses: {
     ...book,
-    400: errorResponse("invalid_request: a grant names no place it may, or the same place twice"),
-    403: errorResponse(
-      "access_required, or not_permitted: the change reaches beyond the caller's Admin MANAGE, or comes from a service token",
+    400: errorResponse(
+      "invalid_request: no first role for someone new, one for someone listed, no such role, or a place it may not be given",
     ),
-    409: errorResponse("last_admin: nobody would be left with Admin MANAGE nationally"),
+    403: errorResponse(
+      "access_required, or not_permitted: the change reaches beyond the caller's Settings · Team MANAGE, or comes from a service token",
+    ),
+    409: errorResponse("last_admin: nobody active would hold the Admin role nationally"),
   },
 });
 
 const deleteRoute = opsRoute({
   method: "post",
   path: "/api/staff/delete",
-  summary: "Take a member of staff off the list, with their grants. What they did stays in the audit log",
+  summary: "Take a member of staff off the list, with their roles. What they did stays in the audit log",
   request: { body: { required: true, ...json(SaveSchema.pick({ email: true }).openapi("StaffDeletion")) } },
   responses: {
     ...book,
     403: errorResponse(
-      "access_required, or not_permitted: their grants reach beyond the caller's Admin MANAGE, it is the caller, or a service token asks",
+      "access_required, or not_permitted: their roles reach beyond the caller's Settings · Team MANAGE, it is the caller, or a service token asks",
     ),
     404: errorResponse("not_found: nobody on the list has that e-mail"),
-    409: errorResponse("last_admin: nobody would be left with Admin MANAGE nationally"),
+    409: errorResponse("last_admin: nobody active would hold the Admin role nationally"),
   },
 });
 
@@ -172,7 +150,7 @@ const enforcementRoute = opsRoute({
   request: { body: { required: true, ...json(z.object({ on: z.boolean() }).strict()) } },
   responses: {
     ...book,
-    403: errorResponse("access_required, or not_permitted: only a person with Admin MANAGE nationally"),
+    403: errorResponse("access_required, or not_permitted: only a person with Settings · Team MANAGE given nationally"),
   },
 });
 
@@ -183,7 +161,7 @@ const addTokenRoute = opsRoute({
   request: { body: { required: true, ...json(TokenSchema) } },
   responses: {
     ...book,
-    403: errorResponse("access_required, or not_permitted: only a person with Admin MANAGE nationally"),
+    403: errorResponse("access_required, or not_permitted: only a person with Settings · Team MANAGE given nationally"),
   },
 });
 
@@ -194,24 +172,25 @@ const removeTokenRoute = opsRoute({
   request: { body: { required: true, ...json(TokenSchema.pick({ client_id: true })) } },
   responses: {
     ...book,
-    403: errorResponse("access_required, or not_permitted: only a person with Admin MANAGE nationally"),
+    403: errorResponse("access_required, or not_permitted: only a person with Settings · Team MANAGE given nationally"),
     404: errorResponse("not_found: no such token is listed"),
   },
 });
 
-/** The book as the caller may see it: all of it nationally, or while the list is not enforced, as before it. */
-function bookFor(staff: StaffBook, access: CallerAccess) {
-  const { zoneOf } = access;
-  const caller = teamCaller(access);
-  const seesAll = !access.enforced || can({ caller, department: "admin", level: "view", where: NATIONAL, zoneOf });
-  const people = seesAll ? staff.people : staff.people.filter((person) => maySee(caller, person, zoneOf));
+/**
+ * The book as the caller may see it: all of it where their Team VIEW reaches nationally, or while the list is not
+ * enforced; else those holding a role where it reaches, and those holding none.
+ */
+function bookFor(staff: StaffBook, roles: RolesBook, access: CallerAccess) {
+  const seesAll = !access.enforced || teamReaches(access, "view", NATIONAL);
+  const placesOf = (email: string) => roles.held.filter((held) => held.email === email).map((held) => held.place);
+  const people = seesAll ? staff.people : staff.people.filter((person) => maySeeMember(access, placesOf(person.email)));
   return {
     enforced: { on: staff.mode.enforced, set_by: staff.mode.setBy, set_at: staff.mode.setAt },
-    may_run_access: mayRunAccess(caller),
+    may_run_access: runsAccess(access),
     people: people.map((person) => ({
       email: person.email,
       active: person.active,
-      grants: person.grants.map(grantJson),
       added_by: person.addedBy,
       added_at: person.addedAt,
       changed_by: person.changedBy,
@@ -229,130 +208,95 @@ function bookFor(staff: StaffBook, access: CallerAccess) {
 }
 
 async function currentBook(c: Context<AppEnv>, access: CallerAccess) {
-  return bookFor(await readStaffBook(c.env.DB), access);
+  const [staff, roles] = await Promise.all([readStaffBook(c.env.DB), readRolesBook(c.env.DB)]);
+  return bookFor(staff, roles, access);
 }
 
-/** A grant as sent, if its place is one a grant may name: none for national, a zone, or an active city. */
-function placeOf(sent: GrantJson, staff: StaffBook): Place | null {
-  if (sent.geography === "national") return sent.place === null ? NATIONAL : null;
-  if (sent.place === null) return null;
-  const known =
-    sent.geography === "zone"
-      ? staff.zones.some((zone) => zone.name === sent.place)
-      : staff.cities.includes(sent.place);
-  return known ? { geography: sent.geography, name: sent.place } : null;
+type FirstRoleJson = z.infer<typeof FirstRoleSchema>;
+
+/** The first role sent, or the field to name where it is refused: no such role, or a place it may not be given. */
+function firstRoleOf(sent: FirstRoleJson, staff: StaffBook, roles: RolesBook): FirstRole | { field: string } {
+  if (!roleKnown(sent.role, roles)) return { field: "first_role.role" };
+  const place = placeSent(sent, staff);
+  if (place === null || !fitsPlace(sent.role, place)) return { field: "first_role.place" };
+  return { role: sent.role, place };
 }
 
-/** The grants sent, or the field to name when one is refused: a place it may not name, or a department's place twice. */
-function grantsOf(sent: readonly GrantJson[], staff: StaffBook): { grants: Grant[] } | { field: string } {
-  const grants: Grant[] = [];
-  for (const [index, each] of sent.entries()) {
-    const place = placeOf(each, staff);
-    if (place === null) return { field: `grants.${String(index)}.place` };
-    const twice = grants.some((held) => held.department === each.department && samePlace(held.place, place));
-    if (twice) return { field: `grants.${String(index)}` };
-    grants.push({ department: each.department, level: each.level, place });
+/** Someone added with their first role: within the caller's Team MANAGE at its place. */
+async function addMember(
+  c: Context<AppEnv>,
+  access: CallerAccess,
+  added: { readonly email: string; readonly active: boolean; readonly firstRole: FirstRoleJson | undefined },
+) {
+  const { email, active } = added;
+  if (added.firstRole === undefined) return refuse(c, "invalid_request", ["first_role"]);
+  const [staff, roles] = await Promise.all([readStaffBook(c.env.DB), readRolesBook(c.env.DB)]);
+  const firstRole = firstRoleOf(added.firstRole, staff, roles);
+  if ("field" in firstRole) return refuse(c, "invalid_request", [firstRole.field]);
+  if (!goesAhead(c, access, mayGiveRole(access, firstRole.place), "settings_team:manage:place")) {
+    return refuse(c, "not_permitted");
   }
-  return { grants };
+  await saveStaffMember(c.env.DB, { email, active, before: null, firstRole, guarded: false, ...change(c) });
+  return c.json(await currentBook(c, access), 200);
 }
 
-/** Whether the caller may switch enforcement or change the tokens, asked even while the list is not enforced. */
-function runsAccess(c: Context<AppEnv>, access: CallerAccess): boolean {
-  if (mayRunAccess(teamCaller(access))) return true;
-  const asked = "admin:manage:national";
-  c.var.log.warn("staff_access_refused", {
-    route: routePath(c, -1),
-    method: c.req.method,
-    asked,
-    caller: access.caller.kind,
-  });
-  return false;
-}
+const change = (c: Context<AppEnv>) => ({ actor: actorOf(c), requestId: c.var.requestId, now: c.var.deps.now() });
 
 export function registerOpsStaff(app: App): void {
   registerStaffDelete(app);
+  registerRunningAccess(app);
   app.openapi(readRoute, async (c) => c.json(await currentBook(c, await callerAccess(c)), 200));
 
   app.openapi(saveRoute, async (c) => {
     const sent = c.req.valid("json");
     const email = sent.email.toLowerCase();
-    const staff = await readStaffBook(c.env.DB);
-    const checked = grantsOf(sent.grants, staff);
-    if ("field" in checked) return refuse(c, "invalid_request", [checked.field]);
-
     const access = await callerAccess(c);
-    // A grant is given by a person: a service token is refused even while the list is not enforced.
+    // A person is added or switched by a person: a service token is refused even while the list is not enforced.
     if (access.caller.kind === "service") return refuse(c, "not_permitted");
-    const entry = { active: sent.active, grants: checked.grants };
+    const staff = await readStaffBook(c.env.DB);
     const before = staff.people.find((person) => person.email === email) ?? null;
-    const allowed = mayEdit(teamCaller(access), before, entry, staff.zoneOf);
-    if (!goesAhead(c, access, allowed, "admin:manage:places")) {
-      return refuse(c, "not_permitted");
-    }
-    if (leavesNoNationalAdmin(staff.people, email, entry)) {
-      return refuse(c, "last_admin");
-    }
+    if (before === null) return addMember(c, access, { email, active: sent.active, firstRole: sent.first_role });
+    if (sent.first_role !== undefined) return refuse(c, "invalid_request", ["first_role"]);
+    if (before.active === sent.active) return c.json(await currentBook(c, access), 200);
+
     // Switched on or off, their roles start or stop with them: each within the caller's reach, and never the last
     // national Admin.
-    const switchedOff = before !== null && before.active && !entry.active;
-    let heldAdmin = false;
-    if (before !== null && before.active !== entry.active) {
-      const roles = await rolesMayGo(c, access, staff, email);
-      if (roles.verdict !== "go") return refuse(c, roles.verdict);
-      heldAdmin = roles.roles.some(adminNationally);
-    }
-
+    const roles = await rolesMayGo(c, access, staff, email);
+    if (roles.verdict !== "go") return refuse(c, roles.verdict);
     const saved = await saveStaffMember(c.env.DB, {
       email,
-      entry,
+      active: sent.active,
       before,
-      guard: [
-        ...(before !== null && isNationalAdmin(before) && !isNationalAdmin(entry) ? (["grants"] as const) : []),
-        ...(switchedOff && heldAdmin ? (["roles"] as const) : []),
-      ],
-      actor: actorOf(c),
-      requestId: c.var.requestId,
-      now: c.var.deps.now(),
+      firstRole: null,
+      guarded: !sent.active,
+      ...change(c),
     });
     if (!saved) return refuse(c, "last_admin");
     return c.json(await currentBook(c, access), 200);
   });
+}
 
+/** Enforcing the list and letting service tokens in: whoever runs access. */
+function registerRunningAccess(app: App): void {
   app.openapi(enforcementRoute, async (c) => {
     const access = await callerAccess(c);
-    if (!runsAccess(c, access)) return refuse(c, "not_permitted");
-    await setEnforced(c.env.DB, {
-      enforced: c.req.valid("json").on,
-      actor: actorOf(c),
-      requestId: c.var.requestId,
-      now: c.var.deps.now(),
-    });
+    if (!mayRunAccessHere(c, access)) return refuse(c, "not_permitted");
+    await setEnforced(c.env.DB, { enforced: c.req.valid("json").on, ...change(c) });
     return c.json(await currentBook(c, access), 200);
   });
 
   app.openapi(addTokenRoute, async (c) => {
     const access = await callerAccess(c);
-    if (!runsAccess(c, access)) return refuse(c, "not_permitted");
+    if (!mayRunAccessHere(c, access)) return refuse(c, "not_permitted");
     const { client_id: clientId, label } = c.req.valid("json");
-    await addServiceToken(c.env.DB, {
-      clientId,
-      label,
-      actor: actorOf(c),
-      requestId: c.var.requestId,
-      now: c.var.deps.now(),
-    });
+    await addServiceToken(c.env.DB, { clientId, label, ...change(c) });
     return c.json(await currentBook(c, access), 200);
   });
 
   app.openapi(removeTokenRoute, async (c) => {
     const access = await callerAccess(c);
-    if (!runsAccess(c, access)) return refuse(c, "not_permitted");
-    const removed = await removeServiceToken(c.env.DB, {
-      clientId: c.req.valid("json").client_id,
-      actor: actorOf(c),
-      requestId: c.var.requestId,
-      now: c.var.deps.now(),
-    });
+    if (!mayRunAccessHere(c, access)) return refuse(c, "not_permitted");
+    const removed = await removeServiceToken(c.env.DB, { clientId: c.req.valid("json").client_id, ...change(c) });
     if (!removed) return refuse(c, "not_found");
     return c.json(await currentBook(c, access), 200);
   });
@@ -369,26 +313,15 @@ function registerStaffDelete(app: App): void {
     const access = await callerAccess(c);
     // Nobody takes themselves off: they would be locked out by their own hand.
     if (access.caller.kind === "service" || actorOf(c).id.toLowerCase() === email) return refuse(c, "not_permitted");
-    const gone = { active: false, grants: [] };
-    if (!goesAhead(c, access, mayEdit(teamCaller(access), before, gone, staff.zoneOf), "admin:manage:places")) {
-      return refuse(c, "not_permitted");
-    }
-    if (leavesNoNationalAdmin(staff.people, email, gone)) return refuse(c, "last_admin");
     // Their roles go with them: each within the caller's reach, and never the last Admin held nationally.
     const roles = await rolesMayGo(c, access, staff, email);
     if (roles.verdict !== "go") return refuse(c, roles.verdict);
 
     const deleted = await deleteStaffMember(c.env.DB, {
       email,
-      before,
+      wasActive: before.active,
       wasRoles: rolesCode(roles.roles),
-      guard: [
-        ...(isNationalAdmin(before) ? (["grants"] as const) : []),
-        ...(before.active && roles.roles.some(adminNationally) ? (["roles"] as const) : []),
-      ],
-      actor: actorOf(c),
-      requestId: c.var.requestId,
-      now: c.var.deps.now(),
+      ...change(c),
     });
     if (!deleted) return refuse(c, "last_admin");
     return c.json(await currentBook(c, access), 200);

@@ -11266,137 +11266,6 @@ One thread: the chat and our automatic messages to the client, in order
 }
 ```
 
-### POST /api/access/roles
-
-Use roles in place of grants, with the roles confirmed, or, within a week of that, use grants again
-
-Request body:
-
-```json
-{
-  "$ref": "#/components/schemas/AccessSwitch"
-}
-```
-
-**200**: What decides now
-
-```json
-{
-  "$ref": "#/components/schemas/AccessModel"
-}
-```
-
-**400**: invalid_request: a role given is not ours, at a place a role may not name, or to nobody listed
-
-```json
-{
-  "allOf": [
-    {
-      "$ref": "#/components/schemas/ErrorResponse"
-    },
-    {
-      "type": "object",
-      "properties": {
-        "error": {
-          "type": "object",
-          "properties": {
-            "code": {
-              "type": "string",
-              "enum": [
-                "invalid_request"
-              ]
-            }
-          },
-          "required": [
-            "code"
-          ],
-          "additionalProperties": {}
-        }
-      },
-      "required": [
-        "error"
-      ],
-      "additionalProperties": {}
-    }
-  ]
-}
-```
-
-**403**: access_required, or not_permitted: only a national Admin, a person, makes the switch
-
-```json
-{
-  "allOf": [
-    {
-      "$ref": "#/components/schemas/ErrorResponse"
-    },
-    {
-      "type": "object",
-      "properties": {
-        "error": {
-          "type": "object",
-          "properties": {
-            "code": {
-              "type": "string",
-              "enum": [
-                "access_required",
-                "not_permitted"
-              ]
-            }
-          },
-          "required": [
-            "code"
-          ],
-          "additionalProperties": {}
-        }
-      },
-      "required": [
-        "error"
-      ],
-      "additionalProperties": {}
-    }
-  ]
-}
-```
-
-**409**: access_model: that one decides already; last_admin: nobody active would hold Admin nationally; window_passed: grants may decide again only within a week of the switch
-
-```json
-{
-  "allOf": [
-    {
-      "$ref": "#/components/schemas/ErrorResponse"
-    },
-    {
-      "type": "object",
-      "properties": {
-        "error": {
-          "type": "object",
-          "properties": {
-            "code": {
-              "type": "string",
-              "enum": [
-                "window_passed",
-                "last_admin",
-                "access_model"
-              ]
-            }
-          },
-          "required": [
-            "code"
-          ],
-          "additionalProperties": {}
-        }
-      },
-      "required": [
-        "error"
-      ],
-      "additionalProperties": {}
-    }
-  ]
-}
-```
-
 ### GET /api/care-team
 
 The Care team, the fewest clients first, with each one's days off and who covers them today
@@ -27832,7 +27701,7 @@ A zone deleted, while no city, stock place, technician or staff grant names it
 
 ### POST /api/zones
 
-A zone added, last in the order: a region of cities a grant of staff access may name
+A zone added, last in the order: a region of cities a role may be given in
 
 Request body:
 
@@ -38939,7 +38808,7 @@ Take the code off a client's visit, before it is paid for, its link is made, or 
 
 ### POST /api/staff/delete
 
-Take a member of staff off the list, with their grants. What they did stays in the audit log
+Take a member of staff off the list, with their roles. What they did stays in the audit log
 
 Request body:
 
@@ -38993,7 +38862,7 @@ Request body:
 }
 ```
 
-**403**: access_required, or not_permitted: their grants reach beyond the caller's Admin MANAGE, it is the caller, or a service token asks
+**403**: access_required, or not_permitted: their roles reach beyond the caller's Settings · Team MANAGE, it is the caller, or a service token asks
 
 ```json
 {
@@ -39066,185 +38935,7 @@ Request body:
 }
 ```
 
-**409**: last_admin: nobody would be left with Admin MANAGE nationally
-
-```json
-{
-  "allOf": [
-    {
-      "$ref": "#/components/schemas/ErrorResponse"
-    },
-    {
-      "type": "object",
-      "properties": {
-        "error": {
-          "type": "object",
-          "properties": {
-            "code": {
-              "type": "string",
-              "enum": [
-                "last_admin"
-              ]
-            }
-          },
-          "required": [
-            "code"
-          ],
-          "additionalProperties": {}
-        }
-      },
-      "required": [
-        "error"
-      ],
-      "additionalProperties": {}
-    }
-  ]
-}
-```
-
-### GET /api/staff
-
-The Staff list, narrowed to the caller's own places
-
-**200**: The Staff page as it now stands
-
-```json
-{
-  "$ref": "#/components/schemas/StaffBook"
-}
-```
-
-**403**: access_required, or not_permitted
-
-```json
-{
-  "allOf": [
-    {
-      "$ref": "#/components/schemas/ErrorResponse"
-    },
-    {
-      "type": "object",
-      "properties": {
-        "error": {
-          "type": "object",
-          "properties": {
-            "code": {
-              "type": "string",
-              "enum": [
-                "access_required",
-                "not_permitted"
-              ]
-            }
-          },
-          "required": [
-            "code"
-          ],
-          "additionalProperties": {}
-        }
-      },
-      "required": [
-        "error"
-      ],
-      "additionalProperties": {}
-    }
-  ]
-}
-```
-
-### POST /api/staff
-
-Add a member of staff, or replace their grants and whether they are let in
-
-Request body:
-
-```json
-{
-  "$ref": "#/components/schemas/StaffSave"
-}
-```
-
-**200**: The Staff page as it now stands
-
-```json
-{
-  "$ref": "#/components/schemas/StaffBook"
-}
-```
-
-**400**: invalid_request: a grant names no place it may, or the same place twice
-
-```json
-{
-  "allOf": [
-    {
-      "$ref": "#/components/schemas/ErrorResponse"
-    },
-    {
-      "type": "object",
-      "properties": {
-        "error": {
-          "type": "object",
-          "properties": {
-            "code": {
-              "type": "string",
-              "enum": [
-                "invalid_request"
-              ]
-            }
-          },
-          "required": [
-            "code"
-          ],
-          "additionalProperties": {}
-        }
-      },
-      "required": [
-        "error"
-      ],
-      "additionalProperties": {}
-    }
-  ]
-}
-```
-
-**403**: access_required, or not_permitted: the change reaches beyond the caller's Admin MANAGE, or comes from a service token
-
-```json
-{
-  "allOf": [
-    {
-      "$ref": "#/components/schemas/ErrorResponse"
-    },
-    {
-      "type": "object",
-      "properties": {
-        "error": {
-          "type": "object",
-          "properties": {
-            "code": {
-              "type": "string",
-              "enum": [
-                "access_required",
-                "not_permitted"
-              ]
-            }
-          },
-          "required": [
-            "code"
-          ],
-          "additionalProperties": {}
-        }
-      },
-      "required": [
-        "error"
-      ],
-      "additionalProperties": {}
-    }
-  ]
-}
-```
-
-**409**: last_admin: nobody would be left with Admin MANAGE nationally
+**409**: last_admin: nobody active would hold the Admin role nationally
 
 ```json
 {
@@ -39345,7 +39036,7 @@ Request body:
 }
 ```
 
-**403**: access_required, or not_permitted: only a person with Admin MANAGE nationally
+**403**: access_required, or not_permitted: only a person with Settings · Team MANAGE given nationally
 
 ```json
 {
@@ -39438,7 +39129,7 @@ Request body:
 }
 ```
 
-**403**: access_required, or not_permitted: only a person with Admin MANAGE nationally
+**403**: access_required, or not_permitted: only a person with Settings · Team MANAGE given nationally
 
 ```json
 {
@@ -39542,7 +39233,7 @@ Request body:
 }
 ```
 
-**403**: access_required, or not_permitted: only a person with Admin MANAGE nationally
+**403**: access_required, or not_permitted: only a person with Settings · Team MANAGE given nationally
 
 ```json
 {
@@ -39597,6 +39288,184 @@ Request body:
               "type": "string",
               "enum": [
                 "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### GET /api/staff
+
+The Staff list, narrowed to the caller's own places
+
+**200**: The Staff page as it now stands
+
+```json
+{
+  "$ref": "#/components/schemas/StaffBook"
+}
+```
+
+**403**: access_required, or not_permitted
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### POST /api/staff
+
+Add a member of staff with their first role, or switch one on or off
+
+Request body:
+
+```json
+{
+  "$ref": "#/components/schemas/StaffSave"
+}
+```
+
+**200**: The Staff page as it now stands
+
+```json
+{
+  "$ref": "#/components/schemas/StaffBook"
+}
+```
+
+**400**: invalid_request: no first role for someone new, one for someone listed, no such role, or a place it may not be given
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required, or not_permitted: the change reaches beyond the caller's Settings · Team MANAGE, or comes from a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**409**: last_admin: nobody active would hold the Admin role nationally
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "last_admin"
               ]
             }
           },
@@ -40165,7 +40034,7 @@ Request body:
 }
 ```
 
-**403**: access_required, or not_permitted: the place is beyond the caller's Admin MANAGE
+**403**: access_required, or not_permitted: the place is beyond the caller's Settings · Team MANAGE
 
 ```json
 {
@@ -40294,7 +40163,7 @@ Request body:
 }
 ```
 
-**403**: access_required, or not_permitted: the place is beyond the caller's Admin MANAGE
+**403**: access_required, or not_permitted: the place is beyond the caller's Settings · Team MANAGE
 
 ```json
 {
@@ -40385,55 +40254,6 @@ Request body:
               "type": "string",
               "enum": [
                 "last_admin"
-              ]
-            }
-          },
-          "required": [
-            "code"
-          ],
-          "additionalProperties": {}
-        }
-      },
-      "required": [
-        "error"
-      ],
-      "additionalProperties": {}
-    }
-  ]
-}
-```
-
-### GET /api/access/proposal
-
-For the switch from grants: each member of staff's grants, and the roles proposed for them
-
-**200**: The proposal, a person a row
-
-```json
-{
-  "$ref": "#/components/schemas/AccessProposal"
-}
-```
-
-**403**: access_required, or not_permitted: only a national Admin shapes the business's roles
-
-```json
-{
-  "allOf": [
-    {
-      "$ref": "#/components/schemas/ErrorResponse"
-    },
-    {
-      "type": "object",
-      "properties": {
-        "error": {
-          "type": "object",
-          "properties": {
-            "code": {
-              "type": "string",
-              "enum": [
-                "access_required",
-                "not_permitted"
               ]
             }
           },
@@ -50524,97 +50344,6 @@ For the switch from grants: each member of staff's grants, and the roles propose
 }
 ```
 
-### AccessModel
-
-```json
-{
-  "type": "object",
-  "properties": {
-    "model": {
-      "type": "string",
-      "enum": [
-        "grants",
-        "roles"
-      ]
-    },
-    "roles_since": {
-      "type": [
-        "string",
-        "null"
-      ],
-      "description": "When roles took over; null while grants decide."
-    },
-    "enforced": {
-      "type": "boolean"
-    }
-  },
-  "required": [
-    "model",
-    "roles_since",
-    "enforced"
-  ],
-  "additionalProperties": false
-}
-```
-
-### AccessSwitch
-
-```json
-{
-  "type": "object",
-  "properties": {
-    "use": {
-      "type": "string",
-      "enum": [
-        "roles",
-        "grants"
-      ]
-    },
-    "give": {
-      "type": "array",
-      "items": {
-        "type": "object",
-        "properties": {
-          "email": {
-            "type": "string"
-          },
-          "role": {
-            "type": "string"
-          },
-          "geography": {
-            "type": "string",
-            "enum": [
-              "national",
-              "zone",
-              "city"
-            ]
-          },
-          "place": {
-            "type": [
-              "string",
-              "null"
-            ]
-          }
-        },
-        "required": [
-          "email",
-          "role",
-          "geography",
-          "place"
-        ],
-        "additionalProperties": false
-      },
-      "maxItems": 1000,
-      "description": "Using roles: the proposal's roles the admin confirmed, given as roles take over."
-    }
-  },
-  "required": [
-    "use"
-  ],
-  "additionalProperties": false
-}
-```
-
 ### CareTeam
 
 ```json
@@ -60046,7 +59775,7 @@ For the switch from grants: each member of staff's grants, and the roles propose
           "type": "null"
         }
       ],
-      "description": "The city they work in, one of GET /api/technicians' cities, which are those the caller's grants reach. Staff with a grant of that city or its zone see them; with none, only a national grant does."
+      "description": "The city they work in, one of GET /api/technicians' cities, which are those the caller's grants reach. Staff with a role in that city or its zone see them; with none, only a role given nationally does."
     },
     "fits_trained": {
       "type": "boolean",
@@ -60118,7 +59847,7 @@ For the switch from grants: each member of staff's grants, and the roles propose
           "type": "null"
         }
       ],
-      "description": "The city they work in, one of GET /api/technicians' cities, which are those the caller's grants reach. Staff with a grant of that city or its zone see them; with none, only a national grant does."
+      "description": "The city they work in, one of GET /api/technicians' cities, which are those the caller's grants reach. Staff with a role in that city or its zone see them; with none, only a role given nationally does."
     },
     "fits_trained": {
       "type": "boolean",
@@ -61783,7 +61512,7 @@ For the switch from grants: each member of staff's grants, and the roles propose
           "type": "null"
         }
       ],
-      "description": "The zone a grant of staff access may name."
+      "description": "The zone a role may be given in."
     },
     "served": {
       "type": "boolean",
@@ -61864,7 +61593,7 @@ For the switch from grants: each member of staff's grants, and the roles propose
           "type": "null"
         }
       ],
-      "description": "The zone a grant of staff access may name."
+      "description": "The zone a role may be given in."
     },
     "served": {
       "type": "boolean",
@@ -64827,7 +64556,7 @@ For the switch from grants: each member of staff's grants, and the roles propose
         ],
         "additionalProperties": false
       },
-      "description": "Every open place down the tree, the warehouse first, and any closed one still holding stock: those in the caller's cities, a hub with every city of its zone, and the warehouse only with a national grant."
+      "description": "Every open place down the tree, the warehouse first, and any closed one still holding stock: those in the caller's cities, a hub with every city of its zone, and the warehouse only with a role given nationally."
     },
     "other_places": {
       "type": "array",
@@ -67539,17 +67268,19 @@ For the switch from grants: each member of staff's grants, and the roles propose
         "grants": {
           "type": "array",
           "items": {
-            "$ref": "#/components/schemas/StaffGrant"
+            "type": "object",
+            "properties": {},
+            "additionalProperties": false
           },
-          "description": "A person's grants; none for a service token."
+          "maxItems": 0,
+          "description": "Always empty: grants no longer decide. Kept for the console of the release before."
         },
         "model": {
           "type": "string",
           "enum": [
-            "grants",
             "roles"
           ],
-          "description": "Whether grants or roles decide."
+          "description": "Always roles. Kept for the console of the release before, which reads it."
         },
         "roles": {
           "type": "array",
@@ -67703,7 +67434,7 @@ For the switch from grants: each member of staff's grants, and the roles propose
             ],
             "additionalProperties": false
           },
-          "description": "Once roles decide, each role a person holds, with its levels; else none."
+          "description": "Each role a person holds, with its levels; none for a service token."
         },
         "may_call": {
           "type": "array",
@@ -67733,7 +67464,7 @@ For the switch from grants: each member of staff's grants, and the roles propose
       "items": {
         "type": "string"
       },
-      "description": "The cities the header's picker offers, in the console's order: each city ops serve or with a technician at work that the caller's grants reach, every one for a grant that reaches everywhere.",
+      "description": "The cities the header's picker offers, in the console's order: each city ops serve or with a technician at work that the caller's roles reach, every one for a role that reaches everywhere.",
       "example": [
         "Gurgaon",
         "Delhi"
@@ -67741,7 +67472,7 @@ For the switch from grants: each member of staff's grants, and the roles propose
     },
     "every_city": {
       "type": "boolean",
-      "description": "Whether the caller's grants reach every city, so the picker offers them all at once; a person whose grants keep to one city has that city alone."
+      "description": "Whether the caller's roles reach every city, so the picker offers them all at once; a person whose roles keep to one city has that city alone."
     }
   },
   "required": [
@@ -67750,63 +67481,6 @@ For the switch from grants: each member of staff's grants, and the roles propose
     "staff",
     "cities",
     "every_city"
-  ],
-  "additionalProperties": false
-}
-```
-
-### StaffGrant
-
-```json
-{
-  "type": "object",
-  "properties": {
-    "department": {
-      "type": "string",
-      "enum": [
-        "operations",
-        "customer_care",
-        "finance",
-        "growth",
-        "admin"
-      ]
-    },
-    "level": {
-      "type": "string",
-      "enum": [
-        "view",
-        "act",
-        "manage"
-      ],
-      "description": "view < act < manage: each level can do what the ones before it can."
-    },
-    "geography": {
-      "type": "string",
-      "enum": [
-        "national",
-        "zone",
-        "city"
-      ]
-    },
-    "place": {
-      "anyOf": [
-        {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 60
-        },
-        {
-          "type": "null"
-        }
-      ],
-      "description": "The zone's or the city's name; null for national."
-    }
-  },
-  "required": [
-    "department",
-    "level",
-    "geography",
-    "place"
   ],
   "additionalProperties": false
 }
@@ -68350,7 +68024,7 @@ For the switch from grants: each member of staff's grants, and the roles propose
     },
     "may_run_access": {
       "type": "boolean",
-      "description": "Whether the caller may switch enforcement and change the service tokens: a person with Admin MANAGE nationally."
+      "description": "Whether the caller may switch enforcement and change the service tokens: a person with Settings · Team MANAGE given nationally."
     },
     "people": {
       "type": "array",
@@ -68362,12 +68036,6 @@ For the switch from grants: each member of staff's grants, and the roles propose
           },
           "active": {
             "type": "boolean"
-          },
-          "grants": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/StaffGrant"
-            }
           },
           "added_by": {
             "type": "string"
@@ -68401,7 +68069,6 @@ For the switch from grants: each member of staff's grants, and the roles propose
         "required": [
           "email",
           "active",
-          "grants",
           "added_by",
           "added_at",
           "changed_by",
@@ -68465,7 +68132,7 @@ For the switch from grants: each member of staff's grants, and the roles propose
       "items": {
         "type": "string"
       },
-      "description": "Every city a grant may name."
+      "description": "Every city a role may be given in."
     }
   },
   "required": [
@@ -68500,40 +68167,6 @@ For the switch from grants: each member of staff's grants, and the roles propose
 }
 ```
 
-### StaffSave
-
-```json
-{
-  "type": "object",
-  "properties": {
-    "email": {
-      "type": "string",
-      "maxLength": 254,
-      "format": "email",
-      "description": "Their Cloudflare Access e-mail."
-    },
-    "active": {
-      "type": "boolean",
-      "description": "False keeps them listed, with their grants, but lets them in nowhere."
-    },
-    "grants": {
-      "type": "array",
-      "items": {
-        "$ref": "#/components/schemas/StaffGrant"
-      },
-      "maxItems": 40,
-      "description": "Every grant they are to hold; this replaces them all."
-    }
-  },
-  "required": [
-    "email",
-    "active",
-    "grants"
-  ],
-  "additionalProperties": false
-}
-```
-
 ### StaffServiceToken
 
 ```json
@@ -68556,6 +68189,78 @@ For the switch from grants: each member of staff's grants, and the roles propose
     "label"
   ],
   "additionalProperties": false
+}
+```
+
+### StaffSave
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "email": {
+      "type": "string",
+      "maxLength": 254,
+      "format": "email",
+      "description": "Their Cloudflare Access e-mail."
+    },
+    "active": {
+      "type": "boolean",
+      "description": "False keeps them listed, with their roles, but lets them in nowhere."
+    },
+    "first_role": {
+      "$ref": "#/components/schemas/StaffFirstRole"
+    }
+  },
+  "required": [
+    "email",
+    "active"
+  ],
+  "additionalProperties": false
+}
+```
+
+### StaffFirstRole
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "role": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 60,
+      "description": "A built-in role's key, or one of the business's own's id."
+    },
+    "geography": {
+      "type": "string",
+      "enum": [
+        "national",
+        "zone",
+        "city"
+      ]
+    },
+    "place": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The zone's or the city's name; null for national."
+    }
+  },
+  "required": [
+    "role",
+    "geography",
+    "place"
+  ],
+  "additionalProperties": false,
+  "description": "The role someone not yet listed is added with, which they need; never sent for someone listed."
 }
 ```
 
@@ -68660,29 +68365,12 @@ For the switch from grants: each member of staff's grants, and the roles propose
         "additionalProperties": false
       },
       "description": "The roles held at the caller's own places."
-    },
-    "model": {
-      "type": "string",
-      "enum": [
-        "grants",
-        "roles"
-      ],
-      "description": "Whether grants or roles decide, until switched."
-    },
-    "roles_since": {
-      "type": [
-        "string",
-        "null"
-      ],
-      "description": "When roles took over; null while grants decide."
     }
   },
   "required": [
     "built_in",
     "custom",
-    "held",
-    "model",
-    "roles_since"
+    "held"
   ],
   "additionalProperties": false
 }
@@ -68914,68 +68602,6 @@ For the switch from grants: each member of staff's grants, and the roles propose
   },
   "required": [
     "id"
-  ],
-  "additionalProperties": false
-}
-```
-
-### AccessProposal
-
-```json
-{
-  "type": "object",
-  "properties": {
-    "people": {
-      "type": "array",
-      "items": {
-        "type": "object",
-        "properties": {
-          "email": {
-            "type": "string"
-          },
-          "roles": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "role": {
-                  "type": "string"
-                },
-                "geography": {
-                  "type": "string",
-                  "enum": [
-                    "national",
-                    "zone",
-                    "city"
-                  ]
-                },
-                "place": {
-                  "type": [
-                    "string",
-                    "null"
-                  ],
-                  "description": "The zone's or the city's name; null for national."
-                }
-              },
-              "required": [
-                "role",
-                "geography",
-                "place"
-              ],
-              "additionalProperties": false
-            }
-          }
-        },
-        "required": [
-          "email",
-          "roles"
-        ],
-        "additionalProperties": false
-      }
-    }
-  },
-  "required": [
-    "people"
   ],
   "additionalProperties": false
 }

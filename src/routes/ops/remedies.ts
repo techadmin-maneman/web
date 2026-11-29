@@ -1,6 +1,6 @@
 // Remedies, behind Access (Customer Care; docs/decisions/0143-remedies.md).
 
-import { grants } from "../../http/staff-access.ts";
+import { reaches } from "../../http/staff-access.ts";
 import { opsRoute } from "../../http/session-routes.ts";
 import { z } from "@hono/zod-openapi";
 import type { Context } from "hono";
@@ -94,7 +94,7 @@ export function registerOpsRemedies(app: App): void {
     const body = c.req.valid("json");
     const [{ remedyLimit }, approves] = await Promise.all([
       opsInputs(c),
-      grants(c, { department: "customer_care", level: "manage", area: "clients_care" }),
+      reaches(c, { department: "customer_care", level: "manage", area: "clients_care" }),
     ]);
     const given = await giveRemedy(c.env.DB, {
       ...changeOf(c),

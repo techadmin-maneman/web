@@ -14,7 +14,6 @@ const unused = (name: string): string =>
     ...CITY_COLUMNS.filter(([table]) => !OWN.has(table)).map(
       ([table, column]) => `NOT EXISTS (SELECT 1 FROM ${table} WHERE ${column} = ${name})`,
     ),
-    `NOT EXISTS (SELECT 1 FROM staff_grants WHERE geography = 'city' AND place = ${name})`,
     `NOT EXISTS (SELECT 1 FROM staff_roles WHERE geography = 'city' AND place = ${name})`,
   ].join(" AND ");
 

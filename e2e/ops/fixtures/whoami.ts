@@ -2,7 +2,10 @@
 // ahead; and the cities served, which the header's picker offers (ADR 0225). A spec names the cities it needs.
 
 import type { Page } from "@playwright/test";
+import type { Department, Level } from "../../../src/policy/access.ts";
 import { ROUTE_NEEDS } from "../../../src/policy/console-routes.ts";
+import { DEPARTMENT_AREAS } from "../../../src/policy/decide.ts";
+import { BUILT_IN_ROLES } from "../../../src/policy/roles.ts";
 import { shell } from "../../../apps/ops/src/content.ts";
 import { json, type Answer, type OpsReply } from "../answer.ts";
 
@@ -14,7 +17,7 @@ export const signedInLocally = (cities: readonly string[]): Answer =>
       enforced: false,
       listed: false,
       grants: [],
-      model: "grants",
+      model: "roles",
       roles: [],
       may_call: Object.keys(ROUTE_NEEDS),
     },
@@ -27,4 +30,28 @@ export async function chooseCity(page: Page, city: string): Promise<void> {
   const header = page.getByRole("banner");
   await header.getByRole("button", { name: new RegExp(`^${shell.city.name}: `) }).click();
   await header.getByRole("button", { name: city, exact: true }).click();
+}
+
+type Roles = OpsReply<"/api/whoami">["staff"]["roles"];
+
+/**
+ * The roles whoami names for what a spec gives someone: a department at a level and a place, as a role over that
+ * department's areas (DEPARTMENT_AREAS); Admin MANAGE given nationally is the built-in Admin.
+ */
+export function rolesOf(
+  given: readonly {
+    readonly department: Department;
+    readonly level: Level;
+    readonly geography: "national" | "zone" | "city";
+    readonly place: string | null;
+  }[],
+): Roles {
+  return given.map(({ department, level, geography, place }) => ({
+    levels:
+      department === "admin" && level === "manage" && geography === "national"
+        ? BUILT_IN_ROLES.admin.levels
+        : Object.fromEntries(DEPARTMENT_AREAS[department].map((area) => [area, level])),
+    geography,
+    place,
+  }));
 }

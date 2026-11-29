@@ -7,7 +7,6 @@ import { DrawerButton } from "@maneman/ui/DrawerButton";
 import { FormDrawer } from "@maneman/ui/FormDrawer";
 import form from "@maneman/ui/forms.module.css";
 import { ViewRows } from "@maneman/ui/ListRow";
-import { Note } from "@maneman/ui/Note";
 import { Panel } from "@maneman/ui/Panel";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { Table } from "@maneman/ui/Table";
@@ -157,7 +156,6 @@ function RolesPanel(props: { readonly book: RolesBook; readonly onChanged: (book
     <>
       {mayShape && <AddRole onAdded={added} />}
       <Panel titleId="roles" title={copy.title}>
-        <Note>{copy.notYet}</Note>
         <RolesTable
           rows={rows}
           onOpen={(id) => {

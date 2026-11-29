@@ -21,6 +21,7 @@ import { ROUTE_NEEDS } from "../../src/policy/console-routes.ts";
 import { states } from "../../packages/ui/words.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
 import { counts } from "../../apps/ops/src/content/counts.ts";
+import { rolesOf } from "./fixtures/whoami.ts";
 
 const copy = opsCopy.technicians;
 const SENIOR = "9a000000-0000-4000-8000-000000000001";
@@ -97,9 +98,9 @@ const allBut = (refused: (call: string) => boolean): Answer =>
     staff: {
       enforced: true,
       listed: true,
-      grants: [{ department: "operations", level: "manage", geography: "national", place: null }],
-      model: "grants",
-      roles: [],
+      grants: [],
+      model: "roles",
+      roles: rolesOf([{ department: "operations", level: "manage", geography: "national", place: null }]),
       may_call: Object.keys(ROUTE_NEEDS).filter((call) => !refused(call)),
     },
     cities: ["Gurgaon", "Delhi"],

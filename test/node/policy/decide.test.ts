@@ -1,10 +1,10 @@
-// What decides a call (src/policy/decide.ts): grants until access switches to roles, then the roles held, by area. The
-// table test holds every route to an area, so none is shut to everyone once roles decide.
+// What decides a call (src/policy/decide.ts): the roles held, by area. The table test holds every route to an area, so
+// none is shut to everyone.
 
 import { describe, expect, it } from "vitest";
 import { NATIONAL, type CallerAccess, type Place } from "../../../src/policy/access.ts";
 import { ROUTES, routeNeed, SIGNED_IN, type RouteNeed } from "../../../src/policy/console-routes.ts";
-import { meetsNeed, reached, routesOpen, runsAccess, seen, teamCaller } from "../../../src/policy/decide.ts";
+import { meetsNeed, reached, routesOpen, runsAccess, seen } from "../../../src/policy/decide.ts";
 import { BUILT_IN_ROLES, type BuiltInRole } from "../../../src/policy/roles.ts";
 
 const ZONE_OF = new Map([
@@ -13,12 +13,12 @@ const ZONE_OF = new Map([
 ]);
 const GURGAON: Place = { geography: "city", name: "Gurgaon" };
 
-/** A person holding these built-in roles, once roles decide. */
+/** A person holding these built-in roles. */
 function holding(...roles: readonly (readonly [BuiltInRole, Place])[]): CallerAccess {
   return {
     enforced: true,
     zoneOf: ZONE_OF,
-    caller: { kind: "person", active: true, grants: [] },
+    caller: { kind: "person", active: true },
     roles: roles.map(([role, place]) => ({ levels: BUILT_IN_ROLES[role].levels, place })),
   };
 }
@@ -65,22 +65,14 @@ describe("deciding by roles", () => {
     expect(seen(manager)).toEqual({ kind: "everywhere" });
   });
 
-  it("runs access from Settings · Team MANAGE given nationally, and reads the Staff list's rules from it", () => {
+  it("runs access from Settings · Team MANAGE given nationally", () => {
     expect(runsAccess(holding(["admin", NATIONAL]))).toBe(true);
     expect(runsAccess(holding(["city_manager", GURGAON], ["finance", NATIONAL]))).toBe(false);
-    const team = teamCaller(holding(["admin", NATIONAL], ["viewer", GURGAON]));
-    expect(team.kind === "person" ? team.grants : []).toEqual([
-      { department: "admin", level: "manage", place: NATIONAL },
-    ]);
+    expect(runsAccess({ ...holding(["admin", NATIONAL]), caller: { kind: "person", active: false } })).toBe(false);
   });
 
-  it("decides by grants until roles are held", () => {
-    const granted: CallerAccess = {
-      enforced: true,
-      zoneOf: ZONE_OF,
-      caller: { kind: "person", active: true, grants: [{ department: "operations", level: "act", place: GURGAON }] },
-    };
-    expect(meetsNeed(granted, DISPATCH_IN_PLACES)).toBe(true);
-    expect(reached(granted, DISPATCH_IN_PLACES)).toEqual({ kind: "cities", cities: new Set(["Gurgaon"]) });
+  it("lets nobody in who holds no role", () => {
+    expect(meetsNeed(holding(), DISPATCH_IN_PLACES)).toBe(false);
+    expect(reached(holding(), DISPATCH_IN_PLACES)).toEqual({ kind: "cities", cities: new Set() });
   });
 });

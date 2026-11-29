@@ -1,34 +1,37 @@
 // What the console offers the person signed in (apps/ops/src/lib/access.ts): a button only where the API would let
-// its call through, from whoami's routes, and a choice inside a call, as waiving a no-show is, only where their grants
-// reach it, by the same rules the API asks it with.
+// its call through, from whoami's routes, and a choice inside a call, as waiving a no-show is, only where their roles
+// reach it, by the same rules the API asks it with. A department given here is the role over its areas.
 
 import { describe, expect, it } from "vitest";
+import type { Department, Level } from "../../../../../src/policy/access.ts";
+import { DEPARTMENT_AREAS } from "../../../../../src/policy/decide.ts";
 import { BUILT_IN_ROLES } from "../../../../../src/policy/roles.ts";
 import type { Whoami } from "../../../../../apps/ops/src/api.ts";
 import { accessOf, REFUNDING_A_DISPUTE, taskNeed, WAIVING_A_NO_SHOW } from "../../../../../apps/ops/src/lib/access.ts";
 
 type Staff = Whoami["staff"];
-type StaffGrant = Staff["grants"][number];
+type Role = Staff["roles"][number];
 
-const national = (department: StaffGrant["department"], level: StaffGrant["level"]): StaffGrant => ({
-  department,
-  level,
-  geography: "national",
-  place: null,
+/** A department's work at a level, as the role over its areas, given in one city or nationally. */
+const given = (department: Department, level: Level, city: string | null = null): Role => ({
+  levels: Object.fromEntries(DEPARTMENT_AREAS[department].map((area) => [area, level])),
+  geography: city === null ? "national" : "city",
+  place: city,
 });
+const national = (department: Department, level: Level): Role => given(department, level);
 
-const enforced = (grants: StaffGrant[], mayCall: string[]): Staff => ({
+const enforced = (roles: Role[], mayCall: string[]): Staff => ({
   enforced: true,
   listed: true,
-  grants,
-  model: "grants",
-  roles: [],
+  grants: [],
+  model: "roles",
+  roles,
   may_call: mayCall,
 });
 
 describe("what the console offers the person signed in", () => {
   it("offers everything while the Staff list is not enforced, as the API refuses nothing then", () => {
-    const access = accessOf({ enforced: false, listed: false, grants: [], model: "grants", roles: [], may_call: [] });
+    const access = accessOf({ enforced: false, listed: false, grants: [], model: "roles", roles: [], may_call: [] });
     expect(access.mayCall("POST /api/deletion-requests/{id}/decision")).toBe(true);
     expect(access.reaches(WAIVING_A_NO_SHOW)).toBe(true);
   });
@@ -57,9 +60,8 @@ describe("what the console offers the person signed in", () => {
   });
 
   it("offers waiving to Finance Manage in one city, which the API then asks in the case’s own city", () => {
-    const delhi: StaffGrant = { department: "finance", level: "manage", geography: "city", place: "Delhi" };
-    expect(accessOf(enforced([delhi], [])).reaches(WAIVING_A_NO_SHOW)).toBe(true);
-    expect(accessOf(enforced([{ ...delhi, level: "act" }], [])).reaches(WAIVING_A_NO_SHOW)).toBe(false);
+    expect(accessOf(enforced([given("finance", "manage", "Delhi")], [])).reaches(WAIVING_A_NO_SHOW)).toBe(true);
+    expect(accessOf(enforced([given("finance", "act", "Delhi")], [])).reaches(WAIVING_A_NO_SHOW)).toBe(false);
   });
 
   it("reaches nothing for a person switched off, whatever they hold", () => {
@@ -67,16 +69,14 @@ describe("what the console offers the person signed in", () => {
     expect(off.reaches(WAIVING_A_NO_SHOW)).toBe(false);
   });
 
-  it("decides by the roles whoami names once roles decide, Serve anyway's need included", () => {
+  it("decides by the built-in roles whoami names, Serve anyway's need included", () => {
     const admin = accessOf({
       ...enforced([], []),
-      model: "roles",
       roles: [{ levels: BUILT_IN_ROLES.admin.levels, geography: "national", place: null }],
     });
     expect(admin.reaches({ department: "admin", level: "manage", area: "settings_business" })).toBe(true);
     const manager = accessOf({
       ...enforced([], []),
-      model: "roles",
       roles: [{ levels: BUILT_IN_ROLES.city_manager.levels, geography: "city", place: "Gurgaon" }],
     });
     expect(manager.reaches(WAIVING_A_NO_SHOW)).toBe(true);

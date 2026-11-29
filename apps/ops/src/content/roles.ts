@@ -14,8 +14,6 @@ const where = (place: string | null) => (place === null ? "nationally" : `in ${p
 
 export const roles = {
   title: "Roles",
-  /** Until the switch, beneath the page's title. */
-  notYet: "Roles take over when access switches to them. Until then, Staff’s grants decide.",
   columns: { role: "Role", kind: "Kind", holders: "Held by" },
   builtIn: "Built-in",
   custom: "Your own",
@@ -67,7 +65,7 @@ export const roles = {
     code_exists: "A role has that name.",
     not_found: changed("This role is gone."),
     in_use: "Someone was given it since. Check who, then delete again.",
-    not_permitted: "Only national Admin · Manage can change roles.",
+    not_permitted: "Only an Admin given nationally can change roles.",
     ...ERRORS,
   },
   /** On a person's Staff record. */
@@ -76,7 +74,7 @@ export const roles = {
     none: "No roles yet.",
     /** In the Staff list's Roles column. */
     noneShort: "None",
-    /** A phone's row: their roles beneath their grants. */
+    /** A phone's row: their roles beneath their email. */
     line: (roles: string) => `Roles: ${roles}`,
     /** For an admin whose read is narrowed to their own places. */
     yourPlaces: "Shows only the roles held at your places.",
@@ -96,59 +94,10 @@ export const roles = {
     errors: {
       role: changed("That role is gone."),
       place: "Choose where. A City manager holds a city, a Zone manager a zone, and Admin is National.",
-      not_permitted: "You need Admin · Manage over that place.",
+      not_permitted: "You need to manage the team in that place.",
       last_admin: "Someone must keep Admin nationally. Give it to someone else first.",
       not_found: changed("No longer listed."),
       ...ERRORS,
-    },
-  },
-  /** On Staff, before roles take over, and for the week after. */
-  switching: {
-    title: "Switch to roles",
-    note: "Each person’s grants, matched to roles. Leave out any you don’t want, or give others on their record first.",
-    none: "Nobody to switch.",
-    /** One of the roles proposed for a person, ticked to be given at the switch. */
-    give: (role: string) => `Give ${role}`,
-    /** "Money: View to None", a level each area a grant reached moves to. */
-    lost: (area: string, was: string, now: string) => `${area}: ${was} to ${now}`,
-    /** Someone listed with no role proposed. */
-    nothing: "No role. Sees nothing once roles decide.",
-    /** Someone switched off: their roles are given, for when they are let in again. */
-    off: "Switched off.",
-    /** "Supply chain: Manage to Act in Gurgaon", "Money: View to None nationally" */
-    at: (lost: string, place: string | null) => (place === null ? `${lost} nationally` : `${lost} in ${place}`),
-    typed: "ROLES",
-    use: {
-      open: "Use roles",
-      label: () => "Use roles",
-      warning: () => "Use roles? Access control turns on, and anyone without a role can’t use the console.",
-      confirm: "Use roles",
-      sending: "Switching…",
-    },
-    errors: {
-      last_admin: "Keep an Admin role in: someone must hold Admin nationally.",
-      access_model: changed("Roles decide already."),
-      invalid_request: changed("A role or a person changed."),
-      not_permitted: "Only national Admin · Manage can switch.",
-      ...ERRORS,
-    },
-    decided: {
-      title: "Roles decide",
-      since: (date: string) => `Since ${date}.`,
-      until: (date: string) => `You can switch back until ${date}.`,
-      back: {
-        open: "Switch back",
-        label: () => "Switch back to grants",
-        warning: () => "Switch back to grants? Access control stays on.",
-        confirm: "Switch back",
-        sending: "Switching…",
-      },
-      errors: {
-        window_passed: "The week to switch back has passed.",
-        access_model: changed("Grants decide already."),
-        not_permitted: "Only national Admin · Manage can switch.",
-        ...ERRORS,
-      },
     },
   },
   /** What a person's roles let them open, by place. */

@@ -1,4 +1,4 @@
-// The Tasks board as the caller reads it (docs/decisions/0303-snoozing-a-task.md): each group where their grants
+// The Tasks board as the caller reads it (docs/decisions/0303-snoozing-a-task.md): each group where their roles
 // reach, the groups of their own departments, and the tasks past the lapse days apart. Tasks (src/routes/ops/tasks.ts)
 // answers it; Clients' view "Needs something" (src/routes/ops/clients.ts) reads the clients it names.
 
@@ -16,7 +16,7 @@ import { meetsNeed, reached } from "../policy/decide.ts";
 
 /**
  * Every task on the board in the caller's cities, or one client's, as a look at it reads them now: each group's where
- * their grants in its department reach at the level asked.
+ * their roles in its department reach at the level asked.
  */
 export async function readTheBoard(c: Context<AppEnv>, level: Level, person?: string, city?: string) {
   const [inputs, access] = await Promise.all([opsInputs(c), callerAccess(c)]);

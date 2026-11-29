@@ -23,20 +23,17 @@ import { longDate } from "@maneman/web-kit/dates";
 import { useState } from "react";
 import { type RolesBook, type StaffList, type StaffPerson, type StaffToken } from "../api.ts";
 import { settings } from "../content/settings.ts";
-import { useAccess, useRolesDecide, whoami } from "../lib/access.ts";
-import { AccessSwitch } from "./AccessSwitch.tsx";
+import { useAccess, whoami } from "../lib/access.ts";
 import { AddForm } from "@maneman/ui/AddForm";
 import { DeleteAction } from "@maneman/ui/DeleteAction";
 import { whoWords } from "../lib/who.ts";
 import { Failed, PanelLoading, PanelFailed } from "@maneman/ui/States";
-import { grantWords } from "../lib/grants.ts";
 import { AddPerson } from "./StaffForm.tsx";
 import { StaffRecord } from "./StaffRecord.tsx";
 import { rolesLine, StaffRoles } from "./StaffRoles.tsx";
 import { rolesApi } from "../roles/index.ts";
 import { roles } from "../content/roles.ts";
 import form from "@maneman/ui/forms.module.css";
-import styles from "./staff.module.css";
 import { staffApi } from "./staff-api.ts";
 import { FormDrawer } from "@maneman/ui/FormDrawer";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
@@ -60,13 +57,10 @@ interface RolesProps {
 function Enforcement({ staff, onChanged }: PanelProps) {
   const words = copy.enforcement;
   const on = staff.enforced.on;
-  const rolesDecide = useRolesDecide();
-  const onWords = rolesDecide ? words.onRoles : words.on;
-  const starting = rolesDecide ? { ...words.starting, warning: words.starting.warningRoles } : words.starting;
   const { set_by: setBy, set_at: setAt } = staff.enforced;
   return (
     <Panel titleId="staff-enforcement" title={words.title}>
-      <Note>{on ? onWords : words.off}</Note>
+      <Note>{on ? words.on : words.off}</Note>
       {setBy !== null && setAt !== null && <Note>{words.setBy(whoWords(setBy), longDate(setAt))}</Note>}
       {staff.may_run_access && (
         <div className={form.recordFoot}>
@@ -75,7 +69,7 @@ function Enforcement({ staff, onChanged }: PanelProps) {
             key={String(on)}
             name={copy.title}
             tone={on ? "danger" : "primary"}
-            words={on ? words.stopping : starting}
+            words={on ? words.stopping : words.starting}
             typed={on ? words.typed : undefined}
             send={() => staffApi.setEnforcement(!on)}
             refusal={(code) => errorText(words.errors, { code })}
@@ -90,19 +84,17 @@ function Enforcement({ staff, onChanged }: PanelProps) {
 /** A person on the list, with their roles in one line: null until the roles are in hand. */
 type Person = StaffList["people"][number] & { readonly roles: string | null };
 
-/** Each person by their sign-in email, the way their record opens, with their access and roles. */
-const accessOf = (person: Person) => person.grants.map(grantWords).join(" ") || copy.noAccess;
+/** Each person by their sign-in email, the way their record opens, with their roles. */
 const rolesOf = (person: Person) => (person.roles === null ? "" : person.roles || roles.person.noneShort);
 
 const COLUMNS: readonly Column<Person>[] = [
   { label: copy.columns.person, sort: (person) => person.email },
-  { label: copy.columns.access, sort: accessOf },
   { label: copy.columns.roles, sort: rolesOf },
 ];
 
 function PeopleTable({ people, onOpen }: { people: readonly Person[]; onOpen: (email: string) => void }) {
   const view = useTableView(people, COLUMNS, {
-    search: (person) => `${person.email} ${accessOf(person)} ${person.roles ?? ""}`,
+    search: (person) => `${person.email} ${person.roles ?? ""}`,
   });
   const phone = useIsPhone();
   if (phone) {
@@ -115,14 +107,7 @@ function PeopleTable({ people, onOpen }: { people: readonly Person[]; onOpen: (e
           row={(person) => ({
             key: person.email,
             title: person.email,
-            meta: (
-              <>
-                <span className={styles.metaLine}>
-                  {person.grants.length === 0 ? copy.noAccess : person.grants.map(grantWords).join(" · ")}
-                </span>
-                {person.roles !== null && <span className={styles.metaLine}>{roles.person.line(rolesOf(person))}</span>}
-              </>
-            ),
+            meta: person.roles === null ? undefined : roles.person.line(rolesOf(person)),
             label: copy.open(person.email),
             onClick: () => {
               onOpen(person.email);
@@ -156,15 +141,6 @@ function PeopleTable({ people, onOpen }: { people: readonly Person[]; onOpen: (e
                   {each.email}
                 </TextButton>
               </th>
-              <td>
-                {each.grants.length === 0
-                  ? copy.noAccess
-                  : each.grants.map((grant) => (
-                      <span className={styles.grantLine} key={grantWords(grant)}>
-                        {grantWords(grant)}
-                      </span>
-                    ))}
-              </td>
               <td>{rolesOf(each)}</td>
             </tr>
           ))}
@@ -175,7 +151,7 @@ function PeopleTable({ people, onOpen }: { people: readonly Person[]; onOpen: (e
   );
 }
 
-/** A person's record beside the list: their grants, then their roles and what those let them see. */
+/** A person's record beside the list: whether they are let in, then their roles and what those let them see. */
 function PersonDrawer(
   props: PanelProps &
     RolesProps & { readonly person: StaffPerson; readonly onClose: () => void; readonly onRemoved: () => void },
@@ -226,7 +202,7 @@ function People({ staff, onChanged, book, rolesFailed, onRoles }: PanelProps & R
   /** The e-mail of the person open, or null. */
   const [open, setOpen] = useState<string | null>(null);
   const [said, setSaid] = useState<string | null>(null);
-  const mayGrant = useAccess().mayCall("POST /api/staff");
+  const mayAdd = useAccess().mayCall("POST /api/staff");
   const person = staff.people.find((each) => each.email === open) ?? null;
   const listed = staff.people.map((each) => ({ ...each, roles: book === null ? null : rolesLine(book, each.email) }));
   const opening = (email: string) => {
@@ -237,13 +213,17 @@ function People({ staff, onChanged, book, rolesFailed, onRoles }: PanelProps & R
   return (
     <>
       <PageActions>
-        {mayGrant && (
+        {mayAdd && book !== null && (
           <DrawerButton icon={ACTION_ICONS.userPlus} primary label={copy.add}>
             {(close) => (
               <AddPerson
                 staff={staff}
+                book={book}
                 onAdded={(next) => {
                   onChanged(next);
+                  void rolesApi.roles().then((answer) => {
+                    if (answer.ok) onRoles(answer.body);
+                  });
                   setSaid(copy.saved);
                   close();
                 }}
@@ -294,7 +274,7 @@ function People({ staff, onChanged, book, rolesFailed, onRoles }: PanelProps & R
 
 interface TokenRowProps {
   readonly token: StaffToken;
-  /** Whether the viewer may take it off: only a person with Admin · Manage nationally. */
+  /** Whether the viewer may take it off: only a person with Settings · Team MANAGE given nationally. */
   readonly removable: boolean;
   readonly onChanged: (staff: StaffList) => void;
 }
@@ -418,7 +398,6 @@ export function Staff() {
   return (
     <>
       <Enforcement staff={staff} onChanged={setChanged} />
-      {book !== null && <AccessSwitch staff={staff} book={book} />}
       <People staff={staff} onChanged={setChanged} book={book} rolesFailed={rolesFailed} onRoles={setRolesChanged} />
       <ServiceTokens staff={staff} onChanged={setChanged} />
     </>

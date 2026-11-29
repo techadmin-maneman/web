@@ -22,6 +22,7 @@ import { EDITING } from "../../apps/ops/src/content/common.ts";
 import { states } from "../../packages/ui/words.ts";
 import { ROUTE_NEEDS } from "../../src/policy/console-routes.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
+import { rolesOf } from "./fixtures/whoami.ts";
 
 const words = opsCopy.technicians.payGrade;
 const add = opsCopy.technicians.add;
@@ -49,9 +50,9 @@ const NO_FINANCE = json({
   staff: {
     enforced: true,
     listed: true,
-    grants: [{ department: "operations", level: "manage", geography: "national", place: null }],
-    model: "grants",
-    roles: [],
+    grants: [],
+    model: "roles",
+    roles: rolesOf([{ department: "operations", level: "manage", geography: "national", place: null }]),
     may_call: Object.keys(ROUTE_NEEDS).filter((call) => !call.includes("/api/technician-pay")),
   },
   cities: ["Gurgaon", "Noida"],

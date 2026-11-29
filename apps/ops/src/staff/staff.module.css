@@ -1,25 +1,5 @@
-.grantLine {
-  display: block;
-  white-space: nowrap;
-}
-
-/* Another department, added beneath a person's grants. */
-.addGrant {
-  margin-top: var(--sp-12);
-}
-
-/* What a role gives, in the add form (./StaffForm.tsx): its grants a line each, above where they apply. */
-.roleGrants {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-4);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-size: var(--fs-14);
-}
-
-/* A record's roles, and what they let the person see, each under its heading beneath the grants (./StaffRoles.tsx). */
+/* A record's roles, and what they let the person see, each under its heading beneath whether they are let in
+   (./StaffRoles.tsx). */
 .roles {
   display: flex;
   flex-direction: column;
@@ -29,14 +9,4 @@
 
 .roles > h3 {
   margin: 0;
-}
-
-/* A phone row's grants, and its roles beneath them. */
-.metaLine {
-  display: block;
-}
-
-/* An e-mail as a group's name in the switch (./AccessSwitch.tsx): a long one breaks rather than run past the panel. */
-.email {
-  overflow-wrap: anywhere;
 }

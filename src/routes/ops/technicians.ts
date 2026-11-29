@@ -116,7 +116,7 @@ const ZoneSchema = z
 const CitySchema = z.union([z.string().min(1).max(60), z.null()]).openapi({
   description:
     "The city they work in, one of GET /api/technicians' cities, which are those the caller's grants reach. Staff with " +
-    "a grant of that city or its zone see them; with none, only a national grant does.",
+    "a role in that city or its zone see them; with none, only a role given nationally does.",
 });
 
 const FitsTrainedSchema = z
@@ -296,7 +296,7 @@ async function technicianToChange(c: Context<AppEnv>, id: string): Promise<Roste
 const CHANGEABLE = ["name", "mobile", "zone", "city", "fits_trained", "training_end_date", "start_date"] as const;
 
 /**
- * Whether the caller may give a technician this city: one of ours that their grants reach, or none (GIVING_NO_CITY).
+ * Whether the caller may give a technician this city: one of ours that their roles reach, or none (GIVING_NO_CITY).
  * Undefined, a change that leaves their city alone, may always be sent.
  */
 async function mayGiveCity(c: Context<AppEnv>, city: string | null | undefined): Promise<boolean> {

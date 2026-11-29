@@ -8301,100 +8301,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/access/roles": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Use roles in place of grants, with the roles confirmed, or, within a week of that, use grants again */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["AccessSwitch"];
-                };
-            };
-            responses: {
-                /** @description What decides now */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["AccessModel"];
-                    };
-                };
-                /** @description invalid_request: a role given is not ours, at a place a role may not name, or to nobody listed */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ErrorResponse"] & ({
-                            error: {
-                                /** @enum {string} */
-                                code: "invalid_request";
-                            } & {
-                                [key: string]: unknown;
-                            };
-                        } & {
-                            [key: string]: unknown;
-                        });
-                    };
-                };
-                /** @description access_required, or not_permitted: only a national Admin, a person, makes the switch */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ErrorResponse"] & ({
-                            error: {
-                                /** @enum {string} */
-                                code: "access_required" | "not_permitted";
-                            } & {
-                                [key: string]: unknown;
-                            };
-                        } & {
-                            [key: string]: unknown;
-                        });
-                    };
-                };
-                /** @description access_model: that one decides already; last_admin: nobody active would hold Admin nationally; window_passed: grants may decide again only within a week of the switch */
-                409: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ErrorResponse"] & ({
-                            error: {
-                                /** @enum {string} */
-                                code: "window_passed" | "last_admin" | "access_model";
-                            } & {
-                                [key: string]: unknown;
-                            };
-                        } & {
-                            [key: string]: unknown;
-                        });
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/care-team": {
         parameters: {
             query?: never;
@@ -20449,7 +20355,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** A zone added, last in the order: a region of cities a grant of staff access may name */
+        /** A zone added, last in the order: a region of cities a role may be given in */
         post: {
             parameters: {
                 query?: never;
@@ -28617,7 +28523,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Take a member of staff off the list, with their grants. What they did stays in the audit log */
+        /** Take a member of staff off the list, with their roles. What they did stays in the audit log */
         post: {
             parameters: {
                 query?: never;
@@ -28658,7 +28564,7 @@ export interface paths {
                         });
                     };
                 };
-                /** @description access_required, or not_permitted: their grants reach beyond the caller's Admin MANAGE, it is the caller, or a service token asks */
+                /** @description access_required, or not_permitted: their roles reach beyond the caller's Settings · Team MANAGE, it is the caller, or a service token asks */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -28694,139 +28600,7 @@ export interface paths {
                         });
                     };
                 };
-                /** @description last_admin: nobody would be left with Admin MANAGE nationally */
-                409: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ErrorResponse"] & ({
-                            error: {
-                                /** @enum {string} */
-                                code: "last_admin";
-                            } & {
-                                [key: string]: unknown;
-                            };
-                        } & {
-                            [key: string]: unknown;
-                        });
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/staff": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** The Staff list, narrowed to the caller's own places */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description The Staff page as it now stands */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["StaffBook"];
-                    };
-                };
-                /** @description access_required, or not_permitted */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ErrorResponse"] & ({
-                            error: {
-                                /** @enum {string} */
-                                code: "access_required" | "not_permitted";
-                            } & {
-                                [key: string]: unknown;
-                            };
-                        } & {
-                            [key: string]: unknown;
-                        });
-                    };
-                };
-            };
-        };
-        put?: never;
-        /** Add a member of staff, or replace their grants and whether they are let in */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["StaffSave"];
-                };
-            };
-            responses: {
-                /** @description The Staff page as it now stands */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["StaffBook"];
-                    };
-                };
-                /** @description invalid_request: a grant names no place it may, or the same place twice */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ErrorResponse"] & ({
-                            error: {
-                                /** @enum {string} */
-                                code: "invalid_request";
-                            } & {
-                                [key: string]: unknown;
-                            };
-                        } & {
-                            [key: string]: unknown;
-                        });
-                    };
-                };
-                /** @description access_required, or not_permitted: the change reaches beyond the caller's Admin MANAGE, or comes from a service token */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ErrorResponse"] & ({
-                            error: {
-                                /** @enum {string} */
-                                code: "access_required" | "not_permitted";
-                            } & {
-                                [key: string]: unknown;
-                            };
-                        } & {
-                            [key: string]: unknown;
-                        });
-                    };
-                };
-                /** @description last_admin: nobody would be left with Admin MANAGE nationally */
+                /** @description last_admin: nobody active would hold the Admin role nationally */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -28904,7 +28678,7 @@ export interface paths {
                         });
                     };
                 };
-                /** @description access_required, or not_permitted: only a person with Admin MANAGE nationally */
+                /** @description access_required, or not_permitted: only a person with Settings · Team MANAGE given nationally */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -28980,7 +28754,7 @@ export interface paths {
                         });
                     };
                 };
-                /** @description access_required, or not_permitted: only a person with Admin MANAGE nationally */
+                /** @description access_required, or not_permitted: only a person with Settings · Team MANAGE given nationally */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -29059,7 +28833,7 @@ export interface paths {
                         });
                     };
                 };
-                /** @description access_required, or not_permitted: only a person with Admin MANAGE nationally */
+                /** @description access_required, or not_permitted: only a person with Settings · Team MANAGE given nationally */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -29087,6 +28861,138 @@ export interface paths {
                             error: {
                                 /** @enum {string} */
                                 code: "not_found";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/staff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The Staff list, narrowed to the caller's own places */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The Staff page as it now stands */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StaffBook"];
+                    };
+                };
+                /** @description access_required, or not_permitted */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "access_required" | "not_permitted";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Add a member of staff with their first role, or switch one on or off */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["StaffSave"];
+                };
+            };
+            responses: {
+                /** @description The Staff page as it now stands */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StaffBook"];
+                    };
+                };
+                /** @description invalid_request: no first role for someone new, one for someone listed, no such role, or a place it may not be given */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_request";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description access_required, or not_permitted: the change reaches beyond the caller's Settings · Team MANAGE, or comes from a service token */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "access_required" | "not_permitted";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description last_admin: nobody active would hold the Admin role nationally */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "last_admin";
                             } & {
                                 [key: string]: unknown;
                             };
@@ -29494,7 +29400,7 @@ export interface paths {
                         });
                     };
                 };
-                /** @description access_required, or not_permitted: the place is beyond the caller's Admin MANAGE */
+                /** @description access_required, or not_permitted: the place is beyond the caller's Settings · Team MANAGE */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -29588,7 +29494,7 @@ export interface paths {
                         });
                     };
                 };
-                /** @description access_required, or not_permitted: the place is beyond the caller's Admin MANAGE */
+                /** @description access_required, or not_permitted: the place is beyond the caller's Settings · Team MANAGE */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -29644,60 +29550,6 @@ export interface paths {
                 };
             };
         };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/access/proposal": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** For the switch from grants: each member of staff's grants, and the roles proposed for them */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description The proposal, a person a row */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["AccessProposal"];
-                    };
-                };
-                /** @description access_required, or not_permitted: only a national Admin shapes the business's roles */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ErrorResponse"] & ({
-                            error: {
-                                /** @enum {string} */
-                                code: "access_required" | "not_permitted";
-                            } & {
-                                [key: string]: unknown;
-                            };
-                        } & {
-                            [key: string]: unknown;
-                        });
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -31931,25 +31783,6 @@ export interface components {
                 waiting: number;
             };
         };
-        AccessModel: {
-            /** @enum {string} */
-            model: "grants" | "roles";
-            /** @description When roles took over; null while grants decide. */
-            roles_since: string | null;
-            enforced: boolean;
-        };
-        AccessSwitch: {
-            /** @enum {string} */
-            use: "roles" | "grants";
-            /** @description Using roles: the proposal's roles the admin confirmed, given as roles take over. */
-            give?: {
-                email: string;
-                role: string;
-                /** @enum {string} */
-                geography: "national" | "zone" | "city";
-                place: string | null;
-            }[];
-        };
         CareTeam: {
             team: components["schemas"]["CareMember"][];
             /** @description The caller, by e-mail; null for a service token. */
@@ -34060,7 +33893,7 @@ export interface components {
             mobile: string;
             /** @description Where they mostly work, in ops' words; null for none. */
             zone?: string | null;
-            /** @description The city they work in, one of GET /api/technicians' cities, which are those the caller's grants reach. Staff with a grant of that city or its zone see them; with none, only a national grant does. */
+            /** @description The city they work in, one of GET /api/technicians' cities, which are those the caller's grants reach. Staff with a role in that city or its zone see them; with none, only a role given nationally does. */
             city?: string | null;
             /** @description Trained to fit: only such a technician is offered or given a first fit (ADR 0119). */
             fits_trained?: boolean;
@@ -34083,7 +33916,7 @@ export interface components {
             mobile?: string;
             /** @description Where they mostly work, in ops' words; null for none. */
             zone?: string | null;
-            /** @description The city they work in, one of GET /api/technicians' cities, which are those the caller's grants reach. Staff with a grant of that city or its zone see them; with none, only a national grant does. */
+            /** @description The city they work in, one of GET /api/technicians' cities, which are those the caller's grants reach. Staff with a role in that city or its zone see them; with none, only a role given nationally does. */
             city?: string | null;
             /** @description Trained to fit: only such a technician is offered or given a first fit (ADR 0119). */
             fits_trained?: boolean;
@@ -34447,7 +34280,7 @@ export interface components {
             /** @description The state's GST code, as HR. */
             state_code: string | null;
             state: string | null;
-            /** @description The zone a grant of staff access may name. */
+            /** @description The zone a role may be given in. */
             zone: string | null;
             /** @description Whether we go there: its pincodes may be served. */
             served: boolean;
@@ -34466,7 +34299,7 @@ export interface components {
             /** @description The state's GST code, as HR. */
             state_code: string | null;
             state: string | null;
-            /** @description The zone a grant of staff access may name. */
+            /** @description The zone a role may be given in. */
             zone: string | null;
             /** @description Whether we go there: its pincodes may be served. */
             served: boolean;
@@ -35075,7 +34908,7 @@ export interface components {
                 reorder_central: number | null;
                 reorder_store: number | null;
             }[];
-            /** @description Every open place down the tree, the warehouse first, and any closed one still holding stock: those in the caller's cities, a hub with every city of its zone, and the warehouse only with a national grant. */
+            /** @description Every open place down the tree, the warehouse first, and any closed one still holding stock: those in the caller's cities, a hub with every city of its zone, and the warehouse only with a role given nationally. */
             places: {
                 /** @description A place by its ID: central for the warehouse, a kit by its technician's ID. */
                 id: string;
@@ -35629,14 +35462,14 @@ export interface components {
                 enforced: boolean;
                 /** @description An active person on the Staff list, or a service token on its list of tokens. */
                 listed: boolean;
-                /** @description A person's grants; none for a service token. */
-                grants: components["schemas"]["StaffGrant"][];
+                /** @description Always empty: grants no longer decide. Kept for the console of the release before. */
+                grants: Record<string, never>[];
                 /**
-                 * @description Whether grants or roles decide.
+                 * @description Always roles. Kept for the console of the release before, which reads it.
                  * @enum {string}
                  */
-                model: "grants" | "roles";
-                /** @description Once roles decide, each role a person holds, with its levels; else none. */
+                model: "roles";
+                /** @description Each role a person holds, with its levels; none for a service token. */
                 roles: {
                     levels: {
                         /** @enum {string} */
@@ -35685,28 +35518,15 @@ export interface components {
                 may_call: string[];
             };
             /**
-             * @description The cities the header's picker offers, in the console's order: each city ops serve or with a technician at work that the caller's grants reach, every one for a grant that reaches everywhere.
+             * @description The cities the header's picker offers, in the console's order: each city ops serve or with a technician at work that the caller's roles reach, every one for a role that reaches everywhere.
              * @example [
              *       "Gurgaon",
              *       "Delhi"
              *     ]
              */
             cities: string[];
-            /** @description Whether the caller's grants reach every city, so the picker offers them all at once; a person whose grants keep to one city has that city alone. */
+            /** @description Whether the caller's roles reach every city, so the picker offers them all at once; a person whose roles keep to one city has that city alone. */
             every_city: boolean;
-        };
-        StaffGrant: {
-            /** @enum {string} */
-            department: "operations" | "customer_care" | "finance" | "growth" | "admin";
-            /**
-             * @description view < act < manage: each level can do what the ones before it can.
-             * @enum {string}
-             */
-            level: "view" | "act" | "manage";
-            /** @enum {string} */
-            geography: "national" | "zone" | "city";
-            /** @description The zone's or the city's name; null for national. */
-            place: string | null;
         };
         DiscountCodes: {
             /**
@@ -35824,12 +35644,11 @@ export interface components {
                 set_by: string | null;
                 set_at: string | null;
             };
-            /** @description Whether the caller may switch enforcement and change the service tokens: a person with Admin MANAGE nationally. */
+            /** @description Whether the caller may switch enforcement and change the service tokens: a person with Settings · Team MANAGE given nationally. */
             may_run_access: boolean;
             people: {
                 email: string;
                 active: boolean;
-                grants: components["schemas"]["StaffGrant"][];
                 added_by: string;
                 /** Format: date-time */
                 added_at: string;
@@ -35847,7 +35666,7 @@ export interface components {
                 name: string;
                 cities: string[];
             }[];
-            /** @description Every city a grant may name. */
+            /** @description Every city a role may be given in. */
             cities: string[];
         };
         StaffDeletion: {
@@ -35857,21 +35676,29 @@ export interface components {
              */
             email: string;
         };
+        StaffServiceToken: {
+            /** @description The service token's client ID, as Access names it. */
+            client_id: string;
+            label: string;
+        };
         StaffSave: {
             /**
              * Format: email
              * @description Their Cloudflare Access e-mail.
              */
             email: string;
-            /** @description False keeps them listed, with their grants, but lets them in nowhere. */
+            /** @description False keeps them listed, with their roles, but lets them in nowhere. */
             active: boolean;
-            /** @description Every grant they are to hold; this replaces them all. */
-            grants: components["schemas"]["StaffGrant"][];
+            first_role?: components["schemas"]["StaffFirstRole"];
         };
-        StaffServiceToken: {
-            /** @description The service token's client ID, as Access names it. */
-            client_id: string;
-            label: string;
+        /** @description The role someone not yet listed is added with, which they need; never sent for someone listed. */
+        StaffFirstRole: {
+            /** @description A built-in role's key, or one of the business's own's id. */
+            role: string;
+            /** @enum {string} */
+            geography: "national" | "zone" | "city";
+            /** @description The zone's or the city's name; null for national. */
+            place: string | null;
         };
         RolesBook: {
             built_in: {
@@ -35897,13 +35724,6 @@ export interface components {
                 given_by: string;
                 given_at: string;
             }[];
-            /**
-             * @description Whether grants or roles decide, until switched.
-             * @enum {string}
-             */
-            model: "grants" | "roles";
-            /** @description When roles took over; null while grants decide. */
-            roles_since: string | null;
         };
         RoleLevels: {
             /** @enum {string} */
@@ -35955,18 +35775,6 @@ export interface components {
         };
         RoleTaken: {
             id: number;
-        };
-        AccessProposal: {
-            people: {
-                email: string;
-                roles: {
-                    role: string;
-                    /** @enum {string} */
-                    geography: "national" | "zone" | "city";
-                    /** @description The zone's or the city's name; null for national. */
-                    place: string | null;
-                }[];
-            }[];
         };
     };
     responses: never;

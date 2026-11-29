@@ -70,15 +70,19 @@ export const BUILT_IN_ROLES = {
 
 export type BuiltInRole = keyof typeof BUILT_IN_ROLES;
 
+/**
+ * The built-in roles whose work is answering clients: with the business's own roles that reach Clients & Care at Act,
+ * given nationally, the Care team (docs/decisions/0131-care-people.md). Admin and the managers reach Care too, but a
+ * client's first chat is not given to them.
+ */
+export const CARE_ROLES: readonly BuiltInRole[] = ["care_agent", "care_manager"];
+
 /** The built-in roles given only at one kind of place, as the design's table has them; any other at any place. */
 export const ROLE_PLACES: Readonly<Partial<Record<BuiltInRole, Place["geography"]>>> = {
   city_manager: "city",
   zone_manager: "zone",
   admin: "national",
 };
-
-/** How long after the switch to roles grants may decide again (docs/decisions/0337-the-switch.md). */
-export const SWITCH_BACK_DAYS = 7;
 
 /** The areas that hold no place of their own: a role reaches them only where it is given nationally. */
 const PLACELESS_AREAS: readonly Area[] = ["reports", "settings_system"];

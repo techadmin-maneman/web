@@ -1,24 +1,22 @@
 // The last national Admin, kept in the write itself (docs/decisions/0337-the-switch.md). Two admins taking each
-// other's Admin at once could both pass a check read before either wrote, so a change that takes a person's Admin is
-// written only while another active person holds Admin nationally: a test the change itself cannot alter, true or
-// false for every statement of its batch alike.
+// other's Admin at once could both pass a check read before either wrote, so a change that may take a person's Admin
+// is written only while it leaves an active person holding Admin nationally: a test the change itself cannot alter,
+// true or false for every statement of its batch alike.
 
-/** Which Admin counts: a national Admin role once roles decide, a national Admin MANAGE grant until then. */
-export type AdminBy = "roles" | "grants";
+/** That the person at `who` holds the Admin role, given nationally. */
+const holdsAdmin = (who: string): string =>
+  `EXISTS (SELECT 1 FROM staff_roles held WHERE held.email = ${who} AND held.role = 'admin' AND held.geography = 'national')`;
 
-/** That an active person other than the one at `param` holds Admin nationally. */
-function anotherAdmin(param: string, by: AdminBy): string {
-  const held =
-    by === "roles"
-      ? "SELECT 1 FROM staff_roles held WHERE held.email = other.email AND held.role = 'admin' AND held.geography = 'national'"
-      : `SELECT 1 FROM staff_grants held WHERE held.email = other.email AND held.department = 'admin'
-           AND held.level = 'manage' AND held.geography = 'national'`;
-  return `EXISTS (SELECT 1 FROM staff other WHERE other.active = 1 AND other.email <> ${param} AND EXISTS (${held}))`;
-}
+/**
+ * That Admin stays held over `param`'s change: they are not an active national Admin now, which also holds once the
+ * change has gone through, or another active person is.
+ */
+const adminKept = (param: string): string =>
+  `(NOT EXISTS (SELECT 1 FROM staff own WHERE own.email = ${param} AND own.active = 1 AND ${holdsAdmin("own.email")})
+    OR EXISTS (SELECT 1 FROM staff other WHERE other.active = 1 AND other.email <> ${param} AND ${holdsAdmin("other.email")}))`;
 
-/** The test a guarded batch's statements carry, over `param`: another holds each Admin taken; true where none is. */
-export const guardOf = (param: string, by: readonly AdminBy[]): string =>
-  by.length === 0 ? "1 = 1" : by.map((each) => anotherAdmin(param, each)).join(" AND ");
+/** The test a batch's statements carry, over `param`: Admin stays held where `guarded`; true where not. */
+export const guardOf = (param: string, guarded: boolean): string => (guarded ? adminKept(param) : "1 = 1");
 
 /** Whether a guarded batch went through, from the test it ends with: `SELECT (guard) AS kept`. */
 export const wentThrough = (results: readonly D1Result[]): boolean =>

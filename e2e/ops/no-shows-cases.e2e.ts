@@ -24,6 +24,7 @@ import {
 } from "./fixtures.ts";
 import { FIRST, QUEUE, MONEY, CASE, PREVIEW, open, disputeCard } from "./no-shows-fixtures.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
+import { rolesOf } from "./fixtures/whoami.ts";
 
 const SECOND = "Visit of Mon 20 Sep";
 
@@ -50,9 +51,9 @@ const financeAt = (level: "view" | "act", rulings: readonly string[]) =>
     staff: {
       enforced: true,
       listed: true,
-      grants: [{ department: "finance", level, geography: "national", place: null }],
-      model: "grants",
-      roles: [],
+      grants: [],
+      model: "roles",
+      roles: rolesOf([{ department: "finance", level, geography: "national", place: null }]),
       may_call: [
         "GET /api/health",
         "GET /api/whoami",

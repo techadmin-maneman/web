@@ -188,7 +188,7 @@ export const ERROR_CODES = [
   // (docs/decisions/0102-window-times.md).
   "slot_times_too_soon",
   "slot_times_in_use",
-  // The Staff list: the caller's grants do not reach this, or a change would leave nobody with Admin MANAGE nationally.
+  // The Staff list: the caller's roles do not reach this, or a change would leave nobody holding Admin nationally.
   "not_permitted",
   "last_admin",
   // The switch asked is the one in force: roles decide already, or grants still do (docs/decisions/0337-the-switch.md).

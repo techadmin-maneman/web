@@ -149,7 +149,6 @@ export type StockPlaceChange = Sent<paths["/api/stock/places/{id}"]["post"]>;
 /** The Staff list: who may do what, and whether it is enforced. */
 export type StaffList = Body<paths["/api/staff"]["get"]>;
 export type StaffPerson = StaffList["people"][number];
-export type StaffGrant = StaffPerson["grants"][number];
 export type StaffSave = Sent<paths["/api/staff"]["post"]>;
 export type StaffToken = StaffList["service_tokens"][number];
 export type StaffTokenAdd = Sent<paths["/api/staff/service-tokens"]["post"]>;
@@ -157,8 +156,6 @@ export type StaffTokenAdd = Sent<paths["/api/staff/service-tokens"]["post"]>;
 export type RolesBook = Body<paths["/api/roles"]["get"]>;
 export type RoleSave = Sent<paths["/api/roles"]["post"]>;
 export type RoleGive = Sent<paths["/api/staff/roles"]["post"]>;
-export type AccessProposal = Body<paths["/api/access/proposal"]["get"]>;
-export type AccessSwitch = Sent<paths["/api/access/roles"]["post"]>;
 
 export type NoShowCase = Body<paths["/api/no-shows"]["get"]>["cases"][number];
 export type ChargePreview = Body<paths["/api/no-shows/{id}/charge"]["get"]>;

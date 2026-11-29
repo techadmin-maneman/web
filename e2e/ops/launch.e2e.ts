@@ -20,6 +20,7 @@ import {
   type OpsReply,
 } from "./fixtures.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
+import { rolesOf } from "./fixtures/whoami.ts";
 
 const BANDRA = "/api/pincodes/400050/launch";
 const SECTOR_65 = "/api/pincodes/122018/launch";
@@ -152,9 +153,9 @@ test("leads to the area’s name only those whose access reaches Service area", 
     staff: {
       enforced: true,
       listed: true,
-      grants: [{ department: "growth", level: "manage", geography: "city", place: "Mumbai" }],
-      model: "grants",
-      roles: [],
+      grants: [],
+      model: "roles",
+      roles: rolesOf([{ department: "growth", level: "manage", geography: "city", place: "Mumbai" }]),
       may_call: ["GET /api/health", "GET /api/whoami", "GET /api/waitlist", "POST /api/pincodes/{pin}/launch"],
     },
     cities: [],
@@ -222,9 +223,9 @@ test("offers no way to add a pincode to one whose access does not reach it, and 
     staff: {
       enforced: true,
       listed: true,
-      grants: [{ department: "growth", level: "view", geography: "national", place: null }],
-      model: "grants",
-      roles: [],
+      grants: [],
+      model: "roles",
+      roles: rolesOf([{ department: "growth", level: "view", geography: "national", place: null }]),
       may_call: ["GET /api/health", "GET /api/whoami", "GET /api/waitlist", "GET /api/service-area"],
     },
   });

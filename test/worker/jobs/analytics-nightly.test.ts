@@ -426,7 +426,7 @@ describe("the copy's stock and credits", () => {
 });
 
 describe("the copy's targets and access", () => {
-  it("holds each month's targets, and each grant of each member of staff let in", async () => {
+  it("holds each month's targets, and each department each member of staff let in works in, from their roles", async () => {
     await env.DB.batch([
       env.DB.prepare(
         `INSERT INTO targets (month, city, measure, target, set_by, set_at)
@@ -436,9 +436,10 @@ describe("the copy's targets and access", () => {
         "INSERT INTO staff (email, active, added_by, added_at) VALUES ('rishabh@maneman.in', 1, 'admin@maneman.in', ?1), ('gone@maneman.in', 0, 'admin@maneman.in', ?1)",
       ).bind(NOW.toISOString()),
       env.DB.prepare(
-        `INSERT INTO staff_grants (email, department, level, geography, place, granted_by, granted_at)
-         VALUES ('rishabh@maneman.in', 'growth', 'view', 'city', 'Gurgaon', 'admin@maneman.in', ?1),
-                ('gone@maneman.in', 'finance', 'view', 'national', NULL, 'admin@maneman.in', ?1)`,
+        `INSERT INTO staff_roles (email, role, geography, place, given_by, given_at)
+         VALUES ('rishabh@maneman.in', 'growth', 'city', 'Gurgaon', 'admin@maneman.in', ?1),
+                ('rishabh@maneman.in', 'care_agent', 'city', 'Gurgaon', 'admin@maneman.in', ?1),
+                ('gone@maneman.in', 'finance', 'national', NULL, 'admin@maneman.in', ?1)`,
       ).bind(NOW.toISOString()),
     ]);
     const warehouse = createStubWarehouse();
@@ -448,8 +449,14 @@ describe("the copy's targets and access", () => {
     expect([...(warehouse.tables.get("fact_target")?.values() ?? [])]).toEqual([
       { month: "2026-10-01", city: "Gurgaon", measure: "new_clients", target: 40 },
     ]);
+    // Growth's role: Care at View, Growth and its Settings page at Manage; the Care agent's: Dispatch at View, Care at
+    // Act. Each department's highest is kept, and nothing is copied for someone switched off.
+    const at = { email: "rishabh@maneman.in", geography: "city", place: "Gurgaon" };
     expect([...(warehouse.tables.get("access")?.values() ?? [])]).toEqual([
-      { email: "rishabh@maneman.in", department: "growth", level: "view", geography: "city", place: "Gurgaon" },
+      { ...at, department: "customer_care", level: "act" },
+      { ...at, department: "growth", level: "manage" },
+      { ...at, department: "admin", level: "manage" },
+      { ...at, department: "operations", level: "view" },
     ]);
   });
 });

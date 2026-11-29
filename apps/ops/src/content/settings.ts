@@ -3,7 +3,7 @@
 import { amountOf, quantity } from "@maneman/web-kit/figures";
 import { rupees } from "@maneman/web-kit/money";
 import { changed, FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
-import { grantPhrasing } from "./settings-shell.ts";
+import { placePhrasing } from "./settings-shell.ts";
 import { dispatch } from "./dispatch.ts";
 import { tasks } from "./tasks.ts";
 
@@ -842,13 +842,12 @@ export const settings = {
   /** No board draws the Staff page. A change is shown before it is saved. */
   staff: {
     title: "Staff",
-    ...grantPhrasing,
+    ...placePhrasing,
     zones: "Zones",
     cities: "Cities",
-    columns: { person: "Person", access: "Access", roles: "Roles", state: "Status" },
+    columns: { person: "Person", roles: "Roles", state: "Status" },
     find: "Find a person",
-    noAccess: "No access",
-    /** A record's Status: let in, or kept with their grants but let in nowhere. */
+    /** A record's Status: let in, or kept with their roles but let in nowhere. */
     active: "Active",
     inactive: "Switched off",
     /** Those let in nowhere, folded in a panel beneath those who are. */
@@ -858,32 +857,14 @@ export const settings = {
     add: "Add a person",
     /** A row's name, read as what pressing it does. */
     open: (email: string) => `Open ${email}`,
-    /** A grant's line in a person's record: "Finance · Delhi", its level beside it. */
-    grantLabel: (department: string, place: string) => `${department} · ${place}`,
     form: {
       /** The console admits one Google group: a person added here signs in once they are in it too. */
       group: "Add them to the ops@maneman.in Google group too, or they can’t sign in.",
       addTitle: "Add a person",
       email: "Sign-in email",
+      /** The role they are added with; more are given from their record. */
       role: "Role",
-      /** A job's grants at once, or one department chosen by hand. */
-      roles: {
-        one: "One department",
-        dispatcher: "Dispatcher",
-        care_agent: "Care agent",
-        zonal_head: "Zonal head",
-        city_head: "City head",
-        finance: "Finance",
-      },
-      /** One of a role's grants: "Operations · Act". */
-      roleGrant: (department: string, level: string) => `${department} · ${level}`,
-      access: "Access",
-      department: "Department",
-      level: "Level",
       place: "Where",
-      /** The level that takes a grant away. */
-      noAccess: "No access",
-      addGrant: "Add a department",
       add: "Add",
     },
     saved: "Saved.",
@@ -899,10 +880,10 @@ export const settings = {
     errors: {
       email: "Enter their sign-in email.",
       already_listed: "Already listed. Use Change.",
+      role: "Choose a role.",
       place: "Choose where.",
-      grants: "One grant per department and place.",
-      not_permitted: "You need Admin · Manage, and can grant only within your own area.",
-      last_admin: "Someone must keep national Admin · Manage. Grant it to someone else first.",
+      not_permitted: "You can add people only where you manage the team.",
+      last_admin: "Someone must keep Admin nationally. Give it to someone else first.",
       offline: OFFLINE,
       unconfirmed: UNCONFIRMED,
       unknown: FAILED,
@@ -910,15 +891,13 @@ export const settings = {
     enforcement: {
       title: "Access control",
       off: "Off. Everyone signed in sees every section.",
-      on: "On. People see only what they’re granted.",
-      onRoles: "On. People see only what their roles give.",
+      on: "On. People see only what their roles give.",
       setBy: (who: string, when: string) => `Changed by ${who} on ${when}`,
       starting: {
         open: "Turn on",
         label: () => "Turn on access control",
-        warning: () => "Turn on access control? Only listed people can use the console.",
-        /** Once roles decide, it is a role, not a place on the list, that lets someone in. */
-        warningRoles: () => "Turn on access control? Only people with a role can use the console.",
+        /** It is a role, not a place on the list, that lets someone in. */
+        warning: () => "Turn on access control? Only people with a role can use the console.",
         confirm: "Turn on",
         sending: "Saving…",
       },
@@ -932,7 +911,7 @@ export const settings = {
       /** Typed before access control goes off for everyone. */
       typed: "OFF",
       errors: {
-        not_permitted: "Only national Admin · Manage can change this.",
+        not_permitted: "Only an Admin given nationally can change this.",
         offline: OFFLINE,
         unconfirmed: UNCONFIRMED,
         unknown: FAILED,
@@ -956,7 +935,7 @@ export const settings = {
         client_id: "Paste the client ID exactly as shown.",
         label: "Give it a short name.",
         not_found: changed("No longer listed."),
-        not_permitted: "Only national Admin · Manage can change service tokens.",
+        not_permitted: "Only an Admin given nationally can change service tokens.",
         offline: OFFLINE,
         unconfirmed: UNCONFIRMED,
         unknown: FAILED,

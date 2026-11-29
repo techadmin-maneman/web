@@ -9,6 +9,7 @@ import { shell, tables } from "../../apps/ops/src/content.ts";
 import { tasks } from "../../apps/ops/src/content/tasks.ts";
 import { today as copy } from "../../apps/ops/src/content/today.ts";
 import { states } from "../../packages/ui/words.ts";
+import { rolesOf } from "./fixtures/whoami.ts";
 
 // Friday 19 September 2025, 12 noon in India: the board's first day, its morning visits begun at 9 and nobody there.
 const NOON = new Date("2025-09-19T06:30:00.000Z");
@@ -53,9 +54,9 @@ const signedIn = (department: "operations" | "customer_care", place: string | nu
     staff: {
       enforced: true,
       listed: true,
-      grants: [{ department, level: "act", geography: place === null ? "national" : "city", place }],
-      model: "grants",
-      roles: [],
+      grants: [],
+      model: "roles",
+      roles: rolesOf([{ department, level: "act", geography: place === null ? "national" : "city", place }]),
       may_call: Object.keys(ROUTE_NEEDS),
     },
     cities: place === null ? ["Gurgaon", "Delhi"] : [place],
@@ -142,7 +143,7 @@ test("draws no tile for a figure whose read is refused", async ({ page }) => {
         enforced: true,
         listed: true,
         grants: [],
-        model: "grants",
+        model: "roles",
         roles: [],
         may_call: ["GET /api/whoami", "GET /api/tasks"],
       },
@@ -212,9 +213,9 @@ test("offers a city head their one city in the header, and reads the board for i
       staff: {
         enforced: true,
         listed: true,
-        grants: [{ department: "operations", level: "manage", geography: "city", place: "Gurgaon" }],
-        model: "grants",
-        roles: [],
+        grants: [],
+        model: "roles",
+        roles: rolesOf([{ department: "operations", level: "manage", geography: "city", place: "Gurgaon" }]),
         may_call: Object.keys(ROUTE_NEEDS),
       },
       cities: ["Gurgaon"],

@@ -15,7 +15,7 @@ export interface CityFields {
   readonly active: boolean;
 }
 
-/** Every column that names a city, which a rename moves. A grant of staff access names one as its place. */
+/** Every column that names a city, which a rename moves. A role given in a city names it as its place. */
 export const CITY_COLUMNS: readonly (readonly [table: string, column: string])[] = [
   ["addresses", "city"],
   ["appointments", "service_city"],
@@ -94,7 +94,6 @@ function renamed(db: D1Database, from: string, to: string): D1PreparedStatement[
     ...CITY_COLUMNS.map(([table, column]) =>
       db.prepare(`UPDATE ${table} SET ${column} = ?2 WHERE ${column} = ?1`).bind(from, to),
     ),
-    db.prepare("UPDATE staff_grants SET place = ?2 WHERE geography = 'city' AND place = ?1").bind(from, to),
     db.prepare("UPDATE staff_roles SET place = ?2 WHERE geography = 'city' AND place = ?1").bind(from, to),
     db.prepare("DELETE FROM cities WHERE name = ?1").bind(from),
   ];

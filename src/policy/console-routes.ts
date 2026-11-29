@@ -1,11 +1,12 @@
-// What each ops route asks of its caller: a department, and the lowest level that may call it. VIEW reads, ACT is
-// everyday work, MANAGE is money given back or waived, prices, codes, settings, erasures and access.
+// What each ops route asks of its caller: the lowest level that may call it, in the area roles ask it in
+// (./route-areas.ts), beside the department whose work it is. VIEW reads, ACT is everyday work, MANAGE is money given
+// back or waived, prices, codes, settings, erasures and access.
 //
-// A route needs a national grant unless it keeps to the caller's own places itself (`ownPlaces`): until a list or a
-// record is narrowed to the caller's cities, a grant of one city or zone must not open it everywhere. What is the same
-// in every place, as prices are, any place's View may read; changing it needs a national grant.
+// A route needs a role given nationally unless it keeps to the caller's own places itself (`ownPlaces`): until a list
+// or a record is narrowed to the caller's cities, a role in one city or zone must not open it everywhere. What is the
+// same in every place, as prices are, any place's View may read; changing it needs a role given nationally.
 
-import { can, DEPARTMENTS, NATIONAL, type Caller, type Department, type Level, type ZoneOfCity } from "./access.ts";
+import type { Department, Level } from "./access.ts";
 import { alertDepartment, markDoneLevel } from "./alerts.ts";
 import type { TaskGroup } from "./tasks.ts";
 import { TASK_DEPARTMENTS } from "./task-departments.ts";
@@ -18,15 +19,15 @@ export { TASK_DEPARTMENTS };
 export const OWN_DEPARTMENTS = "own";
 
 export interface RouteNeed {
-  /** OWN_DEPARTMENTS: a grant in any department lets them in. */
+  /** The department whose work it is; OWN_DEPARTMENTS for a route that keeps to each caller's own. */
   readonly department: Department | typeof OWN_DEPARTMENTS;
   readonly level: Level;
   /**
    * The route narrows what it reads or changes to the caller's places, or reads only what is the same in every place,
-   * so a grant over any place lets them in.
+   * so a role over any place lets them in.
    */
   readonly ownPlaces?: true;
-  /** Under roles, the area it is asked in, or any of several (./decide.ts); grants ask the department. */
+  /** The area it is asked in, or any of several (./decide.ts). */
   readonly area?: Area | readonly Area[];
 }
 
@@ -103,7 +104,7 @@ export const ROUTE_NEEDS: Readonly<Record<string, RouteNeed | typeof SIGNED_IN>>
   "POST /api/technicians/{id}/leave/{leave}/cancel": inOwnPlaces("operations", "act"),
   "POST /api/technicians/{id}/devices/{device}/revoke": inOwnPlaces("operations", "act"),
   "POST /api/technicians/{id}/allow-sign-in": inOwnPlaces("operations", "act"),
-  // The central store is in no city, so a delivery into it needs a national grant.
+  // The central store is in no city, so a delivery into it needs a role given nationally.
   "GET /api/stock": inOwnPlaces("operations", "view"),
   "GET /api/stock/demand": inOwnPlaces("operations", "view"),
   "GET /api/stock/units": inOwnPlaces("operations", "view"),
@@ -174,9 +175,9 @@ export const ROUTE_NEEDS: Readonly<Record<string, RouteNeed | typeof SIGNED_IN>>
 
   // Finance: payments, refunds, no-show charges and their disputes, credits, discount codes and prices. A day's money,
   // no-shows, disputes, credits and a code on a visit keep to the caller's cities. Codes and prices are the same in
-  // every place: any place's View reads them, and changing them needs a national grant. Waiving a charge and refunding
-  // a disputed one ask MANAGE inside their routes (WAIVING_A_NO_SHOW, REFUNDING_A_DISPUTE). The price book lists every
-  // service with its prices, so reading it is Finance's; changing a service stays Admin's.
+  // every place: any place's View reads them, and changing them needs a role given nationally. Waiving a charge and
+  // refunding a disputed one ask MANAGE inside their routes (WAIVING_A_NO_SHOW, REFUNDING_A_DISPUTE). The price book
+  // lists every service with its prices, so reading it is Finance's; changing a service stays Admin's.
   "GET /api/payments": inOwnPlaces("finance", "view"),
   "GET /api/payments/ledger": inOwnPlaces("finance", "view"),
   "POST /api/payments/{id}/refund": inOwnPlaces("finance", "manage"),
@@ -390,7 +391,7 @@ export const ROUTE_NEEDS: Readonly<Record<string, RouteNeed | typeof SIGNED_IN>>
   "POST /api/job-sheet/failure-reasons": need("admin", "manage"),
   "GET /api/storage": need("admin", "view"),
   "GET /api/staff": inOwnPlaces("admin", "view"),
-  // The audit log: what everyone did, everywhere, so a national grant (src/routes/ops/activity.ts).
+  // The audit log: what everyone did, everywhere, so a role given nationally (src/routes/ops/activity.ts).
   "GET /api/activity": need("admin", "view"),
   // A month's targets, city by city (docs/decisions/0154-targets-and-reporting-access.md).
   "GET /api/targets": need("admin", "view"),
@@ -402,7 +403,7 @@ export const ROUTE_NEEDS: Readonly<Record<string, RouteNeed | typeof SIGNED_IN>>
   "POST /api/staff/enforcement": need("admin", "manage"),
   "POST /api/staff/service-tokens": need("admin", "manage"),
   "POST /api/staff/service-tokens/remove": need("admin", "manage"),
-  // Roles (docs/decisions/0335-roles.md): read where Admin VIEW reaches; given and taken where Admin MANAGE reaches the
+  // Roles (docs/decisions/0335-roles.md): read where Team VIEW reaches; given and taken where Team MANAGE reaches the
   // role's place, and the business's own shaped by a national Admin, each asked again inside its route.
   "GET /api/roles": inOwnPlaces("admin", "view"),
   "POST /api/roles": need("admin", "manage"),
@@ -410,8 +411,6 @@ export const ROUTE_NEEDS: Readonly<Record<string, RouteNeed | typeof SIGNED_IN>>
   "DELETE /api/roles/{id}": need("admin", "manage"),
   "POST /api/staff/roles": inOwnPlaces("admin", "manage"),
   "POST /api/staff/roles/take": inOwnPlaces("admin", "manage"),
-  "GET /api/access/proposal": need("admin", "manage"),
-  "POST /api/access/roles": need("admin", "manage"),
 };
 
 /** Waiving a no-show's charge gives money back, so it asks more than charging it does, in the case's city. */
@@ -439,13 +438,6 @@ export const alertNeed = (kind: string, level: Level): RouteNeed => ({
 /** What marking a kind of alert done asks: Act in its department, or Manage where done records an erasure. */
 export const markDoneNeed = (kind: string): RouteNeed => alertNeed(kind, markDoneLevel(kind));
 
-/** Whether the caller's grants reach what a route asks: over any place if it keeps to their own, nationally if not. */
-export function callerMeetsNeed(caller: Caller, need: RouteNeed, zoneOf: ZoneOfCity): boolean {
-  const where = need.ownPlaces === true ? "anywhere" : NATIONAL;
-  const departments = need.department === OWN_DEPARTMENTS ? DEPARTMENTS : [need.department];
-  return departments.some((department) => can({ caller, department, level: need.level, where, zoneOf }));
-}
-
 /** A route's area under roles (./route-areas.ts): its own; any, for one kept to each caller's areas; a rule's. */
 function areaOfRoute(route: string): RouteNeed["area"] {
   const area = ROUTE_AREAS[route];
@@ -462,15 +454,6 @@ export function routeNeed(route: string): RouteNeed | typeof SIGNED_IN | undefin
 
 /** Every route ROUTE_NEEDS lists, as "GET /api/tasks". */
 export const ROUTES: readonly string[] = Object.keys(ROUTE_NEEDS);
-
-/** The routes a caller's grants let their calls through, as "GET /api/tasks": every one while not enforced. */
-export function routesOpenTo(caller: Caller, enforced: boolean, zoneOf: ZoneOfCity): string[] {
-  const goesAhead = (need: RouteNeed | typeof SIGNED_IN): boolean =>
-    !enforced || need === SIGNED_IN || callerMeetsNeed(caller, need, zoneOf);
-  return Object.entries(ROUTE_NEEDS)
-    .filter(([, need]) => goesAhead(need))
-    .map(([route]) => route);
-}
 
 /** Hono answers HEAD with the GET route, so HEAD asks what GET asks. */
 function listedMethod(method: string): string {

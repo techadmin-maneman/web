@@ -13,7 +13,7 @@
 //
 // Each keeps to the caller's cities: the kits of the technicians there and the
 // stockrooms in them, a hub with every city of its zone, and the warehouse,
-// which is in no city, only with a national grant.
+// which is in no city, only with a role given nationally.
 
 import { opsRoute } from "../../http/session-routes.ts";
 import { z } from "@hono/zod-openapi";

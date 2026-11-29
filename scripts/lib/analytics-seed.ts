@@ -79,8 +79,8 @@ INSERT INTO spend_entries (id, month, city, channel, campaign, amount, entered_b
 INSERT INTO targets (month, city, measure, target, set_by, set_at)
   VALUES ('${today.slice(0, 7)}', 'Gurgaon', 'new_clients', 40, 'first-run', '${at}');
 INSERT INTO staff (email, active, added_by, added_at) VALUES ('first-run@maneman.in', 1, 'first-run', '${at}');
-INSERT INTO staff_grants (email, department, level, geography, place, granted_by, granted_at)
-  VALUES ('first-run@maneman.in', 'growth', 'view', 'city', 'Gurgaon', 'first-run', '${at}');
+INSERT INTO staff_roles (email, role, geography, place, given_by, given_at)
+  VALUES ('first-run@maneman.in', 'growth', 'city', 'Gurgaon', 'first-run', '${at}');
 INSERT INTO grievances (id, person_id, text, state, created_at) VALUES ('gr1', 'p2', 'Call first.', 'open', '${days(-5)}');
 INSERT INTO task_spans (id, task_group, subject_id, episode, city, opened_at)
   VALUES ('ts1', 'first_fit_to_book', 'p2', '', 'Gurgaon', '${days(-28)}');

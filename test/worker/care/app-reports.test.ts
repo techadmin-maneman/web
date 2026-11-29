@@ -63,8 +63,8 @@ describe("something wrong, told from the app", () => {
         "INSERT INTO staff (email, active, added_by, added_at) VALUES ('asha@maneman.test', 1, 'test', ?1)",
       ).bind(NOW.toISOString()),
       env.DB.prepare(
-        `INSERT INTO staff_grants (email, department, level, geography, place, granted_by, granted_at)
-         VALUES ('asha@maneman.test', 'customer_care', 'act', 'national', NULL, 'test', ?1)`,
+        `INSERT INTO staff_roles (email, role, geography, place, given_by, given_at)
+         VALUES ('asha@maneman.test', 'care_agent', 'national', NULL, 'test', ?1)`,
       ).bind(NOW.toISOString()),
     ]);
     expect((await report(cookie, { about: "colour", text: "The colour has faded." })).status).toBe(201);

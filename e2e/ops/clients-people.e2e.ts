@@ -8,6 +8,7 @@ import { expect, test } from "../support.ts";
 import { CLIENT, fails, json, NEW_RECORD, RECORD, type OpsReply } from "./fixtures.ts";
 import { NAME, openClient, READ_RECORD } from "./clients-fixtures.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
+import { rolesOf } from "./fixtures/whoami.ts";
 
 const words = opsCopy.clients;
 
@@ -38,9 +39,9 @@ const READING_ONLY = json({
   staff: {
     enforced: true,
     listed: true,
-    grants: [{ department: "operations", level: "view", geography: "national", place: null }],
-    model: "grants",
-    roles: [],
+    grants: [],
+    model: "roles",
+    roles: rolesOf([{ department: "operations", level: "view", geography: "national", place: null }]),
     may_call: [
       "GET /api/health",
       "GET /api/whoami",
