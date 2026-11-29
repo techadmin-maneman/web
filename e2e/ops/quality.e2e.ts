@@ -63,7 +63,7 @@ const RISK = {
   ],
 } satisfies OpsReply<"/api/stock/expiry-risk">;
 
-test("says why a recall was refused in its drawer, and offers none with no lot to recall", async ({ page }) => {
+test("says why a recall was refused in its drawer, and waits, saying why, with no lot to recall", async ({ page }) => {
   await answer(page, {
     "GET /api/recalls": json(BOOK),
     "POST /api/recalls": fails(403, "not_permitted"),
@@ -80,7 +80,10 @@ test("says why a recall was refused in its drawer, and offers none with no lot t
   await answer(page, { "GET /api/recalls": json({ ...BOOK, lots: [] }) });
   await page.reload();
   await expect(page.getByRole("region", { name: copy.recalls })).toBeVisible();
-  await expect(page.getByRole("button", { name: copy.raise })).toHaveCount(0);
+  // With no lot to recall, Start a recall stays in view, waiting, and says why.
+  const raise = page.getByRole("button", { name: copy.raise });
+  await expect(raise).toHaveAttribute("aria-disabled", "true");
+  await expect(raise).toHaveAccessibleDescription(copy.noLots);
 });
 
 test("recalls a lot with why, and shows where it is and who wears it", async ({ page }) => {

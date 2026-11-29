@@ -2,7 +2,6 @@
 // that records more. Its days are refused to self-serve booking and to the dispatch board alike, which is why the
 // form says so before it is sent. Leave moves none of the jobs already booked: each waits on the Tasks board until
 // ops move it, and "Show on board" opens the board on that job's week, with their row in view and the job's drawer open.
-
 import { SubmitButton } from "@maneman/ui/SubmitButton";
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
@@ -14,7 +13,7 @@ import { ChoiceGroup, DateInput, Field, TextInput } from "@maneman/ui/Field";
 import { RadioWithFields } from "@maneman/ui/RadioWithFields";
 import { Button } from "@maneman/ui/Button";
 import { failedRequestId, useLoad } from "@maneman/ui/useLoad";
-import { dayClock, indiaClock, indiaDate, shortDate } from "@maneman/web-kit/dates";
+import { dayClock, indiaClock, indiaDate, rangeEnds, shortDate } from "@maneman/web-kit/dates";
 import { useCallback, useId, useState } from "react";
 import { type JobOnLeave, type StandingLeave, type TechnicianSummary } from "../api.ts";
 import { OpsLink } from "../frame/Shell.tsx";
@@ -36,7 +35,7 @@ const copy = technicians.leave;
 const periodOf = (leave: StandingLeave) =>
   leave.from_time !== null && leave.to_time !== null
     ? copy.hours(plainDate(leave.from), dayClock(leave.from_time), dayClock(leave.to_time))
-    : copy.period(plainDate(leave.from), plainDate(leave.to));
+    : copy.period(...rangeEnds(leave.from, leave.to));
 
 /** Why it was refused, in the console's words; nothing changed either way. */
 function refusal(code: string): string {

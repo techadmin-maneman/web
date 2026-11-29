@@ -521,15 +521,15 @@ test.describe("the blackout days", () => {
 
   test("lists the days run together, why, who added them, and what is still booked on them", async ({ page }) => {
     await open(page, "/settings/closed-days");
-    const diwali = page.getByRole("listitem").filter({ hasText: "Fri 29 Oct to Sat 30 Oct · Every city · Diwali" });
+    const diwali = page.getByRole("listitem").filter({ hasText: "29 to 30 Oct · Every city · Diwali" });
     await expect(diwali).toContainText("Closed by ops@maneman.in on 20 Sep 2027");
     await expect(diwali).toContainText("3 visits are still booked. Move them on the dispatch board.");
     // The way to those visits opens the board on the run's first day.
-    await expect(diwali.getByRole("link", { name: "See Fri 29 Oct to Sat 30 Oct on the board" })).toHaveAttribute(
+    await expect(diwali.getByRole("link", { name: "See 29 to 30 Oct on the board" })).toHaveAttribute(
       "href",
       "/dispatch?from=2027-10-29",
     );
-    const training = page.getByRole("listitem").filter({ hasText: "Mon 15 Nov · Every city · Staff training" });
+    const training = page.getByRole("listitem").filter({ hasText: "15 Nov · Every city · Staff training" });
     await expect(training).toContainText(settingsCopy.blackouts.unrecorded);
     await expect(training).not.toContainText("still booked");
     await expect(training.getByRole("link", { name: /on the board/ })).toHaveCount(0);
@@ -556,7 +556,7 @@ test.describe("the blackout days", () => {
     await form.getByRole("button", { name: settingsCopy.blackouts.add, exact: true }).click();
     expect((await request).postDataJSON()).toEqual({ from: "2027-12-24", to: "2027-12-24", reason: "Christmas" });
     await expect(form).toHaveCount(0);
-    await expect(page.getByRole("listitem").filter({ hasText: "Fri 24 Dec · Every city · Christmas" })).toBeVisible();
+    await expect(page.getByRole("listitem").filter({ hasText: "24 Dec · Every city · Christmas" })).toBeVisible();
   });
 
   test("closes the days in one city alone, and names it", async ({ page }) => {
@@ -584,7 +584,7 @@ test.describe("the blackout days", () => {
       city: "Gurgaon",
       reason: "Holi",
     });
-    await expect(page.getByRole("listitem").filter({ hasText: "Fri 10 Mar · Gurgaon · Holi" })).toBeVisible();
+    await expect(page.getByRole("listitem").filter({ hasText: "10 Mar · Gurgaon · Holi" })).toBeVisible();
   });
 
   test("counts the visits the days would strand beneath the boxes, before they are closed", async ({ page }) => {
@@ -621,10 +621,10 @@ test.describe("the blackout days", () => {
       blackouts: [...BLACKOUTS.blackouts.slice(0, 2), later, ...BLACKOUTS.blackouts.slice(2)],
     };
     await open(page, "/settings/closed-days", { "GET /api/blackouts": json(split) });
-    await expect(
-      page.getByRole("listitem").filter({ hasText: "Fri 29 Oct to Sat 30 Oct · Every city · Diwali" }),
-    ).toContainText("Closed by ops@maneman.in on 20 Sep 2027");
-    await expect(page.getByRole("listitem").filter({ hasText: "Sun 31 Oct · Every city · Diwali" })).toContainText(
+    await expect(page.getByRole("listitem").filter({ hasText: "29 to 30 Oct · Every city · Diwali" })).toContainText(
+      "Closed by ops@maneman.in on 20 Sep 2027",
+    );
+    await expect(page.getByRole("listitem").filter({ hasText: "31 Oct · Every city · Diwali" })).toContainText(
       "Closed by owner@maneman.in on 21 Sep 2027",
     );
   });
@@ -633,8 +633,8 @@ test.describe("the blackout days", () => {
     const left = { ...BLACKOUTS, blackouts: BLACKOUTS.blackouts.slice(2) };
     await open(page, "/settings/closed-days", { "POST /api/blackouts/remove": json(left) });
     const request = posted(page, "/api/blackouts/remove");
-    await page.getByRole("button", { name: "Reopen Fri 29 Oct to Sat 30 Oct" }).click();
-    await expect(page.getByText("Reopen Fri 29 Oct to Sat 30 Oct?")).toBeVisible();
+    await page.getByRole("button", { name: "Reopen 29 to 30 Oct" }).click();
+    await expect(page.getByText("Reopen 29 to 30 Oct?")).toBeVisible();
     await page.getByRole("button", { name: settingsCopy.blackouts.reopening.confirm, exact: true }).click();
     expect((await request).postDataJSON()).toEqual({ from: "2027-10-29", to: "2027-10-30" });
     await expect(page.getByRole("listitem").filter({ hasText: "Diwali" })).toHaveCount(0);

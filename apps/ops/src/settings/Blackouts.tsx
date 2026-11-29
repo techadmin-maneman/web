@@ -2,7 +2,6 @@
 // a day; the list runs together the days one press added, each run naming who added it. Closing a day moves nothing
 // booked on it, so the visits it would strand are counted beneath the boxes as the days are typed, before anything is
 // sent, and each run links to the board to move them. A run is reopened from its line, asked once.
-
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { isBlackoutReason } from "@rules/policy/blackouts.ts";
@@ -11,7 +10,7 @@ import { Field, DateInput, Select, TextInput } from "@maneman/ui/Field";
 import { Panel } from "@maneman/ui/Panel";
 import { buttonLook } from "@maneman/ui/Button";
 import { useLoad } from "@maneman/ui/useLoad";
-import { addDays, longDate, shortDate } from "@maneman/web-kit/dates";
+import { addDays, longDate, rangeEnds } from "@maneman/web-kit/dates";
 import { errorText } from "@maneman/web-kit/refusal";
 import { useEffect, useState } from "react";
 import { type Blackout } from "../api.ts";
@@ -73,7 +72,7 @@ function periodsOf(days: readonly Blackout[]): Period[] {
   return periods;
 }
 
-const periodWords = (period: { from: string; to: string }) => copy.period(shortDate(period.from), shortDate(period.to));
+const periodWords = (period: { from: string; to: string }) => copy.period(...rangeEnds(period.from, period.to));
 
 /** Who added a run of days and when, or that nobody recorded it. */
 function setLine(period: Period): string {

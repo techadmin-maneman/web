@@ -1,11 +1,13 @@
-// What Activity's log is narrowed to: who, what and the days, applied when Show is pressed. A client or a visit is
-// narrowed to from a link to it (../route.ts, activityPath), and shown above the form as a filter to take off; pages
-// opened are shown by a box of their own in the bar.
+// What Activity's log is narrowed to: who, what and the days, in view in the bar above the log, each list a pill and
+// the days one period, applied when Show is pressed. A client or a visit is narrowed to from a link to it (../route.ts,
+// activityPath), and shown beside them as a filter to take off; pages opened are shown by a box of their own.
 
 import { SubmitButton } from "@maneman/ui/SubmitButton";
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
-import { DateInput, Field, Select, TextInput } from "@maneman/ui/Field";
+import { Field, Select, TextInput } from "@maneman/ui/Field";
+import { DateRange } from "@maneman/ui/DateRange";
+import { dayMonth } from "@maneman/web-kit/dates";
 import { useState } from "react";
 import { activity } from "../content/activity.ts";
 import styles from "./narrow.module.css";
@@ -22,26 +24,11 @@ interface Box {
 
 function TextBox({ label, hint, value, onChange }: Box) {
   return (
-    <Field label={label} hint={hint}>
+    <Field label={label} labelHidden hint={hint}>
       {(control) => (
         <TextInput
           {...control}
-          value={value ?? ""}
-          onChange={(event) => {
-            onChange(event.target.value);
-          }}
-        />
-      )}
-    </Field>
-  );
-}
-
-function DateBox({ label, value, onChange }: Box) {
-  return (
-    <Field label={label}>
-      {(control) => (
-        <DateInput
-          {...control}
+          placeholder={label}
           value={value ?? ""}
           onChange={(event) => {
             onChange(event.target.value);
@@ -61,10 +48,12 @@ function NarrowChoice({
   options,
 }: Box & { any: string; options: readonly [string, string][] }) {
   return (
-    <Field label={label}>
+    <Field label={label} labelHidden>
       {(control) => (
         <Select
           {...control}
+          pill
+          width="choice"
           value={value ?? ""}
           onChange={(event) => {
             onChange(event.target.value);
@@ -105,8 +94,17 @@ export function Narrow({ filters, onApply }: { filters: Filters; onApply: (filte
       <NarrowChoice label={copy.kind} any={copy.kinds.any} options={KIND_OPTIONS} {...box("actor_kind")} />
       <TextBox label={copy.actor} {...box("actor")} />
       <NarrowChoice label={copy.action} any={copy.anyAction} options={ACTION_OPTIONS} {...box("action")} />
-      <DateBox label={copy.from} {...box("from")} />
-      <DateBox label={copy.to} {...box("to")} />
+      <DateRange
+        label={copy.days}
+        fromLabel={copy.from}
+        toLabel={copy.to}
+        from={draft.from ?? ""}
+        to={draft.to ?? ""}
+        shownFrom={draft.from === undefined ? copy.from : dayMonth(draft.from)}
+        shownTo={draft.to === undefined ? copy.to : dayMonth(draft.to)}
+        onFrom={box("from").onChange}
+        onTo={box("to").onChange}
+      />
       <div className={styles.apply}>
         <SubmitButton icon={ACTION_ICONS.funnel}>{copy.show}</SubmitButton>
         <Button

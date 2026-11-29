@@ -74,6 +74,19 @@ export function dayMonth(isoDate: string): string {
   return `${String(day)} ${MONTHS[month - 1] ?? ""}`;
 }
 
+/**
+ * A period's two ends, as every surface writes a range of days: within a month "15" and "22 Nov" ("15 to 22 Nov"),
+ * across months "24 Oct" and "22 Nov"; one day, the same twice, for a sentence that says one day once.
+ */
+export function rangeEnds(fromIso: string, toIso: string): readonly [string, string] {
+  const to = dayMonth(toIso);
+  if (fromIso === toIso) return [to, to];
+  return fromIso.slice(0, 7) === toIso.slice(0, 7) ? [String(partsOf(fromIso).day), to] : [dayMonth(fromIso), to];
+}
+
+/** "2026-09-24" → "Thu": a day's weekday, as a list's dates lead with it. */
+export const shortWeekday = (isoDate: string): string => DAYS[weekdayOf(isoDate)] ?? "";
+
 /** "2026-09-24" → "Thu 24 Sep". */
 export function shortDate(isoDate: string): string {
   return `${DAYS[weekdayOf(isoDate)] ?? ""} ${dayMonth(isoDate)}`;

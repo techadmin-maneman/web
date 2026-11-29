@@ -77,6 +77,7 @@ function TargetChoice(props: {
       {(control) => (
         <Select
           {...control}
+          pill
           width="choice"
           value={props.value}
           onChange={(event) => {

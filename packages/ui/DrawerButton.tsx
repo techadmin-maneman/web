@@ -9,12 +9,14 @@ import { useId, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { InDrawer } from "./FormDrawer.tsx";
 import { CLOSE } from "./words.ts";
+import { VisuallyHidden } from "./VisuallyHidden.tsx";
 
 export function DrawerButton({
   label,
   title = label,
   icon,
   primary = false,
+  waitsFor = null,
   children,
 }: {
   /** The button's words: "Add a supplier". */
@@ -25,11 +27,14 @@ export function DrawerButton({
   readonly title?: string;
   /** Its icon, from @maneman/brand/action-icons: in the console it is drawn alone, its words its name. */
   readonly icon?: string;
+  /** What it waits for, where it cannot open yet: it stays in view, and says this beside its name. */
+  readonly waitsFor?: string | null;
   readonly children: (close: () => void) => ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   const id = useId();
+  const whyId = useId();
   const close = () => {
     setOpen(false);
     requestAnimationFrame(() => button.current?.focus());
@@ -42,12 +47,15 @@ export function DrawerButton({
         icon={icon}
         ref={button}
         aria-expanded={open}
+        disabled={waitsFor !== null}
+        aria-describedby={waitsFor === null ? undefined : whyId}
         onClick={() => {
           setOpen(true);
         }}
       >
         {label}
       </Button>
+      {waitsFor !== null && <VisuallyHidden id={whyId}>{waitsFor}</VisuallyHidden>}
       {open &&
         createPortal(
           <Drawer titleId={id} title={title} close={CLOSE} onDismiss={close}>

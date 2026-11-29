@@ -7,7 +7,8 @@ import { Toast } from "@maneman/ui/Toast";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { InlineMessage } from "@maneman/ui/InlineMessage";
 import { Badge } from "@maneman/ui/Badge";
-import { Field, Checkbox, FileInput } from "@maneman/ui/Field";
+import { Field, Checkbox } from "@maneman/ui/Field";
+import { FilePick } from "@maneman/ui/FilePick";
 import { errorText } from "@maneman/web-kit/refusal";
 import { Button, RowButton } from "@maneman/ui/Button";
 import { shortDate } from "@maneman/web-kit/dates";
@@ -280,9 +281,9 @@ export function UploadFile({
         look={{ hint: styles.uploadHint }}
       >
         {(control) => (
-          <FileInput
+          <FilePick
             {...control}
-            className={form.file}
+            words={copy.upload.choose}
             accept=".csv,text/csv"
             onChange={(event) => {
               const file = event.target.files?.[0];

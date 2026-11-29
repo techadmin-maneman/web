@@ -228,11 +228,15 @@ export function DayInput({
   shown,
   className,
   width,
+  pill = false,
   onClick,
   ...rest
-}: Omit<InputHTMLAttributes<HTMLInputElement>, "type" | "width"> & Sized & { readonly shown: string }) {
+}: Omit<InputHTMLAttributes<HTMLInputElement>, "type" | "width"> &
+  Sized & { readonly shown: string; readonly pill?: boolean }) {
   return (
-    <span className={classes(styles.box, lineOf({ width: width ?? "date" }), styles.day, className)}>
+    <span
+      className={classes(styles.box, lineOf({ width: width ?? "date" }), styles.day, pill && styles.pill, className)}
+    >
       <span className={styles.dayShown} aria-hidden="true">
         {shown}
       </span>
@@ -254,10 +258,23 @@ export function DayInput({
   );
 }
 
-/** One of a few, with the one arrow every select in the apps draws. */
-export function Select({ className, compact, onInk, width, ...rest }: SelectHTMLAttributes<HTMLSelectElement> & Sized) {
+/**
+ * One of a few, with the one arrow every select in the apps draws; `pill`, a list that narrows what a page shows, drawn
+ * as the redesign's filter chip.
+ */
+export function Select({
+  className,
+  compact,
+  onInk,
+  width,
+  pill = false,
+  ...rest
+}: SelectHTMLAttributes<HTMLSelectElement> & Sized & { readonly pill?: boolean }) {
   return (
-    <select {...rest} className={classes(styles.box, lineOf({ compact, onInk, width }), styles.select, className)} />
+    <select
+      {...rest}
+      className={classes(styles.box, lineOf({ compact, onInk, width }), styles.select, pill && styles.pill, className)}
+    />
   );
 }
 

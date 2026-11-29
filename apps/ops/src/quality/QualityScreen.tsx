@@ -154,9 +154,13 @@ export function QualityScreen() {
       {loaded.state === "failed" && <PanelFailed onRetry={retry} requestId={loaded.requestId} />}
       {current !== null && (
         <div className={form.screen}>
-          {access.mayCall("POST /api/recalls") && current.lots.length > 0 && (
+          {access.mayCall("POST /api/recalls") && (
             <PageActions>
-              <DrawerButton icon={ACTION_ICONS.triangleExclamationPoint} label={copy.raise}>
+              <DrawerButton
+                icon={ACTION_ICONS.triangleExclamationPoint}
+                label={copy.raise}
+                waitsFor={current.lots.length === 0 ? copy.noLots : null}
+              >
                 {(close) => (
                   <RaiseRecall
                     quality={current}

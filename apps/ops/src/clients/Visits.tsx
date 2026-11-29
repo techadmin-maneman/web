@@ -8,7 +8,7 @@ import { typeLook } from "@maneman/ui/type";
 import { Panel } from "@maneman/ui/Panel";
 import { NoValue } from "@maneman/ui/NoValue";
 import { Badge } from "@maneman/ui/Badge";
-import { plainDate } from "@maneman/web-kit/plain-date";
+import { plainDate, plainDay } from "@maneman/web-kit/plain-date";
 import { Button, buttonLook, RowButton } from "@maneman/ui/Button";
 import { ACTIONS, CellDetail, RowActions, rowRule, Table, TableScroll } from "@maneman/ui/Table";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
@@ -169,7 +169,7 @@ function VisitRow({
   const ahead = when !== "past";
   return (
     <tr className={rowRule(when === "overdue" ? "error" : undefined)}>
-      <td className={styles.visitDate}>{plainDate(visit.date)}</td>
+      <td className={styles.visitDate}>{plainDay(visit.date)}</td>
       <td>
         {whatOf(visit)}
         {visit.client_note !== null && <p className={styles.note}>{copy.clientNote(visit.client_note)}</p>}

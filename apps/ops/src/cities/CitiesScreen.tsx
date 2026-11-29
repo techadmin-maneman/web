@@ -3,6 +3,7 @@
 // state's visits are supplied from. Each value changes where it reads (docs/decisions/0212-editing-in-place.md), and
 // the page reads itself again after it.
 
+import { Split } from "@maneman/ui/Layout";
 import { useLiveLoad } from "@maneman/ui/useLoad";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import form from "@maneman/ui/forms.module.css";
@@ -26,8 +27,11 @@ export function CitiesScreen() {
       {loaded.state === "loaded" && (
         <>
           <CityList cities={loaded.value} reread={reread} />
-          <Zones cities={loaded.value} reread={reread} />
-          <CityPrices cities={loaded.value} reread={reread} />
+          {/* Zones and city prices side by side, as the redesign draws them. */}
+          <Split look="even">
+            <Zones cities={loaded.value} reread={reread} />
+            <CityPrices cities={loaded.value} reread={reread} />
+          </Split>
           <Registrations cities={loaded.value} reread={reread} />
         </>
       )}

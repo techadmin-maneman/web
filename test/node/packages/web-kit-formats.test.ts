@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   addDays,
   dayMonth,
+  rangeEnds,
   fullDate,
   indiaClock,
   indiaDate,
@@ -265,3 +266,11 @@ function sourcesUnder(dir: string): string[] {
     return /\.(ts|tsx|astro)$/.test(name) ? [path] : [];
   });
 }
+
+describe("a range of days", () => {
+  it("writes its ends one way: the month once within a month, each month across two, one day once", () => {
+    expect(rangeEnds("2026-11-15", "2026-11-22")).toEqual(["15", "22 Nov"]);
+    expect(rangeEnds("2026-10-24", "2026-11-22")).toEqual(["24 Oct", "22 Nov"]);
+    expect(rangeEnds("2026-11-22", "2026-11-22")).toEqual(["22 Nov", "22 Nov"]);
+  });
+});

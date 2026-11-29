@@ -2,11 +2,9 @@
 // newest first, a panel a day (./Entries.tsx), as the redesign draws it; a row's time opens what the log kept. Its
 // filters live in the page's address (./filters.ts), so a client's whole record, linked from their History tab, opens
 // already narrowed; what is shown can be downloaded as a file.
-
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
 import { Chip } from "@maneman/ui/Chip";
-import { DrawerButton } from "@maneman/ui/DrawerButton";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Panel } from "@maneman/ui/Panel";
 import { Checkbox } from "@maneman/ui/Field";
@@ -14,7 +12,7 @@ import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { Toolbar } from "@maneman/ui/Toolbar";
 import { useLoad } from "@maneman/ui/useLoad";
 import { apiNow } from "@maneman/web-kit/clock";
-import { dayMonth, indiaDate, todayInIndia } from "@maneman/web-kit/dates";
+import { dayMonth, indiaDate, rangeEnds, todayInIndia } from "@maneman/web-kit/dates";
 import { useCallback, useMemo, useState } from "react";
 import { type ActivityEntry } from "../api.ts";
 import { activity } from "../content/activity.ts";
@@ -45,7 +43,7 @@ function useDaysShown(entries: readonly ActivityEntry[], shown: boolean) {
   if (shown && newest !== undefined && oldest !== undefined) {
     const [first, last] = [indiaDate(oldest.at), indiaDate(newest.at)];
     if (first === last) sub = first === today ? copy.today : dayMonth(first);
-    else sub = last === today ? copy.untilToday(dayMonth(first)) : copy.days(dayMonth(first), dayMonth(last));
+    else sub = last === today ? copy.untilToday(dayMonth(first)) : copy.days(...rangeEnds(first, last));
   }
   useHeaderSub(sub);
 }
@@ -161,17 +159,7 @@ export function ActivityScreen() {
   return (
     <div className={styles.log}>
       <Toolbar label={copy.filters.label}>
-        <DrawerButton icon={ACTION_ICONS.funnel} label={copy.filters.filter}>
-          {(close) => (
-            <Narrow
-              filters={filters}
-              onApply={(next) => {
-                apply(next);
-                close();
-              }}
-            />
-          )}
-        </DrawerButton>
+        <Narrow key={activityPath(filters)} filters={filters} onApply={apply} />
         <Applied filters={filters} onApply={apply} />
         <Checkbox
           label={copy.filters.reads}

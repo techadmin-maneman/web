@@ -32,8 +32,6 @@
 /* ---- The day's money, and the charges beneath it --------------------------- */
 
 .dayField {
-  display: block;
-  width: var(--ops-date);
   font-variant-numeric: tabular-nums;
 }
 

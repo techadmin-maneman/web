@@ -94,6 +94,13 @@ export const technicians = {
     useCity: "Their city’s hours",
     ownWeek: "Their own week",
     home: "Day starts from",
+    /** Beneath each row's name, as the redesign's rows say what they are. */
+    notes: {
+      city: "The working day their city keeps, set in Settings.",
+      own: "For this technician alone.",
+      everyone: "The setting for everyone. Change it for this technician only.",
+      home: "Where the first drive of the day is measured from.",
+    },
     noHome: "Not set",
     /**
      * How far from home they are offered visits, in a straight line: their own, or everyone's from Settings
@@ -102,7 +109,6 @@ export const technicians = {
     reach: "Radius",
     reachValue: (km: number) => `${String(km)}\u00a0km of home`,
     reachUnit: "km",
-    everyonesReach: (km: number) => `${String(km)}\u00a0km of home, the setting for everyone`,
     /** Everyone's, before the roster that says how far it is has been read. */
     businessReach: "The setting for everyone",
     search: {

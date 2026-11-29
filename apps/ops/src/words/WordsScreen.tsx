@@ -115,56 +115,60 @@ function Words() {
   const mayPublish = access.mayCall("POST /api/words/publish");
   const unpublished = rows.filter((word) => word.on_site === false).length;
   return (
-    <Panel titleId="words" title={copy.title}>
-      {mayPublish && !publishing && (
-        <PageActions>
-          <Button
-            icon={ACTION_ICONS.send}
-            variant="primary"
-            size="small"
-            onClick={() => {
-              setSaid(null);
-              setPublishing(true);
+    <>
+      {/* Changes not yet on the site, in their notice above the list, as every page's notice stands. */}
+      {unpublished > 0 && <LastPublished published={loaded.value.published} unpublished={unpublished} />}
+      <Panel titleId="words" title={copy.title}>
+        {mayPublish && !publishing && (
+          <PageActions>
+            <Button
+              icon={ACTION_ICONS.send}
+              variant="primary"
+              size="small"
+              onClick={() => {
+                setSaid(null);
+                setPublishing(true);
+              }}
+            >
+              {unpublished === 0 ? copy.publish.open : copy.publish.openCount(unpublished)}
+            </Button>
+          </PageActions>
+        )}
+        {unpublished === 0 && <LastPublished published={loaded.value.published} unpublished={unpublished} />}
+        {publishing && (
+          <PublishCheck
+            unpublished={unpublished}
+            onDone={() => {
+              setPublishing(false);
+              setChanged(new Map());
+              setSaid(copy.publish.done);
+              retry();
             }}
-          >
-            {unpublished === 0 ? copy.publish.open : copy.publish.openCount(unpublished)}
-          </Button>
-        </PageActions>
-      )}
-      <LastPublished published={loaded.value.published} unpublished={unpublished} />
-      {publishing && (
-        <PublishCheck
-          unpublished={unpublished}
-          onDone={() => {
-            setPublishing(false);
-            setChanged(new Map());
-            setSaid(copy.publish.done);
-            retry();
-          }}
-          onBack={() => {
-            setPublishing(false);
+            onBack={() => {
+              setPublishing(false);
+            }}
+          />
+        )}
+        {said !== null && <Toast>{said}</Toast>}
+        <WordsTable
+          view={view}
+          onOpen={(key) => {
+            setSaid(null);
+            setOpen(key);
           }}
         />
-      )}
-      {said !== null && <Toast>{said}</Toast>}
-      <WordsTable
-        view={view}
-        onOpen={(key) => {
-          setSaid(null);
-          setOpen(key);
-        }}
-      />
-      {opened !== undefined && (
-        <FormDrawer
-          title={placeOf(opened)}
-          onClose={() => {
-            setOpen(null);
-          }}
-        >
-          <WordRecord word={opened} messages={loaded.value.messages} onSaved={keep} />
-        </FormDrawer>
-      )}
-    </Panel>
+        {opened !== undefined && (
+          <FormDrawer
+            title={placeOf(opened)}
+            onClose={() => {
+              setOpen(null);
+            }}
+          >
+            <WordRecord word={opened} messages={loaded.value.messages} onSaved={keep} />
+          </FormDrawer>
+        )}
+      </Panel>
+    </>
   );
 }
 

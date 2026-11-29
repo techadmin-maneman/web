@@ -150,8 +150,8 @@ export function CityList({ cities, reread }: { cities: Cities; reread: () => Pro
           </DrawerButton>
         )}
       </PageActions>
+      <NoTechnicians cities={cities} />
       <Panel titleId="cities" title={copy.panel} count={cities.cities.length}>
-        <NoTechnicians cities={cities} />
         <CityTable
           cities={cities}
           onOpen={(name) => {

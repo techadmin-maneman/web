@@ -22,7 +22,7 @@ describe("a time of the day", () => {
     const say = READ_AS[MINUTE_OF_DAY]?.say;
     expect(say?.(570)).toBe("9:30 am");
     expect(say?.(1140)).toBe("7 pm");
-    expect(say?.(720)).toBe("noon");
+    expect(say?.(720)).toBe("12 pm");
     expect(rangeWords({ min: 0, max: 1439, unit: MINUTE_OF_DAY })).toBe("midnight to 11:59 pm, as a time of day");
   });
 });

@@ -15,15 +15,6 @@ let reads: string[];
 
 const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, 10)));
 
-/** The drawer the filters are set in, opened from the row above the log. */
-const filter = () => {
-  act(() => {
-    [...document.body.querySelectorAll("button")]
-      .find((each) => each.textContent.trim() === activity.filters.filter)
-      ?.click();
-  });
-};
-
 const show = () => {
   act(() => {
     [...document.body.querySelectorAll("button")]
@@ -97,7 +88,6 @@ describe("the Activity page", () => {
       await Promise.resolve();
     });
     await settle();
-    filter();
     const who = document.body.querySelector<HTMLSelectElement>(`form[aria-label="${activity.filters.label}"] select`);
     const kind = who?.options[1]?.value ?? "";
     choose(who, kind);
@@ -107,7 +97,6 @@ describe("the Activity page", () => {
     show();
     await settle();
     expect(reads).toEqual(["?person=p-1", `?actor_kind=${kind}&person=p-1`]);
-    filter();
     show();
     await settle();
     expect(reads).toHaveLength(2);
@@ -128,7 +117,6 @@ describe("the Activity page", () => {
     await settle();
     expect(reads).toEqual(["?person=p-1", "?person=p-1&reads=include"]);
 
-    filter();
     act(() => {
       [...document.body.querySelectorAll("button")]
         .find((each) => each.textContent.trim() === activity.filters.clear)

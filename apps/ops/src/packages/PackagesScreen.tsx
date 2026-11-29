@@ -216,6 +216,7 @@ export function PackagesScreen() {
           </Button>
         </PageActions>
       )}
+      <Unsellable packages={current} />
       <Panel titleId="packages-title" title={copy.title} count={current.packages.length}>
         {adding && (
           <AddPackage
@@ -230,7 +231,6 @@ export function PackagesScreen() {
           />
         )}
         <PackageList packages={current} costs={costsShown} opener={opener} />
-        <Unsellable packages={current} />
       </Panel>
       {opened !== undefined && (
         <PackageRecord

@@ -68,6 +68,8 @@ export const clients = {
     /** A visit whose day has passed and is not yet closed: not a next visit, one to close. */
     overdue: (day: string) => `Overdue since ${day}`,
     none: "No clients match.",
+    /** Before the first client is added. */
+    noneYet: "No clients yet.",
     previous: "Previous",
     next: "Next",
     page: (page: number) => `Page ${String(page)}`,

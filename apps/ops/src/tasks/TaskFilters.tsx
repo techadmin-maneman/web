@@ -50,6 +50,7 @@ export function TaskFilters(props: {
         {(control) => (
           <Select
             {...control}
+            pill
             width="choice"
             value={filter.kind}
             onChange={(event) => {

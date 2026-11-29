@@ -9,6 +9,8 @@ export const funnel = {
   period: "Period",
   periods: { week: "Week", month: "Month" },
   starting: "Week or month of",
+  /** The week chosen, on its pill: "Week of 16 Nov". */
+  weekOf: (day: string) => `Week of ${day}`,
   by: "Channel by",
   bys: { first: "How the client found us", last: "Their last touch" },
   channel: "Channel",

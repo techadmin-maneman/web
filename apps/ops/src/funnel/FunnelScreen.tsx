@@ -2,7 +2,6 @@
 // the try-ons and how far the new clients went, then by channel what was spent and what it brought, the cohorts'
 // revenue after their first fit, and what clients told ops; by the client's channel or their last touch's, for every
 // channel or one. The Zoho Analytics dashboards beyond it (src/domain/analytics/acquisition.ts).
-
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { BarChart } from "@maneman/ui/BarChart";
 import { Button } from "@maneman/ui/Button";
@@ -10,10 +9,10 @@ import { Split } from "@maneman/ui/Layout";
 import { StatTile, StatTiles } from "@maneman/ui/StatTile";
 import { roundRupees, rupees } from "@maneman/web-kit/money";
 import { quantity } from "@maneman/web-kit/figures";
-import { plainDate } from "@maneman/web-kit/plain-date";
-import { todayInIndia } from "@maneman/web-kit/dates";
+import { dayMonth, fullMonth, rangeEnds, todayInIndia } from "@maneman/web-kit/dates";
 import { apiNow } from "@maneman/web-kit/clock";
-import { DateInput, Field } from "@maneman/ui/Field";
+import { DayInput, Field } from "@maneman/ui/Field";
+import { Segmented } from "@maneman/ui/Segmented";
 import { SelectField } from "@maneman/ui/FieldRows";
 import { Note } from "@maneman/ui/Note";
 import { Panel } from "@maneman/ui/Panel";
@@ -102,7 +101,7 @@ function Dashboards() {
 }
 
 function Counted({ figures }: { figures: Acquisition }) {
-  useHeaderSub(copy.counted(plainDate(figures.from), plainDate(figures.to)));
+  useHeaderSub(copy.counted(...rangeEnds(figures.from, figures.to)));
   return null;
 }
 
@@ -120,23 +119,26 @@ const oneOf = <T extends string>(values: readonly T[], chosen: string): T | unde
 function Asking({ asked, onAsk }: { asked: Asked; onAsk: (asked: Asked) => void }) {
   return (
     <Toolbar label={copy.period}>
-      <SelectField
+      <Segmented
         label={copy.period}
-        value={asked.period}
-        choices={[
+        options={[
           ["week", copy.periods.week],
           ["month", copy.periods.month],
         ]}
-        onChange={(chosen) => {
-          const period = oneOf(["week", "month"] as const, chosen);
-          if (period !== undefined) onAsk({ ...asked, period });
+        value={asked.period}
+        onChange={(period) => {
+          onAsk({ ...asked, period });
         }}
       />
-      <Field label={copy.starting}>
+      <Field label={copy.starting} labelHidden>
         {(control) => (
-          <DateInput
+          <DayInput
             {...control}
+            pill
             value={asked.starting}
+            shown={
+              asked.period === "week" ? copy.weekOf(dayMonth(asked.starting)) : fullMonth(asked.starting.slice(0, 7))
+            }
             onChange={(event) => {
               if (event.target.value !== "") onAsk({ ...asked, starting: event.target.value });
             }}
@@ -144,6 +146,7 @@ function Asking({ asked, onAsk }: { asked: Asked; onAsk: (asked: Asked) => void 
         )}
       </Field>
       <SelectField
+        pill
         label={copy.by}
         value={asked.by}
         choices={[
@@ -156,6 +159,7 @@ function Asking({ asked, onAsk }: { asked: Asked; onAsk: (asked: Asked) => void 
         }}
       />
       <SelectField
+        pill
         label={copy.channel}
         value={asked.channel ?? "all"}
         choices={[["all", copy.allChannels], ...CHANNELS.map((each) => [each.code, each.channel] as const)]}

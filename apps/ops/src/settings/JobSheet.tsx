@@ -111,6 +111,7 @@ export function JobSheet() {
           {(control) => (
             <Select
               {...control}
+              pill
               width="choice"
               value={kind}
               onChange={(event) => {
