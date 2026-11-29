@@ -123,7 +123,7 @@ test("shows try-on to fit, each channel's spend and what it brought, cohorts, wh
   );
   expect(await axeViolations(page)).toEqual([]);
 
-  await page.getByRole("combobox", { name: copy.period }).selectOption({ label: copy.periods.month });
+  await page.getByRole("radiogroup", { name: copy.period }).getByRole("radio", { name: copy.periods.month }).click();
   await page.getByRole("combobox", { name: copy.by }).selectOption({ label: copy.bys.last });
   await expect.poll(() => asked).toEqual(["week first", "month first", "month last"]);
 });

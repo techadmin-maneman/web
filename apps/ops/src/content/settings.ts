@@ -195,7 +195,7 @@ export const settings = {
     allowedHours: "on a 24-hour clock",
     hour: (hour: number) => {
       if (hour === 0) return "midnight";
-      if (hour === 12) return "noon";
+      if (hour === 12) return "12 pm";
       return hour < 12 ? `${String(hour)} am` : `${String(hour - 12)} pm`;
     },
     /** A time of the day, chosen on a clock and read as "9:30 am". */
@@ -203,7 +203,7 @@ export const settings = {
     time: (minute: number) => {
       const [hour, past] = [Math.floor(minute / 60), minute % 60];
       if (minute === 0) return "midnight";
-      if (minute === 720) return "noon";
+      if (minute === 720) return "12 pm";
       const clock = hour % 12 === 0 ? 12 : hour % 12;
       const at = past === 0 ? String(clock) : `${String(clock)}:${String(past).padStart(2, "0")}`;
       return hour < 12 ? `${at} am` : `${at} pm`;
@@ -505,7 +505,7 @@ export const settings = {
       } on the dispatch board.`,
     uncounted: "Booked visits couldn’t be counted. Check the dispatch board.",
     none: "No closed days.",
-    /** "Tue 20 Oct to Thu 22 Oct", and "Tue 20 Oct" for one day. */
+    /** "20 to 22 Oct"; one day is written by its caller, "Tue 20 Oct". */
     period: (from: string, to: string) => (from === to ? from : `${from} to ${to}`),
     setBy: (who: string, when: string) => `Closed by ${who} on ${when}`,
     unrecorded: "Closed before this page existed.",

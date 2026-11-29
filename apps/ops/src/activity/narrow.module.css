@@ -1,9 +1,10 @@
-/* What ./Narrow.tsx alone draws: the filters one to a line, in the drawer Filter opens, then Show and Clear. */
+/* What ./Narrow.tsx alone draws: the filters side by side in the bar above the log, then Show and Clear. */
 
 .filters {
   display: flex;
-  flex-direction: column;
-  gap: var(--sp-16);
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-8);
 }
 
 .apply {

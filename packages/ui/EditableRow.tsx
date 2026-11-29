@@ -378,6 +378,8 @@ export function EditableRow<Draft>({
  */
 export function OpenRow(props: {
   readonly label: string;
+  /** A line beneath its name, as an EditableRow's. */
+  readonly note?: ReactNode;
   readonly value: ReactNode;
   readonly words: EditingWords;
   readonly mayChange: boolean;
@@ -387,6 +389,7 @@ export function OpenRow(props: {
   return (
     <ReadingRow
       label={props.label}
+      note={props.note}
       value={props.value}
       words={props.words}
       onOpen={props.mayChange ? props.onOpen : null}

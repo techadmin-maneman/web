@@ -16,6 +16,8 @@ export const quality = {
   view: (number: string) => `Open ${number}`,
   /** The page's action, and the drawer it opens. */
   raise: "Start a recall",
+  /** Beside Start a recall, while there is nothing to recall. */
+  noLots: "No stock lots to recall yet.",
   lot: "Lot",
   /** "Essential 8x10 · BAD-0921" */
   lotLabel: (name: string, lotCode: string) => `${name} · ${lotCode}`,

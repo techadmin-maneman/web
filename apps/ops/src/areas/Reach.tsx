@@ -2,6 +2,7 @@
 // from home as one map, the served pincodes no reach takes in, and each technician's reach as a way to choose its
 // pincodes, which the bar above then serves, schedules or pauses.
 
+import { Split } from "@maneman/ui/Layout";
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { AreaSection } from "./AreaSection.tsx";
 import { Button } from "@maneman/ui/Button";
@@ -136,8 +137,11 @@ export function CityTools({ city, onChoose }: { city: string; onChoose: (pincode
   const mayRead = useAccess().mayCall("GET /api/service-area/reach");
   return (
     <>
-      {mayRead && city !== "" && <Reach city={city} onChoose={onChoose} />}
-      <LaunchList />
+      {/* The city's reach and its launches side by side, as the redesign draws them. */}
+      <Split look="even">
+        {mayRead && city !== "" && <Reach city={city} onChoose={onChoose} />}
+        <LaunchList />
+      </Split>
       <RecentLaunches />
     </>
   );

@@ -3,6 +3,7 @@
 // beside the table, where a Customer Care manager changes the name and the days off where they read, adds or cancels
 // leave, and moves every client to another member (docs/decisions/0212-editing-in-place.md).
 
+import { plainRange } from "@maneman/web-kit/plain-date";
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Button, RowButton } from "@maneman/ui/Button";
@@ -16,7 +17,7 @@ import { useTableView, type Column } from "@maneman/ui/useTableView";
 import { TextButton } from "@maneman/ui/TextLink";
 import { useLiveLoad } from "@maneman/ui/useLoad";
 import { useWrite } from "../lib/write.ts";
-import { indiaClock, shortDate } from "@maneman/web-kit/dates";
+import { indiaClock } from "@maneman/web-kit/dates";
 import { errorText } from "@maneman/web-kit/refusal";
 import { useCallback, useState } from "react";
 import { AddForm } from "@maneman/ui/AddForm";
@@ -38,7 +39,7 @@ const copy = care.team;
 
 type Leave = CareMember["leave"][number];
 
-const periodOf = (leave: Leave): string => copy.period(shortDate(leave.from), shortDate(leave.to));
+const periodOf = (leave: Leave): string => copy.period(...plainRange(leave.from, leave.to));
 
 /** Sends a change, saying why it was refused; `onDone` once it went. */
 const useSend = (onDone: () => void) => useWrite<unknown>(onDone);

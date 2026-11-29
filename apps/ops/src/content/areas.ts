@@ -330,6 +330,7 @@ export const areas = {
     upload: {
       title: "Upload",
       label: "Edited CSV",
+      choose: "Choose a CSV",
       hint: "The file from Download CSV, with your changes. A new pincode needs its city.",
       /** What the file would change, pincode by pincode, before any of it is taken. */
       read: (changed: number) => (changed === 1 ? "1 pincode changes:" : `${String(changed)} pincodes change:`),

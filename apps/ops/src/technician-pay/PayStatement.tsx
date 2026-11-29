@@ -228,6 +228,7 @@ function MonthPick(props: { months: readonly string[]; month: string; onMonth: (
       {(control) => (
         <Select
           {...control}
+          pill
           width="choice"
           value={props.month}
           onChange={(event) => {

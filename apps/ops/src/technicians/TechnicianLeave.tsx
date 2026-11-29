@@ -6,7 +6,7 @@
 import { SubmitButton } from "@maneman/ui/SubmitButton";
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
-import { plainDate } from "@maneman/web-kit/plain-date";
+import { plainDate, plainRange } from "@maneman/web-kit/plain-date";
 import { Toast } from "@maneman/ui/Toast";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { EmptyState } from "@maneman/ui/EmptyState";
@@ -36,7 +36,7 @@ const copy = technicians.leave;
 const periodOf = (leave: StandingLeave) =>
   leave.from_time !== null && leave.to_time !== null
     ? copy.hours(plainDate(leave.from), dayClock(leave.from_time), dayClock(leave.to_time))
-    : copy.period(plainDate(leave.from), plainDate(leave.to));
+    : copy.period(...plainRange(leave.from, leave.to));
 
 /** Why it was refused, in the console's words; nothing changed either way. */
 function refusal(code: string): string {

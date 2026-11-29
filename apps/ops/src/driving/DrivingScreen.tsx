@@ -2,6 +2,7 @@
 // by city and by technician, a day or a week a row, what booking plans for them against what they took; and every
 // city's learned drive times, each with its drives and whether it has enough to be used.
 
+import { plainRange } from "@maneman/web-kit/plain-date";
 import { Field, Select } from "@maneman/ui/Field";
 import { Stack } from "@maneman/ui/Layout";
 import { Note } from "@maneman/ui/Note";
@@ -224,7 +225,7 @@ function Learned({ report, everyCity }: Omit<Shown, "by">) {
 
 /** The days the figures count, beside the page's title. */
 function Span({ from, to }: { from: string; to: string }) {
-  useHeaderSub(copy.span(shortDate(from), shortDate(to)));
+  useHeaderSub(copy.span(...plainRange(from, to)));
   return null;
 }
 
@@ -257,6 +258,7 @@ export function DrivingScreen() {
           {(control) => (
             <Select
               {...control}
+              pill
               width="choice"
               value={weeks}
               onChange={(event) => {

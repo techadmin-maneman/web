@@ -231,7 +231,6 @@ export const activity = {
   actions: ACTIONS,
   filters: {
     label: "Narrow the log",
-    filter: "Filter",
     kind: "Who",
     kinds: {
       any: "Anyone",
@@ -250,6 +249,8 @@ export const activity = {
     person: "Client",
     visit: "Visit",
     remove: (filter: string) => `Remove filter: ${filter}`,
+    /** The period the log is read for, said aloud. */
+    days: "Between",
     from: "From",
     to: "To",
     show: "Show",

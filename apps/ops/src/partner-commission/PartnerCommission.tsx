@@ -229,6 +229,7 @@ function MonthChoice({ statements, onMonth }: { statements: PartnerStatements; o
       {(control) => (
         <Select
           {...control}
+          pill
           width="choice"
           value={statements.month}
           onChange={(event) => {

@@ -17,13 +17,23 @@ interface RowProps {
   readonly width?: Width;
 }
 
-/** One of a few, labelled: each choice by its value and its name. */
-export function SelectField(props: RowProps & { readonly choices: readonly Choice[] }) {
+/**
+ * One of a few, labelled: each choice by its value and its name. `pill`, a list that narrows what a page shows, drawn
+ * as the redesign's filter chip, its name said aloud rather than written above it.
+ */
+export function SelectField(props: RowProps & { readonly choices: readonly Choice[]; readonly pill?: boolean }) {
   return (
-    <Field label={props.label} className={props.className} hint={props.hint} error={props.error ?? null}>
+    <Field
+      label={props.label}
+      labelHidden={props.pill === true}
+      className={props.className}
+      hint={props.hint}
+      error={props.error ?? null}
+    >
       {(control) => (
         <Select
           {...control}
+          pill={props.pill === true}
           width={props.width ?? "choice"}
           value={props.value}
           onChange={(event) => {

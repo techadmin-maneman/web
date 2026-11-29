@@ -158,6 +158,7 @@ function WeekRow(props: { technician: Technician; mayChange: boolean; onChange: 
   return (
     <EditableRow<Week>
       label={copy.title}
+      note={technician.hours.length === 0 ? copy.notes.city : copy.notes.own}
       words={EDITING}
       mayChange={props.mayChange}
       value={
@@ -190,7 +191,7 @@ function WeekRow(props: { technician: Technician; mayChange: boolean; onChange: 
 /** Their reach in words: their own, or everyone's with how far it is once the roster says. */
 function reachWords(own: number | null, everyone: number | null): string {
   if (own !== null) return copy.reachValue(own);
-  return everyone === null ? copy.businessReach : copy.everyonesReach(everyone);
+  return everyone === null ? copy.businessReach : copy.reachValue(everyone);
 }
 
 /** How far they go from home, their own or the business's, changed where it reads (docs/decisions/0289-who-takes-a-visit.md). */
@@ -205,6 +206,7 @@ function ReachRow(props: {
   return (
     <EditableRow<string>
       label={copy.reach}
+      note={technician.radius_km === null ? copy.notes.everyone : copy.notes.own}
       words={EDITING}
       mayChange={props.mayChange}
       value={value}
@@ -303,6 +305,7 @@ function HomeRow(props: { technician: Technician; mayChange: boolean; onChange: 
     <>
       <OpenRow
         label={copy.home}
+        note={copy.notes.home}
         value={technician.home?.label ?? copy.noHome}
         words={EDITING}
         mayChange={props.mayChange}

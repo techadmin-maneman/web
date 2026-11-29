@@ -46,7 +46,7 @@ export function askedOf(filters: Filters, cursor?: string): ActivityAsked {
   return cursor === undefined ? asked : { ...asked, cursor };
 }
 
-/** A filter that is set, in words, as its chip says it: "Who · Technician", "From · 2026-10-01". */
+/** A filter a link set, in words, as its chip says it: "Client · 22000000". */
 export interface Applied {
   readonly name: keyof Filters;
   readonly words: string;
@@ -55,8 +55,8 @@ export interface Applied {
 const words = activity.filters;
 
 /**
- * Each filter that is set, in the order the form asks for them, the client or visit a link set first. Whether pages
- * opened are shown has its own box in the bar.
+ * The filters a link set, the client or the visit, as chips to take off: the rest are in view in the bar, each on its
+ * own pill, and whether pages opened are shown has its own box.
  */
 export function appliedOf(filters: Filters): Applied[] {
   const applied: Applied[] = [];
@@ -64,14 +64,5 @@ export function appliedOf(filters: Filters): Applied[] {
     applied.push({ name: "person", words: `${words.person} · ${filters.person.slice(0, 8)}` });
   if (filters.visit !== undefined)
     applied.push({ name: "visit", words: `${words.visit} · ${filters.visit.slice(0, 8)}` });
-  if (filters.actor_kind !== undefined) {
-    applied.push({ name: "actor_kind", words: `${words.kind} · ${words.kinds[filters.actor_kind]}` });
-  }
-  if (filters.actor !== undefined) applied.push({ name: "actor", words: `${words.kind} · ${filters.actor}` });
-  if (filters.action !== undefined) {
-    applied.push({ name: "action", words: `${words.action} · ${activity.actions[filters.action]}` });
-  }
-  if (filters.from !== undefined) applied.push({ name: "from", words: `${words.from} · ${filters.from}` });
-  if (filters.to !== undefined) applied.push({ name: "to", words: `${words.to} · ${filters.to}` });
   return applied;
 }

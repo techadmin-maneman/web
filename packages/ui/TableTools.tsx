@@ -54,6 +54,7 @@ function SortChoice<Row>({ view }: { view: TableView<Row> }) {
         <Select
           {...control}
           width="choice"
+          pill
           value={value}
           onChange={(event) => {
             const [column = "", direction] = event.currentTarget.value.split(":");
@@ -120,6 +121,7 @@ export function Narrowing<Row>({
                 <Select
                   {...control}
                   width="choice"
+                  pill
                   value={view.chosen[at] ?? ""}
                   onChange={(event) => {
                     view.choose(at, event.currentTarget.value);

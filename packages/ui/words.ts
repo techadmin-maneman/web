@@ -21,6 +21,9 @@ export const LIST_TOOLS = {
 /** What a drawer's cross is read as: never "Close" alone, which some forms use for closing days or a stockroom. */
 export const CLOSE = "Close panel";
 
+/** Between a period's two days on its pill (./DateRange.tsx): "23 Aug to 21 Sep", as every range is written. */
+export const RANGE_TO = "to";
+
 /** The refusals that say what was acted on had changed or gone since the page opened. */
 const CHANGED = new Set<string>();
 

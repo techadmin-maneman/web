@@ -46,8 +46,10 @@
     grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
   }
 
+  /* Two alike, as the redesign's two-up cards: each the row's height, so their edges meet in one line. */
   .splitEven:has(> :nth-child(2)) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
   }
 
   @media (max-width: 1279px) {

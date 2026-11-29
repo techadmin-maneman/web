@@ -186,6 +186,9 @@ function Rows({ listed, needs }: { listed: Listed; needs: Needs }) {
   const today = todayInIndia(apiNow());
   const now = new Date(apiNow());
   const phone = useIsPhone();
+  // None at all is said plainly; none in a view that narrowed the list, with the magnifier a search that found none draws.
+  if (listed.clients.length === 0 && listed.counts !== null && listed.counts.all === 0)
+    return <EmptyState look="panel" line={copy.noneYet} />;
   if (listed.clients.length === 0) return <EmptyState look="panel" icon={GLYPHS.search} line={copy.none} />;
   if (phone) return <PhoneRows listed={listed} needs={needs} />;
   return (

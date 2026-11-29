@@ -1,6 +1,7 @@
 // The events calendar on the Supply plan (docs/decisions/0182-the-events-calendar.md): the events still to end, each
 // taken off with a press, and one added with its city, its days and how much it lifts or drops demand.
 
+import { plainRange } from "@maneman/web-kit/plain-date";
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
 import { Toast } from "@maneman/ui/Toast";
@@ -16,7 +17,6 @@ import type { paths } from "../api-schema.ts";
 import form from "@maneman/ui/forms.module.css";
 import { supplyPlan } from "../content/supply-plan.ts";
 import { useAccess } from "../lib/access.ts";
-import { dayAfter } from "./Forecast.tsx";
 import { FormRefusal } from "@maneman/ui/Refusal";
 import { RowHead } from "@maneman/ui/RowHead";
 import { FormActions } from "@maneman/ui/FormActions";
@@ -170,7 +170,7 @@ function EventRow({
     <tr>
       <RowHead>{event.name}</RowHead>
       <td>{event.city ?? supplyPlan.everyCity}</td>
-      <td>{copy.days(dayAfter(event.starts_on, 0), dayAfter(event.ends_on, 0, true))}</td>
+      <td>{copy.days(...plainRange(event.starts_on, event.ends_on))}</td>
       <td className={FIGURE}>{copy.change(event.uplift_percent)}</td>
       <td>
         {mayRemove && (

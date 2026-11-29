@@ -74,6 +74,27 @@ export function dayMonth(isoDate: string): string {
   return `${String(day)} ${MONTHS[month - 1] ?? ""}`;
 }
 
+/**
+ * A period's two ends, as every surface writes a range of days: within a month "15" and "22 Nov" ("15 to 22 Nov"),
+ * across months "24 Oct" and "22 Nov"; the year written where the period is not in `thisYear`, after the last day
+ * ("15 to 22 Nov 2027"), or after each where it runs from one year into the next ("24 Dec 2026" and "2 Jan 2027"); one
+ * day, the same twice, for a sentence that says one day once.
+ */
+export function rangeEnds(fromIso: string, toIso: string, thisYear: number): readonly [string, string] {
+  const [fromYear, toYear] = [partsOf(fromIso).year, partsOf(toIso).year];
+  const withYear = (isoDate: string): string => `${dayMonth(isoDate)} ${String(partsOf(isoDate).year)}`;
+  if (fromYear !== toYear) return [withYear(fromIso), withYear(toIso)];
+  const to = toYear === thisYear ? dayMonth(toIso) : withYear(toIso);
+  if (fromIso === toIso) return [to, to];
+  return fromIso.slice(0, 7) === toIso.slice(0, 7) ? [String(partsOf(fromIso).day), to] : [dayMonth(fromIso), to];
+}
+
+/** "2026-11-29" → "2026-11-23": the Monday of a date's week, as a week is counted Monday to Sunday. */
+export const weekStart = (isoDate: string): string => addDays(isoDate, -((weekdayOf(isoDate) + 6) % 7));
+
+/** "2026-09-24" → "Thu": a day's weekday, as a list's dates lead with it. */
+export const shortWeekday = (isoDate: string): string => DAYS[weekdayOf(isoDate)] ?? "";
+
 /** "2026-09-24" → "Thu 24 Sep". */
 export function shortDate(isoDate: string): string {
   return `${DAYS[weekdayOf(isoDate)] ?? ""} ${dayMonth(isoDate)}`;

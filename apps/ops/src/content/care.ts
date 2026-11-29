@@ -109,7 +109,7 @@ export const care = {
     title: "Care numbers",
     period: "Over",
     periods: { "7": "The last week", "30": "The last 30 days", "90": "The last 90 days" },
-    /** "Mon 5 Oct to Mon 12 Oct" */
+    /** "5 to 12 Oct", "28 Sep to 5 Oct" */
     span: (from: string, to: string) => `${from} to ${to}`,
     chats: "Chats",
     firstReply: "Median first reply",
@@ -280,7 +280,7 @@ export const care = {
     weekdays: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
     noDaysOff: "None",
     noLeave: "None",
-    /** "Mon 20 Oct to Fri 24 Oct", or one day on its own. */
+    /** "20 to 24 Oct", or one day on its own. */
     period: (from: string, to: string) => (from === to ? from : `${from} to ${to}`),
     /** "On shift since 9:02 am" */
     onShift: (since: string) => `On shift since ${since}`,

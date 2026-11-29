@@ -93,7 +93,7 @@ function List() {
         <SearchInput label={words.search} value={find} onChange={setFind} />
         <Field label={words.city} labelHidden>
           {(control) => (
-            <Select {...control} width="choice">
+            <Select {...control} pill width="choice">
               {words.cities.map((city) => (
                 <option key={city}>{city}</option>
               ))}

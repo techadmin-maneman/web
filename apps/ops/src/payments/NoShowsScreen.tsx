@@ -3,12 +3,13 @@
 // (docs/decisions/0096-a-no-shows-charge-and-its-dispute.md). A ruling needs a reason and a charge is asked about once
 // more; the server never charges by itself (src/policy/no-show.ts).
 
+import { plainDay } from "@maneman/web-kit/plain-date";
 import { WAITING_FOR } from "../content/common.ts";
 import { describedBy, Missing } from "@maneman/ui/Missing";
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { typeLook } from "@maneman/ui/type";
 import { BackButton } from "@maneman/ui/CancelButton";
-import { Field, DateInput, TextArea } from "@maneman/ui/Field";
+import { Field, DayInput, TextArea } from "@maneman/ui/Field";
 import { REASON_MAX_CHARS } from "@rules/policy/decision-reasons.ts";
 import { useFocusOnMount } from "@maneman/ui/useFocusOnMount";
 import { errorText } from "@maneman/web-kit/refusal";
@@ -48,11 +49,13 @@ function DayPick({ shown, onDay }: { shown: string; onDay: (date: string) => voi
   return (
     <Field label={noShows.money.pick} labelHidden>
       {(control) => (
-        <DateInput
+        <DayInput
           {...control}
+          pill
           className={styles.dayField}
           max={indiaToday()}
           value={shown}
+          shown={plainDay(shown)}
           onChange={(event) => {
             if (event.target.value !== "") onDay(event.target.value);
           }}

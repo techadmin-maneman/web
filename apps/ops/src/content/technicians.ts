@@ -46,7 +46,7 @@ export const technicians = {
     /** The jobs checked in by the end of the arrival window, of all done: "92%". */
     onTime: (onTime: number, jobs: number) => `${String(Math.round((onTime / jobs) * 100))}%`,
     /** Beneath the table, where the board writes its own note: what the two columns count. */
-    period: (from: string, to: string) => `Jobs ${from} – ${to}`,
+    period: (from: string, to: string) => `Jobs ${from} to ${to}`,
     /** The board's fifth column, which no route can answer (docs/open-points.md, item 59). */
   },
   /** A technician's head: where they stand today beside their name, their facts beneath, and its actions. */
@@ -94,6 +94,13 @@ export const technicians = {
     useCity: "Their city’s hours",
     ownWeek: "Their own week",
     home: "Day starts from",
+    /** Beneath each row's name, as the redesign's rows say what they are. */
+    notes: {
+      city: "The working day their city keeps, set in Settings.",
+      own: "For this technician alone.",
+      everyone: "The setting for everyone. Change it for this technician only.",
+      home: "Where the first drive of the day is measured from.",
+    },
     noHome: "Not set",
     /**
      * How far from home they are offered visits, in a straight line: their own, or everyone's from Settings
@@ -102,7 +109,6 @@ export const technicians = {
     reach: "Radius",
     reachValue: (km: number) => `${String(km)}\u00a0km of home`,
     reachUnit: "km",
-    everyonesReach: (km: number) => `${String(km)}\u00a0km of home, the setting for everyone`,
     /** Everyone's, before the roster that says how far it is has been read. */
     businessReach: "The setting for everyone",
     search: {
@@ -177,7 +183,7 @@ export const technicians = {
    */
   leave: {
     none: "No leave recorded.",
-    /** "19 Sep to 23 Sep", and "19 Sep" for a single day. */
+    /** "19 to 23 Sep", and "19 Sep" for a single day. */
     period: (from: string, to: string) => (from === to ? from : `${from} to ${to}`),
     add: "Record leave",
     addLabel: (technician: string) => `Record leave for ${technician}`,

@@ -15,15 +15,6 @@ let reads: string[];
 
 const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, 10)));
 
-/** The drawer the filters are set in, opened from the row above the log. */
-const filter = () => {
-  act(() => {
-    [...document.body.querySelectorAll("button")]
-      .find((each) => each.textContent.trim() === activity.filters.filter)
-      ?.click();
-  });
-};
-
 const show = () => {
   act(() => {
     [...document.body.querySelectorAll("button")]
@@ -31,6 +22,15 @@ const show = () => {
       ?.click();
   });
 };
+
+/** A date typed in, or cleared, as the browser's own picker does. */
+function dateTo(input: HTMLInputElement | null, value: string) {
+  act(() => {
+    if (input === null) return;
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(input, value);
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+}
 
 function choose(select: HTMLSelectElement | null, value: string) {
   act(() => {
@@ -41,7 +41,7 @@ function choose(select: HTMLSelectElement | null, value: string) {
 }
 
 beforeEach(() => {
-  // The filters open in a drawer beside the page, as a modal dialog.
+  // A filter's drawer elsewhere on the page opens as a modal dialog.
   openDialogsAsJsdomCan();
   reads = [];
   vi.stubGlobal(
@@ -97,7 +97,6 @@ describe("the Activity page", () => {
       await Promise.resolve();
     });
     await settle();
-    filter();
     const who = document.body.querySelector<HTMLSelectElement>(`form[aria-label="${activity.filters.label}"] select`);
     const kind = who?.options[1]?.value ?? "";
     choose(who, kind);
@@ -107,10 +106,31 @@ describe("the Activity page", () => {
     show();
     await settle();
     expect(reads).toEqual(["?person=p-1", `?actor_kind=${kind}&person=p-1`]);
-    filter();
     show();
     await settle();
     expect(reads).toHaveLength(2);
+  });
+
+  // Clear left the form's draft empty while the address kept the client: the next Show sent the choice without it.
+  it("keeps the client a link narrowed to through Clear, into the next filter shown", async () => {
+    await act(async () => {
+      root.render(createElement(ActivityScreen));
+      await Promise.resolve();
+    });
+    await settle();
+    act(() => {
+      [...document.body.querySelectorAll("button")]
+        .find((each) => each.textContent.trim() === activity.filters.clear)
+        ?.click();
+    });
+    await settle();
+    const who = document.body.querySelector<HTMLSelectElement>(`form[aria-label="${activity.filters.label}"] select`);
+    const kind = who?.options[1]?.value ?? "";
+    choose(who, kind);
+    show();
+    await settle();
+    const asked = new URLSearchParams(reads.at(-1));
+    expect([asked.get("actor_kind"), asked.get("person")]).toEqual([kind, "p-1"]);
   });
 
   it("reads the pages opened too when its box in the bar is ticked, and keeps them through the filters' Clear", async () => {
@@ -128,7 +148,6 @@ describe("the Activity page", () => {
     await settle();
     expect(reads).toEqual(["?person=p-1", "?person=p-1&reads=include"]);
 
-    filter();
     act(() => {
       [...document.body.querySelectorAll("button")]
         .find((each) => each.textContent.trim() === activity.filters.clear)
@@ -136,5 +155,46 @@ describe("the Activity page", () => {
     });
     await settle();
     expect(reads.at(-1)).toBe("?person=p-1&reads=include");
+  });
+
+  // A day applied had its chip to take it off; with the chip gone, the picker's own clear must do it.
+  it("takes a day off on its own when the picker clears it", async () => {
+    await act(async () => {
+      root.render(createElement(ActivityScreen));
+      await Promise.resolve();
+    });
+    await settle();
+    const from = document.body.querySelector<HTMLInputElement>(`input[aria-label="${activity.filters.from}"]`);
+    dateTo(from, "2026-09-01");
+    show();
+    await settle();
+    expect(new URLSearchParams(reads.at(-1)).get("from")).toBe("2026-09-01");
+    dateTo(from, "");
+    show();
+    await settle();
+    expect(new URLSearchParams(reads.at(-1)).get("from")).toBeNull();
+  });
+
+  // The bar was built again whenever its address changed: a choice not yet shown was lost when the box was ticked.
+  it("keeps a choice not yet shown through the pages-opened box, into the next filter shown", async () => {
+    await act(async () => {
+      root.render(createElement(ActivityScreen));
+      await Promise.resolve();
+    });
+    await settle();
+    const who = document.body.querySelector<HTMLSelectElement>(`form[aria-label="${activity.filters.label}"] select`);
+    const kind = who?.options[1]?.value ?? "";
+    choose(who, kind);
+    const box = [...document.body.querySelectorAll("label")]
+      .find((each) => each.textContent.trim() === activity.filters.reads)
+      ?.querySelector("input");
+    act(() => {
+      box?.click();
+    });
+    await settle();
+    show();
+    await settle();
+    const asked = new URLSearchParams(reads.at(-1));
+    expect([asked.get("actor_kind"), asked.get("reads"), asked.get("person")]).toEqual([kind, "include", "p-1"]);
   });
 });

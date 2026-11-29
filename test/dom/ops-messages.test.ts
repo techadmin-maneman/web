@@ -14,7 +14,7 @@ import {
 } from "../../apps/ops/src/care/MessagesScreen.tsx";
 import { care as copy } from "../../apps/ops/src/content/care.ts";
 import { EDITING } from "../../apps/ops/src/content/common.ts";
-import { shortDate } from "../../packages/web-kit/dates.ts";
+import { plainRange } from "../../packages/web-kit/plain-date.ts";
 import { answered } from "./render-hook.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { RECORD } from "../../e2e/ops/fixtures/clients.ts";
@@ -569,7 +569,7 @@ describe("the Messages page", () => {
     const team = document.body.querySelector('[aria-labelledby="care-team"]') ?? page;
     expect(team.textContent).toContain("ravi@maneman.test");
     expect(team.textContent).toContain(copy.team.weekdays[0]);
-    expect(team.textContent).toContain(copy.team.period(shortDate(LEAVE.from), shortDate(LEAVE.to)));
+    expect(team.textContent).toContain(copy.team.period(...plainRange(LEAVE.from, LEAVE.to)));
     expect(team.textContent).toContain(copy.team.offShift + copy.team.coveredBy("ravi@maneman.test"));
     expect(team.textContent).toContain(copy.team.you.on("9 am"));
   });
@@ -674,7 +674,7 @@ describe("the Messages page", () => {
       path: "/api/care-team/leave",
       body: { email: "asha@maneman.test", from: "2026-11-02", to: "2026-11-03" },
     });
-    await click(button(copy.team.takeBackLabel(copy.team.period(shortDate(LEAVE.from), shortDate(LEAVE.to)))));
+    await click(button(copy.team.takeBackLabel(copy.team.period(...plainRange(LEAVE.from, LEAVE.to)))));
     expect(asked).toContain(`/api/care-team/leave/${LEAVE.id}/delete`);
   });
 

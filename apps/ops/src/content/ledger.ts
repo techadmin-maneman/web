@@ -5,6 +5,8 @@ export const ledger = {
   title: "Payments",
   /** No payment came in the dates shown, before any search. */
   noneInRange: "No payments between these dates.",
+  /** The period the payments are read for, said aloud. */
+  between: "Payments between",
   from: "From",
   to: "To",
   narrow: "Filter payments",

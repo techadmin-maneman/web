@@ -7,14 +7,14 @@ import { Button } from "@maneman/ui/Button";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { NoValue } from "@maneman/ui/NoValue";
 import { Badge, type BadgeTone } from "@maneman/ui/Badge";
-import { plainDate } from "@maneman/web-kit/plain-date";
-import { DateInput, Field } from "@maneman/ui/Field";
+import { plainDate, plainRange } from "@maneman/web-kit/plain-date";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Note } from "@maneman/ui/Note";
 import { Panel } from "@maneman/ui/Panel";
 import { ACTIONS, Table, TableScroll } from "@maneman/ui/Table";
 import { useLoad, type Loaded } from "@maneman/ui/useLoad";
 import { addDays, indiaDate, todayInIndia } from "@maneman/web-kit/dates";
+import { DateRange } from "@maneman/ui/DateRange";
 import { rupees } from "@maneman/web-kit/money";
 import { type ReactNode, useCallback, useState } from "react";
 import { PageActions, useHeaderSub } from "../frame/PageHead.tsx";
@@ -196,7 +196,7 @@ function Links({ links }: { links: readonly Link[] }) {
 }
 
 function Counted({ ledger }: { ledger: Ledger }) {
-  useHeaderSub(copy.counted(plainDate(ledger.from), plainDate(ledger.to)));
+  useHeaderSub(copy.counted(...plainRange(ledger.from, ledger.to)));
   return null;
 }
 
@@ -209,7 +209,7 @@ function exportCsv(ledger: Ledger) {
   );
 }
 
-/** The first and last day the payments are read for, each a date box named aloud, in the payments' own row of tools. */
+/** The first and last day the payments are read for, one period on one pill, in the payments' own row of tools. */
 function Days(props: {
   today: string;
   from: string;
@@ -217,34 +217,19 @@ function Days(props: {
   onFrom: (day: string) => void;
   onTo: (day: string) => void;
 }) {
-  const { today } = props;
   return (
-    <>
-      <Field label={copy.from} labelHidden>
-        {(control) => (
-          <DateInput
-            {...control}
-            value={props.from}
-            max={today}
-            onChange={(event) => {
-              if (event.target.value !== "") props.onFrom(event.target.value);
-            }}
-          />
-        )}
-      </Field>
-      <Field label={copy.to} labelHidden>
-        {(control) => (
-          <DateInput
-            {...control}
-            value={props.to}
-            max={today}
-            onChange={(event) => {
-              if (event.target.value !== "") props.onTo(event.target.value);
-            }}
-          />
-        )}
-      </Field>
-    </>
+    <DateRange
+      label={copy.between}
+      fromLabel={copy.from}
+      toLabel={copy.to}
+      from={props.from}
+      to={props.to}
+      shownFrom={plainDate(props.from)}
+      shownTo={plainDate(props.to)}
+      max={props.today}
+      onFrom={props.onFrom}
+      onTo={props.onTo}
+    />
   );
 }
 
