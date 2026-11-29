@@ -12,6 +12,7 @@ import { WORKING_HOURS } from "../../../src/policy/start-times.ts";
 import { HrRefused } from "../../../src/providers/hr/index.ts";
 import { markDatabase, NOW } from "../helpers.ts";
 import { anEmployee, fakeHr, type FakeHr } from "./fake-hr.ts";
+import { aTechnician } from "../fixtures/index.ts";
 
 const IMRAN = "44444444-4444-4444-8444-444444444441";
 const UNLINKED = "44444444-4444-4444-8444-444444444443";
@@ -67,13 +68,21 @@ beforeEach(async () => {
   await markDatabase();
   hr = fakeHr();
   hr.employees.set("HR-EMP-00002", anEmployee({ technicianId: IMRAN }));
-  await env.DB.prepare(
-    `INSERT INTO technicians (id, fsm_id, name, initials, active, zone, city, mobile_e164, updated_at, hr_employee)
-     VALUES (?1, ?1, 'Imran Qureshi', 'IQ', 1, 'Gurgaon', 'Gurgaon', '+919810000009', ?3, 'HR-EMP-00002'),
-            (?2, ?2, 'Sameer Bhatt', 'SB', 1, 'Gurgaon', 'Gurgaon', '+919810000008', ?3, NULL)`,
-  )
-    .bind(IMRAN, UNLINKED, NOW.toISOString())
-    .run();
+  await aTechnician({
+    id: IMRAN,
+    name: "Imran Qureshi",
+    initials: "IQ",
+    zone: "Gurgaon",
+    mobile_e164: "+919810000009",
+    hr_employee: "HR-EMP-00002",
+  });
+  await aTechnician({
+    id: UNLINKED,
+    name: "Sameer Bhatt",
+    initials: "SB",
+    zone: "Gurgaon",
+    mobile_e164: "+919810000008",
+  });
 });
 
 describe("a leave the console records", () => {

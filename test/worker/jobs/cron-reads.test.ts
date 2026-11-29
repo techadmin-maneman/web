@@ -120,6 +120,11 @@ const HISTORY = [
    SELECT 'a-' || i, 't-history', 28.4, 77.07, 12, '${NOW.toISOString()}', '${NOW.toISOString()}' FROM n`,
   `INSERT INTO sos_alerts (id, technician_id, appointment_id, sent_at, safe_at, handled_at, handled_by)
    SELECT 'sos-' || i, 't-history', 'a-' || i, '${AGO}', '${AGO}', '${AGO}', 'ops@maneman.in' FROM n`,
+  // A technician's asks of ops, each settled (docs/decisions/0208's kit and reschedule requests).
+  `INSERT INTO kit_requests (id, technician_id, items, requested_at, settled_at)
+   SELECT 'kr-' || i, 't-history', '[]', '${AGO}', '${AGO}' FROM n`,
+  `INSERT INTO reschedule_requests (id, appointment_id, technician_id, reason, requested_at, settled_at)
+   SELECT 'rr-' || i, 'a-' || i, 't-history', 'client_asked', '${AGO}', '${AGO}' FROM n`,
   // Each person's chat, pushed to Care on shift yesterday, within the week the sweeper keeps
   // (docs/decisions/0323-the-unanswered-lead-alert.md).
   `INSERT INTO lead_alert_pushes (lead, pushed_at) SELECT 'cv-' || i || ':${YESTERDAY}', '${YESTERDAY}' FROM n`,

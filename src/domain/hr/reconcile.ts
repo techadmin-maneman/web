@@ -9,13 +9,14 @@ import { firstOfLastMonth, pushPending, type PushContext } from "./leave-push.ts
 
 type MarkKind = "employees" | "leave";
 
-/** Where a kind's pass reads from: its mark, or the first day of last month for a pass that has never run. */
-async function markOf(context: PushContext, kind: MarkKind): Promise<string> {
-  const mark = await context.db
-    .prepare("SELECT seen_until FROM hr_sync_marks WHERE kind = ?1")
-    .bind(kind)
-    .first<string>("seen_until");
-  return mark ?? `${firstOfLastMonth(context.now)} 00:00:00`;
+/** Where each kind's pass reads from: its mark, or the first day of last month for a pass that has never run. */
+async function marksOf(context: PushContext): Promise<Record<MarkKind, string>> {
+  const { results } = await context.db
+    .prepare("SELECT kind, seen_until FROM hr_sync_marks")
+    .all<{ kind: MarkKind; seen_until: string }>();
+  const first = `${firstOfLastMonth(context.now)} 00:00:00`;
+  const mark = (kind: MarkKind) => results.find((row) => row.kind === kind)?.seen_until ?? first;
+  return { employees: mark("employees"), leave: mark("leave") };
 }
 
 const setMark = (db: D1Database, kind: MarkKind, seenUntil: string) =>
@@ -43,17 +44,12 @@ async function applyAll<T extends { readonly modified: string }>(
 
 export async function reconcile(context: PushContext): Promise<{ employees: number; leave: number; sent: number }> {
   const { hr } = context;
-  const employees = await applyAll(
-    context,
-    "employees",
-    await hr.employeesChangedSince(await markOf(context, "employees")),
-    (employee) => applyEmployee(context, employee),
+  const marks = await marksOf(context);
+  const employees = await applyAll(context, "employees", await hr.employeesChangedSince(marks.employees), (employee) =>
+    applyEmployee(context, employee),
   );
-  const leave = await applyAll(
-    context,
-    "leave",
-    await hr.leaveChangedSince(await markOf(context, "leave")),
-    (application) => applyFrappeLeave(context, application),
+  const leave = await applyAll(context, "leave", await hr.leaveChangedSince(marks.leave), (application) =>
+    applyFrappeLeave(context, application),
   );
   return { employees, leave, sent: await pushPending(context, { errored: true }) };
 }

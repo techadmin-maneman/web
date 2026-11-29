@@ -27,11 +27,6 @@ const HALF_DAY_MINUTES = 240;
 
 const HOUR_MS = 60 * 60 * 1000;
 
-/** The most the five-minute pass sends of each kind in a run. */
-const PASS_LIMIT = 20;
-
-const TABLES: Readonly<Record<LeaveKind, string>> = { technician: "technician_leave", care: "care_leave" };
-
 const minutesOf = (time: string): number => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
 
 /** Leave over whole days, half a day, or too little of the day to count. */
@@ -63,16 +58,84 @@ interface Waiting {
   readonly city: string | null;
 }
 
-const READS: Readonly<Record<LeaveKind, string>> = {
-  technician: `SELECT l.from_date, l.to_date, l.from_time, l.to_time, l.leave_type, l.cancelled_at IS NOT NULL AS cancelled,
-      l.hr_queued_at, l.hr_error, t.name AS who, t.hr_employee AS key, t.id AS technician_id, t.city
-    FROM technician_leave l JOIN technicians t ON t.id = l.technician_id WHERE l.id = ?1`,
-  care: `SELECT l.from_date, l.to_date, NULL AS from_time, NULL AS to_time, l.leave_type, 0 AS cancelled, l.hr_queued_at,
-      l.hr_error, COALESCE(n.name, l.email) AS who, l.email AS key, NULL AS technician_id, NULL AS city
-    FROM care_leave l LEFT JOIN care_names n ON n.email = l.email WHERE l.id = ?1`,
-};
+/**
+ * Each kind's statements, written out for its own table so each can be planned from the source. The waiting rows are
+ * read through each table's partial index of leave not yet sent; the pass sends 20 of each kind a run at most.
+ */
+const STATEMENTS = {
+  technician: {
+    read: (db: D1Database, id: string) =>
+      db
+        .prepare(
+          `SELECT l.from_date, l.to_date, l.from_time, l.to_time, l.leave_type, l.cancelled_at IS NOT NULL AS cancelled,
+             l.hr_queued_at, l.hr_error, t.name AS who, t.hr_employee AS key, t.id AS technician_id, t.city
+           FROM technician_leave l JOIN technicians t ON t.id = l.technician_id WHERE l.id = ?1`,
+        )
+        .bind(id),
+    sent: (db: D1Database, id: string, at: string) =>
+      db.prepare("UPDATE technician_leave SET hr_synced_at = ?2, hr_error = NULL WHERE id = ?1").bind(id, at),
+    refused: (db: D1Database, id: string, error: string) =>
+      db.prepare("UPDATE technician_leave SET hr_error = ?2 WHERE id = ?1").bind(id, error),
+    pastReach: (db: D1Database, oldest: string, at: string) =>
+      db
+        .prepare(
+          `UPDATE technician_leave SET hr_synced_at = ?2
+           WHERE hr_synced_at IS NULL AND hr_queued_at IS NOT NULL AND to_date < ?1`,
+        )
+        .bind(oldest, at),
+    waiting: (db: D1Database, errored: number) =>
+      db
+        .prepare(
+          `SELECT id FROM technician_leave WHERE hr_synced_at IS NULL AND hr_queued_at IS NOT NULL
+             AND (hr_error IS NULL OR ?1 = 1) ORDER BY hr_queued_at LIMIT 20`,
+        )
+        .bind(errored),
+    stale: (db: D1Database, before: string) =>
+      db
+        .prepare(
+          `SELECT id FROM technician_leave
+           WHERE hr_synced_at IS NULL AND hr_queued_at IS NOT NULL AND hr_queued_at < ?1`,
+        )
+        .bind(before),
+  },
+  care: {
+    read: (db: D1Database, id: string) =>
+      db
+        .prepare(
+          `SELECT l.from_date, l.to_date, NULL AS from_time, NULL AS to_time, l.leave_type, 0 AS cancelled,
+             l.hr_queued_at, l.hr_error, COALESCE(n.name, l.email) AS who, l.email AS key, NULL AS technician_id,
+             NULL AS city
+           FROM care_leave l LEFT JOIN care_names n ON n.email = l.email WHERE l.id = ?1`,
+        )
+        .bind(id),
+    sent: (db: D1Database, id: string, at: string) =>
+      db.prepare("UPDATE care_leave SET hr_synced_at = ?2, hr_error = NULL WHERE id = ?1").bind(id, at),
+    refused: (db: D1Database, id: string, error: string) =>
+      db.prepare("UPDATE care_leave SET hr_error = ?2 WHERE id = ?1").bind(id, error),
+    pastReach: (db: D1Database, oldest: string, at: string) =>
+      db
+        .prepare(
+          `UPDATE care_leave SET hr_synced_at = ?2
+           WHERE hr_synced_at IS NULL AND hr_queued_at IS NOT NULL AND to_date < ?1`,
+        )
+        .bind(oldest, at),
+    waiting: (db: D1Database, errored: number) =>
+      db
+        .prepare(
+          `SELECT id FROM care_leave WHERE hr_synced_at IS NULL AND hr_queued_at IS NOT NULL
+             AND (hr_error IS NULL OR ?1 = 1) ORDER BY hr_queued_at LIMIT 20`,
+        )
+        .bind(errored),
+    stale: (db: D1Database, before: string) =>
+      db
+        .prepare(
+          `SELECT id FROM care_leave WHERE hr_synced_at IS NULL AND hr_queued_at IS NOT NULL AND hr_queued_at < ?1`,
+        )
+        .bind(before),
+  },
+} as const;
 
-const readLeave = (db: D1Database, kind: LeaveKind, id: string) => db.prepare(READS[kind]).bind(id).first<Waiting>();
+const readLeave = (db: D1Database, kind: LeaveKind, id: string) => STATEMENTS[kind].read(db, id).first<Waiting>();
 
 const linksOf = async (db: D1Database, kind: LeaveKind, id: string) =>
   (
@@ -105,11 +168,7 @@ async function mark(
 ): Promise<void> {
   const { db, now } = context;
   const statement =
-    error === null
-      ? db
-          .prepare(`UPDATE ${TABLES[kind]} SET hr_synced_at = ?2, hr_error = NULL WHERE id = ?1`)
-          .bind(id, now.toISOString())
-      : db.prepare(`UPDATE ${TABLES[kind]} SET hr_error = ?2 WHERE id = ?1`).bind(id, error);
+    error === null ? STATEMENTS[kind].sent(db, id, now.toISOString()) : STATEMENTS[kind].refused(db, id, error);
   await statement.run();
 }
 
@@ -228,10 +287,8 @@ export async function pushLeave(context: PushContext, kind: LeaveKind, leaveId: 
 /** Leave waiting a day without reaching Frappe, one task each, naming why. */
 async function tellOfStale(context: PushContext, kind: LeaveKind): Promise<void> {
   const { db, now } = context;
-  const { results } = await db
-    .prepare(`SELECT id FROM ${TABLES[kind]} WHERE hr_synced_at IS NULL AND hr_queued_at < ?1`)
-    .bind(new Date(now.getTime() - 24 * HOUR_MS).toISOString())
-    .all<{ id: string }>();
+  const before = new Date(now.getTime() - 24 * HOUR_MS).toISOString();
+  const { results } = await STATEMENTS[kind].stale(db, before).all<{ id: string }>();
   for (const { id } of results) {
     const leave = await readLeave(db, kind, id);
     if (leave === null) continue;
@@ -249,23 +306,26 @@ async function tellOfStale(context: PushContext, kind: LeaveKind): Promise<void>
  */
 export async function pushPending(context: PushContext, options: { errored?: boolean } = {}): Promise<number> {
   const { db, now } = context;
+  // One look first: a run with nothing waiting, as most are, reads no more than this.
+  const waits = await db
+    .prepare(
+      `SELECT EXISTS (SELECT 1 FROM technician_leave WHERE hr_synced_at IS NULL AND hr_queued_at IS NOT NULL) AS technician,
+         EXISTS (SELECT 1 FROM care_leave WHERE hr_synced_at IS NULL AND hr_queued_at IS NOT NULL) AS care,
+         EXISTS (SELECT 1 FROM hr_leave_links WHERE leave_kind = 'care' AND leave_id NOT IN (SELECT id FROM care_leave))
+           AS deleted`,
+    )
+    .first<{ technician: number; care: number; deleted: number }>();
   const oldest = firstOfLastMonth(now);
   let sent = 0;
   for (const kind of ["technician", "care"] as const) {
-    await db
-      .prepare(`UPDATE ${TABLES[kind]} SET hr_synced_at = ?2 WHERE hr_synced_at IS NULL AND to_date < ?1`)
-      .bind(oldest, now.toISOString())
-      .run();
-    const { results } = await db
-      .prepare(
-        `SELECT id FROM ${TABLES[kind]} WHERE hr_synced_at IS NULL AND hr_queued_at IS NOT NULL
-           AND (hr_error IS NULL OR ?1 = 1) ORDER BY hr_queued_at LIMIT ${String(PASS_LIMIT)}`,
-      )
-      .bind(options.errored === true ? 1 : 0)
-      .all<{ id: string }>();
+    if (waits?.[kind] !== 1) continue;
+    await STATEMENTS[kind].pastReach(db, oldest, now.toISOString()).run();
+    const waiting = STATEMENTS[kind].waiting(db, options.errored === true ? 1 : 0);
+    const { results } = await waiting.all<{ id: string }>();
     for (const { id } of results) if ((await pushLeave(context, kind, id)) === "sent") sent += 1;
     await tellOfStale(context, kind);
   }
+  if (waits?.deleted !== 1) return sent;
   const { results: deleted } = await db
     .prepare(
       `SELECT DISTINCT leave_id FROM hr_leave_links WHERE leave_kind = 'care'

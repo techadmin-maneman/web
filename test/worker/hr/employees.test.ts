@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { applyEmployee, switchOffRelieved } from "../../../src/domain/hr/employees.ts";
 import { markDatabase, NOW } from "../helpers.ts";
 import { anEmployee, fakeHr, type FakeHr } from "./fake-hr.ts";
+import { aPerson, aTechnician, aVisit } from "../fixtures/index.ts";
 
 const UNLINKED = "44444444-4444-4444-8444-444444444441";
 const LINKED = "44444444-4444-4444-8444-444444444442";
@@ -31,14 +32,21 @@ const operationsTasks = async () =>
 beforeEach(async () => {
   await markDatabase();
   hr = fakeHr();
-  const at = NOW.toISOString();
-  await env.DB.batch([
-    env.DB.prepare(
-      `INSERT INTO technicians (id, fsm_id, name, initials, active, zone, city, mobile_e164, updated_at, hr_employee)
-       VALUES (?1, ?1, 'Imran Qureshi', 'IQ', 1, 'Gurgaon', 'Gurgaon', '+919810000009', ?3, NULL),
-              (?2, ?2, 'Sameer Bhatt', 'SB', 1, 'Gurgaon', 'Gurgaon', '+919810000008', ?3, 'HR-EMP-00009')`,
-    ).bind(UNLINKED, LINKED, at),
-  ]);
+  await aTechnician({
+    id: UNLINKED,
+    name: "Imran Qureshi",
+    initials: "IQ",
+    zone: "Gurgaon",
+    mobile_e164: "+919810000009",
+  });
+  await aTechnician({
+    id: LINKED,
+    name: "Sameer Bhatt",
+    initials: "SB",
+    zone: "Gurgaon",
+    mobile_e164: "+919810000008",
+    hr_employee: "HR-EMP-00009",
+  });
 });
 
 describe("a Technician added in Frappe", () => {
@@ -111,19 +119,9 @@ describe("a linked technician changed in Frappe", () => {
   });
 
   it("leaving ahead of visits booked after it puts one task to ops, naming how many", async () => {
-    await env.DB.batch([
-      env.DB.prepare(
-        "INSERT INTO people (id, created_at, mobile_e164, name) VALUES ('p-1', ?1, '+919810000001', 'Rohit')",
-      ).bind(NOW.toISOString()),
-      env.DB.prepare(
-        `INSERT INTO appointments (id, fsm_id, person_id, type, status, window_start, window_end, technician_id,
-           service_city, synced_at)
-         VALUES ('a-1', 'a-1', 'p-1', 'service', 'scheduled', '2026-09-30T05:00:00.000Z', '2026-09-30T06:30:00.000Z', ?1,
-           'Gurgaon', ?2),
-                ('a-2', 'a-2', 'p-1', 'service', 'scheduled', '2026-10-02T05:00:00.000Z', '2026-10-02T06:30:00.000Z', ?1,
-           'Gurgaon', ?2)`,
-      ).bind(LINKED, NOW.toISOString()),
-    ]);
+    const client = await aPerson();
+    await aVisit({ person_id: client.id, technician_id: LINKED, window_start: "2026-09-30T05:00:00.000Z" });
+    await aVisit({ person_id: client.id, technician_id: LINKED, window_start: "2026-10-02T05:00:00.000Z" });
     await applyEmployee(context(), sameer({ relievingDate: "2026-09-29" }));
     await applyEmployee(context(), sameer({ relievingDate: "2026-09-29", modified: "2026-09-21 13:00:00.000000" }));
     expect(await operationsTasks()).toEqual(["Sameer Bhatt leaves on 29 Sep. 2 visits after then to move."]);

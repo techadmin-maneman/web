@@ -8,6 +8,7 @@ import { assignAllWeeklyOffs, assignWeeklyOff, fieldListName } from "../../../sr
 import { WORKING_HOURS } from "../../../src/policy/start-times.ts";
 import { markDatabase, NOW } from "../helpers.ts";
 import { anEmployee, fakeHr, type FakeHr } from "./fake-hr.ts";
+import { aTechnician } from "../fixtures/index.ts";
 
 const IMRAN = "44444444-4444-4444-8444-444444444441";
 const SAMEER = "44444444-4444-4444-8444-444444444442";
@@ -32,12 +33,23 @@ beforeEach(async () => {
   hr.employees.set("HR-EMP-00009", anEmployee({ id: "HR-EMP-00009", name: "Sameer Bhatt", technicianId: SAMEER }));
   hr.employees.set("HR-EMP-00007", anEmployee({ id: "HR-EMP-00007", role: "care", email: CARE }));
   const at = NOW.toISOString();
+  await aTechnician({
+    id: IMRAN,
+    name: "Imran Qureshi",
+    initials: "IQ",
+    zone: "Gurgaon",
+    mobile_e164: "+919810000009",
+    hr_employee: "HR-EMP-00002",
+  });
+  await aTechnician({
+    id: SAMEER,
+    name: "Sameer Bhatt",
+    initials: "SB",
+    zone: "Gurgaon",
+    mobile_e164: "+919810000008",
+    hr_employee: "HR-EMP-00009",
+  });
   await env.DB.batch([
-    env.DB.prepare(
-      `INSERT INTO technicians (id, fsm_id, name, initials, active, zone, city, mobile_e164, updated_at, hr_employee)
-       VALUES (?1, ?1, 'Imran Qureshi', 'IQ', 1, 'Gurgaon', 'Gurgaon', '+919810000009', ?3, 'HR-EMP-00002'),
-              (?2, ?2, 'Sameer Bhatt', 'SB', 1, 'Gurgaon', 'Gurgaon', '+919810000008', ?3, 'HR-EMP-00009')`,
-    ).bind(IMRAN, SAMEER, at),
     ...week(IMRAN, [0, 1, 3, 4, 5, 6]),
     ...week(SAMEER, [0, 1, 2, 3, 4, 5, 6]),
     env.DB.prepare("INSERT INTO staff (email, active, added_by, added_at) VALUES (?1, 1, 'test', ?2)").bind(CARE, at),

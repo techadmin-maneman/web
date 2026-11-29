@@ -217,7 +217,9 @@ describe("a holiday list given to an employee", () => {
     });
     const hr = createFrappeHr(SETTINGS, { fetch: fake.fetch, log });
     await hr.assignHolidayList("HR-EMP-00002", "Field: off Tuesday", "2026-12-14");
-    const made = fake.calls.find((c) => c.method === "POST" && c.path.startsWith("/api/resource/Holiday List Assignment"));
+    const made = fake.calls.find(
+      (c) => c.method === "POST" && c.path.startsWith("/api/resource/Holiday List Assignment"),
+    );
     expect(made?.body).toEqual({
       applicable_for: "Employee",
       assigned_to: "HR-EMP-00002",
