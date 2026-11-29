@@ -19,6 +19,23 @@ test.describe("the discount codes", () => {
     await asked;
     await expect(page.getByRole("button", { name: copy.findButton, exact: true })).toHaveCount(0);
   });
+  // The chips count the codes listed, so a search counts what it found; a chip with none says so.
+  test("counts the codes a search finds on its chips, and says when the one chosen has none", async ({ page }) => {
+    const typo = DISCOUNT_CODES.codes.filter((code) => code.code === "TYPO10");
+    await open(page, "/settings/discount-codes", {
+      "GET /api/discount-codes": (route) =>
+        json(route.request().url().includes("code=") ? { ...DISCOUNT_CODES, codes: typo } : DISCOUNT_CODES)(route),
+    });
+    await page.getByRole("search", { name: copy.find }).getByLabel(copy.find).fill("TYP");
+    const views = page.getByRole("radiogroup", { name: copy.views.label });
+    const chip = (name: string) => views.getByRole("radio").filter({ hasText: name });
+    await expect(chip(copy.views.all)).toContainText("1");
+    await expect(chip(copy.views.live)).toContainText("0");
+    await expect(chip(copy.views.done)).toContainText("1");
+    await expect(page.getByText(copy.noneShown, { exact: true })).toBeVisible();
+    await chip(copy.views.done).click();
+    await expect(row(page, "TYPO10")).toBeVisible();
+  });
   const made = (codes: string[]) => json({ codes }, 201);
   const row = (page: Page, code: string) =>
     page.getByRole("row").filter({ has: page.getByRole("button", { name: copy.open(code), exact: true }) });

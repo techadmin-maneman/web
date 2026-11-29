@@ -6,18 +6,19 @@
   list-style: none;
 }
 
+/* One ruled row an item: its name over its words, then Change and its own buttons in a line at the row's foot. */
 .item {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--sp-8);
-  margin-top: var(--sp-8);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  column-gap: var(--sp-8);
+  border-bottom: var(--hairline) solid var(--ui-line);
 }
 
-/* The item's words, as wide as the line allows, its buttons after them. */
+/* The item's words, as wide as the line allows; the item's own rule is drawn, not the row's. */
 .row {
-  flex: 1 1 var(--ops-area);
   min-width: 0;
+  border-bottom: 0;
 }
 
 /* A checklist item's words for the client, on their own line under the technician's. */
@@ -33,9 +34,11 @@
   gap: var(--sp-8);
 }
 
+/* In line with Change, at the foot of the item's row. */
 .moves {
   display: flex;
   gap: var(--sp-4);
+  padding-bottom: var(--sp-8);
 }
 
 /* Each an icon at a table row's height. */

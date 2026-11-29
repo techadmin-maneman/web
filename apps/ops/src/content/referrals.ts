@@ -29,15 +29,20 @@ export const referrals = {
     /** A held reward released at once; or kept held, with why, as the redesign draws them. */
     release: "Release",
     keepHeld: "Keep held",
-    reason: { label: "Why keep it held", confirm: "Keep it held" },
+    reason: {
+      label: "Why keep it held",
+      /** Beneath the box: keeping it held is the reward refused, for good, and both clients are told. */
+      final: "This refuses the reward for good, and both clients are told.",
+      confirm: "Keep it held",
+    },
     /** The board draws no empty queue. */
     empty: "Nothing held for review.",
     deciding: "Saving…",
     errors: {
       not_permitted: NOT_PERMITTED,
       not_found: changed("Already decided."),
-      // A consultation and fit is sold only once paid, so its grant waits for the payment; it can be kept held now.
-      not_paid: "The friend hasn’t paid yet. Release once they have, or keep it held now.",
+      // A consultation and fit is sold only once paid, so its grant waits, still held, for the payment.
+      not_paid: "The friend hasn’t paid yet. Release it once they have.",
       offline: OFFLINE,
       unconfirmed: UNCONFIRMED,
       unknown: FAILED,

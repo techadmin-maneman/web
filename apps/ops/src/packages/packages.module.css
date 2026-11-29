@@ -12,9 +12,9 @@
   border-bottom: var(--hairline) solid var(--ui-line);
 }
 
-/* A price not set yet, in the warning's colour. */
+/* A price not set yet, in the colour of the row's own "Not priced". */
 .unpriced {
-  color: var(--status-warning);
+  color: var(--status-attention);
 }
 
 .add {

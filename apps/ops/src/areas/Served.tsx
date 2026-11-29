@@ -298,7 +298,7 @@ function Area({ pincodes: loadedPincodes, cities }: { pincodes: readonly ServedP
   );
 }
 
-/** Beneath the pincodes, a panel each: the city's reach and launches, a city opened, a pincode added. */
+/** Beneath the pincodes, a panel each: the city's reach and launches, and a city opened; a pincode is added in the head. */
 function Beneath(props: {
   city: string;
   cities: readonly string[];

@@ -98,6 +98,8 @@ test("adds an item, a step with no client's words being the technician's alone",
   expect(adding?.y).toBeLessThan(name?.y ?? 0);
   await list.getByRole("button", { name: copy.add }).click();
   const add = list.getByRole("group", { name: copy.add });
+  // Asked for from the head, the new item's box takes the keyboard, at the list's foot.
+  await expect(add.getByLabel(copy.item(4), { exact: true })).toBeFocused();
   await add.getByLabel(copy.item(4), { exact: true }).fill("Photo angles checked");
   const sent = posted(page, "/api/job-sheet/checklists/service");
   await add.getByRole("button", { name: copy.addButton, exact: true }).click();

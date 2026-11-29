@@ -1,6 +1,6 @@
-// Referrals: the grants the fraud rules held, approved or rejected with a reason here
-// (docs/decisions/0048-referrals.md, src/policy/decision-reasons.ts), over every referrer's figures. The partners who
-// refer on their own code are Settings' (./Partners.tsx). Approving a grant releases its credits.
+// Referrals: the grants the fraud rules held, released here in one press, or kept held, which refuses them, with a
+// reason (docs/decisions/0048-referrals.md, src/policy/decision-reasons.ts), over every referrer's figures. The
+// partners who refer on their own code are Settings' (./Partners.tsx). Releasing a grant gives its credits.
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { useHeaderSub } from "../frame/PageHead.tsx";
@@ -28,6 +28,8 @@ import { Narrowing, SortHeads, TableEnd } from "@maneman/ui/TableTools";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
 import styles from "./referrals.module.css";
 import { Refusal } from "@maneman/ui/Refusal";
+import { describedBy, Missing } from "@maneman/ui/Missing";
+import { WAITING_FOR } from "../content/common.ts";
 import { referralsApi } from "./referrals-api.ts";
 import { apiNow } from "@maneman/web-kit/clock";
 
@@ -78,6 +80,8 @@ function GrantHead({ grant, now }: { grant: Held; now: Date }) {
 
 /** Why it is kept held, asked for where Keep held stood; Cancel hands the keyboard back to it. */
 function KeepHeldReason(props: {
+  /** The grant's, so the line saying what Keep it held waits for is its own. */
+  readonly id: string;
   readonly reason: string;
   readonly onReason: (reason: string) => void;
   readonly sending: boolean;
@@ -87,7 +91,7 @@ function KeepHeldReason(props: {
   const copy = referrals.queue;
   return (
     <div className={styles.reason}>
-      <Field label={copy.reason.label}>
+      <Field label={copy.reason.label} hint={copy.reason.final}>
         {(control) => (
           <TextArea
             {...control}
@@ -108,12 +112,17 @@ function KeepHeldReason(props: {
           size="small"
           icon={ACTION_ICONS.circleX}
           disabled={props.sending || props.reason.trim() === ""}
+          aria-describedby={describedBy(`keep-waits-${props.id}`, props.reason.trim() === "" && !props.sending)}
           onClick={props.onKeep}
         >
           {props.sending ? copy.deciding : copy.reason.confirm}
         </Button>
         <CancelButton disabled={props.sending} onClick={props.onCancel} />
       </div>
+      <Missing
+        id={`keep-waits-${props.id}`}
+        what={props.reason.trim() === "" && !props.sending ? WAITING_FOR.reason : null}
+      />
     </div>
   );
 }
@@ -146,6 +155,7 @@ function HeldGrant({ grant, now, mayDecide, onDecided }: HeldGrantProps) {
       </ul>
       {asking && (
         <KeepHeldReason
+          id={grant.id}
           reason={reason}
           onReason={setReason}
           sending={sending}

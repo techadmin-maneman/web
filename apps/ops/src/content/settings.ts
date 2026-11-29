@@ -119,6 +119,8 @@ export const settings = {
     states: { live: "Live", ended: "Ended", off: "Off" },
     /** The chips over the list: the codes a booking may take, those ended or switched off, or every one. */
     views: { label: "Show", live: "Live", done: "Ended or off", all: "All" },
+    /** A chip whose view holds no code, as Packages says it. */
+    noneShown: "None here.",
     offSince: (day: string) => `Off since ${day}`,
     coverShort: {
       first_fit: "First fit",

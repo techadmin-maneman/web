@@ -9,6 +9,7 @@ import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { answer, fails, HELD, json, REFERRERS, TASKS_READ_ON, type Call } from "./fixtures.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
+import { WAITING_FOR } from "../../apps/ops/src/content/common.ts";
 
 const FIRST = "Rohit Malhotra → Vikram Sethi";
 const GRANT = HELD.held[0]?.id ?? "";
@@ -75,8 +76,13 @@ test("asks why before it keeps one held, and will not send an empty reason", asy
 
   // The field takes the keyboard as it opens, where the button stood.
   await expect(grant.getByLabel(opsCopy.referrals.queue.reason.label)).toBeFocused();
+  // It says what keeping it held does, and what the button waits for.
+  await expect(grant.getByLabel(opsCopy.referrals.queue.reason.label)).toHaveAccessibleDescription(
+    opsCopy.referrals.queue.reason.final,
+  );
   const confirm = grant.getByRole("button", { name: opsCopy.referrals.queue.reason.confirm });
   await expect(confirm).toBeDisabled();
+  await expect(confirm).toHaveAccessibleDescription(WAITING_FOR.reason);
   await grant.getByLabel(opsCopy.referrals.queue.reason.label).fill("Same flat, one household");
   const sent = page.waitForRequest((request) => request.url().includes("/decision") && request.method() === "POST");
   await confirm.click();

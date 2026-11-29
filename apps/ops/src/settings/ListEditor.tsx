@@ -175,6 +175,8 @@ function AddItem(props: {
           {(control) => (
             <TextInput
               {...control}
+              // Asked for from the list's head, the boxes open at its foot: the keyboard, and the page, go to them.
+              autoFocus
               width="area"
               maxLength={editor.longest}
               value={words.label}

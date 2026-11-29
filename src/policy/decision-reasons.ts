@@ -1,8 +1,8 @@
 // Why ops decided what they did about a client: a piece's failure, and a no-show's ruling.
 //
 // The console asked for a reason wherever the prompts do, but only the browser
-// insisted, so a grant of credits could be approved, and a client charged, with
-// no reason at all. Every route below now refuses such a decision itself.
+// insisted, so a client could be charged, or refused, with no reason at all.
+// Every route below now refuses such a decision itself.
 //
 // The reason is kept with the decision, beside who made it. It is not written
 // to the audit log, which holds IDs, counts and codes only and can never be
@@ -12,9 +12,10 @@
 import { isOneOf } from "../lib/one-of.ts";
 
 /**
- * Which decisions need a reason, queue by queue. Everything that charges or
- * refuses the client does; confirming a number change or erasing an account
- * does only what the client asked for. A held referral reward released takes
+ * Which decisions need a reason, queue by queue. Everything that charges,
+ * waives, refunds or refuses the client does; confirming a number change or
+ * erasing an account does only what the client asked for. A held referral
+ * reward released takes
  * none, as the redesign draws it: the hold's signals already say why it was
  * held. One kept held does (docs/decisions/0333-the-last-screens-as-drawn.md).
  */

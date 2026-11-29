@@ -44,12 +44,11 @@
   border-top: var(--hairline) solid var(--ui-line);
 }
 
-/* What storage and the database hold, two plain lines under the console's heading. */
+/* What storage and the database hold, a meter each under the console's heading, ruled off from any rule beneath. */
 .storage {
   display: grid;
   gap: var(--sp-12);
-  padding: var(--sp-12) var(--sp-20);
-  border-bottom: var(--hairline) solid var(--ui-line);
+  padding: var(--sp-12) var(--sp-20) var(--sp-16);
   font-size: var(--fs-14);
   line-height: var(--lh-160);
 }
@@ -68,4 +67,8 @@
 
 .line {
   grid-column: 1 / -1;
+}
+
+.storage:not(:last-child) {
+  border-bottom: var(--hairline) solid var(--ui-line);
 }

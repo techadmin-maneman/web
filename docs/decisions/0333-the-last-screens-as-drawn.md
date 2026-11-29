@@ -3,6 +3,10 @@
 - Status: accepted
 - Date: 2026-11-29
 - Topic: The ops console
+- Amends [0072](0072-ops-clients-and-queues.md), which stands except that a held referral reward released needs no
+  reason
+- Amends [0025](0025-phase-2-conflicts-register.md), whose "Every ruling carries its reason" stands except for a
+  referral released
 
 ## Context
 
@@ -27,8 +31,9 @@ Tasks, Dispatch and Chats ([0332](0332-the-rest-as-drawn.md)):
 2. **Packages** opens on Current (sold or still to be), with Retired and All beside it, each counted. A price not set
    reads "Not priced" in the warning's colour. The notice of packages that can't be sold stands under the list, and not
    on Retired.
-3. **Discount codes** opens on Live, with "Ended or off" and All beside it. They count every code from the read's
-   totals, or the codes found while a search is on. These chips replace the State filter; Applies to stays.
+3. **Discount codes** opens on Live, with "Ended or off" and All beside it. They count the codes listed, the latest
+   made or those found, so each chip counts what it shows. A chip with none says so. These chips replace the State
+   filter; Applies to stays.
 4. **The Console's storage** is a meter for each store: its name, what it holds of what it may, and a line filled that
    far.
 5. **Areas** adds a pincode from the page's head, in a drawer.
@@ -38,7 +43,8 @@ Tasks, Dispatch and Chats ([0332](0332-the-rest-as-drawn.md)):
    - Add stands in each list's head.
 7. **A held referral reward:**
    - Release grants it in one press, with no reason: the hold's signals, on the row, already say why it was held.
-   - Keep held refuses it, and asks why first.
+   - Keep held refuses it, for good, and asks why first. As a rejection did, it tells both clients, and the box says
+     so. A reward waiting on the friend's payment stays held while nothing is pressed.
    - The server holds to the same rule: `src/policy/decision-reasons.ts` asks a reason of a rejection only. A release
      may still carry one, which is kept.
 8. **A chat's messages** scroll in a box that takes the keyboard's focus, as a table's does. Since 0332, a chat opens

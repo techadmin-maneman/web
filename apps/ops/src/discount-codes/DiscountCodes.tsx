@@ -1,11 +1,13 @@
 // Finance · Discount codes (docs/decisions/0108-discount-codes.md): what every code has come to, then a table of codes
 // with their uses and takings. A code is made, and found by how it begins; a row opens its record beside the list,
-// where it is switched off or, while no booking has taken it, deleted. Codes switched off fold away beneath.
+// where it is switched off or, while no booking has taken it, deleted. The live codes are listed first; those ended
+// or switched off, or every one, a chip away.
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { StatTile, StatTiles } from "@maneman/ui/StatTile";
 import { PageActions } from "../frame/PageHead.tsx";
 import { Badge } from "@maneman/ui/Badge";
+import { EmptyState } from "@maneman/ui/EmptyState";
 import { Toast } from "@maneman/ui/Toast";
 import { Panel } from "@maneman/ui/Panel";
 import { Note } from "@maneman/ui/Note";
@@ -65,7 +67,7 @@ const endsOf = (code: DiscountCode, today: string): string =>
     ? copy.noEnd
     : (code.expires_on < today ? copy.ended : copy.ends)(shortDate(code.expires_on));
 
-/** Where a code stands: live, past its end, or switched off; one filter, and a pill in its row. */
+/** Where a code stands: live, past its end, or switched off; its chip, and a pill in its row. */
 const stateOf = (code: DiscountCode, today: string): "live" | "ended" | "off" => {
   if (code.switched_off !== null) return "off";
   return code.expires_on !== null && code.expires_on < today ? "ended" : "live";
@@ -80,12 +82,8 @@ type ViewCounts = Readonly<Record<View, number>>;
 const inView = (code: DiscountCode, today: string, view: View): boolean =>
   view === "all" || (stateOf(code, today) === "live") === (view === "live");
 
-/** How many each view holds: every code's, from the totals, or the codes found's, as they are listed. */
-function viewCounts(codes: DiscountCodeList, found: boolean): ViewCounts {
-  if (!found) {
-    const { codes: all, live } = codes.totals;
-    return { live, done: all - live, all };
-  }
+/** How many each view holds of the codes listed, the latest made or those found, so a chip counts what it shows. */
+function viewCounts(codes: DiscountCodeList): ViewCounts {
   const live = codes.codes.filter((code) => inView(code, codes.today, "live")).length;
   return { live, done: codes.codes.length - live, all: codes.codes.length };
 }
@@ -151,7 +149,7 @@ function CodeRow({ code, today, onOpen }: { code: DiscountCode; today: string; o
   );
 }
 
-/** The codes in a view: sorted by any column, narrowed by what they apply to. */
+/** The codes in a view: sorted by any column, narrowed by what they apply to; a view with none says so. */
 function CodesTable({
   codes,
   today,
@@ -182,21 +180,27 @@ function CodesTable({
         {tools}
         <Narrowing view={view} label={copy.narrow} className={styles.narrow} />
       </div>
-      <TableScroll labelledBy="discount-codes">
-        <Table className={styles.table}>
-          <thead>
-            <tr>
-              <SortHeads view={view} />
-            </tr>
-          </thead>
-          <tbody>
-            {view.shown.map((code) => (
-              <CodeRow key={code.id} code={code} today={today} onOpen={onOpen} />
-            ))}
-          </tbody>
-        </Table>
-      </TableScroll>
-      <TableEnd view={view} />
+      {codes.length === 0 ? (
+        <EmptyState look="panel" line={copy.noneShown} />
+      ) : (
+        <>
+          <TableScroll labelledBy="discount-codes">
+            <Table className={styles.table}>
+              <thead>
+                <tr>
+                  <SortHeads view={view} />
+                </tr>
+              </thead>
+              <tbody>
+                {view.shown.map((code) => (
+                  <CodeRow key={code.id} code={code} today={today} onOpen={onOpen} />
+                ))}
+              </tbody>
+            </Table>
+          </TableScroll>
+          <TableEnd view={view} />
+        </>
+      )}
     </>
   );
 }
@@ -290,7 +294,7 @@ export function DiscountCodes() {
             today={codes.today}
             tools={
               <>
-                <ViewChoice view={view} counts={viewCounts(codes, finding !== null)} onView={setView} />
+                <ViewChoice view={view} counts={viewCounts(codes)} onView={setView} />
                 {findForm}
               </>
             }

@@ -88,7 +88,7 @@ function statusOf(each: Package, today: string) {
   );
 }
 
-/** A price not set yet, in the warning's colour, as the redesign writes it. */
+/** A price not set yet, in the colour of the row's "Not priced", as the redesign writes it. */
 const NOT_PRICED = <span className={styles.unpriced}>{copy.unpriced}</span>;
 
 /** A price in its column, or that it has none yet. */

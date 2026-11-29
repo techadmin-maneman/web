@@ -150,11 +150,13 @@ function Group({
       {(singles.length > 0 || children !== undefined) && (
         <Panel id={section.id} titleId={`${section.id}-title`} title={GROUP_NAMES[section.id]}>
           {children}
-          <SettingPairs className={styles.singles}>
-            {singles.map((rule) => (
-              <Rule key={rule.name} rule={rule} allowed={allowed} onSaved={onSaved} />
-            ))}
-          </SettingPairs>
+          {singles.length > 0 && (
+            <SettingPairs className={styles.singles}>
+              {singles.map((rule) => (
+                <Rule key={rule.name} rule={rule} allowed={allowed} onSaved={onSaved} />
+              ))}
+            </SettingPairs>
+          )}
         </Panel>
       )}
       {section.rules

@@ -370,6 +370,7 @@ test.describe("the service area", () => {
     await expect(page.getByRole("status").filter({ hasText: "400050 added to Mumbai." })).toHaveText(
       "400050 added to Mumbai.",
     );
+    await expect(form).toBeHidden();
     expect(adds).toBe(1);
     await expect(page.getByRole("button", { name: "Mumbai · 0 of 1" })).toHaveAttribute("aria-current", "true");
     await expect(row(page, "400050")).toContainText("Bandra West");
