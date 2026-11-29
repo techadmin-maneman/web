@@ -164,3 +164,26 @@ describe("the Book button's words", () => {
     expect(ops.clients.visits.book.bookAt("Thu 23 Sep", "12 pm")).toBe("Book Thu 23 Sep, 12\u00a0pm");
   });
 });
+
+describe("what a technician's kit is short of, in words", () => {
+  const kit = ops.technicians.kit;
+  it("leads with the amount, saying the unit once where the name says it", () => {
+    expect(kit.shortItem("Tape strips", 14, "strip")).toBe("14 tape strips");
+    expect(kit.shortItem("Tape strips", 1, "strip")).toBe("1 tape strip");
+    expect(kit.shortItem("Solvent", 30, "ml")).toBe("30 ml of solvent");
+    expect(kit.shortItem("Shampoo sachet", 6, "sachet")).toBe("6 shampoo sachets");
+  });
+
+  it("finds the unit only as the name's last word", () => {
+    expect(kit.shortItem("Bonding glue", 30, "g")).toBe("30 g of bonding glue");
+    expect(kit.shortItem("Solvent", 2, "l")).toBe("2 l of solvent");
+  });
+
+  it("counts hair systems together, their names being a product's whole spec", () => {
+    expect(kit.shortSystems(1)).toBe("1 hair system");
+    expect(kit.shortSystems(2)).toBe("2 hair systems");
+    expect(kit.shortNotice(["14 tape strips", "1 hair system"])).toBe(
+      "Short for the visits already allotted: 14 tape strips; 1 hair system.",
+    );
+  });
+});

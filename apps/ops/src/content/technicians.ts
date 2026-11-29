@@ -1,6 +1,6 @@
 // Technicians: the roster, a technician's page, their leave and phones, and the waiting list's line.
 
-import { quantity } from "@maneman/web-kit/figures";
+import { amountOf, quantity } from "@maneman/web-kit/figures";
 import { changed, FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
 
 /**
@@ -15,6 +15,16 @@ export const technicians = {
    * records a skill, and a day off is what ops need to see down the roster.
    */
   columns: ["Technician", "City", "Jobs", "Average visit", "On time", "Leave"],
+  /** Beside City, for those who may read pay grades; and the state each is in. */
+  gradeColumn: "Grade",
+  noGrade: "No grade",
+  stateColumn: "Status",
+  /** Beside the title: "6 in Gurgaon", or "14 technicians" for every city. */
+  count: (count: number, city: string | null) =>
+    city === null ? `${String(count)} ${count === 1 ? "technician" : "technicians"}` : `${String(count)} in ${city}`,
+  /** The folded panel's line: "1 technician, no longer taking visits". */
+  switchedOffLine: (count: number) =>
+    `${String(count)} ${count === 1 ? "technician" : "technicians"}, no longer taking visits`,
   narrow: "Filter technicians",
   /** The Leave column: away today until when, the first day of leave to come, or nothing. */
   away: (until: string) => `Away until ${until}`,
@@ -60,17 +70,22 @@ export const technicians = {
     inTraining: (day: string) => `In training till ${day}`,
     /** "Started 3 Mar 2026", where it was given. */
     started: (day: string) => `Started ${day}`,
+    /** "Home: Sector 65", where their day starts from. */
+    home: (area: string) => `Home: ${area}`,
+    /** "Grade: Senior", for those who may read pay grades. */
+    grade: (name: string) => `Grade: ${name}`,
     call: "Call",
     edit: "Edit details",
   },
   /** The four figures beneath a technician's head. */
   figures: {
     toCome: "Visits to come",
-    jobs: (days: number) => `Last ${String(days)} days`,
+    jobs: (days: number) => `Jobs, last ${String(days)} days`,
     jobCount: (jobs: number) => `${quantity(jobs)} ${jobs === 1 ? "job" : "jobs"}`,
     onTime: "On time",
-    /** The design's "Kit, 4 below zero" figure first, so the tile's value is a figure a phone keeps whole. */
-    kit: "Kit below zero",
+    /** How many items their kit is short of for the visits allotted to them: "2 items". */
+    kitShort: "Kit short",
+    items: (items: number) => `${quantity(items)} ${items === 1 ? "item" : "items"}`,
   },
   /** Our words, all of them: the board draws the roster and no page for one technician. */
   page: {
@@ -79,6 +94,8 @@ export const technicians = {
     notFound: "No longer on the roster.",
   },
   tabs: { week: "This week", hours: "Hours", leave: "Leave", phones: "Phones", kit: "Kit" },
+  /** A technician's state on the roster, as its Status column says it. */
+  states: { working: "Working", away: "Away", kit_short: "Kit short", training: "In training" },
   /** Their own week of hours, and where their day starts (docs/decisions/0210-booking-by-start-time.md). */
   hours: {
     weekdays: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
@@ -132,6 +149,12 @@ export const technicians = {
   },
   week: {
     open: "Open on the board",
+    /** Under a day's name: "9 am to 8 pm", "Off", or their city's hours where they keep them every day. */
+    hours: (from: string, to: string) => `${from} to ${to}`,
+    off: "Off",
+    cityHours: "City’s hours",
+    /** Today's name in the week, said as well as drawn in brass. */
+    today: (day: string) => `${day}, today`,
     visit: (time: string, client: string, kind: string) => `${time} · ${client} · ${kind}`,
     /** Beside the week: how long their visit takes; their jobs and how often on time are the page's figures. */
     average: (time: string) => `Average visit ${time}`,
@@ -139,8 +162,32 @@ export const technicians = {
   },
   kit: {
     title: "Kit",
-    columns: { item: "Item", held: "On hand", status: "Status", counted: "Last counted" },
+    columns: { item: "Item", held: "On hand", status: "Status", counted: "Last counted", actions: "Actions" },
     none: "Kit is empty.",
+    /** A row's state where the visits already allotted need more than it holds: "Short by 17 strips". */
+    shortBy: (amount: string) => `Short by ${amount}`,
+    /**
+     * Above the kit, what it is short of, the amount first: "17 tape strips" (or "1 tape strip", "6 shampoo sachets")
+     * where the name ends in its unit, else "30 g of bonding glue". Only visits allotted at the evening's lock count, so
+     * it is for the days just ahead.
+     */
+    shortItem: (name: string, by: number, unit: string) => {
+      const words = (name.charAt(0).toLowerCase() + name.slice(1)).split(" ");
+      const last = (words.pop() ?? "").toLowerCase();
+      const units = amountOf(2, unit).slice(2);
+      if (unit === "" || (last !== unit.toLowerCase() && last !== units.toLowerCase())) {
+        return `${amountOf(by, unit)} of ${[...words, last].join(" ")}`;
+      }
+      return [quantity(by), ...words, by === 1 ? unit : units].join(" ");
+    },
+    /** Hair systems short, together, as the redesign counts them: "1 hair system". Each is named in its row. */
+    shortSystems: (count: number) => `${quantity(count)} ${count === 1 ? "hair system" : "hair systems"}`,
+    shortNotice: (items: readonly string[]) => `Short for the visits already allotted: ${items.join("; ")}.`,
+    shortUnread: "Couldn’t read what the visits allotted need.",
+    /** Beneath the kit. */
+    scanned: "A hair system counts in the kit once the technician scans it in.",
+    askCount: (item: string) => `Ask for a count of ${item}`,
+    counting: (firstName: string) => `Count task sent to ${firstName}.`,
   },
   phones: {
     /** A phone whose browser gave no label at login. */

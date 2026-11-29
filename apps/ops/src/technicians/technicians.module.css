@@ -229,8 +229,17 @@
   font-size: var(--fs-14);
 }
 
-.weekOpen {
-  margin-left: auto;
+/* Today's name, in brass, as the redesign draws it. */
+.today {
+  color: var(--status-attention);
+}
+
+/* Under a day's name, its hours, quieter. */
+.dayHours {
+  display: block;
+  font-size: var(--fs-13);
+  font-weight: var(--weight-regular);
+  color: var(--ui-text-muted);
 }
 
 /* The seven days, a card each across the page, every card as tall as the fullest. */

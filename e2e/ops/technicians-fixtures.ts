@@ -66,6 +66,7 @@ function answersWith(changed: Answers = {}): Answers {
     [SANDEEPS_LEAVE]: json(SANDEEP_LEAVE),
     [FAIZANS_LEAVE]: json(NO_LEAVE),
     [READ_STOCK]: json(STOCK),
+    "GET /api/stock/demand": json({ days: 28, demand: [], at_risk: [], kits_short: [] }),
     [REVOKE_IT]: json({ revoked_at: "2027-09-22T06:00:00.000Z" }),
     [RECORD_LEAVE]: json(LEAVE_RECORDED),
     [CANCEL_LEAVE]: json(LEAVE_CANCELLED),
@@ -84,7 +85,8 @@ export async function open(page: Page, changed: Answers = {}): Promise<void> {
 export async function pageOf(page: Page, name: string, tab?: string) {
   // One switched off is in the folded panel beneath the roster: it is opened first.
   const link = page.getByRole("link", { name, exact: true });
-  const fold = page.getByText(technicians.switchedOff, { exact: true });
+  // The folded panel's head, by its heading's id.
+  const fold = page.locator("#switched-off");
   await expect(link.or(fold).first()).toBeVisible();
   if (!(await link.isVisible())) await fold.click();
   await link.click();

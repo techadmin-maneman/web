@@ -154,7 +154,7 @@ function TechnicianPage({
       />
       {switched?.to === "off" && <Returned visits={switched.visits} />}
       {switched?.to === "on" && <Toast>{technicians.switchOn.done(summary.name)}</Toast>}
-      {active !== null && <TechnicianFigures summary={summary} belowZero={belowZero} />}
+      {active !== null && <TechnicianFigures summary={summary} />}
       {active !== null && (
         <TechnicianTabs technician={active} tab={tab} belowZero={belowZero} everyone={everyone} onChange={onChange} />
       )}
