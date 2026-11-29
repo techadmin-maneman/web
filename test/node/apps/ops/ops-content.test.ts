@@ -171,6 +171,12 @@ describe("what a technician's kit is short of, in words", () => {
     expect(kit.shortItem("Tape strips", 14, "strip")).toBe("14 tape strips");
     expect(kit.shortItem("Tape strips", 1, "strip")).toBe("1 tape strip");
     expect(kit.shortItem("Solvent", 30, "ml")).toBe("30 ml of solvent");
+    expect(kit.shortItem("Shampoo sachet", 6, "sachet")).toBe("6 shampoo sachets");
+  });
+
+  it("finds the unit only as the name's last word", () => {
+    expect(kit.shortItem("Bonding glue", 30, "g")).toBe("30 g of bonding glue");
+    expect(kit.shortItem("Solvent", 2, "l")).toBe("2 l of solvent");
   });
 
   it("counts hair systems together, their names being a product's whole spec", () => {

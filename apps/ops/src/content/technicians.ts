@@ -167,14 +167,18 @@ export const technicians = {
     /** A row's state where the visits already allotted need more than it holds: "Short by 17 strips". */
     shortBy: (amount: string) => `Short by ${amount}`,
     /**
-     * Above the kit, what it is short of, the amount first: "17 tape strips" (or "1 tape strip") where the name says its
-     * unit, else "30 ml of adhesive". Only visits allotted at the evening's lock count, so it is for the days just ahead.
+     * Above the kit, what it is short of, the amount first: "17 tape strips" (or "1 tape strip", "6 shampoo sachets")
+     * where the name ends in its unit, else "30 g of bonding glue". Only visits allotted at the evening's lock count, so
+     * it is for the days just ahead.
      */
     shortItem: (name: string, by: number, unit: string) => {
-      const item = name.charAt(0).toLowerCase() + name.slice(1);
+      const words = (name.charAt(0).toLowerCase() + name.slice(1)).split(" ");
+      const last = (words.pop() ?? "").toLowerCase();
       const units = amountOf(2, unit).slice(2);
-      if (unit === "" || !item.includes(unit.toLowerCase())) return `${amountOf(by, unit)} of ${item}`;
-      return by === 1 && item.endsWith(units) ? `1 ${item.slice(0, -units.length)}${unit}` : `${quantity(by)} ${item}`;
+      if (unit === "" || (last !== unit.toLowerCase() && last !== units.toLowerCase())) {
+        return `${amountOf(by, unit)} of ${[...words, last].join(" ")}`;
+      }
+      return [quantity(by), ...words, by === 1 ? unit : units].join(" ");
     },
     /** Hair systems short, together, as the redesign counts them: "1 hair system". Each is named in its row. */
     shortSystems: (count: number) => `${quantity(count)} ${count === 1 ? "hair system" : "hair systems"}`,

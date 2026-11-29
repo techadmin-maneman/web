@@ -255,8 +255,12 @@ test("says what the kit is short of against what it holds now, and asks for a co
   const tape = main.getByRole("row").filter({ hasText: "Tape strips" });
   // Seventeen needed, three held now: fourteen short, whatever the demand read held.
   await expect(tape).toContainText(copy.kit.shortBy("14 strips"));
-  // Hair systems counted together, by the redesign's words; each is named in its row.
+  // Hair systems counted together, by the redesign's words; each is named in its row, one the kit holds none of at 0.
   await expect(main).toContainText("Short for the visits already allotted: 14 tape strips; 1 hair system.");
+  const systemRow = main.getByRole("row").filter({ hasText: "Test Essential · 8 × 10 in · #1B" });
+  await expect(systemRow).toContainText("0 pieces");
+  await expect(systemRow).toContainText(copy.kit.shortBy("1 piece"));
+  await expect(systemRow.getByRole("button")).toHaveCount(0);
   // A count needs something on record to count against.
   await expect(main.getByRole("row").filter({ hasText: "Solvent" }).getByRole("button")).toHaveCount(0);
 

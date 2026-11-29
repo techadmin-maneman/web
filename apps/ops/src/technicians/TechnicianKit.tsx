@@ -39,6 +39,17 @@ const copy = technicians.kit;
 
 type Holding = Stock["holdings"][number];
 
+/** A code the kit holds none of, as a row: nothing on hand, never counted. */
+const noneHeld = (code: string, place: string): Holding => ({
+  consumable_code: code,
+  place_id: place,
+  quantity: 0,
+  low: false,
+  counted_at: null,
+  reserved: 0,
+  lots: [],
+});
+
 /** What a count asked for from a row came to: sent, or refused in words. */
 type Asked = { readonly sent: string } | { readonly refused: string };
 
@@ -222,7 +233,15 @@ export function Kit({ technician }: { technician: TechnicianSummary }) {
   if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={failedRequestId(loaded)} />;
 
   const kitStock = after ?? loaded.value;
-  const held = kitStock.holdings.filter((holding) => holding.place_id === technician.id);
+  const shorts = shortfalls.byTechnician.get(technician.id) ?? [];
+  const holdings = kitStock.holdings.filter((holding) => holding.place_id === technician.id);
+  // What the visits need that the kit holds none of, a hair system most of all, a row at nothing, so each is named.
+  const held = [
+    ...holdings,
+    ...shorts
+      .filter((short) => !holdings.some((holding) => holding.consumable_code === short.consumable_code))
+      .map((short) => noneHeld(short.consumable_code, technician.id)),
+  ];
   return (
     <Panel titleId="technician-kit" title={copy.title}>
       <PageActions>
@@ -238,12 +257,7 @@ export function Kit({ technician }: { technician: TechnicianSummary }) {
       {held.length === 0 ? (
         <EmptyState look="panel" line={copy.none} />
       ) : (
-        <KitTable
-          kitStock={kitStock}
-          held={held}
-          technician={technician}
-          shorts={shortfalls.byTechnician.get(technician.id) ?? []}
-        />
+        <KitTable kitStock={kitStock} held={held} technician={technician} shorts={shorts} />
       )}
       <Note>{copy.scanned}</Note>
     </Panel>

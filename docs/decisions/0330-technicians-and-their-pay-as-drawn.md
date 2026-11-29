@@ -31,14 +31,15 @@ pay showed only the kinds of visit a month happened to have.
 3. **Their week** runs Sunday to Saturday, this week's, each day's hours under its name: their own, Off, or their
    city's where they keep their city's every day. Today's name is in brass and says "today".
 4. **Their kit** says what the visits already allotted to them need beyond what it holds now, so a movement just
-   recorded counts, from the stock demand's kits short ([0308](0308-the-inventory-screens-to-the-22-november-redesign.md)):
-   a row short reads "Short by 14 strips" and sorts by how much, and a notice above the kit names each item short and
-   counts hair systems together, whose names are a product's whole spec: "Short for the visits already allotted: 14
-   tape strips; 1 hair system." It names no window: only visits allotted at the evening's
-   lock count, so it is for the days just ahead, whatever look-ahead the demand is set to. A read that fails says so,
-   with Try again. A count of an item can be asked for from its row by those who may start one, where the kit has any
-   on record to count against; the technician's name confirms it, and a refusal stays in the page. A note says a
-   hair system counts once it is scanned in.
+   recorded counts, from the stock demand's kits short ([0308](0308-the-inventory-screens-to-the-22-november-redesign.md)).
+   A row short reads "Short by 14 strips" and sorts by how much; an item the kit holds none of (a hair system, most of
+   all) has a row at nothing, so it is named. A notice above the kit says each item short, hair systems counted
+   together since their names are a product's whole spec: "Short for the visits already allotted: 14 tape strips; 1
+   hair system." It names no window: only visits allotted at the evening's lock count, so it is for the days just
+   ahead, whatever look-ahead the demand is set to. A read that fails says so, with Try again. A count of an item can
+   be asked for from its row by those who may start one, where the kit has any on record to count against; the
+   technician's name confirms it, and a refusal stays in the page. A note says a hair system counts once it is scanned
+   in.
 5. **Technician pay** always shows consultations, service visits, first fits and replacements, in the redesign's
    order, a month with none of one reading 0; a consultation and fit in one visit and a no-show follow where a month
    has them.
