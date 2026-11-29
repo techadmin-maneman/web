@@ -84,7 +84,8 @@ export async function open(page: Page, changed: Answers = {}): Promise<void> {
 export async function pageOf(page: Page, name: string, tab?: string) {
   // One switched off is in the folded panel beneath the roster: it is opened first.
   const link = page.getByRole("link", { name, exact: true });
-  const fold = page.getByText(technicians.switchedOff, { exact: true });
+  // The folded panel's head, by its heading's id: its line names how many it holds.
+  const fold = page.locator("#switched-off");
   await expect(link.or(fold).first()).toBeVisible();
   if (!(await link.isVisible())) await fold.click();
   await link.click();

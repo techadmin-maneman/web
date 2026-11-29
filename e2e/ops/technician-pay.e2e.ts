@@ -183,10 +183,13 @@ test("shows last month’s pay a row each technician, says what no rate covered,
   ).toBeVisible();
   const panel = page.getByRole("region", { name: copy.statement.title });
   await expect(panel.getByRole("combobox", { name: copy.statement.month })).toHaveValue("2026-08");
-  // A row each technician, as the redesign draws it: their grade, their visits by kind, and their pay.
+  // A row each technician, as the redesign draws it: their grade, their visits by kind, the four kinds always, and
+  // their pay.
   await expect(panel.getByRole("columnheader")).toHaveText([
     copy.statement.technician,
     copy.statement.grade,
+    copy.statement.kindHeads.consultation,
+    copy.statement.kindHeads.first_fit,
     copy.statement.kindHeads.service,
     copy.statement.kindHeads.replacement,
     copy.statement.amount,

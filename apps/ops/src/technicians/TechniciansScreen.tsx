@@ -2,6 +2,8 @@
 // a technician's skills, so Leave stands in the design's Skill column (docs/open-points.md, item 59). A name opens
 // their page (./TechnicianScreen.tsx); they are added here (./TechnicianForms.tsx).
 
+import { Note } from "@maneman/ui/Note";
+import { StateBadge, stateOf, useGrades, useKitsShort, type RosterState } from "./roster-status.tsx";
 import { plainRange } from "@maneman/web-kit/plain-date";
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { quantity } from "@maneman/web-kit/figures";
@@ -104,17 +106,26 @@ function LeaveCell({ leave, today }: { leave: readonly Leave[]; today: string })
 /** A row of the roster, with the leave it shows. */
 type Listed = TechnicianSummary & { readonly leave?: readonly Leave[] };
 
-/** The roster's columns, each sorting its own. */
-function columnsOf(figures: ReadonlyMap<string, TechnicianWork>): readonly Column<Listed>[] {
+/** What the roster shows of each beyond its figures: their grade, where the person may read pay, and their state. */
+interface Extras {
+  readonly grades: ReadonlyMap<string, string> | null;
+  readonly state: (row: Listed) => RosterState;
+}
+
+/** The roster's columns, each sorting its own; Grade only for those who may read grades. */
+function columnsOf(figures: ReadonlyMap<string, TechnicianWork>, extras: Extras): readonly Column<Listed>[] {
   const city = (row: Listed) => row.city ?? "";
   const [name, cityLabel, jobs, service, onTime, leave] = technicians.columns;
+  const { grades } = extras;
   return [
     { label: name, sort: (row) => row.name },
     { label: cityLabel, sort: city },
+    ...(grades === null ? [] : [{ label: technicians.gradeColumn, sort: (row: Listed) => grades.get(row.id) ?? "" }]),
     { label: jobs, sort: (row) => figures.get(row.id)?.jobs ?? -1, figure: true },
     { label: service, sort: (row) => figures.get(row.id)?.average_minutes ?? -1, figure: true },
     { label: onTime, sort: (row) => onTimeShare(figures.get(row.id)) ?? -1, figure: true },
     { label: leave, sort: (row) => row.leave?.[0]?.from ?? "" },
+    { label: technicians.stateColumn, sort: extras.state },
   ];
 }
 
@@ -132,7 +143,15 @@ function leaveWords(leave: readonly Leave[], today: string): string | null {
  * On a phone, a technician a row, led by their initials: their name over their city, whether they fit, how often on
  * time and any leave, their jobs at the end.
  */
-function TechnicianRows({ view, figures }: { view: TableView<Listed>; figures: ReadonlyMap<string, TechnicianWork> }) {
+function TechnicianRows({
+  view,
+  figures,
+  extras,
+}: {
+  view: TableView<Listed>;
+  figures: ReadonlyMap<string, TechnicianWork>;
+  extras: Extras;
+}) {
   const today = todayInIndia(apiNow());
   return (
     <ViewRows
@@ -148,6 +167,7 @@ function TechnicianRows({ view, figures }: { view: TableView<Listed>; figures: R
             ? null
             : technicians.phone.onTime(technicians.work.onTime(work.on_time_jobs, work.jobs)),
           leaveWords(technician.leave ?? [], today),
+          extras.state(technician) === "working" ? null : technicians.states[extras.state(technician)],
         ].filter((part) => part !== null);
         return {
           key: technician.id,
@@ -164,12 +184,20 @@ function TechnicianRows({ view, figures }: { view: TableView<Listed>; figures: R
 }
 
 /** The roster's table. No city is a warning: it is why nothing can be booked on them. */
-function TechnicianTable({ view, figures }: { view: TableView<Listed>; figures: ReadonlyMap<string, TechnicianWork> }) {
+function TechnicianTable({
+  view,
+  figures,
+  extras,
+}: {
+  view: TableView<Listed>;
+  figures: ReadonlyMap<string, TechnicianWork>;
+  extras: Extras;
+}) {
   const today = todayInIndia(apiNow());
   const phone = useIsPhone();
-  if (phone) return <TechnicianRows view={view} figures={figures} />;
+  if (phone) return <TechnicianRows view={view} figures={figures} extras={extras} />;
   return (
-    <Table fixed className={styles.table}>
+    <Table fixed className={classes(styles.table, extras.grades !== null && styles.graded)}>
       <thead>
         <tr>
           <SortHeads view={view} />
@@ -189,6 +217,7 @@ function TechnicianTable({ view, figures }: { view: TableView<Listed>; figures: 
             <td className={classes(shared.city, technician.city === null && shared.noCity)}>
               {technician.city ?? technicians.noCity}
             </td>
+            {extras.grades !== null && <td>{extras.grades.get(technician.id) ?? technicians.noGrade}</td>}
             <td className={FIGURE}>{jobsOf(figures.get(technician.id)?.jobs)}</td>
             <td className={FIGURE}>
               <Service figures={figures.get(technician.id)} />
@@ -198,6 +227,9 @@ function TechnicianTable({ view, figures }: { view: TableView<Listed>; figures: 
             </td>
             <td>
               <LeaveCell leave={technician.leave ?? []} today={today} />
+            </td>
+            <td>
+              <StateBadge state={extras.state(technician)} />
             </td>
           </tr>
         ))}
@@ -219,7 +251,7 @@ function SwitchedOff({ list }: { list: readonly TechnicianSummary[] }) {
   );
   const phone = useIsPhone();
   return (
-    <Apart id="switched-off" title={technicians.switchedOff} count={list.length}>
+    <Apart id="switched-off" title={technicians.switchedOffLine(list.length)}>
       {phone ? (
         <ViewRows
           rows={view.shown}
@@ -296,7 +328,11 @@ function RosterTable({
   figures: ReadonlyMap<string, TechnicianWork>;
   period: ReactNode;
 }) {
-  const view = useTableView<Listed>(active, columnsOf(figures), {
+  const short = useKitsShort();
+  const grades = useGrades();
+  const today = todayInIndia(apiNow());
+  const extras: Extras = { grades, state: (row) => stateOf(row, today, short) };
+  const view = useTableView<Listed>(active, columnsOf(figures, extras), {
     search: (row) => `${row.name} ${row.city ?? ""}`,
   });
   return (
@@ -304,7 +340,7 @@ function RosterTable({
       <Narrowing view={view} label={technicians.narrow}>
         {period}
       </Narrowing>
-      <TechnicianTable view={view} figures={figures} />
+      <TechnicianTable view={view} figures={figures} extras={extras} />
       <TableEnd view={view} />
     </>
   );
@@ -312,7 +348,12 @@ function RosterTable({
 
 /** The days the figures count, beside the page's title. */
 function Period({ from, to }: { from: string; to: string }) {
-  useHeaderSub(technicians.work.period(...plainRange(from, lastDay(to))));
+  return <Note>{technicians.work.period(...plainRange(from, lastDay(to)))}</Note>;
+}
+
+/** Beside the title: how many there are, in the header's city or everyone's ("6 in Gurgaon"). */
+function Count({ count, city }: { count: number; city: string | null }) {
+  useHeaderSub(technicians.count(count, city));
   return null;
 }
 
@@ -390,7 +431,7 @@ function Roster() {
             </Button>
           </PageActions>
         )}
-        <Period from={work.value.from} to={work.value.to} />
+        <Count count={roster.technicians.length} city={city} />
         <AddedNews added={added} />
         {roster.technicians.length === 0 ? (
           <EmptyState look="panel" line={technicians.empty} />
@@ -401,6 +442,7 @@ function Roster() {
             period={<PeriodChoice counted={work.value} onFrom={setFrom} />}
           />
         )}
+        <Period from={work.value.from} to={work.value.to} />
         {adding && (
           <AddTechnician
             cities={roster.cities}

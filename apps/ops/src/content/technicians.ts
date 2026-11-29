@@ -15,6 +15,16 @@ export const technicians = {
    * records a skill, and a day off is what ops need to see down the roster.
    */
   columns: ["Technician", "City", "Jobs", "Average visit", "On time", "Leave"],
+  /** Beside City, for those who may read pay grades; and the state each is in. */
+  gradeColumn: "Grade",
+  noGrade: "None",
+  stateColumn: "Status",
+  /** Beside the title: "6 in Gurgaon", or "14 technicians" for every city. */
+  count: (count: number, city: string | null) =>
+    city === null ? `${String(count)} ${count === 1 ? "technician" : "technicians"}` : `${String(count)} in ${city}`,
+  /** The folded panel's line: "1 technician, no longer taking visits". */
+  switchedOffLine: (count: number) =>
+    `${String(count)} ${count === 1 ? "technician" : "technicians"}, no longer taking visits`,
   narrow: "Filter technicians",
   /** The Leave column: away today until when, the first day of leave to come, or nothing. */
   away: (until: string) => `Away until ${until}`,
@@ -60,13 +70,17 @@ export const technicians = {
     inTraining: (day: string) => `In training till ${day}`,
     /** "Started 3 Mar 2026", where it was given. */
     started: (day: string) => `Started ${day}`,
+    /** "Home: Sector 65", where their day starts from. */
+    home: (area: string) => `Home: ${area}`,
+    /** "Grade: Senior", for those who may read pay grades. */
+    grade: (name: string) => `Grade: ${name}`,
     call: "Call",
     edit: "Edit details",
   },
   /** The four figures beneath a technician's head. */
   figures: {
     toCome: "Visits to come",
-    jobs: (days: number) => `Last ${String(days)} days`,
+    jobs: (days: number) => `Jobs, last ${String(days)} days`,
     jobCount: (jobs: number) => `${quantity(jobs)} ${jobs === 1 ? "job" : "jobs"}`,
     onTime: "On time",
     /** The design's "Kit, 4 below zero" figure first, so the tile's value is a figure a phone keeps whole. */
@@ -79,6 +93,8 @@ export const technicians = {
     notFound: "No longer on the roster.",
   },
   tabs: { week: "This week", hours: "Hours", leave: "Leave", phones: "Phones", kit: "Kit" },
+  /** A technician's state on the roster, as its Status column says it. */
+  states: { working: "Working", away: "Away", kit_short: "Kit short", training: "In training" },
   /** Their own week of hours, and where their day starts (docs/decisions/0210-booking-by-start-time.md). */
   hours: {
     weekdays: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
@@ -132,6 +148,10 @@ export const technicians = {
   },
   week: {
     open: "Open on the board",
+    /** Under a day's name: "9 am to 8 pm", "Off", or their city's hours where they keep them every day. */
+    hours: (from: string, to: string) => `${from} to ${to}`,
+    off: "Off",
+    cityHours: "City’s hours",
     visit: (time: string, client: string, kind: string) => `${time} · ${client} · ${kind}`,
     /** Beside the week: how long their visit takes; their jobs and how often on time are the page's figures. */
     average: (time: string) => `Average visit ${time}`,
@@ -139,8 +159,17 @@ export const technicians = {
   },
   kit: {
     title: "Kit",
-    columns: { item: "Item", held: "On hand", status: "Status", counted: "Last counted" },
+    columns: { item: "Item", held: "On hand", status: "Status", counted: "Last counted", actions: "Actions" },
     none: "Kit is empty.",
+    /** A row's state where the visits allotted ahead need more than it holds: "Short by 17 strips". */
+    shortBy: (amount: string) => `Short by ${amount}`,
+    /** Above the kit: what it is short of for the visits allotted ahead. */
+    shortItem: (name: string, amount: string) => `${name}, ${amount}`,
+    shortNotice: (items: readonly string[]) => `Short for the visits booked in the next 4 weeks: ${items.join("; ")}.`,
+    /** Beneath the kit. */
+    scanned: "A hair system counts in the kit once the technician scans it in.",
+    askCount: (item: string) => `Ask for a count of ${item}`,
+    counting: (item: string) => `A count of ${item} is asked for.`,
   },
   phones: {
     /** A phone whose browser gave no label at login. */

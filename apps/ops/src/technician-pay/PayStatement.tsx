@@ -130,8 +130,11 @@ function TechnicianLines({ lines }: { lines: readonly Line[] }) {
   );
 }
 
+/** The kinds the redesign's columns always show, a month with none of one reading 0 under it. */
+const ALWAYS: readonly Kind[] = ["consultation", "service", "first_fit", "replacement"];
+
 function StatementTable({ lines, pay }: { lines: readonly Line[]; pay: Pay }) {
-  const kinds = KINDS.filter((kind) => lines.some((line) => line.kind === kind));
+  const kinds = KINDS.filter((kind) => ALWAYS.includes(kind) || lines.some((line) => line.kind === kind));
   const technicians = byTechnician(lines);
   const [open, setOpen] = useState<string | null>(null);
   const opened = technicians.find((each) => each.id === open);

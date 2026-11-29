@@ -19,8 +19,8 @@ export function Apart({
 }: {
   readonly id: string;
   readonly title: string;
-  /** How many it holds, said in its head while it is folded. */
-  readonly count: number;
+  /** How many it holds, said in its head while it is folded; left out where its title says it. */
+  readonly count?: number;
   readonly children: ReactNode;
 }) {
   return (
@@ -30,7 +30,7 @@ export function Apart({
           <h2 className={typeLook("title-4", styles.title)} id={id}>
             {title}
           </h2>
-          <span className={styles.count}>{count}</span>
+          {count !== undefined && <span className={styles.count}>{count}</span>}
           <Icon className={styles.sign} d={GLYPHS.chevron} size="sm" />
         </summary>
         {children}

@@ -3,7 +3,7 @@
 // their jobs over the roster's period, how often they were on time, and what in their kit is below zero.
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
-import { ButtonLink } from "@maneman/ui/Button";
+import { buttonLook, ButtonLink } from "@maneman/ui/Button";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
 import { StatTile, StatTiles } from "@maneman/ui/StatTile";
 import { useLoad } from "@maneman/ui/useLoad";
@@ -14,6 +14,9 @@ import { useCallback, useMemo, type ReactNode } from "react";
 import { api, type Technician, type TechnicianSummary } from "../api.ts";
 import { technicians } from "../content.ts";
 import { PageActions, useRecordHead, useRecordTitle, type RecordHead } from "../frame/PageHead.tsx";
+import { OpsLink } from "../frame/Shell.tsx";
+import { dispatchPath } from "../route.ts";
+import { useGrades } from "./roster-status.tsx";
 import { phoneWords } from "../lib/phone.ts";
 import { weekLines } from "./TechnicianHours.tsx";
 import { techniciansApi } from "./technicians-api.ts";
@@ -31,7 +34,7 @@ function standingOf(active: Technician | null): RecordHead["badges"][number] {
   return away ? { words: copy.onLeave, tone: "attention" } : { words: copy.working, tone: "done" };
 }
 
-function headOf(summary: TechnicianSummary, active: Technician | null): RecordHead {
+function headOf(summary: TechnicianSummary, active: Technician | null, grade: string | null): RecordHead {
   return {
     badges: [
       standingOf(active),
@@ -43,6 +46,8 @@ function headOf(summary: TechnicianSummary, active: Technician | null): RecordHe
     facts: [
       ...(summary.mobile === null ? [] : [phoneWords(summary.mobile)]),
       ...(summary.city === null ? [] : [summary.city]),
+      ...(active?.home === null || active?.home === undefined ? [] : [copy.home(active.home.label)]),
+      ...(grade === null ? [] : [copy.grade(grade)]),
       summary.fits_trained ? copy.trained : copy.notTrained,
       ...(summary.start_date === null ? [] : [copy.started(longDate(summary.start_date))]),
       ...(active === null ? [] : weekLines(active.hours)),
@@ -50,7 +55,10 @@ function headOf(summary: TechnicianSummary, active: Technician | null): RecordHe
   };
 }
 
-/** The technician's name, standing and facts as the page's head, with Call and Edit details at its right. */
+/**
+ * The technician's name, standing and facts as the page's head, their grade where the person may read pay, with Call,
+ * Open on the board and Edit details at its right.
+ */
 export function TechnicianHead(props: {
   readonly summary: TechnicianSummary;
   /** The technician with their leave and hours while they are active; null once switched off. */
@@ -59,8 +67,9 @@ export function TechnicianHead(props: {
   readonly details: (close: () => void) => ReactNode;
 }) {
   const { summary, active } = props;
+  const grade = useGrades()?.get(summary.id) ?? null;
   useRecordTitle(summary.name);
-  useRecordHead(useMemo(() => headOf(summary, active), [summary, active]));
+  useRecordHead(useMemo(() => headOf(summary, active, grade), [summary, active, grade]));
   return (
     <PageActions>
       {summary.mobile !== null && (
@@ -68,6 +77,13 @@ export function TechnicianHead(props: {
           {copy.call}
         </ButtonLink>
       )}
+      <OpsLink
+        className={buttonLook({ variant: "outline", size: "small", iconOnly: true })}
+        icon={ACTION_ICONS.arrowUpRight}
+        to={dispatchPath({ find: summary.name })}
+      >
+        {technicians.week.open}
+      </OpsLink>
       <DrawerButton icon={ACTION_ICONS.pencil} label={copy.edit} title={summary.name}>
         {props.details}
       </DrawerButton>
