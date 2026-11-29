@@ -5,7 +5,7 @@ import type { Page } from "@playwright/test";
 import { DISMISS } from "../../packages/ui/words.ts";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
-import { answer, json, TASKS, TASKS_READ_ON, type Answers, type OpsReply } from "./fixtures.ts";
+import { answer, json, TASKS, TASKS_READ_ON, type Answers, type OpsReply, LISTED_WHOLE } from "./fixtures.ts";
 import { expectNoBoxInATable } from "./no-box-in-a-table.ts";
 import { purchasing as copy } from "../../apps/ops/src/content/purchasing.ts";
 import { EDITING } from "../../apps/ops/src/content/common.ts";
@@ -111,6 +111,7 @@ test("names the client a custom order's purchase order is for, and opens it from
       {
         group: "custom_order_to_send",
         count: 1,
+        ...LISTED_WHOLE,
         closable: false,
         snoozable: true,
         tasks: [

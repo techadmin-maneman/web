@@ -1,6 +1,6 @@
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
-import { answer, empty, json, TASKS, type OpsReply } from "./fixtures.ts";
+import { answer, empty, json, TASKS, type OpsReply, LISTED_WHOLE } from "./fixtures.ts";
 import { CLOSABLE, detail, kindsListed, NO_ALERTS, open, PLAIN, row, STATUTORY } from "./tasks-fixtures.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
 
@@ -450,6 +450,7 @@ test("counts an open grievance down, and leads to it in Grievances", async ({ pa
       {
         group: "grievance",
         count: 1,
+        ...LISTED_WHOLE,
         ...STATUTORY,
         tasks: [
           {

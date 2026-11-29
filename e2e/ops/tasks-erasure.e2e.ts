@@ -3,7 +3,7 @@
 
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
-import { empty, type OpsReply } from "./fixtures.ts";
+import { empty, type OpsReply, LISTED_WHOLE } from "./fixtures.ts";
 import { kindsListed, NO_ALERTS, open } from "./tasks-fixtures.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
 
@@ -18,6 +18,7 @@ export const ERASURE_BOARD: OpsReply<"/api/tasks"> = {
     {
       group: "erasure_follow_up",
       count: 2,
+      ...LISTED_WHOLE,
       closable: true,
       snoozable: false,
       tasks: [

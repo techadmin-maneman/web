@@ -4,8 +4,8 @@
 
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
-import { empty, fails, json, type OpsReply } from "./fixtures.ts";
-import { open, rows } from "./tasks-fixtures.ts";
+import { empty, fails, json, type OpsReply, LISTED_WHOLE } from "./fixtures.ts";
+import { CLOSABLE, open, rows } from "./tasks-fixtures.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
 import { tables } from "../../packages/ui/words.ts";
 
@@ -22,8 +22,7 @@ const BOARD: OpsReply<"/api/tasks"> = {
     {
       group: "partial_visit",
       count: 3,
-      closable: true,
-      snoozable: true,
+      ...CLOSABLE,
       tasks: PEOPLE.map((name, at) => ({
         id: `98000000-0000-4000-8000-00000000000${String(at + 1)}`,
         person: { id: `22000000-0000-4000-8000-00000000001${String(at + 1)}`, name },
@@ -55,6 +54,7 @@ const ERASURES: OpsReply<"/api/tasks"> = {
     {
       group: "erasure_follow_up",
       count: 2,
+      ...LISTED_WHOLE,
       closable: true,
       snoozable: false,
       tasks: [1, 2].map((n) => ({
@@ -85,8 +85,7 @@ const CLAIMS: OpsReply<"/api/tasks"> = {
     {
       group: "fit_guarantee_claim",
       count: 2,
-      closable: true,
-      snoozable: true,
+      ...CLOSABLE,
       tasks: PEOPLE.slice(0, 2).map((name, at) => ({
         id: `98000000-0000-4000-8000-00000000001${String(at)}`,
         person: { id: `22000000-0000-4000-8000-00000000002${String(at)}`, name },

@@ -56431,6 +56431,18 @@ Request body:
             "type": "integer",
             "description": "How many are waiting in the group in the caller's cities, all of them."
           },
+          "overdue": {
+            "type": "integer",
+            "description": "Of those, how many are past their day in India."
+          },
+          "unowned": {
+            "type": "integer",
+            "description": "Of those, how many nobody has taken."
+          },
+          "mine": {
+            "type": "integer",
+            "description": "Of those, how many are the caller's own."
+          },
           "closable": {
             "type": "boolean",
             "description": "Ops may close a task of the group without doing its thing, with a reason."
@@ -56450,6 +56462,9 @@ Request body:
         "required": [
           "group",
           "count",
+          "overdue",
+          "unowned",
+          "mine",
           "closable",
           "snoozable",
           "tasks"

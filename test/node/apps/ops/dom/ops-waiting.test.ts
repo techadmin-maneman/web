@@ -13,6 +13,9 @@ function group(name: TaskGroup["group"], count: number, dues: readonly string[])
   return {
     group: name,
     count,
+    overdue: 0,
+    unowned: 0,
+    mine: 0,
     closable: false,
     snoozable: true,
     tasks: dues.map((due, index) => ({

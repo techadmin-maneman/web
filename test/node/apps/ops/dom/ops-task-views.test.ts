@@ -1,9 +1,10 @@
 // What Tasks is narrowed to (apps/ops/src/tasks/task-views.ts): every task, the person's own, nobody's or the
-// overdue, each view counted over the kind and the client asked for, and a task taken here counted as theirs.
+// overdue, each view counted over the kind and the client asked for, and a task taken here counted as theirs. A group
+// that lists only its longest waiting is counted from the board's own counts, as the head counts what is open.
 
 import { describe, expect, it } from "vitest";
-import type { Task } from "../../../../../apps/ops/src/api.ts";
-import { narrowed, NO_FILTER, type Row } from "../../../../../apps/ops/src/tasks/task-views.ts";
+import type { Task, TaskGroup } from "../../../../../apps/ops/src/api.ts";
+import { narrowed, NO_FILTER, viewCounts, type Row } from "../../../../../apps/ops/src/tasks/task-views.ts";
 
 const NOW = new Date("2027-09-22T05:00:00.000Z");
 const ME = "priya@maneman.in";
@@ -24,26 +25,59 @@ const ROWS: Row[] = [
   { group: "number_change", task: task("3", "Arjun Sethi", "2027-09-25T18:30:00.000Z"), owner: "anil@maneman.in" },
 ];
 
+/** The board's groups the rows came from, each listing all it holds unless `counts` says it holds more. */
+function groupsOf(rows: readonly Row[], counts: Partial<Record<Row["group"], Partial<TaskGroup>>> = {}): TaskGroup[] {
+  const names = [...new Set(rows.map((row) => row.group))];
+  return names.map((group) => {
+    const theirs = rows.filter((row) => row.group === group);
+    return {
+      group,
+      count: theirs.length,
+      overdue: 0,
+      unowned: 0,
+      mine: 0,
+      closable: false,
+      snoozable: true,
+      tasks: theirs.map((row) => ({ ...row.task, owner: row.owner })),
+      ...counts[group],
+    };
+  });
+}
+
+const counted = (groups: TaskGroup[], filter = NO_FILTER, me: string | null = ME, now = ROWS) =>
+  viewCounts(groups, { read: ROWS, now }, { filter, me, now: NOW });
+
 describe("the views of Tasks", () => {
   it("count every task, the person's own, nobody's and the overdue", () => {
-    expect(narrowed(ROWS, NO_FILTER, ME, NOW).counts).toEqual({ all: 3, mine: 1, nobody: 1, overdue: 1 });
+    expect(counted(groupsOf(ROWS))).toEqual({ all: 3, mine: 1, nobody: 1, overdue: 1 });
+  });
+
+  it("count a group that lists only its longest waiting from the board's own counts, put right for changes here", () => {
+    const groups = groupsOf(ROWS, { address_to_confirm: { count: 120, overdue: 40, unowned: 70, mine: 9 } });
+    expect(counted(groups)).toEqual({ all: 121, mine: 9, nobody: 70, overdue: 40 });
+    // Rohit's task taken here: one more of the person's own, one fewer nobody's.
+    const taken = ROWS.map((row) => (row.task.id === "2" ? { ...row, owner: ME } : row));
+    expect(counted(groups, NO_FILTER, ME, taken)).toEqual({ all: 121, mine: 10, nobody: 69, overdue: 40 });
+    // Kunal's overdue task closed here: one fewer open, overdue and the person's own.
+    const closed = ROWS.filter((row) => row.task.id !== "1");
+    expect(counted(groups, NO_FILTER, ME, closed)).toEqual({ all: 120, mine: 8, nobody: 70, overdue: 39 });
   });
 
   it("list the view asked for", () => {
     const names = (view: "mine" | "nobody" | "overdue") =>
-      narrowed(ROWS, { ...NO_FILTER, view }, ME, NOW).rows.map((row) => row.task.person?.name);
+      narrowed(ROWS, { ...NO_FILTER, view }, ME, NOW).map((row) => row.task.person?.name);
     expect(names("mine")).toEqual(["Kunal Mehta"]);
     expect(names("nobody")).toEqual(["Rohit Malhotra"]);
     expect(names("overdue")).toEqual(["Kunal Mehta"]);
   });
 
   it("count each view over the kind and the client asked for", () => {
-    const found = narrowed(ROWS, { ...NO_FILTER, kind: "address_to_confirm", search: "rohit" }, ME, NOW);
-    expect(found.counts).toEqual({ all: 1, mine: 0, nobody: 1, overdue: 0 });
-    expect(narrowed(ROWS, { ...NO_FILTER, search: "98123" }, ME, NOW).rows).toHaveLength(3);
+    const asked = { ...NO_FILTER, kind: "address_to_confirm", search: "rohit" };
+    expect(counted(groupsOf(ROWS), asked)).toEqual({ all: 1, mine: 0, nobody: 1, overdue: 0 });
+    expect(narrowed(ROWS, { ...NO_FILTER, search: "98123" }, ME, NOW)).toHaveLength(3);
   });
 
   it("has no one's own while nobody is known to be signed in", () => {
-    expect(narrowed(ROWS, { ...NO_FILTER, view: "mine" }, null, NOW).rows).toEqual([]);
+    expect(narrowed(ROWS, { ...NO_FILTER, view: "mine" }, null, NOW)).toEqual([]);
   });
 });

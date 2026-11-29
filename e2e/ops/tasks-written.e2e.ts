@@ -5,7 +5,7 @@
 import type { Page, Request, Route } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
-import { empty, fails, json, TASKS, type OpsReply } from "./fixtures.ts";
+import { empty, fails, json, TASKS, type OpsReply, LISTED_WHOLE } from "./fixtures.ts";
 import { detail, open, row } from "./tasks-fixtures.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
 
@@ -26,6 +26,7 @@ const WITH_WRITTEN = {
     {
       group: "staff_task_customer_care",
       count: 1,
+      ...LISTED_WHOLE,
       closable: false,
       snoozable: true,
       tasks: [
