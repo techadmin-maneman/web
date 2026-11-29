@@ -6,7 +6,7 @@ import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
 import { Field, Select } from "@maneman/ui/Field";
 import { errorText } from "@maneman/web-kit/refusal";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { type StaffGrant, type StaffList, type StaffPerson } from "../api.ts";
 import { AddForm } from "@maneman/ui/AddForm";
 import { DeleteAction } from "@maneman/ui/DeleteAction";
@@ -40,8 +40,11 @@ export function WhereChoice(props: {
   readonly onChange: (value: string) => void;
   /** A zonal head's: a zone alone. */
   readonly zonesOnly?: boolean;
+  /** A City manager's: a city alone. */
+  readonly citiesOnly?: boolean;
 }) {
   const zonesOnly = props.zonesOnly ?? false;
+  const citiesOnly = props.citiesOnly ?? false;
   return (
     <Field label={copy.form.place} className={form.field} box="place">
       {(control) => (
@@ -53,14 +56,16 @@ export function WhereChoice(props: {
             props.onChange(event.target.value);
           }}
         >
-          {!zonesOnly && <option value="national">{copy.national}</option>}
-          <optgroup label={copy.zones}>
-            {props.staff.zones.map((zone) => (
-              <option key={zone.name} value={whereValue({ geography: "zone", place: zone.name })}>
-                {copy.zone(zone.name)}
-              </option>
-            ))}
-          </optgroup>
+          {!zonesOnly && !citiesOnly && <option value="national">{copy.national}</option>}
+          {!citiesOnly && (
+            <optgroup label={copy.zones}>
+              {props.staff.zones.map((zone) => (
+                <option key={zone.name} value={whereValue({ geography: "zone", place: zone.name })}>
+                  {copy.zone(zone.name)}
+                </option>
+              ))}
+            </optgroup>
+          )}
           {!zonesOnly && (
             <optgroup label={copy.cities}>
               {props.staff.cities.map((city) => (
@@ -200,6 +205,8 @@ export function StaffRecord(props: {
   readonly mayRemove: boolean;
   readonly onSaved: (staff: StaffList) => void;
   readonly onRemoved: (staff: StaffList) => void;
+  /** What follows the grants, above taking the person off the list: their roles. */
+  readonly children?: ReactNode;
 }) {
   const { staff, person, mayChange, onSaved } = props;
   const send = async (grants: readonly StaffGrant[], active = person.active) => {
@@ -245,6 +252,7 @@ export function StaffRecord(props: {
         ))}
       </div>
       {mayChange && <MoreGrants staff={staff} grants={person.grants} save={send} />}
+      {props.children}
       {props.mayRemove && (
         <div className={form.recordFoot}>
           <DeleteAction
