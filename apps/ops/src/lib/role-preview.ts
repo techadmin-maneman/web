@@ -1,8 +1,8 @@
 // What a person's roles let them open, worked out as the API will once roles decide (docs/decisions/0335-roles.md):
-// each section of the navigation and each group of Settings, at each place they hold a role, and the money they see.
+// each section of the navigation and each page of Settings, at each place they hold a role, and the money they see.
 // Staff shows it on a person's record, and before a role is given or taken back, as what that adds or takes away.
 
-import { NATIONAL, type Level, type Place, type ZoneOfCity } from "@rules/policy/access.ts";
+import { LEVELS, NATIONAL, takesIn, type Level, type Place, type ZoneOfCity } from "@rules/policy/access.ts";
 import { AREAS, SETTING_AREAS, type Area } from "@rules/policy/areas.ts";
 import { ROUTE_NEEDS, SIGNED_IN } from "@rules/policy/console-routes.ts";
 import { BY_RULE, OWN_AREAS, ROUTE_AREAS } from "@rules/policy/route-areas.ts";
@@ -54,10 +54,14 @@ export function zonesOfCities(zones: StaffList["zones"]): ZoneOfCity {
   return new Map(zones.flatMap((zone) => zone.cities.map((city) => [city, zone.name] as const)));
 }
 
-/** The level a read asks: what ROUTE_NEEDS lists, view for one anyone signed in may make. */
-function levelOfRead(read: string): Level {
+/**
+ * What a read asks, as ROUTE_NEEDS lists it: its level, and whether it reads everywhere at once and so wants a role
+ * given nationally (ADR 0334 keeps those reads national). View, anywhere, for one anyone signed in may make.
+ */
+function needOfRead(read: string): { readonly level: Level; readonly national: boolean } {
   const need = ROUTE_NEEDS[read];
-  return need === undefined || need === SIGNED_IN ? "view" : need.level;
+  if (need === undefined || need === SIGNED_IN) return { level: "view", national: false };
+  return { level: need.level, national: need.ownPlaces !== true };
 }
 
 /** The areas a page of rules reads: each of its rules'. */
@@ -85,13 +89,13 @@ function areasOfRead(read: string, rules: readonly Area[]): readonly Area[] | nu
 /** Whether the roles open a page that opens with this read, at the place. */
 function opens(roles: readonly HeldRole[], read: string, rules: readonly Area[], at: At): boolean {
   const areas = areasOfRead(read, rules);
-  const level = levelOfRead(read);
-  return areas === null || areas.some((area) => rolesAllow(roles, { area, level, ...at }));
+  const { level, national } = needOfRead(read);
+  const where = national ? NATIONAL : at.where;
+  return areas === null || areas.some((area) => rolesAllow(roles, { area, level, where, zoneOf: at.zoneOf }));
 }
 
 function moneyAt(roles: readonly HeldRole[], at: At): Level | null {
-  const levels: readonly Level[] = ["manage", "act", "view"];
-  return levels.find((level) => rolesAllow(roles, { area: "money", level, ...at })) ?? null;
+  return [...LEVELS].reverse().find((level) => rolesAllow(roles, { area: "money", level, ...at })) ?? null;
 }
 
 export function sightAt(roles: readonly HeldRole[], where: Place, zoneOf: ZoneOfCity): Sight {
@@ -131,72 +135,81 @@ function placesOf(roles: readonly HeldRole[]): Place[] {
   );
 }
 
-/** What the roles open at each place they are held, less what a wider place of theirs already opens. */
+/** The others of the places that hold this one: national for any, a zone for its cities. */
+const widerThan = <Each extends { readonly place: Place }>(each: Each, all: readonly Each[], zoneOf: ZoneOfCity) =>
+  all.filter((other) => placeKey(other.place) !== placeKey(each.place) && takesIn(other.place, each.place, zoneOf));
+
+/** What the roles open at each place they are held, less what a place holding it already opens. */
 export function sightsOf(roles: readonly HeldRole[], zoneOf: ZoneOfCity): PlaceSight[] {
-  const places = placesOf(roles);
-  return places.map((place) => {
-    const sight = sightAt(roles, place, zoneOf);
-    const wider = places
-      .filter((other) => other !== place && WIDTH[other.geography] < WIDTH[place.geography])
-      .filter((other) => other.geography === "national" || place.geography === "city")
-      .map((other) => sightAt(roles, other, zoneOf));
-    const seen = (pick: (each: Sight) => readonly string[], key: string) =>
-      wider.some((each) => pick(each).includes(key));
+  const sights = placesOf(roles).map((place) => ({ place, ...sightAt(roles, place, zoneOf) }));
+  return sights.map((sight) => {
+    const wider = widerThan(sight, sights, zoneOf);
     return {
-      place,
-      entries: sight.entries.filter((entry) => !seen((each) => each.entries, entry)),
-      settings: sight.settings.filter((tab) => !seen((each) => each.settings, tab)),
+      place: sight.place,
+      entries: sight.entries.filter((entry) => !wider.some((each) => each.entries.includes(entry))),
+      settings: sight.settings.filter((tab) => !wider.some((each) => each.settings.includes(tab))),
       money: wider.some((each) => each.money === sight.money) ? null : sight.money,
     };
   });
 }
 
-/** Each entry and Settings page open at each place, as "city:Gurgaon|entry:money", to compare two sets of roles. */
-function openings(roles: readonly HeldRole[], places: readonly Place[], zoneOf: ZoneOfCity): Set<string> {
-  return new Set(
-    places.flatMap((place) => {
-      const sight = sightAt(roles, place, zoneOf);
-      return [
-        ...sight.entries.map((entry) => `${placeKey(place)}|entry:${entry}`),
-        ...sight.settings.map((tab) => `${placeKey(place)}|settings:${tab}`),
-      ];
-    }),
-  );
+/** Money at a place before a change and after it. */
+interface MoneyMove {
+  readonly was: Level | null;
+  readonly now: Level | null;
 }
 
-/** What one place gains or loses: entries and Settings pages. */
+/** What one place gains or loses: entries, Settings pages, and its level in Money where that moves. */
 export interface PlaceChange {
   readonly place: Place;
   readonly entries: readonly NavKey[];
   readonly settings: readonly SettingsTab[];
+  readonly money: MoneyMove | null;
 }
 
-function byPlace(keys: readonly string[], places: readonly Place[]): PlaceChange[] {
-  return places
-    .map((place) => {
-      const mine = keys.filter((key) => key.startsWith(`${placeKey(place)}|`)).map((key) => key.split("|")[1] ?? "");
+const rank = (level: Level | null): number => (level === null ? -1 : LEVELS.indexOf(level));
+
+const sameMove = (one: MoneyMove | null, other: MoneyMove | null) =>
+  one !== null && other !== null && one.was === other.was && one.now === other.now;
+
+/** One side of a change at each place: what `to` opens that `from` does not, and money where it moves that way. */
+function gained(from: readonly Sight[], to: readonly Sight[], places: readonly Place[], up: boolean): PlaceChange[] {
+  return places.map((place, at) => {
+    const was = from[at];
+    const now = to[at];
+    const money = { was: was?.money ?? null, now: now?.money ?? null };
+    const moved = up ? rank(money.now) > rank(money.was) : rank(money.now) < rank(money.was);
+    return {
+      place,
+      entries: (up ? now : was)?.entries.filter((entry) => !(up ? was : now)?.entries.includes(entry)) ?? [],
+      settings: (up ? now : was)?.settings.filter((tab) => !(up ? was : now)?.settings.includes(tab)) ?? [],
+      money: moved ? money : null,
+    };
+  });
+}
+
+/** The changes, each place's less what a place holding it already says, and none that says nothing. */
+function narrowed(changes: readonly PlaceChange[], zoneOf: ZoneOfCity): PlaceChange[] {
+  return changes
+    .map((change) => {
+      const wider = widerThan(change, changes, zoneOf);
       return {
-        place,
-        entries: NAV.map((each) => each.entry).filter((entry) => mine.includes(`entry:${entry}`)),
-        settings: SETTINGS_PAGES.map((page) => page.tab).filter((tab) => mine.includes(`settings:${tab}`)),
+        place: change.place,
+        entries: change.entries.filter((entry) => !wider.some((each) => each.entries.includes(entry))),
+        settings: change.settings.filter((tab) => !wider.some((each) => each.settings.includes(tab))),
+        money: wider.some((each) => sameMove(each.money, change.money)) ? null : change.money,
       };
     })
-    .filter((change) => change.entries.length > 0 || change.settings.length > 0);
+    .filter((change) => change.entries.length > 0 || change.settings.length > 0 || change.money !== null);
 }
 
 /** What going from one set of roles to another adds and takes away, at each place either holds a role. */
 export function changeOf(before: readonly HeldRole[], after: readonly HeldRole[], zoneOf: ZoneOfCity) {
   const places = placesOf([...before, ...after]);
-  const was = openings(before, places, zoneOf);
-  const now = openings(after, places, zoneOf);
+  const was = places.map((place) => sightAt(before, place, zoneOf));
+  const now = places.map((place) => sightAt(after, place, zoneOf));
   return {
-    adds: byPlace(
-      [...now].filter((key) => !was.has(key)),
-      places,
-    ),
-    takes: byPlace(
-      [...was].filter((key) => !now.has(key)),
-      places,
-    ),
+    adds: narrowed(gained(was, now, places, true), zoneOf),
+    takes: narrowed(gained(was, now, places, false), zoneOf),
   };
 }

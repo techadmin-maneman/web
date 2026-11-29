@@ -1,6 +1,6 @@
 // A role opened from Roles: its level in each area. A built-in one only reads, and is copied to make one of the
 // business's own; one of their own is renamed and changed an area at a time, and deleted, which takes it back from
-// whoever holds it.
+// whoever holds it once they are named.
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
@@ -33,7 +33,7 @@ export const holdersOf = (book: RolesBook, role: string): string[] => [
 function BuiltIn(props: { readonly role: RoleRow; readonly mayShape: boolean; readonly onCopy: () => void }) {
   return (
     <>
-      <Note>{copy.fixed}</Note>
+      <Note>{props.mayShape ? `${copy.fixed} ${copy.copyHint}` : copy.fixed}</Note>
       <div className={form.record}>
         {AREAS.map((area) => (
           <ReadRow key={area} label={copy.areas[area]} value={copy.levels[props.role.levels[area] ?? "none"]} />
@@ -57,6 +57,8 @@ export function RoleRecord(props: {
   readonly onChanged: (book: RolesBook) => void;
   readonly onDeleted: () => void;
   readonly onCopy: () => void;
+  /** The book read again, where a delete found holders the page had not named. */
+  readonly onStale: () => void;
 }) {
   const { role, mayShape } = props;
   if (role.builtIn) return <BuiltIn role={role} mayShape={mayShape} onCopy={props.onCopy} />;
@@ -66,6 +68,11 @@ export function RoleRecord(props: {
     return answer.ok ? null : errorText(copy.errors, answer);
   };
   const holders = holdersOf(props.book, role.id);
+  const remove = async () => {
+    const answer = await rolesApi.deleteRole(role.id, holders.length > 0);
+    if (!answer.ok && answer.code === "in_use") props.onStale();
+    return answer;
+  };
   return (
     <>
       <div className={form.record}>
@@ -96,7 +103,7 @@ export function RoleRecord(props: {
                 ? copy.deleting
                 : { ...copy.deleting, warning: (name) => copy.heldWarning(name, holders.join(", ")) }
             }
-            send={() => rolesApi.deleteRole(role.id)}
+            send={remove}
             refusal={(code) => errorText(copy.errors, { code })}
             onDeleted={props.onDeleted}
           />

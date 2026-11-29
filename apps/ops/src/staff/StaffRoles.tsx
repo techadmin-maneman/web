@@ -6,14 +6,14 @@ import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { AddForm } from "@maneman/ui/AddForm";
 import { Button } from "@maneman/ui/Button";
 import { DeleteAction } from "@maneman/ui/DeleteAction";
-import { DescriptionList } from "@maneman/ui/DescriptionList";
 import { Field, Select } from "@maneman/ui/Field";
 import form from "@maneman/ui/forms.module.css";
 import { Note } from "@maneman/ui/Note";
+import { ReadRow } from "@maneman/ui/RecordRows";
 import { typeLook } from "@maneman/ui/type";
 import { errorText } from "@maneman/web-kit/refusal";
-import type { ZoneOfCity } from "@rules/policy/access.ts";
-import type { HeldRole } from "@rules/policy/roles.ts";
+import type { Place, ZoneOfCity } from "@rules/policy/access.ts";
+import { ROLE_PLACES, type HeldRole } from "@rules/policy/roles.ts";
 import { useState } from "react";
 import type { RolesBook, StaffList, StaffPerson } from "../api.ts";
 import { roles } from "../content/roles.ts";
@@ -46,8 +46,12 @@ export const rolesLine = (book: RolesBook, email: string): string =>
     .map((each) => copy.held(roleName(book, each.role), placeWords(each)))
     .join(", ");
 
-const placeOf = (place: PlaceSight["place"]) =>
+/** A place as the record says it: "National", "NCR zone", "Gurgaon". */
+const placeOf = (place: Place) =>
   placeWords(place.geography === "national" ? { geography: "national", place: null } : { ...place, place: place.name });
+
+/** A change's place: null for national, whose words say "nationally". */
+const changePlace = (place: Place) => (place.geography === "national" ? null : placeOf(place));
 
 /** "Dispatch, Clients. Settings: Prices, Words."; empty for nothing. */
 function sectionsOf(each: Pick<PlaceSight, "entries" | "settings">): string {
@@ -72,7 +76,7 @@ function sightWords(each: PlaceSight, first: boolean): string {
   return [sectionsOf(each), money].filter((said) => said !== "").join(" ");
 }
 
-/** What their roles let them open at each place they hold one, and the money they see. */
+/** What their roles let them open at each place they hold one, and the money they see, a row a place. */
 function Sight({ roles: held, zoneOf }: { roles: readonly HeldRole[]; zoneOf: ZoneOfCity }) {
   const sights = sightsOf(held, zoneOf).filter(
     (each, at) => at === 0 || each.entries.length + each.settings.length > 0 || each.money !== null,
@@ -85,28 +89,37 @@ function Sight({ roles: held, zoneOf }: { roles: readonly HeldRole[]; zoneOf: Zo
       {sights.length === 0 ? (
         <Note>{sight.nothing}</Note>
       ) : (
-        <DescriptionList
-          layout="list"
-          items={sights.map((each, at) => ({ term: placeOf(each.place), details: sightWords(each, at === 0) }))}
-        />
+        <div className={form.record}>
+          {sights.map((each, at) => (
+            <ReadRow key={placeOf(each.place)} label={placeOf(each.place)} value={sightWords(each, at === 0)} />
+          ))}
+        </div>
       )}
     </section>
   );
 }
 
-/** "Adds in Gurgaon: Dispatch, Clients. In National: Reports."; empty for no change. */
-const changeWords = (lead: typeof sight.adds, changes: readonly PlaceChange[]): string =>
-  changes.map((change, at) => (at === 0 ? lead : sight.further)(placeOf(change.place), sectionsOf(change))).join(" ");
+/** "Money: None to Manage."; empty where money does not move. */
+const moneyWords = (move: PlaceChange["money"]): string =>
+  move === null ? "" : sight.moneyMove(roles.levels[move.was ?? "none"], roles.levels[move.now ?? "none"]);
 
-/** The kind of place a built-in role is given at, as the API holds it; any for the rest. */
-const ONLY: Readonly<Record<string, "national" | "zone" | "city">> = {
-  admin: "national",
-  zone_manager: "zone",
-  city_manager: "city",
-};
+/** "Adds in Gurgaon: Dispatch, Clients. Nationally: Reports."; empty for no change. */
+const changeWords = (lead: typeof sight.adds, changes: readonly PlaceChange[]): string =>
+  changes
+    .map((change, at) =>
+      (at === 0 ? lead : sight.further)(
+        changePlace(change.place),
+        [sectionsOf(change), moneyWords(change.money)].filter((said) => said !== "").join(" "),
+      ),
+    )
+    .join(" ");
+
+/** The kind of place a built-in role is given at, as the API holds it (ROLE_PLACES); undefined for any. */
+const onlyAt = (role: string): Place["geography"] | undefined =>
+  Object.entries(ROLE_PLACES).find(([key]) => key === role)?.[1];
 
 function startOf(role: string, staff: StaffList): string {
-  const only = ONLY[role];
+  const only = onlyAt(role);
   const zone = staff.zones[0]?.name;
   const city = staff.cities[0];
   if (only === "zone" && zone !== undefined) return whereValue({ geography: "zone", place: zone });
@@ -163,13 +176,13 @@ function GiveRole({ book, staff, person, zoneOf, onGiven, onCancel }: GiveProps)
             </Select>
           )}
         </Field>
-        {ONLY[role] !== "national" && (
+        {onlyAt(role) !== "national" && (
           <WhereChoice
             staff={staff}
             value={where}
             onChange={setWhere}
-            zonesOnly={ONLY[role] === "zone"}
-            citiesOnly={ONLY[role] === "city"}
+            zonesOnly={onlyAt(role) === "zone"}
+            citiesOnly={onlyAt(role) === "city"}
           />
         )}
       </div>
@@ -215,6 +228,8 @@ export function StaffRoles(props: {
   readonly staff: StaffList;
   readonly person: StaffPerson;
   readonly mayGive: boolean;
+  /** Whether the book holds back roles beyond the viewer's places: anyone short of running access. */
+  readonly partial: boolean;
   readonly onChanged: (book: RolesBook) => void;
 }) {
   const { book, staff, person, mayGive } = props;
@@ -227,6 +242,7 @@ export function StaffRoles(props: {
         <h3 id="staff-roles" className={typeLook("title-4")}>
           {copy.title}
         </h3>
+        {props.partial && <Note>{copy.yourPlaces}</Note>}
         {mine.length === 0 ? (
           <Note>{copy.none}</Note>
         ) : (

@@ -27,7 +27,7 @@ import { useAccess, whoami } from "../lib/access.ts";
 import { AddForm } from "@maneman/ui/AddForm";
 import { DeleteAction } from "@maneman/ui/DeleteAction";
 import { whoWords } from "../lib/who.ts";
-import { PanelLoading, PanelFailed } from "@maneman/ui/States";
+import { Failed, PanelLoading, PanelFailed } from "@maneman/ui/States";
 import { grantWords } from "../lib/grants.ts";
 import { AddPerson } from "./StaffForm.tsx";
 import { StaffRecord } from "./StaffRecord.tsx";
@@ -49,7 +49,10 @@ interface PanelProps {
 
 /** The roles book, where the viewer may read it, and what follows a role given or taken back. */
 interface RolesProps {
+  /** Null while it is read, or where the read failed. */
   readonly book: RolesBook | null;
+  /** Where the read failed, how to read it again; null otherwise. */
+  readonly rolesFailed: (() => void) | null;
   readonly onRoles: (book: RolesBook) => void;
 }
 
@@ -80,12 +83,12 @@ function Enforcement({ staff, onChanged }: PanelProps) {
   );
 }
 
-/** A person on the list, with their roles in one line. */
-type Person = StaffList["people"][number] & { readonly roles: string };
+/** A person on the list, with their roles in one line: null until the roles are in hand. */
+type Person = StaffList["people"][number] & { readonly roles: string | null };
 
 /** Each person by their sign-in email, the way their record opens, with their access and roles. */
 const accessOf = (person: Person) => person.grants.map(grantWords).join(" ") || copy.noAccess;
-const rolesOf = (person: Person) => person.roles || roles.person.noneShort;
+const rolesOf = (person: Person) => (person.roles === null ? "" : person.roles || roles.person.noneShort);
 
 const COLUMNS: readonly Column<Person>[] = [
   { label: copy.columns.person, sort: (person) => person.email },
@@ -95,7 +98,7 @@ const COLUMNS: readonly Column<Person>[] = [
 
 function PeopleTable({ people, onOpen }: { people: readonly Person[]; onOpen: (email: string) => void }) {
   const view = useTableView(people, COLUMNS, {
-    search: (person) => `${person.email} ${accessOf(person)} ${person.roles}`,
+    search: (person) => `${person.email} ${accessOf(person)} ${person.roles ?? ""}`,
   });
   const phone = useIsPhone();
   if (phone) {
@@ -108,9 +111,14 @@ function PeopleTable({ people, onOpen }: { people: readonly Person[]; onOpen: (e
           row={(person) => ({
             key: person.email,
             title: person.email,
-            meta: [person.grants.length === 0 ? copy.noAccess : person.grants.map(grantWords).join(" · "), person.roles]
-              .filter((line) => line !== "")
-              .join(" · "),
+            meta: (
+              <>
+                <span className={styles.metaLine}>
+                  {person.grants.length === 0 ? copy.noAccess : person.grants.map(grantWords).join(" · ")}
+                </span>
+                {person.roles !== null && <span className={styles.metaLine}>{roles.person.line(rolesOf(person))}</span>}
+              </>
+            ),
             label: copy.open(person.email),
             onClick: () => {
               onOpen(person.email);
@@ -188,27 +196,35 @@ function PersonDrawer(
           props.onChanged(next);
           props.onRemoved();
         }}
-      />
-      {book !== null && (
-        <StaffRoles
-          book={book}
-          staff={staff}
-          person={person}
-          mayGive={access.mayCall("POST /api/staff/roles")}
-          onChanged={props.onRoles}
-        />
-      )}
+      >
+        {book !== null && (
+          <StaffRoles
+            book={book}
+            staff={staff}
+            person={person}
+            mayGive={access.mayCall("POST /api/staff/roles")}
+            partial={!staff.may_run_access}
+            onChanged={props.onRoles}
+          />
+        )}
+        {props.rolesFailed !== null && <RolesFailed retry={props.rolesFailed} />}
+      </StaffRecord>
     </FormDrawer>
   );
 }
 
-function People({ staff, onChanged, book, onRoles }: PanelProps & RolesProps) {
+/** The roles did not come: said once, with a way to read them again, rather than nobody holding any. */
+function RolesFailed({ retry }: { retry: () => void }) {
+  return <Failed message={roles.person.failed} retry={roles.person.retry} onRetry={retry} />;
+}
+
+function People({ staff, onChanged, book, rolesFailed, onRoles }: PanelProps & RolesProps) {
   /** The e-mail of the person open, or null. */
   const [open, setOpen] = useState<string | null>(null);
   const [said, setSaid] = useState<string | null>(null);
   const mayGrant = useAccess().mayCall("POST /api/staff");
   const person = staff.people.find((each) => each.email === open) ?? null;
-  const listed = staff.people.map((each) => ({ ...each, roles: book === null ? "" : rolesLine(book, each.email) }));
+  const listed = staff.people.map((each) => ({ ...each, roles: book === null ? null : rolesLine(book, each.email) }));
   const opening = (email: string) => {
     setSaid(null);
     setOpen(email);
@@ -234,6 +250,7 @@ function People({ staff, onChanged, book, onRoles }: PanelProps & RolesProps) {
         )}
       </PageActions>
       <Panel titleId="staff-people" title={copy.title}>
+        {rolesFailed !== null && <RolesFailed retry={rolesFailed} />}
         {staff.people.some((each) => each.active) ? (
           <PeopleTable people={listed.filter((each) => each.active)} onOpen={opening} />
         ) : (
@@ -245,6 +262,7 @@ function People({ staff, onChanged, book, onRoles }: PanelProps & RolesProps) {
             staff={staff}
             person={person}
             book={book}
+            rolesFailed={rolesFailed}
             onChanged={onChanged}
             onRoles={onRoles}
             onClose={() => {
@@ -384,9 +402,10 @@ export function Staff() {
   const [loaded, retry] = useLoad(staffApi.staff);
   /** The page as the last change left it, so it follows a change without reading it again. */
   const [changed, setChanged] = useState<StaffList | null>(null);
-  const [rolesLoaded] = useLoad(rolesApi.roles);
+  const [rolesLoaded, retryRoles] = useLoad(rolesApi.roles);
   const [rolesChanged, setRolesChanged] = useState<RolesBook | null>(null);
   const book = rolesChanged ?? (rolesLoaded.state === "loaded" ? rolesLoaded.value : null);
+  const rolesFailed = book === null && rolesLoaded.state === "failed" ? retryRoles : null;
 
   if (loaded.state === "loading") return <PanelLoading />;
   if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
@@ -395,7 +414,7 @@ export function Staff() {
   return (
     <>
       <Enforcement staff={staff} onChanged={setChanged} />
-      <People staff={staff} onChanged={setChanged} book={book} onRoles={setRolesChanged} />
+      <People staff={staff} onChanged={setChanged} book={book} rolesFailed={rolesFailed} onRoles={setRolesChanged} />
       <ServiceTokens staff={staff} onChanged={setChanged} />
     </>
   );

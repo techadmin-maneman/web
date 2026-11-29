@@ -3,7 +3,7 @@
 
 import { useLoad } from "@maneman/ui/useLoad";
 import { useMemo } from "react";
-import { NATIONAL, type Caller, type Grant, type Place } from "@rules/policy/access.ts";
+import { mayRunAccess, NATIONAL, type Caller, type Grant, type Place } from "@rules/policy/access.ts";
 import { callerMeetsNeed, type RouteNeed } from "@rules/policy/console-routes.ts";
 import { api, type Answer, type StaffGrant, type Whoami } from "../api.ts";
 import type { paths } from "../api-schema.ts";
@@ -100,4 +100,17 @@ export function accessOf(staff: Whoami["staff"]): Access {
 export function useAccess(): Access {
   const staff = useStaff();
   return useMemo(() => (staff === undefined ? EVERYTHING : accessOf(staff)), [staff]);
+}
+
+/**
+ * Whether they run access, as the API asks it even while the Staff list is not enforced: a person with Admin · Manage
+ * nationally. Only they shape the business's roles. No until whoami has answered.
+ */
+export function useRunsAccess(): boolean {
+  const staff = useStaff();
+  return useMemo(
+    () =>
+      staff !== undefined && mayRunAccess({ kind: "person", active: staff.listed, grants: staff.grants.map(grantOf) }),
+    [staff],
+  );
 }

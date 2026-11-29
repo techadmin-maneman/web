@@ -6,7 +6,7 @@ import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
 import { Field, Select } from "@maneman/ui/Field";
 import { errorText } from "@maneman/web-kit/refusal";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { type StaffGrant, type StaffList, type StaffPerson } from "../api.ts";
 import { AddForm } from "@maneman/ui/AddForm";
 import { DeleteAction } from "@maneman/ui/DeleteAction";
@@ -205,6 +205,8 @@ export function StaffRecord(props: {
   readonly mayRemove: boolean;
   readonly onSaved: (staff: StaffList) => void;
   readonly onRemoved: (staff: StaffList) => void;
+  /** What follows the grants, above taking the person off the list: their roles. */
+  readonly children?: ReactNode;
 }) {
   const { staff, person, mayChange, onSaved } = props;
   const send = async (grants: readonly StaffGrant[], active = person.active) => {
@@ -250,6 +252,7 @@ export function StaffRecord(props: {
         ))}
       </div>
       {mayChange && <MoreGrants staff={staff} grants={person.grants} save={send} />}
+      {props.children}
       {props.mayRemove && (
         <div className={form.recordFoot}>
           <DeleteAction

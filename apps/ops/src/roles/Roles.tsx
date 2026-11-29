@@ -20,7 +20,7 @@ import { useState } from "react";
 import type { RolesBook } from "../api.ts";
 import { roles } from "../content/roles.ts";
 import { PageActions } from "../frame/PageHead.tsx";
-import { useAccess } from "../lib/access.ts";
+import { useRunsAccess } from "../lib/access.ts";
 import { useIsPhone } from "../lib/media.ts";
 import { RoleForm } from "./RoleForm.tsx";
 import { holdersOf, RoleRecord, type RoleRow } from "./RoleRecord.tsx";
@@ -29,7 +29,7 @@ import { rolesApi } from "./roles-api.ts";
 const copy = roles;
 
 interface Listed extends RoleRow {
-  readonly holders: number;
+  readonly holders: readonly string[];
 }
 
 function rowsOf(book: RolesBook): Listed[] {
@@ -40,17 +40,19 @@ function rowsOf(book: RolesBook): Listed[] {
     name: role.name,
     builtIn: role.builtIn,
     levels: role.levels,
-    holders: holdersOf(book, role.id).length,
+    holders: holdersOf(book, role.id),
   }));
 }
 
 const kindOf = (role: Listed) => (role.builtIn ? copy.builtIn : copy.custom);
-const heldBy = (role: Listed) => (role.holders === 0 ? copy.nobody : copy.holders(role.holders));
+/** Who holds it, up to two by email, then how many more. */
+const heldBy = (role: Listed) =>
+  role.holders.length === 0 ? copy.nobody : copy.holders(role.holders.slice(0, 2).join(", "), role.holders.length - 2);
 
 const COLUMNS: readonly Column<Listed>[] = [
   { label: copy.columns.role, sort: (role) => role.name },
   { label: copy.columns.kind, sort: kindOf },
-  { label: copy.columns.holders, sort: (role) => role.holders },
+  { label: copy.columns.holders, sort: (role) => role.holders.length },
 ];
 
 function RolesTable({ rows, onOpen }: { rows: readonly Listed[]; onOpen: (id: string) => void }) {
@@ -118,11 +120,36 @@ const without = (book: RolesBook, id: string): RolesBook => ({
   held: book.held.filter((each) => each.role !== id),
 });
 
-function RolesPanel({ book, onChanged }: { book: RolesBook; onChanged: (book: RolesBook) => void }) {
+/** Add a role, in the page's head. */
+function AddRole({ onAdded }: { onAdded: (book: RolesBook) => void }) {
+  return (
+    <PageActions>
+      <DrawerButton icon={ACTION_ICONS.plus} primary label={copy.add}>
+        {(close) => (
+          <RoleForm
+            onAdded={(next) => {
+              onAdded(next);
+              close();
+            }}
+            onCancel={close}
+          />
+        )}
+      </DrawerButton>
+    </PageActions>
+  );
+}
+
+function RolesPanel(props: {
+  readonly book: RolesBook;
+  readonly onChanged: (book: RolesBook) => void;
+  /** Read the book again, as a delete that found holders the page had not named asks. */
+  readonly onStale: () => void;
+}) {
+  const { book, onChanged } = props;
   /** The role open, and whether it is being copied. */
   const [open, setOpen] = useState<{ id: string; copying: boolean } | null>(null);
   const [said, setSaid] = useState<string | null>(null);
-  const mayShape = useAccess().mayCall("POST /api/roles");
+  const mayShape = useRunsAccess();
   const rows = rowsOf(book);
   const role = rows.find((each) => each.id === open?.id) ?? null;
   const added = (next: RolesBook) => {
@@ -131,21 +158,7 @@ function RolesPanel({ book, onChanged }: { book: RolesBook; onChanged: (book: Ro
   };
   return (
     <>
-      <PageActions>
-        {mayShape && (
-          <DrawerButton icon={ACTION_ICONS.plus} primary label={copy.add}>
-            {(close) => (
-              <RoleForm
-                onAdded={(next) => {
-                  added(next);
-                  close();
-                }}
-                onCancel={close}
-              />
-            )}
-          </DrawerButton>
-        )}
-      </PageActions>
+      {mayShape && <AddRole onAdded={added} />}
       <Panel titleId="roles" title={copy.title}>
         <Note>{copy.notYet}</Note>
         <RolesTable
@@ -180,6 +193,7 @@ function RolesPanel({ book, onChanged }: { book: RolesBook; onChanged: (book: Ro
                 role={role}
                 mayShape={mayShape}
                 onChanged={onChanged}
+                onStale={props.onStale}
                 onCopy={() => {
                   setOpen({ id: role.id, copying: true });
                 }}
@@ -205,7 +219,14 @@ export function Roles() {
   if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
   return (
     <div className={form.screen}>
-      <RolesPanel book={changed ?? loaded.value} onChanged={setChanged} />
+      <RolesPanel
+        book={changed ?? loaded.value}
+        onChanged={setChanged}
+        onStale={() => {
+          setChanged(null);
+          retry();
+        }}
+      />
     </div>
   );
 }

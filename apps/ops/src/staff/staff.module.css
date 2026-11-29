@@ -30,3 +30,8 @@
 .roles > h3 {
   margin: 0;
 }
+
+/* A phone row's grants, and its roles beneath them. */
+.metaLine {
+  display: block;
+}

@@ -8,8 +8,9 @@ export const rolesApi = {
   roles: () => client.get("/api/roles"),
   addRole: (role: RoleSave) => client.post("/api/roles", { body: role }),
   changeRole: (id: string, role: RoleSave) => client.patch("/api/roles/{id}", { path: { id }, body: role }),
-  /** Confirmed: one somebody holds is taken back from them. */
-  deleteRole: (id: string) => client.delete("/api/roles/{id}", { path: { id }, query: { confirm: "true" } }),
+  /** Confirmed once the holders were named: one somebody holds is then taken back from them, and otherwise refused. */
+  deleteRole: (id: string, confirmed: boolean) =>
+    client.delete("/api/roles/{id}", { path: { id }, query: { confirm: confirmed ? "true" : "false" } }),
   giveRole: (given: RoleGive) => client.post("/api/staff/roles", { body: given }),
   takeRole: (id: number) => client.post("/api/staff/roles/take", { body: { id } }),
 };

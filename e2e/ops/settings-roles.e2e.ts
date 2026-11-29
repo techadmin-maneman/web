@@ -6,11 +6,12 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
-import { answer, empty, json, type Answers, type OpsReply } from "./fixtures.ts";
+import { answer, empty, fails, json, type Answers, type OpsReply } from "./fixtures.ts";
 import { roles as copy } from "../../apps/ops/src/content/roles.ts";
 import { settings as settingsCopy } from "../../apps/ops/src/content/settings.ts";
 import { EDITING } from "../../apps/ops/src/content/common.ts";
 import { BUILT_IN_ROLES } from "../../src/policy/roles.ts";
+import { ROUTE_NEEDS } from "../../src/policy/console-routes.ts";
 
 const AT = "2026-11-24T07:03:54.415Z";
 const FINANCE = BUILT_IN_ROLES.finance.name;
@@ -69,8 +70,20 @@ const STAFF: OpsReply<"/api/staff"> = {
   cities: ["Gurgaon", "Delhi", "Mumbai"],
 };
 
+const NATIONAL_ADMIN = [{ department: "admin", level: "manage", geography: "national", place: null }] as const;
+
+/** Signed in with these grants; while the list is not enforced, every call goes ahead, as the API answers. */
+const signedIn = (grants: readonly object[], enforced = false, mayCall: readonly string[] = Object.keys(ROUTE_NEEDS)) =>
+  json({
+    signed_in_as: "owner@maneman.in",
+    sign_out: null,
+    cities: [],
+    every_city: true,
+    staff: { enforced, listed: true, grants, may_call: mayCall },
+  });
+
 async function openRoles(page: Page, extra: Answers = {}): Promise<void> {
-  await answer(page, { "GET /api/roles": json(ROLES), ...extra });
+  await answer(page, { "GET /api/whoami": signedIn(NATIONAL_ADMIN), "GET /api/roles": json(ROLES), ...extra });
   await page.goto("/settings/roles");
   await expect(page.getByRole("heading", { level: 2, name: copy.title })).toBeVisible();
 }
@@ -85,7 +98,7 @@ test("lists the built-in roles and the business's own, each with who holds it", 
     .getByRole("row")
     .filter({ has: page.getByRole("button", { name: copy.open(BUILT_IN_ROLES.admin.name) }) });
   await expect(admin).toContainText(copy.builtIn);
-  await expect(admin).toContainText(copy.holders(1));
+  await expect(admin).toContainText(copy.holders("owner@maneman.in", 0));
   const night = page.getByRole("row").filter({ has: page.getByRole("button", { name: copy.open("Night desk") }) });
   await expect(night).toContainText(copy.custom);
   expect(await axeViolations(page)).toEqual([]);
@@ -135,7 +148,12 @@ test("changes one of the business's own an area at a time, and asks before delet
 });
 
 async function openStaff(page: Page, extra: Answers = {}) {
-  await answer(page, { "GET /api/staff": json(STAFF), "GET /api/roles": json(ROLES), ...extra });
+  await answer(page, {
+    "GET /api/whoami": signedIn(NATIONAL_ADMIN),
+    "GET /api/staff": json(STAFF),
+    "GET /api/roles": json(ROLES),
+    ...extra,
+  });
   await page.goto("/settings/staff");
   await expect(page.getByRole("heading", { level: 2, name: settingsCopy.staff.title })).toBeVisible();
 }
@@ -195,4 +213,88 @@ test("takes a role back, saying what it takes away", async ({ page }) => {
   await record.getByRole("button", { name: copy.person.take.confirm, exact: true }).click();
   expect((await request).postDataJSON()).toEqual({ id: 2 });
   await expect(record.getByText(copy.person.none)).toBeVisible();
+});
+
+test("offers adding, copying, changing and deleting roles to a national Admin alone, even before enforcing", async ({
+  page,
+}) => {
+  await openRoles(page, { "GET /api/whoami": signedIn([]) });
+  await expect(page.getByRole("button", { name: copy.add })).toHaveCount(0);
+  await page.getByRole("button", { name: copy.open(FINANCE) }).click();
+  const builtIn = page.getByRole("dialog", { name: FINANCE });
+  await expect(builtIn.getByText(copy.fixed, { exact: true })).toBeVisible();
+  await expect(builtIn.getByRole("button", { name: copy.copy })).toHaveCount(0);
+  await builtIn.getByRole("button", { name: /Close/ }).click();
+  await page.getByRole("button", { name: copy.open("Night desk") }).click();
+  const own = page.getByRole("dialog", { name: "Night desk" });
+  await expect(own.getByRole("button", { name: new RegExp(`^${EDITING.change}`) })).toHaveCount(0);
+  await expect(own.getByRole("button", { name: copy.deleting.label("Night desk") })).toHaveCount(0);
+});
+
+test("deletes a role nobody was named holding unconfirmed, and reads who holds it when someone does", async ({
+  page,
+}) => {
+  const spare = { ...ROLES, custom: [...ROLES.custom, { id: "spare", name: "Spare desk", levels: {} }] };
+  await openRoles(page, { "GET /api/roles": json(spare), "DELETE /api/roles/{id}": fails(409, "in_use") });
+  await page.getByRole("button", { name: copy.open("Spare desk") }).click();
+  const drawer = page.getByRole("dialog", { name: "Spare desk" });
+  await drawer.getByRole("button", { name: copy.deleting.label("Spare desk") }).click();
+  await expect(drawer.getByText(copy.deleting.warning("Spare desk"))).toBeVisible();
+  const removal = sent(page, "DELETE", "/api/roles/spare");
+  const reread = page.waitForRequest((request) => request.url().endsWith("/api/roles") && request.method() === "GET");
+  await drawer.getByRole("button", { name: copy.deleting.confirm, exact: true }).click();
+  expect((await removal).url()).toContain("confirm=false");
+  await reread;
+});
+
+test("gives a Zone manager only a zone, and Admin no place but national", async ({ page }) => {
+  await openStaff(page);
+  const record = await staffRecord(page, "gurgaon.lead@maneman.in");
+  await record.getByRole("button", { name: copy.person.give }).click();
+  const form = record.getByRole("group", { name: copy.person.give });
+  await form.getByLabel(copy.person.role).selectOption({ label: BUILT_IN_ROLES.zone_manager.name });
+  const place = form.getByLabel(settingsCopy.staff.form.place);
+  await expect(place).toHaveValue("zone:NCR");
+  await expect(place.locator("option")).toHaveText([settingsCopy.staff.zone("NCR")]);
+  await form.getByLabel(copy.person.role).selectOption({ label: BUILT_IN_ROLES.admin.name });
+  await expect(form.getByLabel(settingsCopy.staff.form.place)).toHaveCount(0);
+});
+
+test("keeps Give and Take back from whoever may not give roles, and says the record shows their own places'", async ({
+  page,
+}) => {
+  await openStaff(page, {
+    "GET /api/whoami": signedIn([], true, ["GET /api/staff", "GET /api/roles"]),
+    "GET /api/staff": json({ ...STAFF, may_run_access: false }),
+  });
+  const record = await staffRecord(page, "gurgaon.lead@maneman.in");
+  await expect(record.getByText(copy.person.yourPlaces)).toBeVisible();
+  await expect(record.getByRole("button", { name: copy.person.give })).toHaveCount(0);
+  await expect(record.getByRole("button", { name: /^Take back / })).toHaveCount(0);
+});
+
+test("says why a role was not given or taken back", async ({ page }) => {
+  await openStaff(page, {
+    "POST /api/staff/roles": fails(403, "not_permitted"),
+    "POST /api/staff/roles/take": fails(409, "last_admin"),
+  });
+  const record = await staffRecord(page, "owner@maneman.in");
+  await record.getByRole("button", { name: copy.person.give }).click();
+  const form = record.getByRole("group", { name: copy.person.give });
+  await form.getByRole("button", { name: copy.person.give, exact: true }).click();
+  await expect(form.getByText(copy.person.errors.not_permitted)).toBeVisible();
+
+  const admin = copy.person.held(BUILT_IN_ROLES.admin.name, settingsCopy.staff.national);
+  await record.getByRole("button", { name: copy.person.take.label(admin) }).click();
+  await record.getByRole("button", { name: copy.person.take.confirm, exact: true }).click();
+  await expect(record.getByText(copy.person.errors.last_admin)).toBeVisible();
+});
+
+test("says the roles did not load, rather than that nobody holds one", async ({ page }) => {
+  await openStaff(page, { "GET /api/roles": fails(403, "not_permitted") });
+  await expect(page.getByText(copy.person.failed).first()).toBeVisible();
+  const lead = page
+    .getByRole("row")
+    .filter({ has: page.getByRole("button", { name: settingsCopy.staff.open("gurgaon.lead@maneman.in") }) });
+  await expect(lead).not.toContainText(copy.person.noneShort);
 });

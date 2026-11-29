@@ -9,14 +9,18 @@ const ERRORS = { offline: OFFLINE, unconfirmed: UNCONFIRMED, unknown: FAILED };
 /** "City manager · Gurgaon", "Supply chain · National" */
 const held = (role: string, place: string) => `${role} · ${place}`;
 
+/** Where a change lands: "nationally", or "in Gurgaon". */
+const where = (place: string | null) => (place === null ? "nationally" : `in ${place}`);
+
 export const roles = {
   title: "Roles",
   /** Until the switch, beneath the page's title. */
   notYet: "Roles take over when access switches to them. Until then, Staff’s grants decide.",
   columns: { role: "Role", kind: "Kind", holders: "Held by" },
-  builtIn: "Built in",
+  builtIn: "Built-in",
   custom: "Your own",
-  holders: (count: number) => (count === 1 ? "1 person" : `${String(count)} people`),
+  /** Who holds a role: up to two by email, then how many more. */
+  holders: (shown: string, more: number) => (more === 0 ? shown : `${shown} and ${String(more)} more`),
   nobody: "Nobody",
   find: "Find a role",
   open: (name: string) => `Open ${name}`,
@@ -38,15 +42,14 @@ export const roles = {
     settings_system: "Settings · System",
   },
   levels: { none: "None", view: "View", act: "Act", manage: "Manage" },
-  /** A built-in role's drawer: its levels, read-only. */
-  fixed: "Built-in roles change only with a release. Copy one to make your own.",
+  /** A built-in role's drawer: its levels, read-only, and, for whoever may, how to make one of their own from it. */
+  fixed: "Built-in roles change only with a release.",
+  copyHint: "Copy one to make your own.",
   copy: "Copy as your own",
   copyName: (name: string) => `${name} (copy)`,
   add: "Add a role",
   addTitle: "Add a role",
-  changeTitle: "Change role",
   name: "Name",
-  level: (area: string) => `${area} level`,
   save: "Save",
   saved: "Saved.",
   deleted: "Deleted.",
@@ -63,7 +66,7 @@ export const roles = {
     name: "Give it a name of 2 to 40 characters.",
     code_exists: "A role has that name.",
     not_found: changed("This role is gone."),
-    in_use: "Someone holds it. Try again to delete it.",
+    in_use: "Someone was given it since. Check who, then delete again.",
     not_permitted: "Only national Admin · Manage can change roles.",
     ...ERRORS,
   },
@@ -73,6 +76,13 @@ export const roles = {
     none: "No roles yet.",
     /** In the Staff list's Roles column. */
     noneShort: "None",
+    /** A phone's row: their roles beneath their grants. */
+    line: (roles: string) => `Roles: ${roles}`,
+    /** For an admin whose read is narrowed to their own places. */
+    yourPlaces: "Shows only the roles held at your places.",
+    /** The roles' read failed: the list and the record say so, rather than none. */
+    failed: "Roles didn’t load.",
+    retry: "Try again",
     held,
     give: "Give a role",
     role: "Role",
@@ -83,10 +93,9 @@ export const roles = {
       confirm: "Take back",
       sending: "Taking back…",
     },
-    given: "Given.",
-    taken: "Taken back.",
     errors: {
-      place: "Choose where. A City manager holds a city, a Zone manager a zone, Admin all of India.",
+      role: changed("That role is gone."),
+      place: "Choose where. A City manager holds a city, a Zone manager a zone, and Admin is National.",
       not_permitted: "You need Admin · Manage over that place.",
       last_admin: "Someone must keep Admin nationally. Give it to someone else first.",
       not_found: changed("No longer listed."),
@@ -104,9 +113,11 @@ export const roles = {
     also: (said: string) => `Also ${said}`,
     money: { view: "Sees money.", act: "Takes payments.", manage: "Manages money." },
     noMoney: "No money.",
-    /** "Adds in Gurgaon: Dispatch, Clients." and, for each further place, "In NCR zone: Money." */
-    adds: (place: string, said: string) => `Adds in ${place}: ${said}`,
-    takes: (place: string, said: string) => `Takes away in ${place}: ${said}`,
-    further: (place: string, said: string) => `In ${place}: ${said}`,
+    /** A change's money: "Money: None to Manage." */
+    moneyMove: (was: string, now: string) => `Money: ${was} to ${now}.`,
+    /** "Adds in Gurgaon: Dispatch, Clients." and, for each further place, "Nationally: Reports." */
+    adds: (place: string | null, said: string) => `Adds ${where(place)}: ${said}`,
+    takes: (place: string | null, said: string) => `Takes away ${where(place)}: ${said}`,
+    further: (place: string | null, said: string) => `${place === null ? "Nationally" : `In ${place}`}: ${said}`,
   },
 } as const;
