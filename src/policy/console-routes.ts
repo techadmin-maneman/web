@@ -189,6 +189,7 @@ export const ROUTE_NEEDS: Readonly<Record<string, RouteNeed | typeof SIGNED_IN>>
   "POST /api/no-shows/disputes/{id}/ruling": inOwnPlaces("finance", "act"),
   "POST /api/clients/{id}/credits": inOwnPlaces("finance", "manage"),
   "GET /api/discount-codes": readFromAnyPlace("finance"),
+  "GET /api/discount-code-uses": inOwnPlaces("finance", "view"),
   "POST /api/discount-codes": need("finance", "manage"),
   "POST /api/discount-codes/{id}/off": need("finance", "manage"),
   "POST /api/discount-codes/{id}/delete": need("finance", "manage"),

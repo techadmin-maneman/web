@@ -213,6 +213,7 @@ export const ROUTE_AREAS: Readonly<Record<string, Area | typeof BY_RULE | typeof
   "POST /api/technician-pay/grades/{id}/delete": "money",
   "POST /api/technician-pay/rates": "money",
   "GET /api/discount-codes": "money",
+  "GET /api/discount-code-uses": "money",
   "GET /api/packages": "money",
   "GET /api/services": "money",
   "POST /api/custom-orders/{id}/refund": "money",
