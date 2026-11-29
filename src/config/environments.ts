@@ -151,6 +151,9 @@ export const PROVIDER_VARS = {
   // sends once its secrets are set, and holds its conversions while none is (src/config/conversion-settings.ts).
   META_CAPI_PROVIDER: ["meta", "stub", "none"],
   GOOGLE_ADS_PROVIDER: ["google", "stub", "none"],
+  // Frappe HR, for staff records, leave and payroll (docs/hr/frappe-hr-design.md). "none" in production until the
+  // owner's go: staging and production share the one site.
+  HR_PROVIDER: ["frappe", "stub", "none"],
 } as const;
 export type ProviderVar = keyof typeof PROVIDER_VARS;
 

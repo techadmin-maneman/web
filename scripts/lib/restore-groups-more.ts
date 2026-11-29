@@ -83,6 +83,14 @@ export const MORE_GROUPS: readonly RestoreGroup[] = [
     putBackBy: "Nothing",
   },
   {
+    what: "Leave kept in step with Frappe HR",
+    tables: ["hr_leave_links", "hr_sync_marks"],
+    leftAtT:
+      "Leave linked to Frappe since is unlinked, and the hourly pass reads Frappe's changes again from where it was",
+    putBackBy:
+      "Nothing by hand: the next passes link each leave again to the application Frappe already holds for its days",
+  },
+  {
     what: "The database's identity, and the restore's own switch",
     tables: ["deployment_identity", "maintenance"],
     leftAtT: "The identity is the same at every minute. Going back undoes the switch, so the steps turn it on again",

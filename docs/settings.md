@@ -28,8 +28,10 @@ In `wrangler.jsonc`, read at startup and checked by the startup guard (`src/conf
 | `CONVERSIONS_TEST_MODE` | `true` | `true` | `false` |
 | `CRM_PROVIDER` | `stub` | `stub` | `zoho` |
 | `ENVIRONMENT` | `local` | `staging` | `production` |
+| `FRAPPE_TEST_EMPLOYEES_ONLY` | `false` | `true` | `false` |
 | `GEOCODE_PROVIDER` | `stub` | `google` | `google` |
 | `GOOGLE_ADS_PROVIDER` | `stub` | `google` | `google` |
+| `HR_PROVIDER` | `stub` | `frappe` | `none` |
 | `IMAGE_PROVIDER` | `stub` | `youcam` | `youcam` |
 | `MESSAGING_ENABLED` | `true` | `true` | `true` |
 | `MESSAGING_PROVIDER` | `stub` | `msg91` | `msg91` |
@@ -64,6 +66,10 @@ Set with `wrangler secret put` in each environment (docs/provisioning.md); never
 - `EVOLUTION_API_URL`
 - `EVOLUTION_INSTANCE_NAME`
 - `EVOLUTION_WEBHOOK_TOKEN`
+- `FRAPPE_API_KEY`
+- `FRAPPE_API_SECRET`
+- `FRAPPE_URL`
+- `FRAPPE_WEBHOOK_SECRET`
 - `GOOGLE_ADS_ACTION_CONSULT_BOOKED`
 - `GOOGLE_ADS_ACTION_CONSULT_DONE`
 - `GOOGLE_ADS_ACTION_FIRST_FIT_PAID`

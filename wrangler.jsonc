@@ -140,6 +140,9 @@
     // The ad platforms, stubbed: a send is logged and taken (docs/decisions/0288-attribution-and-conversions.md).
     "META_CAPI_PROVIDER": "stub",
     "GOOGLE_ADS_PROVIDER": "stub",
+    // Frappe HR, stubbed: staff and leave kept in memory (docs/hr/frappe-hr-design.md).
+    "HR_PROVIDER": "stub",
+    "FRAPPE_TEST_EMPLOYEES_ONLY": "false",
     "CONVERSIONS_TEST_MODE": "true",
     // No day locally: the stubs send whatever is due.
     "CONVERSIONS_FROM": "",
@@ -300,6 +303,9 @@
         // Each platform sends once its secrets are set, and only in test mode here (ADR 0288).
         "META_CAPI_PROVIDER": "meta",
         "GOOGLE_ADS_PROVIDER": "google",
+        // The company's one Frappe HR site, shared with production: staging reads and writes its Test employees alone.
+        "HR_PROVIDER": "frappe",
+        "FRAPPE_TEST_EMPLOYEES_ONLY": "true",
         "CONVERSIONS_TEST_MODE": "true",
         // The day sending began here: nothing that happened before it is sent.
         "CONVERSIONS_FROM": "2026-11-21",
@@ -464,6 +470,9 @@
         // Each platform sends once its secrets are set (ADR 0288; docs/go-live.md).
         "META_CAPI_PROVIDER": "meta",
         "GOOGLE_ADS_PROVIDER": "google",
+        // Off until the owner's go (docs/hr/frappe-hr-design.md); then "frappe", with every employee but the test ones.
+        "HR_PROVIDER": "none",
+        "FRAPPE_TEST_EMPLOYEES_ONLY": "false",
         "CONVERSIONS_TEST_MODE": "false",
         // The launch day: nothing that happened before it is sent.
         "CONVERSIONS_FROM": "2026-11-26",

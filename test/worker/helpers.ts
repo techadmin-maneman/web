@@ -57,6 +57,7 @@ export const LOCAL_SETTINGS: Settings = {
   zohoCrm: null,
   zohoBooks: null,
   razorpay: null,
+  frappe: null,
   geocode: { apiKey: null, dailyCeiling: 200 },
   routes: { apiKey: null },
   analytics: { clientKeySecret: "a-local-analytics-key-of-thirty-two-chars" },
@@ -108,6 +109,7 @@ export const LOCAL_CONFIG: StaticConfig = {
     ANALYTICS_PROVIDER: "stub",
     META_CAPI_PROVIDER: "stub",
     GOOGLE_ADS_PROVIDER: "stub",
+    HR_PROVIDER: "stub",
   },
   settings: LOCAL_SETTINGS,
 };
