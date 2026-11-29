@@ -4,6 +4,7 @@ import { axeViolations } from "../a11y.ts";
 import { CLIENT, empty, fails, json, NEW_RECORD, RECORD, type Call, type OpsReply } from "./fixtures.ts";
 import { RECORD_PATH, READ_RECORD, openClient, glanceFigure, visitRow } from "./clients-fixtures.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
+import { ledger } from "../../apps/ops/src/content/ledger.ts";
 
 const ADD_CREDITS: Call = `POST ${RECORD_PATH}/credits`;
 
@@ -237,11 +238,16 @@ async function creditForm(page: Page) {
 // A credit given or taken in error once needed SQL to put right.
 test("puts a client’s credits right, with the reason, and shows the balance it answers", async ({ page }) => {
   await openClient(page, `/clients/${CLIENT.id}/payments`, {
-    [ADD_CREDITS]: json({ visits: 1, earliest_expiry: "2028-01-03T06:00:00.000Z" }),
+    [ADD_CREDITS]: json({
+      visits: 1,
+      earliest_expiry: "2028-01-03T06:00:00.000Z",
+      from: [{ from: "referral", reason: null, visits: 1 }],
+    }),
   });
-  await expect(page.getByRole("region", { name: opsCopy.clients.credits.title })).toContainText(
-    "2 visits · use by 3 Jan 2028",
-  );
+  // Left and Use by, a row each, as the redesign draws them.
+  const card = page.getByRole("region", { name: opsCopy.clients.credits.title });
+  await expect(card).toContainText(`${opsCopy.clients.credits.left}2 visits`);
+  await expect(card).toContainText(`${opsCopy.clients.credits.useBy}3 Jan 2028`);
   const credits = await creditForm(page);
   const save = credits.getByRole("button", { name: opsCopy.clients.credits.save });
   await expect(save).toBeDisabled();
@@ -286,4 +292,47 @@ test("says so when the API would take away more than the client holds", async ({
   await expect(credits.getByRole("alert")).toContainText(
     /^Enter -12 to 12\. They have \d+ left, so remove at most \d+\.$/,
   );
+});
+
+// The redesign's Visits and Payments (docs/decisions/0331-a-clients-pages-as-drawn.md).
+test("reads a consultation closed with no outcome as done, and says where a code goes only where one can", async ({
+  page,
+}) => {
+  const [coming] = RECORD.visits.upcoming;
+  const [past] = RECORD.visits.past;
+  const consultation = {
+    ...past,
+    id: "77777777-7777-4777-8777-000000000009",
+    date: "2027-08-02",
+    type: "consultation" as const,
+    outcome: null,
+    status: "completed" as const,
+  };
+  const open = {
+    ...RECORD,
+    visits: {
+      upcoming: [{ ...coming, prepaid: false, price_open: true }],
+      past: [...RECORD.visits.past, consultation],
+    },
+  };
+  await openClient(page, `/clients/${CLIENT.id}/visits`, { [READ_RECORD]: json(open) });
+  await expect(page.getByRole("row").filter({ hasText: opsCopy.clients.visits.types.consultation })).toContainText(
+    opsCopy.clients.visits.outcomes.done,
+  );
+  await expect(page.getByText(opsCopy.clients.visits.codes)).toBeVisible();
+
+  // Nothing booked that takes a code, nothing said of codes.
+  await openClient(page, `/clients/${CLIENT.id}/visits`, {
+    [READ_RECORD]: json({ ...RECORD, visits: { upcoming: [], past: RECORD.visits.past } }),
+  });
+  await expect(page.getByRole("row").filter({ hasText: opsCopy.clients.visits.types.service }).first()).toBeVisible();
+  await expect(page.getByText(opsCopy.clients.visits.codes)).toHaveCount(0);
+});
+
+test("says how each payment was made, and where the free visits came from", async ({ page }) => {
+  await openClient(page, `/clients/${CLIENT.id}/payments`);
+  const paid = page.getByRole("region", { name: opsCopy.clients.payments.title }).getByRole("row").nth(1);
+  await expect(paid).toContainText(ledger.methods.upi ?? "");
+  const card = page.getByRole("region", { name: opsCopy.clients.credits.title });
+  await expect(card).toContainText(`${opsCopy.clients.credits.from}1 referral reward; 1 remedy, technician late`);
 });

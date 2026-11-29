@@ -87,6 +87,10 @@ function CodeLines(props: {
 /** A refusal in the console's words. */
 const said = (code: string): string => errorText(copy.errors, { code });
 
+/** Whether a code may go on the visit: one still sold for a price, other than a consultation. */
+export const takesACode = (visit: ClientVisit): boolean =>
+  visit.price_open && visit.type !== null && visit.type !== "consultation";
+
 export function VisitCode({ visit }: { visit: ClientVisit }) {
   const [code, setCode] = useState<VisitDiscountCode | null>(visit.discount_code);
   const [step, setStep] = useState<Step>("showing");
@@ -94,8 +98,7 @@ export function VisitCode({ visit }: { visit: ClientVisit }) {
   const [failure, setFailure] = useState<string | null>(null);
   const access = useAccess();
   const when = plainDate(visit.date);
-  const takesACode = visit.price_open && visit.type !== null && visit.type !== "consultation";
-  const mayEnter = takesACode && access.mayCall("POST /api/visits/{id}/discount-code");
+  const mayEnter = takesACode(visit) && access.mayCall("POST /api/visits/{id}/discount-code");
   const mayRemove = visit.price_open && access.mayCall("POST /api/visits/{id}/discount-code/remove");
 
   const apply = async () => {

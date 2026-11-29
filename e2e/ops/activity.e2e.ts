@@ -7,7 +7,7 @@ import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { answer, CLIENT, fails, json } from "./fixtures.ts";
 import { openClient } from "./clients-fixtures.ts";
-import { shell, states } from "../../apps/ops/src/content.ts";
+import { clients, shell, states } from "../../apps/ops/src/content.ts";
 import { activity } from "../../apps/ops/src/content/activity.ts";
 import { CONSOLE_CALLS, DONE } from "../../apps/ops/src/content/activity-sentences.ts";
 import { staffName } from "../../apps/ops/src/lib/who.ts";
@@ -150,17 +150,20 @@ test("says so when older entries cannot be read, keeping those shown and the way
   await expect(page.getByRole("button", { name: activity.older })).toBeVisible();
 });
 
-// A client's History tab lists the same sentences, each day under a heading inside its own panel.
-test("lists a client's record a day at a time on their History tab, a row's time opening what was kept", async ({
+// A client's History tab lists the same sentences in its Activity card, on a thread of dots, as the redesign draws it.
+test("lists a client's record on a thread on their History tab, each line's time opening what was kept", async ({
   page,
 }) => {
   await page.clock.setFixedTime(NOW);
   await openClient(page, `/clients/${CLIENT.id}/history`, {
     "GET /api/activity": json({ entries: ENTRIES, next_cursor: null }),
   });
-  await expect(page.getByRole("heading", { level: 3, name: activity.today })).toBeVisible();
-  await expect(page.getByRole("heading", { level: 3, name: activity.yesterday })).toBeVisible();
-  await page.getByRole("button", { name: activity.details("11:14 am") }).click();
+  const card = page.getByRole("region", { name: clients.history.activity });
+  await expect(card.getByRole("listitem")).toHaveCount(ENTRIES.length);
+  await expect(card).toContainText(activity.when(activity.today, "11:14 am"));
+  await expect(card).toContainText(activity.yesterday);
+  // Its name says the day as it shows it, so two at the same time on different days are told apart.
+  await card.getByRole("button", { name: activity.details(activity.when(activity.today, "11:14 am")) }).click();
   await expect(page.getByRole("dialog", { name: activity.detailsTitle })).toContainText("ops.lead@maneman.in");
   expect(await axeViolations(page)).toEqual([]);
 });

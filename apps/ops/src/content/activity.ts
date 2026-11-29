@@ -295,6 +295,8 @@ export const activity = {
   untilToday: (from: string) => `${from} to today`,
   /** Each row's time, which opens what was logged: "Details, 11:14 am". */
   details: (time: string) => `Details, ${time}`,
+  /** On a client's History tab, under what was done: "Today, 11:14 am". */
+  when: (day: string, time: string) => `${day}, ${time}`,
   detailsTitle: "What was logged",
   /** What else the log kept: IDs, counts and codes, each by its name. */
   kept: "Kept with it",

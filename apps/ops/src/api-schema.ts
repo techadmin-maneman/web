@@ -29140,11 +29140,13 @@ export interface components {
             known_since: string;
             /** @description The address visits go to now. */
             address: components["schemas"]["ClientAddress"] | null;
-            /** @description Service visits left and when the soonest expires; null with none left. */
+            /** @description Service visits left, when the soonest expires and where they came from; null with none left. */
             credits: {
                 visits: number;
                 /** Format: date-time */
                 earliest_expiry: string | null;
+                /** @description Where the visits held came from. */
+                from: components["schemas"]["CreditOrigin"][];
             } | null;
             /** @description Upcoming soonest first; past newest first. */
             visits: {
@@ -29208,6 +29210,17 @@ export interface components {
                 /** Format: date-time */
                 at: string;
             } | null;
+        };
+        CreditOrigin: {
+            /**
+             * @description A referral's reward, a remedy Care gave, ops by hand, or the pre-January import.
+             * @enum {string}
+             */
+            from: "referral" | "remedy" | "ops" | "import";
+            /** @description A remedy's reason; null else. */
+            reason: ("fit_problem" | "technician_late" | "visit_missed" | "product_fault" | "other") | null;
+            /** @description How many of the visits held now came this way. */
+            visits: number;
         };
         ClientVisit: {
             /** Format: uuid */
@@ -29670,6 +29683,14 @@ export interface components {
                 month: string;
                 piece_code: string;
             } | null;
+            /** @description The hair system they wear, as its piece's base names it, the newest fitted; null with none known. */
+            hair_system: string | null;
+            issues: {
+                /** @description Everything in their issue log: reports, concerns, disputes. */
+                raised: number;
+                /** @description Of those, how many are not yet resolved. */
+                open: number;
+            };
         };
         ClientInvite: {
             code: string;
@@ -29810,6 +29831,8 @@ export interface components {
         CreditBalance: {
             visits: number;
             earliest_expiry: string | null;
+            /** @description Where the visits held came from. */
+            from: components["schemas"]["CreditOrigin"][];
         };
         CreditAdjustment: {
             /** @description Visits to add, or, below nought, to take away. */

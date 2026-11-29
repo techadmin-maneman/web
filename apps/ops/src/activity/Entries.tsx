@@ -1,5 +1,6 @@
 // Activity's entries as sentences, a panel a day, the newest first: who, what they did and the record, each name a
-// link where the console has a page for it. A row's time opens what the log kept: the call, the IDs, the codes.
+// link where the console has a page for it. A row's time opens what the log kept: the call, the IDs, the codes. On a
+// client's History tab they run on a thread of dots, as the redesign's Activity card draws them.
 
 import { Badge } from "@maneman/ui/Badge";
 import { DescriptionList } from "@maneman/ui/DescriptionList";
@@ -10,7 +11,7 @@ import { Panel } from "@maneman/ui/Panel";
 import { TextButton, textLinkLook } from "@maneman/ui/TextLink";
 import { apiNow } from "@maneman/web-kit/clock";
 import { addDays, indiaClock, indiaDate, longDate, weekdayDate, todayInIndia } from "@maneman/web-kit/dates";
-import { SectionHead } from "@maneman/ui/SectionHead";
+import { Timeline, type TimelineItem } from "@maneman/ui/Timeline";
 import { useState, type ReactNode } from "react";
 import type { ActivityEntry } from "../api.ts";
 import { activity } from "../content/activity.ts";
@@ -42,28 +43,33 @@ function Name({ named, inline = false }: { named: Named; inline?: boolean }) {
 /** Whose initials a row draws: a member of staff's from the name in their address, "FK" for farah.khan@…. */
 const initialsName = (who: string) => who.split("@")[0]?.replace(/[._-]+/g, " ") ?? who;
 
-function Entry({ entry, onOpen }: { entry: ActivityEntry; onOpen: () => void }) {
+/** What was done, in a sentence: who, what and the record, each name a link where it has a page. */
+function Sentence({ entry }: { entry: ActivityEntry }) {
   const sentence = sentenceOf(entry);
+  return (
+    <span className={styles.sentence}>
+      <span className={styles.who}>
+        <Name named={sentence.who} inline />
+      </span>{" "}
+      {sentence.before}
+      {sentence.named !== null && <Name named={sentence.named} inline />}
+      {sentence.after}
+      {sentence.refused && (
+        <Badge tone="error" className={styles.refused}>
+          {copy.columns.refused}
+        </Badge>
+      )}
+    </span>
+  );
+}
+
+function Entry({ entry, onOpen }: { entry: ActivityEntry; onOpen: () => void }) {
   const clock = indiaClock(entry.at);
   return (
     <ListRow
-      mark={<Initials name={initialsName(sentence.who.words)} small />}
+      mark={<Initials name={initialsName(sentenceOf(entry).who.words)} small />}
       wrap
-      title={
-        <span className={styles.sentence}>
-          <span className={styles.who}>
-            <Name named={sentence.who} inline />
-          </span>{" "}
-          {sentence.before}
-          {sentence.named !== null && <Name named={sentence.named} inline />}
-          {sentence.after}
-          {sentence.refused && (
-            <Badge tone="error" className={styles.refused}>
-              {copy.columns.refused}
-            </Badge>
-          )}
-        </span>
-      }
+      title={<Sentence entry={entry} />}
       end={
         <TextButton tone="muted" aria-label={copy.details(clock)} onClick={onOpen}>
           {clock}
@@ -149,28 +155,45 @@ function dayWords(day: string, today: string): string {
   return weekdayDate(day);
 }
 
-/** A day's entries: in a panel of their own on Activity's page, under a list's heading in a record's panel. */
-function Day({ day, title, within, children }: { day: string; title: string; within: boolean; children: ReactNode }) {
-  const titleId = `activity-${day}`;
-  if (!within) {
-    return (
-      <Panel titleId={titleId} title={title}>
-        {children}
-      </Panel>
-    );
-  }
+/** A day's entries, in a panel of their own on Activity's page. */
+function Day({ day, title, children }: { day: string; title: string; children: ReactNode }) {
   return (
-    <section aria-labelledby={titleId}>
-      <SectionHead id={titleId} title={title} level={3} size="list" ruled={false} className={styles.dayHead} />
+    <Panel titleId={`activity-${day}`} title={title}>
       {children}
-    </section>
+    </Panel>
   );
 }
 
 /**
- * The entries a day at a time, newest first, as the log gives them; `within` a record's panel, as a client's History
- * tab, each day under a heading rather than in a panel of its own.
+ * A record's entries on a thread of dots, newest first: what was done, then when, which opens what was kept. The
+ * client's own lines are ringed, ours filled.
  */
+function Thread({ entries, onOpen }: { entries: readonly ActivityEntry[]; onOpen: (entry: ActivityEntry) => void }) {
+  const today = todayInIndia(apiNow());
+  const items = entries.map((entry): TimelineItem => {
+    const when = copy.when(dayWords(indiaDate(entry.at), today), indiaClock(entry.at));
+    return {
+      key: String(entry.id),
+      tone: entry.actor.kind === "client" ? "theirs" : "ours",
+      who: <Sentence entry={entry} />,
+      text: (
+        <TextButton
+          tone="muted"
+          className={styles.when}
+          aria-label={copy.details(when)}
+          onClick={() => {
+            onOpen(entry);
+          }}
+        >
+          {when}
+        </TextButton>
+      ),
+    };
+  });
+  return <Timeline items={items} className={styles.thread} />;
+}
+
+/** A day's entries in a panel of their own on Activity's page; `within` a record, on one thread of dots. */
 export function Entries({ entries, within = false }: { entries: readonly ActivityEntry[]; within?: boolean }) {
   const [open, setOpen] = useState<ActivityEntry | null>(null);
   const today = todayInIndia(apiNow());
@@ -181,21 +204,25 @@ export function Entries({ entries, within = false }: { entries: readonly Activit
   }
   return (
     <>
-      {[...days].map(([day, theirs]) => (
-        <Day key={day} day={day} title={dayWords(day, today)} within={within}>
-          <ListRows inPanel>
-            {theirs.map((entry) => (
-              <Entry
-                key={entry.id}
-                entry={entry}
-                onOpen={() => {
-                  setOpen(entry);
-                }}
-              />
-            ))}
-          </ListRows>
-        </Day>
-      ))}
+      {within ? (
+        <Thread entries={entries} onOpen={setOpen} />
+      ) : (
+        [...days].map(([day, theirs]) => (
+          <Day key={day} day={day} title={dayWords(day, today)}>
+            <ListRows inPanel>
+              {theirs.map((entry) => (
+                <Entry
+                  key={entry.id}
+                  entry={entry}
+                  onOpen={() => {
+                    setOpen(entry);
+                  }}
+                />
+              ))}
+            </ListRows>
+          </Day>
+        ))
+      )}
       {open !== null && (
         <Details
           entry={open}

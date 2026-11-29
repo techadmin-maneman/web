@@ -103,6 +103,22 @@ const NOTHING: ClientHistory = {
 const dateOf = (instant: string | null) => (instant === null ? null : indiaDate(new Date(instant)));
 
 /**
+ * The hair system the client wears, as its piece's base names it: the newest fitted of those still in wear. Null with
+ * none in wear, or one whose base was never recorded.
+ */
+export async function hairSystemInWear(db: D1Database, personId: string): Promise<string | null> {
+  const row = await db
+    .prepare(
+      `SELECT base FROM pieces
+       WHERE person_id = ?1 AND deleted_at IS NULL AND failed_at IS NULL AND replaced_at IS NULL AND base IS NOT NULL
+       ORDER BY fitted_at DESC, piece_code LIMIT 1`,
+    )
+    .bind(personId)
+    .first<{ base: string }>();
+  return row?.base ?? null;
+}
+
+/**
  * One client's history. The caller has already found the person and knows they
  * are not erased, as both the ops record and the client's own session do; this
  * reads by ID and joins nobody.

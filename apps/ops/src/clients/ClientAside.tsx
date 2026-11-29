@@ -1,16 +1,16 @@
-// The right of a client's page: four figures at a glance, the address their visits go to, staff's notes, and their
+// The right of a client's page: five figures at a glance, the address their visits go to, staff's notes, and their
 // Care person. Below a desk's width it stands beneath the tabs.
 
 import { FigureGrid, type FigureTone } from "@maneman/ui/FigureGrid";
 import { quantity } from "@maneman/web-kit/figures";
 import { Panel } from "@maneman/ui/Panel";
-import { todayInIndia } from "@maneman/web-kit/dates";
+import { shortMonth, todayInIndia } from "@maneman/web-kit/dates";
 import { apiNow } from "@maneman/web-kit/clock";
 import { rupees } from "@maneman/web-kit/money";
 import type { ClientRecord } from "../api.ts";
 import { clients } from "../content.ts";
 import styles from "./client-screen.module.css";
-import { replacementDueOf } from "./History.tsx";
+import { hairSystemOf } from "./History.tsx";
 import { paidToDate } from "./Payments.tsx";
 import { StaffNotes } from "./StaffNotes.tsx";
 import { ClientAlerts } from "./ClientAlerts.tsx";
@@ -26,7 +26,9 @@ function replaceTone(history: ClientRecord["history"]): FigureTone {
   return due.on < todayInIndia(apiNow()) ? "warning" : "attention";
 }
 
+/** Their money and visits, the hair system they wear and, beside it, when it falls due, and the free visits left. */
 function Glance({ record, credits }: { record: ClientRecord; credits: ClientRecord["credits"] }) {
+  const due = record.history.replacement_due;
   return (
     <Panel titleId="client-glance" title={copy.title}>
       <FigureGrid
@@ -34,10 +36,15 @@ function Glance({ record, credits }: { record: ClientRecord; credits: ClientReco
           { label: copy.paid, value: rupees(paidToDate(record.payments)) },
           { label: copy.visits, value: quantity(record.history.visits) },
           {
+            label: copy.hairSystem,
+            value: hairSystemOf(record.history, isFittedStage(record.stage)),
+            words: true,
+          },
+          {
             label: copy.replaceBy,
-            value: replacementDueOf(record.history, isFittedStage(record.stage)),
+            // With no piece in wear the hair system says so in words, and this is a gap.
+            value: due === null ? null : shortMonth(due.month),
             tone: replaceTone(record.history),
-            words: record.history.replacement_due === null,
           },
           { label: copy.freeVisits, value: String(credits?.visits ?? 0) },
         ]}

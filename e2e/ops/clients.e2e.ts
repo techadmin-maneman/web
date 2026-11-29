@@ -279,18 +279,19 @@ test("opens a WhatsApp chat with the client from beside their name, as the board
   );
 });
 
-test("says in words that a client wearing no piece falls due on no date", async ({ page }) => {
+test("says in words that a client wears no hair system, and leaves its replace-by date a gap", async ({ page }) => {
   await openClient(page, `/clients/${CLIENT.id}`, { [READ_RECORD]: json(NEW_RECORD) });
   await expect(headLine(page)).toContainText(opsCopy.clients.stages.lead);
-  await expect(glanceFigure(page, opsCopy.clients.glance.replaceBy)).toHaveText(opsCopy.clients.noPiece);
+  await expect(glanceFigure(page, opsCopy.clients.glance.hairSystem)).toHaveText(opsCopy.clients.noPiece);
+  await expect(glanceFigure(page, opsCopy.clients.glance.replaceBy)).toHaveText(`—${opsCopy.states.none}`);
 });
 
 // "Status Fitted" sat beside "Replacement due: No hair system fitted".
 test("says a fitted client's hair system was not recorded, rather than that none was fitted", async ({ page }) => {
   await openClient(page, `/clients/${CLIENT.id}`, {
-    [READ_RECORD]: json({ ...RECORD, history: { ...RECORD.history, replacement_due: null } }),
+    [READ_RECORD]: json({ ...RECORD, history: { ...RECORD.history, replacement_due: null, hair_system: null } }),
   });
-  await expect(glanceFigure(page, opsCopy.clients.glance.replaceBy)).toHaveText(opsCopy.clients.pieceNotRecorded);
+  await expect(glanceFigure(page, opsCopy.clients.glance.hairSystem)).toHaveText(opsCopy.clients.pieceNotRecorded);
 });
 
 // The page opened on an empty Pieces tab, a click away from the visit; then on an overview, whose figures now stand
