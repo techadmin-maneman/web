@@ -20,7 +20,7 @@ export const FIELD_LISTS: readonly string[] = WEEKDAYS.map((_, day) => fieldList
 export const FIELD_LISTS_FROM = "2026-12-01";
 
 /** The list of the first of someone's days off; null for none. */
-export const fieldListFor = (offDays: readonly number[]): string | null =>
+const fieldListFor = (offDays: readonly number[]): string | null =>
   offDays[0] === undefined ? null : fieldListName(offDays[0]);
 
 export type WeeklyOffOutcome = "assigned" | "no_day_off" | "not_linked";
