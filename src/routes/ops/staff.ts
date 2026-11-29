@@ -11,6 +11,10 @@ import type { App, AppEnv } from "../../http/context.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
 import { teamCaller } from "../../policy/decide.ts";
+
+/** A role held that is Admin, given nationally: the one the last-Admin rule keeps. */
+const adminNationally = (held: { readonly role: string; readonly place: { readonly geography: string } }) =>
+  held.role === "admin" && held.place.geography === "national";
 import { callerAccess, goesAhead } from "../../http/staff-access.ts";
 import { rolesMayGo } from "../../http/roles-may-go.ts";
 import { rolesCode } from "../../domain/ops/roles.ts";
@@ -27,6 +31,7 @@ import {
   can,
   DEPARTMENTS,
   GEOGRAPHIES,
+  isNationalAdmin,
   leavesNoNationalAdmin,
   LEVELS,
   mayEdit,
@@ -289,19 +294,27 @@ export function registerOpsStaff(app: App): void {
     }
     // Switched on or off, their roles start or stop with them: each within the caller's reach, and never the last
     // national Admin.
+    const switchedOff = before !== null && before.active && !entry.active;
+    let heldAdmin = false;
     if (before !== null && before.active !== entry.active) {
       const roles = await rolesMayGo(c, access, staff, email);
       if (roles.verdict !== "go") return refuse(c, roles.verdict);
+      heldAdmin = roles.roles.some(adminNationally);
     }
 
-    await saveStaffMember(c.env.DB, {
+    const saved = await saveStaffMember(c.env.DB, {
       email,
       entry,
       before,
+      guard: [
+        ...(before !== null && isNationalAdmin(before) && !isNationalAdmin(entry) ? (["grants"] as const) : []),
+        ...(switchedOff && heldAdmin ? (["roles"] as const) : []),
+      ],
       actor: actorOf(c),
       requestId: c.var.requestId,
       now: c.var.deps.now(),
     });
+    if (!saved) return refuse(c, "last_admin");
     return c.json(await currentBook(c, access), 200);
   });
 
@@ -365,14 +378,19 @@ function registerStaffDelete(app: App): void {
     const roles = await rolesMayGo(c, access, staff, email);
     if (roles.verdict !== "go") return refuse(c, roles.verdict);
 
-    await deleteStaffMember(c.env.DB, {
+    const deleted = await deleteStaffMember(c.env.DB, {
       email,
       before,
       wasRoles: rolesCode(roles.roles),
+      guard: [
+        ...(isNationalAdmin(before) ? (["grants"] as const) : []),
+        ...(roles.roles.some(adminNationally) ? (["roles"] as const) : []),
+      ],
       actor: actorOf(c),
       requestId: c.var.requestId,
       now: c.var.deps.now(),
     });
+    if (!deleted) return refuse(c, "last_admin");
     return c.json(await currentBook(c, access), 200);
   });
 }

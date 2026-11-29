@@ -37466,6 +37466,42 @@ The photographs of the reports a client's chat holds, oldest report first
 }
 ```
 
+**404**: not_found: no chat has that id within the caller's cities
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
 ### GET /api/conversations/{id}/report-photos/{report_id}/{n}
 
 One photograph of a report the chat holds, never cached, its viewing logged as a client photograph's is

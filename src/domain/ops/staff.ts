@@ -17,7 +17,8 @@ import {
 import { AREAS, type Area } from "../../policy/areas.ts";
 import { BUILT_IN_ROLES, type BuiltInRole, type HeldRole } from "../../policy/roles.ts";
 import type { AccessIdentity } from "../../providers/cloudflare-access.ts";
-import { auditStatement, type AuditActor } from "../platform/audit.ts";
+import { auditStatement, auditStatementWhen, type AuditActor } from "../platform/audit.ts";
+import { guardOf, wentThrough, type AdminBy } from "./last-admin.ts";
 import { isOneOf } from "../../lib/one-of.ts";
 
 interface StaffMember extends StaffEntry {
@@ -282,15 +283,22 @@ const codesOf = (grants: readonly Grant[]): string => grants.map(grantCode).join
 /** A member of staff added, or their grants and whether they are let in replaced whole, with its audit entry. */
 export async function saveStaffMember(
   db: D1Database,
-  input: Change & { readonly email: string; readonly entry: StaffEntry; readonly before: StaffEntry | null },
-): Promise<void> {
+  input: Change & {
+    readonly email: string;
+    readonly entry: StaffEntry;
+    readonly before: StaffEntry | null;
+    /** Where the save takes their Admin: written only while another holds it (./last-admin.ts). */
+    readonly guard?: readonly AdminBy[];
+  },
+): Promise<boolean> {
   const { email, entry, before, actor, requestId, now } = input;
+  const guard = guardOf("?1", input.guard ?? []);
   const at = now.toISOString();
   const grants = entry.grants.map((grant) =>
     db
       .prepare(
         `INSERT INTO staff_grants (email, department, level, geography, place, granted_by, granted_at)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)`,
+         SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7 WHERE ${guard}`,
       )
       .bind(
         email,
@@ -302,16 +310,16 @@ export async function saveStaffMember(
         at,
       ),
   );
-  await db.batch([
+  const results = await db.batch([
     db
       .prepare(
         `INSERT INTO staff (email, active, added_by, added_at) VALUES (?1, ?2, ?3, ?4)
-         ON CONFLICT (email) DO UPDATE SET active = excluded.active, changed_by = ?3, changed_at = ?4`,
+         ON CONFLICT (email) DO UPDATE SET active = excluded.active, changed_by = ?3, changed_at = ?4 WHERE ${guard}`,
       )
       .bind(email, entry.active ? 1 : 0, actor.id, at),
-    db.prepare("DELETE FROM staff_grants WHERE email = ?1").bind(email),
+    db.prepare(`DELETE FROM staff_grants WHERE email = ?1 AND ${guard}`).bind(email),
     ...grants,
-    auditStatement(
+    auditStatementWhen(
       db,
       {
         surface: "ops",
@@ -328,8 +336,11 @@ export async function saveStaffMember(
         },
       },
       now,
+      { sql: `${guardOf("?10", input.guard ?? [])} AND ?10 = ?10`, binds: [email] },
     ),
+    db.prepare(`SELECT (${guard} AND ?1 = ?1) AS kept`).bind(email),
   ]);
+  return wentThrough(results);
 }
 
 /**
@@ -338,15 +349,22 @@ export async function saveStaffMember(
  */
 export async function deleteStaffMember(
   db: D1Database,
-  input: Change & { readonly email: string; readonly before: StaffEntry; readonly wasRoles: string },
-): Promise<void> {
+  input: Change & {
+    readonly email: string;
+    readonly before: StaffEntry;
+    readonly wasRoles: string;
+    /** Where they hold Admin: taken off only while another holds it (./last-admin.ts). */
+    readonly guard?: readonly AdminBy[];
+  },
+): Promise<boolean> {
   const { email, before, wasRoles, actor, requestId, now } = input;
-  await db.batch([
-    db.prepare("DELETE FROM staff_grants WHERE email = ?1").bind(email),
-    db.prepare("DELETE FROM staff_roles WHERE email = ?1").bind(email),
-    db.prepare("DELETE FROM staff_push_subscriptions WHERE email = ?1").bind(email),
-    db.prepare("DELETE FROM staff WHERE email = ?1").bind(email),
-    auditStatement(
+  const guard = guardOf("?1", input.guard ?? []);
+  const results = await db.batch([
+    db.prepare(`DELETE FROM staff_grants WHERE email = ?1 AND ${guard}`).bind(email),
+    db.prepare(`DELETE FROM staff_roles WHERE email = ?1 AND ${guard}`).bind(email),
+    db.prepare(`DELETE FROM staff_push_subscriptions WHERE email = ?1 AND ${guard}`).bind(email),
+    db.prepare(`DELETE FROM staff WHERE email = ?1 AND ${guard}`).bind(email),
+    auditStatementWhen(
       db,
       {
         surface: "ops",
@@ -357,8 +375,11 @@ export async function deleteStaffMember(
         detail: { was_active: before.active, was_grants: codesOf(before.grants), was_roles: wasRoles },
       },
       now,
+      { sql: "NOT EXISTS (SELECT 1 FROM staff WHERE email = ?10)", binds: [email] },
     ),
+    db.prepare("SELECT NOT EXISTS (SELECT 1 FROM staff WHERE email = ?1) AS kept").bind(email),
   ]);
+  return wentThrough(results);
 }
 
 export async function setEnforced(db: D1Database, input: Change & { readonly enforced: boolean }): Promise<void> {
