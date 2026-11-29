@@ -162,6 +162,7 @@ describe("the Care inbox's list, a page at a time", () => {
   interface Page {
     conversations: { mobile: string; person: { name: string } | null }[];
     next_cursor: string | null;
+    counts: { open: number; mine: number; waiting: number };
   }
 
   const page = async (query: string) =>
@@ -194,6 +195,17 @@ describe("the Care inbox's list, a page at a time", () => {
     const all = [...first.conversations, ...rest.conversations].map((each) => each.mobile);
     expect(new Set(all).size).toBe(60);
     expect(all.at(-1)).toBe("+919811000000");
+  });
+
+  // The chips count every thread, not only the page listed (docs/decisions/0332-the-rest-as-drawn.md).
+  it("counts the threads waiting on us and on the client, past the page listed, as the search narrows them", async () => {
+    await sixtyThreads();
+    await env.DB.prepare(
+      "UPDATE conversations SET state = 'waiting' WHERE mobile_e164 IN ('+919811000001', '+919811000002')",
+    ).run();
+    await env.DB.prepare("UPDATE conversations SET state = 'closed' WHERE mobile_e164 = '+919811000003'").run();
+    expect((await page("")).counts).toEqual({ open: 57, mine: 0, waiting: 2 });
+    expect((await page("search=arjun")).counts).toEqual({ open: 1, mine: 0, waiting: 0 });
   });
 
   it("finds a chat by the client's name, or by part of a number", async () => {

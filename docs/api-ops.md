@@ -49486,11 +49486,33 @@ Request body:
         }
       ],
       "description": "Asked as `cursor`, the next page; null on the last."
+    },
+    "counts": {
+      "type": "object",
+      "properties": {
+        "open": {
+          "type": "integer"
+        },
+        "mine": {
+          "type": "integer"
+        },
+        "waiting": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "open",
+        "mine",
+        "waiting"
+      ],
+      "additionalProperties": false,
+      "description": "How many the chips count, over the same search and city: waiting on us, the caller's own still open, and waiting on the client."
     }
   },
   "required": [
     "conversations",
-    "next_cursor"
+    "next_cursor",
+    "counts"
   ],
   "additionalProperties": false
 }

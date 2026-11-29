@@ -142,6 +142,42 @@ export interface InboxAsked {
   readonly city?: string | undefined;
 }
 
+/** How many the chips count: waiting on us, the caller's own still open, and waiting on the client. */
+export interface InboxCounts {
+  readonly open: number;
+  readonly mine: number;
+  readonly waiting: number;
+}
+
+/**
+ * The chips' counts, over the chats still open and the same search and city the list asks; a closed chat, and every
+ * chat, are left uncounted, as the redesign draws them.
+ */
+export async function countConversations(
+  db: D1Database,
+  { me, search = "", city }: Omit<InboxAsked, "view" | "before">,
+  context: InboxContext,
+): Promise<InboxCounts> {
+  const covered = [...context.cover].filter(([, by]) => by === me).map(([off]) => off);
+  const row = await db
+    .prepare(
+      `SELECT COALESCE(SUM(c.state = 'open'), 0) AS open, COALESCE(SUM(c.state = 'waiting'), 0) AS waiting,
+         COALESCE(SUM(o.email IN (SELECT value FROM json_each(?1))), 0) AS mine
+       FROM conversations c LEFT JOIN people p ON p.id = c.person_id LEFT JOIN care_owners o ON o.person_id = c.person_id
+       WHERE c.state IN ('open', 'waiting')
+         AND (?2 = '' OR instr(lower(p.name), lower(?2)) > 0 OR (?3 <> '' AND instr(c.mobile_e164, ?3) > 0))
+         AND ${idWithinReach("client", "c.person_id", "?4")}`,
+    )
+    .bind(
+      JSON.stringify([me, ...covered]),
+      search.trim(),
+      search.replace(/\D/g, ""),
+      city === undefined ? null : JSON.stringify([city]),
+    )
+    .first<InboxCounts>();
+  return row ?? { open: 0, mine: 0, waiting: 0 };
+}
+
 interface InboxPage {
   readonly conversations: ConversationRow[];
   /** Where the next page starts; null when this one is the last. */

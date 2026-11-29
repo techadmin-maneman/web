@@ -14,7 +14,7 @@ import { Toast } from "@maneman/ui/Toast";
 import { useLiveLoad } from "@maneman/ui/useLoad";
 import { indiaDate, minutesBetween, shortDate } from "@maneman/web-kit/dates";
 import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
-import { careApi, type Conversation, type ConversationView } from "./care-api.ts";
+import { careApi, type Conversation, type ConversationCounts, type ConversationView } from "./care-api.ts";
 import { care as copy } from "../content/care.ts";
 import { today } from "../content/today.ts";
 import { ChatClient } from "./ChatClient.tsx";
@@ -35,8 +35,12 @@ const VIEWS: readonly ConversationView[] = ["open", "mine", "waiting", "closed",
 /** How often the list is read again while it is in view, for new chats and the clients' replies. */
 const LIST_EVERY_MS = 20_000;
 
-/** The views, a chip each, every one in sight. */
-function ViewChoice({ view, onView }: { view: ConversationView; onView: (view: ConversationView) => void }) {
+/** How many the chips count, once the list is read: waiting on us, the person's own, and waiting on the client. */
+type Counts = ConversationCounts | null;
+
+/** The views, a chip each, every one in sight; the open ones with how many they hold. */
+function ViewChoice(props: { view: ConversationView; onView: (view: ConversationView) => void; counts: Counts }) {
+  const { view, onView, counts } = props;
   return (
     <div className={styles.views} role="radiogroup" aria-label={copy.show}>
       {VIEWS.map((each) => (
@@ -45,6 +49,7 @@ function ViewChoice({ view, onView }: { view: ConversationView; onView: (view: C
           asRadio
           filled
           pressed={view === each}
+          count={each === "closed" || each === "all" ? undefined : counts?.[each]}
           onClick={() => {
             onView(each);
           }}
@@ -192,7 +197,8 @@ function useLinkedChat(
 }
 
 /** The view's chats, the latest page kept current while it is in view, and older pages added beneath on asking. */
-function Conversations({ view, search, tools }: { view: ConversationView; search: string; tools: ReactNode }) {
+function Conversations(props: { view: ConversationView; search: string; tools: (counts: Counts) => ReactNode }) {
+  const { view, search } = props;
   const load = useCallback(() => careApi.conversations(view, search), [view, search]);
   const { loaded, refresh, retry } = useLiveLoad(load, LIST_EVERY_MS);
   // The chat open beside the list, held by itself: a reply that moves it out of this view, as a sent reply moves it
@@ -208,7 +214,7 @@ function Conversations({ view, search, tools }: { view: ConversationView; search
     return (
       <div className={styles.inbox}>
         <div className={styles.list}>
-          {tools}
+          {props.tools(null)}
           {loaded.state === "loading" ? <PanelLoading /> : <PanelFailed onRetry={retry} requestId={loaded.requestId} />}
         </div>
       </div>
@@ -231,7 +237,7 @@ function Conversations({ view, search, tools }: { view: ConversationView; search
   return (
     <div className={styles.inbox}>
       <div className={styles.list}>
-        {tools}
+        {props.tools(loaded.value.counts)}
         {conversations.length === 0 ? (
           <Note>{copy.none}</Note>
         ) : (
@@ -283,12 +289,12 @@ export function MessagesScreen() {
       key={`${view}:${search}`}
       view={view}
       search={search}
-      tools={
+      tools={(counts) => (
         <div className={styles.tools}>
-          <ViewChoice view={view} onView={setView} />
+          <ViewChoice view={view} onView={setView} counts={counts} />
           <Search search={search} onSearch={setSearch} />
         </div>
-      }
+      )}
     />
   );
 }

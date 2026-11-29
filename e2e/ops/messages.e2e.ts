@@ -36,7 +36,11 @@ const carePerson = (page: import("@playwright/test").Page) =>
 
 test("lists the chats waiting on us, and opens one with our automatic messages in it", async ({ page }) => {
   await answer(page, {
-    "GET /api/conversations": json({ conversations: [ARJUN], next_cursor: null }),
+    "GET /api/conversations": json({
+      conversations: [ARJUN],
+      next_cursor: null,
+      counts: { open: 0, mine: 0, waiting: 0 },
+    }),
     "GET /api/care-team": json({
       team: [
         {
@@ -116,7 +120,11 @@ test("lists the chats waiting on us, and opens one with our automatic messages i
 test("names a Care person by the name clients know them by, once a manager has set one", async ({ page }) => {
   const named = { ...ARJUN, care_name: "Asha" };
   await answer(page, {
-    "GET /api/conversations": json({ conversations: [named], next_cursor: null }),
+    "GET /api/conversations": json({
+      conversations: [named],
+      next_cursor: null,
+      counts: { open: 0, mine: 0, waiting: 0 },
+    }),
     "GET /api/conversations/{id}": json({ conversation: named, items: [], close_reason: null, piece_report: null }),
   });
   await page.goto("/messages");
@@ -127,7 +135,11 @@ test("names a Care person by the name clients know them by, once a manager has s
 // The panel beside a chat is a narrow column; every action in it is drawn as its icon, and stays a square in it.
 test("keeps each of the client panel's icons a square, at a desk and on a phone", async ({ page }) => {
   await answer(page, {
-    "GET /api/conversations": json({ conversations: [ARJUN], next_cursor: null }),
+    "GET /api/conversations": json({
+      conversations: [ARJUN],
+      next_cursor: null,
+      counts: { open: 0, mine: 0, waiting: 0 },
+    }),
     "GET /api/conversations/{id}": json({ conversation: ARJUN, items: [], close_reason: null, piece_report: null }),
     "GET /api/conversations/{id}/report-photos": json({
       photos: [
@@ -161,7 +173,11 @@ test("keeps each of the client panel's icons a square, at a desk and on a phone"
 test("opens the Care team beside the chats, where a member goes on shift without Settings", async ({ page }) => {
   let sent: unknown = null;
   await answer(page, {
-    "GET /api/conversations": json({ conversations: [ARJUN], next_cursor: null }),
+    "GET /api/conversations": json({
+      conversations: [ARJUN],
+      next_cursor: null,
+      counts: { open: 0, mine: 0, waiting: 0 },
+    }),
     "GET /api/care-team": json({
       team: [
         {
@@ -201,7 +217,11 @@ test("opens the Care team beside the chats, where a member goes on shift without
 // Four ways to search: Messages took a box and a Find; it now finds as it is typed.
 test("finds a chat by the client's name as it is typed, with no Find to press", async ({ page }) => {
   await answer(page, {
-    "GET /api/conversations": json({ conversations: [ARJUN], next_cursor: null }),
+    "GET /api/conversations": json({
+      conversations: [ARJUN],
+      next_cursor: null,
+      counts: { open: 0, mine: 0, waiting: 0 },
+    }),
     "GET /api/care-team": json({ team: [], me: null }),
   });
   await page.goto("/messages");
@@ -218,7 +238,8 @@ test("says so when a chat new to the list comes in as it reads itself again", as
   await page.clock.install();
   let conversations = [ARJUN];
   await answer(page, {
-    "GET /api/conversations": (route) => json({ conversations, next_cursor: null })(route),
+    "GET /api/conversations": (route) =>
+      json({ conversations, next_cursor: null, counts: { open: 0, mine: 0, waiting: 0 } })(route),
     "GET /api/care-team": json({ team: [], me: null }),
   });
   await page.goto("/messages");
@@ -239,7 +260,8 @@ test("keeps a chat open when, read again, the list it was opened from no longer 
   await page.clock.install();
   let conversations = [ARJUN];
   await answer(page, {
-    "GET /api/conversations": (route) => json({ conversations, next_cursor: null })(route),
+    "GET /api/conversations": (route) =>
+      json({ conversations, next_cursor: null, counts: { open: 0, mine: 0, waiting: 0 } })(route),
     "GET /api/care-team": json({ team: [], me: null }),
     "GET /api/conversations/{id}": json({
       conversation: ARJUN,

@@ -148,6 +148,7 @@ beforeEach(() => {
           Response.json({
             conversations: view === "closed" ? [] : view === "waiting" ? [IMRAN] : [ARJUN, STRANGER],
             next_cursor: null,
+            counts: { open: 2, mine: 0, waiting: 1 },
           }),
         );
       }
@@ -221,7 +222,8 @@ const settle = () => answered();
 async function view(name: keyof typeof copy.views) {
   await act(async () => {
     [...document.body.querySelectorAll<HTMLButtonElement>('[role="radio"]')]
-      .find((each) => each.textContent.trim() === copy.views[name])
+      // Its name, and how many it holds where it counts them.
+      .find((each) => each.textContent.trim().replace(/\d+$/, "") === copy.views[name])
       ?.click();
     await answered();
   });
@@ -271,6 +273,12 @@ describe("the Messages page", () => {
     expect(document.body.textContent).toContain("Arjun Mehta");
     expect(document.body.textContent).toContain(ARJUN.last_line);
     expect(document.body.textContent).toContain(phoneWords(STRANGER.mobile));
+    // The open views carry how many they hold, as the redesign's chips do; Closed and All carry none.
+    const chip = (name: string) =>
+      [...document.body.querySelectorAll('[role="radio"]')].find((each) => each.textContent.startsWith(name));
+    expect(chip(copy.views.open)?.textContent).toBe(`${copy.views.open}2`);
+    expect(chip(copy.views.waiting)?.textContent).toBe(`${copy.views.waiting}1`);
+    expect(chip(copy.views.closed)?.textContent).toBe(copy.views.closed);
   });
 
   it("opens a chat with our automatic messages in it, and how far each got", async () => {

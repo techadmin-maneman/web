@@ -31211,6 +31211,12 @@ export interface components {
             conversations: components["schemas"]["Conversation"][];
             /** @description Asked as `cursor`, the next page; null on the last. */
             next_cursor: string | null;
+            /** @description How many the chips count, over the same search and city: waiting on us, the caller's own still open, and waiting on the client. */
+            counts: {
+                open: number;
+                mine: number;
+                waiting: number;
+            };
         };
         CareTeam: {
             team: components["schemas"]["CareMember"][];
