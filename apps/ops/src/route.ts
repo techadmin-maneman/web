@@ -132,6 +132,7 @@ export const SETTINGS_PAGES = [
   { tab: "purchasing", group: "inventory", reads: "GET /api/settings", rules: ["purchasing"] },
   { tab: "supply-plan", group: "inventory", reads: "GET /api/settings", rules: ["supply_plan"] },
   { tab: "staff", group: "team", reads: "GET /api/staff" },
+  { tab: "roles", group: "team", reads: "GET /api/roles" },
   { tab: "pay-grades", group: "team", reads: "GET /api/technician-pay" },
   { tab: "console", group: "system", reads: "GET /api/settings", rules: ["console", OTHER_GROUP] },
   { tab: "limits", group: "system", reads: "GET /api/settings", rules: ["limits"] },

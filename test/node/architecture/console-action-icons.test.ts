@@ -29,6 +29,7 @@ const KEEPS_WORDS: Readonly<Record<string, number>> = {
   "purchasing/PurchasingScreen.tsx": 1,
   "quality/QualityScreen.tsx": 1,
   "referrals/Partners.tsx": 1,
+  "roles/Roles.tsx": 1,
   "staff/Staff.tsx": 1,
   "stock/PlacesPanel.tsx": 1,
   "suppliers/SupplierItems.tsx": 1,

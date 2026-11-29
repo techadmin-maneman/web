@@ -1,0 +1,274 @@
+// A member of staff's roles on their record (docs/decisions/0335-roles.md): each one held, at its place, taken back
+// with what that takes away; a role given, with what it adds; and what their roles let them see, by place. Grants
+// decide until access switches to roles.
+
+import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { AddForm } from "@maneman/ui/AddForm";
+import { Button } from "@maneman/ui/Button";
+import { DeleteAction } from "@maneman/ui/DeleteAction";
+import { DescriptionList } from "@maneman/ui/DescriptionList";
+import { Field, Select } from "@maneman/ui/Field";
+import form from "@maneman/ui/forms.module.css";
+import { Note } from "@maneman/ui/Note";
+import { typeLook } from "@maneman/ui/type";
+import { errorText } from "@maneman/web-kit/refusal";
+import type { ZoneOfCity } from "@rules/policy/access.ts";
+import type { HeldRole } from "@rules/policy/roles.ts";
+import { useState } from "react";
+import type { RolesBook, StaffList, StaffPerson } from "../api.ts";
+import { roles } from "../content/roles.ts";
+import { settingsGroupNames, settingsPageNames } from "../content/settings-shell.ts";
+import { placeWords, whereOf, whereValue } from "../lib/grants.ts";
+import {
+  changeOf,
+  heldRoles,
+  roleName,
+  settingsSaid,
+  sightsOf,
+  zonesOfCities,
+  type PlaceChange,
+  type PlaceSight,
+} from "../lib/role-preview.ts";
+import { rolesApi } from "../roles/index.ts";
+import { WhereChoice } from "./StaffRecord.tsx";
+import styles from "./staff.module.css";
+
+const copy = roles.person;
+const sight = roles.sight;
+
+type Held = RolesBook["held"][number];
+
+const heldBy = (book: RolesBook, email: string): Held[] => book.held.filter((each) => each.email === email);
+
+/** "City manager · Gurgaon, Supply chain · National"; empty for none. */
+export const rolesLine = (book: RolesBook, email: string): string =>
+  heldBy(book, email)
+    .map((each) => copy.held(roleName(book, each.role), placeWords(each)))
+    .join(", ");
+
+const placeOf = (place: PlaceSight["place"]) =>
+  placeWords(place.geography === "national" ? { geography: "national", place: null } : { ...place, place: place.name });
+
+const sectionsOf = (each: Pick<PlaceSight, "entries" | "settings">): string[] => [
+  ...each.entries.map((entry) => sight.entries[entry]),
+  ...settingsSaid(each.settings).map((said) =>
+    "group" in said ? sight.settings(settingsGroupNames[said.group]) : sight.settings(settingsPageNames[said.tab]),
+  ),
+];
+
+/** The first place's words; a narrower one's are what it adds, and its money only where that differs. */
+function sightWords(each: PlaceSight, first: boolean): string {
+  if (!first) {
+    const money = each.money === null ? [] : [sight.money[each.money]];
+    return sight.also([...sectionsOf(each), ...money].join(" · "));
+  }
+  return [...sectionsOf(each), each.money === null ? sight.noMoney : sight.money[each.money]].join(" · ");
+}
+
+/** What their roles let them open at each place they hold one, and the money they see. */
+function Sight({ roles: held, zoneOf }: { roles: readonly HeldRole[]; zoneOf: ZoneOfCity }) {
+  const sights = sightsOf(held, zoneOf).filter(
+    (each, at) => at === 0 || each.entries.length + each.settings.length > 0 || each.money !== null,
+  );
+  return (
+    <section className={styles.roles} aria-labelledby="staff-sight">
+      <h3 id="staff-sight" className={typeLook("title-4")}>
+        {sight.title}
+      </h3>
+      {sights.length === 0 ? (
+        <Note>{sight.nothing}</Note>
+      ) : (
+        <DescriptionList
+          layout="list"
+          items={sights.map((each, at) => ({ term: placeOf(each.place), details: sightWords(each, at === 0) }))}
+        />
+      )}
+    </section>
+  );
+}
+
+/** "Dispatch · Clients in Gurgaon; Reports in National" */
+const changeWords = (changes: readonly PlaceChange[]): string =>
+  changes.map((change) => sight.at(sectionsOf(change).join(" · "), placeOf(change.place))).join("; ");
+
+/** The kind of place a built-in role is given at, as the API holds it; any for the rest. */
+const ONLY: Readonly<Record<string, "national" | "zone" | "city">> = {
+  admin: "national",
+  zone_manager: "zone",
+  city_manager: "city",
+};
+
+function startOf(role: string, staff: StaffList): string {
+  const only = ONLY[role];
+  const zone = staff.zones[0]?.name;
+  const city = staff.cities[0];
+  if (only === "zone" && zone !== undefined) return whereValue({ geography: "zone", place: zone });
+  if (only === "city" && city !== undefined) return whereValue({ geography: "city", place: city });
+  return "national";
+}
+
+interface GiveProps {
+  readonly book: RolesBook;
+  readonly staff: StaffList;
+  readonly person: StaffPerson;
+  readonly zoneOf: ZoneOfCity;
+  readonly onGiven: (book: RolesBook) => void;
+  readonly onCancel: () => void;
+}
+
+function GiveRole({ book, staff, person, zoneOf, onGiven, onCancel }: GiveProps) {
+  const [role, setRole] = useState<string>("viewer");
+  const [where, setWhere] = useState("national");
+  const place = whereOf(where);
+  const before = heldRoles(book, heldBy(book, person.email));
+  const adds = changeOf(before, [...before, ...heldRoles(book, [{ role, ...place }])], zoneOf).adds;
+  const choices = [
+    ...book.built_in.map((each) => [each.key, each.name] as const),
+    ...book.custom.map((each) => [each.id, each.name] as const),
+  ];
+  return (
+    <AddForm
+      title={copy.give}
+      words={{ add: copy.give }}
+      errors={copy.errors}
+      boxes={["role", "place"]}
+      send={() => rolesApi.giveRole({ email: person.email, role, ...place })}
+      onAdded={onGiven}
+      onCancel={onCancel}
+    >
+      <div className={form.fields}>
+        <Field label={copy.role} className={form.field} box="role">
+          {(control) => (
+            <Select
+              {...control}
+              width="choice"
+              value={role}
+              onChange={(event) => {
+                setRole(event.target.value);
+                setWhere(startOf(event.target.value, staff));
+              }}
+            >
+              {choices.map(([value, name]) => (
+                <option key={value} value={value}>
+                  {name}
+                </option>
+              ))}
+            </Select>
+          )}
+        </Field>
+        {ONLY[role] !== "national" && (
+          <WhereChoice
+            staff={staff}
+            value={where}
+            onChange={setWhere}
+            zonesOnly={ONLY[role] === "zone"}
+            citiesOnly={ONLY[role] === "city"}
+          />
+        )}
+      </div>
+      {adds.length > 0 && <Note>{`${sight.adds}: ${changeWords(adds)}`}</Note>}
+    </AddForm>
+  );
+}
+
+interface HeldRowProps {
+  readonly book: RolesBook;
+  readonly mine: readonly Held[];
+  readonly held: Held;
+  readonly zoneOf: ZoneOfCity;
+  readonly mayTake: boolean;
+  readonly onTaken: (book: RolesBook) => void;
+}
+
+/** A role they hold, at its place; taking it back says what it takes away. */
+function HeldRow({ book, mine, held, zoneOf, mayTake, onTaken }: HeldRowProps) {
+  const name = roleName(book, held.role);
+  const rest = mine.filter((other) => other.id !== held.id);
+  const takes = changeWords(changeOf(heldRoles(book, mine), heldRoles(book, rest), zoneOf).takes);
+  const warning = (role: string) =>
+    takes === "" ? copy.take.warning(role) : `${copy.take.warning(role)} ${sight.takes}: ${takes}.`;
+  return (
+    <li className={form.rule}>
+      <p className={form.period}>{name}</p>
+      <p className={form.set}>{placeWords(held)}</p>
+      {mayTake && (
+        <DeleteAction
+          name={copy.held(name, placeWords(held))}
+          words={{ ...copy.take, warning }}
+          send={() => rolesApi.takeRole(held.id)}
+          refusal={(code) => errorText(copy.errors, { code })}
+          onDeleted={onTaken}
+        />
+      )}
+    </li>
+  );
+}
+
+export function StaffRoles(props: {
+  readonly book: RolesBook;
+  readonly staff: StaffList;
+  readonly person: StaffPerson;
+  readonly mayGive: boolean;
+  readonly onChanged: (book: RolesBook) => void;
+}) {
+  const { book, staff, person, mayGive } = props;
+  const [giving, setGiving] = useState(false);
+  const zoneOf = zonesOfCities(staff.zones);
+  const mine = heldBy(book, person.email);
+  return (
+    <>
+      <section className={styles.roles} aria-labelledby="staff-roles">
+        <h3 id="staff-roles" className={typeLook("title-4")}>
+          {copy.title}
+        </h3>
+        {mine.length === 0 ? (
+          <Note>{copy.none}</Note>
+        ) : (
+          <ul className={form.rules}>
+            {mine.map((held) => (
+              <HeldRow
+                key={held.id}
+                book={book}
+                mine={mine}
+                held={held}
+                zoneOf={zoneOf}
+                mayTake={mayGive}
+                onTaken={props.onChanged}
+              />
+            ))}
+          </ul>
+        )}
+        {mayGive && giving && (
+          <GiveRole
+            book={book}
+            staff={staff}
+            person={person}
+            zoneOf={zoneOf}
+            onGiven={(next) => {
+              props.onChanged(next);
+              setGiving(false);
+            }}
+            onCancel={() => {
+              setGiving(false);
+            }}
+          />
+        )}
+        {mayGive && !giving && (
+          <div className={form.recordFoot}>
+            <Button
+              variant="outline"
+              size="small"
+              icon={ACTION_ICONS.plus}
+              onClick={() => {
+                setGiving(true);
+              }}
+            >
+              {copy.give}
+            </Button>
+          </div>
+        )}
+      </section>
+      <Sight roles={heldRoles(book, mine)} zoneOf={zoneOf} />
+    </>
+  );
+}

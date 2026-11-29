@@ -153,6 +153,10 @@ export type StaffGrant = StaffPerson["grants"][number];
 export type StaffSave = Sent<paths["/api/staff"]["post"]>;
 export type StaffToken = StaffList["service_tokens"][number];
 export type StaffTokenAdd = Sent<paths["/api/staff/service-tokens"]["post"]>;
+/** The roles, built-in and the business's own, and those held at the viewer's places. */
+export type RolesBook = Body<paths["/api/roles"]["get"]>;
+export type RoleSave = Sent<paths["/api/roles"]["post"]>;
+export type RoleGive = Sent<paths["/api/staff/roles"]["post"]>;
 
 export type NoShowCase = Body<paths["/api/no-shows"]["get"]>["cases"][number];
 export type ChargePreview = Body<paths["/api/no-shows/{id}/charge"]["get"]>;

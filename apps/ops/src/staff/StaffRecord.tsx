@@ -40,8 +40,11 @@ export function WhereChoice(props: {
   readonly onChange: (value: string) => void;
   /** A zonal head's: a zone alone. */
   readonly zonesOnly?: boolean;
+  /** A City manager's: a city alone. */
+  readonly citiesOnly?: boolean;
 }) {
   const zonesOnly = props.zonesOnly ?? false;
+  const citiesOnly = props.citiesOnly ?? false;
   return (
     <Field label={copy.form.place} className={form.field} box="place">
       {(control) => (
@@ -53,14 +56,16 @@ export function WhereChoice(props: {
             props.onChange(event.target.value);
           }}
         >
-          {!zonesOnly && <option value="national">{copy.national}</option>}
-          <optgroup label={copy.zones}>
-            {props.staff.zones.map((zone) => (
-              <option key={zone.name} value={whereValue({ geography: "zone", place: zone.name })}>
-                {copy.zone(zone.name)}
-              </option>
-            ))}
-          </optgroup>
+          {!zonesOnly && !citiesOnly && <option value="national">{copy.national}</option>}
+          {!citiesOnly && (
+            <optgroup label={copy.zones}>
+              {props.staff.zones.map((zone) => (
+                <option key={zone.name} value={whereValue({ geography: "zone", place: zone.name })}>
+                  {copy.zone(zone.name)}
+                </option>
+              ))}
+            </optgroup>
+          )}
           {!zonesOnly && (
             <optgroup label={copy.cities}>
               {props.staff.cities.map((city) => (

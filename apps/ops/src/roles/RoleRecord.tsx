@@ -1,0 +1,107 @@
+// A role opened from Roles: its level in each area. A built-in one only reads, and is copied to make one of the
+// business's own; one of their own is renamed and changed an area at a time, and deleted, which takes it back from
+// whoever holds it.
+
+import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { Button } from "@maneman/ui/Button";
+import { DeleteAction } from "@maneman/ui/DeleteAction";
+import form from "@maneman/ui/forms.module.css";
+import { Note } from "@maneman/ui/Note";
+import { ChoiceRow, ReadRow, TextRow } from "@maneman/ui/RecordRows";
+import { errorText } from "@maneman/web-kit/refusal";
+import { AREAS } from "@rules/policy/areas.ts";
+import type { RoleSave, RolesBook } from "../api.ts";
+import { roles } from "../content/roles.ts";
+import { LEVEL_CHOICES, withLevel } from "./RoleForm.tsx";
+import { rolesApi } from "./roles-api.ts";
+
+const copy = roles;
+
+/** A role as Roles lists it: a built-in one by its key, one of the business's own by its id. */
+export interface RoleRow {
+  readonly id: string;
+  readonly name: string;
+  readonly builtIn: boolean;
+  readonly levels: RoleSave["levels"];
+}
+
+/** Who holds a role, each once. */
+export const holdersOf = (book: RolesBook, role: string): string[] => [
+  ...new Set(book.held.filter((each) => each.role === role).map((each) => each.email)),
+];
+
+function BuiltIn(props: { readonly role: RoleRow; readonly mayShape: boolean; readonly onCopy: () => void }) {
+  return (
+    <>
+      <Note>{copy.fixed}</Note>
+      <div className={form.record}>
+        {AREAS.map((area) => (
+          <ReadRow key={area} label={copy.areas[area]} value={copy.levels[props.role.levels[area] ?? "none"]} />
+        ))}
+      </div>
+      {props.mayShape && (
+        <div className={form.recordFoot}>
+          <Button variant="outline" size="small" icon={ACTION_ICONS.copy} onClick={props.onCopy}>
+            {copy.copy}
+          </Button>
+        </div>
+      )}
+    </>
+  );
+}
+
+export function RoleRecord(props: {
+  readonly book: RolesBook;
+  readonly role: RoleRow;
+  readonly mayShape: boolean;
+  readonly onChanged: (book: RolesBook) => void;
+  readonly onDeleted: () => void;
+  readonly onCopy: () => void;
+}) {
+  const { role, mayShape } = props;
+  if (role.builtIn) return <BuiltIn role={role} mayShape={mayShape} onCopy={props.onCopy} />;
+  const save = async (change: RoleSave) => {
+    const answer = await rolesApi.changeRole(role.id, change);
+    if (answer.ok) props.onChanged(answer.body);
+    return answer.ok ? null : errorText(copy.errors, answer);
+  };
+  const holders = holdersOf(props.book, role.id);
+  return (
+    <>
+      <div className={form.record}>
+        <TextRow
+          label={copy.name}
+          value={role.name}
+          maxLength={40}
+          mayChange={mayShape}
+          save={(typed) => save({ name: typed.trim(), levels: role.levels })}
+        />
+        {AREAS.map((area) => (
+          <ChoiceRow
+            key={area}
+            label={copy.areas[area]}
+            value={role.levels[area] ?? "none"}
+            choices={LEVEL_CHOICES}
+            mayChange={mayShape}
+            save={(chosen) => save({ name: role.name, levels: withLevel(role.levels, area, chosen) })}
+          />
+        ))}
+      </div>
+      {mayShape && (
+        <div className={form.recordFoot}>
+          <DeleteAction
+            name={role.name}
+            words={
+              holders.length === 0
+                ? copy.deleting
+                : { ...copy.deleting, warning: (name) => copy.heldWarning(name, holders.join(", ")) }
+            }
+            send={() => rolesApi.deleteRole(role.id)}
+            refusal={(code) => errorText(copy.errors, { code })}
+            onDeleted={props.onDeleted}
+          />
+        </div>
+      )}
+    </>
+  );
+}

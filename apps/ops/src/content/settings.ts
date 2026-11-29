@@ -845,7 +845,7 @@ export const settings = {
     ...grantPhrasing,
     zones: "Zones",
     cities: "Cities",
-    columns: { person: "Person", access: "Access", state: "Status" },
+    columns: { person: "Person", access: "Access", roles: "Roles", state: "Status" },
     find: "Find a person",
     noAccess: "No access",
     /** A record's Status: let in, or kept with their grants but let in nowhere. */

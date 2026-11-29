@@ -42,6 +42,7 @@ export const settingsPageNames = {
   purchasing: "Purchasing",
   "supply-plan": "Supply plan",
   staff: "Staff",
+  roles: "Roles",
   "pay-grades": "Pay grades",
   console: "Console",
   limits: "Daily limits",

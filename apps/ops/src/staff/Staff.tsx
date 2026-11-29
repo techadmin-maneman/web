@@ -21,7 +21,7 @@ import { TextButton } from "@maneman/ui/TextLink";
 import { useLoad } from "@maneman/ui/useLoad";
 import { longDate } from "@maneman/web-kit/dates";
 import { useState } from "react";
-import { type StaffList, type StaffToken } from "../api.ts";
+import { type RolesBook, type StaffList, type StaffPerson, type StaffToken } from "../api.ts";
 import { settings } from "../content/settings.ts";
 import { useAccess, whoami } from "../lib/access.ts";
 import { AddForm } from "@maneman/ui/AddForm";
@@ -31,6 +31,9 @@ import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import { grantWords } from "../lib/grants.ts";
 import { AddPerson } from "./StaffForm.tsx";
 import { StaffRecord } from "./StaffRecord.tsx";
+import { rolesLine, StaffRoles } from "./StaffRoles.tsx";
+import { rolesApi } from "../roles/index.ts";
+import { roles } from "../content/roles.ts";
 import form from "@maneman/ui/forms.module.css";
 import styles from "./staff.module.css";
 import { staffApi } from "./staff-api.ts";
@@ -42,6 +45,12 @@ const copy = settings.staff;
 interface PanelProps {
   readonly staff: StaffList;
   readonly onChanged: (staff: StaffList) => void;
+}
+
+/** The roles book, where the viewer may read it, and what follows a role given or taken back. */
+interface RolesProps {
+  readonly book: RolesBook | null;
+  readonly onRoles: (book: RolesBook) => void;
 }
 
 function Enforcement({ staff, onChanged }: PanelProps) {
@@ -71,18 +80,23 @@ function Enforcement({ staff, onChanged }: PanelProps) {
   );
 }
 
-type Person = StaffList["people"][number];
+/** A person on the list, with their roles in one line. */
+type Person = StaffList["people"][number] & { readonly roles: string };
 
-/** Each person by their sign-in email, the way their record opens, with their access. */
+/** Each person by their sign-in email, the way their record opens, with their access and roles. */
 const accessOf = (person: Person) => person.grants.map(grantWords).join(" ") || copy.noAccess;
+const rolesOf = (person: Person) => person.roles || roles.person.noneShort;
 
 const COLUMNS: readonly Column<Person>[] = [
   { label: copy.columns.person, sort: (person) => person.email },
   { label: copy.columns.access, sort: accessOf },
+  { label: copy.columns.roles, sort: rolesOf },
 ];
 
 function PeopleTable({ people, onOpen }: { people: readonly Person[]; onOpen: (email: string) => void }) {
-  const view = useTableView(people, COLUMNS, { search: (person) => `${person.email} ${accessOf(person)}` });
+  const view = useTableView(people, COLUMNS, {
+    search: (person) => `${person.email} ${accessOf(person)} ${person.roles}`,
+  });
   const phone = useIsPhone();
   if (phone) {
     return (
@@ -94,7 +108,9 @@ function PeopleTable({ people, onOpen }: { people: readonly Person[]; onOpen: (e
           row={(person) => ({
             key: person.email,
             title: person.email,
-            meta: person.grants.length === 0 ? copy.noAccess : person.grants.map(grantWords).join(" · "),
+            meta: [person.grants.length === 0 ? copy.noAccess : person.grants.map(grantWords).join(" · "), person.roles]
+              .filter((line) => line !== "")
+              .join(" · "),
             label: copy.open(person.email),
             onClick: () => {
               onOpen(person.email);
@@ -137,6 +153,7 @@ function PeopleTable({ people, onOpen }: { people: readonly Person[]; onOpen: (e
                       </span>
                     ))}
               </td>
+              <td>{rolesOf(each)}</td>
             </tr>
           ))}
         </tbody>
@@ -146,24 +163,56 @@ function PeopleTable({ people, onOpen }: { people: readonly Person[]; onOpen: (e
   );
 }
 
-function People({ staff, onChanged }: PanelProps) {
+/** A person's record beside the list: their grants, then their roles and what those let them see. */
+function PersonDrawer(
+  props: PanelProps &
+    RolesProps & { readonly person: StaffPerson; readonly onClose: () => void; readonly onRemoved: () => void },
+) {
+  const { staff, person, book } = props;
+  const access = useAccess();
+  const [me] = useLoad(whoami);
+  // Nobody removes themselves: they would be locked out by their own hand.
+  const mayRemove =
+    access.mayCall("POST /api/staff/delete") &&
+    me.state === "loaded" &&
+    me.value.signed_in_as.toLowerCase() !== person.email;
+  return (
+    <FormDrawer title={person.email} onClose={props.onClose}>
+      <StaffRecord
+        staff={staff}
+        person={person}
+        mayChange={access.mayCall("POST /api/staff")}
+        mayRemove={mayRemove}
+        onSaved={props.onChanged}
+        onRemoved={(next) => {
+          props.onChanged(next);
+          props.onRemoved();
+        }}
+      />
+      {book !== null && (
+        <StaffRoles
+          book={book}
+          staff={staff}
+          person={person}
+          mayGive={access.mayCall("POST /api/staff/roles")}
+          onChanged={props.onRoles}
+        />
+      )}
+    </FormDrawer>
+  );
+}
+
+function People({ staff, onChanged, book, onRoles }: PanelProps & RolesProps) {
   /** The e-mail of the person open, or null. */
   const [open, setOpen] = useState<string | null>(null);
   const [said, setSaid] = useState<string | null>(null);
-  const access = useAccess();
-  const mayGrant = access.mayCall("POST /api/staff");
-  const [me] = useLoad(whoami);
+  const mayGrant = useAccess().mayCall("POST /api/staff");
   const person = staff.people.find((each) => each.email === open) ?? null;
+  const listed = staff.people.map((each) => ({ ...each, roles: book === null ? "" : rolesLine(book, each.email) }));
   const opening = (email: string) => {
     setSaid(null);
     setOpen(email);
   };
-  // Nobody removes themselves: they would be locked out by their own hand.
-  const mayRemove =
-    person !== null &&
-    access.mayCall("POST /api/staff/delete") &&
-    me.state === "loaded" &&
-    me.value.signed_in_as.toLowerCase() !== person.email;
 
   return (
     <>
@@ -186,31 +235,26 @@ function People({ staff, onChanged }: PanelProps) {
       </PageActions>
       <Panel titleId="staff-people" title={copy.title}>
         {staff.people.some((each) => each.active) ? (
-          <PeopleTable people={staff.people.filter((each) => each.active)} onOpen={opening} />
+          <PeopleTable people={listed.filter((each) => each.active)} onOpen={opening} />
         ) : (
           <EmptyState look="panel" line={copy.none} />
         )}
         {said !== null && <Toast>{said}</Toast>}
         {person !== null && (
-          <FormDrawer
-            title={person.email}
+          <PersonDrawer
+            staff={staff}
+            person={person}
+            book={book}
+            onChanged={onChanged}
+            onRoles={onRoles}
             onClose={() => {
               setOpen(null);
             }}
-          >
-            <StaffRecord
-              staff={staff}
-              person={person}
-              mayChange={mayGrant}
-              mayRemove={mayRemove}
-              onSaved={onChanged}
-              onRemoved={(next) => {
-                onChanged(next);
-                setOpen(null);
-                setSaid(copy.removed);
-              }}
-            />
-          </FormDrawer>
+            onRemoved={() => {
+              setOpen(null);
+              setSaid(copy.removed);
+            }}
+          />
         )}
       </Panel>
       {staff.people.some((each) => !each.active) && (
@@ -219,7 +263,7 @@ function People({ staff, onChanged }: PanelProps) {
           title={copy.switchedOff}
           count={staff.people.filter((each) => !each.active).length}
         >
-          <PeopleTable people={staff.people.filter((each) => !each.active)} onOpen={opening} />
+          <PeopleTable people={listed.filter((each) => !each.active)} onOpen={opening} />
         </Apart>
       )}
     </>
@@ -340,6 +384,9 @@ export function Staff() {
   const [loaded, retry] = useLoad(staffApi.staff);
   /** The page as the last change left it, so it follows a change without reading it again. */
   const [changed, setChanged] = useState<StaffList | null>(null);
+  const [rolesLoaded] = useLoad(rolesApi.roles);
+  const [rolesChanged, setRolesChanged] = useState<RolesBook | null>(null);
+  const book = rolesChanged ?? (rolesLoaded.state === "loaded" ? rolesLoaded.value : null);
 
   if (loaded.state === "loading") return <PanelLoading />;
   if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
@@ -348,7 +395,7 @@ export function Staff() {
   return (
     <>
       <Enforcement staff={staff} onChanged={setChanged} />
-      <People staff={staff} onChanged={setChanged} />
+      <People staff={staff} onChanged={setChanged} book={book} onRoles={setRolesChanged} />
       <ServiceTokens staff={staff} onChanged={setChanged} />
     </>
   );
