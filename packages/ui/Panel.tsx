@@ -14,6 +14,7 @@ export function Panel({
   id,
   titleId,
   title,
+  titleHidden = false,
   count,
   opened = false,
   headingRef,
@@ -27,6 +28,8 @@ export function Panel({
   /** The heading's id, which names the section. */
   readonly titleId: string;
   readonly title: string;
+  /** Read, not shown: a title the choice above the panel already says, as a switch between views does. */
+  readonly titleHidden?: boolean;
   /** How many it holds, as a queue says how many wait; none for a panel that is not a list. Nought is not shown. */
   readonly count?: number;
   /** Opened beneath a list by one of its rows: its heading takes the keyboard as it draws. */
@@ -42,8 +45,10 @@ export function Panel({
 }) {
   const arrived = useFocusOnMount<HTMLHeadingElement>();
   const heading = headingRef ?? (opened ? arrived : undefined);
-  // A panel titled as its page is has its heading read, not shown: the page's own title says it already.
-  const repeats = useContext(PageTitle) === title;
+  // A panel titled as its page is has its heading read, not shown: the page's own title says it already. So has one
+  // whose title the choice above it says.
+  const pageTitle = useContext(PageTitle);
+  const repeats = titleHidden || pageTitle === title;
   // A caller may pass `cond && <Button />`: false, null or "" is no action, and draws no empty head.
   const hasActions = actions !== undefined && actions !== null && actions !== false && actions !== "";
   return (

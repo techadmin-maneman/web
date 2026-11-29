@@ -189,6 +189,7 @@ export const ROUTE_NEEDS: Readonly<Record<string, RouteNeed | typeof SIGNED_IN>>
   "POST /api/no-shows/disputes/{id}/ruling": inOwnPlaces("finance", "act"),
   "POST /api/clients/{id}/credits": inOwnPlaces("finance", "manage"),
   "GET /api/discount-codes": readFromAnyPlace("finance"),
+  "GET /api/discount-code-uses": inOwnPlaces("finance", "view"),
   "POST /api/discount-codes": need("finance", "manage"),
   "POST /api/discount-codes/{id}/off": need("finance", "manage"),
   "POST /api/discount-codes/{id}/delete": need("finance", "manage"),
@@ -456,8 +457,7 @@ function areaOfRoute(route: string): RouteNeed["area"] {
 /** What a route asks, by its key, "GET /api/tasks", with the area roles ask it in. */
 export function routeNeed(route: string): RouteNeed | typeof SIGNED_IN | undefined {
   const need = ROUTE_NEEDS[route];
-  if (need === undefined || need === SIGNED_IN) return need;
-  return { ...need, area: areaOfRoute(route) };
+  return need === undefined || need === SIGNED_IN ? need : { ...need, area: areaOfRoute(route) };
 }
 
 /** Every route ROUTE_NEEDS lists, as "GET /api/tasks". */
