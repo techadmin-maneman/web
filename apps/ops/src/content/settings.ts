@@ -54,6 +54,28 @@ export const settings = {
   /** No board draws discount codes (docs/decisions/0108-discount-codes.md). */
   discountCodes: {
     title: "Discount codes",
+    /** The page's two views: the codes, and every use of them. */
+    shown: { label: "Show", codes: "Codes", uses: "Every use" },
+    uses: {
+      title: "Every use",
+      narrow: "Find and narrow uses",
+      find: "Client or code",
+      code: "Code",
+      allCodes: "All codes",
+      month: "Month",
+      allMonths: "All months",
+      columns: { date: "Date", code: "Code", client: "Client", visit: "Visit", discount: "Discount", by: "Applied by" },
+      byClient: "Client app",
+      byTechnician: "Technician",
+      /** A booking not yet a visit, and a discount not yet priced. */
+      notBooked: "Not booked yet",
+      notPriced: "Not priced yet",
+      none: "No uses yet.",
+      noneFound: "No uses match.",
+      older: "Show older",
+      /** A phone's row: "FIRSTFIT300 · Fri 20 Nov · First fit". */
+      line: (code: string, date: string, visit: string) => `${code} · ${date} · ${visit}`,
+    },
     make: "Create codes",
     how: "Method",
     typed: "Type a code",
