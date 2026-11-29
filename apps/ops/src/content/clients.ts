@@ -581,11 +581,6 @@ export const clients = {
   payments: {
     title: "Payments and refunds",
     columns: { date: "Date", what: "For", method: "Method", amount: "Amount", state: "Status" },
-    /** How it was paid, Razorpay's name in our words: "UPI", "Card"; one we do not know, as Razorpay gives it. */
-    method: (method: string) =>
-      ({ upi: "UPI", card: "Card", netbanking: "Netbanking", wallet: "Wallet", emi: "EMI", paylater: "Pay later" })[
-        method
-      ] ?? method,
     /** The column of each payment's refund button, named aloud only. */
     refundColumn: "Refund",
     none: "No payments yet.",

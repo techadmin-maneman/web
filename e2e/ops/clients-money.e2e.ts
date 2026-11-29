@@ -4,6 +4,7 @@ import { axeViolations } from "../a11y.ts";
 import { CLIENT, empty, fails, json, NEW_RECORD, RECORD, type Call, type OpsReply } from "./fixtures.ts";
 import { RECORD_PATH, READ_RECORD, openClient, glanceFigure, visitRow } from "./clients-fixtures.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
+import { ledger } from "../../apps/ops/src/content/ledger.ts";
 
 const ADD_CREDITS: Call = `POST ${RECORD_PATH}/credits`;
 
@@ -315,7 +316,7 @@ test("reads a consultation closed with no outcome as done, and says where a code
     },
   };
   await openClient(page, `/clients/${CLIENT.id}/visits`, { [READ_RECORD]: json(open) });
-  await expect(page.getByRole("row").filter({ hasText: "Consultation" })).toContainText(
+  await expect(page.getByRole("row").filter({ hasText: opsCopy.clients.visits.types.consultation })).toContainText(
     opsCopy.clients.visits.outcomes.done,
   );
   await expect(page.getByText(opsCopy.clients.visits.codes)).toBeVisible();
@@ -324,14 +325,14 @@ test("reads a consultation closed with no outcome as done, and says where a code
   await openClient(page, `/clients/${CLIENT.id}/visits`, {
     [READ_RECORD]: json({ ...RECORD, visits: { upcoming: [], past: RECORD.visits.past } }),
   });
-  await expect(page.getByRole("row").filter({ hasText: "Service visit" }).first()).toBeVisible();
+  await expect(page.getByRole("row").filter({ hasText: opsCopy.clients.visits.types.service }).first()).toBeVisible();
   await expect(page.getByText(opsCopy.clients.visits.codes)).toHaveCount(0);
 });
 
 test("says how each payment was made, and where the free visits came from", async ({ page }) => {
   await openClient(page, `/clients/${CLIENT.id}/payments`);
   const paid = page.getByRole("region", { name: opsCopy.clients.payments.title }).getByRole("row").nth(1);
-  await expect(paid).toContainText("UPI");
+  await expect(paid).toContainText(ledger.methods.upi ?? "");
   const card = page.getByRole("region", { name: opsCopy.clients.credits.title });
   await expect(card).toContainText(`${opsCopy.clients.credits.from}1 referral reward; 1 remedy, technician late`);
 });

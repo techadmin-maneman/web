@@ -7,6 +7,7 @@ import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Panel } from "@maneman/ui/Panel";
 import { NoValue } from "@maneman/ui/NoValue";
 import { care } from "../content/care.ts";
+import { ledger } from "../content/ledger.ts";
 import form from "@maneman/ui/forms.module.css";
 import { plainDate } from "@maneman/web-kit/plain-date";
 import { Toast } from "@maneman/ui/Toast";
@@ -66,7 +67,7 @@ function codeOf(entry: ClientPayment): string | null {
 /** How it was paid, as Razorpay names it, "UPI" or "Card"; a refund goes back the way its payment came. */
 function MethodCell({ entry }: { entry: ClientPayment }) {
   if (entry.kind === "refund" || entry.method === null) return <NoValue />;
-  return <>{copy.method(entry.method)}</>;
+  return <>{ledger.methods[entry.method] ?? entry.method}</>;
 }
 
 function CodeLine({ entry }: { entry: ClientPayment }) {
