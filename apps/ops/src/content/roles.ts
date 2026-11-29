@@ -111,7 +111,8 @@ export const roles = {
     give: (role: string) => `Give ${role}`,
     loses: (lost: string) => `Loses ${lost}.`,
     lost: (area: string, level: string) => `${area} (${level})`,
-    at: (lost: string, place: string) => `${lost} in ${place}`,
+    /** "Money (View) in Gurgaon", "Money (View) nationally" */
+    at: (lost: string, place: string | null) => (place === null ? `${lost} nationally` : `${lost} in ${place}`),
     typed: "ROLES",
     use: {
       open: "Use roles",

@@ -54,11 +54,9 @@ function lossWords(staff: StaffList, book: RolesBook, email: string, kept: reado
   const said = losses.map((loss) =>
     copy.at(
       loss.lost.map((each) => copy.lost(roles.areas[each.area], roles.levels[each.level])).join(", "),
-      placeWords(
-        loss.place.geography === "national"
-          ? { geography: "national", place: null }
-          : { geography: loss.place.geography, place: loss.place.name },
-      ),
+      loss.place.geography === "national"
+        ? null
+        : placeWords({ geography: loss.place.geography, place: loss.place.name }),
     ),
   );
   return copy.loses(said.join("; "));
