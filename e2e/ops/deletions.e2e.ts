@@ -25,6 +25,8 @@ const READ_ONLY = json({
     enforced: true,
     listed: true,
     grants: [{ department: "operations", level: "view", geography: "national", place: null }],
+    model: "grants",
+    roles: [],
     may_call: Object.keys(ROUTE_NEEDS).filter((call) => call !== "POST /api/deletion-requests/{id}/decision"),
   },
   cities: ["Gurgaon"],

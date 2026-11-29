@@ -115,7 +115,14 @@ test("ends More with the person signed in, every theme in sight, and the way out
     "GET /api/whoami": json({
       signed_in_as: "anil.verma@maneman.in",
       sign_out: "/cdn-cgi/access/logout",
-      staff: { enforced: false, listed: false, grants: [], may_call: Object.keys(ROUTE_NEEDS) },
+      staff: {
+        enforced: false,
+        listed: false,
+        grants: [],
+        model: "grants",
+        roles: [],
+        may_call: Object.keys(ROUTE_NEEDS),
+      },
       cities: ["Gurgaon"],
       every_city: true,
     }),

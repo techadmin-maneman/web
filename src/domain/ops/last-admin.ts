@@ -7,7 +7,7 @@
 export type AdminBy = "roles" | "grants";
 
 /** That an active person other than the one at `param` holds Admin nationally. */
-export function anotherAdmin(param: string, by: AdminBy): string {
+function anotherAdmin(param: string, by: AdminBy): string {
   const held =
     by === "roles"
       ? "SELECT 1 FROM staff_roles held WHERE held.email = other.email AND held.role = 'admin' AND held.geography = 'national'"

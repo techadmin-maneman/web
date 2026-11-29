@@ -10,7 +10,14 @@ export const signedInLocally = (cities: readonly string[]): Answer =>
   json({
     signed_in_as: "ops@localhost",
     sign_out: null,
-    staff: { enforced: false, listed: false, grants: [], may_call: Object.keys(ROUTE_NEEDS) },
+    staff: {
+      enforced: false,
+      listed: false,
+      grants: [],
+      model: "grants",
+      roles: [],
+      may_call: Object.keys(ROUTE_NEEDS),
+    },
     cities: [...cities],
     every_city: true,
   } satisfies OpsReply<"/api/whoami">);

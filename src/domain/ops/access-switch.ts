@@ -6,7 +6,7 @@ import type { Place } from "../../policy/access.ts";
 import { auditStatement, type AuditActor } from "../platform/audit.ts";
 
 /** How long after the switch grants may decide again; after it, grants are dropped. */
-export const UNDO_DAYS = 7;
+const UNDO_DAYS = 7;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 

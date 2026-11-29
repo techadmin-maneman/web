@@ -262,6 +262,8 @@ const signedInAs = (email: string) =>
       enforced: false,
       listed: true,
       grants: [],
+      model: "grants",
+      roles: [],
       may_call: ["GET /api/staff", "POST /api/staff", "POST /api/staff/delete"],
     },
   });

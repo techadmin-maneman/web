@@ -499,6 +499,8 @@ test("narrows the board to my own tasks, one kind, or a client found by name", a
           { department: "growth" as const, level: "manage" as const, geography: "national" as const, place: null },
           { department: "admin" as const, level: "manage" as const, geography: "national" as const, place: null },
         ],
+        model: "grants",
+        roles: [],
         may_call: ["GET /api/tasks", "GET /api/alerts"],
       },
     }),
@@ -533,7 +535,14 @@ test("counts in the header the tasks given to me that I have not seen, and lists
       sign_out: "/cdn-cgi/access/logout",
       cities: [],
       every_city: true,
-      staff: { enforced: false, listed: true, grants, may_call: ["GET /api/tasks", "GET /api/alerts"] },
+      staff: {
+        enforced: false,
+        listed: true,
+        grants,
+        model: "grants",
+        roles: [],
+        may_call: ["GET /api/tasks", "GET /api/alerts"],
+      },
     }),
   });
   const mine = page.getByRole("banner").getByRole("button", { name: opsCopy.shell.mine.label(3) });
@@ -560,6 +569,8 @@ test("names a client as plain text, and offers no way to a section, where the pe
         enforced: true,
         listed: true,
         grants: [],
+        model: "grants",
+        roles: [],
         may_call: ["GET /api/health", "GET /api/whoami", "GET /api/tasks", "GET /api/alerts", "GET /api/dispatch"],
       },
     }),

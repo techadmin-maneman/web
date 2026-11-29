@@ -17,6 +17,7 @@ const BOOK: RolesBook = {
   ],
   held: [],
   model: "grants",
+  roles_since: null,
 };
 
 const GURGAON = { geography: "city", name: "Gurgaon" } as const;
