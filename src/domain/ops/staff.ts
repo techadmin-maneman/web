@@ -292,9 +292,9 @@ export async function saveStaffMember(
  */
 export async function deleteStaffMember(
   db: D1Database,
-  input: Change & { readonly email: string; readonly before: StaffEntry },
+  input: Change & { readonly email: string; readonly before: StaffEntry; readonly wasRoles: string },
 ): Promise<void> {
-  const { email, before, actor, requestId, now } = input;
+  const { email, before, wasRoles, actor, requestId, now } = input;
   await db.batch([
     db.prepare("DELETE FROM staff_grants WHERE email = ?1").bind(email),
     db.prepare("DELETE FROM staff_roles WHERE email = ?1").bind(email),
@@ -308,7 +308,7 @@ export async function deleteStaffMember(
         action: "staff.delete",
         subject: { kind: "staff", id: email },
         requestId,
-        detail: { was_active: before.active, was_grants: codesOf(before.grants) },
+        detail: { was_active: before.active, was_grants: codesOf(before.grants), was_roles: wasRoles },
       },
       now,
     ),

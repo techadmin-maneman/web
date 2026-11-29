@@ -62,10 +62,10 @@ export const tasks = {
   overdueJump: (count: number) => `${quantity(count)} overdue, go to the first`,
   /** Each department's section, named as the navigation names it. */
   departments: DEPARTMENT_NAMES,
-  /** The bar over the board: all, a person's own, nobody's or overdue; one kind; or a client by name or number. */
+  /** The bar over the board: all, a person's own, nobody's or overdue; one kind; or whom a task is about. */
   filters: {
     label: "Narrow the tasks",
-    search: "Find a client",
+    search: "Find by name or number",
     kind: "Kind",
     allKinds: "Kind: All",
     /** The four views, each with how many it shows, in the words the console already gives each. */

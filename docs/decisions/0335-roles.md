@@ -22,21 +22,38 @@ roles themselves, who holds them, and the check that reads them. Grants still de
    - in each area, at each place, the highest level any of their roles gives there;
    - Reports and Settings · System reach a person only through a role given nationally.
 4. **Who may change roles** (`src/policy/role-edits.ts`), as the Staff page's rules have it while grants decide:
-   - giving or taking a role asks Admin MANAGE over the role's place;
-   - only a national Admin adds, changes or deletes the business's own roles;
+   - giving or taking a role asks Admin MANAGE over the role's place, and a person: never a service token;
+   - only a national Admin, a person, adds, changes or deletes the business's own roles, or reads the proposal. This is
+     asked even while the list is not enforced, as running access is;
    - deleting one somebody holds asks for confirmation first, then takes it back from them;
-   - nobody may take back the last Admin role held nationally by an active person.
+   - nobody may take back the last Admin role held nationally by an active person. That includes taking someone off
+     the Staff list or switching them off, which also asks Admin MANAGE over each role they hold
+     (`src/http/roles-may-go.ts`);
+   - the design's place-bound roles: Admin is given only nationally, a City manager at a city, and a Zone manager at a
+     zone.
+   - Renaming a city or zone moves the roles held there, and one a role names is not deleted, as with grants.
 5. **The routes:**
    - `GET /api/roles`, which reads roles held only at the caller's own places;
    - `POST /api/roles`, `PATCH /api/roles/{id}` and `DELETE /api/roles/{id}`;
    - `POST /api/staff/roles` and `POST /api/staff/roles/take`;
    - `GET /api/access/proposal`: each person's grants, with the built-in role nearest each, for the switch.
-6. **Every change is audited:** `role.add`, `role.change`, `role.delete`, `staff.role_give` and `staff.role_take`.
+6. **Every change is audited, with what it was:**
+   - `role.add`, `role.change` and `role.delete` keep the role's name and levels, and the change's `was_` ones;
+   - `role.delete` also keeps who held it;
+   - `staff.role_give` is written only when the role was new to them;
+   - `staff.role_take` is written for each role taken back;
+   - `staff.delete` keeps the roles they held.
 7. **Grants still decide.** `staff_access_mode.model` stays `grants` until the switch, which comes with the Staff and
    Roles screens.
 
 ## Consequences
 
+- **The proposal** maps each grant to the nearest built-in role. It never proposes Money a grant did not hold:
+  - a national Operations MANAGE, or Admin short of MANAGE, is proposed Dispatcher and Supply chain, not a City manager;
+  - a place's Operations or Admin MANAGE is proposed that place's City or Zone manager;
+  - some proposals narrow (Finance VIEW becomes Viewer), and the switch's preview shows what each adds and takes away.
+- Two national Admins taking each other's Admin role at the same moment could both pass the last-Admin check, as on the
+  Staff list today. The switch release closes both.
 - The switch must also carry what [0334](0334-the-areas.md) lists: the national read, the checks made inside routes,
   and figures kept to Money.
 - Tests:

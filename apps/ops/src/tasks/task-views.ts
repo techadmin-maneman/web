@@ -33,13 +33,18 @@ function inView(view: TaskView, row: Row, me: string | null, now: Date): boolean
   return true;
 }
 
-/** The rows of the kind asked, and of the client found by part of a name or a number. */
+/** Whom a task is about, as the board searches it: the client's name and number, or a technician's name. */
+const whoOf = (task: Row["task"]): string =>
+  task.facts.group === "leave_request" || task.facts.group === "kit_request"
+    ? task.facts.technician
+    : `${task.person?.name ?? ""} ${task.person?.mobile ?? ""}`;
+
+/** The rows of the kind asked, and of the client or technician found by part of a name, or a client's number. */
 function ofKindAndClient(rows: readonly Row[], filter: TaskFilter): Row[] {
   const search = filter.search.trim().toLowerCase();
   return rows.filter(
     ({ group, task }) =>
-      (filter.kind === "" || group === filter.kind) &&
-      (search === "" || `${task.person?.name ?? ""} ${task.person?.mobile ?? ""}`.toLowerCase().includes(search)),
+      (filter.kind === "" || group === filter.kind) && (search === "" || whoOf(task).toLowerCase().includes(search)),
   );
 }
 

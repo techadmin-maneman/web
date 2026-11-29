@@ -70,6 +70,13 @@ export const BUILT_IN_ROLES = {
 
 export type BuiltInRole = keyof typeof BUILT_IN_ROLES;
 
+/** The built-in roles given only at one kind of place, as the design's table has them; any other at any place. */
+export const ROLE_PLACES: Readonly<Partial<Record<BuiltInRole, Place["geography"]>>> = {
+  city_manager: "city",
+  zone_manager: "zone",
+  admin: "national",
+};
+
 /** The areas that hold no place of their own: a role reaches them only where it is given nationally. */
 const PLACELESS_AREAS: readonly Area[] = ["reports", "settings_system"];
 

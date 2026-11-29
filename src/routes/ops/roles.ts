@@ -5,6 +5,7 @@
 import { opsRoute } from "../../http/session-routes.ts";
 import { z } from "@hono/zod-openapi";
 import type { Context } from "hono";
+import { routePath } from "hono/route";
 import { actorOf } from "../../http/audit.ts";
 import type { App, AppEnv } from "../../http/context.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
@@ -22,10 +23,10 @@ import {
   type RolesBook,
 } from "../../domain/ops/roles.ts";
 import { readStaffBook, type StaffBook } from "../../domain/ops/staff.ts";
-import { can, GEOGRAPHIES, LEVELS, NATIONAL, type CallerAccess, type Place } from "../../policy/access.ts";
+import { can, GEOGRAPHIES, LEVELS, NATIONAL, samePlace, type CallerAccess, type Place } from "../../policy/access.ts";
 import { AREAS } from "../../policy/areas.ts";
 import { leavesNoNationalAdminRole, mayGiveRole, mayShapeRoles } from "../../policy/role-edits.ts";
-import { BUILT_IN_ROLES } from "../../policy/roles.ts";
+import { BUILT_IN_ROLES, ROLE_PLACES } from "../../policy/roles.ts";
 
 const LevelsSchema = z.partialRecord(z.enum(AREAS), z.enum(LEVELS)).openapi("RoleLevels");
 const PlaceFields = {
@@ -216,10 +217,25 @@ const nameTaken = (roles: RolesBook, name: string, except?: string) =>
   roles.custom.some((role) => role.id !== except && role.name.toLowerCase() === name.toLowerCase()) ||
   Object.values(BUILT_IN_ROLES).some((role) => role.name.toLowerCase() === name.toLowerCase());
 
+/**
+ * Whether the caller may shape the business's roles, or read the proposal: a national Admin, a person. Asked even
+ * while the list is not enforced, as running access is, so no token shapes what people will hold.
+ */
+function shapesRoles(c: Context<AppEnv>, access: CallerAccess): boolean {
+  if (mayShapeRoles(access.caller)) return true;
+  c.var.log.warn("staff_access_refused", {
+    route: routePath(c, -1),
+    method: c.req.method,
+    asked: "admin:manage:national",
+    caller: access.caller.kind,
+  });
+  return false;
+}
+
 function registerShaping(app: App): void {
   app.openapi(addRoute, async (c) => {
     const access = await callerAccess(c);
-    if (!goesAhead(c, access, mayShapeRoles(access.caller), "admin:manage:national")) return refuse(c, "not_permitted");
+    if (!shapesRoles(c, access)) return refuse(c, "not_permitted");
     const sent = c.req.valid("json");
     if (nameTaken(await readRolesBook(c.env.DB), sent.name)) return refuse(c, "code_exists");
     await addRole(c.env.DB, { id: crypto.randomUUID(), name: sent.name, levels: sent.levels, ...change(c) });
@@ -228,25 +244,27 @@ function registerShaping(app: App): void {
 
   app.openapi(changeRoute, async (c) => {
     const access = await callerAccess(c);
-    if (!goesAhead(c, access, mayShapeRoles(access.caller), "admin:manage:national")) return refuse(c, "not_permitted");
+    if (!shapesRoles(c, access)) return refuse(c, "not_permitted");
     const { id } = c.req.valid("param");
     const sent = c.req.valid("json");
     const roles = await readRolesBook(c.env.DB);
-    if (!roles.custom.some((role) => role.id === id)) return refuse(c, "not_found");
+    const was = roles.custom.find((role) => role.id === id);
+    if (was === undefined) return refuse(c, "not_found");
     if (nameTaken(roles, sent.name, id)) return refuse(c, "code_exists");
-    await changeRole(c.env.DB, { id, name: sent.name, levels: sent.levels, ...change(c) });
+    await changeRole(c.env.DB, { was, name: sent.name, levels: sent.levels, ...change(c) });
     return c.json(await currentBook(c, access), 200);
   });
 
   app.openapi(deleteRoute, async (c) => {
     const access = await callerAccess(c);
-    if (!goesAhead(c, access, mayShapeRoles(access.caller), "admin:manage:national")) return refuse(c, "not_permitted");
+    if (!shapesRoles(c, access)) return refuse(c, "not_permitted");
     const { id } = c.req.valid("param");
     const roles = await readRolesBook(c.env.DB);
-    if (!roles.custom.some((role) => role.id === id)) return refuse(c, "not_found");
-    const held = roles.held.filter((each) => each.role === id).length;
-    if (held > 0 && c.req.valid("query").confirm !== "true") return refuse(c, "in_use");
-    await deleteRole(c.env.DB, { id, held, ...change(c) });
+    const role = roles.custom.find((each) => each.id === id);
+    if (role === undefined) return refuse(c, "not_found");
+    const holders = roles.held.filter((each) => each.role === id);
+    if (holders.length > 0 && c.req.valid("query").confirm !== "true") return refuse(c, "in_use");
+    await deleteRole(c.env.DB, { role, holders, ...change(c) });
     return c.body(null, 204);
   });
 }
@@ -264,13 +282,19 @@ function registerHolding(app: App): void {
       return refuse(c, "invalid_request", ["role"]);
     }
     const place = placeSent(sent, staff);
-    if (place === null) return refuse(c, "invalid_request", ["place"]);
+    const bound = isBuiltIn(sent.role) ? ROLE_PLACES[sent.role] : undefined;
+    if (place === null || (bound !== undefined && place.geography !== bound)) {
+      return refuse(c, "invalid_request", ["place"]);
+    }
     if (access.caller.kind === "service") return refuse(c, "not_permitted");
     if (!goesAhead(c, access, mayGiveRole(access.caller, place, staff.zoneOf), "admin:manage:place")) {
       return refuse(c, "not_permitted");
     }
     if (!staff.people.some((person) => person.email === email)) return refuse(c, "not_found");
-    await giveRole(c.env.DB, { email, role: sent.role, place, ...change(c) });
+    const holds = roles.held.some(
+      (held) => held.email === email && held.role === sent.role && samePlace(held.place, place),
+    );
+    if (!holds) await giveRole(c.env.DB, { email, role: sent.role, place, ...change(c) });
     return c.json(await currentBook(c, access), 200);
   });
 
@@ -288,7 +312,7 @@ function registerHolding(app: App): void {
       return refuse(c, "not_permitted");
     }
     const active = new Set(staff.people.filter((person) => person.active).map((person) => person.email));
-    if (leavesNoNationalAdminRole(roles.held, held, active)) return refuse(c, "last_admin");
+    if (leavesNoNationalAdminRole(roles.held, [held], active)) return refuse(c, "last_admin");
     await takeRole(c.env.DB, { held, ...change(c) });
     return c.json(await currentBook(c, access), 200);
   });
@@ -300,7 +324,7 @@ export function registerOpsRoles(app: App): void {
   registerHolding(app);
   app.openapi(proposalRoute, async (c) => {
     const access = await callerAccess(c);
-    if (!goesAhead(c, access, mayShapeRoles(access.caller), "admin:manage:national")) return refuse(c, "not_permitted");
+    if (!shapesRoles(c, access)) return refuse(c, "not_permitted");
     const staff = await readStaffBook(c.env.DB);
     const people = staff.people.map((person) => ({
       email: person.email,

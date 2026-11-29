@@ -177,6 +177,31 @@ describe("a zone", () => {
     expect((await send("PATCH", "/api/zones/Nowhere", { name: "Eastern" })).status).toBe(404);
   });
 
+  // A role held at a city or a zone (docs/decisions/0335-roles.md) follows it, as a grant does, and keeps it.
+  it("moves a role held at a city or a zone with it when it is renamed, and keeps a zone a role names", async () => {
+    await send("POST", "/api/zones", { name: "Deccan" });
+    const at = NOW.toISOString();
+    await env.DB.batch([
+      env.DB.prepare(
+        "INSERT INTO staff (email, active, added_by, added_at) VALUES ('lead@maneman.test', 1, 'test', ?1)",
+      ).bind(at),
+      env.DB.prepare(
+        `INSERT INTO staff_roles (email, role, geography, place, given_by, given_at)
+         VALUES ('lead@maneman.test', 'city_manager', 'city', 'Gurgaon', 'test', ?1),
+                ('lead@maneman.test', 'zone_manager', 'zone', 'Deccan', 'test', ?1)`,
+      ).bind(at),
+    ]);
+    const city = { name: "Gurugram", state_code: "HR", state: "Haryana", zone: "NCR", served: true, active: true };
+    expect((await send("PATCH", "/api/cities/Gurgaon", city)).status).toBe(200);
+    expect((await send("PATCH", "/api/zones/Deccan", { name: "Western" })).status).toBe(200);
+    const places = await env.DB.prepare("SELECT geography, place FROM staff_roles ORDER BY geography").all();
+    expect(places.results).toEqual([
+      { geography: "city", place: "Gurugram" },
+      { geography: "zone", place: "Western" },
+    ]);
+    expect((await send("DELETE", "/api/zones/Western")).status).toBe(409);
+  });
+
   it("is deleted only while nothing names it, as the list says", async () => {
     await send("POST", "/api/zones", { name: "Deccan" });
     const listed = await (await send("GET", "/api/cities")).json<{ deletable_zones: string[] }>();

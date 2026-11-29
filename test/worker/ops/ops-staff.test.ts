@@ -199,7 +199,7 @@ describe("POST /api/staff/delete", () => {
       {
         actor: OWNER,
         subject_id: "mumbai@maneman.in",
-        detail: JSON.stringify({ was_active: true, was_grants: "growth:act:city:Mumbai" }),
+        detail: JSON.stringify({ was_active: true, was_grants: "growth:act:city:Mumbai", was_roles: "" }),
       },
     ]);
   });

@@ -95,6 +95,7 @@ function renamed(db: D1Database, from: string, to: string): D1PreparedStatement[
       db.prepare(`UPDATE ${table} SET ${column} = ?2 WHERE ${column} = ?1`).bind(from, to),
     ),
     db.prepare("UPDATE staff_grants SET place = ?2 WHERE geography = 'city' AND place = ?1").bind(from, to),
+    db.prepare("UPDATE staff_roles SET place = ?2 WHERE geography = 'city' AND place = ?1").bind(from, to),
     db.prepare("DELETE FROM cities WHERE name = ?1").bind(from),
   ];
 }

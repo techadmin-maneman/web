@@ -23,15 +23,16 @@ const nationalAdmin = (held: Holding, active: ReadonlySet<string>): boolean =>
   held.role === "admin" && held.place.geography === "national" && active.has(held.email);
 
 /**
- * Whether taking this role leaves nobody active holding Admin nationally, when somebody does now. Roles given from
+ * Whether taking these roles leaves nobody active holding Admin nationally, when somebody does now. Roles given from
  * nothing, as a new list's, may be built up freely.
  */
 export function leavesNoNationalAdminRole(
   held: readonly Holding[],
-  taking: Holding,
+  taking: readonly Holding[],
   active: ReadonlySet<string>,
 ): boolean {
+  const taken = new Set(taking.map((each) => each.id));
   const before = held.some((each) => nationalAdmin(each, active));
-  const after = held.some((each) => each.id !== taking.id && nationalAdmin(each, active));
+  const after = held.some((each) => !taken.has(each.id) && nationalAdmin(each, active));
   return before && !after;
 }

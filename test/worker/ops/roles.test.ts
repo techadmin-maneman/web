@@ -5,7 +5,7 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { markDatabase } from "../helpers.ts";
-import { enforce, listStaff, opsAs, person, post } from "./staff-fixtures.ts";
+import { allowToken, enforce, listStaff, opsAs, person, post, token } from "./staff-fixtures.ts";
 
 const OWNER = "owner@maneman.in";
 const GURGAON_ADMIN = "gurgaon.admin@maneman.in";
@@ -148,5 +148,100 @@ describe("the switch from grants", () => {
       { role: "care_agent", geography: "national", place: null },
     ]);
     expect(await errorCode(await send(gurgaonAdmin(), "GET", "/api/access/proposal"))).toBe("not_permitted");
+  });
+});
+
+describe("while the Staff list is not enforced", () => {
+  beforeEach(async () => {
+    await env.DB.prepare("UPDATE staff_access_mode SET enforced = 0 WHERE id = 1").run();
+    await allowToken("ci");
+  });
+
+  it("lets no service token shape a role, give one or take one back", async () => {
+    const ci = () => opsAs(token("ci"));
+    expect(await errorCode(await post(ci(), "/api/roles", { name: "Token's", levels: {} }))).toBe("not_permitted");
+    const id = (await (await post(owner(), "/api/roles", { name: "Field lead", levels: {} })).json<Book>()).custom[0]
+      ?.id;
+    expect(await errorCode(await send(ci(), "PATCH", `/api/roles/${id ?? ""}`, { name: "Wider", levels: {} }))).toBe(
+      "not_permitted",
+    );
+    expect(await errorCode(await send(ci(), "DELETE", `/api/roles/${id ?? ""}`))).toBe("not_permitted");
+    const give = { email: ASHA, role: "viewer", geography: "national", place: null };
+    expect(await errorCode(await post(ci(), "/api/staff/roles", give))).toBe("not_permitted");
+    await post(owner(), "/api/staff/roles", give);
+    const held = (await (await send(owner(), "GET", "/api/roles")).json<Book>()).held[0]?.id;
+    expect(await errorCode(await post(ci(), "/api/staff/roles/take", { id: held }))).toBe("not_permitted");
+    expect(await errorCode(await send(ci(), "GET", "/api/access/proposal"))).toBe("not_permitted");
+  });
+});
+
+describe("the roles read, given and audited", () => {
+  it("shows a city's Admin only the roles held in their own places", async () => {
+    for (const place of [null, "Delhi", "Gurgaon"]) {
+      const geography = place === null ? "national" : "city";
+      await post(owner(), "/api/staff/roles", { email: ASHA, role: "viewer", geography, place });
+    }
+    const seen = (await (await send(gurgaonAdmin(), "GET", "/api/roles")).json<Book>()).held;
+    expect(seen.map((held) => held.place)).toEqual(["Gurgaon"]);
+  });
+
+  it("gives Admin only nationally, and a City or Zone manager only at a city or a zone", async () => {
+    const give = (role: string, geography: string, place: string | null) =>
+      post(owner(), "/api/staff/roles", { email: ASHA, role, geography, place });
+    expect(await errorCode(await give("admin", "city", "Gurgaon"))).toBe("invalid_request");
+    expect(await errorCode(await give("city_manager", "national", null))).toBe("invalid_request");
+    expect(await errorCode(await give("zone_manager", "city", "Gurgaon"))).toBe("invalid_request");
+    expect((await give("city_manager", "city", "Gurgaon")).status).toBe(200);
+  });
+
+  it("audits a role given once, however often it is given again, and what a role was before it changed", async () => {
+    const give = { email: ASHA, role: "viewer", geography: "national", place: null };
+    await post(owner(), "/api/staff/roles", give);
+    await post(owner(), "/api/staff/roles", give);
+    expect(await audited("staff.role_give")).toBe(1);
+    const id = (
+      await (await post(owner(), "/api/roles", { name: "Field lead", levels: { dispatch: "view" } })).json<Book>()
+    ).custom[0]?.id;
+    await send(owner(), "PATCH", `/api/roles/${id ?? ""}`, { name: "Field lead", levels: { dispatch: "manage" } });
+    const detail = await env.DB.prepare("SELECT detail FROM audit_log WHERE action = 'role.change'").first<{
+      detail: string;
+    }>();
+    expect(JSON.parse(detail?.detail ?? "{}")).toMatchObject({
+      levels: "dispatch:manage",
+      was_levels: "dispatch:view",
+    });
+  });
+});
+
+describe("a member of staff taken off the list", () => {
+  it("is taken off only where the caller reaches every role they hold, and never with the last national Admin", async () => {
+    await listStaff("lead@maneman.in", ["operations:act:city:Gurgaon"]);
+    await post(owner(), "/api/staff/roles", {
+      email: "lead@maneman.in",
+      role: "viewer",
+      geography: "national",
+      place: null,
+    });
+    expect(await errorCode(await post(gurgaonAdmin(), "/api/staff/delete", { email: "lead@maneman.in" }))).toBe(
+      "not_permitted",
+    );
+    await post(owner(), "/api/staff/roles", { email: ASHA, role: "admin", geography: "national", place: null });
+    expect(await errorCode(await post(owner(), "/api/staff/delete", { email: ASHA }))).toBe("last_admin");
+  });
+});
+
+describe("the proposal from grants", () => {
+  it("gives a national Operations MANAGE the field and the stock without Money, and a place's MANAGE its manager", async () => {
+    await listStaff("ops@maneman.in", ["operations:manage:national", "finance:act:national", "growth:view:national"]);
+    await listStaff("zone@maneman.in", ["operations:manage:zone:NCR"]);
+    const { people } = await (
+      await send(owner(), "GET", "/api/access/proposal")
+    ).json<{
+      people: { email: string; roles: { role: string; geography: string; place: string | null }[] }[];
+    }>();
+    const rolesOf = (email: string) => people.find((each) => each.email === email)?.roles.map((each) => each.role);
+    expect(rolesOf("ops@maneman.in")).toEqual(["dispatcher", "supply_chain", "finance", "viewer"]);
+    expect(rolesOf("zone@maneman.in")).toEqual(["zone_manager"]);
+    expect(rolesOf(OWNER)).toEqual(["admin"]);
   });
 });

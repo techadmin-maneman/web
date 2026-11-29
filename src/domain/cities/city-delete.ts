@@ -15,6 +15,7 @@ const unused = (name: string): string =>
       ([table, column]) => `NOT EXISTS (SELECT 1 FROM ${table} WHERE ${column} = ${name})`,
     ),
     `NOT EXISTS (SELECT 1 FROM staff_grants WHERE geography = 'city' AND place = ${name})`,
+    `NOT EXISTS (SELECT 1 FROM staff_roles WHERE geography = 'city' AND place = ${name})`,
   ].join(" AND ");
 
 /** The cities nothing but their own settings names, which may be deleted. */

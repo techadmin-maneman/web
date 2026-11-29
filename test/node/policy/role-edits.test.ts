@@ -32,13 +32,13 @@ describe("the last Admin role held nationally", () => {
   const active = new Set(["owner@maneman.in", "second@maneman.in"]);
 
   it("stays, but one of two may go", () => {
-    expect(leavesNoNationalAdminRole([owner], owner, active)).toBe(true);
-    expect(leavesNoNationalAdminRole([owner, second], owner, active)).toBe(false);
+    expect(leavesNoNationalAdminRole([owner], [owner], active)).toBe(true);
+    expect(leavesNoNationalAdminRole([owner, second], [owner], active)).toBe(false);
   });
 
   it("counts only people still let in, and leaves a list with none yet to be built", () => {
-    expect(leavesNoNationalAdminRole([owner, second], owner, new Set(["owner@maneman.in"]))).toBe(true);
+    expect(leavesNoNationalAdminRole([owner, second], [owner], new Set(["owner@maneman.in"]))).toBe(true);
     const viewer = { id: 3, email: "owner@maneman.in", role: "viewer", place: NATIONAL };
-    expect(leavesNoNationalAdminRole([viewer], viewer, active)).toBe(false);
+    expect(leavesNoNationalAdminRole([viewer], [viewer], active)).toBe(false);
   });
 });
