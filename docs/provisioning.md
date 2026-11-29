@@ -682,6 +682,25 @@ The free plan gives the zone one rate-limiting rule. It keeps one address from s
 
 Anything that sends more than 50 API requests in 10 seconds from one address is blocked too. The load test (`scripts/staging/load-test-leads.ts`) sends 50 at once: run it with `--people 20`, or switch the rule off for its run and on again after. If ops working from one office are shown Cloudflare's block page, raise **Requests** rather than delete the rule.
 
+## 16. Frappe HR
+
+Staff records, leave and payroll live in Frappe HR (docs/hr/frappe-hr-design.md, ADR 0337). Staging and production
+share the one site; staging reads and writes its Test employees alone (`FRAPPE_TEST_EMPLOYEES_ONLY`).
+
+1. **The site's setup.** With a System Manager's key in `.env.frappe` (docs/env-files.md), run
+   `node --env-file=.env.frappe scripts/ops/setup-frappe.ts --check`, read what it would change, then run it without
+   `--check`. Run it again on or after 1 January each year, so the year's leave carries the last over.
+2. **The console's own user and key.** Add `--integration-user hr-integration@maneman.in` to the same command: it makes
+   the user (HR Manager, HR User and Leave Approver) and writes its key to `.env.frappe-worker`, which git ignores. A
+   key made already cannot be read back; `--new-key` makes a new one.
+3. **The webhook secret.** Add `FRAPPE_WEBHOOK_SECRET` to `.env.frappe`: 48 hex characters (`openssl rand -hex 24`).
+4. **The Worker's secrets.** `node --env-file=.env.frappe scripts/ops/put-frappe-secrets.ts --env <env>` sets
+   `FRAPPE_URL`, `FRAPPE_API_KEY`, `FRAPPE_API_SECRET` and `FRAPPE_WEBHOOK_SECRET`. `HR_PROVIDER` is `frappe` in
+   `wrangler.jsonc`, so the Worker refuses to start until they are set: set them before the release that turns it on.
+5. **The webhooks,** once that release is serving: add `--staging-hook https://staging.maneman.in/api/hooks/frappe` to
+   the setup command. They are signed with the secret from point 3. The hooks path has its Access bypass on staging
+   (step 12, point 3).
+
 ## Before the first production release of Phase 2
 
 Production runs 268eaa4, of 21 September 2026. The next release carries every migration since, and a Worker that binds what production has never had. Before starting `deploy-production.yml`:

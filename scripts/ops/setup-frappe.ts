@@ -4,6 +4,10 @@
 //   node --env-file=.env.frappe scripts/ops/setup-frappe.ts --check   read-only: what it would change
 //   node --env-file=.env.frappe scripts/ops/setup-frappe.ts           changes it
 //
+// --integration-user <email> makes the console's own Frappe user and its key (scripts/lib/frappe-integration-user.ts),
+// and --new-key makes it a new key. --staging-hook <url> and --production-hook <url> add each console's webhooks,
+// signed with FRAPPE_WEBHOOK_SECRET.
+//
 // `.env.frappe` holds FRAPPE_URL, FRAPPE_API_KEY and FRAPPE_API_SECRET of a System Manager (docs/env-files.md). No
 // secret is printed.
 //
@@ -13,9 +17,19 @@
 
 import { parseArgs } from "node:util";
 import { frappeScriptClient, FrappeRefused, type FrappeDoc } from "../lib/frappe-client.ts";
+import { ensureIntegrationUser } from "../lib/frappe-integration-user.ts";
+import { requiredEnv } from "../lib/zoho-script-client.ts";
 import { APPROVER_PROFILE, frappeSetupPlan, PAYROLL_APPROVER, type DocStep } from "../lib/frappe-setup-plan.ts";
 
-const { values: options } = parseArgs({ options: { check: { type: "boolean", default: false } } });
+const { values: options } = parseArgs({
+  options: {
+    check: { type: "boolean", default: false },
+    "integration-user": { type: "string" },
+    "new-key": { type: "boolean", default: false },
+    "staging-hook": { type: "string" },
+    "production-hook": { type: "string" },
+  },
+});
 const check = options.check;
 
 const COMPANY = "Mane Man";
@@ -24,7 +38,7 @@ const plan = frappeSetupPlan({
   company: COMPANY,
   abbr: "MM",
   cities: ["Gurgaon", "Delhi", "Noida", "Ghaziabad"],
-  hooks: null,
+  hooks: { staging: options["staging-hook"] ?? null, production: options["production-hook"] ?? null },
 });
 
 let failures = 0;
@@ -85,7 +99,9 @@ async function apply(step: DocStep): Promise<void> {
   const have = await found(step);
   if (have === null) {
     // Doctypes named by a prompt take the name from __newname; the others ignore it.
-    const doc = step.name === undefined ? step.doc : { ...step.doc, name: step.name, __newname: step.name };
+    const named = step.name === undefined ? step.doc : { ...step.doc, name: step.name, __newname: step.name };
+    // A webhook is signed with the secret the Worker checks; Frappe never gives it back, so it is set once, here.
+    const doc = step.doctype === "Webhook" ? { ...named, webhook_secret: requiredEnv("FRAPPE_WEBHOOK_SECRET") } : named;
     return change(what, "create", step.submit === true ? "and submit" : "", async () => {
       const made = await site.insert(step.doctype, doc);
       if (step.submit === true) await site.submit(step.doctype, String(made.name));
@@ -324,6 +340,17 @@ await settings();
 await expensesOff();
 await approverOnly(owner);
 await assignLeave();
+const integration = options["integration-user"];
+if (integration !== undefined) {
+  const done = await ensureIntegrationUser(site, integration, {
+    check,
+    newKey: options["new-key"],
+    keyFile: ".env.frappe-worker",
+    url: requiredEnv("FRAPPE_URL"),
+  });
+  const outcomes = { same: "same", created: "create", roles: "update", keyed: "update" } as const;
+  for (const outcome of done) report(outcomes[outcome], `User ${integration}`, outcome);
+}
 
 console.log(failures === 0 ? "\nFrappe HR is set up" : `\n${String(failures)} problem(s) on the site`);
 process.exit(failures === 0 ? 0 : 1);
