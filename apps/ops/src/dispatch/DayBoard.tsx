@@ -21,6 +21,8 @@ import type { Job, Target } from "./job.ts";
 import { minutesOf } from "./job.ts";
 import type { InHand } from "./MoveBar.tsx";
 import styles from "./dispatch.module.css";
+import { Initials } from "@maneman/ui/Initials";
+import { Legend } from "./Grid.tsx";
 
 const copy = dispatch.day;
 
@@ -69,6 +71,16 @@ interface Props {
   readonly now: number;
   readonly onOpen: (job: Job, from: HTMLElement) => void;
   readonly onLand: (to: Target) => void;
+}
+
+/** What a technician with nothing booked takes nothing for all day, said across their row: training, or leave. */
+function offDay(board: Board, row: BoardRow, date: string): string | null {
+  if (row.in_training) return dispatch.board.training;
+  const away = board.leave.some(
+    (leave) =>
+      leave.technician_id === row.technician_id && leave.from <= date && date <= leave.to && leave.from_time === null,
+  );
+  return away ? dispatch.board.away : null;
 }
 
 function rowCells(props: Props, row: BoardRow, steps: readonly number[], visits: readonly Visit[]): TimelineCell[] {
@@ -218,21 +230,16 @@ export function DayBoard(props: Props) {
     const visits = visitsOf(row).filter((visit) => visit.ghostOf === undefined);
     const booked = visits.reduce((sum, visit) => sum + visit.to - visit.from, 0);
     const at = lastAt(blocksOf(row));
-    const away = props.board.leave.some(
-      (leave) =>
-        leave.technician_id === row.technician_id &&
-        leave.from <= props.date &&
-        props.date <= leave.to &&
-        leave.from_time === null,
-    );
+    const off = visits.length === 0 ? offDay(props.board, row, props.date) : null;
     return {
       key: row.technician_id,
       head: row.name,
+      mark: <Initials name={row.name} small />,
       meta: at ?? copy.rowMeta(row.zone, visits.length, booked),
       load: dayMinutes === 0 ? 0 : booked / dayMinutes,
       cells:
-        away && visits.length === 0
-          ? [{ key: `${row.technician_id}/away`, span: steps.length, look: "leave", children: dispatch.board.away }]
+        off !== null
+          ? [{ key: `${row.technician_id}/away`, span: steps.length, look: "leave", children: off }]
           : rowCells(
               props,
               row,
@@ -255,6 +262,7 @@ export function DayBoard(props: Props) {
         rows={nobodyShown.length === 0 ? rows : [nobodyRow(props, steps, nobodyShown), ...rows]}
         now={nowStep(steps, props.date, props.now)}
       />
+      <Legend as="p" />
     </>
   );
 }

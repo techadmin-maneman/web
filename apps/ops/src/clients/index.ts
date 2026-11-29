@@ -2,6 +2,7 @@
 
 export { AtFault } from "./AtFault.tsx";
 export { BookVisit, type Prefill } from "./BookVisit.tsx";
+export { firstChoiceOf } from "./BookOne.tsx";
 export { CancelVisit } from "./CancelVisit.tsx";
 export { CloseVisit } from "./CloseVisit.tsx";
 export { Reach } from "./Reach.tsx";

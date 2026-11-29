@@ -315,11 +315,14 @@ interface GridProps {
 
 const KEYS = ["service", "consultation", "one_visit", "first_fit", "replacement"] as const;
 
-/** Beneath the board: what each block's edge and each state on a block says. */
-function Legend() {
+/**
+ * Beneath the board, the week's as its table's caption and the day's as a line: what each block's edge and each state
+ * on a block says.
+ */
+export function Legend({ as: Tag = "caption" }: { as?: "caption" | "p" }) {
   const words = dispatch.legend;
   return (
-    <caption className={styles.legend}>
+    <Tag className={classes(styles.legend, Tag === "p" && styles.dayLegend)}>
       {KEYS.map((kind) => (
         <span key={kind} className={classes(styles.key, INKS[kind])}>
           {dispatch.kinds[kind]}
@@ -329,7 +332,7 @@ function Legend() {
       <Badge tone="done">{dispatch.chips.completed}</Badge>
       <Badge tone="warning">{dispatch.chips.terminated}</Badge>
       <Badge tone="attention">{dispatch.chips.proposal}</Badge>
-    </caption>
+    </Tag>
   );
 }
 

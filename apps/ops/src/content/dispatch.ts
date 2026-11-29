@@ -127,6 +127,8 @@ export const dispatch = {
     empty: "No technicians on this board.",
     /** A day ops recorded leave on: no job can be dropped there, and none is offered (ADR 0062). */
     away: "Away",
+    /** A technician in training, the whole day: they take no visits till ops mark it done. */
+    training: "Training, not taking visits",
     awayLabel: (technician: string, date: string) => `${technician} is away on ${date}`,
     /** Leave over part of a day: "Away 2–5 pm". */
     awayFor: (hours: string) => `Away ${hours}`,
@@ -357,6 +359,8 @@ export const dispatch = {
     sendQuietly: "Move",
     sending: "Moving…",
   },
+  /** Book a visit from the head: the client found first, then their own booking panel. */
+  book: { title: "Book a visit" },
   /** A day on the road, opened from a column's head (ADR 0120). */
   routes: {
     open: "Routes",

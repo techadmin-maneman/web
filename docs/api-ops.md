@@ -53727,6 +53727,10 @@ Request body:
               }
             ]
           },
+          "in_training": {
+            "type": "boolean",
+            "description": "In training: takes no visits till ops mark it done."
+          },
           "days": {
             "type": "array",
             "items": {
@@ -53756,6 +53760,7 @@ Request body:
           "name",
           "initials",
           "zone",
+          "in_training",
           "days"
         ],
         "additionalProperties": false

@@ -1,6 +1,7 @@
 // What the tasks feature offers the rest of the app; every other feature imports it from here alone.
 
 export { BookFromTask } from "./BookFromTask.tsx";
+export { ClientChoice, type Found } from "./ClientChoice.tsx";
 export { TakeButton } from "./TaskActions.tsx";
 export { DecideLink } from "./DecideLink.tsx";
 export type { Acting } from "./TaskDetail.tsx";

@@ -32046,6 +32046,8 @@ export interface components {
                 name: string;
                 initials: string;
                 zone: string | null;
+                /** @description In training: takes no visits till ops mark it done. */
+                in_training: boolean;
                 days: {
                     /** Format: date */
                     date: string;
