@@ -23,6 +23,7 @@ import {
   shell,
 } from "../../apps/ops/src/content.ts";
 import { EDITING } from "../../apps/ops/src/content/common.ts";
+import { rolesOf } from "./fixtures/whoami.ts";
 
 const PANELS = [
   "/settings/field",
@@ -58,7 +59,8 @@ const VIEW_ONLY = json({
     listed: true,
     grants: [],
     model: "roles",
-    roles: [],
+    // Settings' pages at View, and nothing to change.
+    roles: rolesOf([{ department: "admin", level: "view", geography: "national", place: null }]),
     may_call: ["GET /api/health", "GET /api/whoami", "GET /api/settings"],
   },
 });

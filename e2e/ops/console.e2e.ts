@@ -8,13 +8,19 @@ import { axeViolations } from "../a11y.ts";
 import { answer, DISCOUNT_CODES, fails, json, SETTINGS, TASKS, TASKS_READ_ON, TECHNICIANS } from "./fixtures.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
 import { settings as settingsCopy } from "../../apps/ops/src/content/settings.ts";
+import { rolesOf } from "./fixtures/whoami.ts";
 
-/** Who is signed in when Access stands in front, with the routes their calls go ahead on. */
+const VIEWS_SETTINGS = rolesOf([{ department: "admin", level: "view", geography: "national", place: null }]);
+
+/**
+ * Who is signed in when Access stands in front, with the routes their calls go ahead on. Each holds Settings' pages at
+ * View, so a page of rules opens where its read goes ahead.
+ */
 const signedIn = (who: string, listed: boolean, mayCall: readonly string[]) =>
   json({
     signed_in_as: who,
     sign_out: "/cdn-cgi/access/logout",
-    staff: { enforced: true, listed, grants: [], model: "roles", roles: [], may_call: mayCall },
+    staff: { enforced: true, listed, grants: [], model: "roles", roles: VIEWS_SETTINGS, may_call: mayCall },
     cities: [],
     every_city: true,
   });
