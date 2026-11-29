@@ -54,7 +54,7 @@ test("shows every use of every code, each client opening their page, older ones 
     "href",
     "/clients/11111111-1111-4111-8111-111111116611/visits",
   );
-  await expect(panel.getByRole("row").filter({ hasText: "Rahul Bedi" })).toContainText(copy.uses.notYet);
+  await expect(panel.getByRole("row").filter({ hasText: "Rahul Bedi" })).toContainText(copy.uses.notBooked);
   expect(await axeViolations(page)).toEqual([]);
 
   await panel.getByRole("button", { name: copy.uses.older }).click();

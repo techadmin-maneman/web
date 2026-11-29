@@ -26,7 +26,8 @@ after access control, and approved the plan on 30 November 2026.
    - The Code choice offers the codes the Codes view lists before anything is typed there: the latest 200 made. An
      older code is found by typing it.
    - Each client opens their page.
-   - "Not yet" stands for a booking not yet a visit and a discount not yet priced.
+   - "Not booked yet" stands for a booking not yet a visit, and "Not priced yet" for a discount not yet priced.
+   - The search is asked once typing pauses, as the Codes view's find is.
    - Older uses come with Show older. A read that fails says so where the uses stand, the search and choices kept.
 
 ## Consequences

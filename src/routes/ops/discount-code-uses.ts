@@ -41,7 +41,7 @@ const usesRoute = opsRoute({
       code: z.string().max(40).optional(),
       month: z
         .string()
-        .regex(/^\d{4}-\d{2}$/)
+        .regex(/^\d{4}-(0[1-9]|1[0-2])$/)
         .optional()
         .openapi({ description: "The month in India the use was made in, as 2026-11." }),
       cursor: z.string().max(120).optional().openapi({ description: "The last page's next_cursor." }),

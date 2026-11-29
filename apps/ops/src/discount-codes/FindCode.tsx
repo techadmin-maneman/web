@@ -11,7 +11,7 @@ import styles from "./find-code.module.css";
 const copy = settings.discountCodes;
 
 /** A pause in typing long enough to look, so the codes are asked once a few letters are down. */
-const FIND_AFTER_MS = 300;
+export const FIND_AFTER_MS = 300;
 
 export function FindForm({ finding, onFind }: { finding: string | null; onFind: (code: string | null) => void }) {
   const [text, setText] = useState(finding ?? "");

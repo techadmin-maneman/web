@@ -16,7 +16,7 @@ import { Toolbar } from "@maneman/ui/Toolbar";
 import { useLoad } from "@maneman/ui/useLoad";
 import { fullMonth, shortDate, todayInIndia } from "@maneman/web-kit/dates";
 import { rupees } from "@maneman/web-kit/money";
-import { useCallback, useDeferredValue, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import type { DiscountCodeUses } from "../api.ts";
 import { clients } from "../content/clients.ts";
 import { settings } from "../content/settings.ts";
@@ -26,6 +26,7 @@ import { useIsPhone } from "../lib/media.ts";
 import { whoWords } from "../lib/who.ts";
 import { clientPath, mayFollow } from "../route.ts";
 import { discountCodesApi } from "./discount-codes-api.ts";
+import { FIND_AFTER_MS } from "./FindCode.tsx";
 import styles from "./discount-codes.module.css";
 
 const copy = settings.discountCodes.uses;
@@ -79,8 +80,8 @@ function UsesTable({ uses }: { uses: readonly Use[] }) {
             <th scope="row">
               <OpsLink to={clientPath(use.person_id, "visits")}>{use.client ?? clients.unknown}</OpsLink>
             </th>
-            <td>{visitOf(use) ?? copy.notYet}</td>
-            <td className={styles.figure}>{discountOf(use) ?? copy.notYet}</td>
+            <td>{visitOf(use) ?? copy.notBooked}</td>
+            <td className={styles.figure}>{discountOf(use) ?? copy.notPriced}</td>
             <td>{appliedBy(use)}</td>
           </tr>
         ))}
@@ -206,7 +207,7 @@ function Uses({ query }: { query: Query }) {
   };
   const filtered = Object.keys(query).length > 0;
   return (
-    <Panel titleId="discount-uses" title={copy.title}>
+    <Panel titleId="discount-uses" title={copy.title} titleHidden>
       {uses.length === 0 && <EmptyState look="panel" line={filtered ? copy.noneFound : copy.none} />}
       {uses.length > 0 && (phone ? <UsesRows uses={uses} /> : <UsesTable uses={uses} />)}
       {olderFailed !== null && next !== null && (
@@ -235,10 +236,24 @@ function useCodeNames(): readonly string[] {
   return loaded.state === "loaded" ? loaded.value.codes.map((code) => code.code) : [];
 }
 
+/** What was typed, once typing pauses, so the uses are asked once a few letters are down, as the Codes view's find. */
+function useSettled(text: string): string {
+  const [settled, setSettled] = useState(text);
+  useEffect(() => {
+    const wait = setTimeout(() => {
+      setSettled(text);
+    }, FIND_AFTER_MS);
+    return () => {
+      clearTimeout(wait);
+    };
+  }, [text]);
+  return settled;
+}
+
 export function EveryUse({ today }: { today: string }) {
   const [asked, setAsked] = useState<Asked>({ search: "", code: "", month: "" });
   const codes = useCodeNames();
-  const search = useDeferredValue(asked.search.trim());
+  const search = useSettled(asked.search.trim());
   const query = useMemo<Query>(
     () => ({
       ...(search === "" ? {} : { search }),

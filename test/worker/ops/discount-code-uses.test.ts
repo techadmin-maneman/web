@@ -149,6 +149,13 @@ describe("every use of every discount code", () => {
     ]);
   });
 
+  it("refuses a month that is not one", async () => {
+    for (const month of ["2026-13", "2026-00"]) {
+      const answer = await request(opsAs(person("money@maneman.in")), `/api/discount-code-uses?month=${month}`);
+      expect(answer.status).toBe(400);
+    }
+  });
+
   it("keeps each to its client's city", async () => {
     await listStaff("money.delhi@maneman.in", ["finance:view:city:Delhi"]);
     expect((await read("money.delhi@maneman.in")).uses.map((use) => use.id)).toEqual(["use-2", "use-3"]);

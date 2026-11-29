@@ -67,8 +67,7 @@ export const settings = {
       columns: { date: "Date", code: "Code", client: "Client", visit: "Visit", discount: "Discount", by: "Applied by" },
       byClient: "Client app",
       byTechnician: "Technician",
-      /** A booking not yet a visit, or a discount not yet priced. */
-      notYet: "Not yet",
+      /** A booking not yet a visit, and a discount not yet priced. */
       notBooked: "Not booked yet",
       notPriced: "Not priced yet",
       none: "No uses yet.",
