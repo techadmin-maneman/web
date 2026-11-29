@@ -241,7 +241,12 @@ export const PURPOSES: Readonly<Record<string, string>> = {
     "Each member of staff on the console's Staff list, by their Access e-mail, and whether they are let in (ADR 0109).",
   handoff_notes:
     "The note a technician leaves at a visit's close for whoever takes the client's next job, one a visit, shown as Handoff on that job (ADR 0242).",
-  staff_access_mode: "One row: whether the console enforces the Staff list yet, and who last switched it (ADR 0109).",
+  staff_access_mode:
+    "One row: whether the console enforces the Staff list yet, whether grants or roles decide, and who last switched it (ADRs 0109, 0335).",
+  roles:
+    "The business's own roles, each named, and who made and last changed it; the built-in ones are the release's (ADR 0335).",
+  role_levels: "Each of the business's own roles' level in each area it reaches (ADR 0335).",
+  staff_roles: "The roles each member of staff holds, each at a place: national, a zone or a city (ADR 0335).",
   staff_grants:
     "What each member of staff may do: a department, at a level, over a place, national, a zone or a city (ADR 0109).",
   staff_notes:
