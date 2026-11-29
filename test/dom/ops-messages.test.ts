@@ -162,7 +162,7 @@ beforeEach(() => {
             name: "Arjun Mehta",
             mobile: ARJUN.mobile,
             visits: { upcoming: [visit], past: [] },
-            credits: { visits: 2, earliest_expiry: null },
+            credits: { visits: 2, earliest_expiry: null, from: [] },
           }),
         );
       }

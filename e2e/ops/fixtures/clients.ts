@@ -31,7 +31,15 @@ export const RECORD = {
     landmark: null,
     given_to_ops: null,
   },
-  credits: { visits: 2, earliest_expiry: "2028-01-03T06:00:00.000Z" },
+  /** Two free visits: one a referral's reward, one a remedy for a technician who came late. */
+  credits: {
+    visits: 2,
+    earliest_expiry: "2028-01-03T06:00:00.000Z",
+    from: [
+      { from: "referral", reason: null, visits: 1 },
+      { from: "remedy", reason: "technician_late", visits: 1 },
+    ],
+  },
   visits: {
     // The Saturday visit they have booked, which the page once showed nowhere.
     upcoming: [
@@ -172,6 +180,9 @@ export const RECORD = {
     spend: 4_956_000,
     spend_has_gst: false,
     replacement_due: { on: "2028-03-01", month: "2028-03", piece_code: "MM-STD-4417-C" },
+    hair_system: "Essential 8×10",
+    /** One report, edges lifting, still open. */
+    issues: { raised: 1, open: 1 },
   },
   // A visit to come, so the app offers nothing next.
   next_visit: null,
@@ -211,6 +222,8 @@ export const NEW_RECORD = {
     spend: 0,
     spend_has_gst: false,
     replacement_due: null,
+    hair_system: null,
+    issues: { raised: 0, open: 0 },
   },
   invite: null,
   package: null,

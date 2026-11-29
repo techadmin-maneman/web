@@ -9,10 +9,11 @@ import { opsRoute } from "../../http/session-routes.ts";
 import { z } from "@hono/zod-openapi";
 import { actorOf } from "../../http/audit.ts";
 import type { App } from "../../http/context.ts";
-import { ADJUST_REASONS, adjustCredits } from "../../domain/money/credits.ts";
+import { ADJUST_REASONS, adjustCredits, creditOrigins } from "../../domain/money/credits.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
 import { clientInReach } from "../../http/staff-access.ts";
+import { CreditOriginsSchema } from "../schemas/credits.ts";
 
 /** More than a year of monthly visits either way is not a correction. */
 const MOST_VISITS = 12;
@@ -52,6 +53,7 @@ const adjustRoute = opsRoute({
           .object({
             visits: z.number().int(),
             earliest_expiry: z.union([z.iso.datetime(), z.null()]),
+            from: CreditOriginsSchema,
           })
           .strict()
           .openapi("CreditBalance"),
@@ -85,6 +87,7 @@ export function registerOpsCredits(app: App): void {
     });
     if (balance === null) return refuse(c, "invalid_request", ["visits"]);
     c.var.log.info("credits_adjusted", { person_id: personId, visits, reason });
-    return c.json({ visits: balance.visits, earliest_expiry: balance.earliestExpiry }, 200);
+    const from = await creditOrigins(db, personId, c.var.deps.now());
+    return c.json({ visits: balance.visits, earliest_expiry: balance.earliestExpiry, from }, 200);
   });
 }

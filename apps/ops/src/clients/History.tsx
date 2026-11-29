@@ -1,8 +1,9 @@
-// The client's History tab: what their visits add up to, from the record the page already holds, and, for whoever may
-// read the audit log, everything done on the record and by them, the latest first. What they paid, how many visits
-// and when their piece falls due are at the page's right (./ClientAside.tsx).
+// The client's History tab, two cards side by side as the redesign draws them: a summary of what their visits add up
+// to, from the record the page already holds, and, for whoever may read the audit log, the activity on the record and
+// by them, the latest first, on a thread of dots. What they paid, how many visits and when their piece falls due are at
+// the page's right (./ClientAside.tsx).
 
-import { shortMonth } from "@maneman/web-kit/dates";
+import { Split } from "@maneman/ui/Layout";
 import { Panel } from "@maneman/ui/Panel";
 import { PanelLoading } from "@maneman/ui/States";
 import { Suspense } from "react";
@@ -29,31 +30,39 @@ function HistoryRow({ label, value }: { label: string; value: string }) {
 export function History({ clientId, history }: { clientId: string; history: ClientRecord["history"] }) {
   const mayReadLog = useAccess().mayCall("GET /api/activity");
   return (
-    <Panel titleId="client-history" title={copy.title}>
-      <dl className={styles.historyList}>
-        <HistoryRow
-          label={copy.rows.firstFit}
-          value={history.first_fit_on === null ? copy.noFirstFit : plainDate(history.first_fit_on)}
-        />
-        <HistoryRow label={copy.rows.services} value={String(history.services)} />
-        <HistoryRow label={copy.rows.replacements} value={String(history.replacements)} />
-        <HistoryRow
-          label={copy.rows.lastVisit}
-          value={history.last_visit_on === null ? copy.noVisit : plainDate(history.last_visit_on)}
-        />
-      </dl>
-      {mayReadLog && (
-        <Suspense fallback={<PanelLoading />}>
-          <RecordActivity person={clientId} />
-        </Suspense>
-      )}
-    </Panel>
+    <section aria-label={copy.title}>
+      <Split look="even">
+        <Panel titleId="client-summary" title={copy.summary}>
+          <dl className={styles.historyList}>
+            <HistoryRow
+              label={copy.rows.firstFit}
+              value={history.first_fit_on === null ? copy.noFirstFit : plainDate(history.first_fit_on)}
+            />
+            <HistoryRow label={copy.rows.services} value={String(history.services)} />
+            <HistoryRow label={copy.rows.replacements} value={String(history.replacements)} />
+            <HistoryRow label={copy.rows.issues} value={issuesOf(history.issues)} />
+          </dl>
+        </Panel>
+        {mayReadLog && (
+          <Panel titleId="client-activity" title={copy.activity}>
+            <Suspense fallback={<PanelLoading />}>
+              <RecordActivity person={clientId} />
+            </Suspense>
+          </Panel>
+        )}
+      </Split>
+    </section>
   );
 }
 
-/** The head's replacement line, as the board writes it: the month, never the day (ADR 0059). A client fitted with no
- * hair system recorded says so, rather than that none was fitted. */
-export const replacementDueOf = (history: ClientRecord["history"], fitted = false): string => {
-  if (history.replacement_due !== null) return shortMonth(history.replacement_due.month);
+/** What their issue log holds: how many raised, and how many of those are open. */
+function issuesOf(issues: ClientRecord["history"]["issues"]): string {
+  if (issues.raised === 0) return copy.noIssues;
+  return issues.open === 0 ? String(issues.raised) : copy.issues(issues.raised, issues.open);
+}
+
+/** The hair system they wear, by its piece's base. A client fitted with none recorded says so, rather than none fitted. */
+export const hairSystemOf = (history: ClientRecord["history"], fitted = false): string => {
+  if (history.hair_system !== null) return history.hair_system;
   return fitted ? clients.pieceNotRecorded : clients.noPiece;
 };

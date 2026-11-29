@@ -7,6 +7,7 @@ import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { typeLook } from "@maneman/ui/type";
 import { Panel } from "@maneman/ui/Panel";
 import { NoValue } from "@maneman/ui/NoValue";
+import { Note } from "@maneman/ui/Note";
 import { Badge } from "@maneman/ui/Badge";
 import { plainDate, plainDay } from "@maneman/web-kit/plain-date";
 import { Button, buttonLook, RowButton } from "@maneman/ui/Button";
@@ -27,7 +28,7 @@ import type { Booking } from "./BookOne.tsx";
 import { CancelVisit } from "./CancelVisit.tsx";
 import { CloseVisit } from "./CloseVisit.tsx";
 import { LostReason, LostReasonLine } from "./LostReason.tsx";
-import { VisitCode } from "./VisitCode.tsx";
+import { takesACode, VisitCode } from "./VisitCode.tsx";
 import { isFittedStage } from "./client-states.ts";
 import { apiNow } from "@maneman/web-kit/clock";
 
@@ -38,6 +39,8 @@ function stateOf(visit: ClientVisit): string {
   const paid = visit.prepaid ? ` · ${copy.prepaid}` : "";
   if (visit.stage !== null) return `${copy.stages[visit.stage]}${paid}`;
   if (visit.outcome !== null) return copy.outcomes[visit.outcome];
+  // Closed with no outcome kept, as a consultation is: done all the same.
+  if (visit.status === "completed") return copy.outcomes.done;
   if (visit.status === "cancelled" || visit.status === "terminated") return copy.statuses[visit.status];
   return clients.unknown;
 }
@@ -47,7 +50,8 @@ function StateBadge({ visit }: { visit: ClientVisit }) {
   const words = stateOf(visit);
   if (words === clients.unknown) return <NoValue />;
   if (visit.stage !== null) return <Badge tone="attention">{words}</Badge>;
-  return <Badge tone={visit.outcome === null ? "neutral" : "done"}>{words}</Badge>;
+  const done = visit.outcome !== null || visit.status === "completed";
+  return <Badge tone={done ? "done" : "neutral"}>{words}</Badge>;
 }
 
 function whatOf(visit: ClientVisit): string {
@@ -288,6 +292,7 @@ export function VisitRecords({
   lostReasons?: ClientRecord["lost_reasons"] | null;
 }) {
   const today = todayInIndia(apiNow());
+  const mayEnterCodes = useAccess().mayCall("POST /api/visits/{id}/discount-code");
   const rows: Listed[] = [
     ...visits.upcoming.map((visit) => ({
       visit,
@@ -319,6 +324,7 @@ export function VisitRecords({
           </tbody>
         </Table>
       </TableScroll>
+      {mayEnterCodes && rows.some(({ visit }) => takesACode(visit)) && <Note>{copy.codes}</Note>}
     </Panel>
   );
 }

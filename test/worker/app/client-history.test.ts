@@ -189,7 +189,13 @@ describe("the two surfaces", () => {
     await record();
     await signIn();
     const [opsSide, clientSide] = [(await opsRecord()).history, (await clientVisits()).history];
-    const shared = ({ replacement_due: _due, ...figures }: Record<string, unknown>) => figures;
+    // Ops read besides the hair system worn and the issues raised (docs/decisions/0331-a-clients-pages-as-drawn.md).
+    const shared = ({
+      replacement_due: _due,
+      hair_system: _worn,
+      issues: _issues,
+      ...figures
+    }: Record<string, unknown>) => figures;
     expect(shared(clientSide)).toEqual(shared(opsSide));
   });
 });

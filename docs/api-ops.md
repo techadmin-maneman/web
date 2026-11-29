@@ -40123,11 +40123,19 @@ Request body:
                 "null"
               ],
               "format": "date-time"
+            },
+            "from": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/CreditOrigin"
+              },
+              "description": "Where the visits held came from."
             }
           },
           "required": [
             "visits",
-            "earliest_expiry"
+            "earliest_expiry",
+            "from"
           ],
           "additionalProperties": false
         },
@@ -40135,7 +40143,7 @@ Request body:
           "type": "null"
         }
       ],
-      "description": "Service visits left and when the soonest expires; null with none left."
+      "description": "Service visits left, when the soonest expires and where they came from; null with none left."
     },
     "visits": {
       "type": "object",
@@ -40476,6 +40484,54 @@ Request body:
     "tower",
     "landmark",
     "given_to_ops"
+  ],
+  "additionalProperties": false
+}
+```
+
+### CreditOrigin
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "from": {
+      "type": "string",
+      "enum": [
+        "referral",
+        "remedy",
+        "ops",
+        "import"
+      ],
+      "description": "A referral's reward, a remedy Care gave, ops by hand, or the pre-January import."
+    },
+    "reason": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "fit_problem",
+            "technician_late",
+            "visit_missed",
+            "product_fault",
+            "other"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "A remedy's reason; null else."
+    },
+    "visits": {
+      "type": "integer",
+      "description": "How many of the visits held now came this way."
+    }
+  },
+  "required": [
+    "from",
+    "reason",
+    "visits"
   ],
   "additionalProperties": false
 }
@@ -42345,6 +42401,35 @@ Request body:
         }
       ],
       "description": "When the piece now in wear falls due; null when the client is wearing none."
+    },
+    "hair_system": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The hair system they wear, as its piece's base names it, the newest fitted; null with none known."
+    },
+    "issues": {
+      "type": "object",
+      "properties": {
+        "raised": {
+          "type": "integer",
+          "description": "Everything in their issue log: reports, concerns, disputes."
+        },
+        "open": {
+          "type": "integer",
+          "description": "Of those, how many are not yet resolved."
+        }
+      },
+      "required": [
+        "raised",
+        "open"
+      ],
+      "additionalProperties": false
     }
   },
   "required": [
@@ -42355,7 +42440,9 @@ Request body:
     "last_visit_on",
     "spend",
     "spend_has_gst",
-    "replacement_due"
+    "replacement_due",
+    "hair_system",
+    "issues"
   ],
   "additionalProperties": false
 }
@@ -42961,11 +43048,19 @@ Request body:
           "type": "null"
         }
       ]
+    },
+    "from": {
+      "type": "array",
+      "items": {
+        "$ref": "#/components/schemas/CreditOrigin"
+      },
+      "description": "Where the visits held came from."
     }
   },
   "required": [
     "visits",
-    "earliest_expiry"
+    "earliest_expiry",
+    "from"
   ],
   "additionalProperties": false
 }

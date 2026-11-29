@@ -70,7 +70,12 @@ describe("POST /api/clients/:id/credits", () => {
   it("adds visits as a grant from ops, and records who did it and why", async () => {
     const answer = await adjust({ visits: 2, reason: "goodwill" });
     expect(answer.status).toBe(200);
-    expect(await answer.json()).toEqual({ visits: 2, earliest_expiry: "2027-09-21T18:29:59.999Z" });
+    // Where they came from, as the client's Payments tab says it: ops by hand.
+    expect(await answer.json()).toEqual({
+      visits: 2,
+      earliest_expiry: "2027-09-21T18:29:59.999Z",
+      from: [{ from: "ops", reason: null, visits: 2 }],
+    });
     const audit = await env.DB.prepare(
       "SELECT actor_kind, subject_id, detail FROM audit_log WHERE action = 'credit.adjust'",
     ).first();
