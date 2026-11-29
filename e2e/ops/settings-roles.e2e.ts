@@ -170,7 +170,9 @@ test("gives a role at the kind of place it is held, saying what it adds", async 
   const place = form.getByLabel(settingsCopy.staff.form.place);
   await expect(place.locator("option", { hasText: settingsCopy.staff.national })).toHaveCount(0);
   await place.selectOption("city:Gurgaon");
-  await expect(form.getByText(new RegExp(`^${copy.sight.adds}: .*${copy.sight.entries.money}`))).toBeVisible();
+  await expect(form.getByText(copy.sight.adds("Gurgaon", ""), { exact: false })).toContainText(
+    copy.sight.entries.money,
+  );
   const request = sent(page, "POST", "/api/staff/roles");
   await form.getByRole("button", { name: copy.person.give, exact: true }).click();
   expect((await request).postDataJSON()).toEqual({
@@ -186,7 +188,9 @@ test("takes a role back, saying what it takes away", async ({ page }) => {
   const record = await staffRecord(page, "gurgaon.lead@maneman.in");
   const named = copy.person.held("Night desk", "Gurgaon");
   await record.getByRole("button", { name: copy.person.take.label(named) }).click();
-  await expect(record.getByText(new RegExp(`${copy.sight.takes}: .*${copy.sight.entries.dispatch}`))).toBeVisible();
+  await expect(record.getByText(copy.sight.takes("Gurgaon", ""), { exact: false })).toContainText(
+    copy.sight.entries.dispatch,
+  );
   const request = sent(page, "POST", "/api/staff/roles/take");
   await record.getByRole("button", { name: copy.person.take.confirm, exact: true }).click();
   expect((await request).postDataJSON()).toEqual({ id: 2 });

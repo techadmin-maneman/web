@@ -49,20 +49,27 @@ export const rolesLine = (book: RolesBook, email: string): string =>
 const placeOf = (place: PlaceSight["place"]) =>
   placeWords(place.geography === "national" ? { geography: "national", place: null } : { ...place, place: place.name });
 
-const sectionsOf = (each: Pick<PlaceSight, "entries" | "settings">): string[] => [
-  ...each.entries.map((entry) => sight.entries[entry]),
-  ...settingsSaid(each.settings).map((said) =>
-    "group" in said ? sight.settings(settingsGroupNames[said.group]) : sight.settings(settingsPageNames[said.tab]),
-  ),
-];
+/** "Dispatch, Clients. Settings: Prices, Words."; empty for nothing. */
+function sectionsOf(each: Pick<PlaceSight, "entries" | "settings">): string {
+  const settings = settingsSaid(each.settings).map((said) =>
+    "group" in said ? settingsGroupNames[said.group] : settingsPageNames[said.tab],
+  );
+  return [
+    each.entries.length === 0 ? "" : `${each.entries.map((entry) => sight.entries[entry]).join(", ")}.`,
+    settings.length === 0 ? "" : `${sight.settings(settings.join(", "))}.`,
+  ]
+    .filter((said) => said !== "")
+    .join(" ");
+}
 
 /** The first place's words; a narrower one's are what it adds, and its money only where that differs. */
 function sightWords(each: PlaceSight, first: boolean): string {
   if (!first) {
-    const money = each.money === null ? [] : [sight.money[each.money]];
-    return sight.also([...sectionsOf(each), ...money].join(" · "));
+    const money = each.money === null ? "" : sight.money[each.money];
+    return sight.also([sectionsOf(each), money].filter((said) => said !== "").join(" "));
   }
-  return [...sectionsOf(each), each.money === null ? sight.noMoney : sight.money[each.money]].join(" · ");
+  const money = each.money === null ? sight.noMoney : sight.money[each.money];
+  return [sectionsOf(each), money].filter((said) => said !== "").join(" ");
 }
 
 /** What their roles let them open at each place they hold one, and the money they see. */
@@ -87,9 +94,9 @@ function Sight({ roles: held, zoneOf }: { roles: readonly HeldRole[]; zoneOf: Zo
   );
 }
 
-/** "Dispatch · Clients in Gurgaon; Reports in National" */
-const changeWords = (changes: readonly PlaceChange[]): string =>
-  changes.map((change) => sight.at(sectionsOf(change).join(" · "), placeOf(change.place))).join("; ");
+/** "Adds in Gurgaon: Dispatch, Clients. In National: Reports."; empty for no change. */
+const changeWords = (lead: typeof sight.adds, changes: readonly PlaceChange[]): string =>
+  changes.map((change, at) => (at === 0 ? lead : sight.further)(placeOf(change.place), sectionsOf(change))).join(" ");
 
 /** The kind of place a built-in role is given at, as the API holds it; any for the rest. */
 const ONLY: Readonly<Record<string, "national" | "zone" | "city">> = {
@@ -166,7 +173,7 @@ function GiveRole({ book, staff, person, zoneOf, onGiven, onCancel }: GiveProps)
           />
         )}
       </div>
-      {adds.length > 0 && <Note>{`${sight.adds}: ${changeWords(adds)}`}</Note>}
+      {adds.length > 0 && <Note>{changeWords(sight.adds, adds)}</Note>}
     </AddForm>
   );
 }
@@ -184,9 +191,8 @@ interface HeldRowProps {
 function HeldRow({ book, mine, held, zoneOf, mayTake, onTaken }: HeldRowProps) {
   const name = roleName(book, held.role);
   const rest = mine.filter((other) => other.id !== held.id);
-  const takes = changeWords(changeOf(heldRoles(book, mine), heldRoles(book, rest), zoneOf).takes);
-  const warning = (role: string) =>
-    takes === "" ? copy.take.warning(role) : `${copy.take.warning(role)} ${sight.takes}: ${takes}.`;
+  const takes = changeWords(sight.takes, changeOf(heldRoles(book, mine), heldRoles(book, rest), zoneOf).takes);
+  const warning = (role: string) => (takes === "" ? copy.take.warning(role) : `${copy.take.warning(role)} ${takes}`);
   return (
     <li className={form.rule}>
       <p className={form.period}>{name}</p>

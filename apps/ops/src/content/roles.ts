@@ -98,14 +98,15 @@ export const roles = {
     title: "What they’ll see",
     nothing: "Nothing yet.",
     entries: shell.nav,
-    /** "Settings · Prices", "Settings · Areas" */
-    settings: (name: string) => `Settings · ${name}`,
+    /** "Settings: Prices, Areas", each a whole group or one page of one. */
+    settings: (names: string) => `Settings: ${names}`,
     /** A narrower place: what it opens beyond the wider ones. */
-    also: (sections: string) => `Also ${sections}`,
-    money: { view: "Sees money", act: "Takes payments", manage: "Manages money" },
-    noMoney: "No money",
-    adds: "Adds",
-    takes: "Takes away",
-    at: (sections: string, place: string) => `${sections} in ${place}`,
+    also: (said: string) => `Also ${said}`,
+    money: { view: "Sees money.", act: "Takes payments.", manage: "Manages money." },
+    noMoney: "No money.",
+    /** "Adds in Gurgaon: Dispatch, Clients." and, for each further place, "In NCR zone: Money." */
+    adds: (place: string, said: string) => `Adds in ${place}: ${said}`,
+    takes: (place: string, said: string) => `Takes away in ${place}: ${said}`,
+    further: (place: string, said: string) => `In ${place}: ${said}`,
   },
 } as const;
