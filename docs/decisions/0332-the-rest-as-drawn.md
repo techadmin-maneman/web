@@ -12,6 +12,8 @@ The 25 November design-vs-built audit's screen gaps (its item B) left these afte
 - Tasks' head said 1,693 open while its All chip said 189.
 - Dispatch had no Book a visit, no initials on its rows, no word for a technician in training, and no legend under the
   day.
+- Messages named a stranger "Number we don't know", opened on nothing, and its chips had no counts. The owner ruled
+  on 25 November that a stranger shows their number, and that the chats page is "Chats".
 
 ## Decision
 
@@ -30,8 +32,24 @@ The 25 November design-vs-built audit's screen gaps (its item B) left these afte
    - A technician in training is said across their row, "Training, not taking visits", from the board's own
      `in_training` ([0278](0278-a-technician-in-training-takes-no-visits.md)).
    - The legend the week draws sits beneath the day too.
+4. **Chats:**
+   - The chats page within Messages is "Chats": its heading, its tab and its trail. The entry stays "Messages".
+   - A chat from a number we don't know is listed by that number
+     ([0138](0138-strangers-in-the-inbox.md)'s stranger).
+   - At a desk the first chat opens beside the list until another is chosen; a phone lists.
+   - The conversations read counts the chats waiting on us, the caller's own still open, and waiting on the client,
+     over the list's search and city. Their chips carry the counts. Closed and All carry none, as the redesign draws
+     them.
 
 ## Consequences
 
-- Tests: `test/worker/ops/ops-tasks-board.test.ts`, `test/node/apps/ops/dom/ops-task-views.test.ts`,
-  `e2e/ops/tasks-owners.e2e.ts`, and the Dispatch e2e.
+- Left, each with its reason:
+  - Dispatch's date and view under the title, and a Day map button beside them. They sit in the head, where the page's
+    own day is kept.
+  - Chats as three panes the page's full height, with no title. The console's pages keep their head.
+  - New chat. Starting a WhatsApp chat ourselves needs a template message, which no route sends yet.
+- Tests:
+  - `test/worker/ops/ops-tasks-board.test.ts`, `test/node/apps/ops/dom/ops-task-views.test.ts` and
+    `e2e/ops/tasks-owners.e2e.ts`;
+  - `test/worker/care/inbox.test.ts` and `test/dom/ops-messages.test.ts`;
+  - the Dispatch and Messages e2e.
