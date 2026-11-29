@@ -18,8 +18,9 @@ const context = () => ({ db: env.DB, hr, environment: "staging" as const, now: N
 
 /** A visit of the technician's on the day, checked in and closed at those instants. */
 async function visit(technicianId: string, times: { start: string; checkIn: string; closed: string }) {
-  const booked = await aVisit({ technician_id: technicianId, window_start: times.start });
-  const done = { id: booked.id, technicianId };
+  const id = crypto.randomUUID();
+  await aVisit({ id, technician_id: technicianId, window_start: times.start });
+  const done = { id, technicianId };
   await aCheckin(done, { at: times.checkIn, lat: 28.4595, lng: 77.0266 });
   await anOutcome(done, times.closed);
 }
