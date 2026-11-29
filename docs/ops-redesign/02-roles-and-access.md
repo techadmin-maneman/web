@@ -1,8 +1,9 @@
 # Roles: access to the ops console by role, area and place
 
-Status: for Adwate's approval. Nothing is built until it is approved. The answers it rests on were given on 24 November
-2026: finer areas with roles, several roles a person, a City manager sees all of their city's money, and today's access
-mapped to roles for Adwate to confirm.
+Status: approved by Adwate on 25 November 2026, as written. Built in the releases under Size; the first is
+[0334](../decisions/0334-the-areas.md). The answers it rests on were given on 24 November 2026: finer areas with
+roles, several roles a person, a City manager sees all of their city's money, and today's access mapped to roles for
+Adwate to confirm.
 
 ## Why
 
