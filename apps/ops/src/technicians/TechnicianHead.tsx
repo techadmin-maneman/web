@@ -35,7 +35,20 @@ function standingOf(active: Technician | null): RecordHead["badges"][number] {
   return away ? { words: copy.onLeave, tone: "attention" } : { words: copy.working, tone: "done" };
 }
 
-function headOf(summary: TechnicianSummary, active: Technician | null, grade: string | null): RecordHead {
+/** Where their day starts, by its area: the address up to their city, "Sector 45", or all of it without the city. */
+function homeArea(label: string, city: string | null): string {
+  const parts = label.split(", ");
+  const at = city === null ? -1 : parts.indexOf(city);
+  return at > 0 ? parts.slice(0, at).join(", ") : label;
+}
+
+/** Their grade's fact: its name, "No grade", or nothing where pay is not the person's to see. */
+function gradeFact(grade: string | null | undefined): string[] {
+  if (grade === undefined) return [];
+  return [grade === null ? technicians.noGrade : copy.grade(grade)];
+}
+
+function headOf(summary: TechnicianSummary, active: Technician | null, grade: string | null | undefined): RecordHead {
   return {
     badges: [
       standingOf(active),
@@ -47,8 +60,10 @@ function headOf(summary: TechnicianSummary, active: Technician | null, grade: st
     facts: [
       ...(summary.mobile === null ? [] : [phoneWords(summary.mobile)]),
       ...(summary.city === null ? [] : [summary.city]),
-      ...(active?.home === null || active?.home === undefined ? [] : [copy.home(active.home.label)]),
-      ...(grade === null ? [] : [copy.grade(grade)]),
+      ...(active?.home === null || active?.home === undefined
+        ? []
+        : [copy.home(homeArea(active.home.label, summary.city))]),
+      ...gradeFact(grade),
       summary.fits_trained ? copy.trained : copy.notTrained,
       ...(summary.start_date === null ? [] : [copy.started(longDate(summary.start_date))]),
       ...(active === null ? [] : weekLines(active.hours)),
@@ -68,7 +83,7 @@ export function TechnicianHead(props: {
   readonly details: (close: () => void) => ReactNode;
 }) {
   const { summary, active } = props;
-  const grade = useGrades()?.get(summary.id) ?? null;
+  const grade = useGrades()?.get(summary.id);
   useRecordTitle(summary.name);
   useRecordHead(useMemo(() => headOf(summary, active, grade), [summary, active, grade]));
   return (

@@ -26,7 +26,9 @@
     border-bottom: var(--hairline) solid var(--ui-line);
   }
 
+  /* Spans, as a summary takes, drawn as blocks. */
   .title {
+    display: block;
     flex: 1;
     min-width: 0;
   }
@@ -36,6 +38,7 @@
   }
 
   .line {
+    display: block;
     margin: var(--sp-2) 0 0;
     font-size: var(--fs-14);
     color: var(--ui-text-muted);

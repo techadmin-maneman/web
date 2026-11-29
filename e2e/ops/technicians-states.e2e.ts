@@ -16,7 +16,7 @@ import {
   type Answers,
   type OpsReply,
 } from "./fixtures.ts";
-import { FAIZAN, IMRAN, SANDEEP, READ_ROSTER, READ_STOCK, open, pageOf } from "./technicians-fixtures.ts";
+import { FAIZAN, IMRAN, SANDEEP, READ_ROSTER, READ_STOCK, backToRoster, open, pageOf } from "./technicians-fixtures.ts";
 import { ROUTE_NEEDS } from "../../src/policy/console-routes.ts";
 import { states } from "../../packages/ui/words.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
@@ -59,9 +59,22 @@ const SHORT = {
   ],
 } satisfies OpsReply<"/api/stock/demand">;
 
-/** Imran's kit: three tape strips since the demand was read, and solvent with none on record. */
+/** Imran's kit: three tape strips since the demand was read, solvent with none on record, and no hair system. */
 const KIT = {
   ...STOCK,
+  consumables: [
+    ...STOCK.consumables,
+    {
+      code: "hs-1",
+      name: "Test Essential · 8 × 10 in · #1B",
+      unit: "piece",
+      retired: false,
+      hair_system: true,
+      reorder_kit: null,
+      reorder_central: null,
+      reorder_store: null,
+    },
+  ],
   holdings: [
     {
       consumable_code: "tape_strips",
@@ -191,11 +204,25 @@ test("gives their home and grade in the head, and the board's way only while the
     ...TECHNICIANS,
     technicians: [{ ...imran, home: { label: "Sector 45, Gurgaon" } }, sandeep, faizan],
   };
-  await openAll(page, { [READ_ROSTER]: json(roster), "GET /api/technician-pay": json(PAY) });
+  await openAll(page, {
+    [READ_ROSTER]: json({ ...roster, switched_off: [RAVI] }),
+    "GET /api/technician-pay": json(PAY),
+  });
   await pageOf(page, "Imran Qureshi");
-  await expect(page.getByText(copy.head.home("Sector 45, Gurgaon"))).toBeVisible();
+  // Their home by its area: their city is beside it already.
+  await expect(page.getByText(copy.head.home("Sector 45"), { exact: true })).toBeVisible();
   await expect(page.getByText(copy.head.grade("Senior"))).toBeVisible();
   await expect(page.getByRole("link", { name: copy.week.open })).toBeVisible();
+
+  await backToRoster(page);
+  await pageOf(page, "Sandeep Yadav");
+  await expect(page.getByText(copy.noGrade, { exact: true })).toBeVisible();
+
+  // The board lists only those taking visits.
+  await backToRoster(page);
+  await pageOf(page, "Ravi Kumar");
+  await expect(page.getByRole("main")).toContainText(copy.head.off);
+  await expect(page.getByRole("link", { name: copy.week.open })).toHaveCount(0);
 });
 
 test("reads their week from its Sunday, each day with their hours and today marked", async ({ page }) => {
@@ -217,18 +244,19 @@ test("reads their week from its Sunday, each day with their hours and today mark
 });
 
 test("says what the kit is short of against what it holds now, and asks for a count from the row", async ({ page }) => {
+  const system = { ...SHORT.kits_short[0], consumable_code: "hs-1", expected: 1 };
   await openAll(page, {
     [READ_STOCK]: json(KIT),
-    "GET /api/stock/demand": json(SHORT),
+    "GET /api/stock/demand": json({ ...SHORT, kits_short: [...SHORT.kits_short, system] }),
     "POST /api/count-tasks": json(STARTED, 201),
   });
   const main = await pageOf(page, "Imran Qureshi", "Kit");
-  await expect(page.getByText(copy.figures.items(1))).toBeVisible();
+  await expect(page.getByText(copy.figures.items(2))).toBeVisible();
   const tape = main.getByRole("row").filter({ hasText: "Tape strips" });
   // Seventeen needed, three held now: fourteen short, whatever the demand read held.
   await expect(tape).toContainText(copy.kit.shortBy("14 strips"));
-  await expect(main).toContainText(copy.kit.shortNotice([copy.kit.shortItem("Tape strips", 14, "strip")]));
-  await expect(main).toContainText(copy.kit.shortItem("Tape strips", 14, "strip"));
+  // Hair systems counted together, by the redesign's words; each is named in its row.
+  await expect(main).toContainText("Short for the visits already allotted: 14 tape strips; 1 hair system.");
   // A count needs something on record to count against.
   await expect(main.getByRole("row").filter({ hasText: "Solvent" }).getByRole("button")).toHaveCount(0);
 

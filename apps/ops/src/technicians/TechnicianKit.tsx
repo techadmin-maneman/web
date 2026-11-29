@@ -13,7 +13,7 @@ import { Notice } from "@maneman/ui/Notice";
 import { Panel } from "@maneman/ui/Panel";
 import { Refusal } from "@maneman/ui/Refusal";
 import { Failed, PanelLoading, PanelFailed } from "@maneman/ui/States";
-import { ACTIONS, FIGURE, Table } from "@maneman/ui/Table";
+import { ACTIONS, FIGURE, RowActions, Table } from "@maneman/ui/Table";
 import { SortHeads } from "@maneman/ui/TableTools";
 import { Toast } from "@maneman/ui/Toast";
 import { failedRequestId, useLoad } from "@maneman/ui/useLoad";
@@ -82,7 +82,11 @@ function KitRow({
       {ask !== null && (
         <td className={ACTIONS}>
           {/* A count needs something on record to count against. */}
-          {holding.quantity !== 0 && <AskCount name={name} onAsk={() => ask(holding.consumable_code)} />}
+          {holding.quantity !== 0 && (
+            <RowActions>
+              <AskCount name={name} onAsk={() => ask(holding.consumable_code)} />
+            </RowActions>
+          )}
         </td>
       )}
     </tr>
@@ -189,14 +193,22 @@ function ShortNotice({
       <Failed message={copy.shortUnread} retry={states.retry} onRetry={shortfalls.retry} className={styles.unread} />
     );
   }
-  const items = (shortfalls.byTechnician.get(place) ?? []).flatMap((short) => {
-    const consumable = kitStock.consumables.find((each) => each.code === short.consumable_code);
+  const short = (shortfalls.byTechnician.get(place) ?? []).flatMap((each) => {
+    const consumable = kitStock.consumables.find((one) => one.code === each.consumable_code);
     const holding = kitStock.holdings.find(
-      (each) => each.place_id === place && each.consumable_code === short.consumable_code,
+      (one) => one.place_id === place && one.consumable_code === each.consumable_code,
     );
-    const by = shortBy(short, holding?.quantity ?? 0);
-    return by > 0 ? [copy.shortItem(consumable?.name ?? short.consumable_code, by, consumable?.unit ?? "")] : [];
+    const by = shortBy(each, holding?.quantity ?? 0);
+    return by > 0 ? [{ consumable, code: each.consumable_code, by }] : [];
   });
+  // Hair systems by their count together, since their names are a product's whole spec; the rest by name.
+  const systems = short.filter((each) => each.consumable?.hair_system === true);
+  const items = [
+    ...short
+      .filter((each) => each.consumable?.hair_system !== true)
+      .map((each) => copy.shortItem(each.consumable?.name ?? each.code, each.by, each.consumable?.unit ?? "")),
+    ...(systems.length === 0 ? [] : [copy.shortSystems(systems.reduce((sum, each) => sum + each.by, 0))]),
+  ];
   return items.length === 0 ? null : <Notice tone="warning">{copy.shortNotice(items)}</Notice>;
 }
 

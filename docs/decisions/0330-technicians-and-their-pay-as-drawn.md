@@ -23,7 +23,8 @@ pay showed only the kinds of visit a month happened to have.
    and refused. Its head line says how many there are, "6 in Gurgaon", and the period its figures count sits beneath
    the table. Those switched off fold apart under "Switched off", a line beneath naming how many ("1 technician, no
    longer taking visits"); `Apart` takes that line.
-2. **A technician's head** gives their phone, city, home area, grade (as above), training and start, with Call, Open on
+2. **A technician's head** gives their phone, city, home area (their address up to its city, which is beside it),
+   grade (as above, "No grade" where pay has none), training and start, with Call, Open on
    the board (while they take visits, since the board lists no one else) and Edit details at its right. The board's
    way moves there from above the week. The jobs figure reads "Jobs, last 90 days", and "Kit short" counts the items
    their kit is short of, opening the Kit tab, in place of "Kit below zero", which the Kit tab's own count still says.
@@ -31,8 +32,9 @@ pay showed only the kinds of visit a month happened to have.
    city's where they keep their city's every day. Today's name is in brass and says "today".
 4. **Their kit** says what the visits already allotted to them need beyond what it holds now, so a movement just
    recorded counts, from the stock demand's kits short ([0308](0308-the-inventory-screens-to-the-22-november-redesign.md)):
-   a row short reads "Short by 14 strips" and sorts by how much, and a notice above the kit names each item short,
-   "Short for the visits already allotted: 14 tape strips." It names no window: only visits allotted at the evening's
+   a row short reads "Short by 14 strips" and sorts by how much, and a notice above the kit names each item short and
+   counts hair systems together, whose names are a product's whole spec: "Short for the visits already allotted: 14
+   tape strips; 1 hair system." It names no window: only visits allotted at the evening's
    lock count, so it is for the days just ahead, whatever look-ahead the demand is set to. A read that fails says so,
    with Try again. A count of an item can be asked for from its row by those who may start one, where the kit has any
    on record to count against; the technician's name confirms it, and a refusal stays in the page. A note says a

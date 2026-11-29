@@ -56,12 +56,13 @@
   width: 8%;
 }
 
+/* Leave room for "Away until 23 Sep" on one line; Status holds a short badge. */
 .graded th:nth-child(7) {
-  width: 14%;
+  width: 17%;
 }
 
 .graded th:nth-child(8) {
-  width: 14%;
+  width: 11%;
 }
 
 /* Leave sits in from the last figure, and Grade from a long city. */

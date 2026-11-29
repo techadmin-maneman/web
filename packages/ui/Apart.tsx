@@ -31,12 +31,12 @@ export function Apart({
     <section className={styles.apart} aria-labelledby={id}>
       <details>
         <summary className={styles.head}>
-          <div className={styles.title}>
+          <span className={styles.title}>
             <h2 className={typeLook("title-4", styles.heading)} id={id}>
               {title}
             </h2>
-            {line !== undefined && <p className={styles.line}>{line}</p>}
-          </div>
+            {line !== undefined && <span className={styles.line}>{line}</span>}
+          </span>
           {count !== undefined && <span className={styles.count}>{count}</span>}
           <Icon className={styles.sign} d={GLYPHS.chevron} size="sm" />
         </summary>

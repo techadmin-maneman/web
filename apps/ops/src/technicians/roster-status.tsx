@@ -54,8 +54,9 @@ export interface KitShortfalls {
 /** What each technician's kit is short of for the visits already allotted to them; nothing read without access. */
 export function useKitShortfalls(): KitShortfalls {
   const access = useAccess();
-  const mayRead = useAccessSettled() && access.mayCall("GET /api/stock/demand");
-  const [loaded, retry] = useLoad<StockDemand>(mayRead ? stockApi.demand : unread);
+  const settled = useAccessSettled();
+  const mayRead = settled && access.mayCall("GET /api/stock/demand");
+  const [loaded, retry] = useLoad<StockDemand>(readOf(settled, mayRead, stockApi.demand));
   return useMemo(() => {
     const byTechnician = new Map<string, KitShort[]>();
     if (loaded.state === "loaded") {
@@ -79,8 +80,9 @@ export function useKitsShort(): ReadonlySet<string> {
  */
 export function useGrades(): ReadonlyMap<string, string | null> | null {
   const access = useAccess();
-  const mayRead = useAccessSettled() && access.mayCall("GET /api/technician-pay");
-  const [loaded] = useLoad<TechnicianPay>(mayRead ? technicianPayApi.technicianPay : unread);
+  const settled = useAccessSettled();
+  const mayRead = settled && access.mayCall("GET /api/technician-pay");
+  const [loaded] = useLoad<TechnicianPay>(readOf(settled, mayRead, technicianPayApi.technicianPay));
   return useMemo(() => {
     if (!mayRead || loaded.state !== "loaded") return null;
     const names = new Map(loaded.value.grades.map((grade) => [grade.id, grade.name]));
@@ -94,3 +96,15 @@ export function useGrades(): ReadonlyMap<string, string | null> | null {
 
 /** A read the person may not make, answered at once as refused, so nothing is asked of the API. */
 const unread = () => Promise.resolve({ ok: false as const, status: 403, requestId: null });
+
+/**
+ * Until whoami answers, a read that answers nothing: a read kept showing what it last answered until the next does, so
+ * one refused at once before access settled would show as failed while the real read ran.
+ */
+const waiting = () => new Promise<never>(() => undefined);
+
+/** The read to make: none till access settles, then the read itself where the person may make it, else refused. */
+function readOf<T>(settled: boolean, mayRead: boolean, read: () => Promise<T>) {
+  if (!settled) return waiting;
+  return mayRead ? read : unread;
+}
