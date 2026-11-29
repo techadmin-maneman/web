@@ -137,15 +137,19 @@ function Items({ items, them }: { items: readonly ThreadItem[]; them: string }) 
     else runs.push([item]);
   }
   return (
-    <ol className={styles.items}>
-      {runs.map((run) =>
-        run[0]?.kind === "auto" ? (
-          <AutoRun key={keyOf(run[0])} items={run} them={them} />
-        ) : (
-          run.map((item) => <Item key={keyOf(item)} item={item} them={them} />)
-        ),
-      )}
-    </ol>
+    // A box the keyboard must reach to scroll the chat (WCAG 2.1.1), as a table's is: it holds no control of its own.
+    // eslint-disable-next-line jsx-a11y-x/no-noninteractive-tabindex
+    <div className={styles.scroll} tabIndex={0} role="group" aria-label={thread.title(them)}>
+      <ol className={styles.items}>
+        {runs.map((run) =>
+          run[0]?.kind === "auto" ? (
+            <AutoRun key={keyOf(run[0])} items={run} them={them} />
+          ) : (
+            run.map((item) => <Item key={keyOf(item)} item={item} them={them} />)
+          ),
+        )}
+      </ol>
+    </div>
   );
 }
 
