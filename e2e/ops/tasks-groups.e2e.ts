@@ -641,6 +641,9 @@ test("lists a technician's asks, for kit and to move a visit, and closes one wit
   expect(await axeViolations(page)).toEqual([]);
 
   const drawer = await detail(page, "Sameer Bhatt");
+  // A technician's ask names who it is about as a technician, where a client's names a client.
+  await expect(drawer.getByText(opsCopy.tasks.about.technician, { exact: true })).toBeVisible();
+  await expect(drawer.getByText(opsCopy.tasks.about.client, { exact: true })).toHaveCount(0);
   await drawer.getByRole("button", { name: opsCopy.tasks.close.kitRequest.open }).click();
   await drawer.getByLabel(opsCopy.tasks.close.kitRequest.label).fill("In Friday's transfer");
   await drawer.getByRole("button", { name: opsCopy.tasks.close.confirm }).click();

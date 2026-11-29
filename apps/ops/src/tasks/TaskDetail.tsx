@@ -11,7 +11,7 @@ import type { Task, TaskGroup } from "../api.ts";
 import { OpsLink } from "../frame/Shell.tsx";
 import { CLOSE, tasks } from "../content.ts";
 import { Left } from "../lib/Left.tsx";
-import { taskClientPath } from "../lib/task-links.ts";
+import { aboutATechnician, taskClientPath } from "../lib/task-links.ts";
 import { nameParts } from "../lib/who.ts";
 import { lazyScreen } from "@maneman/ui/lazyScreen";
 import { BookFromTask } from "./BookFromTask.tsx";
@@ -81,7 +81,7 @@ function Facts({
       layout="list"
       items={[
         { term: tasks.columns.what, details: tasks.groups[group] },
-        { term: tasks.columns.who, details: who },
+        { term: aboutATechnician(task) ? tasks.about.technician : tasks.about.client, details: who },
         { term: tasks.columns.owner, details: owner === null ? <NoValue /> : ownerName(owner) },
       ]}
     />
