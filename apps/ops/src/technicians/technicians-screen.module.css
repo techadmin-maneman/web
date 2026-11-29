@@ -1,35 +1,83 @@
 /* What ./TechniciansScreen.tsx alone draws; what it shares is in ./technicians.module.css. */
 
 /* Both lists' columns, the one switched off beneath at the same widths: the name and the city room for a long one, the
-   three figures room for their heads, Leave room for "Away to 12 Nov". */
+   three figures room for their heads, Leave room for "Away to 12 Nov", Status room for "In training". */
+/* Seven columns: Technician, City, Jobs, Average visit, On time, Leave, Status. */
 .table th:nth-child(1) {
-  width: 26%;
+  width: 24%;
 }
 
 .table th:nth-child(2) {
-  width: 20%;
+  width: 16%;
 }
 
 .table th:nth-child(3) {
-  width: 10%;
+  width: 8%;
 }
 
 .table th:nth-child(4) {
-  width: 16%;
+  width: 14%;
 }
 
 .table th:nth-child(5) {
-  width: 12%;
+  width: 9%;
 }
 
 .table th:nth-child(6) {
+  width: 15%;
+}
+
+.table th:nth-child(7) {
+  width: 14%;
+}
+
+/* With Grade after City, for those who may read pay, eight: City keeps its room for "No city, so no bookings". */
+.graded th:nth-child(1) {
+  width: 19%;
+}
+
+.graded th:nth-child(2) {
   width: 16%;
 }
 
-/* Leave sits in from the last figure. */
-.table th:nth-child(6),
-.table td:nth-child(6) {
+.graded th:nth-child(3) {
+  width: 10%;
+}
+
+.graded th:nth-child(4) {
+  width: 7%;
+}
+
+.graded th:nth-child(5) {
+  width: 12%;
+}
+
+.graded th:nth-child(6) {
+  width: 8%;
+}
+
+/* Leave room for "Away until 23 Sep" on one line; Status holds a short badge. */
+.graded th:nth-child(7) {
+  width: 17%;
+}
+
+.graded th:nth-child(8) {
+  width: 11%;
+}
+
+/* Leave sits in from the last figure, and Grade from a long city. */
+.table:not(.graded) :is(th, td):nth-child(6),
+.graded :is(th, td):nth-child(7) {
   padding-left: var(--sp-24);
+}
+
+.graded :is(th, td):nth-child(3) {
+  padding-left: var(--sp-16);
+}
+
+/* A technician with no grade is not paid: said in brass, as something to look at. */
+.noGrade {
+  color: var(--status-attention);
 }
 
 /* The period's segments on a phone: one row, sharing it, each in fewer words. */

@@ -339,5 +339,6 @@ test("opens a technician's page on their week: their jobs and average, then each
   await expect(week).toContainText(opsCopy.technicians.week.average("1 h 24 min"));
   await expect(week).not.toContainText(opsCopy.technicians.figures.jobCount(48));
   await expect(week.getByRole("definition").first()).toContainText("Rohit M.");
-  await expect(week.getByRole("link", { name: opsCopy.technicians.week.open })).toBeVisible();
+  // Open on the board stands in the page's head, beside Call and Edit details, as the redesign draws it.
+  await expect(page.getByRole("link", { name: opsCopy.technicians.week.open })).toBeVisible();
 });

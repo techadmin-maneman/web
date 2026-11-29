@@ -29,7 +29,6 @@ import {
 import { IMRAN, READ_ROSTER, READ_WORK, detailsOf, backToRoster, pageOf } from "./technicians-fixtures.ts";
 import { shortDate } from "../../packages/web-kit/dates.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
-import { settings } from "../../apps/ops/src/content/settings.ts";
 
 // ---- Adding, changing and switching off a technician ---------------------------------------------------------
 
@@ -306,17 +305,17 @@ test("switches a technician off only once asked, and lists the visits they no lo
   // They are off the roster's table, and listed in the folded panel of those switched off.
   await backToRoster(page);
   await expect(page.getByRole("table").first().getByRole("row").filter({ hasText: "Imran Qureshi" })).toHaveCount(0);
-  const off = page.getByRole("region", { name: settings.staff.inactive });
-  await off.getByText(settings.staff.inactive, { exact: true }).click();
+  const off = page.getByRole("region", { name: opsCopy.technicians.switchedOff });
+  await off.getByText(opsCopy.technicians.switchedOffLine(1), { exact: true }).click();
   await expect(off.getByRole("row").filter({ hasText: "Imran Qureshi" })).toHaveCount(1);
 });
 
 test("lists the technicians switched off apart, and switches one back on", async ({ page }) => {
   const { roster, reply } = rosterOf({ ...TECHNICIANS, switched_off: [RAVI] });
   await openWith(page, { [SWITCH_ON]: json({ active: true }) }, reply);
-  const off = page.getByRole("region", { name: settings.staff.inactive });
-  // In a folded panel of its own: never among those at work.
-  await off.getByText(settings.staff.inactive, { exact: true }).click();
+  const off = page.getByRole("region", { name: opsCopy.technicians.switchedOff });
+  // In a folded panel of its own, its line saying how many: never among those at work.
+  await off.getByText(opsCopy.technicians.switchedOffLine(1), { exact: true }).click();
   await expect(off.getByRole("row").filter({ hasText: "Ravi Kumar" })).toHaveCount(1);
   await expect(page.getByRole("table").first().getByRole("row").filter({ hasText: "Ravi Kumar" })).toHaveCount(0);
 

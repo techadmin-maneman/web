@@ -3,3 +3,4 @@
 export { PieceScans } from "./PieceScans.tsx";
 export { RecordMovement } from "./RecordMovement.tsx";
 export { StateBadge, stateOf } from "./stock-state.tsx";
+export { stockApi } from "./stock-api.ts";

@@ -8,10 +8,11 @@
     background: var(--ui-raised);
   }
 
+  /* Its title over its line, then the count and the sign across both: a heading sits in a summary only as its own. */
   .head {
-    display: flex;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
     align-items: center;
-    gap: var(--sp-16);
     min-height: var(--sp-48);
     padding: var(--sp-8) var(--sp-20);
     list-style: none;
@@ -26,13 +27,26 @@
     border-bottom: var(--hairline) solid var(--ui-line);
   }
 
-  .title {
-    flex: 1;
-    min-width: 0;
+  .heading {
+    grid-column: 1;
     margin: 0;
   }
 
+  .line {
+    grid-column: 1;
+    margin: var(--sp-2) 0 0;
+    font-size: var(--fs-14);
+    color: var(--ui-text-muted);
+  }
+
+  .count,
+  .sign {
+    grid-row: 1 / span 2;
+    margin-left: var(--sp-16);
+  }
+
   .count {
+    grid-column: 2;
     font-size: var(--fs-14);
     font-variant-numeric: tabular-nums;
     color: var(--ui-text-muted);
@@ -40,6 +54,7 @@
 
   /* Pointing on while folded, and down once open. */
   .sign {
+    grid-column: 3;
     color: var(--ui-text-muted);
     transition: transform var(--duration-quick) var(--ease-house);
   }
@@ -49,7 +64,7 @@
   }
 
   @media (hover: hover) {
-    .head:hover .title {
+    .head:hover .heading {
       text-decoration: underline;
       text-decoration-color: var(--ui-line);
       text-underline-offset: var(--sp-4);
