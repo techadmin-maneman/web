@@ -11,6 +11,8 @@ import type { App, AppEnv } from "../../http/context.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
 import { callerAccess, goesAhead } from "../../http/staff-access.ts";
+import { rolesMayGo } from "../../http/roles-may-go.ts";
+import { rolesCode } from "../../domain/ops/roles.ts";
 import {
   addServiceToken,
   readStaffBook,
@@ -283,6 +285,12 @@ export function registerOpsStaff(app: App): void {
     if (leavesNoNationalAdmin(staff.people, email, entry)) {
       return refuse(c, "last_admin");
     }
+    // Switched on or off, their roles start or stop with them: each within the caller's reach, and never the last
+    // national Admin.
+    if (before !== null && before.active !== entry.active) {
+      const roles = await rolesMayGo(c, access, staff, email);
+      if (roles.verdict !== "go") return refuse(c, roles.verdict);
+    }
 
     await saveStaffMember(c.env.DB, {
       email,
@@ -351,10 +359,14 @@ function registerStaffDelete(app: App): void {
       return refuse(c, "not_permitted");
     }
     if (leavesNoNationalAdmin(staff.people, email, gone)) return refuse(c, "last_admin");
+    // Their roles go with them: each within the caller's reach, and never the last Admin held nationally.
+    const roles = await rolesMayGo(c, access, staff, email);
+    if (roles.verdict !== "go") return refuse(c, roles.verdict);
 
     await deleteStaffMember(c.env.DB, {
       email,
       before,
+      wasRoles: rolesCode(roles.roles),
       actor: actorOf(c),
       requestId: c.var.requestId,
       now: c.var.deps.now(),

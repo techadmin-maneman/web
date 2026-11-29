@@ -40,7 +40,7 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 | Where clients came from, and what Google and Meta were told | `visitors`, `touches`, `person_attribution`, `conversions` | A visit, chat or call since is not put down to its channel, what a client told ops is gone, and a conversion recorded since is never sent | Adding the touches and conversions since `<T>` from the copy, then bringing each person's attribution up to date from their touches |
 | Referrals and credits | `referral_codes`, `referral_attributions`, `credit_ledger`, `waitlist_entries`, `referral_channels`, `channel_attributions`, `partner_payouts`, `spend_entries`, `campaign_links` | A credit, a grant, a partner, a partner's payment, an entry of spend, a campaign link or a place on a waitlist disappears | The rows since `<T>`. `credit_ledger` is only ever added to |
 | Ops' settings and what we sell | `ops_settings`, `price_book`, `po_letterhead`, `standard_costs`, `targets`, `services`, `packages`, `slot_times`, `serviceable_pincodes`, `technician_leave`, `leave_requests`, `technician_hours`, `visit_blackouts`, `city_blackouts`, `cities`, `city_prices`, `city_settings`, `gst_registrations`, `zones`, `consumables`, `hair_systems`, `consumable_usage`, `suppliers`, `supplier_items`, `qc_points`, `checklist_items`, `partial_reasons`, `lost_reasons`, `not_fitted_reasons`, `failure_reasons`, `pay_grades`, `visit_pay_rates`, `word_versions`, `site_word_publishes` | A price, package, service, rule, area, day's times, day off, consumable, supplier, job-sheet list, pay rate or wording set since goes back | Setting it again in the console, which audits it |
-| Staff and access | `staff`, `staff_grants`, `staff_service_tokens`, `staff_access_mode` | Someone taken off the Staff list since, or a grant taken back, is let in again | Setting it again on the Staff page, before anything else |
+| Staff and access | `staff`, `staff_grants`, `staff_service_tokens`, `staff_access_mode`, `roles`, `role_levels`, `staff_roles` | Someone taken off the Staff list since, or a grant taken back, is let in again | Setting it again on the Staff page, before anything else |
 | Tasks | `task_owners`, `task_closures`, `task_spans`, `stock_risks`, `staff_tasks`, `task_snoozes` | A task closed since opens again, one given to someone since is nobody's, a task's span closed since closes again the next night, dated then, a fit's stock risk is found or cleared again within the hour, a task written by hand since is gone, one marked done since open again, and one snoozed since is back on the board | Closing or giving it again on the Tasks board |
 | The audit log | `audit_log` | Who did what since `<T>` | Adding the rows since `<T>`: they are only ever added |
 | New people, leads, addresses and try-ons | `people`, `leads`, `addresses`, `tryon_jobs`, `crm_contact_updates` | Bookings and leads made since are lost here; the CRM has the leads | The rows since `<T>` |
@@ -179,6 +179,8 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 - [refunds](#refunds): The mirror of Razorpay's refunds, and where each stands in Books (ADR 0044).
 - [remedies](#remedies): Free service visits Customer Care gave a client, with why: given within the limit, or awaiting a manager (ADR 0143).
 - [reschedule_requests](#reschedule_requests): A technician's ask that ops move a visit, with why, open until ops settle it or the visit moves, closes or is called off (ADR 0249).
+- [role_levels](#role_levels): Each of the business's own roles' level in each area it reaches (ADR 0335).
+- [roles](#roles): The business's own roles, each named, and who made and last changed it; the built-in ones are the release's (ADR 0335).
 - [serviceable_pincodes](#serviceable_pincodes): Every NCR pincode, its area and city, and whether and since when we serve it (ADR 0048, ADR 0061).
 - [services](#services): What clients may book: each kind of visit's services, their names, the line clients read under each, lengths and order, when each is retired, and its item in FSM's catalogue and in Books; the price book prices each by its kind and tier (ADR 0085, ADR 0110).
 - [sessions](#sessions): The client app's and the technician app's sessions: whose, from which device, and when each ends or was revoked (ADR 0029, ADR 0052).
@@ -189,10 +191,11 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 - [sos_alerts](#sos_alerts): A technician's SOS, kept until ops mark it handled: whose, the visit, when, said safe, and where they were while it is open (ADR 0248).
 - [spend_entries](#spend_entries): Spend to win clients, by the day, for a city or national, by channel: typed on the console's Spend page, taken from an ad account's CSV, or a society activation's costs; one taken off kept, with who and when (ADR 0150, ADR 0288).
 - [staff](#staff): Each member of staff on the console's Staff list, by their Access e-mail, and whether they are let in (ADR 0109).
-- [staff_access_mode](#staff_access_mode): One row: whether the console enforces the Staff list yet, and who last switched it (ADR 0109).
+- [staff_access_mode](#staff_access_mode): One row: whether the console enforces the Staff list yet, whether grants or roles decide, and who last switched it (ADRs 0109, 0335).
 - [staff_grants](#staff_grants): What each member of staff may do: a department, at a level, over a place, national, a zone or a city (ADR 0109).
 - [staff_notes](#staff_notes): Staff's short notes on a client, at the top of their page: a change writes a new note in the place of the one before, and one taken off is marked so, never deleted, until an erasure.
 - [staff_push_subscriptions](#staff_push_subscriptions): The phones that take a Care person's unanswered-lead pushes, one subscription a phone, by the push service's address (ADR 0323).
+- [staff_roles](#staff_roles): The roles each member of staff holds, each at a place: national, a zone or a city (ADR 0335).
 - [staff_service_tokens](#staff_service_tokens): The Access service tokens let in as every caller was before the Staff list, such as CI's (ADR 0109).
 - [staff_tasks](#staff_tasks): A task ops wrote themselves on Tasks: what needs doing, the department it is for, the client it is about if any, its city, when it is due, who wrote it and who marked it done (ADR 0302).
 - [standard_costs](#standard_costs): What each first fit and replacement product costs us, from its date, for the margin figures until stock lots carry what was paid; an old row stays for the visits under it (ADR 0152).
@@ -3049,6 +3052,37 @@ Indexes:
 
 - `reschedule_requests_open`: unique on (`appointment_id`), where `settled_at IS NULL`
 
+## role_levels
+
+Each of the business's own roles' level in each area it reaches (ADR 0335).
+
+Made by `0242_roles.sql`.
+
+| Column | Type | May be empty | Default | Key | What it holds |
+| --- | --- | --- | --- | --- | --- |
+| `role_id` | TEXT | no |  | primary key; → `roles.id` |  |
+| `area` | TEXT | no |  | primary key |  |
+| `level` | TEXT | no |  |  |  |
+
+## roles
+
+The business's own roles, each named, and who made and last changed it; the built-in ones are the release's (ADR 0335).
+
+Made by `0242_roles.sql`.
+
+| Column | Type | May be empty | Default | Key | What it holds |
+| --- | --- | --- | --- | --- | --- |
+| `id` | TEXT | no |  | primary key |  |
+| `name` | TEXT | no |  |  |  |
+| `created_by` | TEXT | no |  |  |  |
+| `created_at` | TEXT | no |  |  |  |
+| `changed_by` | TEXT | yes |  |  |  |
+| `changed_at` | TEXT | yes |  |  |  |
+
+Indexes:
+
+- A `UNIQUE` constraint: unique on (`name`)
+
 ## serviceable_pincodes
 
 Every NCR pincode, its area and city, and whether and since when we serve it (ADR 0048, ADR 0061).
@@ -3332,9 +3366,9 @@ Made by `0069_staff_and_access.sql`; changed by `0121_care_shifts.sql`.
 
 ## staff_access_mode
 
-One row: whether the console enforces the Staff list yet, and who last switched it (ADR 0109).
+One row: whether the console enforces the Staff list yet, whether grants or roles decide, and who last switched it (ADRs 0109, 0335).
 
-Made by `0069_staff_and_access.sql`.
+Made by `0069_staff_and_access.sql`; changed by `0242_roles.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -3342,6 +3376,7 @@ Made by `0069_staff_and_access.sql`.
 | `enforced` | INTEGER | no |  |  | 0: nothing is refused, and what would have been is logged. 1: the Staff list decides. |
 | `set_by` | TEXT | yes |  |  |  |
 | `set_at` | TEXT | yes |  |  |  |
+| `model` | TEXT | no | `'grants'` |  |  |
 
 ## staff_grants
 
@@ -3401,6 +3436,27 @@ Made by `0241_lead_alerts.sql`.
 Indexes:
 
 - `staff_push_subscriptions_by_email`: on (`email`, `subscribed_at`)
+
+## staff_roles
+
+The roles each member of staff holds, each at a place: national, a zone or a city (ADR 0335).
+
+Made by `0242_roles.sql`.
+
+| Column | Type | May be empty | Default | Key | What it holds |
+| --- | --- | --- | --- | --- | --- |
+| `id` | INTEGER | no |  | primary key |  |
+| `email` | TEXT | no |  | → `staff.email` |  |
+| `role` | TEXT | no |  |  | A built-in role's key (src/policy/roles.ts), or a row of roles. |
+| `geography` | TEXT | no |  |  |  |
+| `place` | TEXT | yes |  |  | The zone's or the city's name; NULL for national, which names no place. |
+| `given_by` | TEXT | no |  |  |  |
+| `given_at` | TEXT | no |  |  |  |
+
+Indexes:
+
+- `staff_roles_by_role`: on (`role`)
+- `staff_roles_once`: unique on (`email`, `role`, `geography`, `null`)
 
 ## staff_service_tokens
 

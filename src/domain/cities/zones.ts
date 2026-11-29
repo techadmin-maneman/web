@@ -49,7 +49,8 @@ const unnamed = (name: string): string =>
   `NOT EXISTS (SELECT 1 FROM cities WHERE zone = ${name})
    AND NOT EXISTS (SELECT 1 FROM stock_places WHERE zone = ${name})
    AND NOT EXISTS (SELECT 1 FROM technicians WHERE zone = ${name})
-   AND NOT EXISTS (SELECT 1 FROM staff_grants WHERE geography = 'zone' AND place = ${name})`;
+   AND NOT EXISTS (SELECT 1 FROM staff_grants WHERE geography = 'zone' AND place = ${name})
+   AND NOT EXISTS (SELECT 1 FROM staff_roles WHERE geography = 'zone' AND place = ${name})`;
 
 /** The zones nothing names, which may be deleted. */
 export async function deletableZones(db: D1Database): Promise<string[]> {
@@ -93,6 +94,7 @@ export async function renameZone(
       db.prepare("UPDATE stock_places SET zone = ?2 WHERE zone = ?1").bind(from, to),
       change.technicians,
       db.prepare("UPDATE staff_grants SET place = ?2 WHERE geography = 'zone' AND place = ?1").bind(from, to),
+      db.prepare("UPDATE staff_roles SET place = ?2 WHERE geography = 'zone' AND place = ?1").bind(from, to),
       db.prepare("DELETE FROM zones WHERE name = ?1").bind(from),
       auditStatement(db, { ...audit, action: "zone.rename", subject: { kind: "zone", id: to }, detail: { from } }, now),
     ]);

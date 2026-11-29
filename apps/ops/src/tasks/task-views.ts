@@ -4,6 +4,7 @@
 
 import type { Task, TaskGroup } from "../api.ts";
 import { daysUntil } from "../lib/due.ts";
+import { subjectOf } from "../lib/task-links.ts";
 
 type Group = TaskGroup["group"];
 
@@ -33,13 +34,17 @@ function inView(view: TaskView, row: Row, me: string | null, now: Date): boolean
   return true;
 }
 
-/** The rows of the kind asked, and of the client found by part of a name or a number. */
+/** Whom a task is about, as the board searches it: what its Who column shows, and a client's number. */
+const whoOf = ({ group, task }: Pick<Row, "group" | "task">): string =>
+  `${subjectOf(group, task)} ${task.person?.mobile ?? ""}`;
+
+/** The rows of the kind asked, and of the client or technician found by part of a name, or a client's number. */
 function ofKindAndClient(rows: readonly Row[], filter: TaskFilter): Row[] {
   const search = filter.search.trim().toLowerCase();
   return rows.filter(
     ({ group, task }) =>
       (filter.kind === "" || group === filter.kind) &&
-      (search === "" || `${task.person?.name ?? ""} ${task.person?.mobile ?? ""}`.toLowerCase().includes(search)),
+      (search === "" || whoOf({ group, task }).toLowerCase().includes(search)),
   );
 }
 

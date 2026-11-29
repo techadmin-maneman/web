@@ -350,6 +350,13 @@ export const ROUTE_AREAS: Readonly<Record<string, Area | typeof BY_RULE | typeof
   "POST /api/staff/enforcement": "settings_team",
   "POST /api/staff/service-tokens": "settings_team",
   "POST /api/staff/service-tokens/remove": "settings_team",
+  "GET /api/roles": "settings_team",
+  "POST /api/roles": "settings_team",
+  "PATCH /api/roles/{id}": "settings_team",
+  "DELETE /api/roles/{id}": "settings_team",
+  "POST /api/staff/roles": "settings_team",
+  "POST /api/staff/roles/take": "settings_team",
+  "GET /api/access/proposal": "settings_team",
   // Settings · System.
   "GET /api/storage": "settings_system",
 };

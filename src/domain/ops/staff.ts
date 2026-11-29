@@ -62,7 +62,7 @@ type CityRow = { name: string; zone: string | null };
 const isDepartment = (value: string): value is Department => isOneOf(DEPARTMENTS, value);
 const isLevel = (value: string): value is Level => isOneOf(LEVELS, value);
 
-function placeOf(geography: string, place: string | null): Place | null {
+export function placeOf(geography: string, place: string | null): Place | null {
   if (geography === "national") return NATIONAL;
   if (place === null) return null;
   if (geography === "zone" || geography === "city") return { geography, name: place };
@@ -292,11 +292,12 @@ export async function saveStaffMember(
  */
 export async function deleteStaffMember(
   db: D1Database,
-  input: Change & { readonly email: string; readonly before: StaffEntry },
+  input: Change & { readonly email: string; readonly before: StaffEntry; readonly wasRoles: string },
 ): Promise<void> {
-  const { email, before, actor, requestId, now } = input;
+  const { email, before, wasRoles, actor, requestId, now } = input;
   await db.batch([
     db.prepare("DELETE FROM staff_grants WHERE email = ?1").bind(email),
+    db.prepare("DELETE FROM staff_roles WHERE email = ?1").bind(email),
     db.prepare("DELETE FROM staff_push_subscriptions WHERE email = ?1").bind(email),
     db.prepare("DELETE FROM staff WHERE email = ?1").bind(email),
     auditStatement(
@@ -307,7 +308,7 @@ export async function deleteStaffMember(
         action: "staff.delete",
         subject: { kind: "staff", id: email },
         requestId,
-        detail: { was_active: before.active, was_grants: codesOf(before.grants) },
+        detail: { was_active: before.active, was_grants: codesOf(before.grants), was_roles: wasRoles },
       },
       now,
     ),

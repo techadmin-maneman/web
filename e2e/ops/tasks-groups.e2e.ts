@@ -639,8 +639,18 @@ test("lists a technician's asks, for kit and to move a visit, and closes one wit
   );
   await expect(row(page, "Sameer Bhatt")).toContainText("Shampoo sachet 6 sachets");
   expect(await axeViolations(page)).toEqual([]);
+  // The board finds a technician by name, as "Who" lists them, and then lets the rest back.
+  const search = page
+    .getByRole("search", { name: opsCopy.tasks.filters.label })
+    .getByLabel(opsCopy.tasks.filters.search);
+  await search.fill("sameer");
+  await expect.poll(() => kindsListed(page)).toEqual([opsCopy.tasks.groups.kit_request]);
+  await search.fill("");
 
   const drawer = await detail(page, "Sameer Bhatt");
+  // A technician's ask names who it is about as a technician, where a client's names a client.
+  await expect(drawer.getByText(opsCopy.tasks.about.technician, { exact: true })).toBeVisible();
+  await expect(drawer.getByText(opsCopy.tasks.about.client, { exact: true })).toHaveCount(0);
   await drawer.getByRole("button", { name: opsCopy.tasks.close.kitRequest.open }).click();
   await drawer.getByLabel(opsCopy.tasks.close.kitRequest.label).fill("In Friday's transfer");
   await drawer.getByRole("button", { name: opsCopy.tasks.close.confirm }).click();

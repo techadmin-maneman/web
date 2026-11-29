@@ -179,6 +179,8 @@ const HANDLED: Readonly<Record<string, string>> = {
   // A member of staff taken off the list.
   "staff_grants.email -> staff": "src/domain/ops/staff.ts deletes their grants first",
   "staff_push_subscriptions.email -> staff": "src/domain/ops/staff.ts deletes their phones first",
+  "staff_roles.email -> staff": "src/domain/ops/staff.ts deletes their roles first",
+  "role_levels.role_id -> roles": "src/domain/ops/roles.ts deletes a role's levels first",
 };
 
 function sourceFiles(folder: string): string[] {

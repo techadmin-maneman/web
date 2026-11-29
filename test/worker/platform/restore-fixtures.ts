@@ -325,6 +325,10 @@ export const ROWS_AT_T: readonly string[] = [
      VALUES (1, 'ops@example.com', 'operations', 'act', 'national', 'owner@example.com', '${AT}')`,
   `INSERT INTO staff_service_tokens (client_id, label, added_by, added_at)
      VALUES ('ci.access', 'CI', 'owner@example.com', '${AT}')`,
+  `INSERT INTO roles (id, name, created_by, created_at) VALUES ('rl1', 'Night desk', 'owner@example.com', '${AT}')`,
+  `INSERT INTO role_levels (role_id, area, level) VALUES ('rl1', 'dispatch', 'act')`,
+  `INSERT INTO staff_roles (id, email, role, geography, place, given_by, given_at)
+     VALUES (1, 'ops@example.com', 'rl1', 'city', 'Gurgaon', 'owner@example.com', '${AT}')`,
   `INSERT INTO staff_push_subscriptions (endpoint, email, subscribed_at)
      VALUES ('https://fcm.googleapis.com/fcm/send/ops-laptop', 'ops@example.com', '${AT}')`,
   `INSERT INTO lead_alert_pushes (lead, pushed_at) VALUES ('cv1:${AT}', '${AT}')`,
@@ -405,5 +409,7 @@ export const WRITTEN_SINCE_T: readonly string[] = [
   `DELETE FROM sessions WHERE id = 's2'`,
   `DELETE FROM counters`,
   `INSERT INTO staff (email, active, added_by, added_at) VALUES ('care@example.com', 1, 'owner@example.com', '${SINCE}')`,
+  `INSERT INTO staff_roles (id, email, role, geography, place, given_by, given_at)
+     VALUES (2, 'care@example.com', 'care_agent', 'national', NULL, 'owner@example.com', '${SINCE}')`,
   ...EVERY_VISIT_UPKEEP,
 ];

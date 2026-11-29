@@ -223,6 +223,11 @@ const ACTIONS: Readonly<Record<ActivityAction, string>> = {
   "staff.enforce": "Staff list enforced",
   "staff.token_add": "Service token added",
   "staff.token_remove": "Service token taken off",
+  "role.add": "Role added",
+  "role.change": "Role changed",
+  "role.delete": "Role deleted",
+  "staff.role_give": "Role given",
+  "staff.role_take": "Role taken back",
   "staff.delete": "Staff member removed",
 };
 

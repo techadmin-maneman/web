@@ -398,6 +398,15 @@ export const ROUTE_NEEDS: Readonly<Record<string, RouteNeed | typeof SIGNED_IN>>
   "POST /api/staff/enforcement": need("admin", "manage"),
   "POST /api/staff/service-tokens": need("admin", "manage"),
   "POST /api/staff/service-tokens/remove": need("admin", "manage"),
+  // Roles (docs/decisions/0335-roles.md): read where Admin VIEW reaches; given and taken where Admin MANAGE reaches the
+  // role's place, and the business's own shaped by a national Admin, each asked again inside its route.
+  "GET /api/roles": inOwnPlaces("admin", "view"),
+  "POST /api/roles": need("admin", "manage"),
+  "PATCH /api/roles/{id}": need("admin", "manage"),
+  "DELETE /api/roles/{id}": need("admin", "manage"),
+  "POST /api/staff/roles": inOwnPlaces("admin", "manage"),
+  "POST /api/staff/roles/take": inOwnPlaces("admin", "manage"),
+  "GET /api/access/proposal": need("admin", "manage"),
 };
 
 /** Waiving a no-show's charge gives money back, so it asks more than charging it does, in the case's city. */

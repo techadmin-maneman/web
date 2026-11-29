@@ -62,17 +62,19 @@ export const tasks = {
   overdueJump: (count: number) => `${quantity(count)} overdue, go to the first`,
   /** Each department's section, named as the navigation names it. */
   departments: DEPARTMENT_NAMES,
-  /** The bar over the board: all, a person's own, nobody's or overdue; one kind; or a client by name or number. */
+  /** The bar over the board: all, a person's own, nobody's or overdue; one kind; or whom a task is about. */
   filters: {
     label: "Narrow the tasks",
-    search: "Find a client",
+    search: "Find by name or number",
     kind: "Kind",
     allKinds: "Kind: All",
     /** The four views, each with how many it shows, in the words the console already gives each. */
     views: { all: "All", mine: "Mine", nobody: "Unassigned", overdue: "Overdue" },
   },
   /** The table's columns, as the redesign heads them, and the task's details' terms. */
-  columns: { what: "Task", who: "Client", due: "Due", owner: "Assigned" },
+  columns: { what: "Task", who: "Who", due: "Due", owner: "Assigned" },
+  /** In a task's detail, who it is about: a client, or a technician for their leave or kit. */
+  about: { client: "Client", technician: "Technician" },
   /** Each group, lettered in small caps as the board letters its own two. */
   groups: {
     // A group the board does not draw (docs/decisions/0069-dispatch-under-concurrency.md).
