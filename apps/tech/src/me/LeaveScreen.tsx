@@ -75,17 +75,12 @@ function leftOf(kind: LeaveKind, balances: LeaveRequests["balances"]): string | 
   return copy.left(balances[kind]);
 }
 
-/**
- * The kinds, one a row as the app's other choices of a few, each with what is left of it; drawn once the days left
- * have come or will not, so no row grows or shrinks after it appears.
- */
+/** The kinds, one a row as the app's other choices of a few, each with what is left of it. */
 function Kinds(props: {
   readonly kind: LeaveKind;
   readonly balances: LeaveRequests["balances"];
-  readonly loading: boolean;
   readonly onKind: (kind: LeaveKind) => void;
 }) {
-  if (props.loading) return <Loading onPaper />;
   return (
     <ChoiceGroup legend={copy.kind} ruled>
       {KINDS.map((each) => (
@@ -107,8 +102,6 @@ function Kinds(props: {
 function Ask(props: {
   readonly offline: boolean;
   readonly balances: LeaveRequests["balances"];
-  /** The balances are still on their way. */
-  readonly loading: boolean;
   readonly onAsked: (asks: LeaveRequests) => void;
 }) {
   const { offline, onAsked } = props;
@@ -144,7 +137,7 @@ function Ask(props: {
         }}
         onTo={setTo}
       />
-      <Kinds kind={kind} balances={props.balances} loading={props.loading} onKind={setKind} />
+      <Kinds kind={kind} balances={props.balances} onKind={setKind} />
       <Field label={copy.note}>
         {(control) => (
           <TextInput
@@ -192,18 +185,23 @@ export function LeaveScreen() {
   const [loaded, retry] = useLoad(api.leave);
   const [after, setAfter] = useState<LeaveRequests | null>(null);
   const asks = after ?? (loaded.state === "loaded" ? loaded.value : null);
+  // The form waits for the list, which brings the days left of each kind, and is drawn once: nothing under a thumb
+  // moves, and no kind is sent before it is shown. A list that fails still leaves the form to ask with.
+  if (asks === null && loaded.state === "loading") {
+    return (
+      <CardFrame title={copy.title} back="/me" foot={null}>
+        <div className={styles.page}>
+          <Loading onPaper />
+        </div>
+      </CardFrame>
+    );
+  }
   return (
     <CardFrame title={copy.title} back="/me" foot={null}>
       <div className={styles.page}>
         <SectionHead title={copy.askTitle} ruled={false} />
-        <Ask
-          offline={offline}
-          balances={asks?.balances ?? null}
-          loading={asks === null && loaded.state === "loading"}
-          onAsked={setAfter}
-        />
+        <Ask offline={offline} balances={asks?.balances ?? null} onAsked={setAfter} />
         <SectionHead title={copy.askedTitle} size="list" className={styles.section} />
-        {asks === null && loaded.state === "loading" && <Loading onPaper />}
         {asks === null && loaded.state === "failed" && (
           <Failed message={copy.failed} retry={copy.retry} onRetry={retry} requestId={loaded.requestId} onPaper />
         )}
