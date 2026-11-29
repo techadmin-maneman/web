@@ -17,7 +17,12 @@ interface RefundLeft {
 }
 
 /** The webhooks' names as ops know them in each provider's dashboard. */
-const WEBHOOK_NAMES = { razorpay: "Razorpay", msg91: "MSG91 WhatsApp", evolution: "Evolution" } as const;
+const WEBHOOK_NAMES = {
+  razorpay: "Razorpay",
+  msg91: "MSG91 WhatsApp",
+  evolution: "Evolution",
+  frappe: "Frappe HR",
+} as const;
 
 /** Why a visit's invoice is held as a draft in Books. */
 export type DraftHeld = "price_differs" | "price_unknown" | "credit_missing";
@@ -337,7 +342,7 @@ export const ALERT_WORDS = {
     `Look into the ${a.kind} WhatsApp (runbook, "WhatsApp refused"): WhatsApp refused ${String(a.refused)} of the ` +
     `${String(a.sent)} sent in the last day, so most clients are not getting it. Its template may be filed as ` +
     "marketing, or the sender rated low; each refused message is a task for Care.",
-  webhook_refused: (a: { readonly hook: "razorpay" | "msg91" | "evolution"; readonly times: number }) =>
+  webhook_refused: (a: { readonly hook: keyof typeof WEBHOOK_NAMES; readonly times: number }) =>
     `Check the ${WEBHOOK_NAMES[a.hook]} webhook's secret now (runbook, "A webhook refused"): its last ` +
     `${String(a.times)} deliveries were refused as unsigned, so what it reports is not reaching us. A secret changed on ` +
     "one side only does this, as does someone posting to it.",
