@@ -4,6 +4,7 @@
 
 import { client, type TaskGroup, type ClosableGroup } from "../api.ts";
 import type { Department } from "@rules/policy/access.ts";
+import type { LeaveKind } from "../lib/LeaveKind.tsx";
 
 export const tasksApi = {
   /** A task made a member of staff's, by their Access e-mail, or nobody's with null (ADR 0092). */
@@ -38,8 +39,11 @@ export const tasksApi = {
   recordUpiPayment: (visitId: string, utr: string) =>
     client.post("/api/visits/{id}/upi-payment", { path: { id: visitId }, body: { utr } }),
   /** A technician's ask for leave approved, which records the leave, or declined. */
-  decideLeave: (id: string, decision: "approved" | "declined") =>
-    client.post("/api/leave-requests/{id}/decision", { path: { id }, body: { decision } }),
+  decideLeave: (id: string, decision: "approved" | "declined", leaveType: LeaveKind) =>
+    client.post("/api/leave-requests/{id}/decision", {
+      path: { id },
+      body: decision === "approved" ? { decision, leave_type: leaveType } : { decision },
+    }),
   /** The open alerts ops have been told of, of the caller's own departments. */
   alerts: () => client.get("/api/alerts"),
   /** An alert marked done, under the caller's name. */

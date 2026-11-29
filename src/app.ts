@@ -71,6 +71,7 @@ import { DEV_CLOCK_HEADER, followDevClock } from "./lib/dev-clock.ts";
 import { registerEvolutionHook } from "./routes/hooks/evolution.ts";
 import { registerMsg91Hook } from "./routes/hooks/msg91.ts";
 import { registerRazorpayHook } from "./routes/hooks/razorpay.ts";
+import { registerFrappeHook } from "./routes/hooks/frappe.ts";
 import { registerStopMessages } from "./routes/public/stop-messages.ts";
 import { registerCspReports } from "./routes/public/csp-reports.ts";
 import { OPS_ROUTES } from "./routes/ops/routes.ts";
@@ -131,6 +132,7 @@ const SURFACE_ROUTES: Readonly<Record<Surface, readonly ((app: App) => void)[]>>
     registerEvolutionHook,
     registerMsg91Hook,
     registerRazorpayHook,
+    registerFrappeHook,
   ],
   client: [
     registerHealth,

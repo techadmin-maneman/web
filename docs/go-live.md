@@ -232,6 +232,16 @@ These settings live only in each vendor's dashboard, where no test can read them
 | The CRM's fields        | `setup-crm.ts --check` finds nothing missing, and `check-zoho-setup.ts` passes (item 34; provisioning, step 8)                                                                                                                                                                                                                     |                  |
 | The CRM's workflow rule | One rule: contact consent becoming true assigns an owner, and nothing fires for "Try-on — delivery only" (item 35; provisioning, step 8)                                                                                                                                                                                           |                  |
 
+### Frappe HR, on the owner's go
+
+- [ ] Production's secrets: `node --env-file=.env.frappe scripts/ops/put-frappe-secrets.ts --env production`
+      (docs/provisioning.md, step 16).
+- [ ] `HR_PROVIDER` `frappe` and `FRAPPE_TEST_EMPLOYEES_ONLY` `false` in `wrangler.jsonc`'s production vars.
+- [ ] Production's webhooks: the setup script with `--production-hook https://maneman.in/api/hooks/frappe`, for every
+      employee but the Test ones.
+- [ ] Each real technician in Frappe, Console role Technician, with the mobile number they sign in with: the first
+      pass links them to the console's technician of that number.
+
 ## Rolling back
 
 The release rolls every Worker back by itself when a check fails after the canary starts. By hand: `node scripts/release/release.ts restore --env production --message "rollback: <reason>" --to mm-api=<id> …` with the versions the release recorded, then the smoke again (RB, "Rolling back a Worker version"). Migrations are never rolled back; the first release carries every migration since 0004, so a rollback to 268eaa4 runs old code on the new schema, and D1's time travel to the bookmark is the way back for the data (RB, "Restoring D1").

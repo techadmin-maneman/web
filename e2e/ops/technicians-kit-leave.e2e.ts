@@ -151,9 +151,23 @@ test("records leave, saying first that nobody can be booked on those days, and s
   page.on("request", (request) => {
     if (request.method() === "POST" && request.url().endsWith(LEAVE)) records += 1;
   });
+  const shots = process.env.LEAVE_SHOTS_DIR;
+  if (shots !== undefined) {
+    for (const width of [360, 390, 1440]) {
+      await page.setViewportSize({ width, height: 844 });
+      // The form scrolls within the page's own panel, which a full-page shot does not reach.
+      await main.getByRole("button", { name: opsCopy.technicians.leave.save }).scrollIntoViewIfNeeded();
+      await page.screenshot({ path: `${shots}/ops-technician-leave-${String(width)}.png` });
+    }
+  }
   // However fast Record is pressed twice, the leave is sent once.
   await pressTwice(main.getByRole("button", { name: opsCopy.technicians.leave.save }));
-  expect((await sent).postDataJSON()).toEqual({ from: "2027-10-12", to: "2027-10-14", note: "Away" });
+  expect((await sent).postDataJSON()).toEqual({
+    from: "2027-10-12",
+    to: "2027-10-14",
+    note: "Away",
+    leave_type: "casual",
+  });
 
   await expect(page.getByRole("status").filter({ hasText: opsCopy.technicians.leave.recorded })).toHaveText(
     opsCopy.technicians.leave.recorded,
@@ -195,6 +209,7 @@ test("records part of one day, letting go of a last day typed before its times",
     to: "2027-10-12",
     from_time: "14:00",
     to_time: "16:00",
+    leave_type: "casual",
   });
 });
 

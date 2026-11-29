@@ -1,0 +1,49 @@
+// The HR sync's work from the cron (docs/hr/frappe-hr-design.md): sending the leave waiting to reach Frappe, reading
+// what Frappe changed that a webhook missed, and switching off the technicians Frappe says have left.
+
+import { switchOffRelieved } from "../domain/hr/employees.ts";
+import { pushPending, type PushContext } from "../domain/hr/leave-push.ts";
+import { reconcile } from "../domain/hr/reconcile.ts";
+import { assignAllWeeklyOffs } from "../domain/hr/weekly-off.ts";
+import { indiaDate } from "../lib/india-time.ts";
+import type { CronContext } from "./cron.ts";
+
+/** Each night: technicians whose relieving date has passed are switched off (src/domain/hr/employees.ts). */
+export const hrRelievingJob = async ({ env, deps, slot }: CronContext) => ({
+  switched_off: await switchOffRelieved(env.DB, slot?.date ?? indiaDate(deps.now()), deps.now()),
+});
+
+/** What the sync works with; null where HR_PROVIDER is "none". */
+async function syncContext({ env, deps, config, inputs }: CronContext): Promise<PushContext | null> {
+  const hr = deps.hr;
+  if (hr === null) return null;
+  const { workingHours, halfDayLeaveHours } = await inputs();
+  const now = deps.now();
+  return {
+    db: env.DB,
+    hr,
+    environment: config.environment,
+    now,
+    hours: workingHours,
+    halfDayMinutes: halfDayLeaveHours * 60,
+  };
+}
+
+/** Every five minutes: leave recorded or taken back in the console that has not yet reached Frappe. */
+export async function hrPendingJob(cron: CronContext) {
+  const context = await syncContext(cron);
+  return context === null ? { sent: 0 } : { sent: await pushPending(context) };
+}
+
+/** Each hour: what Frappe changed that a webhook missed, and the leave Frappe refused, sent again. */
+export async function hrReconcileJob(cron: CronContext) {
+  const context = await syncContext(cron);
+  return context === null ? { employees: 0, leave: 0, sent: 0 } : reconcile(context);
+}
+
+/** Each night: every linked technician and Care member holds the field list of their weekly off, from today. */
+export async function hrWeeklyOffsJob(cron: CronContext) {
+  const context = await syncContext(cron);
+  if (context === null) return { ran: false, refused: 0 };
+  return { ran: true, refused: await assignAllWeeklyOffs(context, cron.slot?.date ?? indiaDate(context.now)) };
+}

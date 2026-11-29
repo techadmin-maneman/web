@@ -282,6 +282,10 @@ export const ROWS_AT_T: readonly string[] = [
      VALUES ('tl1', 't1', '2026-10-10', '2026-10-11', 'ops@example.com', '${AT}')`,
   `INSERT INTO leave_requests (id, technician_id, from_date, to_date, requested_at, decision, decided_by, decided_at, leave_id)
      VALUES ('lr1', 't1', '2026-10-10', '2026-10-11', '${AT}', 'approved', 'ops@example.com', '${AT}', 'tl1')`,
+  // The leave as it is in Frappe HR, and how far the hourly pass has read (docs/decisions/0339-frappe-hr-sync.md).
+  `INSERT INTO hr_leave_links (application, leave_kind, leave_id, part, from_frappe, linked_at)
+     VALUES ('HR-LAP-2026-00001', 'technician', 'tl1', 'typed', 0, '${AT}')`,
+  `INSERT INTO hr_sync_marks (kind, seen_until) VALUES ('leave', '2026-10-10 12:00:00.000000')`,
   `INSERT INTO technician_hours (technician_id, weekday, starts, ends, set_by, set_at)
      VALUES ('t1', 1, '09:00', '18:00', 'ops@example.com', '${AT}')`,
   `INSERT INTO alerts (id, key, message, count, first_seen_at, last_seen_at)

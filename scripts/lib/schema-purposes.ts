@@ -23,6 +23,8 @@ export const PURPOSES: Readonly<Record<string, string>> = {
     "A consultation asked for while self-serve booking is off, for ops to fix the hour (ADR 0060).",
   consumable_usage:
     "What each service, a kind of visit at a tier of the price book, is expected to use of each consumable: where the technician's steppers start (ADR 0087).",
+  hr_leave_links: "Each Frappe HR leave application a leave in the console is, and which side it began on (docs/hr).",
+  hr_sync_marks: "How far the hourly Frappe HR pass has read each kind of change it applies (docs/hr).",
   purchase_orders:
     "Each purchase order to a supplier: its state from drafted to closed or cancelled, who approved, sent or cancelled it, and when (ADR 0166).",
   po_lines:

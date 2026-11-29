@@ -8,7 +8,8 @@ import { markDatabase, request } from "../helpers.ts";
 import { IMRAN, working, type Working } from "../job-fixtures.ts";
 
 interface Asks {
-  requests: { id: string; from: string; to: string; note: string | null; state: string }[];
+  requests: { id: string; from: string; to: string; note: string | null; state: string; leave_type: string | null }[];
+  balances: { casual: number; sick: number; privilege: number } | null;
 }
 
 interface Board {
@@ -63,5 +64,43 @@ describe("a technician's ask for leave", () => {
 
     expect((await ask({ from: "2026-09-20", to: "2026-09-22" })).status).toBe(400);
     expect((await ask({ from: "2026-09-30", to: "2026-09-29" })).status).toBe(400);
+  });
+});
+
+describe("the kind of leave", () => {
+  it("is asked for with the ask, shown to ops, and recorded as ops choose on approving", async () => {
+    const [request0] = (await (await ask({ from: "2026-09-26", to: "2026-09-26", leave_type: "sick" })).json<Asks>())
+      .requests;
+    expect(request0?.leave_type).toBe("sick");
+    const [task] = await leaveTasks();
+    expect(task?.facts).toMatchObject({ leave_type: "sick" });
+    const decided = await job.opsPost(`/api/leave-requests/${request0?.id ?? ""}/decision`, {
+      decision: "approved",
+      leave_type: "privilege",
+    });
+    expect(decided.status).toBe(204);
+    const leave = await env.DB.prepare("SELECT leave_type FROM technician_leave WHERE technician_id = ?1")
+      .bind(IMRAN)
+      .first<{ leave_type: string }>();
+    expect(leave?.leave_type).toBe("privilege");
+  });
+
+  it("is taken without one from a phone on the release before, and sent to Frappe as casual leave", async () => {
+    const [request0] = (await (await ask({ from: "2026-09-26", to: "2026-09-26" })).json<Asks>()).requests;
+    expect(request0?.leave_type).toBeNull();
+  });
+
+  it("shows what is left of each kind to a technician Frappe knows, and nothing to one it does not", async () => {
+    expect((await (await job.get("/api/tech/leave")).json<Asks>()).balances).toBeNull();
+    await env.DB.prepare("UPDATE technicians SET hr_employee = 'HR-EMP-00002' WHERE id = ?1").bind(IMRAN).run();
+    expect((await (await job.get("/api/tech/leave")).json<Asks>()).balances).toEqual({
+      casual: 10,
+      sick: 7,
+      privilege: 15,
+    });
+  });
+
+  it("is refused when it is not one the console names", async () => {
+    expect((await ask({ from: "2026-09-26", to: "2026-09-26", leave_type: "maternity" })).status).toBe(400);
   });
 });

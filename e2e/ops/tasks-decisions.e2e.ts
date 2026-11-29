@@ -30,6 +30,7 @@ test("approves a technician’s ask for leave from its drawer", async ({ page })
               technician: "Imran Qureshi",
               from: "2027-09-26",
               to: "2027-09-28",
+              leave_type: "casual",
               note: "Sister’s wedding",
             },
             detail: "2027-09-26 Imran Qureshi",
@@ -51,8 +52,20 @@ test("approves a technician’s ask for leave from its drawer", async ({ page })
   await expect.poll(() => kindsListed(page)).toEqual([opsCopy.tasks.groups.leave_request].sort());
   await expect(row(page, "Imran Qureshi")).toContainText("Sister’s wedding");
   const drawer = await detail(page, "Imran Qureshi");
+  // The kind asked for is chosen already; ops may record another.
+  const kind = drawer.getByLabel(opsCopy.LEAVE_KINDS.label);
+  await expect(kind).toHaveValue("casual");
+  await kind.selectOption("sick");
+  const shots = process.env.LEAVE_SHOTS_DIR;
+  if (shots !== undefined) {
+    for (const width of [360, 390, 1440]) {
+      await page.setViewportSize({ width, height: 844 });
+      await kind.scrollIntoViewIfNeeded();
+      await page.screenshot({ path: `${shots}/ops-leave-approval-${String(width)}.png` });
+    }
+  }
   await drawer.getByRole("button", { name: opsCopy.tasks.leave.approve }).click();
-  await expect.poll(() => decided).toEqual([{ decision: "approved" }]);
+  await expect.poll(() => decided).toEqual([{ decision: "approved", leave_type: "sick" }]);
 });
 
 // A remedy past Care's limit, decided from its drawer by one who may approve it, never only in Settings

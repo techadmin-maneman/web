@@ -85,6 +85,12 @@ const SMALL_TABLES = new Set([
   "technician_leave",
   // A row a day of a technician's own week, seven at most each.
   "technician_hours",
+  // The Care team's leave and weekly days off: a few rows a member a year, and seven days off at most each.
+  "care_leave",
+  "care_weekly_off",
+  // One or two Frappe applications a leave, as technician_leave grows; and the hourly pass's two marks.
+  "hr_leave_links",
+  "hr_sync_marks",
   "cities",
   // Each city's learned drive times: a row a city, weekday or weekend, and hour, 48 at most.
   "drive_factors",
@@ -163,6 +169,8 @@ const ALLOWED = [
   // The Stock page's demand, every code's stock by city; the hourly risks read only the codes they need.
   { file: "src/domain/purchasing/stock-demand.ts", sql: "WHERE b.quantity > 0 GROUP BY 1, 2" },
   { file: "src/domain/booking/waitlist.ts", sql: "FROM waitlist_entries w LEFT JOIN serviceable_pincodes p" },
+  // The Care team page's clients a member, which the HR sync's module imports for the Care team's leave.
+  { file: "src/domain/care/cover.ts", sql: "SELECT email, COUNT(*) AS clients FROM care_owners GROUP BY email" },
   {
     file: "src/domain/booking/waitlist.ts",
     sql: "FROM waitlist_entries w JOIN people p ON p.id = w.person_id GROUP BY",
@@ -206,6 +214,9 @@ const UNPLANNED = [
   { file: "src/domain/platform/backups.ts", source: "SELECT rowid AS backup_rowid, * FROM ${quoted(table.name)}" },
   // An entry written only if the row it is about was: that row, by its key.
   { file: "src/domain/platform/audit.ts", source: "SELECT 1 FROM ${written.table} WHERE id = ?10" },
+  // Deleting a technician added by mistake, from the console alone: each statement of theirs, by their ID, while
+  // nothing records work of theirs. The HR sync imports the module for adding and switching off.
+  { file: "src/domain/dispatch/technician-roster.ts", source: "${statement} AND NOT ${HAS_WORK}" },
   { file: "src/domain/platform/audit.ts", source: "SELECT 1 FROM ${deleted.table} WHERE ${deleted.column} = ?10" },
   { file: "src/domain/platform/audit.ts", source: "SELECT 1 FROM ${ruled.table} WHERE id = ?10 AND ruling_id = ?11" },
   {

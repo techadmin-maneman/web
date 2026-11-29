@@ -1,4 +1,4 @@
-# 0339. Grants dropped: roles decide alone
+# 0340. Grants dropped: roles decide alone
 
 - Status: accepted
 - Date: 2026-11-30

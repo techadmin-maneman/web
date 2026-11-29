@@ -55,6 +55,7 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 | India Post's pincodes | `pincode_directory` | A quarter's refresh since is undone, so the console offers India Post's pincodes as they were | Loading the file again: `node scripts/ops/load-pincode-directory.ts <environment>` |
 | The storage meter | `stored_objects`, `storage_meter` | Objects stored or deleted since are counted wrongly, as R2 is not restored | The rows since `<T>` |
 | Housekeeping | `alerts`, `vendor_breakers`, `board_version`, `cron_jobs`, `cron_runs`, `credit_expiry_cursor`, `counters`, `idempotency`, `number_codes`, `otp_challenges`, `tryon_sessions`, `events`, `zoho_access_tokens` | Nothing that lasts | Nothing |
+| Leave kept in step with Frappe HR | `hr_leave_links`, `hr_sync_marks` | Leave linked to Frappe since is unlinked, and the hourly pass reads Frappe's changes again from where it was | Nothing by hand: the next passes link each leave again to the application Frappe already holds for its days |
 | The database's identity, and the restore's own switch | `deployment_identity`, `maintenance` | The identity is the same at every minute. Going back undoes the switch, so the steps turn it on again | Nothing |
 
 ## Tables
@@ -121,6 +122,8 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 - [hair_profiles](#hair_profiles): Every version of a client's hair profile, the fit spec and the history: the technician's at a visit, once for each of the phone's events, and ops' corrections. Never changed, only blanked (ADR 0106).
 - [hair_systems](#hair_systems): Each hair system kept in stock: its product, base size, colour, grey and density, matched exactly to a client's profile; its stock code is a row of `consumables`, counted in pieces (ADR 0156).
 - [handoff_notes](#handoff_notes): The note a technician leaves at a visit's close for whoever takes the client's next job, one a visit, shown as Handoff on that job (ADR 0242).
+- [hr_leave_links](#hr_leave_links): Each Frappe HR leave application a leave in the console is, and which side it began on (docs/hr).
+- [hr_sync_marks](#hr_sync_marks): How far the hourly Frappe HR pass has read each kind of change it applies (docs/hr).
 - [idempotency](#idempotency): The stored answer to each `Idempotency-Key`, so a request sent again gets its first answer (ADR 0011).
 - [job_events](#job_events): The technician app's writes, each once by the ID the phone gave it, and whether it has reached FSM (ADR 0038, ADR 0065).
 - [kit_requests](#kit_requests): A technician's ask of ops for what their kit is short of over the next seven days, by the job sheet's counts, open until ops settle it (ADR 0249).
@@ -442,7 +445,7 @@ Indexes:
 
 Leave for a Care team member, from one date to another; their chats are covered meanwhile (ADR 0134).
 
-Made by `0117_care_days_off.sql`.
+Made by `0117_care_days_off.sql`; changed by `0244_hr_sync.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -452,10 +455,16 @@ Made by `0117_care_days_off.sql`.
 | `to_date` | TEXT | no |  |  |  |
 | `set_by` | TEXT | no |  |  |  |
 | `set_at` | TEXT | no |  |  |  |
+| `leave_type` | TEXT | yes |  |  |  |
+| `hr_synced_at` | TEXT | yes |  |  |  |
+| `hr_queued_at` | TEXT | yes |  |  |  |
+| `hr_error` | TEXT | yes |  |  |  |
+| `hr_tried_at` | TEXT | yes |  |  |  |
 
 Indexes:
 
 - `care_leave_by_end`: on (`to_date`)
+- `care_leave_hr_waiting`: on (`hr_queued_at`), where `hr_synced_at IS NULL AND hr_queued_at IS NOT NULL`
 
 ## care_names
 
@@ -1669,6 +1678,39 @@ Indexes:
 
 - `handoff_notes_person`: on (`person_id`, `written_at`)
 
+## hr_leave_links
+
+Each Frappe HR leave application a leave in the console is, and which side it began on (docs/hr).
+
+Made by `0244_hr_sync.sql`.
+
+| Column | Type | May be empty | Default | Key | What it holds |
+| --- | --- | --- | --- | --- | --- |
+| `application` | TEXT | no |  | primary key | Frappe's name for the application, e.g. HR-LAP-2026-00012. |
+| `leave_kind` | TEXT | no |  |  |  |
+| `leave_id` | TEXT | no |  |  | technician_leave.id or care_leave.id, as leave_kind says. |
+| `part` | TEXT | no |  |  |  |
+| `from_frappe` | INTEGER | no |  |  | 1 for leave entered in Frappe and recorded here; 0 for leave recorded here and sent there. |
+| `linked_at` | TEXT | no |  |  |  |
+| `cancel_queued_at` | TEXT | yes |  |  | When the leave was deleted in the console, so its application waits to be cancelled in Frappe; NULL otherwise. |
+| `cancel_error` | TEXT | yes |  |  | Why Frappe last refused that cancel, in Frappe's words; NULL until it does. |
+
+Indexes:
+
+- `hr_leave_links_by_leave`: on (`leave_kind`, `leave_id`)
+- `hr_leave_links_cancelling`: on (`leave_kind`, `leave_id`), where `cancel_queued_at IS NOT NULL`
+
+## hr_sync_marks
+
+How far the hourly Frappe HR pass has read each kind of change it applies (docs/hr).
+
+Made by `0244_hr_sync.sql`.
+
+| Column | Type | May be empty | Default | Key | What it holds |
+| --- | --- | --- | --- | --- | --- |
+| `kind` | TEXT | no |  | primary key |  |
+| `seen_until` | TEXT | no |  |  | The latest `modified` Frappe gave a document the pass applied, in Frappe's own form and its site's clock. |
+
 ## idempotency
 
 The stored answer to each `Idempotency-Key`, so a request sent again gets its first answer (ADR 0011).
@@ -1818,7 +1860,7 @@ Indexes:
 
 A technician's ask for leave from their phone, which Operations approve or decline on Tasks; an approval records the leave and names it.
 
-Made by `0195_leave_requests.sql`.
+Made by `0195_leave_requests.sql`; changed by `0244_hr_sync.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -1832,6 +1874,7 @@ Made by `0195_leave_requests.sql`.
 | `decided_by` | TEXT | yes |  |  | The Access identity of whoever decided, and when. |
 | `decided_at` | TEXT | yes |  |  |  |
 | `leave_id` | TEXT | yes |  | → `technician_leave.id` | The leave an approval recorded. |
+| `leave_type` | TEXT | yes |  |  | The kind a technician asked for; NULL for an ask from before types. |
 
 Indexes:
 
@@ -4072,7 +4115,7 @@ Made by `0187_technician_days.sql`.
 
 A technician's leave, in whole days or between two times of one day, which the clash check reads beside `slot_claims` (ADR 0062, ADR 0210).
 
-Made by `0034_leave_and_asked_window.sql`; changed by `0090_board_version.sql`, `0187_technician_days.sql`.
+Made by `0034_leave_and_asked_window.sql`; changed by `0090_board_version.sql`, `0187_technician_days.sql`, `0244_hr_sync.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -4087,10 +4130,16 @@ Made by `0034_leave_and_asked_window.sql`; changed by `0090_board_version.sql`, 
 | `cancelled_by` | TEXT | yes |  |  |  |
 | `from_time` | TEXT | yes |  |  | Leave over part of one day: the times it runs between, both NULL for whole days. |
 | `to_time` | TEXT | yes |  |  |  |
+| `leave_type` | TEXT | yes |  |  | The kind of leave, as Frappe counts balances; NULL for leave recorded before types, sent as casual. |
+| `hr_synced_at` | TEXT | yes |  |  | When the leave, or its taking back, last reached Frappe; NULL while it waits. |
+| `hr_queued_at` | TEXT | yes |  |  | When it began waiting to reach Frappe; NULL for leave from before the sync, which is never sent. |
+| `hr_error` | TEXT | yes |  |  | Why Frappe last refused it, in Frappe's words; NULL once it reached Frappe. |
+| `hr_tried_at` | TEXT | yes |  |  | When Frappe last refused it, so the hourly retries take the least lately tried first; NULL once it reached Frappe. |
 
 Indexes:
 
 - `technician_leave_by_technician`: on (`technician_id`, `from_date`)
+- `technician_leave_hr_waiting`: on (`hr_queued_at`), where `hr_synced_at IS NULL AND hr_queued_at IS NOT NULL`
 
 Triggers: `technician_leave_board_added`, `technician_leave_board_changed`.
 
@@ -4118,7 +4167,7 @@ Indexes:
 
 Each technician: name, initials, mobile number, zone and city, as ops keep them on the Technicians page. `fsm_id` is the ID FSM gave a technician it once held, otherwise one of ours. `city` places them for staff access (ADR 0032, ADR 0052, ADR 0109, ADR 0110).
 
-Made by `0011_fsm_mirror.sql`; changed by `0027_pieces_and_zones.sql`, `0046_hand_written_technicians.sql`, `0081_technician_city.sql`, `0090_board_version.sql`, `0097_technician_sign_in_stopped.sql`, `0106_technician_test_record.sql`, `0107_city_blackouts_and_fitters.sql`, `0108_technician_pay.sql`, `0133_stock_places.sql`, `0187_technician_days.sql`, `0199_technician_reach.sql`, `0201_trigger_clocks.sql`, `0223_technician_training.sql`, `0228_technician_radius.sql`, `0236_technician_start.sql`.
+Made by `0011_fsm_mirror.sql`; changed by `0027_pieces_and_zones.sql`, `0046_hand_written_technicians.sql`, `0081_technician_city.sql`, `0090_board_version.sql`, `0097_technician_sign_in_stopped.sql`, `0106_technician_test_record.sql`, `0107_city_blackouts_and_fitters.sql`, `0108_technician_pay.sql`, `0133_stock_places.sql`, `0187_technician_days.sql`, `0199_technician_reach.sql`, `0201_trigger_clocks.sql`, `0223_technician_training.sql`, `0228_technician_radius.sql`, `0236_technician_start.sql`, `0244_hr_sync.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -4144,11 +4193,14 @@ Made by `0011_fsm_mirror.sql`; changed by `0027_pieces_and_zones.sql`, `0046_han
 | `training_end_date` | TEXT | yes |  |  | The day the training is expected to end, which the console shows; null once ops mark it done, or never in training. |
 | `radius_km` | INTEGER | yes |  |  | How far a technician goes from home, in straight-line km (docs/decisions/0289-who-takes-a-visit.md); null takes the ops setting's. It replaces reach_min, minutes of driving, which stays until the release before it has gone. A technician's own reach becomes the km it covered, the drive estimate's defaults run backwards: (minutes less ten to park) at 24 km/h, over a road 40% longer than the straight line, so 45 minutes is 10 km. |
 | `start_date` | TEXT | yes |  |  | The day they started with us; null where it was never given. |
+| `hr_employee` | TEXT | yes |  |  | The Frappe employee a technician is, e.g. HR-EMP-00002; NULL until linked. |
+| `hr_relieving_date` | TEXT | yes |  |  | India's date Frappe says they leave on, their last day; they are switched off the day after. NULL for none. |
 
 Indexes:
 
 - A `UNIQUE` constraint: unique on (`fsm_id`)
 - `technicians_by_mobile`: on (`mobile_e164`)
+- `technicians_hr_employee`: unique on (`hr_employee`), where `hr_employee IS NOT NULL`
 
 Triggers: `technicians_board_added`, `technicians_board_changed`, `technicians_kit`.
 

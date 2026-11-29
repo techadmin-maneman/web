@@ -258,6 +258,13 @@ this map, or when the map names something that no longer exists.
 - **Screens:** `apps/ops/src/care/` (Messages, the thread, its client panel, City matters, remedies, quick replies, the Care team and its numbers)
 - **Tests:** `test/worker/care/`, `test/dom/ops-messages.test.ts`, `test/dom/ops-care-numbers.test.ts`, `e2e/ops/messages.e2e.ts`
 
+### Frappe HR
+
+- **Database work** (`src/domain/hr/`): `employees` (joiners and leavers from Frappe), `leave-push` (leave recorded here, sent to Frappe), `leave-statements` (its SQL, a statement for each table), `leave-pull` (leave entered in Frappe, recorded here), `reconcile` (the hourly pass over what Frappe changed), `weekly-off` (each person's weekly off, as Frappe's holiday lists), `tasks` (what the sync cannot settle, on Tasks)
+- **Routes** (`src/routes/`): `hooks/frappe` (Frappe's signed webhook)
+- **Providers:** `src/providers/hr/` (Frappe HR's API, and the stand-in)
+- **Tests:** `test/worker/hr/`, `test/node/tooling/frappe-setup-plan.test.ts`
+
 ### Reports
 
 - **Database work** (`src/domain/analytics/`): `nightly` (the copy Zoho Analytics reads, once a night), `acquisition` (the Funnel page's figures), `funnel-steps` (its steps from lead to fitted),

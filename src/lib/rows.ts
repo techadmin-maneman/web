@@ -118,6 +118,11 @@ export interface Rows {
     readonly to_date: string;
     readonly set_by: string;
     readonly set_at: string;
+    readonly leave_type: string | null;
+    readonly hr_synced_at: string | null;
+    readonly hr_queued_at: string | null;
+    readonly hr_error: string | null;
+    readonly hr_tried_at: string | null;
   };
   readonly care_names: {
     readonly email: string;
@@ -723,6 +728,20 @@ export interface Rows {
     readonly body: string;
     readonly written_at: string;
   };
+  readonly hr_leave_links: {
+    readonly application: string;
+    readonly leave_kind: string;
+    readonly leave_id: string;
+    readonly part: string;
+    readonly from_frappe: number;
+    readonly linked_at: string;
+    readonly cancel_queued_at: string | null;
+    readonly cancel_error: string | null;
+  };
+  readonly hr_sync_marks: {
+    readonly kind: string;
+    readonly seen_until: string;
+  };
   readonly idempotency: {
     readonly key: string;
     readonly route: string;
@@ -803,6 +822,7 @@ export interface Rows {
     readonly decided_by: string | null;
     readonly decided_at: string | null;
     readonly leave_id: string | null;
+    readonly leave_type: string | null;
   };
   readonly lost_reasons: {
     readonly code: string;
@@ -1934,6 +1954,11 @@ export interface Rows {
     readonly cancelled_by: string | null;
     readonly from_time: string | null;
     readonly to_time: string | null;
+    readonly leave_type: string | null;
+    readonly hr_synced_at: string | null;
+    readonly hr_queued_at: string | null;
+    readonly hr_error: string | null;
+    readonly hr_tried_at: string | null;
   };
   readonly technician_updates: {
     readonly id: string;
@@ -1967,6 +1992,8 @@ export interface Rows {
     readonly training_end_date: string | null;
     readonly radius_km: number | null;
     readonly start_date: string | null;
+    readonly hr_employee: string | null;
+    readonly hr_relieving_date: string | null;
   };
   readonly terms_acceptances: {
     readonly id: string;

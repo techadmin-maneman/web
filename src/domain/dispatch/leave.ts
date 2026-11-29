@@ -7,6 +7,7 @@ import { addDays, indiaDateSql, indiaInstant, indiaTimeSql } from "../../lib/ind
 import { isDayTime } from "../../policy/start-times.ts";
 import { auditStatement, type AuditEntry } from "../platform/audit.ts";
 import { statusIn, VISIT_NOT_BEGUN } from "../../config/statuses.ts";
+import type { HrLeaveType } from "../../providers/hr/index.ts";
 
 /**
  * One period, both ends inclusive, as ops recorded it: whole days, or between two times of one day
@@ -35,6 +36,10 @@ interface NewLeave {
   readonly note: string | null;
   /** The Access identity that recorded it (ADR 0031). */
   readonly actor: string;
+  /** Its kind, as Frappe HR counts balances; null for none named. */
+  readonly leaveType?: HrLeaveType | null;
+  /** Recorded from Frappe HR, which holds it already: it waits for nothing. Otherwise it waits to be sent there. */
+  readonly fromHr?: boolean;
 }
 
 /** A job still booked for a technician on a day they are now away: ops move it. */
@@ -195,8 +200,9 @@ export async function recordLeave({
   await db.batch([
     db
       .prepare(
-        `INSERT INTO technician_leave (id, technician_id, from_date, to_date, from_time, to_time, note, actor, created_at)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)`,
+        `INSERT INTO technician_leave (id, technician_id, from_date, to_date, from_time, to_time, note, actor, created_at,
+           leave_type, hr_queued_at, hr_synced_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)`,
       )
       .bind(
         id,
@@ -208,6 +214,9 @@ export async function recordLeave({
         leave.note,
         leave.actor,
         now.toISOString(),
+        leave.leaveType ?? null,
+        leave.fromHr === true ? null : now.toISOString(),
+        leave.fromHr === true ? now.toISOString() : null,
       ),
     auditStatement(db, audit, now),
   ]);
@@ -238,7 +247,8 @@ export async function cancelLeave(
   await db.batch([
     db
       .prepare(
-        `UPDATE technician_leave SET cancelled_at = ?3, cancelled_by = ?4
+        `UPDATE technician_leave SET cancelled_at = ?3, cancelled_by = ?4, hr_queued_at = ?3, hr_synced_at = NULL,
+           hr_error = NULL
          WHERE id = ?1 AND technician_id = ?2 AND cancelled_at IS NULL`,
       )
       .bind(input.leaveId, input.technicianId, now.toISOString(), input.actor),

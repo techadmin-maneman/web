@@ -32,6 +32,7 @@ import type { CodeChannel } from "../../src/providers/codes.ts";
 import { createStubBooks } from "../../src/providers/books/stub.ts";
 import { createGeocodeProvider } from "../../src/providers/geocode/index.ts";
 import { createStubRoutes } from "../../src/providers/routes/stub.ts";
+import { createStubHr } from "../../src/providers/hr/stub.ts";
 import { createStubMessaging } from "../../src/providers/messaging/stub.ts";
 import { handleRazorpayBatch } from "../../src/queues/razorpay.ts";
 import { fakeBatch } from "./batches.ts";
@@ -57,6 +58,7 @@ export const LOCAL_SETTINGS: Settings = {
   zohoCrm: null,
   zohoBooks: null,
   razorpay: null,
+  frappe: null,
   geocode: { apiKey: null, dailyCeiling: 200 },
   routes: { apiKey: null },
   analytics: { clientKeySecret: "a-local-analytics-key-of-thirty-two-chars" },
@@ -108,6 +110,7 @@ export const LOCAL_CONFIG: StaticConfig = {
     ANALYTICS_PROVIDER: "stub",
     META_CAPI_PROVIDER: "stub",
     GOOGLE_ADS_PROVIDER: "stub",
+    HR_PROVIDER: "stub",
   },
   settings: LOCAL_SETTINGS,
 };
@@ -313,6 +316,7 @@ export function fakeDependencies(overrides: Partial<Dependencies> = {}): TestDep
     image: createImageProvider(null, { fetch, now, log: createLogger(), refsUrl: "https://maneman.in/refs/v1" }),
     geocode: createGeocodeProvider("stub", null, { fetch, log: createLogger() }),
     routes: createStubRoutes(),
+    hr: createStubHr(),
     messaging: createStubMessaging(createLogger()),
     alert,
     alertOnce: createAlertOnce({ db: env.DB, alert, now, environment: "local", log: createLogger() }),

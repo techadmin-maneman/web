@@ -1,6 +1,6 @@
 # 0337. The switch: roles decide, with a week to switch back
 
-- Status: accepted. Amended 30 November 2026 by [0339](0339-grants-dropped.md): grants are dropped, so the switch and the week to switch back are gone; the rest stands.
+- Status: accepted. Amended 30 November 2026 by [0340](0340-grants-dropped.md): grants are dropped, so the switch and the week to switch back are gone; the rest stands.
 - Date: 2026-11-29
 - Topic: The ops console
 
@@ -76,7 +76,7 @@ left for it. The owner ruled on 29 November 2026:
   - A service token acting as a person (staging) holds that person's roles alone, never a bootstrap admin's.
 - Tests:
   - `test/node/policy/decide.test.ts`, including the table test that gives every route an area;
-  - the switch's own tests, which [0339](0339-grants-dropped.md) took out with it, and
+  - the switch's own tests, which [0340](0340-grants-dropped.md) took out with it, and
     `test/worker/ops/last-admin.test.ts`;
   - the own-place reads in `test/worker/ops/own-place-reads.test.ts`, `staff-access.test.ts` and
     `growth-places.test.ts`;

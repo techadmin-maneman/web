@@ -206,6 +206,65 @@ describe("validateStaticConfig: Razorpay", () => {
   });
 });
 
+describe("validateStaticConfig: Frappe HR", () => {
+  // Made up, and built here so no secret-shaped literal sits in the file.
+  const webhookSecret = "w".repeat(40);
+  const FRAPPE = {
+    HR_PROVIDER: "frappe",
+    FRAPPE_URL: "https://hr.example.frappe.cloud",
+    FRAPPE_API_KEY: "k".repeat(15),
+    FRAPPE_API_SECRET: "s".repeat(15),
+    FRAPPE_WEBHOOK_SECRET: webhookSecret,
+  };
+
+  it("reads the site, the integration user's key and the webhook secret, test employees only on staging", () => {
+    const staging = validateStaticConfig({ ...stagingBase, ...FRAPPE, FRAPPE_TEST_EMPLOYEES_ONLY: "true" });
+    expect(staging.settings.frappe).toEqual({
+      url: "https://hr.example.frappe.cloud",
+      apiKey: "k".repeat(15),
+      apiSecret: "s".repeat(15),
+      webhookSecret,
+      testOnly: true,
+    });
+  });
+
+  it("needs the site and the key wherever Frappe is the provider", () => {
+    const { FRAPPE_URL: _url, FRAPPE_API_SECRET: _key, ...partial } = FRAPPE;
+    expect(problemsOf({ ...stagingBase, ...partial, FRAPPE_TEST_EMPLOYEES_ONLY: "true" })).toEqual([
+      "FRAPPE_URL is not set",
+      "FRAPPE_API_SECRET is not set",
+    ]);
+  });
+
+  it("refuses staging without the test-only guard, since it shares the company's real HR site", () => {
+    expect(problemsOf({ ...stagingBase, ...FRAPPE })).toEqual([
+      "FRAPPE_TEST_EMPLOYEES_ONLY must be true in staging: it shares the company's real HR site",
+    ]);
+  });
+
+  it("refuses the test-only guard in production, where it would pass over every real employee", () => {
+    expect(problemsOf({ ...production, ...FRAPPE, FRAPPE_TEST_EMPLOYEES_ONLY: "true" })).toEqual([
+      "FRAPPE_TEST_EMPLOYEES_ONLY is set in production: the console would pass over every real employee",
+    ]);
+    expect(validateStaticConfig({ ...production, ...FRAPPE }).settings.frappe?.testOnly).toBe(false);
+  });
+
+  it("refuses a site that is not https, and a short webhook secret", () => {
+    const staging = { ...stagingBase, ...FRAPPE, FRAPPE_TEST_EMPLOYEES_ONLY: "true" };
+    expect(problemsOf({ ...staging, FRAPPE_URL: "http://hr.example.frappe.cloud" })).toEqual([
+      "FRAPPE_URL must be an https:// URL",
+    ]);
+    expect(problemsOf({ ...staging, FRAPPE_WEBHOOK_SECRET: "w".repeat(8) })).toEqual([
+      "FRAPPE_WEBHOOK_SECRET must be at least 32 characters",
+    ]);
+  });
+
+  it("holds no Frappe settings where HR is off or a stand-in", () => {
+    expect(validateStaticConfig(production).settings.frappe).toBeNull();
+    expect(validateStaticConfig({ ENVIRONMENT: "local", ...STUBS, ...SETTINGS }).settings.frappe).toBeNull();
+  });
+});
+
 describe("validateStaticConfig: the local dev routes", () => {
   it("are switched on locally by DEV_ROUTES=on, and off without it", () => {
     const local = { ENVIRONMENT: "local", ...STUBS, ...SETTINGS };

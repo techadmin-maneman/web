@@ -29,6 +29,7 @@ import form from "@maneman/ui/forms.module.css";
 import { Refusal } from "@maneman/ui/Refusal";
 import { techniciansApi } from "./technicians-api.ts";
 import { TimeField } from "./TechnicianHours.tsx";
+import { LeaveKindField, type LeaveKind } from "../lib/LeaveKind.tsx";
 
 const copy = technicians.leave;
 
@@ -147,6 +148,8 @@ interface Entry {
   readonly partDay: boolean;
   readonly fromTime: string;
   readonly toTime: string;
+  /** Its kind, as Frappe HR counts balances. */
+  readonly kind: LeaveKind;
 }
 
 /**
@@ -250,6 +253,7 @@ function LeaveForm({
     partDay: false,
     fromTime: "14:00",
     toTime: "17:00",
+    kind: "casual",
   });
   const [sending, once] = useOneAtATime();
   const [failed, setFailed] = useState<string | null>(null);
@@ -263,6 +267,7 @@ function LeaveForm({
         to: entry.partDay ? entry.from : entry.to,
         note: note === "" ? null : note,
         times: entry.partDay ? { from: entry.fromTime, to: entry.toTime } : null,
+        kind: entry.kind,
       });
       if (!answer.ok) {
         setFailed(refusal(answer.code));
@@ -280,6 +285,15 @@ function LeaveForm({
       }}
     >
       <LeaveWhen entry={entry} onChange={setEntry} />
+      <div className={form.fields}>
+        <LeaveKindField
+          className={styles.field}
+          value={entry.kind}
+          onChange={(kind) => {
+            setEntry({ ...entry, kind });
+          }}
+        />
+      </div>
       <Field className={styles.field} label={copy.note}>
         {(control) => (
           <TextInput

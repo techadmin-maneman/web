@@ -5,6 +5,7 @@
 // the settings in ./settings-sections.ts.
 
 import { readConversions } from "./conversion-settings.ts";
+import { readFrappe, type FrappeSettings } from "./hr-settings.ts";
 import type { ConversionSettings } from "./conversions.ts";
 import type { SigningKeys } from "../lib/signed-token.ts";
 import type { EvolutionSettings } from "./evolution.ts";
@@ -241,6 +242,8 @@ export interface Settings {
    * same signed webhook, with a placeholder secret (docs/getting-started.md).
    */
   readonly razorpay: RazorpaySettings | null;
+  /** Present when HR_PROVIDER is "frappe" (./hr-settings.ts). */
+  readonly frappe: FrappeSettings | null;
   /** Present when ACCESS_PROVIDER is "cloudflare". */
   readonly access: AccessSettings | null;
   /**
@@ -292,10 +295,11 @@ const readSwitches = (read: Reader) => ({
   clientSignOff: read.flag("CLIENT_SIGN_OFF"),
 });
 
-/** What the Worker sends from the cron: the technicians' pushes, and conversions to the ad platforms. */
+/** What the Worker sends from the cron: the technicians' pushes, conversions to the ad platforms, and leave to HR. */
 const readSenders = (read: Reader, providers: ProvidersRead, environment: EnvironmentName | undefined) => ({
   push: readPush(read),
   conversions: readConversions(read, providers, environment),
+  frappe: readFrappe(read, providers, environment),
 });
 
 export function readSettings(

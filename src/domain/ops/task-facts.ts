@@ -10,6 +10,7 @@ import type { RescheduleReason } from "../dispatch/reschedule-requests.ts";
 import { offeredWindow } from "../../policy/next-visit.ts";
 import type { TaskGroup } from "../../policy/tasks.ts";
 import type { SlotSchedule } from "../booking/slot-times.ts";
+import type { HrLeaveType } from "../../providers/hr/index.ts";
 
 /** A visit's start, an instant. */
 type Instant = string;
@@ -77,6 +78,8 @@ export type TaskFacts =
       readonly from: Day;
       readonly to: Day;
       readonly note: string | null;
+      /** The kind asked for; null for an ask from before kinds. */
+      readonly leave_type: HrLeaveType | null;
     }
   | { readonly group: "address_to_confirm"; readonly starts_at: Instant }
   | { readonly group: "heard_from_missing"; readonly consulted_at: Instant }

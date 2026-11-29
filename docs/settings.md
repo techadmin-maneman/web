@@ -28,8 +28,10 @@ In `wrangler.jsonc`, read at startup and checked by the startup guard (`src/conf
 | `CONVERSIONS_TEST_MODE` | `true` | `true` | `false` |
 | `CRM_PROVIDER` | `stub` | `stub` | `zoho` |
 | `ENVIRONMENT` | `local` | `staging` | `production` |
+| `FRAPPE_TEST_EMPLOYEES_ONLY` | `false` | `true` | `false` |
 | `GEOCODE_PROVIDER` | `stub` | `google` | `google` |
 | `GOOGLE_ADS_PROVIDER` | `stub` | `google` | `google` |
+| `HR_PROVIDER` | `stub` | `frappe` | `none` |
 | `IMAGE_PROVIDER` | `stub` | `youcam` | `youcam` |
 | `MESSAGING_ENABLED` | `true` | `true` | `true` |
 | `MESSAGING_PROVIDER` | `stub` | `msg91` | `msg91` |
@@ -64,6 +66,10 @@ Set with `wrangler secret put` in each environment (docs/provisioning.md); never
 - `EVOLUTION_API_URL`
 - `EVOLUTION_INSTANCE_NAME`
 - `EVOLUTION_WEBHOOK_TOKEN`
+- `FRAPPE_API_KEY`
+- `FRAPPE_API_SECRET`
+- `FRAPPE_URL`
+- `FRAPPE_WEBHOOK_SECRET`
 - `GOOGLE_ADS_ACTION_CONSULT_BOOKED`
 - `GOOGLE_ADS_ACTION_CONSULT_DONE`
 - `GOOGLE_ADS_ACTION_FIRST_FIT_PAID`
@@ -191,6 +197,7 @@ In the console, Settings · Rules: kept in D1 (`ops_settings`), in force from th
 | `leave_notice_min` | Time to leave | minutes | `10` |
 | `day_ahead_hour` | Day ahead | hour of the day, in India | `20` |
 | `refused_messages` | WhatsApp refused | per cent | `{"share":20,"least":5}` |
+| `half_day_leave_hours` | Half-day leave | hours | `4` |
 | `stock_watch` | Stock alerts | days | `{"expiry_warning_days":30,"demand_days":28,"transfer_overdue_days":7}` |
 | `stock_usage` | Usage flags | days | `{"days":28,"over_percent":20,"min_visits":5,"write_offs":3}` |
 | `stock_quality` | Quality figures | days | `{"failure_days":365,"pace_days":28}` |

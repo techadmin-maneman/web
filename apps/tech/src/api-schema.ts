@@ -6616,7 +6616,15 @@ export interface components {
                 state: "asked" | "approved" | "declined";
                 /** Format: date-time */
                 requested_at: string;
+                /** @description Null for none named. */
+                leave_type: ("casual" | "sick" | "privilege" | "unpaid") | null;
             }[];
+            /** @description The days left of each kind, from Frappe HR; null where Frappe does not know them yet. */
+            balances: {
+                casual: number;
+                sick: number;
+                privilege: number;
+            } | null;
         };
         TechnicianLeaveAsk: {
             /** Format: date */
@@ -6625,6 +6633,11 @@ export interface components {
             to: string;
             /** @description Why, in a line; never a medical detail. */
             note?: string;
+            /**
+             * @description The kind; a phone on the release before sends none, and Frappe takes it as casual.
+             * @enum {string}
+             */
+            leave_type?: "casual" | "sick" | "privilege" | "unpaid";
         };
         TechnicianOptions: {
             packages: {

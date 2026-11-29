@@ -6,6 +6,7 @@ import type { Rows } from "../../lib/rows.ts";
 import { addDays } from "../../lib/india-time.ts";
 import type { AuditEntry } from "../platform/audit.ts";
 import { LEAVE_MAX_DAYS, recordLeave } from "./leave.ts";
+import { leaveTypeOf, type HrLeaveType } from "../../providers/hr/index.ts";
 
 type Row = Rows["leave_requests"];
 
@@ -16,6 +17,8 @@ export interface LeaveRequest {
   readonly note: string | null;
   readonly state: "asked" | "approved" | "declined";
   readonly requested_at: string;
+  /** The kind asked for; null for an ask from before kinds. */
+  readonly leave_type: HrLeaveType | null;
 }
 
 const requestOf = (row: Row): LeaveRequest => ({
@@ -25,6 +28,7 @@ const requestOf = (row: Row): LeaveRequest => ({
   note: row.note,
   state: row.decision === "approved" || row.decision === "declined" ? row.decision : "asked",
   requested_at: row.requested_at,
+  leave_type: leaveTypeOf(row.leave_type),
 });
 
 /** The technician's asks still to come or under way, the latest first. */
@@ -42,15 +46,23 @@ export async function requestsOf(db: D1Database, technicianId: string, today: st
 /** An ask for leave from today on, as far ahead as leave may be recorded; "bad_dates" for any other. */
 export async function requestLeave(
   db: D1Database,
-  ask: { technicianId: string; from: string; to: string; note: string | null; today: string; now: Date },
+  ask: {
+    technicianId: string;
+    from: string;
+    to: string;
+    note: string | null;
+    leaveType: HrLeaveType | null;
+    today: string;
+    now: Date;
+  },
 ): Promise<"asked" | "bad_dates"> {
   if (ask.from < ask.today || ask.to < ask.from || ask.to > addDays(ask.today, LEAVE_MAX_DAYS)) return "bad_dates";
   await db
     .prepare(
-      `INSERT INTO leave_requests (id, technician_id, from_date, to_date, note, requested_at)
-       VALUES (?1, ?2, ?3, ?4, ?5, ?6)`,
+      `INSERT INTO leave_requests (id, technician_id, from_date, to_date, note, requested_at, leave_type)
+       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)`,
     )
-    .bind(crypto.randomUUID(), ask.technicianId, ask.from, ask.to, ask.note, ask.now.toISOString())
+    .bind(crypto.randomUUID(), ask.technicianId, ask.from, ask.to, ask.note, ask.now.toISOString(), ask.leaveType)
     .run();
   return "asked";
 }
@@ -64,6 +76,8 @@ export async function decideLeaveRequest(
   input: {
     readonly id: string;
     readonly decision: "approved" | "declined";
+    /** The kind ops chose on approving, in place of the one asked for. */
+    readonly leaveType?: HrLeaveType | undefined;
     readonly staff: string;
     readonly today: string;
     readonly now: Date;
@@ -90,6 +104,7 @@ export async function decideLeaveRequest(
       toTime: null,
       note: claimed.note,
       actor: input.staff,
+      leaveType: input.leaveType ?? leaveTypeOf(claimed.leave_type),
     },
     today: input.today,
     now: input.now,
@@ -100,3 +115,7 @@ export async function decideLeaveRequest(
   }
   return "decided";
 }
+
+/** The leave an approved ask recorded; null for one declined, or not yet decided. */
+export const recordedLeaveOf = (db: D1Database, requestId: string): Promise<string | null> =>
+  db.prepare("SELECT leave_id FROM leave_requests WHERE id = ?1").bind(requestId).first<string | null>("leave_id");
