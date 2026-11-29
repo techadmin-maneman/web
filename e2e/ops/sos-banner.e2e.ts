@@ -59,7 +59,14 @@ test("asks nothing of the API for one not let read SOS, however late whoami answ
       return json({
         signed_in_as: "money@maneman.in",
         sign_out: null,
-        staff: { enforced: true, listed: true, grants: [], may_call: ["GET /api/health", "GET /api/whoami"] },
+        staff: {
+          enforced: true,
+          listed: true,
+          grants: [],
+          model: "grants",
+          roles: [],
+          may_call: ["GET /api/health", "GET /api/whoami"],
+        },
         cities: [],
         every_city: true,
       })(route);

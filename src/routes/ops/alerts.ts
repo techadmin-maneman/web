@@ -14,7 +14,8 @@ import { markDone, openAlert, openAlerts, sendAgain, type OpenAlert } from "../.
 import type { AuditAction, AuditEntry } from "../../domain/platform/audit.ts";
 import { namedForTheConsole } from "../../domain/ops/alert-names.ts";
 import { maySendAgain } from "../../policy/alerts.ts";
-import { alertNeed, markDoneNeed, callerMeetsNeed } from "../../policy/console-routes.ts";
+import { alertNeed, markDoneNeed } from "../../policy/console-routes.ts";
+import { meetsNeed } from "../../policy/decide.ts";
 
 /** The alerts the list shows, the longest open; its count is all of them. */
 const ALERTS_SHOWN = 50;
@@ -94,7 +95,7 @@ const sendAgainRoute = opsRoute({
 async function seenBy(c: Context<AppEnv>): Promise<(kind: string) => boolean> {
   const access = await callerAccess(c);
   if (!access.enforced) return () => true;
-  return (kind) => callerMeetsNeed(access.caller, alertNeed(kind, "view"), access.zoneOf);
+  return (kind) => meetsNeed(access, alertNeed(kind, "view"));
 }
 
 const shown = (alert: OpenAlert & { readonly about: string | null }) => ({

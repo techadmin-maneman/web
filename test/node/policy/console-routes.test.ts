@@ -35,15 +35,18 @@ describe("what each ops route asks of its caller", () => {
   });
 
   it("is found from Hono's path, whose placeholders begin with a colon", () => {
+    // Each with the area roles ask it in (src/policy/route-areas.ts).
     expect(needOf("get", "/api/clients/:id/photos/:photo_id")).toEqual({
       department: "customer_care",
       level: "view",
       ownPlaces: true,
+      area: "clients_care",
     });
     expect(needOf("POST", "/api/deletion-requests/:id/decision")).toEqual({
       department: "customer_care",
       level: "manage",
       ownPlaces: true,
+      area: "clients_care",
     });
     expect(needOf("GET", "/api/*")).toBeUndefined();
     expect(needOf("GET", "/constructor")).toBeUndefined();
@@ -51,7 +54,12 @@ describe("what each ops route asks of its caller", () => {
 
   it("asks of HEAD what it asks of GET, since Hono answers HEAD with the GET route", () => {
     expect(needOf("HEAD", "/api/health")).toBe(SIGNED_IN);
-    expect(needOf("HEAD", "/api/grievances")).toEqual({ department: "customer_care", level: "view", ownPlaces: true });
+    expect(needOf("HEAD", "/api/grievances")).toEqual({
+      department: "customer_care",
+      level: "view",
+      ownPlaces: true,
+      area: "clients_care",
+    });
   });
 
   it("asks MANAGE of what gives money back, waives it, or sets prices, codes, settings, erasures and access", () => {
@@ -98,12 +106,18 @@ describe("the routes a caller's calls go ahead on", () => {
   });
 
   it("are, once enforced, only those a city's grant reaches: the ones that keep to the caller's places", () => {
+    // Settings' reads that are the same everywhere, or kept to the caller's cities (docs/decisions/0337-the-switch.md).
     expect(routesOpenTo(adminInDelhi, true, NO_ZONES)).toEqual([
       ...SIGNED_IN_ROUTES,
       "GET /api/tasks",
       // Anyone who opens Tasks may write a task (docs/decisions/0302-tasks-written-by-hand.md).
       "POST /api/tasks",
       "GET /api/alerts",
+      "GET /api/settings",
+      "GET /api/cities",
+      "GET /api/slot-times",
+      "GET /api/blackouts",
+      "GET /api/job-sheet",
       "GET /api/staff",
       "GET /api/roles",
     ]);
@@ -177,7 +191,7 @@ describe("the routes a caller's calls go ahead on", () => {
     expect(routes).not.toContain("POST /api/stock/deliveries");
   });
 
-  it("are, for Growth in one city, every Growth route up to the level granted but the service area's", () => {
+  it("are, for Growth in one city, every Growth route up to the level granted, the service area read in its city", () => {
     const growthInDelhi: Caller = {
       kind: "person",
       active: true,
@@ -196,7 +210,8 @@ describe("the routes a caller's calls go ahead on", () => {
     );
     expect(routes).not.toContain("POST /api/pincodes/{pin}/launch");
     expect(routes).not.toContain("POST /api/pincodes");
-    expect(routes).not.toContain("GET /api/service-area");
+    expect(routes).toContain("GET /api/service-area");
+    expect(routes).not.toContain("POST /api/service-area");
 
     const managingInDelhi: Caller = {
       kind: "person",

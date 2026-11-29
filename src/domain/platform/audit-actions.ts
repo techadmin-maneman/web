@@ -303,5 +303,9 @@ export const AUDIT_ACTIONS = [
   "role.delete",
   "staff.role_give",
   "staff.role_take",
+  // The switch (docs/decisions/0337-the-switch.md): roles take over from grants, with the roles given at the switch
+  // and access control turned on; or, within a week, grants decide again.
+  "access.roles_use",
+  "access.roles_back",
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];

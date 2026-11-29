@@ -3,11 +3,14 @@
 
 import { useLoad } from "@maneman/ui/useLoad";
 import { useMemo } from "react";
-import { mayRunAccess, NATIONAL, type Caller, type Grant, type Place } from "@rules/policy/access.ts";
-import { callerMeetsNeed, type RouteNeed } from "@rules/policy/console-routes.ts";
+import { NATIONAL, type Caller, type CallerAccess, type Grant, type Place } from "@rules/policy/access.ts";
+import type { RouteNeed } from "@rules/policy/console-routes.ts";
+import { meetsNeed, runsAccess } from "@rules/policy/decide.ts";
 import { api, type Answer, type StaffGrant, type Whoami } from "../api.ts";
 import type { paths } from "../api-schema.ts";
-import type { MayCall } from "../route.ts";
+import { areaReached, ROLES_DECIDE, type MayCall } from "../route.ts";
+import { AREAS } from "@rules/policy/areas.ts";
+import { rolesAllow } from "@rules/policy/roles.ts";
 
 /** The choices inside a call that ask more than the call does, as the API asks them. */
 export {
@@ -49,7 +52,20 @@ export function useAccessSettled(): boolean {
 
 export function useMayCall(): MayCall {
   const staff = useStaff();
-  return useMemo(() => (staff === undefined ? null : new Set(staff.may_call)), [staff]);
+  return useMemo(() => {
+    if (staff === undefined) return null;
+    const calls = new Set(staff.may_call);
+    const access = callerOf(staff);
+    if (staff.enforced && access.roles !== undefined) {
+      calls.add(ROLES_DECIDE);
+      const roles = access.roles;
+      for (const area of AREAS) {
+        if (rolesAllow(roles, { area, level: "view", where: "anywhere", zoneOf: NO_ZONES }))
+          calls.add(areaReached(area));
+      }
+    }
+    return calls;
+  }, [staff]);
 }
 
 type Method = "get" | "put" | "post" | "patch" | "delete";
@@ -74,7 +90,7 @@ const EVERYTHING: Access = { mayCall: () => true, reaches: () => true };
 /** Every need is asked nationally or anywhere, where no city's zone is looked up. */
 const NO_ZONES: ReadonlyMap<string, string> = new Map();
 
-function placeOf(grant: StaffGrant): Place {
+function placeOf(grant: Pick<StaffGrant, "geography" | "place">): Place {
   if (grant.geography === "national" || grant.place === null) return NATIONAL;
   return { geography: grant.geography, name: grant.place };
 }
@@ -85,14 +101,21 @@ const grantOf = (grant: StaffGrant): Grant => ({
   place: placeOf(grant),
 });
 
+/** The caller as the API judges them: by their grants, or, once roles decide, by the roles whoami names. */
+function callerOf(staff: Whoami["staff"]): CallerAccess {
+  const caller: Caller = { kind: "person", active: staff.listed, grants: staff.grants.map(grantOf) };
+  const roles = staff.roles.map((role) => ({ levels: role.levels, place: placeOf(role) }));
+  return { enforced: staff.enforced, caller, zoneOf: NO_ZONES, ...(staff.model === "roles" ? { roles } : {}) };
+}
+
 /** What whoami's answer lets them do: everything while the Staff list is not enforced, as the API lets it. */
 export function accessOf(staff: Whoami["staff"]): Access {
   if (!staff.enforced) return EVERYTHING;
   const open = new Set<string>(staff.may_call);
-  const caller: Caller = { kind: "person", active: staff.listed, grants: staff.grants.map(grantOf) };
+  const access = callerOf(staff);
   return {
     mayCall: (call) => open.has(call),
-    reaches: (need) => callerMeetsNeed(caller, need, NO_ZONES),
+    reaches: (need) => meetsNeed(access, need),
   };
 }
 
@@ -104,13 +127,15 @@ export function useAccess(): Access {
 
 /**
  * Whether they run access, as the API asks it even while the Staff list is not enforced: a person with Admin · Manage
- * nationally. Only they shape the business's roles. No until whoami has answered.
+ * nationally, or, once roles decide, Settings · Team manage nationally. Only they shape roles and make the switch. No
+ * until whoami has answered.
  */
 export function useRunsAccess(): boolean {
   const staff = useStaff();
-  return useMemo(
-    () =>
-      staff !== undefined && mayRunAccess({ kind: "person", active: staff.listed, grants: staff.grants.map(grantOf) }),
-    [staff],
-  );
+  return useMemo(() => staff !== undefined && runsAccess(callerOf(staff)), [staff]);
+}
+
+/** Whether roles decide, as whoami says; grants until it has answered. */
+export function useRolesDecide(): boolean {
+  return useStaff()?.model === "roles";
 }

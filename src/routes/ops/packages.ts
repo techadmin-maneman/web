@@ -288,8 +288,8 @@ async function packagesBody(c: Context<AppEnv>) {
     hairSystemPricesOn(db, today),
     packagesInUse(db),
     // One who reads Packages from a city counts the clients there, not the country's.
-    Promise.all([stageDays(c), reachOf(c, "finance", "view")]).then(([days, reached]) =>
-      activeClientsBy(db, "package", days, reachBinding(reached)),
+    Promise.all([stageDays(c), reachOf(c, { department: "finance", level: "view", area: "money" })]).then(
+      ([days, reached]) => activeClientsBy(db, "package", days, reachBinding(reached)),
     ),
   ]);
   const pricesOf = (item: string, tier: string): PriceRow[] =>

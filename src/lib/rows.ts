@@ -1591,6 +1591,7 @@ export interface Rows {
     readonly set_by: string | null;
     readonly set_at: string | null;
     readonly model: string;
+    readonly roles_since: string | null;
   };
   readonly staff_grants: {
     readonly id: number;

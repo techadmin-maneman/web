@@ -14,8 +14,11 @@ import {
   type StaffEntry,
   type ZoneOfCity,
 } from "../../policy/access.ts";
+import { AREAS, type Area } from "../../policy/areas.ts";
+import { BUILT_IN_ROLES, type BuiltInRole, type HeldRole } from "../../policy/roles.ts";
 import type { AccessIdentity } from "../../providers/cloudflare-access.ts";
-import { auditStatement, type AuditActor } from "../platform/audit.ts";
+import { auditStatement, auditStatementWhen, type AuditActor } from "../platform/audit.ts";
+import { guardOf, wentThrough, type AdminBy } from "./last-admin.ts";
 import { isOneOf } from "../../lib/one-of.ts";
 
 interface StaffMember extends StaffEntry {
@@ -56,7 +59,7 @@ export interface StaffBook {
 }
 
 type GrantRow = { department: string; level: string; geography: string; place: string | null };
-type ModeRow = { enforced: number; set_by: string | null; set_at: string | null };
+type ModeRow = { enforced: number; set_by: string | null; set_at: string | null; model?: string };
 type CityRow = { name: string; zone: string | null };
 
 const isDepartment = (value: string): value is Department => isOneOf(DEPARTMENTS, value);
@@ -97,7 +100,7 @@ const modeOf = (row: ModeRow | undefined): AccessMode =>
     ? { enforced: true, setBy: null, setAt: null }
     : { enforced: row.enforced === 1, setBy: row.set_by, setAt: row.set_at };
 
-const MODE = "SELECT enforced, set_by, set_at FROM staff_access_mode WHERE id = 1";
+const MODE = "SELECT enforced, set_by, set_at, model FROM staff_access_mode WHERE id = 1";
 const ZONED_CITIES = "SELECT name, zone FROM cities WHERE zone IS NOT NULL";
 
 /** Every department at its highest level, nationally: what a bootstrap admin holds. */
@@ -130,17 +133,63 @@ export async function callerAccessOf(
   const found = rows.results;
   const enforced = modeOf(mode ?? undefined).enforced;
   const zoneOf = zoneMap(cities.results);
+  /** Once access switches to roles, the roles this email holds decide; null for grants. */
+  const rolesOf = async (email: string | null): Promise<{ roles?: HeldRole[] }> => {
+    if (mode?.model !== "roles") return {};
+    if (email === null) return { roles: [] };
+    return { roles: bootstrapAdmins.includes(email) ? [ADMIN_NATIONALLY] : await rolesHeld(db, email) };
+  };
   if (identity.kind === "service" && found.length > 0 && tokenActsAs !== null) {
     const person = await db.prepare(PERSON_LISTED).bind(tokenActsAs).all<ListedRow>();
     const active = person.results[0]?.active === 1;
-    return { enforced, zoneOf, caller: { kind: "person", active, grants: grantsOf(heldGrants(person.results)) } };
+    const caller = { kind: "person", active, grants: grantsOf(heldGrants(person.results)) } as const;
+    // A token acting as a person holds that person's roles and no more: never a bootstrap admin's.
+    const roles = mode?.model === "roles" ? { roles: await rolesHeld(db, tokenActsAs) } : {};
+    return { enforced, zoneOf, caller, ...roles };
   }
-  if (identity.kind === "service") return { enforced, zoneOf, caller: { kind: "service", allowed: found.length > 0 } };
-  if (bootstrapAdmins.includes(identity.email.toLowerCase())) {
-    return { enforced, zoneOf, caller: { kind: "person", active: true, grants: EVERYTHING } };
+  if (identity.kind === "service") {
+    return { enforced, zoneOf, caller: { kind: "service", allowed: found.length > 0 }, ...(await rolesOf(null)) };
+  }
+  const email = identity.email.toLowerCase();
+  if (bootstrapAdmins.includes(email)) {
+    return {
+      enforced,
+      zoneOf,
+      caller: { kind: "person", active: true, grants: EVERYTHING },
+      ...(await rolesOf(email)),
+    };
   }
   const active = found[0]?.active === 1;
-  return { enforced, zoneOf, caller: { kind: "person", active, grants: grantsOf(heldGrants(found)) } };
+  const caller = { kind: "person", active, grants: grantsOf(heldGrants(found)) } as const;
+  return { enforced, zoneOf, caller, ...(await rolesOf(identity.email)) };
+}
+
+const PERSON_ROLES = `SELECT r.role, r.geography, r.place, l.area, l.level
+  FROM staff_roles r LEFT JOIN role_levels l ON l.role_id = r.role WHERE r.email = ?1`;
+
+type RoleRow = { role: string; geography: string; place: string | null; area: string | null; level: string | null };
+
+/** Admin, given nationally: what a bootstrap admin holds once roles decide. */
+const ADMIN_NATIONALLY: HeldRole = { levels: BUILT_IN_ROLES.admin.levels, place: NATIONAL };
+
+/** The roles a person holds, each with its levels: a built-in role's from the release, the business's own from rows. */
+async function rolesHeld(db: D1Database, email: string): Promise<HeldRole[]> {
+  const { results } = await db.prepare(PERSON_ROLES).bind(email).all<RoleRow>();
+  const holdings = new Map<string, { role: string; place: Place; levels: Partial<Record<Area, Level>> }>();
+  for (const row of results) {
+    const place = placeOf(row.geography, row.place);
+    if (place === null) continue;
+    const key = `${row.role}|${row.geography}|${row.place ?? ""}`;
+    const held = holdings.get(key) ?? { role: row.role, place, levels: {} };
+    if (row.area !== null && isOneOf(AREAS, row.area) && row.level !== null && isLevel(row.level)) {
+      held.levels[row.area] = row.level;
+    }
+    holdings.set(key, held);
+  }
+  return [...holdings.values()].map((held) => ({
+    place: held.place,
+    levels: Object.hasOwn(BUILT_IN_ROLES, held.role) ? BUILT_IN_ROLES[held.role as BuiltInRole].levels : held.levels,
+  }));
 }
 
 /** A person's row from the Staff list, with one of their grants, or none where they hold none. */
@@ -236,15 +285,22 @@ const codesOf = (grants: readonly Grant[]): string => grants.map(grantCode).join
 /** A member of staff added, or their grants and whether they are let in replaced whole, with its audit entry. */
 export async function saveStaffMember(
   db: D1Database,
-  input: Change & { readonly email: string; readonly entry: StaffEntry; readonly before: StaffEntry | null },
-): Promise<void> {
+  input: Change & {
+    readonly email: string;
+    readonly entry: StaffEntry;
+    readonly before: StaffEntry | null;
+    /** Where the save takes their Admin: written only while another holds it (./last-admin.ts). */
+    readonly guard?: readonly AdminBy[];
+  },
+): Promise<boolean> {
   const { email, entry, before, actor, requestId, now } = input;
+  const guard = guardOf("?1", input.guard ?? []);
   const at = now.toISOString();
   const grants = entry.grants.map((grant) =>
     db
       .prepare(
         `INSERT INTO staff_grants (email, department, level, geography, place, granted_by, granted_at)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)`,
+         SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7 WHERE ${guard}`,
       )
       .bind(
         email,
@@ -256,16 +312,16 @@ export async function saveStaffMember(
         at,
       ),
   );
-  await db.batch([
+  const results = await db.batch([
     db
       .prepare(
         `INSERT INTO staff (email, active, added_by, added_at) VALUES (?1, ?2, ?3, ?4)
-         ON CONFLICT (email) DO UPDATE SET active = excluded.active, changed_by = ?3, changed_at = ?4`,
+         ON CONFLICT (email) DO UPDATE SET active = excluded.active, changed_by = ?3, changed_at = ?4 WHERE ${guard}`,
       )
       .bind(email, entry.active ? 1 : 0, actor.id, at),
-    db.prepare("DELETE FROM staff_grants WHERE email = ?1").bind(email),
+    db.prepare(`DELETE FROM staff_grants WHERE email = ?1 AND ${guard}`).bind(email),
     ...grants,
-    auditStatement(
+    auditStatementWhen(
       db,
       {
         surface: "ops",
@@ -282,8 +338,11 @@ export async function saveStaffMember(
         },
       },
       now,
+      { sql: `${guardOf("?10", input.guard ?? [])} AND ?10 = ?10`, binds: [email] },
     ),
+    db.prepare(`SELECT (${guard} AND ?1 = ?1) AS kept`).bind(email),
   ]);
+  return wentThrough(results);
 }
 
 /**
@@ -292,15 +351,22 @@ export async function saveStaffMember(
  */
 export async function deleteStaffMember(
   db: D1Database,
-  input: Change & { readonly email: string; readonly before: StaffEntry; readonly wasRoles: string },
-): Promise<void> {
+  input: Change & {
+    readonly email: string;
+    readonly before: StaffEntry;
+    readonly wasRoles: string;
+    /** Where they hold Admin: taken off only while another holds it (./last-admin.ts). */
+    readonly guard?: readonly AdminBy[];
+  },
+): Promise<boolean> {
   const { email, before, wasRoles, actor, requestId, now } = input;
-  await db.batch([
-    db.prepare("DELETE FROM staff_grants WHERE email = ?1").bind(email),
-    db.prepare("DELETE FROM staff_roles WHERE email = ?1").bind(email),
-    db.prepare("DELETE FROM staff_push_subscriptions WHERE email = ?1").bind(email),
-    db.prepare("DELETE FROM staff WHERE email = ?1").bind(email),
-    auditStatement(
+  const guard = guardOf("?1", input.guard ?? []);
+  const results = await db.batch([
+    db.prepare(`DELETE FROM staff_grants WHERE email = ?1 AND ${guard}`).bind(email),
+    db.prepare(`DELETE FROM staff_roles WHERE email = ?1 AND ${guard}`).bind(email),
+    db.prepare(`DELETE FROM staff_push_subscriptions WHERE email = ?1 AND ${guard}`).bind(email),
+    db.prepare(`DELETE FROM staff WHERE email = ?1 AND ${guard}`).bind(email),
+    auditStatementWhen(
       db,
       {
         surface: "ops",
@@ -311,8 +377,11 @@ export async function deleteStaffMember(
         detail: { was_active: before.active, was_grants: codesOf(before.grants), was_roles: wasRoles },
       },
       now,
+      { sql: "NOT EXISTS (SELECT 1 FROM staff WHERE email = ?10)", binds: [email] },
     ),
+    db.prepare("SELECT NOT EXISTS (SELECT 1 FROM staff WHERE email = ?1) AS kept").bind(email),
   ]);
+  return wentThrough(results);
 }
 
 export async function setEnforced(db: D1Database, input: Change & { readonly enforced: boolean }): Promise<void> {

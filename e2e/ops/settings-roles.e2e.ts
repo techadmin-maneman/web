@@ -40,6 +40,7 @@ const ROLES: OpsReply<"/api/roles"> = {
     },
   ],
   model: "grants",
+  roles_since: null,
 };
 
 const STAFF: OpsReply<"/api/staff"> = {
@@ -79,7 +80,7 @@ const signedIn = (grants: readonly object[], enforced = false, mayCall: readonly
     sign_out: null,
     cities: [],
     every_city: true,
-    staff: { enforced, listed: true, grants, may_call: mayCall },
+    staff: { enforced, listed: true, grants, model: "grants", roles: [], may_call: mayCall },
   });
 
 async function openRoles(page: Page, extra: Answers = {}): Promise<void> {

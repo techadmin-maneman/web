@@ -12,9 +12,11 @@ import { z } from "@hono/zod-openapi";
 import { boardCities } from "../../domain/cities/cities.ts";
 import type { App } from "../../http/context.ts";
 import { callerAccess } from "../../http/staff-access.ts";
-import { routesOpenTo } from "../../policy/console-routes.ts";
-import { placesSeen, type PlacesReached } from "../../policy/access.ts";
+import type { PlacesReached } from "../../policy/access.ts";
 import { grantJson, GrantSchema } from "./staff.ts";
+import { routesOpen, seen } from "../../policy/decide.ts";
+import { GEOGRAPHIES, LEVELS } from "../../policy/access.ts";
+import { AREAS } from "../../policy/areas.ts";
 
 /** Access's own path on every host it guards: it ends the session and shows the team's page. */
 const ACCESS_LOGOUT_PATH = "/cdn-cgi/access/logout";
@@ -41,6 +43,20 @@ const whoamiRoute = opsRoute({
                     description: "An active person on the Staff list, or a service token on its list of tokens.",
                   }),
                   grants: z.array(GrantSchema).openapi({ description: "A person's grants; none for a service token." }),
+                  model: z.enum(["grants", "roles"]).openapi({ description: "Whether grants or roles decide." }),
+                  roles: z
+                    .array(
+                      z
+                        .object({
+                          levels: z.partialRecord(z.enum(AREAS), z.enum(LEVELS)),
+                          geography: z.enum(GEOGRAPHIES),
+                          place: z.string().nullable(),
+                        })
+                        .strict(),
+                    )
+                    .openapi({
+                      description: "Once roles decide, each role a person holds, with its levels; else none.",
+                    }),
                   may_call: z.array(z.string()).openapi({
                     description:
                       'The ops routes their calls go ahead on, as "GET /api/tasks": every one while the list is not ' +
@@ -86,20 +102,27 @@ export function registerOpsWhoami(app: App): void {
     if (identity === undefined) throw new Error("ops routes run after requireAccess");
     const signedInAs = identity.kind === "staff" ? identity.email : identity.clientId;
     const signOut = c.var.config.settings.access === null ? null : ACCESS_LOGOUT_PATH;
-    const { enforced, caller, zoneOf } = await callerAccess(c);
-    const mayCall = routesOpenTo(caller, enforced, zoneOf);
+    const access = await callerAccess(c);
+    const { enforced, caller } = access;
+    const mayCall = routesOpen(access);
+    const model = access.roles === undefined ? ("grants" as const) : ("roles" as const);
+    const roles = (access.roles ?? []).map((role) => ({
+      levels: role.levels,
+      geography: role.place.geography,
+      place: role.place.geography === "national" ? null : role.place.name,
+    }));
     const staff =
       caller.kind === "person"
-        ? { enforced, listed: caller.active, grants: caller.grants.map(grantJson), may_call: mayCall }
-        : { enforced, listed: caller.allowed, grants: [], may_call: mayCall };
-    const seen = placesSeen(await callerAccess(c));
-    const cities = citiesSeen(await boardCities(c.env.DB), seen);
+        ? { enforced, listed: caller.active, grants: caller.grants.map(grantJson), model, roles, may_call: mayCall }
+        : { enforced, listed: caller.allowed, grants: [], model, roles: [], may_call: mayCall };
+    const seenFrom = seen(await callerAccess(c));
+    const cities = citiesSeen(await boardCities(c.env.DB), seenFrom);
     const answer = {
       signed_in_as: signedInAs,
       sign_out: signOut,
       staff,
       cities,
-      every_city: seen.kind === "everywhere",
+      every_city: seenFrom.kind === "everywhere",
     };
     return c.json(answer, 200);
   });

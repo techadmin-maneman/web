@@ -7,11 +7,12 @@ import type { AppEnv } from "./context.ts";
 import { opsInputs } from "./ops-inputs.ts";
 import { callerAccess } from "./staff-access.ts";
 import { outstandingTasks, type Task } from "../domain/ops/tasks.ts";
-import { narrowedTo, placesReached, type Level } from "../policy/access.ts";
-import { callerMeetsNeed, TASK_DEPARTMENTS, taskNeed } from "../policy/console-routes.ts";
+import { narrowedTo, type Level } from "../policy/access.ts";
+import { taskNeed } from "../policy/console-routes.ts";
 import { boardDays } from "../policy/next-visit.ts";
 import { selfServeKinds } from "../policy/self-serve.ts";
 import { hasLapsed, lapsesFrom, TASK_GROUPS, type TaskGroup } from "../policy/tasks.ts";
+import { meetsNeed, reached } from "../policy/decide.ts";
 
 /**
  * Every task on the board in the caller's cities, or one client's, as a look at it reads them now: each group's where
@@ -26,7 +27,7 @@ export async function readTheBoard(c: Context<AppEnv>, level: Level, person?: st
     lostAfter: inputs.lostAfterDays,
     arrival: inputs.bookingRules.arrival,
     lapseDays: inputs.taskLapseDays,
-    reach: (group: TaskGroup) => narrowedTo(placesReached(access, TASK_DEPARTMENTS[group], level), city),
+    reach: (group: TaskGroup) => narrowedTo(reached(access, taskNeed(group, level)), city),
     person,
     awake: true,
   });
@@ -36,7 +37,7 @@ export async function readTheBoard(c: Context<AppEnv>, level: Level, person?: st
 export async function groupsSeenBy(c: Context<AppEnv>): Promise<TaskGroup[]> {
   const access = await callerAccess(c);
   if (!access.enforced) return [...TASK_GROUPS];
-  return TASK_GROUPS.filter((group) => callerMeetsNeed(access.caller, taskNeed(group, "view"), access.zoneOf));
+  return TASK_GROUPS.filter((group) => meetsNeed(access, taskNeed(group, "view")));
 }
 
 /** The tasks of the groups seen, less those past the lapse days unless they are asked for, and those apart. */

@@ -36,6 +36,7 @@ const listRoute = opsRoute({
           .openapi("ReportPhotos"),
       ),
     },
+    404: errorResponse("not_found: no chat has that id within the caller's cities"),
   },
 });
 

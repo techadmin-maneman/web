@@ -57,6 +57,8 @@ const VIEW_ONLY = json({
     enforced: true,
     listed: true,
     grants: [],
+    model: "grants",
+    roles: [],
     may_call: ["GET /api/health", "GET /api/whoami", "GET /api/settings"],
   },
 });

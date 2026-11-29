@@ -98,6 +98,8 @@ const allBut = (refused: (call: string) => boolean): Answer =>
       enforced: true,
       listed: true,
       grants: [{ department: "operations", level: "manage", geography: "national", place: null }],
+      model: "grants",
+      roles: [],
       may_call: Object.keys(ROUTE_NEEDS).filter((call) => !refused(call)),
     },
     cities: ["Gurgaon", "Delhi"],

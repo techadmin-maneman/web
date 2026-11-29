@@ -911,11 +911,14 @@ export const settings = {
       title: "Access control",
       off: "Off. Everyone signed in sees every section.",
       on: "On. People see only what they’re granted.",
+      onRoles: "On. People see only what their roles give.",
       setBy: (who: string, when: string) => `Changed by ${who} on ${when}`,
       starting: {
         open: "Turn on",
         label: () => "Turn on access control",
         warning: () => "Turn on access control? Only listed people can use the console.",
+        /** Once roles decide, it is a role, not a place on the list, that lets someone in. */
+        warningRoles: () => "Turn on access control? Only people with a role can use the console.",
         confirm: "Turn on",
         sending: "Saving…",
       },

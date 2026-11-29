@@ -2,7 +2,16 @@
 // each section of the navigation and each page of Settings, at each place they hold a role, and the money they see.
 // Staff shows it on a person's record, and before a role is given or taken back, as what that adds or takes away.
 
-import { LEVELS, NATIONAL, takesIn, type Level, type Place, type ZoneOfCity } from "@rules/policy/access.ts";
+import {
+  LEVELS,
+  NATIONAL,
+  takesIn,
+  type Grant,
+  type Level,
+  type Place,
+  type ZoneOfCity,
+} from "@rules/policy/access.ts";
+import { DEPARTMENT_AREAS } from "@rules/policy/decide.ts";
 import { AREAS, SETTING_AREAS, type Area } from "@rules/policy/areas.ts";
 import { ROUTE_NEEDS, SIGNED_IN } from "@rules/policy/console-routes.ts";
 import { BY_RULE, OWN_AREAS, ROUTE_AREAS } from "@rules/policy/route-areas.ts";
@@ -212,4 +221,27 @@ export function changeOf(before: readonly HeldRole[], after: readonly HeldRole[]
     adds: narrowed(gained(was, now, places, true), zoneOf),
     takes: narrowed(gained(was, now, places, false), zoneOf),
   };
+}
+
+/** What a person's grants reach that their roles would not: each area, the grant's level and the roles' own, by place. */
+export interface Loss {
+  readonly place: Place;
+  readonly lost: readonly { readonly area: Area; readonly was: Level; readonly now: Level | null }[];
+}
+
+/** At the switch, each area a grant's department works in (DEPARTMENT_AREAS) where the roles kept give less. */
+export function lossesOf(grants: readonly Grant[], roles: readonly HeldRole[], zoneOf: ZoneOfCity): Loss[] {
+  const byPlace = new Map<string, { place: Place; lost: { area: Area; was: Level; now: Level | null }[] }>();
+  for (const grant of grants) {
+    for (const area of DEPARTMENT_AREAS[grant.department]) {
+      const at = { area, where: grant.place, zoneOf };
+      if (rolesAllow(roles, { ...at, level: grant.level })) continue;
+      const now = [...LEVELS].reverse().find((level) => rolesAllow(roles, { ...at, level })) ?? null;
+      const key = placeKey(grant.place);
+      const entry = byPlace.get(key) ?? { place: grant.place, lost: [] };
+      if (!entry.lost.some((each) => each.area === area)) entry.lost.push({ area, was: grant.level, now });
+      byPlace.set(key, entry);
+    }
+  }
+  return [...byPlace.values()];
 }

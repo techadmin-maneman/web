@@ -156,17 +156,18 @@ const setServiceAreaRoute = opsRoute({
 
 export function registerOpsServiceArea(app: App): void {
   app.openapi(serviceAreaRoute, async (c) => {
-    const [pincodes, cities, off, active] = await Promise.all([
+    const [pincodes, cities, off, active, here] = await Promise.all([
       serviceArea(c.env.DB),
       listCities(c.env.DB),
       switchedOffCities(c.env.DB),
-      activeWithinReach(c, "pincode", "growth"),
+      activeWithinReach(c, "pincode", { department: "growth", level: "view", area: "growth" }),
+      routeReach(c),
     ]);
     return c.json(
       {
-        pincodes,
-        cities: cities.map((city) => city.name),
-        off_cities: off,
+        pincodes: pincodes.filter((each) => reachesCity(here, each.city)),
+        cities: cities.map((city) => city.name).filter((city) => reachesCity(here, city)),
+        off_cities: off.filter((city) => reachesCity(here, city)),
         active_clients: Object.fromEntries(active),
       },
       200,
@@ -177,7 +178,10 @@ export function registerOpsServiceArea(app: App): void {
     const body = c.req.valid("json");
     const notReadyReason = body.not_ready_reason ?? null;
     // Serving a city not ready to launch is a national Admin's call.
-    if (notReadyReason !== null && !(await permits(c, { department: "admin", level: "manage" }))) {
+    if (
+      notReadyReason !== null &&
+      !(await permits(c, { department: "admin", level: "manage", area: "settings_business" }))
+    ) {
       return refuse(c, "not_permitted");
     }
     const result = await setServiceArea(c.env.DB, {

@@ -11,6 +11,8 @@ const staff = (grants: Grant[], enforced = true): Whoami["staff"] => ({
   enforced,
   listed: true,
   grants,
+  model: "grants",
+  roles: [],
   may_call: [],
 });
 

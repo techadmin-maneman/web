@@ -23,7 +23,8 @@ import { longDate } from "@maneman/web-kit/dates";
 import { useState } from "react";
 import { type RolesBook, type StaffList, type StaffPerson, type StaffToken } from "../api.ts";
 import { settings } from "../content/settings.ts";
-import { useAccess, whoami } from "../lib/access.ts";
+import { useAccess, useRolesDecide, whoami } from "../lib/access.ts";
+import { AccessSwitch } from "./AccessSwitch.tsx";
 import { AddForm } from "@maneman/ui/AddForm";
 import { DeleteAction } from "@maneman/ui/DeleteAction";
 import { whoWords } from "../lib/who.ts";
@@ -59,10 +60,13 @@ interface RolesProps {
 function Enforcement({ staff, onChanged }: PanelProps) {
   const words = copy.enforcement;
   const on = staff.enforced.on;
+  const rolesDecide = useRolesDecide();
+  const onWords = rolesDecide ? words.onRoles : words.on;
+  const starting = rolesDecide ? { ...words.starting, warning: words.starting.warningRoles } : words.starting;
   const { set_by: setBy, set_at: setAt } = staff.enforced;
   return (
     <Panel titleId="staff-enforcement" title={words.title}>
-      <Note>{on ? words.on : words.off}</Note>
+      <Note>{on ? onWords : words.off}</Note>
       {setBy !== null && setAt !== null && <Note>{words.setBy(whoWords(setBy), longDate(setAt))}</Note>}
       {staff.may_run_access && (
         <div className={form.recordFoot}>
@@ -71,7 +75,7 @@ function Enforcement({ staff, onChanged }: PanelProps) {
             key={String(on)}
             name={copy.title}
             tone={on ? "danger" : "primary"}
-            words={on ? words.stopping : words.starting}
+            words={on ? words.stopping : starting}
             typed={on ? words.typed : undefined}
             send={() => staffApi.setEnforcement(!on)}
             refusal={(code) => errorText(words.errors, { code })}
@@ -414,6 +418,7 @@ export function Staff() {
   return (
     <>
       <Enforcement staff={staff} onChanged={setChanged} />
+      {book !== null && <AccessSwitch staff={staff} book={book} />}
       <People staff={staff} onChanged={setChanged} book={book} rolesFailed={rolesFailed} onRoles={setRolesChanged} />
       <ServiceTokens staff={staff} onChanged={setChanged} />
     </>

@@ -10,6 +10,11 @@ import { actorOf } from "../../http/audit.ts";
 import type { App, AppEnv } from "../../http/context.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
+import { teamCaller } from "../../policy/decide.ts";
+
+/** A role held that is Admin, given nationally: the one the last-Admin rule keeps. */
+const adminNationally = (held: { readonly role: string; readonly place: { readonly geography: string } }) =>
+  held.role === "admin" && held.place.geography === "national";
 import { callerAccess, goesAhead } from "../../http/staff-access.ts";
 import { rolesMayGo } from "../../http/roles-may-go.ts";
 import { rolesCode } from "../../domain/ops/roles.ts";
@@ -26,6 +31,7 @@ import {
   can,
   DEPARTMENTS,
   GEOGRAPHIES,
+  isNationalAdmin,
   leavesNoNationalAdmin,
   LEVELS,
   mayEdit,
@@ -195,7 +201,8 @@ const removeTokenRoute = opsRoute({
 
 /** The book as the caller may see it: all of it nationally, or while the list is not enforced, as before it. */
 function bookFor(staff: StaffBook, access: CallerAccess) {
-  const { caller, zoneOf } = access;
+  const { zoneOf } = access;
+  const caller = teamCaller(access);
   const seesAll = !access.enforced || can({ caller, department: "admin", level: "view", where: NATIONAL, zoneOf });
   const people = seesAll ? staff.people : staff.people.filter((person) => maySee(caller, person, zoneOf));
   return {
@@ -251,7 +258,7 @@ function grantsOf(sent: readonly GrantJson[], staff: StaffBook): { grants: Grant
 
 /** Whether the caller may switch enforcement or change the tokens, asked even while the list is not enforced. */
 function runsAccess(c: Context<AppEnv>, access: CallerAccess): boolean {
-  if (mayRunAccess(access.caller)) return true;
+  if (mayRunAccess(teamCaller(access))) return true;
   const asked = "admin:manage:national";
   c.var.log.warn("staff_access_refused", {
     route: routePath(c, -1),
@@ -278,7 +285,7 @@ export function registerOpsStaff(app: App): void {
     if (access.caller.kind === "service") return refuse(c, "not_permitted");
     const entry = { active: sent.active, grants: checked.grants };
     const before = staff.people.find((person) => person.email === email) ?? null;
-    const allowed = mayEdit(access.caller, before, entry, staff.zoneOf);
+    const allowed = mayEdit(teamCaller(access), before, entry, staff.zoneOf);
     if (!goesAhead(c, access, allowed, "admin:manage:places")) {
       return refuse(c, "not_permitted");
     }
@@ -287,19 +294,27 @@ export function registerOpsStaff(app: App): void {
     }
     // Switched on or off, their roles start or stop with them: each within the caller's reach, and never the last
     // national Admin.
+    const switchedOff = before !== null && before.active && !entry.active;
+    let heldAdmin = false;
     if (before !== null && before.active !== entry.active) {
       const roles = await rolesMayGo(c, access, staff, email);
       if (roles.verdict !== "go") return refuse(c, roles.verdict);
+      heldAdmin = roles.roles.some(adminNationally);
     }
 
-    await saveStaffMember(c.env.DB, {
+    const saved = await saveStaffMember(c.env.DB, {
       email,
       entry,
       before,
+      guard: [
+        ...(before !== null && isNationalAdmin(before) && !isNationalAdmin(entry) ? (["grants"] as const) : []),
+        ...(switchedOff && heldAdmin ? (["roles"] as const) : []),
+      ],
       actor: actorOf(c),
       requestId: c.var.requestId,
       now: c.var.deps.now(),
     });
+    if (!saved) return refuse(c, "last_admin");
     return c.json(await currentBook(c, access), 200);
   });
 
@@ -355,7 +370,7 @@ function registerStaffDelete(app: App): void {
     // Nobody takes themselves off: they would be locked out by their own hand.
     if (access.caller.kind === "service" || actorOf(c).id.toLowerCase() === email) return refuse(c, "not_permitted");
     const gone = { active: false, grants: [] };
-    if (!goesAhead(c, access, mayEdit(access.caller, before, gone, staff.zoneOf), "admin:manage:places")) {
+    if (!goesAhead(c, access, mayEdit(teamCaller(access), before, gone, staff.zoneOf), "admin:manage:places")) {
       return refuse(c, "not_permitted");
     }
     if (leavesNoNationalAdmin(staff.people, email, gone)) return refuse(c, "last_admin");
@@ -363,14 +378,19 @@ function registerStaffDelete(app: App): void {
     const roles = await rolesMayGo(c, access, staff, email);
     if (roles.verdict !== "go") return refuse(c, roles.verdict);
 
-    await deleteStaffMember(c.env.DB, {
+    const deleted = await deleteStaffMember(c.env.DB, {
       email,
       before,
       wasRoles: rolesCode(roles.roles),
+      guard: [
+        ...(isNationalAdmin(before) ? (["grants"] as const) : []),
+        ...(before.active && roles.roles.some(adminNationally) ? (["roles"] as const) : []),
+      ],
       actor: actorOf(c),
       requestId: c.var.requestId,
       now: c.var.deps.now(),
     });
+    if (!deleted) return refuse(c, "last_admin");
     return c.json(await currentBook(c, access), 200);
   });
 }
