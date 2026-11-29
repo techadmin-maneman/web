@@ -303,7 +303,7 @@ export function registerOpsCities(app: App): void {
       cityRules(db),
       cityPrices(db, today),
       opsInputs(c),
-      activeWithinReach(c, "city", "admin"),
+      activeWithinReach(c, "city", { department: "admin", level: "view", area: "settings_business" }),
     ]);
     const ruleRows = [...rules].flatMap(([city, set]) =>
       CITY_SETTING_NAMES.flatMap((rule) => {

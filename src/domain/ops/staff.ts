@@ -14,6 +14,8 @@ import {
   type StaffEntry,
   type ZoneOfCity,
 } from "../../policy/access.ts";
+import { AREAS, type Area } from "../../policy/areas.ts";
+import { BUILT_IN_ROLES, type BuiltInRole, type HeldRole } from "../../policy/roles.ts";
 import type { AccessIdentity } from "../../providers/cloudflare-access.ts";
 import { auditStatement, type AuditActor } from "../platform/audit.ts";
 import { isOneOf } from "../../lib/one-of.ts";
@@ -56,7 +58,7 @@ export interface StaffBook {
 }
 
 type GrantRow = { department: string; level: string; geography: string; place: string | null };
-type ModeRow = { enforced: number; set_by: string | null; set_at: string | null };
+type ModeRow = { enforced: number; set_by: string | null; set_at: string | null; model?: string };
 type CityRow = { name: string; zone: string | null };
 
 const isDepartment = (value: string): value is Department => isOneOf(DEPARTMENTS, value);
@@ -97,7 +99,7 @@ const modeOf = (row: ModeRow | undefined): AccessMode =>
     ? { enforced: true, setBy: null, setAt: null }
     : { enforced: row.enforced === 1, setBy: row.set_by, setAt: row.set_at };
 
-const MODE = "SELECT enforced, set_by, set_at FROM staff_access_mode WHERE id = 1";
+const MODE = "SELECT enforced, set_by, set_at, model FROM staff_access_mode WHERE id = 1";
 const ZONED_CITIES = "SELECT name, zone FROM cities WHERE zone IS NOT NULL";
 
 /** Every department at its highest level, nationally: what a bootstrap admin holds. */
@@ -130,17 +132,61 @@ export async function callerAccessOf(
   const found = rows.results;
   const enforced = modeOf(mode ?? undefined).enforced;
   const zoneOf = zoneMap(cities.results);
+  /** Once access switches to roles, the roles this email holds decide; null for grants. */
+  const rolesOf = async (email: string | null): Promise<{ roles?: HeldRole[] }> => {
+    if (mode?.model !== "roles") return {};
+    if (email === null) return { roles: [] };
+    return { roles: bootstrapAdmins.includes(email) ? [ADMIN_NATIONALLY] : await rolesHeld(db, email) };
+  };
   if (identity.kind === "service" && found.length > 0 && tokenActsAs !== null) {
     const person = await db.prepare(PERSON_LISTED).bind(tokenActsAs).all<ListedRow>();
     const active = person.results[0]?.active === 1;
-    return { enforced, zoneOf, caller: { kind: "person", active, grants: grantsOf(heldGrants(person.results)) } };
+    const caller = { kind: "person", active, grants: grantsOf(heldGrants(person.results)) } as const;
+    return { enforced, zoneOf, caller, ...(await rolesOf(tokenActsAs)) };
   }
-  if (identity.kind === "service") return { enforced, zoneOf, caller: { kind: "service", allowed: found.length > 0 } };
-  if (bootstrapAdmins.includes(identity.email.toLowerCase())) {
-    return { enforced, zoneOf, caller: { kind: "person", active: true, grants: EVERYTHING } };
+  if (identity.kind === "service") {
+    return { enforced, zoneOf, caller: { kind: "service", allowed: found.length > 0 }, ...(await rolesOf(null)) };
+  }
+  const email = identity.email.toLowerCase();
+  if (bootstrapAdmins.includes(email)) {
+    return {
+      enforced,
+      zoneOf,
+      caller: { kind: "person", active: true, grants: EVERYTHING },
+      ...(await rolesOf(email)),
+    };
   }
   const active = found[0]?.active === 1;
-  return { enforced, zoneOf, caller: { kind: "person", active, grants: grantsOf(heldGrants(found)) } };
+  const caller = { kind: "person", active, grants: grantsOf(heldGrants(found)) } as const;
+  return { enforced, zoneOf, caller, ...(await rolesOf(identity.email)) };
+}
+
+const PERSON_ROLES = `SELECT r.role, r.geography, r.place, l.area, l.level
+  FROM staff_roles r LEFT JOIN role_levels l ON l.role_id = r.role WHERE r.email = ?1`;
+
+type RoleRow = { role: string; geography: string; place: string | null; area: string | null; level: string | null };
+
+/** Admin, given nationally: what a bootstrap admin holds once roles decide. */
+const ADMIN_NATIONALLY: HeldRole = { levels: BUILT_IN_ROLES.admin.levels, place: NATIONAL };
+
+/** The roles a person holds, each with its levels: a built-in role's from the release, the business's own from rows. */
+async function rolesHeld(db: D1Database, email: string): Promise<HeldRole[]> {
+  const { results } = await db.prepare(PERSON_ROLES).bind(email).all<RoleRow>();
+  const holdings = new Map<string, { role: string; place: Place; levels: Partial<Record<Area, Level>> }>();
+  for (const row of results) {
+    const place = placeOf(row.geography, row.place);
+    if (place === null) continue;
+    const key = `${row.role}|${row.geography}|${row.place ?? ""}`;
+    const held = holdings.get(key) ?? { role: row.role, place, levels: {} };
+    if (row.area !== null && isOneOf(AREAS, row.area) && row.level !== null && isLevel(row.level)) {
+      held.levels[row.area] = row.level;
+    }
+    holdings.set(key, held);
+  }
+  return [...holdings.values()].map((held) => ({
+    place: held.place,
+    levels: Object.hasOwn(BUILT_IN_ROLES, held.role) ? BUILT_IN_ROLES[held.role as BuiltInRole].levels : held.levels,
+  }));
 }
 
 /** A person's row from the Staff list, with one of their grants, or none where they hold none. */

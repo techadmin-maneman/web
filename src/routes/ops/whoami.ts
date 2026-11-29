@@ -12,9 +12,9 @@ import { z } from "@hono/zod-openapi";
 import { boardCities } from "../../domain/cities/cities.ts";
 import type { App } from "../../http/context.ts";
 import { callerAccess } from "../../http/staff-access.ts";
-import { routesOpenTo } from "../../policy/console-routes.ts";
-import { placesSeen, type PlacesReached } from "../../policy/access.ts";
+import type { PlacesReached } from "../../policy/access.ts";
 import { grantJson, GrantSchema } from "./staff.ts";
+import { routesOpen, seen } from "../../policy/decide.ts";
 
 /** Access's own path on every host it guards: it ends the session and shows the team's page. */
 const ACCESS_LOGOUT_PATH = "/cdn-cgi/access/logout";
@@ -86,20 +86,21 @@ export function registerOpsWhoami(app: App): void {
     if (identity === undefined) throw new Error("ops routes run after requireAccess");
     const signedInAs = identity.kind === "staff" ? identity.email : identity.clientId;
     const signOut = c.var.config.settings.access === null ? null : ACCESS_LOGOUT_PATH;
-    const { enforced, caller, zoneOf } = await callerAccess(c);
-    const mayCall = routesOpenTo(caller, enforced, zoneOf);
+    const access = await callerAccess(c);
+    const { enforced, caller } = access;
+    const mayCall = routesOpen(access);
     const staff =
       caller.kind === "person"
         ? { enforced, listed: caller.active, grants: caller.grants.map(grantJson), may_call: mayCall }
         : { enforced, listed: caller.allowed, grants: [], may_call: mayCall };
-    const seen = placesSeen(await callerAccess(c));
-    const cities = citiesSeen(await boardCities(c.env.DB), seen);
+    const seenFrom = seen(await callerAccess(c));
+    const cities = citiesSeen(await boardCities(c.env.DB), seenFrom);
     const answer = {
       signed_in_as: signedInAs,
       sign_out: signOut,
       staff,
       cities,
-      every_city: seen.kind === "everywhere",
+      every_city: seenFrom.kind === "everywhere",
     };
     return c.json(answer, 200);
   });

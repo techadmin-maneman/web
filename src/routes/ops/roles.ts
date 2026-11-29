@@ -11,6 +11,7 @@ import type { App, AppEnv } from "../../http/context.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
 import { callerAccess, goesAhead } from "../../http/staff-access.ts";
+import { teamCaller } from "../../policy/decide.ts";
 import {
   addRole,
   changeRole,
@@ -178,7 +179,7 @@ const placeJson = (place: Place) => ({
 function bookFor(roles: RolesBook, staff: StaffBook, access: CallerAccess) {
   const sees = (place: Place) =>
     !access.enforced ||
-    can({ caller: access.caller, department: "admin", level: "view", where: place, zoneOf: staff.zoneOf });
+    can({ caller: teamCaller(access), department: "admin", level: "view", where: place, zoneOf: staff.zoneOf });
   return {
     built_in: Object.entries(BUILT_IN_ROLES).map(([key, role]) => ({ key, name: role.name, levels: role.levels })),
     custom: roles.custom.map((role) => ({ id: role.id, name: role.name, levels: role.levels })),
@@ -222,7 +223,7 @@ const nameTaken = (roles: RolesBook, name: string, except?: string) =>
  * while the list is not enforced, as running access is, so no token shapes what people will hold.
  */
 function shapesRoles(c: Context<AppEnv>, access: CallerAccess): boolean {
-  if (mayShapeRoles(access.caller)) return true;
+  if (mayShapeRoles(teamCaller(access))) return true;
   c.var.log.warn("staff_access_refused", {
     route: routePath(c, -1),
     method: c.req.method,
@@ -287,7 +288,7 @@ function registerHolding(app: App): void {
       return refuse(c, "invalid_request", ["place"]);
     }
     if (access.caller.kind === "service") return refuse(c, "not_permitted");
-    if (!goesAhead(c, access, mayGiveRole(access.caller, place, staff.zoneOf), "admin:manage:place")) {
+    if (!goesAhead(c, access, mayGiveRole(teamCaller(access), place, staff.zoneOf), "admin:manage:place")) {
       return refuse(c, "not_permitted");
     }
     if (!staff.people.some((person) => person.email === email)) return refuse(c, "not_found");
@@ -308,7 +309,7 @@ function registerHolding(app: App): void {
     const held = roles.held.find((each) => each.id === id);
     if (held === undefined) return refuse(c, "not_found");
     if (access.caller.kind === "service") return refuse(c, "not_permitted");
-    if (!goesAhead(c, access, mayGiveRole(access.caller, held.place, staff.zoneOf), "admin:manage:place")) {
+    if (!goesAhead(c, access, mayGiveRole(teamCaller(access), held.place, staff.zoneOf), "admin:manage:place")) {
       return refuse(c, "not_permitted");
     }
     const active = new Set(staff.people.filter((person) => person.active).map((person) => person.email));

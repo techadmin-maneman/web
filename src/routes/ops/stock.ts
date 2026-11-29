@@ -171,7 +171,10 @@ const writeOffRoute = opsRoute({
 /** GET's answer, which every write here and on the places answers too. */
 export async function stockAnswer(c: Context<AppEnv>) {
   const now = c.var.deps.now();
-  const within = await placesWithin(c.env.DB, await reachOf(c, "operations", "view"));
+  const within = await placesWithin(
+    c.env.DB,
+    await reachOf(c, { department: "operations", level: "view", area: "supply_chain" }),
+  );
   const view = await stockView(c.env.DB, now, within);
   const areas = await placeAreas(c.env.DB);
   const hairSystems = await hairSystemSpecs(c.env.DB);

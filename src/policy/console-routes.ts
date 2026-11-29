@@ -9,6 +9,8 @@ import { can, DEPARTMENTS, NATIONAL, type Caller, type Department, type Level, t
 import { alertDepartment, markDoneLevel } from "./alerts.ts";
 import type { TaskGroup } from "./tasks.ts";
 import { TASK_DEPARTMENTS } from "./task-departments.ts";
+import { alertArea, AREAS, SETTING_AREAS, TASK_AREAS, type Area } from "./areas.ts";
+import { BY_RULE, OWN_AREAS, ROUTE_AREAS } from "./route-areas.ts";
 
 export { TASK_DEPARTMENTS };
 
@@ -24,6 +26,8 @@ export interface RouteNeed {
    * so a grant over any place lets them in.
    */
   readonly ownPlaces?: true;
+  /** Under roles, the area it is asked in, or any of several (./decide.ts); grants ask the department. */
+  readonly area?: Area | readonly Area[];
 }
 
 /** Anyone Access lets in: the health check, who is signed in and what they may do, and the console's own errors. */
@@ -410,20 +414,26 @@ export const ROUTE_NEEDS: Readonly<Record<string, RouteNeed | typeof SIGNED_IN>>
 };
 
 /** Waiving a no-show's charge gives money back, so it asks more than charging it does, in the case's city. */
-export const WAIVING_A_NO_SHOW: RouteNeed = inOwnPlaces("finance", "manage");
+export const WAIVING_A_NO_SHOW: RouteNeed = { ...inOwnPlaces("finance", "manage"), area: "money" };
 /** Refunding a disputed charge, where upholding it keeps the money, in the dispute's city. */
-export const REFUNDING_A_DISPUTE: RouteNeed = inOwnPlaces("finance", "manage");
+export const REFUNDING_A_DISPUTE: RouteNeed = { ...inOwnPlaces("finance", "manage"), area: "money" };
 /** A technician with no city is seen only nationally, so leaving them without one asks Operations MANAGE nationally. */
-export const GIVING_NO_CITY: RouteNeed = need("operations", "manage");
+export const GIVING_NO_CITY: RouteNeed = { ...need("operations", "manage"), area: "dispatch" };
 
 /** What seeing a group of tasks, or taking a task of it, asks: the board keeps each task to the caller's cities. */
-export const taskNeed = (group: TaskGroup, level: Level): RouteNeed => inOwnPlaces(TASK_DEPARTMENTS[group], level);
+export const taskNeed = (group: TaskGroup, level: Level): RouteNeed => ({
+  ...inOwnPlaces(TASK_DEPARTMENTS[group], level),
+  area: TASK_AREAS[group],
+});
 
 /**
  * What seeing a kind of alert, or acting on one, asks: the department its kind belongs to (src/policy/alerts.ts),
  * nationally, since an alert names no city.
  */
-export const alertNeed = (kind: string, level: Level): RouteNeed => need(alertDepartment(kind), level);
+export const alertNeed = (kind: string, level: Level): RouteNeed => ({
+  ...need(alertDepartment(kind), level),
+  area: alertArea(kind),
+});
 
 /** What marking a kind of alert done asks: Act in its department, or Manage where done records an erasure. */
 export const markDoneNeed = (kind: string): RouteNeed => alertNeed(kind, markDoneLevel(kind));
@@ -435,7 +445,24 @@ export function callerMeetsNeed(caller: Caller, need: RouteNeed, zoneOf: ZoneOfC
   return departments.some((department) => can({ caller, department, level: need.level, where, zoneOf }));
 }
 
-/** The routes a caller's calls go ahead on, as "GET /api/tasks": every one while the list is not enforced. */
+/** A route's area under roles (./route-areas.ts): its own; any, for one kept to each caller's areas; a rule's. */
+function areaOfRoute(route: string): RouteNeed["area"] {
+  const area = ROUTE_AREAS[route];
+  if (area === OWN_AREAS) return AREAS;
+  return area === BY_RULE ? [...new Set(Object.values(SETTING_AREAS))] : area;
+}
+
+/** What a route asks, by its key, "GET /api/tasks", with the area roles ask it in. */
+export function routeNeed(route: string): RouteNeed | typeof SIGNED_IN | undefined {
+  const need = ROUTE_NEEDS[route];
+  if (need === undefined || need === SIGNED_IN) return need;
+  return { ...need, area: areaOfRoute(route) };
+}
+
+/** Every route ROUTE_NEEDS lists, as "GET /api/tasks". */
+export const ROUTES: readonly string[] = Object.keys(ROUTE_NEEDS);
+
+/** The routes a caller's grants let their calls through, as "GET /api/tasks": every one while not enforced. */
 export function routesOpenTo(caller: Caller, enforced: boolean, zoneOf: ZoneOfCity): string[] {
   const goesAhead = (need: RouteNeed | typeof SIGNED_IN): boolean =>
     !enforced || need === SIGNED_IN || callerMeetsNeed(caller, need, zoneOf);
@@ -453,5 +480,5 @@ function listedMethod(method: string): string {
 /** What a route asks, from its method and Hono's path, "/api/clients/:id"; undefined for a route not listed. */
 export function needOf(method: string, honoPath: string): RouteNeed | typeof SIGNED_IN | undefined {
   const key = `${listedMethod(method)} ${honoPath.replace(/:(\w+)/g, "{$1}")}`;
-  return Object.hasOwn(ROUTE_NEEDS, key) ? ROUTE_NEEDS[key] : undefined;
+  return Object.hasOwn(ROUTE_NEEDS, key) ? routeNeed(key) : undefined;
 }

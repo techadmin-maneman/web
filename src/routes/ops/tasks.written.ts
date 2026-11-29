@@ -19,17 +19,11 @@ import {
   staffTaskGroup,
   writeStaffTask,
 } from "../../domain/ops/staff-tasks.ts";
-import {
-  DEPARTMENTS,
-  EVERYWHERE,
-  placesReached,
-  reachesCity,
-  type Department,
-  type PlacesReached,
-} from "../../policy/access.ts";
+import { DEPARTMENTS, reachesCity, type Department, type PlacesReached } from "../../policy/access.ts";
 import { taskNeed } from "../../policy/console-routes.ts";
 import { mayOwnTasks } from "../../policy/tasks.ts";
 import { noMemberOfStaff, OwnerSchema, staffNow, taskOnTheBoard } from "./tasks.ts";
+import { DEPARTMENT_AREAS, reached, seen } from "../../policy/decide.ts";
 
 /** The most a task written by hand says. */
 const STAFF_TASK_MAX_CHARS = 200;
@@ -87,13 +81,7 @@ const doneRoute = opsRoute({
 
 /** Where the caller's work reaches in any department: a task may be about anywhere they can look. */
 async function anyDepartmentReach(c: Context<AppEnv>): Promise<PlacesReached> {
-  const access = await callerAccess(c);
-  const reaches = DEPARTMENTS.map((department) => placesReached(access, department, "view"));
-  if (reaches.some((reach) => reach.kind === "everywhere")) return EVERYWHERE;
-  return {
-    kind: "cities",
-    cities: new Set(reaches.flatMap((reach) => (reach.kind === "cities" ? [...reach.cities] : []))),
-  };
+  return seen(await callerAccess(c));
 }
 
 /**
@@ -134,7 +122,10 @@ async function ownerActsIn(
     staffBootstrapAdmins,
     serviceTokenActsAs,
   );
-  return reachesCity(placesReached(theirs, task.department, "act"), task.at);
+  return reachesCity(
+    reached(theirs, { department: task.department, level: "act", area: DEPARTMENT_AREAS[task.department] }),
+    task.at,
+  );
 }
 
 export function registerOpsStaffTasks(app: App): void {

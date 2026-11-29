@@ -35,15 +35,18 @@ describe("what each ops route asks of its caller", () => {
   });
 
   it("is found from Hono's path, whose placeholders begin with a colon", () => {
+    // Each with the area roles ask it in (src/policy/route-areas.ts).
     expect(needOf("get", "/api/clients/:id/photos/:photo_id")).toEqual({
       department: "customer_care",
       level: "view",
       ownPlaces: true,
+      area: "clients_care",
     });
     expect(needOf("POST", "/api/deletion-requests/:id/decision")).toEqual({
       department: "customer_care",
       level: "manage",
       ownPlaces: true,
+      area: "clients_care",
     });
     expect(needOf("GET", "/api/*")).toBeUndefined();
     expect(needOf("GET", "/constructor")).toBeUndefined();
@@ -51,7 +54,12 @@ describe("what each ops route asks of its caller", () => {
 
   it("asks of HEAD what it asks of GET, since Hono answers HEAD with the GET route", () => {
     expect(needOf("HEAD", "/api/health")).toBe(SIGNED_IN);
-    expect(needOf("HEAD", "/api/grievances")).toEqual({ department: "customer_care", level: "view", ownPlaces: true });
+    expect(needOf("HEAD", "/api/grievances")).toEqual({
+      department: "customer_care",
+      level: "view",
+      ownPlaces: true,
+      area: "clients_care",
+    });
   });
 
   it("asks MANAGE of what gives money back, waives it, or sets prices, codes, settings, erasures and access", () => {

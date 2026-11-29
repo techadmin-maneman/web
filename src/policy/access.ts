@@ -1,6 +1,8 @@
 // Who may do what in the ops console. A member of staff holds grants: a department, at a level, over a place. A place
 // is national, a zone of cities, or one city.
 
+import type { HeldRole } from "./roles.ts";
+
 export const DEPARTMENTS = ["operations", "customer_care", "finance", "growth", "admin"] as const;
 export type Department = (typeof DEPARTMENTS)[number];
 
@@ -36,11 +38,15 @@ export type Caller =
   | { readonly kind: "person"; readonly active: boolean; readonly grants: readonly Grant[] }
   | { readonly kind: "service"; readonly allowed: boolean };
 
-/** What one call is judged by: whether the list is enforced, who the caller is to it, and each city's zone. */
+/**
+ * What one call is judged by: whether the list is enforced, who the caller is to it, and each city's zone. Once access
+ * switches to roles, the roles they hold, which then decide in place of their grants (./decide.ts).
+ */
 export interface CallerAccess {
   readonly enforced: boolean;
   readonly caller: Caller;
   readonly zoneOf: ZoneOfCity;
+  readonly roles?: readonly HeldRole[];
 }
 
 /** A member of staff as the Staff page edits them. */
@@ -97,10 +103,10 @@ export type PlacesReached =
   { readonly kind: "everywhere" } | { readonly kind: "cities"; readonly cities: ReadonlySet<string> };
 
 export const EVERYWHERE: PlacesReached = { kind: "everywhere" };
-const NOWHERE: PlacesReached = { kind: "cities", cities: new Set() };
+export const NOWHERE: PlacesReached = { kind: "cities", cities: new Set() };
 
 /** The cities a zone or city grant names. A national grant names none: it reaches everywhere. */
-function citiesIn(place: Place, zoneOf: ZoneOfCity): string[] {
+export function citiesIn(place: Place, zoneOf: ZoneOfCity): string[] {
   if (place.geography === "national") return [];
   if (place.geography === "city") return [place.name];
   const cities: string[] = [];

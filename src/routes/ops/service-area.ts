@@ -160,7 +160,7 @@ export function registerOpsServiceArea(app: App): void {
       serviceArea(c.env.DB),
       listCities(c.env.DB),
       switchedOffCities(c.env.DB),
-      activeWithinReach(c, "pincode", "growth"),
+      activeWithinReach(c, "pincode", { department: "growth", level: "view", area: "growth" }),
     ]);
     return c.json(
       {

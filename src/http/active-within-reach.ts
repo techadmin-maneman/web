@@ -7,9 +7,9 @@ import { reachBinding } from "../domain/clients/places.ts";
 import type { AppEnv } from "./context.ts";
 import { stageDays } from "./ops-inputs.ts";
 import { reachOf } from "./staff-access.ts";
-import type { Department } from "../policy/access.ts";
+import type { RouteNeed } from "../policy/console-routes.ts";
 
-export const activeWithinReach = (c: Context<AppEnv>, by: "city" | "pincode", department: Department) =>
-  Promise.all([stageDays(c), reachOf(c, department, "view")]).then(([days, reached]) =>
+export const activeWithinReach = (c: Context<AppEnv>, by: "city" | "pincode", need: RouteNeed) =>
+  Promise.all([stageDays(c), reachOf(c, need)]).then(([days, reached]) =>
     activeClientsBy(c.env.DB, by, days, reachBinding(reached)),
   );
