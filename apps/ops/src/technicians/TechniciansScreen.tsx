@@ -2,6 +2,7 @@
 // a technician's skills, so Leave stands in the design's Skill column (docs/open-points.md, item 59). A name opens
 // their page (./TechnicianScreen.tsx); they are added here (./TechnicianForms.tsx).
 
+import { NoValue } from "@maneman/ui/NoValue";
 import { Note } from "@maneman/ui/Note";
 import { StateBadge, stateOf, useGrades, useKitsShort, type RosterState } from "./roster-status.tsx";
 import { plainRange } from "@maneman/web-kit/plain-date";
@@ -9,7 +10,6 @@ import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { quantity } from "@maneman/web-kit/figures";
 import { textLinkLook } from "@maneman/ui/TextLink";
 import { Panel } from "@maneman/ui/Panel";
-import { Apart } from "@maneman/ui/Apart";
 import { Toast } from "@maneman/ui/Toast";
 import { InlineMessage } from "@maneman/ui/InlineMessage";
 import { classes } from "@maneman/ui/classes";
@@ -42,6 +42,7 @@ import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import { Narrowing, SortHeads, TableEnd } from "@maneman/ui/TableTools";
 import { useTableView, type Column, type TableView } from "@maneman/ui/useTableView";
 import { AddTechnician } from "./TechnicianForms.tsx";
+import { SwitchedOff } from "./SwitchedOff.tsx";
 import shared from "./technicians.module.css";
 import styles from "./technicians-screen.module.css";
 import { techniciansApi } from "./technicians-api.ts";
@@ -108,7 +109,8 @@ type Listed = TechnicianSummary & { readonly leave?: readonly Leave[] };
 
 /** What the roster shows of each beyond its figures: their grade, where the person may read pay, and their state. */
 interface Extras {
-  readonly grades: ReadonlyMap<string, string> | null;
+  /** Each technician's grade, null for none; one outside the person's reach for pay is not in it. */
+  readonly grades: ReadonlyMap<string, string | null> | null;
   readonly state: (row: Listed) => RosterState;
 }
 
@@ -120,13 +122,21 @@ function columnsOf(figures: ReadonlyMap<string, TechnicianWork>, extras: Extras)
   return [
     { label: name, sort: (row) => row.name },
     { label: cityLabel, sort: city },
-    ...(grades === null ? [] : [{ label: technicians.gradeColumn, sort: (row: Listed) => grades.get(row.id) ?? "" }]),
+    ...(grades === null
+      ? []
+      : [{ label: technicians.gradeColumn, sort: (row: Listed) => gradeWords(grades, row.id) ?? "" }]),
     { label: jobs, sort: (row) => figures.get(row.id)?.jobs ?? -1, figure: true },
     { label: service, sort: (row) => figures.get(row.id)?.average_minutes ?? -1, figure: true },
     { label: onTime, sort: (row) => onTimeShare(figures.get(row.id)) ?? -1, figure: true },
     { label: leave, sort: (row) => row.leave?.[0]?.from ?? "" },
     { label: technicians.stateColumn, sort: extras.state },
   ];
+}
+
+/** Their grade in words, "No grade" where they have none; null where it is not the person's to see. */
+function gradeWords(grades: ReadonlyMap<string, string | null>, id: string): string | null {
+  const grade = grades.get(id);
+  return grade === undefined ? null : (grade ?? technicians.noGrade);
 }
 
 /** Their leave in words for a phone's row: away until when, or from when; nothing with none to come. */
@@ -160,14 +170,17 @@ function TechnicianRows({
       row={(technician) => {
         const work = figures.get(technician.id);
         const share = onTimeShare(work);
+        const state = extras.state(technician);
         const meta = [
           technician.city ?? technicians.noCity,
+          extras.grades === null ? null : gradeWords(extras.grades, technician.id),
           technician.fits_trained ? technicians.head.trained : technicians.head.notTrained,
           share === null || work === undefined
             ? null
             : technicians.phone.onTime(technicians.work.onTime(work.on_time_jobs, work.jobs)),
           leaveWords(technician.leave ?? [], today),
-          extras.state(technician) === "working" ? null : technicians.states[extras.state(technician)],
+          // Away is in their leave's words already.
+          state === "working" || state === "away" ? null : technicians.states[state],
         ].filter((part) => part !== null);
         return {
           key: technician.id,
@@ -181,6 +194,18 @@ function TechnicianRows({
       }}
     />
   );
+}
+
+/** Their grade; "No grade" in brass, since one without is not paid; nothing where it is not the person's to see. */
+function GradeCell({ grade }: { grade: string | null | undefined }) {
+  if (grade === undefined) {
+    return (
+      <td>
+        <NoValue />
+      </td>
+    );
+  }
+  return grade === null ? <td className={styles.noGrade}>{technicians.noGrade}</td> : <td>{grade}</td>;
 }
 
 /** The roster's table. No city is a warning: it is why nothing can be booked on them. */
@@ -217,7 +242,7 @@ function TechnicianTable({
             <td className={classes(shared.city, technician.city === null && shared.noCity)}>
               {technician.city ?? technicians.noCity}
             </td>
-            {extras.grades !== null && <td>{extras.grades.get(technician.id) ?? technicians.noGrade}</td>}
+            {extras.grades !== null && <GradeCell grade={extras.grades.get(technician.id)} />}
             <td className={FIGURE}>{jobsOf(figures.get(technician.id)?.jobs)}</td>
             <td className={FIGURE}>
               <Service figures={figures.get(technician.id)} />
@@ -235,58 +260,6 @@ function TechnicianTable({
         ))}
       </tbody>
     </Table>
-  );
-}
-
-/** Those switched off, in a folded panel of their own: they cannot sign in, and nothing is booked on them. */
-function SwitchedOff({ list }: { list: readonly TechnicianSummary[] }) {
-  const [name, city] = technicians.columns;
-  const view = useTableView<TechnicianSummary>(
-    list,
-    [
-      { label: name, sort: (row) => row.name },
-      { label: city, sort: (row) => row.city ?? "" },
-    ],
-    { search: (row) => `${row.name} ${row.city ?? ""}` },
-  );
-  const phone = useIsPhone();
-  return (
-    <Apart id="switched-off" title={technicians.switchedOffLine(list.length)}>
-      {phone ? (
-        <ViewRows
-          rows={view.shown}
-          label={technicians.switchedOff}
-          row={(technician) => ({
-            key: technician.id,
-            mark: <Initials name={technician.name} small />,
-            title: technician.name,
-            meta: technician.city ?? technicians.noCity,
-            to: technicianPath(technician.id),
-          })}
-        />
-      ) : (
-        <Table>
-          <thead>
-            <tr>
-              <SortHeads view={view} />
-            </tr>
-          </thead>
-          <tbody>
-            {view.shown.map((technician) => (
-              <tr key={technician.id}>
-                <RowHead mark={<Initials name={technician.name} small />}>
-                  <OpsLink className={textLinkLook({ compact: true })} to={technicianPath(technician.id)}>
-                    {technician.name}
-                  </OpsLink>
-                </RowHead>
-                <td>{technician.city ?? <None />}</td>
-              </tr>
-            ))}
-          </tbody>
-        </Table>
-      )}
-      <TableEnd view={view} />
-    </Apart>
   );
 }
 
@@ -346,7 +319,7 @@ function RosterTable({
   );
 }
 
-/** The days the figures count, beside the page's title. */
+/** The days the figures count, beneath the table. */
 function Period({ from, to }: { from: string; to: string }) {
   return <Note>{technicians.work.period(...plainRange(from, lastDay(to)))}</Note>;
 }

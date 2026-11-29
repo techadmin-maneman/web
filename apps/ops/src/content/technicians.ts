@@ -1,6 +1,6 @@
 // Technicians: the roster, a technician's page, their leave and phones, and the waiting list's line.
 
-import { quantity } from "@maneman/web-kit/figures";
+import { amountOf, quantity } from "@maneman/web-kit/figures";
 import { changed, FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
 
 /**
@@ -17,7 +17,7 @@ export const technicians = {
   columns: ["Technician", "City", "Jobs", "Average visit", "On time", "Leave"],
   /** Beside City, for those who may read pay grades; and the state each is in. */
   gradeColumn: "Grade",
-  noGrade: "None",
+  noGrade: "No grade",
   stateColumn: "Status",
   /** Beside the title: "6 in Gurgaon", or "14 technicians" for every city. */
   count: (count: number, city: string | null) =>
@@ -83,8 +83,9 @@ export const technicians = {
     jobs: (days: number) => `Jobs, last ${String(days)} days`,
     jobCount: (jobs: number) => `${quantity(jobs)} ${jobs === 1 ? "job" : "jobs"}`,
     onTime: "On time",
-    /** The design's "Kit, 4 below zero" figure first, so the tile's value is a figure a phone keeps whole. */
-    kit: "Kit below zero",
+    /** How many items their kit is short of for the visits allotted to them: "2 items". */
+    kitShort: "Kit short",
+    items: (items: number) => `${quantity(items)} ${items === 1 ? "item" : "items"}`,
   },
   /** Our words, all of them: the board draws the roster and no page for one technician. */
   page: {
@@ -152,6 +153,8 @@ export const technicians = {
     hours: (from: string, to: string) => `${from} to ${to}`,
     off: "Off",
     cityHours: "City’s hours",
+    /** Today's name in the week, said as well as drawn in brass. */
+    today: (day: string) => `${day}, today`,
     visit: (time: string, client: string, kind: string) => `${time} · ${client} · ${kind}`,
     /** Beside the week: how long their visit takes; their jobs and how often on time are the page's figures. */
     average: (time: string) => `Average visit ${time}`,
@@ -161,15 +164,23 @@ export const technicians = {
     title: "Kit",
     columns: { item: "Item", held: "On hand", status: "Status", counted: "Last counted", actions: "Actions" },
     none: "Kit is empty.",
-    /** A row's state where the visits allotted ahead need more than it holds: "Short by 17 strips". */
+    /** A row's state where the visits already allotted need more than it holds: "Short by 17 strips". */
     shortBy: (amount: string) => `Short by ${amount}`,
-    /** Above the kit: what it is short of for the visits allotted ahead. */
-    shortItem: (name: string, amount: string) => `${name}, ${amount}`,
-    shortNotice: (items: readonly string[]) => `Short for the visits booked in the next 4 weeks: ${items.join("; ")}.`,
+    /**
+     * Above the kit, what it is short of, the amount first: "17 tape strips" where the name says its unit, else
+     * "30 ml of adhesive". Only visits allotted at the evening's lock count, so it is for the days just ahead.
+     */
+    shortItem: (name: string, by: number, unit: string) => {
+      const item = name.charAt(0).toLowerCase() + name.slice(1);
+      const named = unit !== "" && item.includes(unit.toLowerCase());
+      return named && by !== 1 ? `${quantity(by)} ${item}` : `${amountOf(by, unit)} of ${item}`;
+    },
+    shortNotice: (items: readonly string[]) => `Short for the visits already allotted: ${items.join("; ")}.`,
+    shortUnread: "Couldn’t read what the visits allotted need.",
     /** Beneath the kit. */
     scanned: "A hair system counts in the kit once the technician scans it in.",
     askCount: (item: string) => `Ask for a count of ${item}`,
-    counting: (item: string) => `A count of ${item} is asked for.`,
+    counting: (firstName: string) => `Count task sent to ${firstName}.`,
   },
   phones: {
     /** A phone whose browser gave no label at login. */

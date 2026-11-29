@@ -36,7 +36,7 @@ const copy = technicianPay.statement;
 type Line = components["schemas"]["PayStatement"]["lines"][number];
 type Kind = Line["kind"];
 
-/** The kinds of visit, in the order the redesign's columns run. */
+/** Every kind of visit pay names. */
 const KINDS = Object.keys(technicianPay.kinds) as Kind[];
 
 /** The twelve months to today's, newest first, as YYYY-MM. */
@@ -130,11 +130,14 @@ function TechnicianLines({ lines }: { lines: readonly Line[] }) {
   );
 }
 
-/** The kinds the redesign's columns always show, a month with none of one reading 0 under it. */
+/** The kinds the redesign's columns always show, in its order, a month with none of one reading 0 under it. */
 const ALWAYS: readonly Kind[] = ["consultation", "service", "first_fit", "replacement"];
 
 function StatementTable({ lines, pay }: { lines: readonly Line[]; pay: Pay }) {
-  const kinds = KINDS.filter((kind) => ALWAYS.includes(kind) || lines.some((line) => line.kind === kind));
+  const kinds = [
+    ...ALWAYS,
+    ...KINDS.filter((kind) => !ALWAYS.includes(kind) && lines.some((line) => line.kind === kind)),
+  ];
   const technicians = byTechnician(lines);
   const [open, setOpen] = useState<string | null>(null);
   const opened = technicians.find((each) => each.id === open);

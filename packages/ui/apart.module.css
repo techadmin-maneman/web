@@ -29,7 +29,16 @@
   .title {
     flex: 1;
     min-width: 0;
+  }
+
+  .heading {
     margin: 0;
+  }
+
+  .line {
+    margin: var(--sp-2) 0 0;
+    font-size: var(--fs-14);
+    color: var(--ui-text-muted);
   }
 
   .count {
@@ -49,7 +58,7 @@
   }
 
   @media (hover: hover) {
-    .head:hover .title {
+    .head:hover .heading {
       text-decoration: underline;
       text-decoration-color: var(--ui-line);
       text-underline-offset: var(--sp-4);

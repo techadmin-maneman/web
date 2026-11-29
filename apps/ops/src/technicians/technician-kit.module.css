@@ -14,7 +14,34 @@
   width: 20%;
 }
 
+/* With a count's action at the end, for those who may ask for one: the item gives it room for its button. */
+.asking th:nth-child(1) {
+  width: 36%;
+}
+
+.asking th:nth-child(2) {
+  width: 14%;
+}
+
+.asking th:nth-child(3) {
+  width: 22%;
+}
+
+.asking th:nth-child(4) {
+  width: 16%;
+}
+
+.asking th:nth-child(5) {
+  width: 12%;
+}
+
 /* The state sits in from the figure it follows. */
-.kit :is(th, td):nth-child(3) {
+:is(.kit, .asking) :is(th, td):nth-child(3) {
   padding-left: var(--sp-24);
+}
+
+/* A count refused beneath the kit, and what the visits need not read above it, inset as the table's cells are. */
+.refusal,
+.unread {
+  margin: var(--sp-12) var(--sp-20) 0;
 }

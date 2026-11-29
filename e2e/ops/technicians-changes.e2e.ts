@@ -305,7 +305,7 @@ test("switches a technician off only once asked, and lists the visits they no lo
   // They are off the roster's table, and listed in the folded panel of those switched off.
   await backToRoster(page);
   await expect(page.getByRole("table").first().getByRole("row").filter({ hasText: "Imran Qureshi" })).toHaveCount(0);
-  const off = page.getByRole("region", { name: opsCopy.technicians.switchedOffLine(1) });
+  const off = page.getByRole("region", { name: opsCopy.technicians.switchedOff });
   await off.getByText(opsCopy.technicians.switchedOffLine(1), { exact: true }).click();
   await expect(off.getByRole("row").filter({ hasText: "Imran Qureshi" })).toHaveCount(1);
 });
@@ -313,8 +313,8 @@ test("switches a technician off only once asked, and lists the visits they no lo
 test("lists the technicians switched off apart, and switches one back on", async ({ page }) => {
   const { roster, reply } = rosterOf({ ...TECHNICIANS, switched_off: [RAVI] });
   await openWith(page, { [SWITCH_ON]: json({ active: true }) }, reply);
-  const off = page.getByRole("region", { name: opsCopy.technicians.switchedOffLine(1) });
-  // In a folded panel of its own, named by how many: never among those at work.
+  const off = page.getByRole("region", { name: opsCopy.technicians.switchedOff });
+  // In a folded panel of its own, its line saying how many: never among those at work.
   await off.getByText(opsCopy.technicians.switchedOffLine(1), { exact: true }).click();
   await expect(off.getByRole("row").filter({ hasText: "Ravi Kumar" })).toHaveCount(1);
   await expect(page.getByRole("table").first().getByRole("row").filter({ hasText: "Ravi Kumar" })).toHaveCount(0);

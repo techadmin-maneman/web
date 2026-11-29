@@ -52,7 +52,7 @@ function Visits({ technician }: { technician: Technician }) {
   if (loaded.state === "loading") return null;
   if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
   const row = loaded.value.technicians.find((each) => each.technician_id === technician.id);
-  // The board's own seven days, read from today, so a day is the board's whether or not they work it.
+  // The board's own seven days, read from this week's Sunday, so a day is the board's whether or not they work it.
   const { dates } = loaded.value;
   return (
     <dl className={styles.week}>
@@ -60,8 +60,11 @@ function Visits({ technician }: { technician: Technician }) {
         const blocks = row?.days.find((day) => day.date === date)?.blocks ?? [];
         return (
           <div key={date} className={styles.weekDay}>
-            <dt>
-              {shortDate(date)}
+            <dt
+              className={date === today ? styles.today : undefined}
+              aria-current={date === today ? "date" : undefined}
+            >
+              {date === today ? copy.today(shortDate(date)) : shortDate(date)}
               <span className={styles.dayHours}>{hoursOf(technician, date)}</span>
             </dt>
             {blocks.map((block) => (

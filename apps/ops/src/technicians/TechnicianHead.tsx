@@ -1,6 +1,7 @@
 // A technician's head and figures on their page (./TechnicianScreen.tsx): their name with where they stand today, their
-// number, city, fitting and hours beneath; Call and Edit details at its right; and beneath it, their visits to come,
-// their jobs over the roster's period, how often they were on time, and what in their kit is below zero.
+// number, city, home area, grade, fitting and hours beneath; Call, Open on the board and Edit details at its right; and
+// beneath it, their visits to come, their jobs over the roster's period, how often they were on time, and how many items
+// their kit is short of for the visits already allotted to them.
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { buttonLook, ButtonLink } from "@maneman/ui/Button";
@@ -9,14 +10,14 @@ import { StatTile, StatTiles } from "@maneman/ui/StatTile";
 import { useLoad } from "@maneman/ui/useLoad";
 import { apiNow } from "@maneman/web-kit/clock";
 import { longDate, shortDate, todayInIndia } from "@maneman/web-kit/dates";
-import { quantity } from "@maneman/web-kit/figures";
 import { useCallback, useMemo, type ReactNode } from "react";
 import { api, type Technician, type TechnicianSummary } from "../api.ts";
 import { technicians } from "../content.ts";
+import { stock } from "../content/stock.ts";
 import { PageActions, useRecordHead, useRecordTitle, type RecordHead } from "../frame/PageHead.tsx";
 import { OpsLink } from "../frame/Shell.tsx";
-import { dispatchPath } from "../route.ts";
-import { useGrades } from "./roster-status.tsx";
+import { dispatchPath, technicianPath } from "../route.ts";
+import { useGrades, useKitShortfalls } from "./roster-status.tsx";
 import { phoneWords } from "../lib/phone.ts";
 import { weekLines } from "./TechnicianHours.tsx";
 import { techniciansApi } from "./technicians-api.ts";
@@ -77,13 +78,16 @@ export function TechnicianHead(props: {
           {copy.call}
         </ButtonLink>
       )}
-      <OpsLink
-        className={buttonLook({ variant: "outline", size: "small", iconOnly: true })}
-        icon={ACTION_ICONS.arrowUpRight}
-        to={dispatchPath({ find: summary.name })}
-      >
-        {technicians.week.open}
-      </OpsLink>
+      {/* The board lists only those taking visits. */}
+      {active !== null && (
+        <OpsLink
+          className={buttonLook({ variant: "outline", size: "small", iconOnly: true })}
+          icon={ACTION_ICONS.arrowUpRight}
+          to={dispatchPath({ find: summary.name })}
+        >
+          {technicians.week.open}
+        </OpsLink>
+      )}
       <DrawerButton icon={ACTION_ICONS.pencil} label={copy.edit} title={summary.name}>
         {props.details}
       </DrawerButton>
@@ -98,8 +102,26 @@ export function useBelowZero(technicianId: string): number | null {
   return loaded.value.holdings.filter((each) => each.place_id === technicianId && each.quantity < 0).length;
 }
 
-/** Their visits to come, jobs over the roster's period, how often on time, and their kit below zero. */
-export function TechnicianFigures({ summary, belowZero }: { summary: TechnicianSummary; belowZero: number | null }) {
+/** How many items their kit is short of for the visits allotted to them, opening the Kit tab; none without stock. */
+function KitShortTile({ technicianId }: { technicianId: string }) {
+  const shortfalls = useKitShortfalls();
+  if (shortfalls.state === "unasked") return null;
+  if (shortfalls.state === "failed") {
+    return <StatTile label={figures.kitShort} value={stock.figures.noValue} note={stock.figures.unreadKits} />;
+  }
+  const items = shortfalls.state === "loaded" ? (shortfalls.byTechnician.get(technicianId)?.length ?? 0) : null;
+  return (
+    <StatTile
+      label={figures.kitShort}
+      value={items === null ? null : figures.items(items)}
+      tone={items !== null && items > 0 ? "warning" : "plain"}
+      to={technicianPath(technicianId, "kit")}
+    />
+  );
+}
+
+/** Their visits to come, jobs over the roster's period, how often on time, and what their kit is short of. */
+export function TechnicianFigures({ summary }: { summary: TechnicianSummary }) {
   const read = useCallback(() => techniciansApi.technicianWork(null), []);
   const [loaded] = useLoad(read);
   const work =
@@ -117,9 +139,7 @@ export function TechnicianFigures({ summary, belowZero }: { summary: TechnicianS
       {work !== undefined && work.jobs > 0 && (
         <StatTile label={figures.onTime} value={technicians.work.onTime(work.on_time_jobs, work.jobs)} />
       )}
-      {belowZero !== null && (
-        <StatTile label={figures.kit} value={quantity(belowZero)} tone={belowZero > 0 ? "warning" : "plain"} />
-      )}
+      <KitShortTile technicianId={summary.id} />
     </StatTiles>
   );
 }

@@ -31,13 +31,13 @@
   width: 14%;
 }
 
-/* With Grade after City, for those who may read pay, eight. */
+/* With Grade after City, for those who may read pay, eight: City keeps its room for "No city, so no bookings". */
 .graded th:nth-child(1) {
-  width: 21%;
+  width: 19%;
 }
 
 .graded th:nth-child(2) {
-  width: 13%;
+  width: 16%;
 }
 
 .graded th:nth-child(3) {
@@ -49,7 +49,7 @@
 }
 
 .graded th:nth-child(5) {
-  width: 13%;
+  width: 12%;
 }
 
 .graded th:nth-child(6) {
@@ -64,10 +64,19 @@
   width: 14%;
 }
 
-/* Leave sits in from the last figure. */
+/* Leave sits in from the last figure, and Grade from a long city. */
 .table:not(.graded) :is(th, td):nth-child(6),
 .graded :is(th, td):nth-child(7) {
   padding-left: var(--sp-24);
+}
+
+.graded :is(th, td):nth-child(3) {
+  padding-left: var(--sp-16);
+}
+
+/* A technician with no grade is not paid: said in brass, as something to look at. */
+.noGrade {
+  color: var(--status-attention);
 }
 
 /* The period's segments on a phone: one row, sharing it, each in fewer words. */

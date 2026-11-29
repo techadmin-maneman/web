@@ -1,95 +1,107 @@
 // A technician's Kit tab: what their kit holds of each consumable, as the stock ledger counts it, each with the state
-// Stock gives it by the same rule (../stock/stock-state.tsx). A movement is recorded here, in the drawer Stock opens,
-// starting at their kit. A job's use comes out of the kit as the technician records it on their phone.
+// Stock gives it by the same rule (../stock/stock-state.tsx), or what it is short of for the visits already allotted to
+// them. A movement is recorded here, in the drawer Stock opens, starting at their kit, and a count of an item asked for
+// from its row. A job's use comes out of the kit as the technician records it on their phone.
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Badge } from "@maneman/ui/Badge";
 import { Button } from "@maneman/ui/Button";
-import { Note } from "@maneman/ui/Note";
-import { Notice } from "@maneman/ui/Notice";
-import { Toast } from "@maneman/ui/Toast";
-import { errorText } from "@maneman/web-kit/refusal";
-import { counts } from "../content/counts.ts";
-import { useAccess } from "../lib/access.ts";
-import { countsApi } from "../counts/index.ts";
-import { useKitShortfalls, type KitShort } from "./roster-status.tsx";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { NoValue } from "@maneman/ui/NoValue";
+import { Note } from "@maneman/ui/Note";
+import { Notice } from "@maneman/ui/Notice";
 import { Panel } from "@maneman/ui/Panel";
-import { RecordMovement, StateBadge, stateOf } from "../stock/index.ts";
+import { Refusal } from "@maneman/ui/Refusal";
+import { Failed, PanelLoading, PanelFailed } from "@maneman/ui/States";
 import { ACTIONS, FIGURE, Table } from "@maneman/ui/Table";
 import { SortHeads } from "@maneman/ui/TableTools";
-import { useTableView } from "@maneman/ui/useTableView";
+import { Toast } from "@maneman/ui/Toast";
 import { failedRequestId, useLoad } from "@maneman/ui/useLoad";
+import { useOneAtATime } from "@maneman/ui/useOneAtATime";
+import { useTableView } from "@maneman/ui/useTableView";
+import { states } from "@maneman/ui/words";
 import { indiaDate, shortDate } from "@maneman/web-kit/dates";
-import { api, type Stock, type TechnicianSummary } from "../api.ts";
-import { PageActions } from "../frame/PageHead.tsx";
+import { errorText } from "@maneman/web-kit/refusal";
+import { firstNameOf } from "@rules/lib/names.ts";
 import { useState } from "react";
+import { api, type Stock, type TechnicianSummary } from "../api.ts";
 import { technicians } from "../content.ts";
+import { counts } from "../content/counts.ts";
 import { stock } from "../content/stock.ts";
-import { PanelLoading, PanelFailed } from "@maneman/ui/States";
+import { countsApi } from "../counts/index.ts";
+import { PageActions } from "../frame/PageHead.tsx";
+import { useAccess } from "../lib/access.ts";
+import { RecordMovement, StateBadge, stateOf } from "../stock/index.ts";
+import { useKitShortfalls, type KitShort } from "./roster-status.tsx";
 import styles from "./technician-kit.module.css";
 
 const copy = technicians.kit;
 
 type Holding = Stock["holdings"][number];
 
-/** How much short a kit is of a code for the visits allotted ahead; 0 where it holds enough. */
-const shortBy = (short: KitShort | undefined): number => (short === undefined ? 0 : short.expected - short.held);
+/** What a count asked for from a row came to: sent, or refused in words. */
+type Asked = { readonly sent: string } | { readonly refused: string };
+
+/**
+ * How much short the kit is of a code for the visits allotted ahead, against what it holds now, so a movement just
+ * recorded counts; 0 where it holds enough. Below zero holds nothing, as the demand reads it.
+ */
+const shortBy = (short: KitShort | undefined, held: number): number =>
+  short === undefined ? 0 : Math.max(0, short.expected - Math.max(held, 0));
 
 function KitRow({
   kitStock,
   holding,
   place,
   short,
+  ask,
 }: {
   kitStock: Stock;
   holding: Holding;
   place: string;
   short: KitShort | undefined;
+  /** The way to ask for a count, for those who may; null for everyone else. */
+  ask: ((code: string) => Promise<void>) | null;
 }) {
   const consumable = kitStock.consumables.find((each) => each.code === holding.consumable_code);
   const unit = consumable?.unit ?? "";
+  const name = consumable?.name ?? holding.consumable_code;
+  const by = shortBy(short, holding.quantity);
   return (
     <tr>
-      <th scope="row">{consumable?.name ?? holding.consumable_code}</th>
+      <th scope="row">{name}</th>
       <td className={FIGURE}>{stock.held(holding.quantity, unit)}</td>
       <td>
-        {shortBy(short) > 0 ? (
-          <Badge tone="warning">{copy.shortBy(stock.held(shortBy(short), unit))}</Badge>
+        {by > 0 ? (
+          <Badge tone="warning">{copy.shortBy(stock.held(by, unit))}</Badge>
         ) : (
           consumable !== undefined && <StateBadge state={stateOf(kitStock, consumable, place)} />
         )}
       </td>
       <td>{holding.counted_at === null ? <NoValue /> : shortDate(indiaDate(holding.counted_at))}</td>
-      <td className={ACTIONS}>
-        <AskCount place={place} code={holding.consumable_code} name={consumable?.name ?? holding.consumable_code} />
-      </td>
+      {ask !== null && (
+        <td className={ACTIONS}>
+          {/* A count needs something on record to count against. */}
+          {holding.quantity !== 0 && <AskCount name={name} onAsk={() => ask(holding.consumable_code)} />}
+        </td>
+      )}
     </tr>
   );
 }
 
 /** A count of one item in the kit, asked for now: a task for the technician, as Counts starts one. */
-function AskCount({ place, code, name }: { place: string; code: string; name: string }) {
-  const mayAsk = useAccess().mayCall("POST /api/count-tasks");
-  const [said, setSaid] = useState<string | null>(null);
-  if (!mayAsk) return null;
+function AskCount({ name, onAsk }: { name: string; onAsk: () => Promise<void> }) {
+  const [busy, once] = useOneAtATime();
   return (
-    <>
-      <Button
-        variant="outline"
-        size="small"
-        icon={ACTION_ICONS.clipboardCheck}
-        onClick={() =>
-          void countsApi.startCount({ place_id: place, consumable_code: code }).then((answer) => {
-            setSaid(answer.ok ? copy.counting(name) : errorText(counts.errors, answer));
-          })
-        }
-      >
-        {copy.askCount(name)}
-      </Button>
-      {said !== null && <Toast>{said}</Toast>}
-    </>
+    <Button
+      variant="outline"
+      size="small"
+      icon={ACTION_ICONS.clipboardCheck}
+      busy={busy}
+      onClick={() => void once(onAsk)}
+    >
+      {copy.askCount(name)}
+    </Button>
   );
 }
 
@@ -97,20 +109,32 @@ function AskCount({ place, code, name }: { place: string; code: string; name: st
 function KitTable({
   kitStock,
   held,
-  place,
+  technician,
   shorts,
 }: {
   kitStock: Stock;
   held: readonly Holding[];
-  place: string;
+  technician: TechnicianSummary;
   shorts: readonly KitShort[];
 }) {
+  const place = technician.id;
+  const mayAsk = useAccess().mayCall("POST /api/count-tasks");
+  const [asked, setAsked] = useState<Asked | null>(null);
+  const ask = async (code: string) => {
+    setAsked(null);
+    const answer = await countsApi.startCount({ place_id: place, consumable_code: code });
+    setAsked(
+      answer.ok ? { sent: copy.counting(firstNameOf(technician.name)) } : { refused: errorText(counts.errors, answer) },
+    );
+  };
   const shortOf = (holding: Holding) => shorts.find((short) => short.consumable_code === holding.consumable_code);
   const consumableOf = (holding: Holding) => kitStock.consumables.find((each) => each.code === holding.consumable_code);
   const nameOf = (holding: Holding) => consumableOf(holding)?.name ?? holding.consumable_code;
+  // A shortfall sorts by how much, its figure padded so 3 comes before 14.
   const stateWords = (holding: Holding) => {
     const consumable = consumableOf(holding);
-    if (shortBy(shortOf(holding)) > 0) return copy.shortBy(String(shortBy(shortOf(holding))));
+    const by = shortBy(shortOf(holding), holding.quantity);
+    if (by > 0) return copy.shortBy(String(by).padStart(9, "0"));
     return consumable === undefined ? "" : (stateOf(kitStock, consumable, place)?.word ?? "");
   };
   const view = useTableView(held, [
@@ -118,45 +142,67 @@ function KitTable({
     { label: copy.columns.held, sort: (holding: Holding) => holding.quantity, figure: true },
     { label: copy.columns.status, sort: stateWords },
     { label: copy.columns.counted, sort: (holding: Holding) => holding.counted_at ?? "" },
-    { label: copy.columns.actions },
+    ...(mayAsk ? [{ label: copy.columns.actions }] : []),
   ]);
   return (
-    <Table fixed className={styles.kit}>
-      <thead>
-        <tr>
-          <SortHeads view={view} />
-        </tr>
-      </thead>
-      <tbody>
-        {view.shown.map((holding) => (
-          <KitRow
-            key={holding.consumable_code}
-            kitStock={kitStock}
-            holding={holding}
-            place={place}
-            short={shortOf(holding)}
-          />
-        ))}
-      </tbody>
-    </Table>
+    <>
+      <Table fixed className={mayAsk ? styles.asking : styles.kit}>
+        <thead>
+          <tr>
+            <SortHeads view={view} />
+          </tr>
+        </thead>
+        <tbody>
+          {view.shown.map((holding) => (
+            <KitRow
+              key={holding.consumable_code}
+              kitStock={kitStock}
+              holding={holding}
+              place={place}
+              short={shortOf(holding)}
+              ask={mayAsk ? ask : null}
+            />
+          ))}
+        </tbody>
+      </Table>
+      {asked !== null && "sent" in asked && <Toast>{asked.sent}</Toast>}
+      {asked !== null && "refused" in asked && <Refusal className={styles.refusal} said={asked.refused} />}
+    </>
   );
 }
 
-/** What the kit is short of for the visits allotted ahead, in a notice above it, each item by how much. */
-function ShortNotice({ kitStock, shorts }: { kitStock: Stock; shorts: readonly KitShort[] }) {
-  const items = shorts.flatMap((short) => {
+/**
+ * What the kit is short of for the visits allotted ahead, in a notice above it, each item by how much against what it
+ * holds now; or that what the visits need could not be read.
+ */
+function ShortNotice({
+  kitStock,
+  place,
+  shortfalls,
+}: {
+  kitStock: Stock;
+  place: string;
+  shortfalls: ReturnType<typeof useKitShortfalls>;
+}) {
+  if (shortfalls.state === "failed") {
+    return (
+      <Failed message={copy.shortUnread} retry={states.retry} onRetry={shortfalls.retry} className={styles.unread} />
+    );
+  }
+  const items = (shortfalls.byTechnician.get(place) ?? []).flatMap((short) => {
     const consumable = kitStock.consumables.find((each) => each.code === short.consumable_code);
-    const by = shortBy(short);
-    return by > 0
-      ? [copy.shortItem(consumable?.name ?? short.consumable_code, stock.held(by, consumable?.unit ?? ""))]
-      : [];
+    const holding = kitStock.holdings.find(
+      (each) => each.place_id === place && each.consumable_code === short.consumable_code,
+    );
+    const by = shortBy(short, holding?.quantity ?? 0);
+    return by > 0 ? [copy.shortItem(consumable?.name ?? short.consumable_code, by, consumable?.unit ?? "")] : [];
   });
   return items.length === 0 ? null : <Notice tone="warning">{copy.shortNotice(items)}</Notice>;
 }
 
 export function Kit({ technician }: { technician: TechnicianSummary }) {
   const [loaded, retry] = useLoad(api.stock);
-  const shorts = useKitShortfalls().get(technician.id) ?? [];
+  const shortfalls = useKitShortfalls();
   /** The stock as the last movement left it, so the kit follows without reading it again. */
   const [after, setAfter] = useState<Stock | null>(null);
 
@@ -176,11 +222,16 @@ export function Kit({ technician }: { technician: TechnicianSummary }) {
           }}
         />
       </PageActions>
-      <ShortNotice kitStock={kitStock} shorts={shorts} />
+      <ShortNotice kitStock={kitStock} place={technician.id} shortfalls={shortfalls} />
       {held.length === 0 ? (
         <EmptyState look="panel" line={copy.none} />
       ) : (
-        <KitTable kitStock={kitStock} held={held} place={technician.id} shorts={shorts} />
+        <KitTable
+          kitStock={kitStock}
+          held={held}
+          technician={technician}
+          shorts={shortfalls.byTechnician.get(technician.id) ?? []}
+        />
       )}
       <Note>{copy.scanned}</Note>
     </Panel>

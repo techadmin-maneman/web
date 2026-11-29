@@ -1,5 +1,6 @@
 // What is switched off, retired or paused: a panel of its own beneath the live list's, folded until asked for, its
-// head saying how many. Never mixed in with what is in use, and only where there is any.
+// head saying how many, by a count or in a line beneath its title. Never mixed in with what is in use, and only where
+// there is any.
 //
 //   <Apart id="suppliers-retired" title={copy.retiredTitle} count={retired.length}>
 //     <SupplierTable rows={retired} />
@@ -15,21 +16,27 @@ export function Apart({
   id,
   title,
   count,
+  line,
   children,
 }: {
   readonly id: string;
   readonly title: string;
-  /** How many it holds, said in its head while it is folded; left out where its title says it. */
+  /** How many it holds, said in its head while it is folded; or, in `line`'s words, beneath its title. */
   readonly count?: number;
+  /** Beneath the title, what it holds in words: "1 technician, no longer taking visits". */
+  readonly line?: string;
   readonly children: ReactNode;
 }) {
   return (
     <section className={styles.apart} aria-labelledby={id}>
       <details>
         <summary className={styles.head}>
-          <h2 className={typeLook("title-4", styles.title)} id={id}>
-            {title}
-          </h2>
+          <div className={styles.title}>
+            <h2 className={typeLook("title-4", styles.heading)} id={id}>
+              {title}
+            </h2>
+            {line !== undefined && <p className={styles.line}>{line}</p>}
+          </div>
           {count !== undefined && <span className={styles.count}>{count}</span>}
           <Icon className={styles.sign} d={GLYPHS.chevron} size="sm" />
         </summary>
