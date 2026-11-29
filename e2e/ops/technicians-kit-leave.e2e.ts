@@ -153,9 +153,11 @@ test("records leave, saying first that nobody can be booked on those days, and s
   });
   const shots = process.env.LEAVE_SHOTS_DIR;
   if (shots !== undefined) {
-    for (const width of [360, 390]) {
+    for (const width of [360, 390, 1440]) {
       await page.setViewportSize({ width, height: 844 });
-      await page.screenshot({ path: `${shots}/ops-technician-leave-${String(width)}.png`, fullPage: true });
+      // The form scrolls within the page's own panel, which a full-page shot does not reach.
+      await main.getByRole("button", { name: opsCopy.technicians.leave.save }).scrollIntoViewIfNeeded();
+      await page.screenshot({ path: `${shots}/ops-technician-leave-${String(width)}.png` });
     }
   }
   // However fast Record is pressed twice, the leave is sent once.

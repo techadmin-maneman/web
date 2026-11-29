@@ -11,14 +11,18 @@ import {
 
 export interface FakeHr extends HrProvider {
   readonly employees: Map<string, HrEmployee>;
-  readonly applications: Map<string, HrLeave & { readonly submitted: NewHrLeave }>;
+  readonly applications: Map<string, HrLeave & { readonly submitted: NewHrLeave; readonly draft?: boolean }>;
   readonly calls: { readonly method: string; readonly args: readonly unknown[] }[];
   /** What is left of each kind, per employee; 10 of each where not set. */
   readonly left: Map<string, number>;
+  /** Each employee's allocations of a kind ("HR-EMP-00002:casual"), each holding `left`; one without end where unset. */
+  readonly allocations: Map<string, readonly { readonly from: string; readonly to: string }[]>;
   /** Days that are weekly offs or holidays for everyone, which leave over them does not count. */
   readonly daysOff: Set<string>;
-  /** The next calls of this method fail so. */
-  failNext(method: keyof HrProvider, error: HrRefused): void;
+  /** The next calls of this method fail so, in turn; null lets that call through. */
+  failNext(method: keyof HrProvider, error: HrRefused | null): void;
+  /** An application HR entered and approved in Frappe itself; its name. */
+  enter(leave: NewHrLeave): string;
 }
 
 export function anEmployee(overrides: Partial<HrEmployee> = {}): HrEmployee {
@@ -51,8 +55,9 @@ export function fakeHr(): FakeHr {
   const applications: FakeHr["applications"] = new Map();
   const calls: FakeHr["calls"] = [];
   const left = new Map<string, number>();
+  const allocations: FakeHr["allocations"] = new Map();
   const daysOff = new Set<string>();
-  const failures = new Map<string, HrRefused[]>();
+  const failures = new Map<string, (HrRefused | null)[]>();
   let made = 0;
 
   /** Records the call, and throws the failure set for it; awaited, as Frappe's answer would be. */
@@ -60,7 +65,7 @@ export function fakeHr(): FakeHr {
     calls.push({ method, args });
     const failure = failures.get(method)?.shift();
     await Promise.resolve();
-    if (failure !== undefined) throw failure;
+    if (failure !== undefined && failure !== null) throw failure;
   }
   const countDays = (leave: NewHrLeave) =>
     daysBetween(leave.from, leave.to).filter((day) => !daysOff.has(day)).length - (leave.halfDayOn === null ? 0 : 0.5);
@@ -70,9 +75,24 @@ export function fakeHr(): FakeHr {
     applications,
     calls,
     left,
+    allocations,
     daysOff,
     failNext(method, error) {
       failures.set(method, [...(failures.get(method) ?? []), error]);
+    },
+    enter(leave) {
+      made += 1;
+      const id = `HR-LAP-2026-${String(made).padStart(5, "0")}`;
+      applications.set(id, {
+        ...leave,
+        id,
+        cancelled: false,
+        byIntegration: false,
+        marker: null,
+        modified: `2026-09-21 12:00:${String(made).padStart(2, "0")}.000000`,
+        submitted: leave,
+      });
+      return id;
     },
     async employee(id) {
       await record("employee", [id]);
@@ -100,7 +120,7 @@ export function fakeHr(): FakeHr {
     async leaveOn(employeeId, from, to) {
       await record("leaveOn", [employeeId, from, to]);
       return [...applications.values()].filter(
-        (l) => l.employeeId === employeeId && !l.cancelled && l.from <= to && l.to >= from,
+        (l) => l.employeeId === employeeId && !l.cancelled && l.draft !== true && l.from <= to && l.to >= from,
       );
     },
     async leaveChangedSince(since) {
@@ -118,14 +138,25 @@ export function fakeHr(): FakeHr {
       await record("leaveDays", [leave]);
       return countDays(leave);
     },
-    async available(employeeId, type) {
-      await record("available", [employeeId, type]);
-      return type === "unpaid" ? Number.POSITIVE_INFINITY : (left.get(employeeId) ?? 10);
+    async available(employeeId, type, from, to) {
+      await record("available", [employeeId, type, from, to]);
+      if (type === "unpaid") return { days: Number.POSITIVE_INFINITY, until: to };
+      const periods = allocations.get(`${employeeId}:${type}`) ?? [{ from: "2000-01-01", to: "2099-12-31" }];
+      const period = periods.find((p) => p.from <= from && from <= p.to);
+      if (period === undefined) return null;
+      const taken = [...applications.values()]
+        .filter((l) => l.employeeId === employeeId && l.type === type && !l.cancelled && l.draft !== true)
+        .filter((l) => period.from <= l.from && l.from <= period.to)
+        .reduce((sum, l) => sum + countDays(l.submitted), 0);
+      return { days: (left.get(employeeId) ?? 10) - taken, until: period.to };
     },
     async submitLeave(leave) {
       await record("submitLeave", [leave]);
-      made += 1;
-      const id = `HR-LAP-2026-${String(made).padStart(5, "0")}`;
+      const { marker, ...submitted } = leave;
+      const earlier = [...applications.values()].find((l) => l.marker === marker && !l.cancelled);
+      if (earlier !== undefined && earlier.draft !== true) return earlier.id;
+      made += earlier === undefined ? 1 : 0;
+      const id = earlier?.id ?? `HR-LAP-2026-${String(made).padStart(5, "0")}`;
       applications.set(id, {
         id,
         employeeId: leave.employeeId,
@@ -135,15 +166,18 @@ export function fakeHr(): FakeHr {
         halfDayOn: leave.halfDayOn,
         cancelled: false,
         byIntegration: true,
+        marker,
         modified: `2026-09-21 12:00:${String(made).padStart(2, "0")}.000000`,
-        submitted: leave,
+        submitted,
       });
       return id;
     },
     async cancelLeave(applicationId) {
       await record("cancelLeave", [applicationId]);
       const held = applications.get(applicationId);
-      if (held !== undefined) applications.set(applicationId, { ...held, cancelled: true });
+      if (held === undefined) return null;
+      applications.set(applicationId, { ...held, cancelled: true });
+      return held;
     },
     async assignHolidayList(employeeId, list, from) {
       await record("assignHolidayList", [employeeId, list, from]);

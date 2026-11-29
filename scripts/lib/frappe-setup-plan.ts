@@ -47,7 +47,7 @@ export interface PlanInput {
 }
 
 export const PAYROLL_APPROVER = "Payroll Approver";
-/** The role profile holding it alone, given to the owner beside their own (scripts/ops/setup-frappe.ts). */
+/** The role profile holding it alone, given to the approver beside their own (scripts/ops/setup-frappe.ts). */
 export const APPROVER_PROFILE = "Payroll approver";
 
 /** The first day Frappe runs payroll, and the last day the field holiday lists cover. */
@@ -271,11 +271,13 @@ function incomeTax(company: string): DocStep[] {
 }
 
 function customFields(): DocStep[] {
-  const field = (fieldname: string, insert_after: string, doc: Doc): DocStep => ({
+  const fieldOf = (dt: string, fieldname: string, insert_after: string, doc: Doc): DocStep => ({
     doctype: "Custom Field",
-    name: `Employee-${fieldname}`,
-    doc: { dt: "Employee", fieldname, insert_after, ...doc },
+    name: `${dt}-${fieldname}`,
+    doc: { dt, fieldname, insert_after, ...doc },
   });
+  const field = (fieldname: string, insert_after: string, doc: Doc) =>
+    fieldOf("Employee", fieldname, insert_after, doc);
   return [
     field("mm_console_role", "designation", {
       label: "Console role",
@@ -296,6 +298,14 @@ function customFields(): DocStep[] {
       description: "Staging's console reads and writes only test employees. Delete them after testing.",
     }),
     field("mm_zoho_expense_user", "mm_test_employee", { label: "Zoho Expense user", fieldtype: "Data" }),
+    // The console leave and day an application was sent for, so a retry finds the one an earlier try made.
+    fieldOf("Leave Application", "mm_console_leave", "description", {
+      label: "Console leave",
+      fieldtype: "Data",
+      read_only: 1,
+      no_copy: 1,
+      search_index: 1,
+    }),
   ];
 }
 
@@ -380,7 +390,7 @@ export function frappeSetupPlan(input: PlanInput): SetupPlan {
     twoFactorRoles: ["System Manager", "HR Manager", "HR User", PAYROLL_APPROVER, "Accounts Manager", "Accounts User"],
     closedToEveryone: ["Expense Claim", "Employee Advance", "Expense Claim Type"],
     approverOnly: [
-      // HR prepares the run; submitting its payslips commits the money, so it is the owner's alone.
+      // HR prepares the run; submitting its payslips commits the money, so it is the approver's alone.
       {
         doctype: "Salary Slip",
         grant: ["read", "write", "create", "submit", "cancel"],

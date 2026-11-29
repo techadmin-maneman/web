@@ -4,9 +4,8 @@
 // one keeps those days clear of visits. Asking needs signal, and says so without it.
 
 import { Button } from "@maneman/ui/Button";
-import { CARD_NOTE, ChoiceCard } from "@maneman/ui/ChoiceCard";
 import { ErrorRef } from "@maneman/ui/ErrorRef";
-import { ChoiceGroup, DayInput, Field, TextInput } from "@maneman/ui/Field";
+import { ChoiceGroup, DayInput, Field, Radio, TextInput } from "@maneman/ui/Field";
 import { SectionHead } from "@maneman/ui/SectionHead";
 import { useLoad } from "@maneman/ui/useLoad";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
@@ -70,34 +69,37 @@ function Days(props: {
 
 const KINDS: readonly LeaveKind[] = ["casual", "sick", "privilege", "unpaid"];
 
-/** The kinds two to a row, each with what is left of it; unpaid leave, and a technician Frappe does not know, show none. */
+/**
+ * What a kind's row says under its name: the days left of it, a line kept while they load, so nothing below moves when
+ * they come; nothing for unpaid leave, or where Frappe does not know the technician.
+ */
+function leftOf(kind: LeaveKind, balances: LeaveRequests["balances"], loading: boolean): string | undefined {
+  if (kind === "unpaid") return undefined;
+  if (loading) return " ";
+  return balances === null ? undefined : copy.left(balances[kind]);
+}
+
+/** The kinds, one a row as the app's other choices of a few, each with what is left of it. */
 function Kinds(props: {
   readonly kind: LeaveKind;
   readonly balances: LeaveRequests["balances"];
+  readonly loading: boolean;
   readonly onKind: (kind: LeaveKind) => void;
 }) {
   return (
-    <ChoiceGroup legend={copy.kind}>
-      <div className={styles.kinds}>
-        {KINDS.map((each) => (
-          <ChoiceCard
-            key={each}
-            name="leave-kind"
-            look="round"
-            checked={props.kind === each}
-            onChange={() => {
-              props.onKind(each);
-            }}
-          >
-            <span className={styles.kind}>
-              <span>{copy.kinds[each]}</span>
-              {each !== "unpaid" && props.balances !== null && (
-                <span className={CARD_NOTE}>{copy.left(props.balances[each])}</span>
-              )}
-            </span>
-          </ChoiceCard>
-        ))}
-      </div>
+    <ChoiceGroup legend={copy.kind} ruled>
+      {KINDS.map((each) => (
+        <Radio
+          key={each}
+          name="leave-kind"
+          label={copy.kinds[each]}
+          detail={leftOf(each, props.balances, props.loading)}
+          checked={props.kind === each}
+          onChange={() => {
+            props.onKind(each);
+          }}
+        />
+      ))}
     </ChoiceGroup>
   );
 }
@@ -105,6 +107,8 @@ function Kinds(props: {
 function Ask(props: {
   readonly offline: boolean;
   readonly balances: LeaveRequests["balances"];
+  /** The balances are still on their way. */
+  readonly loading: boolean;
   readonly onAsked: (asks: LeaveRequests) => void;
 }) {
   const { offline, onAsked } = props;
@@ -140,7 +144,7 @@ function Ask(props: {
         }}
         onTo={setTo}
       />
-      <Kinds kind={kind} balances={props.balances} onKind={setKind} />
+      <Kinds kind={kind} balances={props.balances} loading={props.loading} onKind={setKind} />
       <Field label={copy.note}>
         {(control) => (
           <TextInput
@@ -192,7 +196,12 @@ export function LeaveScreen() {
     <CardFrame title={copy.title} back="/me" foot={null}>
       <div className={styles.page}>
         <SectionHead title={copy.askTitle} ruled={false} />
-        <Ask offline={offline} balances={asks?.balances ?? null} onAsked={setAfter} />
+        <Ask
+          offline={offline}
+          balances={asks?.balances ?? null}
+          loading={asks === null && loaded.state === "loading"}
+          onAsked={setAfter}
+        />
         <SectionHead title={copy.askedTitle} size="list" className={styles.section} />
         {asks === null && loaded.state === "loading" && <Loading onPaper />}
         {asks === null && loaded.state === "failed" && (

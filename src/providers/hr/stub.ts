@@ -1,7 +1,7 @@
 // The HR stand-in, for local runs and tests (HR_PROVIDER "stub"): it reaches nothing. It holds no employees, so the
 // console links and reads no one, and each leave it is sent is taken and given a name of its own.
 
-import type { HrProvider } from "./index.ts";
+import type { HrProvider } from "./types.ts";
 
 /** Each kind's yearly days in the company's policy (docs/hr/frappe-hr-design.md), shown as what is left. */
 const BALANCES = { casual: 10, sick: 7, privilege: 15 };
@@ -23,9 +23,10 @@ export function createStubHr(): HrProvider {
       const days = (Date.parse(to) - Date.parse(from)) / DAY_MS + 1;
       return Promise.resolve(halfDayOn === null ? days : days - 0.5);
     },
-    available: (_employee, type) => Promise.resolve(type === "unpaid" ? Number.POSITIVE_INFINITY : BALANCES[type]),
+    available: (_employee, type, _from, to) =>
+      Promise.resolve({ days: type === "unpaid" ? Number.POSITIVE_INFINITY : BALANCES[type], until: to }),
     submitLeave: () => Promise.resolve(`STUB-LAP-${String((made += 1))}`),
-    cancelLeave: () => Promise.resolve(),
+    cancelLeave: () => Promise.resolve(null),
     assignHolidayList: () => Promise.resolve(),
   };
 }

@@ -4,6 +4,7 @@
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
+import { recordLeave } from "../../../src/domain/dispatch/leave.ts";
 import { applyFrappeLeave } from "../../../src/domain/hr/leave-pull.ts";
 import { reconcile } from "../../../src/domain/hr/reconcile.ts";
 import { WORKING_HOURS } from "../../../src/policy/start-times.ts";
@@ -16,7 +17,14 @@ const IMRAN = "44444444-4444-4444-8444-444444444441";
 const CARE = "asha@maneman.test";
 
 let hr: FakeHr;
-const context = () => ({ db: env.DB, hr, environment: "staging" as const, now: NOW, hours: WORKING_HOURS });
+const context = () => ({
+  db: env.DB,
+  hr,
+  environment: "staging" as const,
+  now: NOW,
+  hours: WORKING_HOURS,
+  halfDayMinutes: 240,
+});
 
 const application = (overrides: Partial<HrLeave> = {}): HrLeave => ({
   id: "HR-LAP-2026-00031",
@@ -27,6 +35,7 @@ const application = (overrides: Partial<HrLeave> = {}): HrLeave => ({
   halfDayOn: null,
   cancelled: false,
   byIntegration: false,
+  marker: null,
   modified: "2026-09-21 12:30:00.000000",
   ...overrides,
 });
@@ -100,6 +109,40 @@ describe("leave entered in Frappe", () => {
     await applyFrappeLeave(context(), application());
     expect(await applyFrappeLeave(context(), application({ cancelled: true }))).toBe("cancelled");
     expect(await technicianLeave()).toMatchObject([{ cancelled: 1, synced: 1 }]);
+  });
+
+  it("cancelled in Frappe sends again the console's other leave over those days, which it covered", async () => {
+    await applyFrappeLeave(context(), application());
+    const recorded = await recordLeave({
+      db: env.DB,
+      leave: {
+        technicianId: IMRAN,
+        from: "2026-09-25",
+        to: "2026-09-26",
+        fromTime: null,
+        toTime: null,
+        note: null,
+        actor: "ops@example.com",
+        leaveType: "casual",
+      },
+      today: "2026-09-21",
+      now: NOW,
+      audit: {
+        surface: "ops",
+        actor: { kind: "staff", id: "ops@example.com" },
+        action: "technician.leave",
+        requestId: null,
+      },
+    });
+    if (recorded.kind !== "recorded") throw new Error(recorded.kind);
+    await env.DB.prepare("UPDATE technician_leave SET hr_synced_at = ?2 WHERE id = ?1")
+      .bind(recorded.id, NOW.toISOString())
+      .run();
+    expect(await applyFrappeLeave(context(), application({ cancelled: true }))).toBe("cancelled");
+    const beside = await env.DB.prepare("SELECT hr_synced_at FROM technician_leave WHERE id = ?1")
+      .bind(recorded.id)
+      .first<{ hr_synced_at: string | null }>();
+    expect(beside).toEqual({ hr_synced_at: null });
   });
 
   it("the console sent, or cancelled before the console saw it, is left alone", async () => {

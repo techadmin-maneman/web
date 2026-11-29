@@ -6,6 +6,7 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { assignAllWeeklyOffs, assignWeeklyOff, fieldListName } from "../../../src/domain/hr/weekly-off.ts";
 import { WORKING_HOURS } from "../../../src/policy/start-times.ts";
+import { HrRefused } from "../../../src/providers/hr/index.ts";
 import { markDatabase, NOW } from "../helpers.ts";
 import { anEmployee, fakeHr, type FakeHr } from "./fake-hr.ts";
 import { aTechnician } from "../fixtures/index.ts";
@@ -15,7 +16,14 @@ const SAMEER = "44444444-4444-4444-8444-444444444442";
 const CARE = "asha@maneman.test";
 
 let hr: FakeHr;
-const context = () => ({ db: env.DB, hr, environment: "staging" as const, now: NOW, hours: WORKING_HOURS });
+const context = () => ({
+  db: env.DB,
+  hr,
+  environment: "staging" as const,
+  now: NOW,
+  hours: WORKING_HOURS,
+  halfDayMinutes: 240,
+});
 
 const week = (technicianId: string, weekdays: readonly number[]) =>
   weekdays.map((weekday) =>
@@ -102,10 +110,16 @@ describe("a weekly off", () => {
 
 describe("the nightly pass", () => {
   it("gives every linked technician and Care member the list of their weekly off", async () => {
-    await assignAllWeeklyOffs(context(), "2026-12-14");
+    expect(await assignAllWeeklyOffs(context(), "2026-12-14")).toBe(0);
     expect(assigned()).toEqual([
       ["HR-EMP-00002", "Field: off Tuesday", "2026-12-14"],
       ["HR-EMP-00007", "Field: off Sunday", "2026-12-14"],
     ]);
+  });
+
+  it("goes on past someone Frappe refuses, so everyone after them still has their list", async () => {
+    hr.failNext("assignHolidayList", new HrRefused("validation", "Frappe has no employee HR-EMP-00002"));
+    expect(await assignAllWeeklyOffs(context(), "2026-12-14")).toBe(1);
+    expect(assigned().at(-1)).toEqual(["HR-EMP-00007", "Field: off Sunday", "2026-12-14"]);
   });
 });

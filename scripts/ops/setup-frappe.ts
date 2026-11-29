@@ -122,7 +122,7 @@ async function apply(step: DocStep): Promise<void> {
   if (differs.length === 0) report("same", what);
 }
 
-/** The owner's 2027 Gurgaon list is the office's list for 2027. */
+/** The 2027 Gurgaon list the site began with is the office's list for 2027. */
 async function renameOfficeList(): Promise<void> {
   const old = await site.doc("Holiday List", "Mane Man Gurgaon holiday list");
   if (old === null) return;
@@ -260,7 +260,7 @@ async function approverOnly(owner: string): Promise<void> {
 }
 
 /**
- * The owner alone approves. A user's roles come from their role profiles, which overwrite roles given directly, so the
+ * The site's System Manager running this approves payroll alone. A user's roles come from their role profiles, which overwrite roles given directly, so the
  * approver role is a profile of its own beside theirs, never added to a profile someone else could share.
  */
 async function giveApproverTo(owner: string): Promise<void> {
@@ -280,7 +280,7 @@ async function giveApproverTo(owner: string): Promise<void> {
   );
 }
 
-/** The owner's first policy: nobody holds it, and the company's replaces it. */
+/** The site's first policy, under the title as the site spells it: nobody holds it, and the company's replaces it. */
 async function retireFirstPolicy(): Promise<void> {
   for (const name of await site.names("Leave Policy", { title: "Corproate leave policy", docstatus: 1 })) {
     if ((await site.names("Leave Policy Assignment", { leave_policy: name, docstatus: 1 })).length > 0) {

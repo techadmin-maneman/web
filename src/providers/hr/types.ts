@@ -1,0 +1,110 @@
+// What the HR provider speaks in (./index.ts): the kinds of leave, an employee and a leave application as the console
+// reads them, the provider's calls, and why Frappe's side did not happen.
+
+import { ProviderError } from "../provider-error.ts";
+
+/** The kinds of leave the console names; Frappe's other kinds (maternity and the like) read as null. */
+export const HR_LEAVE_TYPES = ["casual", "sick", "privilege", "unpaid"] as const;
+export type HrLeaveType = (typeof HR_LEAVE_TYPES)[number];
+
+/** A kind of leave as D1 holds it, or null for none or for one the console no longer names. */
+export const leaveTypeOf = (value: string | null): HrLeaveType | null =>
+  HR_LEAVE_TYPES.find((type) => type === value) ?? null;
+
+export interface HrEmployee {
+  /** Frappe's name for them, e.g. HR-EMP-00002. */
+  readonly id: string;
+  readonly name: string;
+  /** As HR typed it; the console reads it as an Indian mobile number. */
+  readonly mobile: string | null;
+  /** Their branch, which is a city of ours. */
+  readonly branch: string | null;
+  readonly role: "technician" | "care" | "office" | null;
+  /** The console technician they are linked to; null until linked. */
+  readonly technicianId: string | null;
+  /** Their company e-mail, which a Care member signs in to the console with. */
+  readonly email: string | null;
+  readonly active: boolean;
+  /** India's date they leave, or left; null for none. */
+  readonly relievingDate: string | null;
+  readonly test: boolean;
+  /** Frappe's own stamp of the last change, in the site's clock. */
+  readonly modified: string;
+}
+
+export interface HrLeave {
+  readonly id: string;
+  readonly employeeId: string;
+  /** Null for a kind the console does not name; it still keeps them away. */
+  readonly type: HrLeaveType | null;
+  readonly from: string;
+  readonly to: string;
+  /** The day taken as half a day; null for whole days. */
+  readonly halfDayOn: string | null;
+  /** Cancelled, or rejected: either way it is not leave. */
+  readonly cancelled: boolean;
+  /** Written by the console's own integration user. */
+  readonly byIntegration: boolean;
+  /** The console leave and day it was sent for ("technician:<id>:<from>"); null for one entered in Frappe. */
+  readonly marker: string | null;
+  readonly modified: string;
+}
+
+export interface NewHrLeave {
+  readonly employeeId: string;
+  readonly type: HrLeaveType;
+  readonly from: string;
+  readonly to: string;
+  readonly halfDayOn: string | null;
+}
+
+/** What is left of a kind of leave from a day, and the last day of the allocation it is left in. */
+export interface HrAllowance {
+  readonly days: number;
+  readonly until: string;
+}
+
+export interface HrProvider {
+  /** Null for no employee of that name. */
+  employee(id: string): Promise<HrEmployee | null>;
+  /** The employee with this company e-mail, as a Care member signs in with it; null for none. */
+  employeeByEmail(email: string): Promise<HrEmployee | null>;
+  /** Every employee Frappe changed after `since`, oldest change first. */
+  employeesChangedSince(since: string): Promise<HrEmployee[]>;
+  linkTechnician(employeeId: string, technicianId: string): Promise<void>;
+  /** Null for no application of that name. */
+  leave(id: string): Promise<HrLeave | null>;
+  /** The employee's approved applications over any of the days from `from` to `to`. */
+  leaveOn(employeeId: string, from: string, to: string): Promise<HrLeave[]>;
+  /** Every decided or cancelled application Frappe changed after `since`, oldest change first. */
+  leaveChangedSince(since: string): Promise<HrLeave[]>;
+  /** The days left of each kind with a balance, as of `on`. */
+  balances(employeeId: string, on: string): Promise<Record<Exclude<HrLeaveType, "unpaid">, number>>;
+  /** The days Frappe counts for the leave: weekly offs and holidays within it are not counted. */
+  leaveDays(leave: NewHrLeave): Promise<number>;
+  /**
+   * The days of this kind the employee may take from `from` to `to`, within the allocation `from` falls in; null where
+   * no allocation of the kind covers `from`. Unpaid leave has no limit and needs none.
+   */
+  available(employeeId: string, type: HrLeaveType, from: string, to: string): Promise<HrAllowance | null>;
+  /**
+   * Makes the leave an approved application and submits it; its name. The marker finds what an earlier try made, so
+   * a retry submits that one rather than a second.
+   */
+  submitLeave(leave: NewHrLeave & { readonly marker: string }): Promise<string>;
+  /** Cancels the application; one cancelled already is left as it is. The application as it stood; null for none. */
+  cancelLeave(applicationId: string): Promise<HrLeave | null>;
+  /** Gives the employee a holiday list from a date, in place of any other from that date. */
+  assignHolidayList(employeeId: string, list: string, from: string): Promise<void>;
+}
+
+/** Why Frappe's side did not happen: staging's guard, Frappe refusing the record, or Frappe not answering. */
+export class HrRefused extends ProviderError {
+  override readonly name = "HrRefused";
+  readonly reason: "not_test" | "validation" | "unavailable";
+
+  constructor(reason: HrRefused["reason"], message: string, status = 0) {
+    super(status, reason, message, { refusal: reason !== "unavailable" });
+    this.reason = reason;
+  }
+}

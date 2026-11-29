@@ -41,10 +41,14 @@ CREATE TABLE hr_leave_links (
   part TEXT NOT NULL CHECK (part IN ('typed', 'unpaid')),
   -- 1 for leave entered in Frappe and recorded here; 0 for leave recorded here and sent there.
   from_frappe INTEGER NOT NULL CHECK (from_frappe IN (0, 1)),
-  linked_at TEXT NOT NULL
+  linked_at TEXT NOT NULL,
+  -- When the leave was deleted in the console, so its application waits to be cancelled in Frappe; NULL otherwise.
+  cancel_queued_at TEXT
 );
 
 CREATE INDEX hr_leave_links_by_leave ON hr_leave_links (leave_kind, leave_id);
+-- The applications waiting to be cancelled, which the five-minute pass reads.
+CREATE INDEX hr_leave_links_cancelling ON hr_leave_links (leave_kind, leave_id) WHERE cancel_queued_at IS NOT NULL;
 
 -- How far the hourly pass has read Frappe's changes, by what it reads: employees, or leave.
 CREATE TABLE hr_sync_marks (

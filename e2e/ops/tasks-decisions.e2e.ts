@@ -58,8 +58,9 @@ test("approves a technician’s ask for leave from its drawer", async ({ page })
   await kind.selectOption("sick");
   const shots = process.env.LEAVE_SHOTS_DIR;
   if (shots !== undefined) {
-    for (const width of [360, 390]) {
+    for (const width of [360, 390, 1440]) {
       await page.setViewportSize({ width, height: 844 });
+      await kind.scrollIntoViewIfNeeded();
       await page.screenshot({ path: `${shots}/ops-leave-approval-${String(width)}.png` });
     }
   }

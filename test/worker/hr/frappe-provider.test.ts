@@ -19,8 +19,11 @@ const SETTINGS: FrappeSettings = {
   apiKey: "k".repeat(15),
   apiSecret: "s".repeat(15),
   webhookSecret: null,
-  testOnly: false,
+  // Staging's: the fake site's employees are Test employees unless a test says otherwise.
+  testOnly: true,
 };
+
+const PRODUCTION: FrappeSettings = { ...SETTINGS, testOnly: false };
 
 const INTEGRATION_USER = "hr-integration@example.com";
 
@@ -74,6 +77,7 @@ describe("a leave the console sends", () => {
       from: "2026-12-07",
       to: "2026-12-08",
       halfDayOn: "2026-12-08",
+      marker: "technician:leave-1:2026-12-07",
     });
     expect(name).toBe("HR-LAP-2026-00001");
     const insert = fake.calls.find((c) => c.method === "POST" && c.path.startsWith("/api/resource/Leave Application"));
@@ -89,16 +93,62 @@ describe("a leave the console sends", () => {
       leave_approver: INTEGRATION_USER,
       description: "Recorded in the console",
       follow_via_email: 0,
+      mm_console_leave: "technician:leave-1:2026-12-07",
     });
     const submit = fake.calls.find((c) => c.method === "PUT" && c.path.startsWith("/api/resource/Leave Application/"));
-    expect(submit?.body).toEqual({ docstatus: 1 });
+    expect(submit?.body).toMatchObject({ docstatus: 1, mm_console_leave: "technician:leave-1:2026-12-07" });
+  });
+
+  it("tried again, submits what the earlier try made rather than a second application", async () => {
+    const marked = (docstatus: number) =>
+      site({
+        employees: { "HR-EMP-00002": TEST_TECHNICIAN },
+        answers: {
+          "GET /api/resource/Leave Application": {
+            status: 200,
+            body: { data: [{ name: "HR-LAP-2026-00009", docstatus }] },
+          },
+        },
+      });
+    const leave = {
+      employeeId: "HR-EMP-00002",
+      type: "casual" as const,
+      from: "2026-12-07",
+      to: "2026-12-07",
+      halfDayOn: null,
+      marker: "technician:leave-1:2026-12-07",
+    };
+    const submitted = marked(1);
+    expect(await createFrappeHr(SETTINGS, { fetch: submitted.fetch, log }).submitLeave(leave)).toBe(
+      "HR-LAP-2026-00009",
+    );
+    expect(submitted.calls.filter((c) => c.method !== "GET")).toEqual([]);
+    const asked = submitted.calls.find((c) => c.path.startsWith("/api/resource/Leave Application?"));
+    expect(JSON.parse(new URLSearchParams(asked?.path.split("?")[1]).get("filters") ?? "null")).toEqual([
+      ["mm_console_leave", "=", "technician:leave-1:2026-12-07"],
+      ["docstatus", "<", 2],
+    ]);
+
+    const draft = marked(0);
+    expect(await createFrappeHr(SETTINGS, { fetch: draft.fetch, log }).submitLeave(leave)).toBe("HR-LAP-2026-00009");
+    expect(draft.calls.filter((c) => c.method !== "GET").map((c) => `${c.method} ${c.path}`)).toEqual([
+      "PUT /api/resource/Leave Application/HR-LAP-2026-00009",
+    ]);
   });
 
   it("sends each type by Frappe's own name", async () => {
     const fake = site({ employees: { "HR-EMP-00002": TEST_TECHNICIAN } });
     const hr = createFrappeHr(SETTINGS, { fetch: fake.fetch, log });
     for (const type of ["casual", "sick", "privilege", "unpaid"] as const) {
-      await hr.submitLeave({ employeeId: "HR-EMP-00002", type, from: "2026-12-07", to: "2026-12-07", halfDayOn: null });
+      const marker = `technician:leave-${type}:2026-12-07`;
+      await hr.submitLeave({
+        employeeId: "HR-EMP-00002",
+        type,
+        from: "2026-12-07",
+        to: "2026-12-07",
+        halfDayOn: null,
+        marker,
+      });
     }
     const types = fake.calls
       .filter((c) => c.method === "POST" && c.path.startsWith("/api/resource/Leave Application"))
@@ -120,12 +170,36 @@ describe("staging's guard", () => {
     const fake = site({ employees: { "HR-EMP-00003": REAL_TECHNICIAN } });
     const hr = createFrappeHr(staging, { fetch: fake.fetch, log });
     const leave = { employeeId: "HR-EMP-00003", type: "casual" as const, from: "2026-12-07", to: "2026-12-07" };
-    await expect(hr.submitLeave({ ...leave, halfDayOn: null })).rejects.toBeInstanceOf(HrRefused);
+    await expect(
+      hr.submitLeave({ ...leave, halfDayOn: null, marker: "technician:l:2026-12-07" }),
+    ).rejects.toBeInstanceOf(HrRefused);
     await expect(hr.linkTechnician("HR-EMP-00003", "tech-1")).rejects.toMatchObject({ reason: "not_test" });
     await expect(hr.assignHolidayList("HR-EMP-00003", "Field: off Tuesday", "2026-12-01")).rejects.toMatchObject({
       reason: "not_test",
     });
     expect(fake.calls.filter((c) => c.method !== "GET")).toEqual([]);
+  });
+
+  it("refuses to cancel a real employee's application, and cancels nothing", async () => {
+    const fake = site({
+      employees: { "HR-EMP-00003": REAL_TECHNICIAN },
+      answers: {
+        "GET /api/resource/Leave Application/HR-LAP-2026-00007": {
+          status: 200,
+          body: { data: { name: "HR-LAP-2026-00007", employee: "HR-EMP-00003", docstatus: 1, status: "Approved" } },
+        },
+      },
+    });
+    const hr = createFrappeHr(staging, { fetch: fake.fetch, log });
+    await expect(hr.cancelLeave("HR-LAP-2026-00007")).rejects.toMatchObject({ reason: "not_test" });
+    expect(fake.calls.filter((c) => c.method !== "GET")).toEqual([]);
+  });
+
+  it("reads no one's leave while Frappe holds no Test employees", async () => {
+    const fake = site({ answers: { "GET /api/resource/Employee": { status: 200, body: { data: [] } } } });
+    const hr = createFrappeHr(staging, { fetch: fake.fetch, log });
+    expect(await hr.leaveChangedSince("2026-12-01 00:00:00")).toEqual([]);
+    expect(fake.calls.some((c) => c.path.startsWith("/api/resource/Leave Application"))).toBe(false);
   });
 
   it("reads a test employee", async () => {
@@ -155,11 +229,11 @@ describe("finding what Frappe holds", () => {
         },
       },
     });
-    const live = createFrappeHr(SETTINGS, { fetch: fake.fetch, log });
+    const live = createFrappeHr(PRODUCTION, { fetch: fake.fetch, log });
     expect(await live.employeeByEmail("neha@example.com")).toMatchObject({ id: "HR-EMP-00004", role: "care" });
     const asked = fake.calls.find((c) => c.path.startsWith("/api/resource/Employee?"));
     expect(new URLSearchParams(asked?.path.split("?")[1]).get("filters")).toBe(
-      '[["company_email","=","neha@example.com"]]',
+      '[["company_email","=","neha@example.com"],["mm_test_employee","!=",1]]',
     );
     const staging = createFrappeHr({ ...SETTINGS, testOnly: true }, { fetch: fake.fetch, log });
     await staging.employeeByEmail("neha@example.com");
@@ -167,7 +241,7 @@ describe("finding what Frappe holds", () => {
     expect(new URLSearchParams(guarded?.path.split("?")[1]).get("filters")).toContain('["mm_test_employee","=",1]');
   });
 
-  it("finds the submitted applications over some of a span of days", async () => {
+  it("finds the approved applications over some of a span of days", async () => {
     const fake = site({
       employees: { "HR-EMP-00002": TEST_TECHNICIAN },
       answers: { "GET /api/resource/Leave Application": { status: 200, body: { data: [] } } },
@@ -178,9 +252,32 @@ describe("finding what Frappe holds", () => {
     expect(JSON.parse(new URLSearchParams(asked?.path.split("?")[1]).get("filters") ?? "null")).toEqual([
       ["employee", "=", "HR-EMP-00002"],
       ["docstatus", "=", 1],
+      ["status", "=", "Approved"],
       ["from_date", "<=", "2026-12-09"],
       ["to_date", ">=", "2026-12-07"],
     ]);
+  });
+
+  it("tells what is left of a kind within its allocation from no allocation at all", async () => {
+    const balanceMethod = "POST /api/method/hrms.hr.doctype.leave_application.leave_application.get_leave_balance_on";
+    const answers = (allocations: unknown[]) => ({
+      "GET /api/resource/Leave Allocation": { status: 200, body: { data: allocations } },
+      [balanceMethod]: { status: 200, body: { message: { leave_balance_for_consumption: 3 } } },
+    });
+    const employees = { "HR-EMP-00002": TEST_TECHNICIAN };
+    const allocated = site({ employees, answers: answers([{ to_date: "2026-12-31" }]) });
+    const hr = createFrappeHr(SETTINGS, { fetch: allocated.fetch, log });
+    expect(await hr.available("HR-EMP-00002", "casual", "2026-12-30", "2027-01-02")).toEqual({
+      days: 3,
+      until: "2026-12-31",
+    });
+    const balance = allocated.calls.find((c) => c.path.includes("get_leave_balance_on"));
+    expect(balance?.body).toMatchObject({ leave_type: "Casual Leave", date: "2026-12-30", to_date: "2026-12-31" });
+
+    const none = site({ employees, answers: answers([]) });
+    const unallocated = createFrappeHr(SETTINGS, { fetch: none.fetch, log });
+    expect(await unallocated.available("HR-EMP-00002", "casual", "2027-01-05", "2027-01-06")).toBeNull();
+    expect(none.calls.some((c) => c.path.includes("get_leave_balance_on"))).toBe(false);
   });
 });
 
@@ -229,6 +326,32 @@ describe("a holiday list given to an employee", () => {
   });
 });
 
+describe("production's guard, the mirror of staging's", () => {
+  it("passes over a Test employee, read alone or in what changed", async () => {
+    const fake = site({ employees: { "HR-EMP-00002": TEST_TECHNICIAN } });
+    const hr = createFrappeHr(PRODUCTION, { fetch: fake.fetch, log });
+    await expect(hr.employee("HR-EMP-00002")).rejects.toMatchObject({ reason: "not_test" });
+    await hr.employeesChangedSince("2026-12-01 00:00:00");
+    const list = fake.calls.find((c) => c.path.startsWith("/api/resource/Employee?"));
+    expect(new URLSearchParams(list?.path.split("?")[1]).get("filters")).toContain('["mm_test_employee","!=",1]');
+  });
+
+  it("asks Frappe for leave of the employees each console keeps, not every employee's", async () => {
+    const answers = {
+      "GET /api/resource/Employee": { status: 200, body: { data: [{ name: "HR-EMP-00002" }] } },
+      "GET /api/resource/Leave Application": { status: 200, body: { data: [] } },
+    };
+    const leaveFilters = async (testOnly: boolean) => {
+      const fake = site({ answers });
+      await createFrappeHr({ ...SETTINGS, testOnly }, { fetch: fake.fetch, log }).leaveChangedSince("2026-12-01");
+      const asked = fake.calls.find((c) => c.path.startsWith("/api/resource/Leave Application?"));
+      return JSON.parse(new URLSearchParams(asked?.path.split("?")[1]).get("filters") ?? "[]") as unknown[];
+    };
+    expect(await leaveFilters(true)).toContainEqual(["employee", "in", ["HR-EMP-00002"]]);
+    expect(await leaveFilters(false)).toContainEqual(["employee", "not in", ["HR-EMP-00002"]]);
+  });
+});
+
 describe("Frappe's refusals", () => {
   const leave = { employeeId: "HR-EMP-00002", type: "casual" as const, from: "2026-12-07", to: "2026-12-07" };
 
@@ -243,7 +366,9 @@ describe("Frappe's refusals", () => {
       },
     });
     const hr = createFrappeHr(SETTINGS, { fetch: fake.fetch, log });
-    await expect(hr.submitLeave({ ...leave, halfDayOn: null })).rejects.toMatchObject({
+    await expect(
+      hr.submitLeave({ ...leave, halfDayOn: null, marker: "technician:l:2026-12-07" }),
+    ).rejects.toMatchObject({
       reason: "validation",
       message: "Insufficient leave balance for Casual Leave",
     });
@@ -255,7 +380,11 @@ describe("Frappe's refusals", () => {
       answers: { "POST /api/resource/Leave Application": { status: 502, body: {} } },
     });
     const hr = createFrappeHr(SETTINGS, { fetch: failing.fetch, log });
-    await expect(hr.submitLeave({ ...leave, halfDayOn: null })).rejects.toMatchObject({ reason: "unavailable" });
+    await expect(
+      hr.submitLeave({ ...leave, halfDayOn: null, marker: "technician:l:2026-12-07" }),
+    ).rejects.toMatchObject({
+      reason: "unavailable",
+    });
 
     const unreachable = createFrappeHr(SETTINGS, {
       fetch: () => Promise.reject(new TypeError("network")),
@@ -266,7 +395,7 @@ describe("Frappe's refusals", () => {
 });
 
 describe("leave read back from Frappe", () => {
-  it("names the console's type, says whether it was cancelled, and whether the console sent it", async () => {
+  it("names the console's type, counts a rejected one as no leave, and says whether the console sent it", async () => {
     const fake = site({
       answers: {
         "GET /api/resource/Leave Application": {
@@ -297,14 +426,27 @@ describe("leave read back from Frappe", () => {
                 docstatus: 2,
                 status: "Cancelled",
                 owner: INTEGRATION_USER,
+                mm_console_leave: "technician:leave-1:2026-12-20",
                 modified: "2026-12-01 12:00:00",
+              },
+              {
+                name: "HR-LAP-2026-00006",
+                employee: "HR-EMP-00002",
+                leave_type: "Casual Leave",
+                from_date: "2026-12-22",
+                to_date: "2026-12-22",
+                half_day: 0,
+                docstatus: 1,
+                status: "Rejected",
+                owner: "hr@example.com",
+                modified: "2026-12-01 13:00:00",
               },
             ],
           },
         },
       },
     });
-    const hr = createFrappeHr(SETTINGS, { fetch: fake.fetch, log });
+    const hr = createFrappeHr(PRODUCTION, { fetch: fake.fetch, log });
     expect(await hr.leaveChangedSince("2026-12-01 00:00:00")).toEqual([
       {
         id: "HR-LAP-2026-00004",
@@ -315,6 +457,7 @@ describe("leave read back from Frappe", () => {
         halfDayOn: null,
         cancelled: false,
         byIntegration: false,
+        marker: null,
         modified: "2026-12-01 11:00:00",
       },
       {
@@ -326,7 +469,20 @@ describe("leave read back from Frappe", () => {
         halfDayOn: "2026-12-20",
         cancelled: true,
         byIntegration: true,
+        marker: "technician:leave-1:2026-12-20",
         modified: "2026-12-01 12:00:00",
+      },
+      {
+        id: "HR-LAP-2026-00006",
+        employeeId: "HR-EMP-00002",
+        type: "casual",
+        from: "2026-12-22",
+        to: "2026-12-22",
+        halfDayOn: null,
+        cancelled: true,
+        byIntegration: false,
+        marker: null,
+        modified: "2026-12-01 13:00:00",
       },
     ]);
   });

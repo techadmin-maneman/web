@@ -93,7 +93,11 @@ describe("the kind of leave", () => {
   it("shows what is left of each kind to a technician Frappe knows, and nothing to one it does not", async () => {
     expect((await (await job.get("/api/tech/leave")).json<Asks>()).balances).toBeNull();
     await env.DB.prepare("UPDATE technicians SET hr_employee = 'HR-EMP-00002' WHERE id = ?1").bind(IMRAN).run();
-    expect((await (await job.get("/api/tech/leave")).json<Asks>()).balances).toEqual({ casual: 10, sick: 7, privilege: 15 });
+    expect((await (await job.get("/api/tech/leave")).json<Asks>()).balances).toEqual({
+      casual: 10,
+      sick: 7,
+      privilege: 15,
+    });
   });
 
   it("is refused when it is not one the console names", async () => {

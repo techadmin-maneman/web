@@ -240,6 +240,10 @@ export async function deleteLeave(db: D1Database, change: Change & { readonly id
   if (leave === null) return false;
   await db.batch([
     db.prepare("DELETE FROM care_leave WHERE id = ?1").bind(change.id),
+    // What Frappe HR holds of it waits to be cancelled there (src/domain/hr/leave-push.ts).
+    db
+      .prepare("UPDATE hr_leave_links SET cancel_queued_at = ?2 WHERE leave_kind = 'care' AND leave_id = ?1")
+      .bind(change.id, change.now.toISOString()),
     audited(db, change, {
       action: "care_leave.delete",
       email: leave.email,

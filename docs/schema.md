@@ -1691,10 +1691,12 @@ Made by `0244_hr_sync.sql`.
 | `part` | TEXT | no |  |  |  |
 | `from_frappe` | INTEGER | no |  |  | 1 for leave entered in Frappe and recorded here; 0 for leave recorded here and sent there. |
 | `linked_at` | TEXT | no |  |  |  |
+| `cancel_queued_at` | TEXT | yes |  |  | When the leave was deleted in the console, so its application waits to be cancelled in Frappe; NULL otherwise. |
 
 Indexes:
 
 - `hr_leave_links_by_leave`: on (`leave_kind`, `leave_id`)
+- `hr_leave_links_cancelling`: on (`leave_kind`, `leave_id`), where `cancel_queued_at IS NOT NULL`
 
 ## hr_sync_marks
 

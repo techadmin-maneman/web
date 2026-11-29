@@ -1,11 +1,13 @@
 // Leave recorded in the console reaches Frappe HR (src/domain/hr/leave-push.ts; docs/hr/frappe-hr-design.md, "Leave"):
 // as an approved application of its type, half a day for part of a day of 4 hours or more, the days past a balance
-// as unpaid leave, and taken back when the console takes it back. NOW is Monday 21 September 2026, 12 noon in India.
+// as unpaid leave, only the days no other leave covers, and taken back when the console takes it back. NOW is Monday
+// 21 September 2026, 12 noon in India.
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
-import { addLeave } from "../../../src/domain/care/cover.ts";
+import { addLeave, deleteLeave } from "../../../src/domain/care/cover.ts";
 import { cancelLeave, recordLeave } from "../../../src/domain/dispatch/leave.ts";
+import { deleteTechnician } from "../../../src/domain/dispatch/technician-roster.ts";
 import { applyEmployee } from "../../../src/domain/hr/employees.ts";
 import { halfDayOf, pushLeave, pushPending } from "../../../src/domain/hr/leave-push.ts";
 import { WORKING_HOURS } from "../../../src/policy/start-times.ts";
@@ -19,7 +21,14 @@ const UNLINKED = "44444444-4444-4444-8444-444444444443";
 const HOUR_MS = 60 * 60 * 1000;
 
 let hr: FakeHr;
-const context = (now = NOW) => ({ db: env.DB, hr, environment: "staging" as const, now, hours: WORKING_HOURS });
+const context = (now = NOW) => ({
+  db: env.DB,
+  hr,
+  environment: "staging" as const,
+  now,
+  hours: WORKING_HOURS,
+  halfDayMinutes: 240,
+});
 
 const audit = {
   surface: "ops",
@@ -52,7 +61,16 @@ async function leave(
   return recorded.id;
 }
 
+const takeBack = (id: string) =>
+  cancelLeave(env.DB, { technicianId: IMRAN, leaveId: id, actor: "ops@example.com", audit }, NOW);
+
 const submitted = () => [...hr.applications.values()].map((a) => a.submitted);
+/** What Frappe holds as approved leave: type, first and last day. */
+const standing = () =>
+  [...hr.applications.values()]
+    .filter((a) => !a.cancelled)
+    .map((a) => `${a.type ?? "?"} ${a.from}..${a.to}`)
+    .sort();
 const row = (id: string) =>
   env.DB.prepare("SELECT hr_synced_at, hr_error FROM technician_leave WHERE id = ?1").bind(id).first<{
     hr_synced_at: string | null;
@@ -63,6 +81,10 @@ const links = (id: string) =>
     .bind(id)
     .all()
     .then((r) => r.results);
+const openTasks = async () =>
+  (await env.DB.prepare("SELECT what FROM staff_tasks WHERE done_at IS NULL").all<{ what: string }>()).results.map(
+    (t) => t.what,
+  );
 
 beforeEach(async () => {
   await markDatabase();
@@ -86,12 +108,13 @@ beforeEach(async () => {
 });
 
 describe("a leave the console records", () => {
-  it("reaches Frappe as one application of its type, and is marked sent", async () => {
+  it("reaches Frappe as one application of its type, marked with the leave, and is marked sent", async () => {
     const id = await leave({ from: "2026-09-24", to: "2026-09-25", type: "sick" });
     expect(await pushLeave(context(), "technician", id)).toBe("sent");
     expect(submitted()).toEqual([
       { employeeId: "HR-EMP-00002", type: "sick", from: "2026-09-24", to: "2026-09-25", halfDayOn: null },
     ]);
+    expect([...hr.applications.values()].map((a) => a.marker)).toEqual([`technician:${id}:2026-09-24`]);
     expect(await links(id)).toEqual([{ application: "HR-LAP-2026-00001", part: "typed", from_frappe: 0 }]);
     expect(await row(id)).toMatchObject({ hr_synced_at: NOW.toISOString(), hr_error: null });
   });
@@ -103,8 +126,8 @@ describe("a leave the console records", () => {
     expect(submitted()).toHaveLength(1);
   });
 
-  it("is linked to the application Frappe already holds for the same days, not sent again", async () => {
-    await hr.submitLeave({
+  it("is linked to the application HR entered in Frappe for the same days, not sent again", async () => {
+    const entered = hr.enter({
       employeeId: "HR-EMP-00002",
       type: "casual",
       from: "2026-09-24",
@@ -114,7 +137,7 @@ describe("a leave the console records", () => {
     const id = await leave({ from: "2026-09-24", to: "2026-09-24" });
     expect(await pushLeave(context(), "technician", id)).toBe("sent");
     expect(submitted()).toHaveLength(1);
-    expect(await links(id)).toEqual([{ application: "HR-LAP-2026-00001", part: "typed", from_frappe: 1 }]);
+    expect(await links(id)).toEqual([{ application: entered, part: "typed", from_frappe: 1 }]);
   });
 
   it("past what is left of its kind, sends the rest as unpaid leave, counting days as Frappe does", async () => {
@@ -141,7 +164,7 @@ describe("a leave the console records", () => {
     hr.left.set("HR-EMP-00002", 1);
     const id = await leave({ from: "2026-09-24", to: "2026-09-25" });
     await pushLeave(context(), "technician", id);
-    await cancelLeave(env.DB, { technicianId: IMRAN, leaveId: id, actor: "ops@example.com", audit }, NOW);
+    await takeBack(id);
     expect(await pushLeave(context(), "technician", id)).toBe("sent");
     expect([...hr.applications.values()].map((a) => a.cancelled)).toEqual([true, true]);
   });
@@ -158,6 +181,76 @@ describe("a leave the console records", () => {
     expect(await pushLeave(context(), "technician", id)).toBe("not_sent");
     expect(await row(id)).toMatchObject({ hr_error: null });
     expect((await row(id))?.hr_synced_at).not.toBeNull();
+  });
+});
+
+describe("a leave's allocation", () => {
+  it("not yet made in Frappe keeps the leave waiting, rather than sending it unpaid", async () => {
+    hr.allocations.set("HR-EMP-00002:casual", [{ from: "2026-01-01", to: "2026-09-30" }]);
+    const id = await leave({ from: "2026-10-05", to: "2026-10-06" });
+    expect(await pushLeave(context(), "technician", id)).toBe("error");
+    expect(submitted()).toEqual([]);
+    expect(await row(id)).toEqual({
+      hr_synced_at: null,
+      hr_error: "no casual leave is allocated in Frappe for 5 Oct",
+    });
+  });
+
+  it("ending within the leave splits it at that day, each part counted against its own allocation", async () => {
+    hr.left.set("HR-EMP-00002", 1);
+    hr.allocations.set("HR-EMP-00002:casual", [
+      { from: "2026-01-01", to: "2026-09-30" },
+      { from: "2026-10-01", to: "2026-12-31" },
+    ]);
+    const id = await leave({ from: "2026-09-29", to: "2026-10-02" });
+    expect(await pushLeave(context(), "technician", id)).toBe("sent");
+    expect(standing()).toEqual([
+      "casual 2026-09-29..2026-09-29",
+      "casual 2026-10-01..2026-10-01",
+      "unpaid 2026-09-30..2026-09-30",
+      "unpaid 2026-10-02..2026-10-02",
+    ]);
+  });
+});
+
+describe("a try that stopped part way", () => {
+  it("is finished by the next, which sends only what is missing", async () => {
+    hr.left.set("HR-EMP-00002", 1);
+    hr.failNext("submitLeave", null);
+    hr.failNext("submitLeave", new HrRefused("unavailable", "Frappe answered 504"));
+    const id = await leave({ from: "2026-09-24", to: "2026-09-25" });
+    expect(await pushLeave(context(), "technician", id)).toBe("error");
+    expect(standing()).toEqual(["casual 2026-09-24..2026-09-24"]);
+    expect(await pushLeave(context(), "technician", id)).toBe("sent");
+    expect(standing()).toEqual(["casual 2026-09-24..2026-09-24", "unpaid 2026-09-25..2026-09-25"]);
+    expect((await links(id)).map((l) => l.part)).toEqual(["typed", "unpaid"]);
+  });
+});
+
+describe("leave beside other leave", () => {
+  it("sends only the days no other leave in Frappe covers", async () => {
+    const first = await leave({ from: "2026-09-24", to: "2026-09-26" });
+    await pushLeave(context(), "technician", first);
+    const longer = await leave({ from: "2026-09-24", to: "2026-09-27" });
+    expect(await pushLeave(context(), "technician", longer)).toBe("sent");
+    expect(standing()).toEqual(["casual 2026-09-24..2026-09-26", "casual 2026-09-27..2026-09-27"]);
+  });
+
+  it("goes again once the leave that covered its days is taken back, and sends them", async () => {
+    const first = await leave({ from: "2026-09-24", to: "2026-09-26" });
+    await pushLeave(context(), "technician", first);
+    const same = await leave({ from: "2026-09-24", to: "2026-09-26" });
+    expect(await pushLeave(context(), "technician", same)).toBe("sent");
+    expect(standing()).toEqual(["casual 2026-09-24..2026-09-26"]);
+    await takeBack(first);
+    await pushPending(context());
+    expect(standing()).toEqual([]);
+    await pushPending(context());
+    expect(standing()).toEqual(["casual 2026-09-24..2026-09-26"]);
+    expect((await links(same)).length).toBe(1);
+    expect([...hr.applications.values()].filter((a) => !a.cancelled).map((a) => a.marker)).toEqual([
+      `technician:${same}:2026-09-24`,
+    ]);
   });
 });
 
@@ -184,21 +277,38 @@ describe("a Care member's leave", () => {
     expect(submitted()).toEqual([
       { employeeId: "HR-EMP-00007", type: "casual", from: "2026-09-24", to: "2026-09-25", halfDayOn: null },
     ]);
-    await env.DB.prepare("DELETE FROM care_leave WHERE id = ?1").bind(id).run();
+    expect(await deleteLeave(env.DB, { ...change, id })).toBe(true);
     expect(await pushPending(context())).toBe(1);
     expect([...hr.applications.values()].map((a) => a.cancelled)).toEqual([true]);
     expect(await links(id)).toEqual([]);
   });
 });
 
+describe("a technician deleted in the console", () => {
+  it("has the leave the console sent cancelled in Frappe, and the pass moves on", async () => {
+    const id = await leave({ from: "2026-09-24", to: "2026-09-24" }, UNLINKED);
+    await env.DB.prepare("UPDATE technicians SET hr_employee = 'HR-EMP-00005' WHERE id = ?1").bind(UNLINKED).run();
+    hr.employees.set("HR-EMP-00005", anEmployee({ id: "HR-EMP-00005", name: "Sameer Bhatt" }));
+    await pushLeave(context(), "technician", id);
+    const waiting = await leave({ from: "2026-10-01", to: "2026-10-01" }, UNLINKED);
+    const deletion = { ...audit, action: "technician.delete", subject: { kind: "technician", id: UNLINKED } } as const;
+    expect(await deleteTechnician(env.DB, UNLINKED, deletion, NOW)).toBe("deleted");
+    expect(await pushPending(context())).toBe(1);
+    expect(standing()).toEqual([]);
+    expect(await links(id)).toEqual([]);
+    expect(await row(waiting)).toBeNull();
+  });
+});
+
 describe("part of a day", () => {
   const day = { starts: "09:00", ends: "18:00" };
 
-  it("is half a day from 4 hours of the working day, and nothing for less", () => {
-    expect(halfDayOf({ from_time: "14:00", to_time: "18:00" }, day)).toBe("half");
-    expect(halfDayOf({ from_time: "14:15", to_time: "18:00" }, day)).toBe("none");
-    expect(halfDayOf({ from_time: "16:00", to_time: "21:00" }, day)).toBe("none");
-    expect(halfDayOf({ from_time: null, to_time: null }, day)).toBe("whole");
+  it("is half a day from ops' share of the working day, and nothing for less", () => {
+    expect(halfDayOf({ from_time: "14:00", to_time: "18:00" }, day, 240)).toBe("half");
+    expect(halfDayOf({ from_time: "14:15", to_time: "18:00" }, day, 240)).toBe("none");
+    expect(halfDayOf({ from_time: "14:15", to_time: "18:00" }, day, 180)).toBe("half");
+    expect(halfDayOf({ from_time: "16:00", to_time: "21:00" }, day, 240)).toBe("none");
+    expect(halfDayOf({ from_time: null, to_time: null }, day, 240)).toBe("whole");
   });
 
   it("goes as half a day on its date, or not at all", async () => {
@@ -222,16 +332,32 @@ describe("the five-minute pass", () => {
     expect((await row(fine))?.hr_synced_at).not.toBeNull();
   });
 
-  it("puts one task to ops for leave that has not reached Frappe in a day, and not two", async () => {
+  it("puts one task to ops for leave not in Frappe after a day, however Frappe's reason changes", async () => {
     const id = await leave({ from: "2026-09-24", to: "2026-09-24" });
-    for (let i = 0; i < 4; i += 1) hr.failNext("submitLeave", new HrRefused("unavailable", "Frappe answered 502"));
+    hr.failNext("submitLeave", new HrRefused("unavailable", "Frappe answered 502"));
+    hr.failNext("submitLeave", new HrRefused("unavailable", "Frappe answered 503"));
     const later = new Date(NOW.getTime() + 25 * HOUR_MS);
     await pushPending(context(later), { errored: true });
     await pushPending(context(later), { errored: true });
-    const tasks = await env.DB.prepare("SELECT what FROM staff_tasks WHERE done_at IS NULL").all<{ what: string }>();
-    expect(tasks.results.map((t) => t.what)).toEqual([
-      "Imran Qureshi's leave on 24 Sep hasn't reached Frappe: Frappe answered 502",
-    ]);
+    expect(await openTasks()).toEqual(["Imran Qureshi's leave on 24 Sep hasn't reached Frappe: Frappe answered 502"]);
     expect((await row(id))?.hr_synced_at).toBeNull();
+  });
+
+  it("closes that task once the leave reaches Frappe", async () => {
+    await leave({ from: "2026-09-24", to: "2026-09-24" });
+    hr.failNext("submitLeave", new HrRefused("unavailable", "Frappe answered 502"));
+    const later = new Date(NOW.getTime() + 25 * HOUR_MS);
+    await pushPending(context(later), { errored: true });
+    expect(await openTasks()).toHaveLength(1);
+    await pushPending(context(later), { errored: true });
+    expect(await openTasks()).toEqual([]);
+  });
+
+  it("sends a taking back of leave past payroll's reach, which Frappe would otherwise keep", async () => {
+    const id = await leave({ from: "2026-09-24", to: "2026-09-24" });
+    await pushLeave(context(), "technician", id);
+    await takeBack(id);
+    await pushPending(context(new Date("2026-12-15T06:30:00.000Z")));
+    expect(standing()).toEqual([]);
   });
 });

@@ -36,7 +36,8 @@ export const SETTINGS: readonly SettingsStep[] = [
       show_leave_balances_in_salary_slip: 1,
       email_salary_slip_to_employee: 1,
       encrypt_salary_slips_in_emails: 1,
-      password_policy: "{first_name}{date_of_birth.year}",
+      // The whole date of birth, as the design says: a first name and a year are a colleague's guess.
+      password_policy: "{date_of_birth}",
       process_payroll_accounting_entry_based_on_employee: 1,
       enable_epf: 1,
       enable_esic: 1,

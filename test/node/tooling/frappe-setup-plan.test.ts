@@ -1,5 +1,5 @@
 // What the Frappe HR setup asks the site to hold (scripts/lib/frappe-setup-plan.ts): the leave policy, holidays, salary
-// structure and webhooks the owner approved in docs/hr/frappe-hr-design.md.
+// structure and webhooks docs/hr/frappe-hr-design.md sets out.
 
 import { describe, expect, it } from "vitest";
 import {
@@ -205,11 +205,26 @@ describe("settings", () => {
 describe("custom fields", () => {
   it("marks each employee's console role, technician ID and whether they are a test employee", () => {
     const fields = plan.docs.filter((s) => s.doctype === "Custom Field").map((s) => s.doc.fieldname);
-    expect(fields).toEqual(["mm_console_role", "mm_technician_id", "mm_test_employee", "mm_zoho_expense_user"]);
+    expect(fields).toEqual([
+      "mm_console_role",
+      "mm_technician_id",
+      "mm_test_employee",
+      "mm_zoho_expense_user",
+      "mm_console_leave",
+    ]);
     expect(step("Custom Field", "Employee-mm_technician_id").doc).toMatchObject({
       read_only: 1,
       unique: 1,
       no_copy: 1,
+    });
+  });
+
+  it("marks each leave application the console sent with its leave and day, found again by an index", () => {
+    expect(step("Custom Field", "Leave Application-mm_console_leave").doc).toMatchObject({
+      dt: "Leave Application",
+      read_only: 1,
+      no_copy: 1,
+      search_index: 1,
     });
   });
 });

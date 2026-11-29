@@ -74,23 +74,31 @@ export async function assignWeeklyOff(
   if (person === null || employeeId === null) return "not_linked";
   const list = fieldListFor(person.offDays);
   if (list === null) {
-    await taskOnce(
-      context.db,
-      context.now,
-      `${person.name} has no weekly day off. Give them one on their week.`,
-      person.city,
-    );
+    const what = `${person.name} has no weekly day off. Give them one on their week.`;
+    await taskOnce(context.db, context.now, { what, city: person.city });
     return "no_day_off";
   }
   await context.hr.assignHolidayList(employeeId, list, from < FIELD_LISTS_FROM ? FIELD_LISTS_FROM : from);
   return "assigned";
 }
 
-/** Each night: every linked, active technician and every Care member holds the list of their weekly off. */
-export async function assignAllWeeklyOffs(context: PushContext, from: string): Promise<void> {
+/**
+ * Each night: every linked, active technician and every Care member holds the list of their weekly off. One Frappe
+ * refuses does not keep the others from theirs; how many it refused.
+ */
+export async function assignAllWeeklyOffs(context: PushContext, from: string): Promise<number> {
   const { results } = await context.db
     .prepare("SELECT id FROM technicians WHERE active = 1 AND hr_employee IS NOT NULL ORDER BY hr_employee")
     .all<{ id: string }>();
-  for (const { id } of results) await assignWeeklyOff(context, "technician", id, from);
-  for (const { email } of await careTeam(context.db)) await assignWeeklyOff(context, "care", email, from);
+  const people = [
+    ...results.map(({ id }) => ["technician", id] as const),
+    ...(await careTeam(context.db)).map(({ email }) => ["care", email] as const),
+  ];
+  let refused = 0;
+  for (const [kind, id] of people) {
+    await assignWeeklyOff(context, kind, id, from).catch(() => {
+      refused += 1;
+    });
+  }
+  return refused;
 }

@@ -238,7 +238,7 @@ test("adds leave for a Care member of the kind chosen", async ({ page }) => {
       return json({ id: "3f0a1a7e-6c1b-4a3a-9a54-6a2f0a8d1c11" })(route);
     },
   });
-  for (const width of [360, 390]) {
+  for (const width of [360, 390, 1440]) {
     await page.setViewportSize({ width, height: 844 });
     await page.goto("/care-team");
     await page.getByRole("button", { name: copy.team.open(asha.email) }).click();

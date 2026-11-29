@@ -1,6 +1,6 @@
 // What the HR sync needs from the Worker's vars and secrets (docs/hr/frappe-hr-design.md): the Frappe HR site, the
 // integration user's API key, and the secret Frappe signs its webhooks with. Staging and production share the one site,
-// so staging must touch only the employees ticked Test employee, and production must pass over none.
+// so staging touches only the employees ticked Test employee, and production passes over them.
 
 import type { EnvironmentName } from "./environments.ts";
 import type { Reader } from "./env-reader.ts";

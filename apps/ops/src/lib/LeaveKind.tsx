@@ -19,6 +19,7 @@ export function LeaveKindField(props: {
       {(control) => (
         <Select
           {...control}
+          width="choice"
           value={props.value}
           onChange={(event) => {
             props.onChange(event.target.value as LeaveKind);

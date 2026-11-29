@@ -309,11 +309,19 @@ export async function deleteTechnician(
   audit: AuditEntry,
   now: Date,
 ): Promise<"deleted" | "has_work"> {
-  const theirs = (statement: string) => db.prepare(`${statement} AND NOT ${HAS_WORK}`).bind(technicianId);
+  const theirs = (statement: string, ...more: unknown[]) =>
+    db.prepare(`${statement} AND NOT ${HAS_WORK}`).bind(technicianId, ...more);
   try {
     await db.batch([
       // Their asks for leave first, as an approved one names the leave it recorded.
       theirs("DELETE FROM leave_requests WHERE technician_id = ?1"),
+      // The leave the console sent Frappe HR waits to be cancelled there (src/domain/hr/leave-push.ts); what HR entered
+      // in Frappe is HR's.
+      theirs(
+        `UPDATE hr_leave_links SET cancel_queued_at = ?2 WHERE leave_kind = 'technician' AND from_frappe = 0
+           AND leave_id IN (SELECT id FROM technician_leave WHERE technician_id = ?1)`,
+        now.toISOString(),
+      ),
       theirs("DELETE FROM technician_leave WHERE technician_id = ?1"),
       theirs("DELETE FROM technician_hours WHERE technician_id = ?1"),
       theirs("DELETE FROM technician_grades WHERE technician_id = ?1"),
@@ -346,3 +354,25 @@ export async function deleteTechnician(
  */
 export const technicianZoneMoved = (db: D1Database, from: string, to: string): D1PreparedStatement =>
   db.prepare("UPDATE technicians SET zone = ?2 WHERE zone = ?1").bind(from, to);
+
+/**
+ * A technician's Frappe HR employee and the day Frappe says they leave, as the HR sync links and follows them
+ * (src/domain/hr/employees.ts); `at` stamps the change where it is the link itself.
+ */
+export const hrLinkStatement = (
+  db: D1Database,
+  link: { technicianId: string; employeeId: string; relievingDate: string | null; at: string | null },
+): D1PreparedStatement =>
+  db
+    .prepare(
+      `UPDATE technicians SET hr_employee = ?2, hr_relieving_date = ?3, updated_at = COALESCE(?4, updated_at)
+       WHERE id = ?1`,
+    )
+    .bind(link.technicianId, link.employeeId, link.relievingDate, link.at);
+
+/** The technician's Frappe HR employee; null for one Frappe does not know. */
+export const hrEmployeeOf = (db: D1Database, technicianId: string): Promise<string | null> =>
+  db
+    .prepare("SELECT hr_employee FROM technicians WHERE id = ?1")
+    .bind(technicianId)
+    .first<string | null>("hr_employee");

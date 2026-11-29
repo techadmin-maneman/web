@@ -12,6 +12,7 @@ import { indiaDate } from "../../lib/india-time.ts";
 import { HR_LEAVE_TYPES } from "../../providers/hr/index.ts";
 import type { Context } from "hono";
 import type { AppEnv } from "../../http/context.ts";
+import { hrEmployeeOf } from "../../domain/dispatch/technician-roster.ts";
 
 const LeaveRequestsSchema = z
   .object({
@@ -79,15 +80,29 @@ const askRoute = techRoute({
   },
 });
 
-/** What is left of each kind, from Frappe; null where HR is off, Frappe does not know them, or does not answer. */
+/** How long the list waits on Frappe: the phone gives the whole answer 4 seconds. */
+const BALANCES_WAIT_MS = 2_500;
+
+/**
+ * What is left of each kind, from Frappe; null where HR is off, Frappe does not know them, or does not answer in
+ * time. The asks are shown, and taken, either way.
+ */
 async function balancesOf(c: Context<AppEnv>, technicianId: string, today: string) {
   const hr = c.var.deps.hr;
   if (hr === null) return null;
-  const employee = await c.env.DB.prepare("SELECT hr_employee FROM technicians WHERE id = ?1")
-    .bind(technicianId)
-    .first<string | null>("hr_employee");
+  const employee = await hrEmployeeOf(c.env.DB, technicianId);
   if (employee === null) return null;
-  return hr.balances(employee, today).catch(() => null);
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  const late = new Promise<null>((resolve) => {
+    timer = setTimeout(() => {
+      resolve(null);
+    }, BALANCES_WAIT_MS);
+  });
+  try {
+    return await Promise.race([hr.balances(employee, today).catch(() => null), late]);
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 /** The asks, and what is left of each kind. */

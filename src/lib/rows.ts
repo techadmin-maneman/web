@@ -734,6 +734,7 @@ export interface Rows {
     readonly part: string;
     readonly from_frappe: number;
     readonly linked_at: string;
+    readonly cancel_queued_at: string | null;
   };
   readonly hr_sync_marks: {
     readonly kind: string;

@@ -100,6 +100,14 @@ describe("a linked technician changed in Frappe", () => {
   const sameer = (overrides: Parameters<typeof anEmployee>[0] = {}) =>
     anEmployee({ id: "HR-EMP-00009", name: "Sameer Bhatt", mobile: "9810000008", technicianId: LINKED, ...overrides });
 
+  it("whose link Frappe never took has it written there again, and only then", async () => {
+    await applyEmployee(context(), sameer({ technicianId: null }));
+    await applyEmployee(context(), sameer());
+    expect(hr.calls.filter((c) => c.method === "linkTechnician").map((c) => c.args)).toEqual([
+      ["HR-EMP-00009", LINKED],
+    ]);
+  });
+
   it("moves to the city of their new branch", async () => {
     expect(await applyEmployee(context(), sameer({ branch: "Delhi" }))).toBe("updated");
     expect(await technician(LINKED)).toMatchObject({ city: "Delhi" });

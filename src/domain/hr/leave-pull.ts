@@ -9,7 +9,7 @@ import { addLeave, deleteLeave } from "../care/cover.ts";
 import { cancelLeave, recordLeave } from "../dispatch/leave.ts";
 import { indiaDate } from "../../lib/india-time.ts";
 import type { HrEmployee, HrLeave } from "../../providers/hr/index.ts";
-import type { LeaveKind, PushContext } from "./leave-push.ts";
+import { requeueOverlapping, type LeaveKind, type PushContext } from "./leave-push.ts";
 import { FRAPPE } from "./tasks.ts";
 
 export type PullOutcome = "recorded" | "cancelled" | "ignored";
@@ -76,7 +76,10 @@ async function record(context: PushContext, owner: Owner, leave: HrLeave): Promi
   return recorded.kind === "recorded" ? recorded.id : null;
 }
 
-/** Takes the console's leave back once every application it is in Frappe has been cancelled there. */
+/**
+ * Takes the console's leave back once every application it is in Frappe has been cancelled there; the person's other
+ * leave over those days goes to Frappe again, as the days may now be its to send.
+ */
 async function takeBack(
   context: PushContext,
   linked: { readonly leave_kind: LeaveKind; readonly leave_id: string },
@@ -90,12 +93,18 @@ async function takeBack(
   for (const { application } of others.results) {
     if ((await hr.leave(application))?.cancelled !== true) return "ignored";
   }
+  const days = { except: linked.leave_id, from: leave.from, to: leave.to };
   if (linked.leave_kind === "care") {
+    const email = await db
+      .prepare("SELECT email FROM care_leave WHERE id = ?1")
+      .bind(linked.leave_id)
+      .first<string>("email");
     await deleteLeave(db, { actor: FRAPPE, requestId: `frappe:${leave.id}`, now, id: linked.leave_id });
     await db
       .prepare("DELETE FROM hr_leave_links WHERE leave_kind = 'care' AND leave_id = ?1")
       .bind(linked.leave_id)
       .run();
+    if (email !== null) await requeueOverlapping(context, "care", { ...days, who: email });
     return "cancelled";
   }
   const standing = await db
@@ -121,6 +130,7 @@ async function takeBack(
     .prepare("UPDATE technician_leave SET hr_synced_at = ?2 WHERE id = ?1")
     .bind(linked.leave_id, now.toISOString())
     .run();
+  await requeueOverlapping(context, "technician", { ...days, who: standing.technician_id });
   return "cancelled";
 }
 

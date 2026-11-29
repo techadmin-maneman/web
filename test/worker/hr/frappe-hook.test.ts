@@ -58,6 +58,7 @@ describe("a delivery from Frappe", () => {
       from: "2026-09-24",
       to: "2026-09-24",
       halfDayOn: null,
+      marker: "technician:a-leave:2026-09-24",
     });
     expect((await deliver(event("Leave Application", "HR-LAP-2026-00001"))).status).toBe(200);
     expect((await env.DB.prepare("SELECT COUNT(*) AS n FROM technician_leave").first<{ n: number }>())?.n).toBe(0);

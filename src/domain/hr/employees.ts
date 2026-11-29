@@ -13,6 +13,7 @@ import {
   addTechnician,
   changeTechnician,
   deactivateTechnician,
+  hrLinkStatement,
   nameTaken,
   rosterTechnician,
 } from "../dispatch/technician-roster.ts";
@@ -40,7 +41,7 @@ const audit = (action: AuditAction, id: string, detail?: AuditEntry["detail"]): 
 
 /** A task for Operations, once while it is open (./tasks.ts). */
 const taskFor = (context: HrContext, what: string, city: string | null) =>
-  taskOnce(context.db, context.now, what, city);
+  taskOnce(context.db, context.now, { what, city });
 
 /** One of our cities, by the employee's branch; null for a branch that is none. */
 async function cityOf(db: D1Database, branch: string | null): Promise<string | null> {
@@ -70,9 +71,12 @@ async function linkedTechnician(db: D1Database, employee: HrEmployee): Promise<L
 async function link(context: HrContext, technicianId: string, employee: HrEmployee): Promise<void> {
   const { db, now } = context;
   await db.batch([
-    db
-      .prepare("UPDATE technicians SET hr_employee = ?2, hr_relieving_date = ?3, updated_at = ?4 WHERE id = ?1")
-      .bind(technicianId, employee.id, employee.relievingDate, now.toISOString()),
+    hrLinkStatement(db, {
+      technicianId,
+      employeeId: employee.id,
+      relievingDate: employee.relievingDate,
+      at: now.toISOString(),
+    }),
     auditStatement(db, audit("technician.change", technicianId, { fields: "hr_employee" }), now),
     // Their leave still to come, recorded before Frappe knew them, goes to Frappe now (./leave-push.ts).
     db
@@ -154,11 +158,15 @@ async function follow(context: HrContext, employee: HrEmployee, linked: Linked):
   const { db, now } = context;
   const current = await rosterTechnician(db, linked.id);
   if (current === null) return "ignored";
+  // Frappe's copy of the link, written when they were linked; written again where that write did not land.
+  if (employee.technicianId !== linked.id) await context.hr.linkTechnician(employee.id, linked.id);
   if (linked.hr_employee === null || linked.hr_relieving_date !== employee.relievingDate) {
-    await db
-      .prepare("UPDATE technicians SET hr_employee = ?2, hr_relieving_date = ?3 WHERE id = ?1")
-      .bind(linked.id, employee.id, employee.relievingDate)
-      .run();
+    await hrLinkStatement(db, {
+      technicianId: linked.id,
+      employeeId: employee.id,
+      relievingDate: employee.relievingDate,
+      at: null,
+    }).run();
   }
   const leaving = employee.relievingDate;
   if (leaving !== null && leaving >= indiaDate(now) && current.active) {

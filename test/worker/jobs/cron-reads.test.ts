@@ -416,12 +416,43 @@ const HISTORY = [
    SELECT 'ts-' || i, 'p-' || i, '${AGO}', '${IN_TWO_MONTHS}' FROM n`,
 ];
 
+/**
+ * A leave each, the technician's and a Care member's, sent to Frappe HR long ago and linked to its application
+ * (docs/hr/frappe-hr-design.md), which the five-minute pass must not read again. Apart from HISTORY: the leave tables
+ * grow with the team (test/node/database/query-plans.test.ts), and the dispatch board reads them whole.
+ */
+const HR_HISTORY = [
+  `INSERT INTO technician_leave (id, technician_id, from_date, to_date, actor, created_at, leave_type, hr_queued_at,
+     hr_synced_at)
+   SELECT 'tl-' || i, 't-history', '2026-01-05', '2026-01-05', 'ops@maneman.in', '${AGO}', 'casual', '${AGO}',
+     '${AGO}' FROM n`,
+  `INSERT INTO care_leave (id, email, from_date, to_date, set_by, set_at, leave_type, hr_queued_at, hr_synced_at)
+   SELECT 'cl-' || i, 'care@maneman.in', '2026-01-05', '2026-01-05', 'ops@maneman.in', '${AGO}', 'casual', '${AGO}',
+     '${AGO}' FROM n`,
+  `INSERT INTO hr_leave_links (application, leave_kind, leave_id, part, from_frappe, linked_at)
+   SELECT 'HR-LAP-T-' || i, 'technician', 'tl-' || i, 'typed', 0, '${AGO}' FROM n`,
+  `INSERT INTO hr_leave_links (application, leave_kind, leave_id, part, from_frappe, linked_at)
+   SELECT 'HR-LAP-C-' || i, 'care', 'cl-' || i, 'typed', 0, '${AGO}' FROM n`,
+];
+
 /** The history of the people numbered `from` to `to`. */
 async function history(from: number, to: number): Promise<void> {
   // The technician whose positions and SOS the history holds, written with the first of it.
   if (from === 1) await aTechnician({ id: "t-history", name: "Arjun Mehta", initials: "AM" });
   await env.DB.batch(
     HISTORY.map((sql) =>
+      env.DB.prepare(`WITH RECURSIVE n(i) AS (SELECT ?1 UNION ALL SELECT i + 1 FROM n WHERE i < ?2) ${sql}`).bind(
+        from,
+        to,
+      ),
+    ),
+  );
+}
+
+/** The HR sync's history of the leave numbered `from` to `to`. */
+async function hrHistory(from: number, to: number): Promise<void> {
+  await env.DB.batch(
+    HR_HISTORY.map((sql) =>
       env.DB.prepare(`WITH RECURSIVE n(i) AS (SELECT ?1 UNION ALL SELECT i + 1 FROM n WHERE i < ?2) ${sql}`).bind(
         from,
         to,
@@ -453,10 +484,12 @@ beforeEach(async () => {
 describe("one cron run", () => {
   it("reads no more when the tables hold twice the history", async () => {
     await history(1, 400);
+    await hrHistory(1, 400);
     await rowsReadByOneRun(); // the day's once-only work: the reconciliation's pass, the utilisation
     const before = await rowsReadByOneRun();
 
     await history(401, 800);
+    await hrHistory(401, 800);
     const after = await rowsReadByOneRun();
 
     expect({ before, after }).toEqual({ before, after: before });

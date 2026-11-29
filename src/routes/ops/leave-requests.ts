@@ -4,7 +4,7 @@
 
 import { opsRoute } from "../../http/session-routes.ts";
 import { z } from "@hono/zod-openapi";
-import { decideLeaveRequest } from "../../domain/dispatch/leave-requests.ts";
+import { decideLeaveRequest, recordedLeaveOf } from "../../domain/dispatch/leave-requests.ts";
 import { auditStatement } from "../../domain/platform/audit.ts";
 import { staffMemberOf } from "../../http/audit.ts";
 import type { App } from "../../http/context.ts";
@@ -69,9 +69,7 @@ export function registerOpsLeaveRequests(app: App): void {
       },
     });
     if (decided === "gone") return refuse(c, "superseded");
-    const recorded = await c.env.DB.prepare("SELECT leave_id FROM leave_requests WHERE id = ?1")
-      .bind(id)
-      .first<string | null>("leave_id");
+    const recorded = await recordedLeaveOf(c.env.DB, id);
     if (recorded !== null) await pushLeaveSoon(c, "technician", recorded);
     if (decision === "declined") {
       const entry = {

@@ -15,7 +15,7 @@ import { afterResponse } from "../../http/after-response.ts";
 import { cappedBody } from "../../http/capped-body.ts";
 import type { App, AppEnv } from "../../http/context.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
-import { opsInputs } from "../../http/ops-inputs.ts";
+import { hrContext } from "../../http/hr-push.ts";
 import { HrRefused, signedByFrappe, type HrProvider } from "../../providers/hr/index.ts";
 import type { Context } from "hono";
 
@@ -37,13 +37,7 @@ const DeliverySchema = z.object({ doctype: z.string(), name: z.string().min(1) }
 
 /** Fetches what the delivery names from Frappe, and applies it. */
 async function apply(c: Context<AppEnv>, hr: HrProvider, delivery: z.infer<typeof DeliverySchema>): Promise<void> {
-  const context = {
-    db: c.env.DB,
-    hr,
-    environment: c.var.config.environment,
-    now: c.var.deps.now(),
-    hours: (await opsInputs(c)).workingHours,
-  };
+  const context = await hrContext(c, hr);
   if (delivery.doctype === "Employee") {
     const employee = await hr.employee(delivery.name);
     if (employee !== null) await applyEmployee(context, employee);

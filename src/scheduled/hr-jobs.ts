@@ -17,7 +17,16 @@ export const hrRelievingJob = async ({ env, deps, slot }: CronContext) => ({
 async function syncContext({ env, deps, config, inputs }: CronContext): Promise<PushContext | null> {
   const hr = deps.hr;
   if (hr === null) return null;
-  return { db: env.DB, hr, environment: config.environment, now: deps.now(), hours: (await inputs()).workingHours };
+  const { workingHours, halfDayLeaveHours } = await inputs();
+  const now = deps.now();
+  return {
+    db: env.DB,
+    hr,
+    environment: config.environment,
+    now,
+    hours: workingHours,
+    halfDayMinutes: halfDayLeaveHours * 60,
+  };
 }
 
 /** Every five minutes: leave recorded or taken back in the console that has not yet reached Frappe. */
@@ -35,6 +44,6 @@ export async function hrReconcileJob(cron: CronContext) {
 /** Each night: every linked technician and Care member holds the field list of their weekly off, from today. */
 export async function hrWeeklyOffsJob(cron: CronContext) {
   const context = await syncContext(cron);
-  if (context !== null) await assignAllWeeklyOffs(context, cron.slot?.date ?? indiaDate(context.now));
-  return { ran: context !== null };
+  if (context === null) return { ran: false, refused: 0 };
+  return { ran: true, refused: await assignAllWeeklyOffs(context, cron.slot?.date ?? indiaDate(context.now)) };
 }

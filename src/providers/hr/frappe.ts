@@ -5,7 +5,14 @@
 
 import type { FrappeSettings } from "../../config/hr-settings.ts";
 import { vendorFetch, VendorUnreachable, type VendorFetchDependencies } from "../vendor-fetch.ts";
-import { HrRefused, type HrEmployee, type HrLeave, type HrLeaveType, type HrProvider } from "./index.ts";
+import {
+  HrRefused,
+  type HrAllowance,
+  type HrEmployee,
+  type HrLeave,
+  type HrLeaveType,
+  type HrProvider,
+} from "./types.ts";
 
 type Doc = Record<string, unknown>;
 
@@ -47,6 +54,7 @@ const LEAVE_FIELDS = [
   "docstatus",
   "status",
   "owner",
+  "mm_console_leave",
   "modified",
 ];
 
@@ -80,8 +88,10 @@ function leaveOf(doc: Doc, integrationUser: string): HrLeave {
     from,
     to: text(doc.to_date) ?? from,
     halfDayOn: Number(doc.half_day) === 1 ? (text(doc.half_day_date) ?? from) : null,
-    cancelled: Number(doc.docstatus) === 2 || doc.status === "Cancelled",
+    // Frappe submits a rejected application too: only an approved one, still standing, is leave.
+    cancelled: Number(doc.docstatus) === 2 || doc.status !== "Approved",
     byIntegration: doc.owner === integrationUser,
+    marker: text(doc.mm_console_leave),
     modified: text(doc.modified) ?? "",
   };
 }
@@ -175,8 +185,13 @@ function frappeSite(settings: FrappeSettings, deps: VendorFetchDependencies & { 
     async employeeDoc(id) {
       const doc = dataOf(await call("employee", "GET", resource("Employee", id))) as Doc | null;
       if (doc === null) return null;
-      if (settings.testOnly && Number(doc.mm_test_employee) !== 1) {
+      const test = Number(doc.mm_test_employee) === 1;
+      if (settings.testOnly && !test) {
         throw new HrRefused("not_test", `${id} is not a Test employee, and staging touches only those`);
+      }
+      // Production's guard, the mirror of staging's: a Test employee is staging's, never a real technician.
+      if (!settings.testOnly && test) {
+        throw new HrRefused("not_test", `${id} is a Test employee, which production passes over`);
       }
       return doc;
     },
@@ -189,7 +204,8 @@ function frappeSite(settings: FrappeSettings, deps: VendorFetchDependencies & { 
   return site;
 }
 
-const testFilter = (site: Site): unknown[] => (site.testOnly ? [["mm_test_employee", "=", 1]] : []);
+/** The employees each console keeps: staging its Test employees alone, production everyone else. */
+const testFilter = (site: Site): unknown[] => [["mm_test_employee", site.testOnly ? "=" : "!=", 1]];
 
 function employees(
   site: Site,
@@ -236,6 +252,7 @@ function leaveReads(site: Site): Pick<HrProvider, "leave" | "leaveOn" | "leaveCh
         filters: [
           ["employee", "=", employeeId],
           ["docstatus", "=", 1],
+          ["status", "=", "Approved"],
           ["from_date", "<=", to],
           ["to_date", ">=", from],
         ],
@@ -244,19 +261,21 @@ function leaveReads(site: Site): Pick<HrProvider, "leave" | "leaveOn" | "leaveCh
       return rows.map((row) => leaveOf(row, user));
     },
     async leaveChangedSince(since) {
+      // Frappe is asked only for the leave of the employees this console keeps, so no other's leave is read.
+      const tests = await site.list("test_employees", "Employee", {
+        fields: ["name"],
+        filters: [["mm_test_employee", "=", 1]],
+      });
+      const testNames = tests.map((employee) => String(employee.name));
+      if (site.testOnly && testNames.length === 0) return [];
+      const whose = testNames.length === 0 ? [] : [["employee", site.testOnly ? "in" : "not in", testNames]];
       const rows = await site.list("leave_changed", "Leave Application", {
         fields: LEAVE_FIELDS,
-        filters: [
-          ["modified", ">", since],
-          ["docstatus", "in", [1, 2]],
-        ],
+        filters: [["modified", ">", since], ["docstatus", "in", [1, 2]], ...whose],
         order_by: "modified asc",
       });
       const user = await site.me();
-      if (!site.testOnly) return rows.map((row) => leaveOf(row, user));
-      const tests = await site.list("test_employees", "Employee", { fields: ["name"], filters: testFilter(site) });
-      const testNames = new Set(tests.map((employee) => employee.name));
-      return rows.filter((row) => testNames.has(row.employee)).map((row) => leaveOf(row, user));
+      return rows.map((row) => leaveOf(row, user));
     },
   };
 }
@@ -285,18 +304,34 @@ function balances(site: Site): Pick<HrProvider, "balances" | "leaveDays" | "avai
         }),
       );
     },
-    async available(employeeId, type, from, to) {
-      if (type === "unpaid") return Number.POSITIVE_INFINITY;
+    async available(employeeId, type, from, to): Promise<HrAllowance | null> {
+      if (type === "unpaid") return { days: Number.POSITIVE_INFINITY, until: to };
       await site.existing(employeeId);
+      // Frappe answers 0 where nothing is allocated, which is not a balance spent: no allocation is told apart.
+      const [allocation] = await site.list("leave_allocation", "Leave Allocation", {
+        fields: ["to_date"],
+        filters: [
+          ["employee", "=", employeeId],
+          ["leave_type", "=", TYPE_NAMES[type]],
+          ["docstatus", "=", 1],
+          ["from_date", "<=", from],
+          ["to_date", ">=", from],
+        ],
+        order_by: "to_date desc",
+        limit_page_length: 1,
+      });
+      const until = text(allocation?.to_date);
+      if (until === null) return null;
       const balance = (await site.method("leave_balance", `${LEAVE_METHODS}.get_leave_balance_on`, {
         employee: employeeId,
         leave_type: TYPE_NAMES[type],
         date: from,
-        to_date: to,
+        to_date: until < to ? until : to,
         consider_all_leaves_in_the_allocation_period: 1,
         for_consumption: 1,
       })) as { leave_balance_for_consumption?: number } | number | null;
-      return typeof balance === "number" ? balance : (balance?.leave_balance_for_consumption ?? 0);
+      const days = typeof balance === "number" ? balance : (balance?.leave_balance_for_consumption ?? 0);
+      return { days, until };
     },
   };
 }
@@ -305,32 +340,50 @@ function leaveWrites(site: Site): Pick<HrProvider, "submitLeave" | "cancelLeave"
   return {
     async submitLeave(leave) {
       const employee = await site.existing(leave.employeeId);
-      const made = dataOf(
-        await site.call("submit_leave", "POST", resource("Leave Application"), {
-          employee: leave.employeeId,
-          company: employee.company,
-          leave_type: TYPE_NAMES[leave.type],
-          from_date: leave.from,
-          to_date: leave.to,
-          half_day: leave.halfDayOn === null ? 0 : 1,
-          half_day_date: leave.halfDayOn,
-          status: "Approved",
-          leave_approver: await site.me(),
-          // The console's own note may be personal; it stays in the console.
-          description: "Recorded in the console",
-          follow_via_email: 0,
-        }),
-      ) as Doc | null;
-      const name = text(made?.name);
-      if (name === null) throw new HrRefused("validation", "Frappe made the application but gave no name for it");
-      await site.call("submit_leave", "PUT", resource("Leave Application", name), { docstatus: 1 });
-      return name;
+      const application = {
+        employee: leave.employeeId,
+        company: employee.company,
+        leave_type: TYPE_NAMES[leave.type],
+        from_date: leave.from,
+        to_date: leave.to,
+        half_day: leave.halfDayOn === null ? 0 : 1,
+        half_day_date: leave.halfDayOn,
+        status: "Approved",
+        leave_approver: await site.me(),
+        // The console's own note may be personal; it stays in the console.
+        description: "Recorded in the console",
+        follow_via_email: 0,
+        mm_console_leave: leave.marker,
+      };
+      // An earlier try's: submitted already, or left a draft by a submit that did not answer.
+      const [earlier] = await site.list("leave_marked", "Leave Application", {
+        fields: ["name", "docstatus"],
+        filters: [
+          ["mm_console_leave", "=", leave.marker],
+          ["docstatus", "<", 2],
+        ],
+        limit_page_length: 1,
+      });
+      const found = text(earlier?.name);
+      if (found !== null && Number(earlier?.docstatus) === 1) return found;
+      const made =
+        found ??
+        text(
+          (dataOf(await site.call("submit_leave", "POST", resource("Leave Application"), application)) as Doc | null)
+            ?.name,
+        );
+      if (made === null) throw new HrRefused("validation", "Frappe made the application but gave no name for it");
+      await site.call("submit_leave", "PUT", resource("Leave Application", made), { ...application, docstatus: 1 });
+      return made;
     },
     async cancelLeave(applicationId) {
       const doc = dataOf(await site.call("leave", "GET", resource("Leave Application", applicationId))) as Doc | null;
-      if (doc === null || Number(doc.docstatus) === 2) return;
+      if (doc === null) return null;
       await site.existing(text(doc.employee) ?? "");
+      const leave = leaveOf(doc, await site.me());
+      if (Number(doc.docstatus) === 2) return leave;
       await site.method("cancel_leave", "frappe.client.cancel", { doctype: "Leave Application", name: applicationId });
+      return leave;
     },
   };
 }

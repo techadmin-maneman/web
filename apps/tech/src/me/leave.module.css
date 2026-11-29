@@ -16,18 +16,6 @@
   margin-top: var(--sp-8);
 }
 
-/* The kinds two to a row, each card the tap's height at least; what is left of a kind sits under its name. */
-.kinds {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--sp-8);
-}
-
-.kind {
-  display: grid;
-  gap: var(--sp-4);
-}
-
 .days {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(calc(var(--sp-64) * 2), 1fr));

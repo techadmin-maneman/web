@@ -77,6 +77,7 @@ test("shows every kind of leave and what is left of it at 360 px, with its text 
   await fakeTech(page);
   for (const [width, zoom] of [
     [360, "1"],
+    [360, "1.3"],
     [390, "1"],
     [390, "1.3"],
   ] as const) {
@@ -87,7 +88,7 @@ test("shows every kind of leave and what is left of it at 360 px, with its text 
       document.documentElement.style.setProperty("zoom", scale);
     }, zoom);
     for (const kind of Object.values(techCopy.leave.kinds)) {
-      await expect(page.getByText(kind, { exact: true })).toBeVisible();
+      await expect(page.getByRole("radio", { name: new RegExp(`^${kind}`) })).toBeVisible();
     }
     await expect(page.getByText(techCopy.leave.left(9))).toBeVisible();
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);

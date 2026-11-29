@@ -285,10 +285,14 @@ An hourly pass reads what changed in Frappe since the last pass, to catch a miss
 **Console to Frappe.** Leave recorded or approved in the console becomes an approved, submitted Leave Application:
 
 - It carries the type, the dates, and the half day where part-day leave covers 4 hours or more of that day's working
-  hours.
+  hours (Settings · Visits, "Half-day leave").
 - Part-day leave under 4 hours stays in the console.
-- Days past the person's balance go as a second, unpaid application.
-- Where Frappe already holds the same days for the person, the two are linked, not duplicated.
+- Days past the person's balance go as a second, unpaid application, split again where an allocation ends. A day no
+  allocation of the kind covers yet waits for one; it is not sent as unpaid.
+- Only days no other approved leave covers are sent: Frappe holds one leave a day. Where Frappe already holds the same
+  days for the person, the two are linked, not duplicated. When the leave that covered the days is cancelled, the
+  other leave goes again.
+- A rejected application is not leave.
 - Leave taken back in the console cancels its applications.
 - The console's note is not sent: it may be personal. Frappe's description reads "Recorded in the console".
 

@@ -51,6 +51,7 @@ export const RULE_GROUPS = [
       "arrival_notice_min",
       "move_proposal_hours",
       "leave_notice_min",
+      "half_day_leave_hours",
       "day_ahead_hour",
     ],
   },

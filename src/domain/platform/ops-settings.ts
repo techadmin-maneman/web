@@ -115,6 +115,8 @@ export interface OpsInputs {
   /** How long before setting off a technician is told to leave, and when the next day's jobs are sent (ADR 0250). */
   readonly leaveNoticeMin: number;
   readonly dayAheadHour: number;
+  /** Hours of a technician's working day leave must cover to be half a day in Frappe HR (src/policy/ops-settings-hr.ts). */
+  readonly halfDayLeaveHours: number;
   /** When a kind of WhatsApp refused too often tells Care (src/policy/message-refusals.ts). */
   readonly refusedMessages: RefusedMessages;
   /** Hours a move to another day waits for the client (src/policy/dispatch.ts). */
@@ -190,6 +192,7 @@ function shape(values: OpsValues): OpsInputs {
     arrivalNoticeMin: values.arrival_notice_min,
     leaveNoticeMin: values.leave_notice_min,
     dayAheadHour: values.day_ahead_hour,
+    halfDayLeaveHours: values.half_day_leave_hours,
     refusedMessages: values.refused_messages,
     moveProposalHours: values.move_proposal_hours,
     guaranteeDays: values.guarantee_days,

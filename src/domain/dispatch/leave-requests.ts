@@ -115,3 +115,7 @@ export async function decideLeaveRequest(
   }
   return "decided";
 }
+
+/** The leave an approved ask recorded; null for one declined, or not yet decided. */
+export const recordedLeaveOf = (db: D1Database, requestId: string): Promise<string | null> =>
+  db.prepare("SELECT leave_id FROM leave_requests WHERE id = ?1").bind(requestId).first<string | null>("leave_id");
