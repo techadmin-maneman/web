@@ -71,7 +71,7 @@ export const BUILT_IN_ROLES = {
 export type BuiltInRole = keyof typeof BUILT_IN_ROLES;
 
 /** The areas that hold no place of their own: a role reaches them only where it is given nationally. */
-export const PLACELESS_AREAS: readonly Area[] = ["reports", "settings_system"];
+const PLACELESS_AREAS: readonly Area[] = ["reports", "settings_system"];
 
 const reaches = (held: Level | undefined, needed: Level): boolean =>
   held !== undefined && LEVELS.indexOf(held) >= LEVELS.indexOf(needed);

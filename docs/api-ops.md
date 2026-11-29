@@ -39448,6 +39448,843 @@ Request body:
 }
 ```
 
+### GET /api/roles
+
+The roles, built-in and the business's own, and those held at the caller's own places
+
+**200**: Roles as they now stand
+
+```json
+{
+  "$ref": "#/components/schemas/RolesBook"
+}
+```
+
+**403**: access_required, or not_permitted
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### POST /api/roles
+
+Add one of the business's own roles: its name, and a level in each area it reaches
+
+Request body:
+
+```json
+{
+  "$ref": "#/components/schemas/RoleNew"
+}
+```
+
+**201**: Roles as they now stand, the new one with them
+
+```json
+{
+  "$ref": "#/components/schemas/RolesBook"
+}
+```
+
+**400**: invalid_request
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required, or not_permitted: only a national Admin shapes the business's roles
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**409**: code_exists: a role has that name
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "code_exists"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### PATCH /api/roles/{id}
+
+Rename one of the business's own roles and replace its levels
+
+Request body:
+
+```json
+{
+  "$ref": "#/components/schemas/RoleChange"
+}
+```
+
+**200**: Roles as they now stand
+
+```json
+{
+  "$ref": "#/components/schemas/RolesBook"
+}
+```
+
+**400**: invalid_request
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required, or not_permitted: only a national Admin shapes the business's roles
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: no role of the business's own has that id
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**409**: code_exists: another role has that name
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "code_exists"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### DELETE /api/roles/{id}
+
+Delete one of the business's own roles; one somebody holds only when confirmed, taken back from them
+
+**204**: Deleted, and taken back from anybody who held it
+
+**400**: invalid_request
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required, or not_permitted: only a national Admin shapes the business's roles
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: no role of the business's own has that id
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**409**: in_use: somebody holds it, and the delete was not confirmed
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "in_use"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### POST /api/staff/roles
+
+Give a member of staff a role at a place
+
+Request body:
+
+```json
+{
+  "$ref": "#/components/schemas/RoleGiven"
+}
+```
+
+**200**: Roles as they now stand
+
+```json
+{
+  "$ref": "#/components/schemas/RolesBook"
+}
+```
+
+**400**: invalid_request: no such role, or a place a role may not name
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required, or not_permitted: the place is beyond the caller's Admin MANAGE
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: nobody on the Staff list has that e-mail
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### POST /api/staff/roles/take
+
+Take a role back from a member of staff
+
+Request body:
+
+```json
+{
+  "$ref": "#/components/schemas/RoleTaken"
+}
+```
+
+**200**: Roles as they now stand
+
+```json
+{
+  "$ref": "#/components/schemas/RolesBook"
+}
+```
+
+**400**: invalid_request
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required, or not_permitted: the place is beyond the caller's Admin MANAGE
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: no role held has that id
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**409**: last_admin: nobody active would hold Admin nationally
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "last_admin"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### GET /api/access/proposal
+
+For the switch from grants: each member of staff's grants, and the roles proposed for them
+
+**200**: The proposal, a person a row
+
+```json
+{
+  "$ref": "#/components/schemas/AccessProposal"
+}
+```
+
+**403**: access_required, or not_permitted: only a national Admin shapes the business's roles
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
 ## Schemas
 
 ### ErrorResponse
@@ -53438,7 +54275,12 @@ Request body:
         "staff.enforce",
         "staff.token_add",
         "staff.token_remove",
-        "staff.delete"
+        "staff.delete",
+        "role.add",
+        "role.change",
+        "role.delete",
+        "staff.role_give",
+        "staff.role_take"
       ]
     },
     "subject": {
@@ -67286,6 +68128,420 @@ Request body:
   "required": [
     "client_id",
     "label"
+  ],
+  "additionalProperties": false
+}
+```
+
+### RolesBook
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "built_in": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "levels": {
+            "$ref": "#/components/schemas/RoleLevels"
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "levels"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "custom": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "levels": {
+            "$ref": "#/components/schemas/RoleLevels"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "levels"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "held": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "email": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string",
+            "description": "A built-in role's key, or one of the business's own's id."
+          },
+          "geography": {
+            "type": "string",
+            "enum": [
+              "national",
+              "zone",
+              "city"
+            ]
+          },
+          "place": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The zone's or the city's name; null for national."
+          },
+          "given_by": {
+            "type": "string"
+          },
+          "given_at": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "role",
+          "geography",
+          "place",
+          "given_by",
+          "given_at"
+        ],
+        "additionalProperties": false
+      },
+      "description": "The roles held at the caller's own places."
+    },
+    "model": {
+      "type": "string",
+      "enum": [
+        "grants",
+        "roles"
+      ],
+      "description": "Whether grants or roles decide, until switched."
+    }
+  },
+  "required": [
+    "built_in",
+    "custom",
+    "held",
+    "model"
+  ],
+  "additionalProperties": false
+}
+```
+
+### RoleLevels
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "dispatch": {
+      "type": "string",
+      "enum": [
+        "view",
+        "act",
+        "manage"
+      ]
+    },
+    "supply_chain": {
+      "type": "string",
+      "enum": [
+        "view",
+        "act",
+        "manage"
+      ]
+    },
+    "clients_care": {
+      "type": "string",
+      "enum": [
+        "view",
+        "act",
+        "manage"
+      ]
+    },
+    "money": {
+      "type": "string",
+      "enum": [
+        "view",
+        "act",
+        "manage"
+      ]
+    },
+    "growth": {
+      "type": "string",
+      "enum": [
+        "view",
+        "act",
+        "manage"
+      ]
+    },
+    "reports": {
+      "type": "string",
+      "enum": [
+        "view",
+        "act",
+        "manage"
+      ]
+    },
+    "settings_business": {
+      "type": "string",
+      "enum": [
+        "view",
+        "act",
+        "manage"
+      ]
+    },
+    "settings_scheduling": {
+      "type": "string",
+      "enum": [
+        "view",
+        "act",
+        "manage"
+      ]
+    },
+    "settings_visits": {
+      "type": "string",
+      "enum": [
+        "view",
+        "act",
+        "manage"
+      ]
+    },
+    "settings_prices": {
+      "type": "string",
+      "enum": [
+        "view",
+        "act",
+        "manage"
+      ]
+    },
+    "settings_growth": {
+      "type": "string",
+      "enum": [
+        "view",
+        "act",
+        "manage"
+      ]
+    },
+    "settings_care": {
+      "type": "string",
+      "enum": [
+        "view",
+        "act",
+        "manage"
+      ]
+    },
+    "settings_inventory": {
+      "type": "string",
+      "enum": [
+        "view",
+        "act",
+        "manage"
+      ]
+    },
+    "settings_team": {
+      "type": "string",
+      "enum": [
+        "view",
+        "act",
+        "manage"
+      ]
+    },
+    "settings_system": {
+      "type": "string",
+      "enum": [
+        "view",
+        "act",
+        "manage"
+      ]
+    }
+  }
+}
+```
+
+### RoleNew
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 40
+    },
+    "levels": {
+      "$ref": "#/components/schemas/RoleLevels"
+    }
+  },
+  "required": [
+    "name",
+    "levels"
+  ],
+  "additionalProperties": false
+}
+```
+
+### RoleChange
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 40
+    },
+    "levels": {
+      "$ref": "#/components/schemas/RoleLevels"
+    }
+  },
+  "required": [
+    "name",
+    "levels"
+  ],
+  "additionalProperties": false
+}
+```
+
+### RoleGiven
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "email": {
+      "type": "string"
+    },
+    "role": {
+      "type": "string"
+    },
+    "geography": {
+      "type": "string",
+      "enum": [
+        "national",
+        "zone",
+        "city"
+      ]
+    },
+    "place": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "The zone's or the city's name; null for national."
+    }
+  },
+  "required": [
+    "email",
+    "role",
+    "geography",
+    "place"
+  ],
+  "additionalProperties": false
+}
+```
+
+### RoleTaken
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "integer"
+    }
+  },
+  "required": [
+    "id"
+  ],
+  "additionalProperties": false
+}
+```
+
+### AccessProposal
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "people": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "role": {
+                  "type": "string"
+                },
+                "geography": {
+                  "type": "string",
+                  "enum": [
+                    "national",
+                    "zone",
+                    "city"
+                  ]
+                },
+                "place": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "The zone's or the city's name; null for national."
+                }
+              },
+              "required": [
+                "role",
+                "geography",
+                "place"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "email",
+          "roles"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "people"
   ],
   "additionalProperties": false
 }

@@ -105,6 +105,7 @@ describe("the routes a caller's calls go ahead on", () => {
       "POST /api/tasks",
       "GET /api/alerts",
       "GET /api/staff",
+      "GET /api/roles",
     ]);
   });
 

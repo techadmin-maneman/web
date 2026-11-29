@@ -51,14 +51,14 @@ export function decidedAt(group: Group, task: Task): string | null {
   return where.row === null ? where.page : rowPath(where.page, where.row, task.id);
 }
 
-/**
- * A task's first line: the client's name, or, with no client to name, an erased client's visit, a disputed charge, or
- * the number a chat came from.
- */
 /** Whether a task is about a technician rather than a client: their leave, or their kit. */
 export const aboutATechnician = (task: Task): boolean =>
   task.person === null && (task.facts.group === "leave_request" || task.facts.group === "kit_request");
 
+/**
+ * A task's first line: the client's name, or, with no client to name, an erased client's visit, a disputed charge, or
+ * the number a chat came from.
+ */
 export function subjectOf(group: Group, task: Task): string {
   if (task.person !== null) return task.person.name;
   if (task.facts.group === "leave_request") return task.facts.technician;

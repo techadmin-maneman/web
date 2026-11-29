@@ -78,6 +78,7 @@ import { registerOpsFunnel } from "./funnel.ts";
 import { registerOpsAttribution } from "./attribution.ts";
 import { registerOpsCampaignLinks } from "./campaign-links.ts";
 import { registerOpsStaff } from "./staff.ts";
+import { registerOpsRoles } from "./roles.ts";
 import { registerOpsStandardCosts } from "./standard-costs.ts";
 import { registerOpsForecast } from "./stock-forecast.ts";
 import { registerOpsStockMatch } from "./stock-match.ts";
@@ -263,4 +264,5 @@ export const OPS_ROUTES: readonly ((app: App) => void)[] = [
   registerOpsDiscountCodes,
   // Who may do what in the console.
   registerOpsStaff,
+  registerOpsRoles,
 ];

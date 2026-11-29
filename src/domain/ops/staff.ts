@@ -62,7 +62,7 @@ type CityRow = { name: string; zone: string | null };
 const isDepartment = (value: string): value is Department => isOneOf(DEPARTMENTS, value);
 const isLevel = (value: string): value is Level => isOneOf(LEVELS, value);
 
-function placeOf(geography: string, place: string | null): Place | null {
+export function placeOf(geography: string, place: string | null): Place | null {
   if (geography === "national") return NATIONAL;
   if (place === null) return null;
   if (geography === "zone" || geography === "city") return { geography, name: place };
