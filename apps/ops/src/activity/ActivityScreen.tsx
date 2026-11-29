@@ -3,7 +3,7 @@
 // filters live in the page's address (./filters.ts), so a client's whole record, linked from their History tab, opens
 // already narrowed; what is shown can be downloaded as a file.
 
-import { plainRange } from "@maneman/web-kit/plain-date";
+import { plainRange, plainDate } from "@maneman/web-kit/plain-date";
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
 import { Chip } from "@maneman/ui/Chip";
@@ -14,7 +14,7 @@ import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { Toolbar } from "@maneman/ui/Toolbar";
 import { useLoad } from "@maneman/ui/useLoad";
 import { apiNow } from "@maneman/web-kit/clock";
-import { dayMonth, indiaDate, todayInIndia } from "@maneman/web-kit/dates";
+import { indiaDate, todayInIndia } from "@maneman/web-kit/dates";
 import { useCallback, useMemo, useState } from "react";
 import { type ActivityEntry } from "../api.ts";
 import { activity } from "../content/activity.ts";
@@ -44,8 +44,8 @@ function useDaysShown(entries: readonly ActivityEntry[], shown: boolean) {
   let sub: string | undefined;
   if (shown && newest !== undefined && oldest !== undefined) {
     const [first, last] = [indiaDate(oldest.at), indiaDate(newest.at)];
-    if (first === last) sub = first === today ? copy.today : dayMonth(first);
-    else sub = last === today ? copy.untilToday(dayMonth(first)) : copy.days(...plainRange(first, last));
+    if (first === last) sub = first === today ? copy.today : plainDate(first);
+    else sub = last === today ? copy.untilToday(plainDate(first)) : copy.days(...plainRange(first, last));
   }
   useHeaderSub(sub);
 }

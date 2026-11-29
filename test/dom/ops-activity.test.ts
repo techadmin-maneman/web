@@ -23,6 +23,15 @@ const show = () => {
   });
 };
 
+/** A date typed in, or cleared, as the browser's own picker does. */
+function dateTo(input: HTMLInputElement | null, value: string) {
+  act(() => {
+    if (input === null) return;
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(input, value);
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+}
+
 function choose(select: HTMLSelectElement | null, value: string) {
   act(() => {
     if (select === null) return;
@@ -146,5 +155,46 @@ describe("the Activity page", () => {
     });
     await settle();
     expect(reads.at(-1)).toBe("?person=p-1&reads=include");
+  });
+
+  // A day applied had its chip to take it off; with the chip gone, the picker's own clear must do it.
+  it("takes a day off on its own when the picker clears it", async () => {
+    await act(async () => {
+      root.render(createElement(ActivityScreen));
+      await Promise.resolve();
+    });
+    await settle();
+    const from = document.body.querySelector<HTMLInputElement>(`input[aria-label="${activity.filters.from}"]`);
+    dateTo(from, "2026-09-01");
+    show();
+    await settle();
+    expect(new URLSearchParams(reads.at(-1)).get("from")).toBe("2026-09-01");
+    dateTo(from, "");
+    show();
+    await settle();
+    expect(new URLSearchParams(reads.at(-1)).get("from")).toBeNull();
+  });
+
+  // The bar was built again whenever its address changed: a choice not yet shown was lost when the box was ticked.
+  it("keeps a choice not yet shown through the pages-opened box, into the next filter shown", async () => {
+    await act(async () => {
+      root.render(createElement(ActivityScreen));
+      await Promise.resolve();
+    });
+    await settle();
+    const who = document.body.querySelector<HTMLSelectElement>(`form[aria-label="${activity.filters.label}"] select`);
+    const kind = who?.options[1]?.value ?? "";
+    choose(who, kind);
+    const box = [...document.body.querySelectorAll("label")]
+      .find((each) => each.textContent.trim() === activity.filters.reads)
+      ?.querySelector("input");
+    act(() => {
+      box?.click();
+    });
+    await settle();
+    show();
+    await settle();
+    const asked = new URLSearchParams(reads.at(-1));
+    expect([asked.get("actor_kind"), asked.get("reads"), asked.get("person")]).toEqual([kind, "include", "p-1"]);
   });
 });

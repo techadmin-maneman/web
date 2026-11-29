@@ -7,7 +7,7 @@ import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
 import { Field, Select, TextInput } from "@maneman/ui/Field";
 import { DateRange } from "@maneman/ui/DateRange";
-import { dayMonth } from "@maneman/web-kit/dates";
+import { plainDate } from "@maneman/web-kit/plain-date";
 import { useState } from "react";
 import { activity } from "../content/activity.ts";
 import styles from "./narrow.module.css";
@@ -105,13 +105,14 @@ export function Narrow({ filters, onApply }: { filters: Filters; onApply: (filte
       <TextBox label={copy.actor} {...box("actor")} />
       <NarrowChoice label={copy.action} any={copy.anyAction} options={ACTION_OPTIONS} {...box("action")} />
       <DateRange
+        open
         label={copy.days}
         fromLabel={copy.from}
         toLabel={copy.to}
         from={draft.from ?? ""}
         to={draft.to ?? ""}
-        shownFrom={draft.from === undefined ? copy.from : dayMonth(draft.from)}
-        shownTo={draft.to === undefined ? copy.to : dayMonth(draft.to)}
+        shownFrom={draft.from === undefined ? copy.from : plainDate(draft.from)}
+        shownTo={draft.to === undefined ? copy.to : plainDate(draft.to)}
         onFrom={box("from").onChange}
         onTo={box("to").onChange}
       />

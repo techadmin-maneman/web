@@ -2,7 +2,7 @@
 // group. The table is keyed by every group the API names, so the console builds only once each has its line.
 
 import { indiaClock, indiaDate, shortDate } from "@maneman/web-kit/dates";
-import { plainDate, plainRange } from "@maneman/web-kit/plain-date";
+import { plainDate, plainRange, plainDay } from "@maneman/web-kit/plain-date";
 import { amountOf } from "@maneman/web-kit/figures";
 import { rupees } from "@maneman/web-kit/money";
 import type { Task } from "../api.ts";
@@ -98,7 +98,7 @@ const SUBS: { readonly [G in Group]: Sub<G> } = {
     copy.kit_request(facts.items.map((item) => `${item.name} ${amountOf(item.quantity, item.unit)}`).join(", ")),
   leave_request: (facts) =>
     copy.leave_request(
-      facts.from === facts.to ? shortDate(facts.from) : tasks.leave.days(...plainRange(facts.from, facts.to)),
+      facts.from === facts.to ? plainDay(facts.from) : tasks.leave.days(...plainRange(facts.from, facts.to)),
       facts.note,
     ),
   address_to_confirm: (facts) => copy.address_to_confirm(dayAndTime(facts.starts_at)),

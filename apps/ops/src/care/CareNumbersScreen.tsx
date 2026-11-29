@@ -10,7 +10,6 @@ import { Table, TableScroll } from "@maneman/ui/Table";
 import { SortHeads } from "@maneman/ui/TableTools";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
 import { useLoad } from "@maneman/ui/useLoad";
-
 import { quantity } from "@maneman/web-kit/figures";
 import { useCallback, useState } from "react";
 import { care } from "../content/care.ts";

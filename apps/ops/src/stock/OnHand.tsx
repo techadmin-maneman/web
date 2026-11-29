@@ -50,7 +50,6 @@ export function Grouping(props: { stock: Stock; showing: Showing; onShow: (showi
       {(control) => (
         <Select
           {...control}
-          pill
           width="choice"
           value={value}
           onChange={(event) => {

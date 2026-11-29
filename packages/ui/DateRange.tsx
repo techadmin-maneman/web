@@ -20,6 +20,8 @@ export function DateRange(props: {
   readonly max?: string | undefined;
   readonly onFrom: (day: string) => void;
   readonly onTo: (day: string) => void;
+  /** Either end may be left open, as a filter's: a day cleared in the picker is passed on as "". */
+  readonly open?: boolean;
 }) {
   return (
     <div role="group" aria-label={props.label} className={styles.days}>
@@ -31,7 +33,7 @@ export function DateRange(props: {
         min={props.min}
         max={props.to === "" ? props.max : props.to}
         onChange={(event) => {
-          if (event.target.value !== "") props.onFrom(event.target.value);
+          if (event.target.value !== "" || props.open === true) props.onFrom(event.target.value);
         }}
       />
       <span className={styles.daysDash} aria-hidden="true">
@@ -45,7 +47,7 @@ export function DateRange(props: {
         min={props.from === "" ? props.min : props.from}
         max={props.max}
         onChange={(event) => {
-          if (event.target.value !== "") props.onTo(event.target.value);
+          if (event.target.value !== "" || props.open === true) props.onTo(event.target.value);
         }}
       />
     </div>
