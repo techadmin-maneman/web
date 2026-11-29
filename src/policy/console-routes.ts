@@ -457,8 +457,7 @@ function areaOfRoute(route: string): RouteNeed["area"] {
 /** What a route asks, by its key, "GET /api/tasks", with the area roles ask it in. */
 export function routeNeed(route: string): RouteNeed | typeof SIGNED_IN | undefined {
   const need = ROUTE_NEEDS[route];
-  if (need === undefined || need === SIGNED_IN) return need;
-  return { ...need, area: areaOfRoute(route) };
+  return need === undefined || need === SIGNED_IN ? need : { ...need, area: areaOfRoute(route) };
 }
 
 /** Every route ROUTE_NEEDS lists, as "GET /api/tasks". */

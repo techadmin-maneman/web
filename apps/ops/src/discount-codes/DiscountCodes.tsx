@@ -31,6 +31,8 @@ import { FindForm } from "./FindCode.tsx";
 import styles from "./discount-codes.module.css";
 import { discountCodesApi } from "./discount-codes-api.ts";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
+import { Segmented } from "@maneman/ui/Segmented";
+import { EveryUse } from "./EveryUse.tsx";
 
 const copy = settings.discountCodes;
 const columns = copy.columns;
@@ -242,6 +244,30 @@ function MakeCodes({ codes, onMade }: { codes: DiscountCodeList; onMade: () => v
   );
 }
 
+/** The page's two views, under its figures: the codes, or every use of them (./EveryUse.tsx). */
+function CodesOrUses(props: { readonly codes: DiscountCodeList; readonly children: ReactNode }) {
+  const [shown, setShown] = useState<"codes" | "uses">("codes");
+  const words = copy.shown;
+  return (
+    <>
+      <Segmented
+        label={words.label}
+        options={[
+          ["codes", words.codes],
+          ["uses", words.uses],
+        ]}
+        value={shown}
+        onChange={setShown}
+      />
+      {shown === "codes" ? (
+        props.children
+      ) : (
+        <EveryUse codes={props.codes.codes.map((code) => code.code)} today={props.codes.today} />
+      )}
+    </>
+  );
+}
+
 export function DiscountCodes() {
   const [finding, setFinding] = useState<string | null>(null);
   const load = useCallback(() => discountCodesApi.discountCodes(finding), [finding]);
@@ -281,41 +307,43 @@ export function DiscountCodes() {
         <MakeCodes codes={codes} onMade={() => void refresh()} />
       </PageActions>
       <Figures totals={codes.totals} />
-      <Panel titleId="discount-codes" title={copy.title}>
-        {said !== null && <Toast>{said}</Toast>}
-        {codes.codes.length === 0 ? (
-          <>
-            <div className={styles.tools}>{findForm}</div>
-            <Note>{finding === null ? copy.none : copy.noneFound}</Note>
-          </>
-        ) : (
-          <CodesTable
-            codes={codes.codes.filter((code) => inView(code, codes.today, view))}
-            today={codes.today}
-            tools={
-              <>
-                <ViewChoice view={view} counts={viewCounts(codes)} onView={setView} />
-                {findForm}
-              </>
-            }
-            onOpen={opening}
-          />
-        )}
-        {opened !== undefined && (
-          <OpenCode
-            code={opened}
-            today={codes.today}
-            onClose={() => {
-              setOpen(null);
-            }}
-            onDone={async (words) => {
-              setOpen(null);
-              setSaid(words);
-              await refresh();
-            }}
-          />
-        )}
-      </Panel>
+      <CodesOrUses codes={codes}>
+        <Panel titleId="discount-codes" title={copy.title}>
+          {said !== null && <Toast>{said}</Toast>}
+          {codes.codes.length === 0 ? (
+            <>
+              <div className={styles.tools}>{findForm}</div>
+              <Note>{finding === null ? copy.none : copy.noneFound}</Note>
+            </>
+          ) : (
+            <CodesTable
+              codes={codes.codes.filter((code) => inView(code, codes.today, view))}
+              today={codes.today}
+              tools={
+                <>
+                  <ViewChoice view={view} counts={viewCounts(codes)} onView={setView} />
+                  {findForm}
+                </>
+              }
+              onOpen={opening}
+            />
+          )}
+          {opened !== undefined && (
+            <OpenCode
+              code={opened}
+              today={codes.today}
+              onClose={() => {
+                setOpen(null);
+              }}
+              onDone={async (words) => {
+                setOpen(null);
+                setSaid(words);
+                await refresh();
+              }}
+            />
+          )}
+        </Panel>
+      </CodesOrUses>
     </>
   );
 }

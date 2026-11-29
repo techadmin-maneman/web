@@ -5,7 +5,7 @@
 import { idWithinReach } from "../clients/places.ts";
 
 /** How many uses a page holds. */
-export const USES_PAGE = 50;
+const USES_PAGE = 50;
 
 export interface UseRow {
   readonly id: string;
