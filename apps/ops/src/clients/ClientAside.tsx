@@ -1,4 +1,4 @@
-// The right of a client's page: four figures at a glance, the address their visits go to, staff's notes, and their
+// The right of a client's page: five figures at a glance, the address their visits go to, staff's notes, and their
 // Care person. Below a desk's width it stands beneath the tabs.
 
 import { FigureGrid, type FigureTone } from "@maneman/ui/FigureGrid";
@@ -42,7 +42,8 @@ function Glance({ record, credits }: { record: ClientRecord; credits: ClientReco
           },
           {
             label: copy.replaceBy,
-            value: due === null ? clients.unknown : shortMonth(due.month),
+            // With no piece in wear the hair system says so in words, and this is a gap.
+            value: due === null ? null : shortMonth(due.month),
             tone: replaceTone(record.history),
           },
           { label: copy.freeVisits, value: String(credits?.visits ?? 0) },

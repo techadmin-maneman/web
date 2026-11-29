@@ -276,11 +276,11 @@ test("opens a WhatsApp chat with the client from beside their name, as the board
   );
 });
 
-test("says in words that a client wearing no piece falls due on no date", async ({ page }) => {
+test("says in words that a client wears no hair system, and leaves its replace-by date a gap", async ({ page }) => {
   await openClient(page, `/clients/${CLIENT.id}`, { [READ_RECORD]: json(NEW_RECORD) });
   await expect(headLine(page)).toContainText(opsCopy.clients.stages.lead);
   await expect(glanceFigure(page, opsCopy.clients.glance.hairSystem)).toHaveText(opsCopy.clients.noPiece);
-  await expect(glanceFigure(page, opsCopy.clients.glance.replaceBy)).toHaveText(opsCopy.clients.unknown);
+  await expect(glanceFigure(page, opsCopy.clients.glance.replaceBy)).toHaveText(`—${opsCopy.states.none}`);
 });
 
 // "Status Fitted" sat beside "Replacement due: No hair system fitted".

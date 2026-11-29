@@ -28,7 +28,7 @@ import type { Booking } from "./BookOne.tsx";
 import { CancelVisit } from "./CancelVisit.tsx";
 import { CloseVisit } from "./CloseVisit.tsx";
 import { LostReason, LostReasonLine } from "./LostReason.tsx";
-import { VisitCode } from "./VisitCode.tsx";
+import { takesACode, VisitCode } from "./VisitCode.tsx";
 import { isFittedStage } from "./client-states.ts";
 import { apiNow } from "@maneman/web-kit/clock";
 
@@ -292,6 +292,7 @@ export function VisitRecords({
   lostReasons?: ClientRecord["lost_reasons"] | null;
 }) {
   const today = todayInIndia(apiNow());
+  const mayEnterCodes = useAccess().mayCall("POST /api/visits/{id}/discount-code");
   const rows: Listed[] = [
     ...visits.upcoming.map((visit) => ({
       visit,
@@ -323,7 +324,7 @@ export function VisitRecords({
           </tbody>
         </Table>
       </TableScroll>
-      <Note>{copy.codes}</Note>
+      {mayEnterCodes && rows.some(({ visit }) => takesACode(visit)) && <Note>{copy.codes}</Note>}
     </Panel>
   );
 }

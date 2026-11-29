@@ -162,7 +162,8 @@ test("lists a client's record on a thread on their History tab, each line's time
   await expect(card.getByRole("listitem")).toHaveCount(ENTRIES.length);
   await expect(card).toContainText(activity.when(activity.today, "11:14 am"));
   await expect(card).toContainText(activity.yesterday);
-  await card.getByRole("button", { name: activity.details("11:14 am") }).click();
+  // Its name says the day as it shows it, so two at the same time on different days are told apart.
+  await card.getByRole("button", { name: activity.details(activity.when(activity.today, "11:14 am")) }).click();
   await expect(page.getByRole("dialog", { name: activity.detailsTitle })).toContainText("ops.lead@maneman.in");
   expect(await axeViolations(page)).toEqual([]);
 });

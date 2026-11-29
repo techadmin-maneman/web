@@ -11,20 +11,6 @@
   flex-shrink: 0;
 }
 
-/* The search at the row's end, after the views, as the redesign draws it: its box, in a form that draws none of its own. */
-.listToolbar > form > :has(input[type="search"]) {
-  margin-left: auto;
-}
-
-/* On a phone, on a line of its own beneath the views, the whole of it. */
-@media (max-width: 600px) {
-  .listToolbar > form > :has(input[type="search"]) {
-    flex: 1 1 100%;
-    max-width: none;
-    margin-left: 0;
-  }
-}
-
 .listScroll {
   overflow-x: auto;
 }

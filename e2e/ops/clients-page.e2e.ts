@@ -48,7 +48,7 @@ test("writes a client with no record in words, and their true noughts as noughts
   const glance = factIn(page, opsCopy.clients.glance.title);
   // The hair system and its replace-by date, both at a glance.
   await expect(glance(opsCopy.clients.glance.hairSystem)).toHaveText(opsCopy.clients.noPiece);
-  await expect(glance(opsCopy.clients.glance.replaceBy)).toHaveText(opsCopy.clients.unknown);
+  await expect(glance(opsCopy.clients.glance.replaceBy)).toHaveText(`—${opsCopy.states.none}`);
   await expect(glance(opsCopy.clients.glance.paid)).toHaveText("Rs. 0");
   await expect(glance(opsCopy.clients.glance.visits)).toHaveText("0");
 });

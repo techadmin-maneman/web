@@ -171,7 +171,7 @@ function Day({ day, title, children }: { day: string; title: string; children: R
 function Thread({ entries, onOpen }: { entries: readonly ActivityEntry[]; onOpen: (entry: ActivityEntry) => void }) {
   const today = todayInIndia(apiNow());
   const items = entries.map((entry): TimelineItem => {
-    const clock = indiaClock(entry.at);
+    const when = copy.when(dayWords(indiaDate(entry.at), today), indiaClock(entry.at));
     return {
       key: String(entry.id),
       tone: entry.actor.kind === "client" ? "theirs" : "ours",
@@ -179,12 +179,13 @@ function Thread({ entries, onOpen }: { entries: readonly ActivityEntry[]; onOpen
       text: (
         <TextButton
           tone="muted"
-          aria-label={copy.details(clock)}
+          className={styles.when}
+          aria-label={copy.details(when)}
           onClick={() => {
             onOpen(entry);
           }}
         >
-          {copy.when(dayWords(indiaDate(entry.at), today), clock)}
+          {when}
         </TextButton>
       ),
     };

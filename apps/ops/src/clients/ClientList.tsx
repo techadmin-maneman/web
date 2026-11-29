@@ -275,6 +275,27 @@ export function ClientList(props: ListProps) {
   return <CityList key={city ?? ""} city={city} paged={city === first.current} {...props} />;
 }
 
+/**
+ * The views and the search: the views lead and the search sits at the row's end, as the redesign draws them. On a phone
+ * the search leads, so it stays put when the views give way to what it found.
+ */
+function ListToolbar({ search, views }: { search: ReactNode; views: ReactNode }) {
+  const phone = useIsPhone();
+  if (phone) {
+    return (
+      <Toolbar label={copy.narrow}>
+        {search}
+        {views}
+      </Toolbar>
+    );
+  }
+  return (
+    <Toolbar label={copy.narrow} end={search}>
+      {views}
+    </Toolbar>
+  );
+}
+
 function CityList({ search, instead, city, paged }: ListProps & { city: string | null; paged: boolean }) {
   const [query, setQuery] = useState(() => {
     const opening = queryOf(location.search, paged);
@@ -303,11 +324,10 @@ function CityList({ search, instead, city, paged }: ListProps & { city: string |
   const page = later && trail.length === 0 ? null : trail.length + 1;
   return (
     <>
-      {/* The views lead and the search sits at the row's end, as the redesign draws them. */}
-      <Toolbar label={copy.narrow} className={styles.listToolbar}>
-        {instead === null && <Narrow query={query} counts={counts} onQuery={change} />}
-        {search}
-      </Toolbar>
+      <ListToolbar
+        search={search}
+        views={instead === null && <Narrow query={query} counts={counts} onQuery={change} />}
+      />
       <Panel titleId="all-clients" title={clients.title}>
         {instead}
         {instead === null && loaded.state === "loading" && <PanelLoading />}

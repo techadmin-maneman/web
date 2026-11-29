@@ -29,7 +29,8 @@ owner ruled on 25 November that it gives both.
    - Activity: for whoever may read the log, the record's entries on the shared `Timeline`, newest first. What was
      done comes first, then when, which opens what the log kept. The client's own lines are ringed, ours are filled.
 5. **At a glance** gives Hair system, as its piece's base names it (the newest fitted in wear), and Replace by beside
-   it, as the owner ruled.
+   it, as the owner ruled. A client wearing none is said in words on Hair system, "None fitted" or "Not recorded"
+   ([0059](0059-a-clients-history.md)'s case for words), so Replace by is a gap, as every gap is drawn.
 
 The record's additions are the ops record's own (`history.hair_system`, `history.issues`, `credits.from`). The client
 app's history is read by the same function and does not change.

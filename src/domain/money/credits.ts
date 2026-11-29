@@ -268,7 +268,8 @@ export interface CreditOrigin {
 
 /** The person's grants still in date at ?2, each with where it came from and what it has left. */
 const ORIGINS = `SELECT g.source_kind, r.reason, ${GRANT_REMAINING} AS remaining
-  FROM credit_ledger g LEFT JOIN remedies r ON g.source_kind = 'ops' AND r.id = g.source_id
+  FROM credit_ledger g
+    LEFT JOIN remedies r ON g.source_kind = 'ops' AND r.id = g.source_id AND r.person_id = g.person_id
   WHERE g.person_id = ?1 AND g.kind = 'grant' AND (g.expires_at IS NULL OR g.expires_at > ?2)
   ORDER BY g.created_at`;
 

@@ -47,3 +47,8 @@
 .thread {
   padding: var(--sp-16) var(--sp-20) 0;
 }
+
+/* Under what was done, when, smaller, as the thread's own times are. */
+.when {
+  font-size: var(--fs-13);
+}

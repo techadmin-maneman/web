@@ -248,8 +248,6 @@ describe("GET /api/clients/{id}", () => {
   });
 });
 
-// The Payments tab showed neither a payment link nor an invoice, and a
-// client who lost Razorpay's text could not be sent the link again.
 // The redesign's client page (docs/decisions/0331-a-clients-pages-as-drawn.md): where their free visits came from, the
 // hair system they wear beside its replace-by date, and their issues raised.
 describe("GET /api/clients/{id}, as the redesign reads it", () => {
@@ -303,6 +301,8 @@ describe("GET /api/clients/{id}, as the redesign reads it", () => {
   });
 });
 
+// The Payments tab showed neither a payment link nor an invoice, and a
+// client who lost Razorpay's text could not be sent the link again.
 describe("GET /api/clients/{id}, its payment links and invoices", () => {
   const FIT = "22222222-2222-4222-8222-222222222223";
   const CONSULTATION = "22222222-2222-4222-8222-222222222224";
