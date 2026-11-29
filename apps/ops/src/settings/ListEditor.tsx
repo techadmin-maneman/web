@@ -69,7 +69,7 @@ export function ListRead({ title, list }: { title: string; list: EditedList }) {
         <p className={form.set}>{setLineOf(list)}</p>
         <ol className={styles.items}>
           {list.items.map((item) => (
-            <li className={styles.item} key={item.code}>
+            <li className={styles.readItem} key={item.code}>
               {item.label}
             </li>
           ))}

@@ -10,6 +10,7 @@ import { answer, fails, JOB_SHEET, json, type Answers } from "./fixtures.ts";
 import { settings as settingsCopy } from "../../apps/ops/src/content/settings.ts";
 import { EDITING } from "../../apps/ops/src/content/common.ts";
 import { settingsPageNames } from "../../apps/ops/src/content/settings-shell.ts";
+import { ROUTE_NEEDS } from "../../src/policy/console-routes.ts";
 
 const copy = settingsCopy.jobSheet;
 
@@ -59,6 +60,26 @@ test("shows a kind’s checklist in its order, who set it, and what was taken of
   await expect(replacement).toContainText(copy.committed);
 });
 
+// A person who may only look reads the list, an item a line, spaced as the list reads, with nothing to change it.
+test("reads a checklist to a person who may only look, an item a line, with nothing to change", async ({ page }) => {
+  const mayCall = Object.keys(ROUTE_NEEDS).filter((route) => !route.startsWith("POST /api/job-sheet"));
+  await open(page, {
+    "GET /api/whoami": json({
+      signed_in_as: "viewer@maneman.in",
+      sign_out: null,
+      staff: { enforced: true, listed: true, grants: [], may_call: mayCall },
+      cities: ["Gurgaon"],
+      every_city: true,
+    }),
+  });
+  const items = checklist(page).getByRole("listitem");
+  await expect(items).toHaveText(SERVICE.map((item) => item.label));
+  await expect(checklist(page).getByRole("button", { name: new RegExp(EDITING.change) })).toHaveCount(0);
+  const first = await items.nth(0).boundingBox();
+  const second = await items.nth(1).boundingBox();
+  expect((second?.y ?? 0) - ((first?.y ?? 0) + (first?.height ?? 0))).toBeGreaterThanOrEqual(7);
+});
+
 test("renames an item where it reads, its client's words and every code kept", async ({ page }) => {
   await open(page, { "POST /api/job-sheet/checklists/{visit_type}": json(JOB_SHEET) });
   const list = checklist(page);
@@ -94,6 +115,11 @@ test("adds an item, a step with no client's words being the technician's alone",
   const words = await list.getByText("Hair system removed", { exact: true }).boundingBox();
   expect(words?.y).toBeGreaterThan((name?.y ?? 0) + (name?.height ?? 0) - 1);
   expect(Math.abs((words?.x ?? 0) - (name?.x ?? 0))).toBeLessThan(2);
+  // Change and the item's own buttons stand on one line.
+  const change = await list.getByRole("button", { name: `${EDITING.change} ${copy.item(1)}` }).boundingBox();
+  const down = await list.getByRole("button", { name: copy.down("Piece removed") }).boundingBox();
+  const middle = (box: typeof change) => (box?.y ?? 0) + (box?.height ?? 0) / 2;
+  expect(Math.abs(middle(change) - middle(down))).toBeLessThan(1.5);
   const adding = await list.getByRole("button", { name: copy.add }).boundingBox();
   expect(adding?.y).toBeLessThan(name?.y ?? 0);
   await list.getByRole("button", { name: copy.add }).click();
