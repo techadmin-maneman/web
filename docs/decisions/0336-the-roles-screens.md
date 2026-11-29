@@ -21,7 +21,7 @@ no mock-up first. Grants still decide until the switch.
      - a built-in one reads its level in each area, and is copied to start one of the business's own;
      - one of the business's own changes its name or one area's level at a time;
      - its delete names who holds it and confirms the delete only then. Where someone was given it since the page
-       read the roles, the API refuses, and the page reads them again so the next ask names them.
+       read the roles, the API refuses; the refusal is said, and the roles are read again so the next ask names them.
    - Add a role sits in the page's head. Adding, copying, changing and deleting are offered only to a person with
      Admin · Manage nationally (`useRunsAccess`, the API's `mayRunAccess`), whether or not the list is enforced, as
      the API asks it.
@@ -52,9 +52,10 @@ no mock-up first. Grants still decide until the switch.
 
 - The preview follows the policy tables, so a route given a new area changes what it says with no change here.
 - **For the switch.** Under today's tables, most Settings pages read nationally (`GET /api/settings`,
-  `GET /api/cities`, `GET /api/slot-times` and more). So a City manager's preview shows Prices but not Business,
-  Scheduling or Visits, though the design gives them their city's. The switch decides which reads become their own
-  places'.
+  `GET /api/cities`, `GET /api/slot-times` and more), and so do Messages' chats and Care team (`GET /api/conversations`,
+  `GET /api/care-team`). So a City manager's preview shows Prices but not Business, Scheduling or Visits, though the
+  design gives them their city's, and a City manager, Care agent or Care manager given a city does not see Messages.
+  The switch decides which reads become their own places'.
 - The switch release adds its banner, the proposal's preview (what each proposed role adds and takes away), and roles
   deciding.
 - Tests:

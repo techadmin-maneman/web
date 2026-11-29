@@ -98,7 +98,7 @@ test("lists the built-in roles and the business's own, each with who holds it", 
     .getByRole("row")
     .filter({ has: page.getByRole("button", { name: copy.open(BUILT_IN_ROLES.admin.name) }) });
   await expect(admin).toContainText(copy.builtIn);
-  await expect(admin).toContainText(copy.holders("owner@maneman.in", 0));
+  await expect(admin.getByRole("cell").last()).toHaveText(copy.holders("owner@maneman.in", 0));
   const night = page.getByRole("row").filter({ has: page.getByRole("button", { name: copy.open("Night desk") }) });
   await expect(night).toContainText(copy.custom);
   expect(await axeViolations(page)).toEqual([]);
@@ -240,11 +240,18 @@ test("deletes a role nobody was named holding unconfirmed, and reads who holds i
   const drawer = page.getByRole("dialog", { name: "Spare desk" });
   await drawer.getByRole("button", { name: copy.deleting.label("Spare desk") }).click();
   await expect(drawer.getByText(copy.deleting.warning("Spare desk"))).toBeVisible();
+  // Someone was given it since the page read the roles: the API refuses, and the roles are read again.
+  const given = {
+    ...spare,
+    held: [...spare.held, { ...ROLES.held[0], id: 9, email: "new.lead@maneman.in", role: "spare" }],
+  } as OpsReply<"/api/roles">;
+  await answer(page, { "GET /api/roles": json(given), "DELETE /api/roles/{id}": fails(409, "in_use") });
   const removal = sent(page, "DELETE", "/api/roles/spare");
-  const reread = page.waitForRequest((request) => request.url().endsWith("/api/roles") && request.method() === "GET");
   await drawer.getByRole("button", { name: copy.deleting.confirm, exact: true }).click();
   expect((await removal).url()).toContain("confirm=false");
-  await reread;
+  await expect(drawer.getByText(copy.errors.in_use)).toBeVisible();
+  await drawer.getByRole("button", { name: copy.deleting.label("Spare desk") }).click();
+  await expect(drawer.getByText(copy.heldWarning("Spare desk", "new.lead@maneman.in"))).toBeVisible();
 });
 
 test("gives a Zone manager only a zone, and Admin no place but national", async ({ page }) => {

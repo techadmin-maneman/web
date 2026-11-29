@@ -20,7 +20,7 @@ export const roles = {
   builtIn: "Built-in",
   custom: "Your own",
   /** Who holds a role: up to two by email, then how many more. */
-  holders: (shown: string, more: number) => (more === 0 ? shown : `${shown} and ${String(more)} more`),
+  holders: (shown: string, more: number) => (more > 0 ? `${shown} and ${String(more)} more` : shown),
   nobody: "Nobody",
   find: "Find a role",
   open: (name: string) => `Open ${name}`,

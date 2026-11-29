@@ -57,8 +57,6 @@ export function RoleRecord(props: {
   readonly onChanged: (book: RolesBook) => void;
   readonly onDeleted: () => void;
   readonly onCopy: () => void;
-  /** The book read again, where a delete found holders the page had not named. */
-  readonly onStale: () => void;
 }) {
   const { role, mayShape } = props;
   if (role.builtIn) return <BuiltIn role={role} mayShape={mayShape} onCopy={props.onCopy} />;
@@ -68,9 +66,13 @@ export function RoleRecord(props: {
     return answer.ok ? null : errorText(copy.errors, answer);
   };
   const holders = holdersOf(props.book, role.id);
+  /** A refusal for holders the page had not named reads the roles again, so the next ask names them. */
   const remove = async () => {
     const answer = await rolesApi.deleteRole(role.id, holders.length > 0);
-    if (!answer.ok && answer.code === "in_use") props.onStale();
+    if (!answer.ok && answer.code === "in_use") {
+      const again = await rolesApi.roles();
+      if (again.ok) props.onChanged(again.body);
+    }
     return answer;
   };
   return (
