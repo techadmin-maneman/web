@@ -26,9 +26,14 @@ export const ledger = {
     more: (cap: number) => `Showing the latest ${String(cap)}. Choose fewer days to see the rest.`,
   },
   kinds: { visit: "Visit", late_fee: "Late fee" } as Readonly<Record<string, string | undefined>>,
-  methods: { upi: "UPI", card: "Card", netbanking: "Net banking", wallet: "Wallet" } as Readonly<
-    Record<string, string | undefined>
-  >,
+  methods: {
+    upi: "UPI",
+    card: "Card",
+    netbanking: "Net banking",
+    wallet: "Wallet",
+    emi: "EMI",
+    paylater: "Pay later",
+  } as Readonly<Record<string, string | undefined>>,
   statuses: {
     authorized: "Processing",
     captured: "Paid",

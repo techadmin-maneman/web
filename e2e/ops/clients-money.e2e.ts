@@ -332,7 +332,9 @@ test("reads a consultation closed with no outcome as done, and says where a code
 test("says how each payment was made, and where the free visits came from", async ({ page }) => {
   await openClient(page, `/clients/${CLIENT.id}/payments`);
   const paid = page.getByRole("region", { name: opsCopy.clients.payments.title }).getByRole("row").nth(1);
-  await expect(paid).toContainText(ledger.methods.upi ?? "");
+  const upi = ledger.methods.upi;
+  if (upi === undefined) throw new Error("Ledger names no UPI");
+  await expect(paid).toContainText(upi);
   const card = page.getByRole("region", { name: opsCopy.clients.credits.title });
   await expect(card).toContainText(`${opsCopy.clients.credits.from}1 referral reward; 1 remedy, technician late`);
 });
