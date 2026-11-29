@@ -92,7 +92,7 @@ Frappe's approved payroll reaches Books, Zoho Expense and the technicians' phone
 
 ## Frappe setup
 
-One re-runnable script, `scripts/hr/frappe-setup.ts`, writes every setting below. Each record is created or updated by
+One re-runnable script, `scripts/ops/setup-frappe.ts`, writes every setting below. Each record is created or updated by
 name, so running it twice changes nothing. It is run by hand with the owner's key.
 
 ### Company and structure
