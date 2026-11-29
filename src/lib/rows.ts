@@ -1419,6 +1419,19 @@ export interface Rows {
     readonly requested_at: string;
     readonly settled_at: string | null;
   };
+  readonly role_levels: {
+    readonly role_id: string;
+    readonly area: string;
+    readonly level: string;
+  };
+  readonly roles: {
+    readonly id: string;
+    readonly name: string;
+    readonly created_by: string;
+    readonly created_at: string;
+    readonly changed_by: string | null;
+    readonly changed_at: string | null;
+  };
   readonly serviceable_pincodes: {
     readonly pincode: string;
     readonly area: string;
@@ -1577,6 +1590,7 @@ export interface Rows {
     readonly enforced: number;
     readonly set_by: string | null;
     readonly set_at: string | null;
+    readonly model: string;
   };
   readonly staff_grants: {
     readonly id: number;
@@ -1602,6 +1616,15 @@ export interface Rows {
     readonly endpoint: string;
     readonly email: string;
     readonly subscribed_at: string;
+  };
+  readonly staff_roles: {
+    readonly id: number;
+    readonly email: string;
+    readonly role: string;
+    readonly geography: string;
+    readonly place: string | null;
+    readonly given_by: string;
+    readonly given_at: string;
   };
   readonly staff_service_tokens: {
     readonly client_id: string;
