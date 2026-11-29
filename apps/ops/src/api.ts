@@ -158,6 +158,7 @@ export type RolesBook = Body<paths["/api/roles"]["get"]>;
 export type RoleSave = Sent<paths["/api/roles"]["post"]>;
 export type RoleGive = Sent<paths["/api/staff/roles"]["post"]>;
 export type AccessProposal = Body<paths["/api/access/proposal"]["get"]>;
+export type DiscountCodeUses = Body<paths["/api/discount-code-uses"]["get"]>;
 export type AccessSwitch = Sent<paths["/api/access/roles"]["post"]>;
 
 export type NoShowCase = Body<paths["/api/no-shows"]["get"]>["cases"][number];

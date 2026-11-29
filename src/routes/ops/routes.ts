@@ -30,6 +30,7 @@ import { registerOpsCredits } from "./credits.ts";
 import { registerOpsCustomOrders } from "./custom-orders.ts";
 import { registerOpsDemandEvents } from "./demand-events.ts";
 import { registerOpsDiscountCodes } from "./discount-codes.ts";
+import { registerOpsDiscountCodeUses } from "./discount-code-uses.ts";
 import { registerOpsDriving } from "./driving.ts";
 import { registerOpsDispatchDay } from "./dispatch-day.ts";
 import { registerOpsDispatchMoves } from "./dispatch-moves.ts";
@@ -264,6 +265,7 @@ export const OPS_ROUTES: readonly ((app: App) => void)[] = [
   registerOpsWhoami,
   // Discount codes, and a code on a client's visit (docs/decisions/0108-discount-codes.md).
   registerOpsDiscountCodes,
+  registerOpsDiscountCodeUses,
   // Who may do what in the console.
   registerOpsStaff,
   registerOpsRoles,

@@ -384,7 +384,7 @@ export async function signedByFrappe(secret: string, body: string, signature: st
 ### Task 10: Docs, staging, review, push
 
 - [ ] **Docs:**
-  - ADR 0337 (HR sync: webhooks as hints, the hourly reconcile, the test-only guard, the 4-hour half day)
+  - ADR 0339 (HR sync: webhooks as hints, the hourly reconcile, the test-only guard, the 4-hour half day)
   - `docs/provisioning.md`: the integration user, the webhook secret, wrangler secrets
   - `docs/go-live.md`: production's webhooks, `HR_PROVIDER=frappe`, linking by mobile
 - [ ] **Staging secrets:** set them from the integration user's key, piped into `wrangler secret put` with no value
@@ -458,7 +458,7 @@ export async function signedByFrappe(secret: string, body: string, signature: st
 
 ### Task 16: Docs, owner tokens, review, push
 
-- **ADR 0338:** the payroll journal, expenses through payroll, payslips read on demand.
+- **PR 2's ADR (the next free number):** the payroll journal, expenses through payroll, payslips read on demand.
 - **Provisioning:** the Zoho Expense token's scopes, and Books' token remade with `ZohoBooks.accountants.CREATE`.
 - **Staging run:** a test employee's December payroll end to end, with Books and Zoho Expense on stand-ins.
 - **Checks, four reviewers, push.**

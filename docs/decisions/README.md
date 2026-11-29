@@ -2,7 +2,7 @@
 
 Every decision this repository was built on, oldest first. A record says what was decided and why, and is not rewritten to say something else: a later record changes it, and says so in its own header (ADR 0001). **Changed by** gathers those later records, from either side, so an old record's reader knows to read on. How each part of the business works today, with the few records that still govern it, is on its page in [how it works](../how-it-works/README.md).
 
-This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0339. 0090 and 0091 were taken for records never written, and stay unused.
+This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0340. 0090 and 0091 were taken for records never written, and stay unused.
 
 ## By topic
 
@@ -176,7 +176,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 - [0296](0296-no-empty-reference-photograph.md) A guided task draws no reference photograph until it has one
 - [0298](0298-past-weeks-on-schedule.md) Schedule goes back to past weeks, and never past this one
 - [0311](0311-dated-technician-grades.md) Dated technician grades
-- [0338](0338-frappe-hr-sync.md) Frappe HR: people and leave kept in step with the console
+- [0339](0339-frappe-hr-sync.md) Frappe HR: people and leave kept in step with the console
 
 ### Money and Books
 
@@ -371,6 +371,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 - [0335](0335-roles.md) Roles: the built-in ones, the business's own, and who holds which
 - [0336](0336-the-roles-screens.md) The roles screens: Roles, a person's roles on Staff, and what they'll see
 - [0337](0337-the-switch.md) The switch: roles decide, with a week to switch back
+- [0338](0338-every-use.md) Discount codes: every use
 
 ## Every decision, oldest first
 
@@ -711,4 +712,5 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0335](0335-roles.md) | Roles: the built-in ones, the business's own, and who holds which | 2026-11-29 | accepted |  |
 | [0336](0336-the-roles-screens.md) | The roles screens: Roles, a person's roles on Staff, and what they'll see | 2026-11-29 | accepted |  |
 | [0337](0337-the-switch.md) | The switch: roles decide, with a week to switch back | 2026-11-29 | accepted |  |
-| [0338](0338-frappe-hr-sync.md) | Frappe HR: people and leave kept in step with the console | 2026-11-30 | accepted |  |
+| [0338](0338-every-use.md) | Discount codes: every use | 2026-11-30 | accepted |  |
+| [0339](0339-frappe-hr-sync.md) | Frappe HR: people and leave kept in step with the console | 2026-11-30 | accepted |  |

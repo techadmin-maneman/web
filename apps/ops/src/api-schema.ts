@@ -28608,6 +28608,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/discount-code-uses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every use of every discount code, newest first, within the caller's cities */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Any part of a client's name or a code. */
+                    search?: string;
+                    code?: string;
+                    /** @description The month in India the use was made in, as 2026-11. */
+                    month?: string;
+                    /** @description The last page's next_cursor. */
+                    cursor?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description A page of uses */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DiscountCodeUses"];
+                    };
+                };
+                /** @description invalid_request: a cursor no page gave */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_request";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "access_required" | "not_permitted";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/staff/delete": {
         parameters: {
             query?: never;
@@ -35833,6 +35913,24 @@ export interface components {
             amount_off: number | null;
             /** @enum {string} */
             given_by: "client" | "technician" | "ops";
+        };
+        DiscountCodeUses: {
+            uses: {
+                id: string;
+                at: string;
+                code: string;
+                person_id: string;
+                client: string | null;
+                /** @description The visit's kind; null for a booking not yet a visit. */
+                visit: string | null;
+                /** @description Paise taken off; null until the visit is priced. */
+                amount_off: number | null;
+                /** @enum {string} */
+                given_by: "client" | "technician" | "ops";
+                /** @description The client's, the technician's or the member of staff's ID. */
+                given_by_id: string;
+            }[];
+            next_cursor: string | null;
         };
         StaffBook: {
             enforced: {

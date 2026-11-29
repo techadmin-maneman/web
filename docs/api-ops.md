@@ -38937,6 +38937,91 @@ Take the code off a client's visit, before it is paid for, its link is made, or 
 }
 ```
 
+### GET /api/discount-code-uses
+
+Every use of every discount code, newest first, within the caller's cities
+
+**200**: A page of uses
+
+```json
+{
+  "$ref": "#/components/schemas/DiscountCodeUses"
+}
+```
+
+**400**: invalid_request: a cursor no page gave
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
 ### POST /api/staff/delete
 
 Take a member of staff off the list, with their grants. What they did stays in the audit log
@@ -68351,6 +68436,91 @@ For the switch from grants: each member of staff's grants, and the roles propose
     "code",
     "amount_off",
     "given_by"
+  ],
+  "additionalProperties": false
+}
+```
+
+### DiscountCodeUses
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "uses": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "person_id": {
+            "type": "string"
+          },
+          "client": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "visit": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The visit's kind; null for a booking not yet a visit."
+          },
+          "amount_off": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Paise taken off; null until the visit is priced."
+          },
+          "given_by": {
+            "type": "string",
+            "enum": [
+              "client",
+              "technician",
+              "ops"
+            ]
+          },
+          "given_by_id": {
+            "type": "string",
+            "description": "The client's, the technician's or the member of staff's ID."
+          }
+        },
+        "required": [
+          "id",
+          "at",
+          "code",
+          "person_id",
+          "client",
+          "visit",
+          "amount_off",
+          "given_by",
+          "given_by_id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "next_cursor": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  },
+  "required": [
+    "uses",
+    "next_cursor"
   ],
   "additionalProperties": false
 }

@@ -684,7 +684,7 @@ Anything that sends more than 50 API requests in 10 seconds from one address is 
 
 ## 16. Frappe HR
 
-Staff records, leave and payroll live in Frappe HR (docs/hr/frappe-hr-design.md, ADR 0338). Staging and production
+Staff records, leave and payroll live in Frappe HR (docs/hr/frappe-hr-design.md, ADR 0339). Staging and production
 share the one site; staging reads and writes its Test employees alone (`FRAPPE_TEST_EMPLOYEES_ONLY`).
 
 1. **The site's setup.** With a System Manager's key in `.env.frappe` (docs/env-files.md), run

@@ -1,4 +1,4 @@
-# 0338. Frappe HR: people and leave kept in step with the console
+# 0339. Frappe HR: people and leave kept in step with the console
 
 - Status: accepted
 - Date: 2026-11-30
