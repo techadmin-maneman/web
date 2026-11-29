@@ -17,6 +17,7 @@ import { rosterTechnician } from "../../domain/dispatch/technician-roster.ts";
 import { setHome, setRadius, setWeek } from "../../domain/dispatch/technician-days.ts";
 import { SuggestionsSchema } from "../schemas/address.ts";
 import { HomeSchema, WorkingDaySchema } from "../schemas/technician-days.ts";
+import { assignWeeklyOffSoon } from "../../http/hr-push.ts";
 
 const technicianId = z.object({ id: z.uuid() });
 const unknownTechnician = errorResponse("not_found: no such technician in the caller's cities");
@@ -157,6 +158,7 @@ export function registerOpsTechnicianDays(app: App): void {
       },
       now: c.var.deps.now(),
     });
+    await assignWeeklyOffSoon(c, "technician", id);
     return c.json({ days: sorted }, 200);
   });
 

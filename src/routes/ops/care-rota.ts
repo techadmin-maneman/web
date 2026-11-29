@@ -11,7 +11,7 @@ import { actorOf, staffMemberOf } from "../../http/audit.ts";
 import { careTeam, moveAllClients, setCareName } from "../../domain/care/care-people.ts";
 import { addLeave, deleteLeave, setOnShift, setWeeklyOff } from "../../domain/care/cover.ts";
 import { indiaDate } from "../../lib/india-time.ts";
-import { pushLeaveSoon } from "../../http/hr-push.ts";
+import { assignWeeklyOffSoon, pushLeaveSoon } from "../../http/hr-push.ts";
 
 const DATE = z.iso.date();
 const done = { description: "Done", ...json(z.object({ ok: z.literal(true) }).strict()) };
@@ -116,6 +116,7 @@ export function registerOpsCareRota(app: App): void {
     const { email, weekdays } = c.req.valid("json");
     if (!(await onTheTeam(c, email))) return refuse(c, "invalid_request", ["email"]);
     await setWeeklyOff(c.env.DB, { ...changeOf(c), email, weekdays: [...new Set(weekdays)].sort() });
+    await assignWeeklyOffSoon(c, "care", email);
     return c.json({ ok: true as const }, 200);
   });
 

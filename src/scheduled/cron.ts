@@ -88,7 +88,7 @@ import {
   stockRisksJob,
 } from "./stock-jobs.ts";
 import { clientAlertsJob } from "./client-alerts.ts";
-import { hrPendingJob, hrReconcileJob, hrRelievingJob } from "./hr-jobs.ts";
+import { hrPendingJob, hrReconcileJob, hrRelievingJob, hrWeeklyOffsJob } from "./hr-jobs.ts";
 
 export interface CronContext {
   readonly env: Env;
@@ -476,6 +476,8 @@ export const CRON_JOBS: readonly CronJob[] = [
   { name: "cycle_counts", needs: "nothing", every: 60, at: 45, slot: { hour: 9 }, run: cycleCountsJob },
   // Technicians Frappe HR says have left, switched off the day after their last (src/scheduled/hr-jobs.ts).
   { name: "hr_relieving", needs: "hr", every: 60, at: 7, slot: { hour: 0 }, run: hrRelievingJob },
+  // Each person's weekly off on their Frappe holiday list (src/domain/hr/weekly-off.ts).
+  { name: "hr_weekly_offs", needs: "hr", every: 60, at: 13, slot: { hour: 1 }, run: hrWeeklyOffsJob },
   { name: "expiring_stock", needs: "nothing", every: 60, at: 55, slot: { hour: 9 }, run: expiringStockJob },
   { name: "overdue_transfers", needs: "nothing", every: 60, at: 25, slot: { hour: 9 }, run: overdueTransfersJob },
   { name: "missed_jobs", needs: "nothing", every: 60, at: 34, run: missedJobsJob },

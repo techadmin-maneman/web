@@ -339,20 +339,24 @@ function holidays(site: Site): Pick<HrProvider, "assignHolidayList"> {
   return {
     async assignHolidayList(employeeId, holidayList, from) {
       await site.existing(employeeId);
-      const held = await site.list("holiday_assignments", "Holiday List Assignment", {
-        fields: ["name", "holiday_list"],
+      // The list in force on the day: the latest assignment from that day or before. The same one is left as it is.
+      const [inForce] = await site.list("holiday_assignments", "Holiday List Assignment", {
+        fields: ["name", "holiday_list", "from_date"],
         filters: [
           ["applicable_for", "=", "Employee"],
           ["assigned_to", "=", employeeId],
-          ["from_date", "=", from],
+          ["from_date", "<=", from],
           ["docstatus", "=", 1],
         ],
+        order_by: "from_date desc",
+        limit_page_length: 1,
       });
-      if (held.some((row) => row.holiday_list === holidayList)) return;
-      for (const row of held) {
+      if (inForce?.holiday_list === holidayList) return;
+      // One from the same day is replaced: Frappe holds one an employee a day.
+      if (inForce?.from_date === from) {
         await site.method("cancel_assignment", "frappe.client.cancel", {
           doctype: "Holiday List Assignment",
-          name: row.name,
+          name: inForce.name,
         });
       }
       const made = dataOf(

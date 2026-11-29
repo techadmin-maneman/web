@@ -1,6 +1,7 @@
 // What the Frappe HR site must hold (docs/hr/frappe-hr-design.md, "Frappe setup"): structure, leave, holidays, salary,
 // settings and webhooks, as data. scripts/ops/setup-frappe.ts compares the site with it and changes only what differs.
 
+import { FIELD_LISTS, FIELD_LISTS_FROM, fieldListName } from "../../src/domain/hr/weekly-off.ts";
 import { SETTINGS, type SettingsStep } from "./frappe-setup-settings.ts";
 
 export type Doc = Readonly<Record<string, unknown>>;
@@ -50,13 +51,13 @@ export const PAYROLL_APPROVER = "Payroll Approver";
 export const APPROVER_PROFILE = "Payroll approver";
 
 /** The first day Frappe runs payroll, and the last day the field holiday lists cover. */
-const FIRST_DAY = "2026-12-01";
+const FIRST_DAY = FIELD_LISTS_FROM;
 const FIELD_LISTS_END = "2027-12-31";
 
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"] as const;
 
-export const fieldListName = (weekday: number): string => `Field: off ${WEEKDAYS[weekday] ?? "?"}`;
-export const FIELD_LISTS: readonly string[] = WEEKDAYS.map((_, day) => fieldListName(day));
+// The console names the lists the same way when it gives each person theirs.
+export { FIELD_LISTS, fieldListName };
 
 /** Every date between two dates, both included, that falls on the weekday (0 Sunday to 6 Saturday). */
 export function weeklyOffDates(weekday: number, from: string, to: string): string[] {

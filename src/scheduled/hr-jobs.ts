@@ -4,6 +4,7 @@
 import { switchOffRelieved } from "../domain/hr/employees.ts";
 import { pushPending, type PushContext } from "../domain/hr/leave-push.ts";
 import { reconcile } from "../domain/hr/reconcile.ts";
+import { assignAllWeeklyOffs } from "../domain/hr/weekly-off.ts";
 import { indiaDate } from "../lib/india-time.ts";
 import type { CronContext } from "./cron.ts";
 
@@ -29,4 +30,11 @@ export async function hrPendingJob(cron: CronContext) {
 export async function hrReconcileJob(cron: CronContext) {
   const context = await syncContext(cron);
   return context === null ? { employees: 0, leave: 0, sent: 0 } : reconcile(context);
+}
+
+/** Each night: every linked technician and Care member holds the field list of their weekly off, from today. */
+export async function hrWeeklyOffsJob(cron: CronContext) {
+  const context = await syncContext(cron);
+  if (context !== null) await assignAllWeeklyOffs(context, cron.slot?.date ?? indiaDate(context.now));
+  return { ran: context !== null };
 }

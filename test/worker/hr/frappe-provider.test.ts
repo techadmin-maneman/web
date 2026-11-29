@@ -184,6 +184,49 @@ describe("finding what Frappe holds", () => {
   });
 });
 
+describe("a holiday list given to an employee", () => {
+  it("is left as it is when the list in force from that day is the same", async () => {
+    const fake = site({
+      employees: { "HR-EMP-00002": TEST_TECHNICIAN },
+      answers: {
+        "GET /api/resource/Holiday List Assignment": {
+          status: 200,
+          body: { data: [{ name: "HR-HLA-2026-00004", holiday_list: "Field: off Tuesday", from_date: "2026-12-01" }] },
+        },
+      },
+    });
+    const hr = createFrappeHr(SETTINGS, { fetch: fake.fetch, log });
+    await hr.assignHolidayList("HR-EMP-00002", "Field: off Tuesday", "2026-12-14");
+    expect(fake.calls.filter((c) => c.method !== "GET")).toEqual([]);
+    const asked = fake.calls.find((c) => c.path.startsWith("/api/resource/Holiday List Assignment?"));
+    const params = new URLSearchParams(asked?.path.split("?")[1]);
+    expect(JSON.parse(params.get("filters") ?? "null")).toContainEqual(["from_date", "<=", "2026-12-14"]);
+    expect(params.get("order_by")).toBe("from_date desc");
+  });
+
+  it("starts from that day when the list in force is another", async () => {
+    const fake = site({
+      employees: { "HR-EMP-00002": TEST_TECHNICIAN },
+      answers: {
+        "GET /api/resource/Holiday List Assignment": {
+          status: 200,
+          body: { data: [{ name: "HR-HLA-2026-00004", holiday_list: "Field: off Monday", from_date: "2026-12-01" }] },
+        },
+        "POST /api/resource/Holiday List Assignment": { status: 200, body: { data: { name: "HR-HLA-2026-00005" } } },
+      },
+    });
+    const hr = createFrappeHr(SETTINGS, { fetch: fake.fetch, log });
+    await hr.assignHolidayList("HR-EMP-00002", "Field: off Tuesday", "2026-12-14");
+    const made = fake.calls.find((c) => c.method === "POST" && c.path.startsWith("/api/resource/Holiday List Assignment"));
+    expect(made?.body).toEqual({
+      applicable_for: "Employee",
+      assigned_to: "HR-EMP-00002",
+      holiday_list: "Field: off Tuesday",
+      from_date: "2026-12-14",
+    });
+  });
+});
+
 describe("Frappe's refusals", () => {
   const leave = { employeeId: "HR-EMP-00002", type: "casual" as const, from: "2026-12-07", to: "2026-12-07" };
 
