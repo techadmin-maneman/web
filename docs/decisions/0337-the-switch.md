@@ -56,8 +56,9 @@ left for it. The owner ruled on 29 November 2026:
    while another active person holds Admin nationally. Every statement of the batch carries that test, which the change
    itself cannot alter, so two admins acting at once cannot both pass.
 6. **The console** decides by roles where whoami says roles decide (`model`, and the caller's `roles`).
-   - Staff shows the switch to whoever runs access: each person's proposal, each role ticked to be given, and what
-     they would lose, by area, level and place.
+   - Staff shows the switch to whoever runs access: everyone listed, those switched off too (their roles are given,
+     for when they are let in again), each person's proposal ticked to be given, and where a level would move, by area
+     and place. One holding no role and offered none is told they will see nothing.
    - Use roles asks for ROLES to be typed. For the week after, Staff says when roles took over and offers Switch back.
 
 ## Consequences

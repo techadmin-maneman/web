@@ -81,6 +81,55 @@ describe("Cities and closed days, kept to the reader's cities", () => {
   });
 });
 
+describe("a city's prices and GST registration, only with Money there", () => {
+  it("hides them from a city's admin, and shows them once they hold Money there", async () => {
+    await env.DB.prepare("UPDATE cities SET state_code = 'DL' WHERE name = 'Delhi'").run();
+    await env.DB.prepare(
+      `INSERT INTO city_prices (item, tier, city, amount_ex_gst, gst_percent, valid_from)
+       VALUES ('consultation', 'standard', 'Delhi', 50000, 18, '2026-01-01')`,
+    ).run();
+    await env.DB.prepare(
+      `INSERT INTO gst_registrations (state_code, gstin, added_by, added_at)
+       VALUES ('DL', '07AAAAA0000A1Z5', 'owner@maneman.in', ?1)`,
+    )
+      .bind(AT)
+      .run();
+    type Cities = { prices: { city: string }[]; registrations: { state_code: string }[] };
+    const admin = await staffAs("admin.only@maneman.in", ["admin:view:city:Delhi"]);
+    const without = await (await request(admin, "/api/cities")).json<Cities>();
+    expect(without.prices).toEqual([]);
+    expect(without.registrations).toEqual([]);
+    const paid = await staffAs("admin.money@maneman.in", ["admin:view:city:Delhi", "finance:view:city:Delhi"]);
+    const shown = await (await request(paid, "/api/cities")).json<Cities>();
+    expect(shown.prices.map((price) => price.city)).toEqual(["Delhi"]);
+    expect(shown.registrations.map((each) => each.state_code)).toEqual(["DL"]);
+  });
+});
+
+describe("the inbox, for a reader in the chat's city", () => {
+  it("lists the chat to Care in its client's city", async () => {
+    const city = await (
+      await env.DB.prepare(
+        "SELECT p.city FROM addresses a JOIN serviceable_pincodes p ON p.pincode = a.pincode WHERE a.person_id = ?1",
+      )
+        .bind(CLIENT)
+        .first<{ city: string }>()
+    )?.city;
+    expect(city).toBe("Gurgaon");
+    const care = await staffAs("care.gurgaon@maneman.in", ["customer_care:view:city:Gurgaon"]);
+    expect(await (await request(care, "/api/conversations")).text()).toContain(CHAT);
+  });
+});
+
+describe("Settings while the list is not enforced", () => {
+  it("lists every rule to anyone, as nothing is narrowed then", async () => {
+    await env.DB.prepare("UPDATE staff_access_mode SET enforced = 0 WHERE id = 1").run();
+    const nobody = await staffAs("nobody@maneman.in", []);
+    const read = await (await request(nobody, "/api/settings")).json<{ settings: { name: string }[] }>();
+    expect(read.settings.map((rule) => rule.name)).toEqual(expect.arrayContaining(["no_show_wait_min", "care_times"]));
+  });
+});
+
 describe("Settings, once roles decide", () => {
   it("lists a reader the rules of their own areas, and changes those alone", async () => {
     await listStaff("care.lead@maneman.in", []);

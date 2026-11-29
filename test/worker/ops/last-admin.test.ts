@@ -86,4 +86,12 @@ describe("the last national Admin, in the write", () => {
     };
     expect(await saveStaffMember(env.DB, { email: TWO, entry, before: ADMIN, ...change })).toBe(true);
   });
+
+  it("takes back an inactive holder's Admin role, which keeps no one in, though no active person holds one", async () => {
+    await listStaff("three@maneman.in", [], false);
+    const three = await giveAdminRole("three@maneman.in");
+    expect(await takeRole(env.DB, { held: held(three, "three@maneman.in"), holderActive: false, ...change })).toBe(
+      true,
+    );
+  });
 });

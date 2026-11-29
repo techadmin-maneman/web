@@ -73,12 +73,15 @@ function PersonProposed(props: {
   const { person, proposed, left } = props;
   const kept = proposed.filter((role) => !left.has(keyOf(person.email, role)));
   const grants = person.grants.map(grantWords).join(", ");
-  const moves = proposed.length === 0 ? copy.nothing : movesOf(props.staff, props.book, person, kept);
+  const holds = props.book.held.some((each) => each.email === person.email);
+  const moves = proposed.length === 0 && !holds ? copy.nothing : movesOf(props.staff, props.book, person, kept);
+  const said = [person.active ? "" : copy.off, grants === "" ? "" : `${grants}.`, moves];
   return (
     <li className={form.rule}>
       <ChoiceGroup
         legend={<span className={styles.email}>{person.email}</span>}
-        hint={[grants === "" ? "" : `${grants}.`, moves].filter((said) => said !== "").join(" ")}
+        legendLook="title"
+        hint={said.filter((each) => each !== "").join(" ")}
       >
         {proposed.map((role) => {
           const key = keyOf(person.email, role);
@@ -104,7 +107,8 @@ function SwitchToRoles({ staff, book }: { staff: StaffList; book: RolesBook }) {
   if (loaded.state === "loading") return <PanelLoading />;
   if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
   const proposedFor = (email: string) => loaded.value.people.find((each) => each.email === email)?.roles ?? [];
-  const people = staff.people.filter((person) => person.active);
+  // Everyone listed, those switched off too: their roles are given, for when they are let in again.
+  const people = staff.people;
   const give = people.flatMap((person) =>
     proposedFor(person.email)
       .filter((role) => !left.has(keyOf(person.email, role)))
@@ -165,7 +169,7 @@ function RolesDecide({ rolesSince }: { rolesSince: string }) {
           <div className={form.recordFoot}>
             <DeleteAction
               tone="danger"
-              icon={ACTION_ICONS.powerOff}
+              icon={ACTION_ICONS.rotateCcw}
               name={words.title}
               words={words.back}
               send={() => rolesApi.switchTo({ use: "grants" })}

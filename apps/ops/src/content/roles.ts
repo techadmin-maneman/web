@@ -113,7 +113,9 @@ export const roles = {
     lost: (area: string, was: string, now: string) => `${area}: ${was} to ${now}`,
     /** Someone listed with no role proposed. */
     nothing: "No role. Sees nothing once roles decide.",
-    /** "Money (View) in Gurgaon", "Money (View) nationally" */
+    /** Someone switched off: their roles are given, for when they are let in again. */
+    off: "Switched off.",
+    /** "Supply chain: Manage to Act in Gurgaon", "Money: View to None nationally" */
     at: (lost: string, place: string | null) => (place === null ? `${lost} nationally` : `${lost} in ${place}`),
     typed: "ROLES",
     use: {
