@@ -119,6 +119,35 @@ test.describe("the packages", () => {
     expect(await axeViolations(page)).toEqual([]);
   });
 
+  // Retired packages ran among those on sale, and a price not set read as a dash.
+  test("lists the current packages, a chip each for the retired and every one, and a price not set as such", async ({
+    page,
+  }) => {
+    const [essential] = PACKAGES.packages;
+    if (essential === undefined) throw new Error("no package to retire");
+    const classic = { ...essential, code: "classic", name: "Mane Man Classic", retired_date: "2027-08-31" };
+    await open(page, "/settings/packages", {
+      "GET /api/packages": json({ ...PACKAGES, packages: [...PACKAGES.packages, { ...classic, offered: false }] }),
+    });
+    const list = panel(page, packagesCopy.title);
+    const views = list.getByRole("radiogroup", { name: packagesCopy.views.label });
+    const view = (name: string) => views.getByRole("radio").filter({ hasText: name });
+    await expect(view(packagesCopy.views.current)).toBeChecked();
+    await expect(view(packagesCopy.views.current)).toContainText("2");
+    await expect(view(packagesCopy.views.retired)).toContainText("1");
+    await expect(view(packagesCopy.views.all)).toContainText("3");
+    await expect(list.getByRole("row").filter({ hasText: classic.name })).toHaveCount(0);
+    const natural = list.getByRole("row").filter({ hasText: "Mane Man Natural" });
+    await expect(natural.getByRole("cell").nth(1)).toHaveText(packagesCopy.unpriced);
+    await expect(page.getByText(packagesCopy.unsellable(["Mane Man Natural"]))).toBeVisible();
+
+    await view(packagesCopy.views.retired).click();
+    await expect(list.getByRole("row").filter({ hasText: classic.name })).toContainText(packagesCopy.status.retired);
+    await expect(natural).toHaveCount(0);
+    await expect(page.getByText(packagesCopy.unsellable(["Mane Man Natural"]))).toHaveCount(0);
+    expect(await axeViolations(page)).toEqual([]);
+  });
+
   test("opens a package's record beneath the list, each part's figures changed from its row", async ({ page }) => {
     await open(page, "/settings/packages", { "PATCH /api/packages/essential": json(PACKAGES) });
     const record = await opened(page, "Mane Man Essential");

@@ -28,6 +28,14 @@
   margin: 0;
 }
 
+/* The views, a chip each: they run on to a second line rather than out of the panel. */
+.views {
+  display: flex;
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  gap: var(--sp-8);
+}
+
 /* What a code will be, read beneath the boxes as they are filled in. */
 .summary {
   margin: var(--sp-12) 0 0;

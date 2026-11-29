@@ -13,6 +13,7 @@ import { Label, TextInput } from "@maneman/ui/Field";
 import { Panel } from "@maneman/ui/Panel";
 import { FIGURE, Table, TableScroll } from "@maneman/ui/Table";
 import { TextButton } from "@maneman/ui/TextLink";
+import { ToggleButton } from "@maneman/ui/ToggleButton";
 import { useLoad } from "@maneman/ui/useLoad";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { useRowPanel, type RowOpener } from "@maneman/ui/useRowPanel";
@@ -38,10 +39,45 @@ import styles from "./packages.module.css";
 const loadPackages = () => packagesApi.packages();
 const loadCosts = () => pricesApi.standardCosts();
 
+const VIEWS = ["current", "retired", "all"] as const;
+type View = (typeof VIEWS)[number];
+
+const isRetired = (each: Package, today: string) => each.retired_date !== null && each.retired_date <= today;
+
+/** The packages a view shows: those sold or still to be, those retired, or every one. */
+function inView({ packages, today }: Packages, view: View): readonly Package[] {
+  return view === "all" ? packages : packages.filter((each) => isRetired(each, today) === (view === "retired"));
+}
+
+/** The views over the list, a chip each with how many it holds, every one in sight. */
+function ViewChoice(props: {
+  readonly packages: Packages;
+  readonly view: View;
+  readonly onView: (view: View) => void;
+}) {
+  return (
+    <div className={styles.views} role="radiogroup" aria-label={copy.views.label}>
+      {VIEWS.map((each) => (
+        <ToggleButton
+          key={each}
+          asRadio
+          filled
+          pressed={props.view === each}
+          count={inView(props.packages, each).length}
+          onClick={() => {
+            props.onView(each);
+          }}
+        >
+          {copy.views[each]}
+        </ToggleButton>
+      ))}
+    </div>
+  );
+}
+
 /** Where a package stands today: on sale, not yet priced, retiring from a day, or retired. */
 function statusOf(each: Package, today: string) {
-  if (each.retired_date !== null && each.retired_date <= today)
-    return <Badge tone="neutral">{copy.status.retired}</Badge>;
+  if (isRetired(each, today)) return <Badge tone="neutral">{copy.status.retired}</Badge>;
   if (each.retired_date !== null) {
     return <Badge tone="warning">{copy.status.retiring(shortDate(each.retired_date))}</Badge>;
   }
@@ -52,9 +88,12 @@ function statusOf(each: Package, today: string) {
   );
 }
 
-/** A price in its column, or a gap where it has none yet. */
-const priceOrGap = (price: Parameters<typeof priceText>[0] | null | undefined) =>
-  price === null || price === undefined ? copy.gap : priceText(price);
+/** A price not set yet, in the warning's colour, as the redesign writes it. */
+const NOT_PRICED = <span className={styles.unpriced}>{copy.unpriced}</span>;
+
+/** A price in its column, or that it has none yet. */
+const priceOrNot = (price: Parameters<typeof priceText>[0] | null | undefined) =>
+  price === null || price === undefined ? NOT_PRICED : priceText(price);
 
 /** One package's figures, a column each. */
 function PackageFigures({ each, costs }: { readonly each: Package; readonly costs: readonly ProductCost[] }) {
@@ -62,16 +101,16 @@ function PackageFigures({ each, costs }: { readonly each: Package; readonly cost
   const margin = firstFitMargin(each, cost);
   return (
     <>
-      <td className={FIGURE}>{priceOrGap(cheapestHairSystem(each)?.price)}</td>
+      <td className={FIGURE}>{priceOrNot(cheapestHairSystem(each)?.price)}</td>
       <td className={FIGURE}>
         {each.service.price === null
-          ? copy.gap
+          ? NOT_PRICED
           : copy.serviceEvery(priceText(each.service.price), each.service.every_days)}
       </td>
-      <td className={FIGURE}>{priceOrGap(each.first_fit.from)}</td>
+      <td className={FIGURE}>{priceOrNot(each.first_fit.from)}</td>
       <td className={FIGURE}>
         {each.replacement.price === null
-          ? copy.gap
+          ? NOT_PRICED
           : copy.replacementAfter(priceText(each.replacement.price), each.replacement.after_months)}
       </td>
       <td className={FIGURE}>{cost === null ? copy.gap : rupees(cost)}</td>
@@ -80,22 +119,27 @@ function PackageFigures({ each, costs }: { readonly each: Package; readonly cost
   );
 }
 
-/** Beneath the list, in a notice: the packages on sale but not yet sold, for want of a priced hair system, named. */
-function Unsellable({ packages: { packages, today } }: { readonly packages: Packages }) {
+/** Beneath the list, in a notice, but for the retired: the packages not yet sold, for want of a priced hair system. */
+function Unsellable(props: { readonly packages: Packages; readonly view: View }) {
   useHeaderSub(copy.inclusive);
-  const names = packages
-    .filter((each) => !each.offered && (each.retired_date === null || each.retired_date > today))
+  const names = inView(props.packages, "current")
+    .filter((each) => !each.offered)
     .map((each) => each.name);
-  return names.length === 0 ? null : <Notice tone="warning">{copy.unsellable(names)}</Notice>;
+  return names.length === 0 || props.view === "retired" ? null : (
+    <Notice tone="warning">{copy.unsellable(names)}</Notice>
+  );
 }
 
 function PackageList(props: {
   readonly packages: Packages;
+  readonly view: View;
   readonly costs: readonly ProductCost[];
   readonly opener: RowOpener;
 }) {
-  const { packages, today } = props.packages;
-  if (packages.length === 0) return <EmptyState look="panel" line={copy.none} />;
+  const { today } = props.packages;
+  const packages = inView(props.packages, props.view);
+  if (props.packages.packages.length === 0) return <EmptyState look="panel" line={copy.none} />;
+  if (packages.length === 0) return <EmptyState look="panel" line={copy.noneShown} />;
   return (
     <TableScroll labelledBy="packages-title">
       <Table>
@@ -184,6 +228,7 @@ export function PackagesScreen() {
   const [loaded, retry] = useLoad(loadPackages);
   const [shown, setShown] = useState<Packages | null>(null);
   const [adding, setAdding] = useState(false);
+  const [view, setView] = useState<View>("current");
   const { open, setOpen, panelId, opener } = useRowPanel();
   const access = useAccess();
   const mayAdd = access.mayCall("POST /api/packages");
@@ -216,8 +261,8 @@ export function PackagesScreen() {
           </Button>
         </PageActions>
       )}
-      <Unsellable packages={current} />
-      <Panel titleId="packages-title" title={copy.title} count={current.packages.length}>
+      <Panel titleId="packages-title" title={copy.title} count={inView(current, view).length}>
+        {current.packages.length > 0 && <ViewChoice packages={current} view={view} onView={setView} />}
         {adding && (
           <AddPackage
             onAdded={(body, code) => {
@@ -230,8 +275,9 @@ export function PackagesScreen() {
             }}
           />
         )}
-        <PackageList packages={current} costs={costsShown} opener={opener} />
+        <PackageList packages={current} view={view} costs={costsShown} opener={opener} />
       </Panel>
+      <Unsellable packages={current} view={view} />
       {opened !== undefined && (
         <PackageRecord
           key={opened.code}

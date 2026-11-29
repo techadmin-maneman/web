@@ -11,6 +11,7 @@ import { Panel } from "@maneman/ui/Panel";
 import { Note } from "@maneman/ui/Note";
 import { Table, TableScroll } from "@maneman/ui/Table";
 import { TextButton } from "@maneman/ui/TextLink";
+import { ToggleButton } from "@maneman/ui/ToggleButton";
 import { useLoad } from "@maneman/ui/useLoad";
 import { indiaDate, shortDate } from "@maneman/web-kit/dates";
 import { rupees } from "@maneman/web-kit/money";
@@ -72,6 +73,45 @@ const stateOf = (code: DiscountCode, today: string): "live" | "ended" | "off" =>
 
 const STATE_TONES = { live: "done", ended: "neutral", off: "neutral" } as const;
 
+const VIEWS = ["live", "done", "all"] as const;
+type View = (typeof VIEWS)[number];
+type ViewCounts = Readonly<Record<View, number>>;
+
+const inView = (code: DiscountCode, today: string, view: View): boolean =>
+  view === "all" || (stateOf(code, today) === "live") === (view === "live");
+
+/** How many each view holds: every code's, from the totals, or the codes found's, as they are listed. */
+function viewCounts(codes: DiscountCodeList, found: boolean): ViewCounts {
+  if (!found) {
+    const { codes: all, live } = codes.totals;
+    return { live, done: all - live, all };
+  }
+  const live = codes.codes.filter((code) => inView(code, codes.today, "live")).length;
+  return { live, done: codes.codes.length - live, all: codes.codes.length };
+}
+
+/** The views, a chip each with how many it holds, every one in sight. */
+function ViewChoice(props: { view: View; counts: ViewCounts; onView: (view: View) => void }) {
+  return (
+    <div className={styles.views} role="radiogroup" aria-label={copy.views.label}>
+      {VIEWS.map((each) => (
+        <ToggleButton
+          key={each}
+          asRadio
+          filled
+          pressed={props.view === each}
+          count={props.counts[each]}
+          onClick={() => {
+            props.onView(each);
+          }}
+        >
+          {copy.views[each]}
+        </ToggleButton>
+      ))}
+    </div>
+  );
+}
+
 /** A code by its name, the way its record opens. */
 function CodeHead({ code, onOpen }: { code: DiscountCode; onOpen: (id: string) => void }) {
   return (
@@ -111,16 +151,16 @@ function CodeRow({ code, today, onOpen }: { code: DiscountCode; today: string; o
   );
 }
 
-/** Every code: sorted by any column, narrowed by what they apply to and where they stand. */
+/** The codes in a view: sorted by any column, narrowed by what they apply to. */
 function CodesTable({
   codes,
   today,
-  find,
+  tools,
   onOpen,
 }: {
   codes: readonly DiscountCode[];
   today: string;
-  find: ReactNode;
+  tools: ReactNode;
   onOpen: (id: string) => void;
 }) {
   const tableColumns: readonly Column<DiscountCode>[] = [
@@ -128,7 +168,7 @@ function CodesTable({
     { label: columns.discount },
     { label: columns.covers, choice: coversOf },
     { label: columns.ends, sort: (code) => code.expires_on ?? "9999-12-31" },
-    { label: columns.state, choice: (code) => copy.states[stateOf(code, today)] },
+    { label: columns.state },
     { label: columns.uses, sort: (code) => code.uses, figure: true },
     { label: columns.clients, sort: (code) => code.clients, figure: true },
     { label: columns.given, sort: (code) => code.given, figure: true },
@@ -139,7 +179,7 @@ function CodesTable({
   return (
     <>
       <div className={styles.tools}>
-        {find}
+        {tools}
         <Narrowing view={view} label={copy.narrow} className={styles.narrow} />
       </div>
       <TableScroll labelledBy="discount-codes">
@@ -206,6 +246,7 @@ export function DiscountCodes() {
   const [refreshed, setRefreshed] = useState<DiscountCodeList | null>(null);
   const [open, setOpen] = useState<string | null>(null);
   const [said, setSaid] = useState<string | null>(null);
+  const [view, setView] = useState<View>("live");
 
   const refresh = async () => {
     const answer = await discountCodesApi.discountCodes(finding);
@@ -244,9 +285,17 @@ export function DiscountCodes() {
             <Note>{finding === null ? copy.none : copy.noneFound}</Note>
           </>
         ) : (
-          <>
-            <CodesTable codes={codes.codes} today={codes.today} find={findForm} onOpen={opening} />
-          </>
+          <CodesTable
+            codes={codes.codes.filter((code) => inView(code, codes.today, view))}
+            today={codes.today}
+            tools={
+              <>
+                <ViewChoice view={view} counts={viewCounts(codes, finding !== null)} onView={setView} />
+                {findForm}
+              </>
+            }
+            onOpen={opening}
+          />
         )}
         {opened !== undefined && (
           <OpenCode

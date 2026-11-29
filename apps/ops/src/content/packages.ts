@@ -10,6 +10,10 @@ export const packagesCopy = {
   code: "Code",
   create: "Add",
   none: "No packages yet.",
+  /** The chips over the list: the packages sold or still to be, those retired, or every one. */
+  views: { label: "Show", current: "Current", retired: "Retired", all: "All" },
+  /** A view with no package in it. */
+  noneShown: "None here.",
   /** Beside the page's title: what every price on it holds. */
   inclusive: "Prices include GST",
   /** Beneath the list: packages not yet sold for want of a priced hair system, named. */
