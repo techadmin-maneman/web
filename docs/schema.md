@@ -4188,6 +4188,7 @@ Made by `0011_fsm_mirror.sql`; changed by `0027_pieces_and_zones.sql`, `0046_han
 | `radius_km` | INTEGER | yes |  |  | How far a technician goes from home, in straight-line km (docs/decisions/0289-who-takes-a-visit.md); null takes the ops setting's. It replaces reach_min, minutes of driving, which stays until the release before it has gone. A technician's own reach becomes the km it covered, the drive estimate's defaults run backwards: (minutes less ten to park) at 24 km/h, over a road 40% longer than the straight line, so 45 minutes is 10 km. |
 | `start_date` | TEXT | yes |  |  | The day they started with us; null where it was never given. |
 | `hr_employee` | TEXT | yes |  |  | The Frappe employee a technician is, e.g. HR-EMP-00002; NULL until linked. |
+| `hr_relieving_date` | TEXT | yes |  |  | India's date Frappe says they leave on, their last day; they are switched off the day after. NULL for none. |
 
 Indexes:
 

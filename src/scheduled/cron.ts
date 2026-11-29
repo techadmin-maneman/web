@@ -88,6 +88,7 @@ import {
   stockRisksJob,
 } from "./stock-jobs.ts";
 import { clientAlertsJob } from "./client-alerts.ts";
+import { hrRelievingJob } from "./hr-jobs.ts";
 
 export interface CronContext {
   readonly env: Env;
@@ -170,7 +171,7 @@ export type CronRun = Omit<CronContext, "budget" | "inputs" | "slot"> & {
 };
 
 /** What a job needs switched on in this environment before it runs. */
-type Needs = "nothing" | "books" | "messaging" | "payments";
+type Needs = "nothing" | "books" | "messaging" | "payments" | "hr";
 
 /** A job, and when it runs (src/scheduled/schedule.ts). */
 export interface CronJob extends Timing {
@@ -191,6 +192,8 @@ export function isSwitchedOn(needs: Needs, config: StaticConfig): boolean {
       return config.settings.messaging.enabled;
     case "payments":
       return config.providers.PAYMENTS_PROVIDER !== "none";
+    case "hr":
+      return config.providers.HR_PROVIDER !== "none";
   }
 }
 
@@ -467,6 +470,8 @@ export const CRON_JOBS: readonly CronJob[] = [
   { name: "forecast", needs: "nothing", every: 60, at: 40, run: forecastJob },
   { name: "kit_check", needs: "nothing", every: 60, at: 35, run: kitCheckJob },
   { name: "cycle_counts", needs: "nothing", every: 60, at: 45, slot: { hour: 9 }, run: cycleCountsJob },
+  // Technicians Frappe HR says have left, switched off the day after their last (src/scheduled/hr-jobs.ts).
+  { name: "hr_relieving", needs: "hr", every: 60, at: 7, slot: { hour: 0 }, run: hrRelievingJob },
   { name: "expiring_stock", needs: "nothing", every: 60, at: 55, slot: { hour: 9 }, run: expiringStockJob },
   { name: "overdue_transfers", needs: "nothing", every: 60, at: 25, slot: { hour: 9 }, run: overdueTransfersJob },
   { name: "missed_jobs", needs: "nothing", every: 60, at: 34, run: missedJobsJob },

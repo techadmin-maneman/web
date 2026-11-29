@@ -1988,6 +1988,7 @@ export interface Rows {
     readonly radius_km: number | null;
     readonly start_date: string | null;
     readonly hr_employee: string | null;
+    readonly hr_relieving_date: string | null;
   };
   readonly terms_acceptances: {
     readonly id: string;

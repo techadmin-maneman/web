@@ -6,6 +6,8 @@
 -- The Frappe employee a technician is, e.g. HR-EMP-00002; NULL until linked.
 ALTER TABLE technicians ADD COLUMN hr_employee TEXT;
 CREATE UNIQUE INDEX technicians_hr_employee ON technicians (hr_employee) WHERE hr_employee IS NOT NULL;
+-- India's date Frappe says they leave on, their last day; they are switched off the day after. NULL for none.
+ALTER TABLE technicians ADD COLUMN hr_relieving_date TEXT;
 
 -- The kind of leave, as Frappe counts balances; NULL for leave recorded before types, sent as casual.
 ALTER TABLE technician_leave ADD COLUMN leave_type TEXT CHECK (leave_type IN ('casual', 'sick', 'privilege', 'unpaid'));
