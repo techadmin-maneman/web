@@ -28,6 +28,7 @@ import styles from "./messages-screen.module.css";
 import { SearchInput } from "@maneman/ui/SearchInput";
 import { apiNow } from "@maneman/web-kit/clock";
 import { phoneWords } from "../lib/phone.ts";
+import { useIsPhone } from "../lib/media.ts";
 
 const VIEWS: readonly ConversationView[] = ["open", "mine", "waiting", "closed", "all"];
 
@@ -200,6 +201,7 @@ function Conversations({ view, search, tools }: { view: ConversationView; search
   const [older, setOlder] = useState<Older | null>(null);
   const [loadingOlder, setLoadingOlder] = useState(false);
   const pane = useRef<HTMLDivElement>(null);
+  const phone = useIsPhone();
   useLinkedChat(setOpened, pane, loaded.state === "loaded");
   const arrived = useNewChats(loaded.state === "loaded" ? loaded.value.conversations : null);
   if (loaded.state !== "loaded")
@@ -223,7 +225,9 @@ function Conversations({ view, search, tools }: { view: ConversationView; search
       next: answer.body.next_cursor,
     });
   };
-  const open = conversations.find((each) => each.id === opened?.id) ?? opened;
+  // At a desk the first chat opens beside the list until another is chosen, as the redesign draws it; a phone lists.
+  const open =
+    conversations.find((each) => each.id === opened?.id) ?? opened ?? (phone ? null : (conversations[0] ?? null));
   return (
     <div className={styles.inbox}>
       <div className={styles.list}>
@@ -236,7 +240,7 @@ function Conversations({ view, search, tools }: { view: ConversationView; search
               <ConversationRow
                 key={conversation.id}
                 conversation={conversation}
-                open={conversation.id === opened?.id}
+                open={conversation.id === open?.id}
                 onOpen={(id) => {
                   setOpened(conversations.find((each) => each.id === id) ?? null);
                   pane.current?.scrollIntoView({ block: "nearest" });

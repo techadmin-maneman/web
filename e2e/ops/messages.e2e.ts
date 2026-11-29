@@ -85,7 +85,8 @@ test("lists the chats waiting on us, and opens one with our automatic messages i
   await expect(page.getByRole("heading", { level: 1, name: copy.title })).toBeVisible();
   const chat = chatRow(page, "Arjun Mehta");
   await expect(chat).toContainText(ARJUN.last_line ?? "");
-  await expect(page.getByText(copy.choose)).toBeVisible();
+  // At a desk the first chat opens beside the list, as the redesign draws it.
+  await expect(chat).toHaveAttribute("aria-current", "true");
   await chat.click();
   await expect(chat).toHaveAttribute("aria-current", "true");
   // The chat's head says when our reply was due, the Care person is beside it with the client.
