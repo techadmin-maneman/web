@@ -69,6 +69,8 @@ interface EditableRowProps<Draft> {
   readonly className?: string | undefined;
   /** Its name above its value, as rows two to a row stand; inside SettingPairs it is, unless told otherwise. */
   readonly stacked?: boolean;
+  /** An item of a list, as a checklist's, on a page too: its name above its words, and Change at the row's end. */
+  readonly item?: boolean;
 }
 
 /** A row's state: the draft while its box is open, what was refused, whether it just saved, and the focus between. */
@@ -336,11 +338,13 @@ export function EditableRow<Draft>({
   className,
   opened = false,
   stacked: asked,
+  item = false,
 }: EditableRowProps<Draft>) {
   const inPairs = useContext(StackedRows);
   const onPage = useContext(ChangeInDialog);
-  // Name above value only in a drawer's pairs: on a page every row stands one to a line, as a setting does.
-  const look = classes(!onPage && (asked ?? inPairs) && styles.stacked, className);
+  // Name above value only in a drawer's pairs, or for a list's item: on a page every row stands one to a line, as a
+  // setting does.
+  const look = classes(!onPage && (asked ?? inPairs) && styles.stacked, item && styles.item, className);
   const row = useEditing(start, save, opened);
 
   if (!mayChange || onPage || row.draft === null) {

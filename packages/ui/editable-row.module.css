@@ -31,6 +31,27 @@
     border-bottom: 0;
   }
 
+  /* An item of a list, on a page too: its name small above its words, which run from the start, Change at the end. */
+  .item {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: var(--sp-4);
+  }
+
+  .item .label,
+  .setting.item .label {
+    font-size: var(--fs-13);
+    font-weight: inherit;
+    color: var(--ui-text-muted);
+  }
+
+  .setting.item .reading {
+    justify-content: space-between;
+  }
+
+  .setting.item .shown {
+    flex: 1 1 auto;
+  }
+
   .editing {
     align-items: start;
     background: var(--ui-raised);

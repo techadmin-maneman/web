@@ -88,6 +88,14 @@ test("moves an item and takes one off, each sent at once", async ({ page }) => {
 test("adds an item, a step with no client's words being the technician's alone", async ({ page }) => {
   await open(page, { "POST /api/job-sheet/checklists/{visit_type}": json(JOB_SHEET) });
   const list = checklist(page);
+  // An item reads as the checklist itself, its name above its words, as the redesign draws it; a new one is asked for
+  // from the list's head, above the items.
+  const name = await list.getByText(copy.item(1), { exact: true }).boundingBox();
+  const words = await list.getByText("Hair system removed", { exact: true }).boundingBox();
+  expect(words?.y).toBeGreaterThan((name?.y ?? 0) + (name?.height ?? 0) - 1);
+  expect(Math.abs((words?.x ?? 0) - (name?.x ?? 0))).toBeLessThan(2);
+  const adding = await list.getByRole("button", { name: copy.add }).boundingBox();
+  expect(adding?.y).toBeLessThan(name?.y ?? 0);
   await list.getByRole("button", { name: copy.add }).click();
   const add = list.getByRole("group", { name: copy.add });
   await add.getByLabel(copy.item(4), { exact: true }).fill("Photo angles checked");
