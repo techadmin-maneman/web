@@ -5,6 +5,8 @@
 import { SubmitButton } from "@maneman/ui/SubmitButton";
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Panel } from "@maneman/ui/Panel";
+import { NoValue } from "@maneman/ui/NoValue";
+import { care } from "../content/care.ts";
 import form from "@maneman/ui/forms.module.css";
 import { plainDate } from "@maneman/web-kit/plain-date";
 import { Toast } from "@maneman/ui/Toast";
@@ -61,6 +63,12 @@ function codeOf(entry: ClientPayment): string | null {
   return copy.code(clients.visits.code.applied(code, off === null ? null : rupees(off)));
 }
 
+/** How it was paid, as Razorpay names it, "UPI" or "Card"; a refund goes back the way its payment came. */
+function MethodCell({ entry }: { entry: ClientPayment }) {
+  if (entry.kind === "refund" || entry.method === null) return <NoValue />;
+  return <>{copy.method(entry.method)}</>;
+}
+
 function CodeLine({ entry }: { entry: ClientPayment }) {
   const code = codeOf(entry);
   return code === null ? null : <span className={styles.closedLine}>{code}</span>;
@@ -76,7 +84,7 @@ function PaymentTable({ payments }: { payments: readonly ClientPayment[] }) {
     <Table className={styles.table}>
       <thead>
         <tr>
-          {(["date", "what", "amount", "state"] as const).map((column) => (
+          {(["date", "what", "method", "amount", "state"] as const).map((column) => (
             <th key={column} scope="col" className={column === "amount" ? styles.figureCell : undefined}>
               {copy.columns[column]}
             </th>
@@ -94,6 +102,9 @@ function PaymentTable({ payments }: { payments: readonly ClientPayment[] }) {
               {whatOf(entry)}
               <CodeLine entry={entry} />
             </td>
+            <td>
+              <MethodCell entry={entry} />
+            </td>
             <td className={styles.figureCell}>{rupees(entry.amount)}</td>
             <td className={styles.quietCell}>
               <StateCell entry={entry} />
@@ -104,7 +115,7 @@ function PaymentTable({ payments }: { payments: readonly ClientPayment[] }) {
       </tbody>
       <tfoot>
         <tr>
-          <th scope="row" colSpan={2}>
+          <th scope="row" colSpan={3}>
             {clients.glance.paid}
           </th>
           <td className={styles.figureCell}>{rupees(paidToDate(payments))}</td>
@@ -226,20 +237,38 @@ function visitsOf(typed: string): number | null {
   return visits === 0 || Math.abs(visits) > MOST_VISITS ? null : visits;
 }
 
-/** The service visits the client holds, and the day the first of them runs out. */
+/** The service visits the client holds, and, a row of its own as the redesign draws it, when the first runs out. */
 function Balance({ credits }: { credits: Credits }) {
   const expiry = credits?.earliest_expiry ?? null;
   return (
     <dl className={styles.address}>
       <div className={styles.addressRow}>
-        <dt className={styles.metaKey}>{creditCopy.balance}</dt>
+        <dt className={styles.metaKey}>{creditCopy.left}</dt>
         <dd className={styles.addressValue}>
           {credits === null ? creditCopy.none : creditCopy.visits(credits.visits)}
-          {expiry !== null && ` · ${creditCopy.useBy(longDate(expiry))}`}
         </dd>
       </div>
+      {expiry !== null && (
+        <div className={styles.addressRow}>
+          <dt className={styles.metaKey}>{creditCopy.useBy}</dt>
+          <dd className={styles.addressValue}>{longDate(expiry)}</dd>
+        </div>
+      )}
+      {credits !== null && credits.from.length > 0 && (
+        <div className={styles.addressRow}>
+          <dt className={styles.metaKey}>{creditCopy.from}</dt>
+          <dd className={styles.addressValue}>{credits.from.map(originWords).join("; ")}</dd>
+        </div>
+      )}
     </dl>
   );
+}
+
+/** One source of the visits held, in words: "1 remedy, technician late". */
+function originWords(origin: NonNullable<Credits>["from"][number]): string {
+  if (origin.from !== "remedy") return creditCopy.origins[origin.from](origin.visits);
+  const why = origin.reason === null ? care.remedy.reasons.other : care.remedy.reasons[origin.reason];
+  return creditCopy.origins.remedy(origin.visits, why.toLowerCase());
 }
 
 /** The free service visits they hold, and, where access allows, the way to add or remove some, in a drawer. */

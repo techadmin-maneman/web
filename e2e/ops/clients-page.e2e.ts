@@ -28,24 +28,27 @@ const factIn = (page: Page, region: string) => (label: string) =>
 // The visits, when the piece falls due and what was paid stand at the page's right; History has the rest.
 test("counts the client’s visits and replacements, and the month their piece falls due", async ({ page }) => {
   await openClient(page, `/clients/${CLIENT.id}/history`);
-  const fact = factIn(page, opsCopy.clients.history.title);
+  const fact = factIn(page, opsCopy.clients.history.summary);
   await expect(fact("First fit")).toHaveText("14 Nov");
   await expect(fact("Service visits")).toHaveText("4");
   await expect(fact("Replacements")).toHaveText("1");
-  await expect(fact("Last visit")).toHaveText("22 Aug 2027");
+  await expect(fact("Issues raised")).toHaveText(opsCopy.clients.history.issues(1, 1));
   const glance = factIn(page, opsCopy.clients.glance.title);
   await expect(glance(opsCopy.clients.glance.visits)).toHaveText("6");
+  await expect(glance(opsCopy.clients.glance.hairSystem)).toHaveText("Essential 8×10");
   await expect(glance(opsCopy.clients.glance.replaceBy)).toHaveText("Mar 2028");
 });
 
 test("writes a client with no record in words, and their true noughts as noughts", async ({ page }) => {
   await openClient(page, `/clients/${CLIENT.id}/history`, { [READ_RECORD]: json(NEW_RECORD) });
-  const fact = factIn(page, opsCopy.clients.history.title);
+  const fact = factIn(page, opsCopy.clients.history.summary);
   await expect(fact("First fit")).toHaveText(opsCopy.clients.history.noFirstFit);
-  await expect(fact("Last visit")).toHaveText(opsCopy.clients.history.noVisit);
+  await expect(fact("Issues raised")).toHaveText(opsCopy.clients.history.noIssues);
   await expect(fact("Service visits")).toHaveText("0");
   const glance = factIn(page, opsCopy.clients.glance.title);
-  await expect(glance(opsCopy.clients.glance.replaceBy)).toHaveText(opsCopy.clients.noPiece);
+  // The hair system and its replace-by date, both at a glance.
+  await expect(glance(opsCopy.clients.glance.hairSystem)).toHaveText(opsCopy.clients.noPiece);
+  await expect(glance(opsCopy.clients.glance.replaceBy)).toHaveText(opsCopy.clients.unknown);
   await expect(glance(opsCopy.clients.glance.paid)).toHaveText("Rs. 0");
   await expect(glance(opsCopy.clients.glance.visits)).toHaveText("0");
 });

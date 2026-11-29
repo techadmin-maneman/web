@@ -237,11 +237,16 @@ async function creditForm(page: Page) {
 // A credit given or taken in error once needed SQL to put right.
 test("puts a client’s credits right, with the reason, and shows the balance it answers", async ({ page }) => {
   await openClient(page, `/clients/${CLIENT.id}/payments`, {
-    [ADD_CREDITS]: json({ visits: 1, earliest_expiry: "2028-01-03T06:00:00.000Z" }),
+    [ADD_CREDITS]: json({
+      visits: 1,
+      earliest_expiry: "2028-01-03T06:00:00.000Z",
+      from: [{ from: "referral", reason: null, visits: 1 }],
+    }),
   });
-  await expect(page.getByRole("region", { name: opsCopy.clients.credits.title })).toContainText(
-    "2 visits · use by 3 Jan 2028",
-  );
+  // Left and Use by, a row each, as the redesign draws them.
+  const card = page.getByRole("region", { name: opsCopy.clients.credits.title });
+  await expect(card).toContainText(`${opsCopy.clients.credits.left}2 visits`);
+  await expect(card).toContainText(`${opsCopy.clients.credits.useBy}3 Jan 2028`);
   const credits = await creditForm(page);
   const save = credits.getByRole("button", { name: opsCopy.clients.credits.save });
   await expect(save).toBeDisabled();

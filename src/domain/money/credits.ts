@@ -4,6 +4,7 @@
 // are its own plus everything drawn on it. Ops put a balance right by hand with adjustCredits.
 
 import { creditExpiry } from "../../policy/referral-reward.ts";
+import type { RemedyReason } from "../../policy/remedies.ts";
 import { auditStatement, type AuditEntry } from "../platform/audit.ts";
 import { paidNotBooked } from "../booking/hold-stages.ts";
 import { creditSpentOn } from "../visits/visit-facts.ts";
@@ -252,6 +253,49 @@ export async function creditRedeemedFor(db: D1Database, appointmentId: string): 
     .bind(appointmentId)
     .first<{ spent: number }>();
   return redeem?.spent === 1;
+}
+
+/** Where credits a person holds came from: a referral, a remedy Care gave, ops by hand, or the import. */
+type CreditFrom = "referral" | "remedy" | "ops" | "import";
+
+export interface CreditOrigin {
+  readonly from: CreditFrom;
+  /** A remedy's reason; null for any other. */
+  readonly reason: RemedyReason | null;
+  /** How many of the visits they hold now came this way. */
+  readonly visits: number;
+}
+
+/** The person's grants still in date at ?2, each with where it came from and what it has left. */
+const ORIGINS = `SELECT g.source_kind, r.reason, ${GRANT_REMAINING} AS remaining
+  FROM credit_ledger g LEFT JOIN remedies r ON g.source_kind = 'ops' AND r.id = g.source_id
+  WHERE g.person_id = ?1 AND g.kind = 'grant' AND (g.expires_at IS NULL OR g.expires_at > ?2)
+  ORDER BY g.created_at`;
+
+/** A grant's source as ops read it: a grant from ops that a remedy's row names is a remedy, else ops by hand. */
+function originOf(source: CreditSource, reason: RemedyReason | null): CreditFrom {
+  if (source === "referral" || source === "import") return source;
+  return reason === null ? "ops" : "remedy";
+}
+
+/**
+ * Where the service visits a person holds came from, oldest first, a line for each source and remedy reason: a
+ * remedy is a grant from ops that a remedy's row names; any other grant from ops was given by hand.
+ */
+export async function creditOrigins(db: D1Database, personId: string, now: Date): Promise<CreditOrigin[]> {
+  const { results } = await db
+    .prepare(ORIGINS)
+    .bind(personId, now.toISOString())
+    .all<{ source_kind: CreditSource; reason: RemedyReason | null; remaining: number }>();
+  const lines = new Map<string, CreditOrigin>();
+  for (const row of results) {
+    if (row.remaining <= 0) continue;
+    const from = originOf(row.source_kind, row.reason);
+    const key = `${from}:${row.reason ?? ""}`;
+    const line = lines.get(key);
+    lines.set(key, { from, reason: row.reason, visits: (line?.visits ?? 0) + row.remaining });
+  }
+  return [...lines.values()];
 }
 
 /** Why ops put a balance right by hand: a credit given or taken in error, or visits given to make up for something. */

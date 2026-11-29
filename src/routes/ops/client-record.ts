@@ -10,13 +10,14 @@ import { currentAddress } from "../../domain/clients/profile.ts";
 import { AUTO_REFUND_REASONS, autoRefundsOf, type AutoRefund } from "../../domain/money/auto-refunds.ts";
 import { INVOICE_STATES, LINK_STATES, paymentLinksOf, visitInvoicesOf } from "../../domain/money/client-billing.ts";
 import { paymentEntries } from "../../domain/money/client-payments.ts";
-import { creditBalance } from "../../domain/money/credits.ts";
+import { creditBalance, creditOrigins } from "../../domain/money/credits.ts";
+import { issueLogOf } from "../../domain/care/issue-log.ts";
 import { clientVisitCodes } from "../../domain/money/discount-code-uses.ts";
 import { partialVisitsClosed } from "../../domain/ops/task-closures.ts";
 import { jobSheet, type JobSheet, type JobSheetList } from "../../domain/field/job-sheet-settings.ts";
 import { lostReasonsOf } from "../../domain/visits/lost-reasons.ts";
 import { clientInviteOf } from "../../domain/referrals/referrals.ts";
-import { clientHistory } from "../../domain/visits/client-history.ts";
+import { clientHistory, hairSystemInWear } from "../../domain/visits/client-history.ts";
 import { CLIENT_STAGES, clientStage } from "../../domain/clients/client-stage.ts";
 import { listVisits, notFittedReasonsOf, visitOutcomes } from "../../domain/visits/client-visits.ts";
 import { VISIT_OUTCOMES } from "../../domain/visits/visit-status.ts";
@@ -28,6 +29,7 @@ import { EntrySchema } from "../client/payments.ts";
 import { clientAddressOf, ClientAddressSchema, clientId } from "../schemas/clients.ts";
 import { HISTORY_FIGURES, VisitSummarySchema } from "../schemas/visits.ts";
 import { ClientInviteSchema } from "./client-referral.ts";
+import { CreditOriginsSchema } from "../schemas/credits.ts";
 import { nextVisitFacts, type NextOffer } from "../../domain/visits/next-visit.ts";
 import { opsInputs, stageDays } from "../../http/ops-inputs.ts";
 
@@ -98,6 +100,18 @@ const OpsHistorySchema = z
     replacement_due: z
       .union([z.object({ on: z.iso.date(), month: z.string(), piece_code: z.string() }).strict(), z.null()])
       .openapi({ description: "When the piece now in wear falls due; null when the client is wearing none." }),
+    hair_system: z.union([z.string(), z.null()]).openapi({
+      description: "The hair system they wear, as its piece's base names it, the newest fitted; null with none known.",
+    }),
+    issues: z
+      .object({
+        raised: z
+          .number()
+          .int()
+          .openapi({ description: "Everything in their issue log: reports, concerns, disputes." }),
+        open: z.number().int().openapi({ description: "Of those, how many are not yet resolved." }),
+      })
+      .strict(),
   })
   .strict()
   .openapi("ClientRecordHistory");
@@ -193,8 +207,15 @@ const ClientRecordSchema = z
     known_since: z.iso.datetime().openapi({ description: "When the person's record was first written." }),
     address: z.union([ClientAddressSchema, z.null()]).openapi({ description: "The address visits go to now." }),
     credits: z
-      .union([z.object({ visits: z.number().int(), earliest_expiry: z.iso.datetime().nullable() }).strict(), z.null()])
-      .openapi({ description: "Service visits left and when the soonest expires; null with none left." }),
+      .union([
+        z
+          .object({ visits: z.number().int(), earliest_expiry: z.iso.datetime().nullable(), from: CreditOriginsSchema })
+          .strict(),
+        z.null(),
+      ])
+      .openapi({
+        description: "Service visits left, when the soonest expires and where they came from; null with none left.",
+      }),
     visits: RecordVisitsSchema,
     ...RECORD_MONEY,
     history: OpsHistorySchema,
@@ -338,6 +359,7 @@ export function registerOpsClientRecord(app: App): void {
     const sheet = jobSheet(db);
     const next = opsInputs(c).then((inputs) => nextVisitFacts(db, id, now, inputs.nextVisitDays));
     const onPackage = packageOfRecord(db, id, indiaDate(now));
+    const extras = Promise.all([creditOrigins(db, id, now), hairSystemInWear(db, id), issueLogOf(db, id)]);
     const [address, credits, visits, stage, payments, links, invoices, history, invite, refunded] = await Promise.all([
       currentAddress(db, id),
       creditBalance(db, id, now),
@@ -351,6 +373,7 @@ export function registerOpsClientRecord(app: App): void {
       autoRefundsOf(db, id),
     ]);
 
+    const [from, hairSystem, issues] = await extras;
     return c.json(
       {
         id: person.id,
@@ -359,12 +382,16 @@ export function registerOpsClientRecord(app: App): void {
         stage,
         known_since: person.created_at,
         address: address === null ? null : clientAddressOf(address),
-        credits: credits.visits > 0 ? { visits: credits.visits, earliest_expiry: credits.earliestExpiry } : null,
+        credits: credits.visits > 0 ? { visits: credits.visits, earliest_expiry: credits.earliestExpiry, from } : null,
         visits,
         payments,
         payment_links: links,
         invoices,
-        history,
+        history: {
+          ...history,
+          hair_system: hairSystem,
+          issues: { raised: issues.length, open: issues.filter((issue) => issue.state !== "resolved").length },
+        },
         next_visit: nextVisitOf((await next).offer),
         invite,
         package: (await onPackage).current,

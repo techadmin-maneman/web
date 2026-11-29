@@ -42,7 +42,7 @@ export const clients = {
     title: "All clients",
     /** The toolbar above the list, as a screen reader names it. */
     narrow: "Find and narrow clients",
-    name: "Name",
+    name: "Client",
     mobile: "Mobile",
     view: "Show",
     /** The list's views, as the prototype writes them. */
@@ -110,14 +110,10 @@ export const clients = {
   /** The head's free service visits, as the client's Home writes them: "2 · use by 3 Jan 2028". */
   creditLine: (visits: number, expiry: string | null) =>
     expiry === null ? String(visits) : `${String(visits)} · use by ${expiry}`,
-  /**
-   * The board draws no client without a piece. A client wearing
-   * none falls due on no date at all, so the head says so rather than drawing
-   * the gap a missing figure would draw.
-   */
-  noPiece: "No hair system fitted",
+  /** At a glance, the hair system of a client wearing none, as the redesign writes it; their replace-by is a gap. */
+  noPiece: "None fitted",
   /** A client fitted whose hair system was not recorded, so no replacement can be dated. */
-  pieceNotRecorded: "Hair system not recorded",
+  pieceNotRecorded: "Not recorded",
   /** A figure the head has nothing for yet. */
   noneYet: "None yet",
   /** A client's page's tabs, in the design's order: their visits first, what was done on the record last. */
@@ -145,6 +141,7 @@ export const clients = {
     paid: "Paid to date",
     /** The visits done, apart from the Visits tab's count of those to come as well. */
     visits: "Visits done",
+    hairSystem: "Hair system",
     replaceBy: "Replace by",
     freeVisits: "Free visits left",
   },
@@ -573,6 +570,8 @@ export const clients = {
     statuses: { cancelled: "Cancelled", terminated: "Not done" },
     /** Paid ahead, or covered by a credit: the client app's own badge. */
     prepaid: "Prepaid",
+    /** Beneath the visits, where a discount code goes, as the redesign says it. */
+    codes: "Discount codes are added when booking, or on a booked visit’s row.",
   },
   /*
    * Our words, all of them: the board draws a Payments tab and nothing in it.
@@ -581,7 +580,12 @@ export const clients = {
    */
   payments: {
     title: "Payments and refunds",
-    columns: { date: "Date", what: "What", amount: "Amount", state: "Status" },
+    columns: { date: "Date", what: "For", method: "Method", amount: "Amount", state: "Status" },
+    /** How it was paid, Razorpay's name in our words: "UPI", "Card"; one we do not know, as Razorpay gives it. */
+    method: (method: string) =>
+      ({ upi: "UPI", card: "Card", netbanking: "Netbanking", wallet: "Wallet", emi: "EMI", paylater: "Pay later" })[
+        method
+      ] ?? method,
     /** The column of each payment's refund button, named aloud only. */
     refundColumn: "Refund",
     none: "No payments yet.",
@@ -660,11 +664,19 @@ export const clients = {
   credits: {
     title: "Free service visits",
     adjust: "Change",
-    balance: "Free visits left",
+    /** The card's rows, as the redesign draws them: Left "2 visits", Use by "3 Jan 2028". */
+    left: "Left",
     none: "None",
     visits: (count: number) => `${String(count)} ${Math.abs(count) === 1 ? "visit" : "visits"}`,
-    /** After the count, as the head writes it: "2 visits · use by 3 Jan 2028". */
-    useBy: (date: string) => `use by ${date}`,
+    useBy: "Use by",
+    from: "From",
+    /** Where the visits held came from: "1 referral reward; 1 remedy, technician late". */
+    origins: {
+      referral: (visits: number) => `${String(visits)} referral ${visits === 1 ? "reward" : "rewards"}`,
+      remedy: (visits: number, why: string) => `${String(visits)} ${visits === 1 ? "remedy" : "remedies"}, ${why}`,
+      ops: (visits: number) => `${String(visits)} given by ops`,
+      import: (visits: number) => `${String(visits)} carried over`,
+    },
     change: "Add, or remove with a minus",
     reason: "Reason",
     reasons: [
@@ -1006,14 +1018,20 @@ export const clients = {
    */
   history: {
     title: "History",
+    /** Its two cards, as the redesign titles them. */
+    summary: "Summary",
+    activity: "Activity",
     rows: {
       firstFit: "First fit",
       services: "Service visits",
       replacements: "Replacements",
-      lastVisit: "Last visit",
+      issues: "Issues raised",
     },
     /** A client we have never fitted, and one whose earlier visits were never recorded here, read the same. */
     noFirstFit: "No first fit",
-    noVisit: "No visits yet",
+    noIssues: "None",
+    /** "3, 1 open"; all of them open, "1, open". */
+    issues: (raised: number, open: number) =>
+      open === raised ? `${String(raised)}, open` : `${String(raised)}, ${String(open)} open`,
   },
 } as const;

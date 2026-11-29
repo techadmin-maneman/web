@@ -303,9 +303,10 @@ function CityList({ search, instead, city, paged }: ListProps & { city: string |
   const page = later && trail.length === 0 ? null : trail.length + 1;
   return (
     <>
-      <Toolbar label={copy.narrow}>
-        {search}
+      {/* The views lead and the search sits at the row's end, as the redesign draws them. */}
+      <Toolbar label={copy.narrow} className={styles.listToolbar}>
         {instead === null && <Narrow query={query} counts={counts} onQuery={change} />}
+        {search}
       </Toolbar>
       <Panel titleId="all-clients" title={clients.title}>
         {instead}

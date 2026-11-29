@@ -12,8 +12,9 @@ const COMPONENT = /<([A-Z][A-Za-z]*)(?![A-Za-z])/g;
 
 /** The buttons in each file that are a record's name or a piece of content, so keep their words. */
 const KEEPS_WORDS: Readonly<Record<string, number>> = {
+  // A line's time, on Activity's page and on a client's History thread, opening what was kept.
+  "activity/Entries.tsx": 2,
   // A record's name, or its number, that opens it.
-  "activity/Entries.tsx": 1,
   "areas/Waiting.tsx": 1,
   "care/CareTeam.tsx": 1,
   "cities/CityList.tsx": 1,

@@ -19,6 +19,7 @@ import {
   upcomingVisit,
 } from "./ops-clients-fixtures.ts";
 import { aVisit } from "../fixtures/index.ts";
+import { grantCredits } from "../../../src/domain/money/credits.ts";
 
 let ops: App;
 
@@ -249,6 +250,59 @@ describe("GET /api/clients/{id}", () => {
 
 // The Payments tab showed neither a payment link nor an invoice, and a
 // client who lost Razorpay's text could not be sent the link again.
+// The redesign's client page (docs/decisions/0331-a-clients-pages-as-drawn.md): where their free visits came from, the
+// hair system they wear beside its replace-by date, and their issues raised.
+describe("GET /api/clients/{id}, as the redesign reads it", () => {
+  it("says where their free visits came from, the hair system they wear, and their issues raised and open", async () => {
+    await record();
+    const at = NOW.toISOString();
+    await grantCredits(env.DB, { personId: PERSON, visits: 1, source: "referral", sourceId: "ref-1", now: NOW }).run();
+    await env.DB.prepare(
+      `INSERT INTO remedies (id, person_id, visits, reason, note, given_by, given_at, state)
+       VALUES ('rem-1', ?1, 1, 'technician_late', NULL, 'care@maneman.in', ?2, 'given')`,
+    )
+      .bind(PERSON, at)
+      .run();
+    await grantCredits(env.DB, { personId: PERSON, visits: 1, source: "ops", sourceId: "rem-1", now: NOW }).run();
+    await env.DB.prepare(
+      `INSERT INTO pieces (id, fsm_id, person_id, piece_code, base, fitted_at, replacement_due_at, synced_at)
+       VALUES ('pc-1', 'fsm-pc-1', ?1, 'MM-STD-0001-A', 'Essential 8x10', '2026-06-01T06:00:00.000Z', '2027-03-01', ?2)`,
+    )
+      .bind(PERSON, at)
+      .run();
+    await env.DB.prepare(
+      `INSERT INTO client_reports (id, number, person_id, category, text, created_at)
+       VALUES ('rep-1', 1, ?1, 'edges_lifting', 'The front lifts.', ?2)`,
+    )
+      .bind(PERSON, at)
+      .run();
+
+    const body = await (
+      await request(ops, `/api/clients/${PERSON}`)
+    ).json<{
+      credits: { visits: number; from: unknown[] };
+      history: Record<string, unknown>;
+    }>();
+    // The record's own two from ops by hand, a referral's reward, and a remedy with its reason.
+    expect(body.credits.visits).toBe(4);
+    expect(body.credits.from).toHaveLength(3);
+    expect(body.credits.from).toEqual(
+      expect.arrayContaining([
+        { from: "ops", reason: null, visits: 2 },
+        { from: "referral", reason: null, visits: 1 },
+        { from: "remedy", reason: "technician_late", visits: 1 },
+      ]),
+    );
+    expect(body.history).toMatchObject({ hair_system: "Essential 8x10", issues: { raised: 1, open: 1 } });
+  });
+
+  it("reads no hair system and no issues for a client with neither", async () => {
+    await record();
+    const body = await (await request(ops, `/api/clients/${PERSON}`)).json<{ history: Record<string, unknown> }>();
+    expect(body.history).toMatchObject({ hair_system: null, issues: { raised: 0, open: 0 } });
+  });
+});
+
 describe("GET /api/clients/{id}, its payment links and invoices", () => {
   const FIT = "22222222-2222-4222-8222-222222222223";
   const CONSULTATION = "22222222-2222-4222-8222-222222222224";
