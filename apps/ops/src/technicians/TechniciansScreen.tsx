@@ -38,7 +38,8 @@ import { technicians } from "../content.ts";
 import { useAccess } from "../lib/access.ts";
 import { useCity } from "../lib/city.ts";
 import { technicianPath } from "../route.ts";
-import { PanelLoading, PanelFailed } from "@maneman/ui/States";
+import { Failed, PanelLoading, PanelFailed } from "@maneman/ui/States";
+import { states } from "@maneman/ui/words";
 import { Narrowing, SortHeads, TableEnd } from "@maneman/ui/TableTools";
 import { useTableView, type Column, type TableView } from "@maneman/ui/useTableView";
 import { AddTechnician } from "./TechnicianForms.tsx";
@@ -301,7 +302,7 @@ function RosterTable({
   figures: ReadonlyMap<string, TechnicianWork>;
   period: ReactNode;
 }) {
-  const short = useKitsShort();
+  const { short, retry: readKitsAgain } = useKitsShort();
   const grades = useGrades();
   const today = todayInIndia(apiNow());
   const extras: Extras = { grades, state: (row) => stateOf(row, today, short) };
@@ -310,6 +311,7 @@ function RosterTable({
   });
   return (
     <>
+      {short === null && <Failed message={technicians.kitsUnread} retry={states.retry} onRetry={readKitsAgain} />}
       <Narrowing view={view} label={technicians.narrow}>
         {period}
       </Narrowing>

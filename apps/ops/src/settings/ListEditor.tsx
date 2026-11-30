@@ -328,6 +328,7 @@ export function ListEditor(props: Props) {
   const off = list.retired;
   const [adding, setAdding] = useState(false);
   const add = useRef<HTMLButtonElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
   const addButton = (
     <AddButton
       ref={add}
@@ -339,7 +340,7 @@ export function ListEditor(props: Props) {
     />
   );
   return (
-    <Panel titleId={`${props.id}-title`} title={title} actions={addButton}>
+    <Panel titleId={`${props.id}-title`} title={title} actions={addButton} headingRef={heading}>
       <div className={styles.body}>
         <p className={form.set}>{setLineOf(list)}</p>
         {withClient && <p className={form.set}>{copy.clientNote}</p>}
@@ -382,8 +383,13 @@ export function ListEditor(props: Props) {
             add={(words) => send([...lines, { code: null, label: words.label, client: words.client }])}
             onDone={() => {
               setAdding(false);
-              // Added or put aside, the keyboard goes back to the head's add, where it came from.
-              requestAnimationFrame(() => add.current?.focus());
+              // Added or put aside, the keyboard goes back to the head's add, where it came from; to the list's
+              // heading where that add has filled the list, and Add waits.
+              requestAnimationFrame(() => {
+                const button = add.current;
+                const waits = button === null || button.disabled || button.getAttribute("aria-disabled") === "true";
+                (waits ? heading.current : button)?.focus();
+              });
             }}
           />
         )}

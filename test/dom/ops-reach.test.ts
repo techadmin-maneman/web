@@ -54,10 +54,13 @@ let root: Root;
 let chosen: ReadonlySet<string>[];
 /** Whether a city's reach reaches the API; with no signal, the call never does. */
 let online: boolean;
+/** Whether the API holds its answer to a city's reach, which then never comes. */
+let held: boolean;
 
 beforeEach(() => {
   chosen = [];
   online = true;
+  held = false;
   vi.stubGlobal(
     "fetch",
     contractChecked("ops", (url: string) => {
@@ -66,6 +69,7 @@ beforeEach(() => {
         return Promise.resolve(Response.json({ error: { code: "internal_error", request_id: "r" } }, { status: 500 }));
       }
       if (path === "/api/service-area/reach") {
+        if (held) return new Promise<Response>(() => undefined);
         return online ? Promise.resolve(Response.json(REACH)) : Promise.reject(new TypeError("Failed to fetch"));
       }
       if (path === "/api/service-area/map") {
@@ -106,6 +110,20 @@ const button = (label: string) =>
   ) ?? null;
 
 describe("a city's reach", () => {
+  it("says it is loading while a city's reach, read for the first time, is on its way", async () => {
+    held = true;
+    act(() => {
+      root.unmount();
+    });
+    root = createRoot(page);
+    act(() => {
+      root.render(createElement(CityTools, { city: "Faridabad", onChoose: () => undefined }));
+    });
+    await answered();
+    const reach = page.querySelector("section[aria-labelledby='area-reach']");
+    expect(reach?.querySelector("[role='status']")?.textContent).toBe(states.loading);
+  });
+
   it("draws the map, and names the served pincodes out of every reach with the nearest technician", async () => {
     await answered();
     await answered();

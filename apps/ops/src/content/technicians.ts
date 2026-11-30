@@ -98,6 +98,8 @@ export const technicians = {
   tabs: { week: "This week", hours: "Hours", leave: "Leave", phones: "Phones", kit: "Kit" },
   /** A technician's state on the roster, as its Status column says it. */
   states: { working: "Working", away: "Away", kit_short: "Kit short", training: "In training" },
+  /** Above the roster, where the kits couldn’t be read: nobody’s state can say Kit short. */
+  kitsUnread: "Couldn’t read whose kit is short.",
   /** Their own week of hours, and where their day starts (docs/decisions/0210-booking-by-start-time.md). */
   hours: {
     weekdays: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],

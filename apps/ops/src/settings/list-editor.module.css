@@ -21,11 +21,9 @@
 }
 
 /* The item's words, as wide as the line allows; the item's own rule is drawn, not the row's. */
-/* Its words and pencil in line with the list's edge and the buttons beneath, as the row sits in the list's own item. */
 .row {
   min-width: 0;
   border-bottom: 0;
-  padding-inline: 0;
 }
 
 /* A checklist item's words for the client, on their own line under the technician's. */
@@ -57,6 +55,11 @@
 @media (max-width: 760px) {
   .item {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* Its words and pencil in line with the list's edge and the buttons beneath them. */
+  .row {
+    padding-inline: 0;
   }
 
   .moves {

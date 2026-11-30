@@ -4,6 +4,7 @@
 // (docs/decisions/0307-the-people-rulings.md); nobody else sees one.
 
 import { Badge, type BadgeTone } from "@maneman/ui/Badge";
+import { NoValue } from "@maneman/ui/NoValue";
 import { useLoad } from "@maneman/ui/useLoad";
 import { useMemo } from "react";
 import type { Leave, StockDemand, TechnicianPay, TechnicianSummary } from "../api.ts";
@@ -11,7 +12,6 @@ import { technicians } from "../content.ts";
 import { useAccess, useAccessSettled } from "../lib/access.ts";
 import { stockApi } from "../stock/index.ts";
 import { technicianPayApi } from "../technician-pay/index.ts";
-import shared from "./technicians.module.css";
 
 export type RosterState = "training" | "away" | "kit_short" | "working" | "unread";
 
@@ -40,7 +40,7 @@ const TONES: Readonly<Record<Exclude<RosterState, "unread">, BadgeTone>> = {
 };
 
 export function StateBadge({ state }: { state: RosterState }) {
-  if (state === "unread") return <span className={shared.none}>{technicians.unknown}</span>;
+  if (state === "unread") return <NoValue />;
   return <Badge tone={TONES[state]}>{technicians.states[state]}</Badge>;
 }
 
@@ -72,11 +72,16 @@ export function useKitShortfalls(): KitShortfalls {
   }, [loaded, mayRead, retry]);
 }
 
-/** The technicians whose kit is short for the visits already allotted to them. */
-/** Who has a kit short, by their id; null where the kits couldn't be read. */
-export function useKitsShort(): ReadonlySet<string> | null {
-  const { byTechnician, state } = useKitShortfalls();
-  return useMemo(() => (state === "failed" ? null : new Set(byTechnician.keys())), [byTechnician, state]);
+/**
+ * The technicians whose kit is short for the visits already allotted to them, by their id; null where the kits
+ * couldn't be read, with the way to read them again.
+ */
+export function useKitsShort(): { readonly short: ReadonlySet<string> | null; readonly retry: () => void } {
+  const { byTechnician, state, retry } = useKitShortfalls();
+  return useMemo(
+    () => ({ short: state === "failed" ? null : new Set(byTechnician.keys()), retry }),
+    [byTechnician, state, retry],
+  );
 }
 
 /**

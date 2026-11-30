@@ -134,9 +134,12 @@ const openAll = (page: Parameters<typeof open>[0], changed: Answers = {}) =>
 const rowOf = (page: Parameters<typeof open>[0], name: string) =>
   page.getByRole("table").first().getByRole("row").filter({ hasText: name });
 
-test("gives no state where the kits couldn't be read, rather than working", async ({ page }) => {
+test("says the kits couldn't be read, and gives no state rather than working", async ({ page }) => {
   await openAll(page, { "GET /api/stock/demand": fails(503, "unavailable") });
-  await expect(rowOf(page, "Imran Qureshi").getByRole("cell").last()).toHaveText(copy.unknown);
+  await expect(page.getByRole("alert").filter({ hasText: copy.kitsUnread })).toBeVisible();
+  const status = rowOf(page, "Imran Qureshi").getByRole("cell").last();
+  await expect(status).toContainText(states.none);
+  await expect(status).not.toContainText(copy.states.working);
 });
 
 test("gives each technician their state: in training till marked done, away today, kit short, else working", async ({
