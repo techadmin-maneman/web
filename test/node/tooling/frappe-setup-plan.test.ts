@@ -316,8 +316,13 @@ describe("the console's own Frappe user", () => {
   // HR's roles may make and submit an Additional Salary but not cancel or delete one, and the console takes back a line
   // it sent where a figure falls to nothing or changes after it went.
   it("holds a role of its own that may take back a line of pay it sent", () => {
+    // Only what its own user made: one key serves staging and production, and HR's own lines stay out of reach.
     expect(plan.consoleGrants).toEqual([
-      { doctype: "Additional Salary", grant: ["read", "write", "create", "submit", "cancel", "delete"] },
+      {
+        doctype: "Additional Salary",
+        grant: ["read", "write", "create", "submit", "cancel", "delete"],
+        onlyIfCreator: true,
+      },
     ]);
     expect(step("Role", CONSOLE_ROLE).doc).toMatchObject({ role_name: CONSOLE_ROLE, desk_access: 0 });
     expect(INTEGRATION_ROLES).toEqual(["HR Manager", "HR User", "Leave Approver", CONSOLE_ROLE]);

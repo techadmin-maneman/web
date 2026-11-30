@@ -35,8 +35,12 @@ export interface SetupPlan {
   /** Doctypes no role may use: expenses are claimed in Zoho Expense. */
   readonly closedToEveryone: readonly string[];
   readonly approverOnly: readonly ApproverOnly[];
-  /** What the console's role may do beyond HR's roles, by doctype. */
-  readonly consoleGrants: readonly { readonly doctype: string; readonly grant: readonly string[] }[];
+  /** What the console's role may do beyond HR's roles, by doctype, and only to what its own user made. */
+  readonly consoleGrants: readonly {
+    readonly doctype: string;
+    readonly grant: readonly string[];
+    readonly onlyIfCreator: true;
+  }[];
 }
 
 export interface PlanInput {
@@ -344,8 +348,14 @@ export function frappeSetupPlan(input: PlanInput): SetupPlan {
       },
     ],
     // The console takes back a line of pay it sent, cancelled where submitted and deleted where a draft, which only
-    // System Manager may do of HR's roles; never the approver's payslips.
-    consoleGrants: [{ doctype: "Additional Salary", grant: ["read", "write", "create", "submit", "cancel", "delete"] }],
+    // System Manager may do of HR's roles; never the approver's payslips, and never a line HR entered by hand.
+    consoleGrants: [
+      {
+        doctype: "Additional Salary",
+        grant: ["read", "write", "create", "submit", "cancel", "delete"],
+        onlyIfCreator: true,
+      },
+    ],
   };
 }
 
