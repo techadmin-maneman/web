@@ -21,6 +21,10 @@ payroll has to reach it. Technicians see their payslips in their app. Staging an
      the arrear is taken back.
    - A fall is a task for Finance, never a negative line.
    - A figure come to nothing takes back the line sent before it.
+   - A line is only ever found by its marker and its own employee, whom staging's guard has checked: another
+     employee's line under the same marker is never changed. A Care member's lines are keyed by their Frappe employee,
+     never their e-mail, which a Test employee on the shared site may share. A line under the marker standing on another
+     employee, as after a technician is linked to a new one, is a task for Finance.
    - Someone who left within the month has their lines dated their last day, since Frappe refuses a line dated after
      a relieving date; someone who left before it gets none, and Finance adds it to their full and final settlement.
    - Visits at no rate, and technicians Frappe does not know, are held back and named.
@@ -69,7 +73,9 @@ payroll has to reach it. Technicians see their payslips in their app. Staging an
    posts its own journal, with a task for Finance to reverse the first where it replaces it. Accounts are found by name
    and made where Books lacks them, but for "Salaries and Employee Wages", which `check-books-setup.ts` checks.
    Frappe's webhooks on a Salary Slip's and a Bank Entry's submit say when; an hourly pass catches what a webhook
-   missed. It takes each entry on its own: staging's Test entries on the shared site are passed over, one that fails
+   missed. A real payslip's webhook that meets a Test employee's slip in its run is a run production never books, and
+   a task for Finance to take the Test employee out. The hourly pass takes each entry on its own: staging's Test
+   entries on the shared site are passed over, one that fails
    holds up no other, and the run fails so the cron tells of it. Staging's payroll stays on the HR site, the design's
    stand-in.
 
