@@ -2,14 +2,7 @@
 // each section of the navigation and each page of Settings, at each place they hold a role, and the money they see.
 // Staff shows it on a person's record, and before a role is given or taken back, as what that adds or takes away.
 
-import {
-  LEVELS,
-  NATIONAL,
-  takesIn,
-  type Level,
-  type Place,
-  type ZoneOfCity,
-} from "@rules/policy/access.ts";
+import { LEVELS, NATIONAL, takesIn, type Level, type Place, type ZoneOfCity } from "@rules/policy/access.ts";
 import { AREAS, SETTING_AREAS, type Area } from "@rules/policy/areas.ts";
 import { ROUTE_NEEDS, SIGNED_IN } from "@rules/policy/console-routes.ts";
 import { BY_RULE, OWN_AREAS, ROUTE_AREAS } from "@rules/policy/route-areas.ts";

@@ -127,4 +127,3 @@ export function useRunsAccess(): boolean {
   const staff = useStaff();
   return useMemo(() => staff !== undefined && runsAccess(callerOf(staff)), [staff]);
 }
-
