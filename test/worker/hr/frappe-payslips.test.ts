@@ -126,3 +126,66 @@ describe("a technician's own payslip as a PDF", () => {
     }
   });
 });
+
+describe("a technician's payslips and the last weeks' payroll", () => {
+  it("lists the employee's submitted payslips, the latest first, each month's net in paise", async () => {
+    const fake = site({
+      employees: { "HR-EMP-00002": TEST_TECHNICIAN },
+      answers: {
+        "GET /api/resource/Salary Slip": {
+          status: 200,
+          body: {
+            data: [
+              { name: "Sal Slip/HR-EMP-00002/00002", start_date: "2027-01-01", net_pay: 30988 },
+              { name: "Sal Slip/HR-EMP-00002/00001", start_date: null, net_pay: null },
+            ],
+          },
+        },
+      },
+    });
+    expect(await createFrappeHr(SETTINGS, { fetch: fake.fetch, log }).payslipsOf("HR-EMP-00002")).toEqual([
+      { id: "Sal Slip/HR-EMP-00002/00002", month: "2027-01", netPaise: 3_098_800 },
+      { id: "Sal Slip/HR-EMP-00002/00001", month: "", netPaise: 0 },
+    ]);
+  });
+
+  it("names the payroll entries submitted and the bank payments of payroll since a day", async () => {
+    const fake = site({
+      answers: {
+        "GET /api/resource/Payroll Entry": { status: 200, body: { data: [{ name: "HR-PRUN-2026-00012" }] } },
+        "GET /api/resource/Journal Entry": { status: 200, body: { data: [{ name: "ACC-JV-2027-00003" }] } },
+      },
+    });
+    expect(await createFrappeHr(SETTINGS, { fetch: fake.fetch, log }).recentPayroll("2026-10-01")).toEqual({
+      entries: ["HR-PRUN-2026-00012"],
+      payments: ["ACC-JV-2027-00003"],
+    });
+  });
+});
+
+describe("what is no payroll to post", () => {
+  it("is a Payroll Entry not submitted or not there, a payslip not there, and a payment not a bank entry for payroll", async () => {
+    const fake = site({
+      employees: { "HR-EMP-00002": TEST_TECHNICIAN },
+      answers: {
+        "GET /api/resource/Payroll Entry/HR-PRUN-2026-00013": { status: 200, body: { data: { docstatus: 0 } } },
+        "GET /api/resource/Payroll Entry/HR-PRUN-2026-00014": { status: 404, body: { exc_type: "DoesNotExistError" } },
+        "GET /api/resource/Salary Slip/SAL-0404": { status: 404, body: { exc_type: "DoesNotExistError" } },
+        "GET /api/resource/Journal Entry/ACC-JV-2027-00004": {
+          status: 200,
+          body: { data: { docstatus: 1, voucher_type: "Journal Entry", accounts: [] } },
+        },
+        "GET /api/resource/Journal Entry/ACC-JV-2027-00005": {
+          status: 200,
+          body: { data: { docstatus: 1, voucher_type: "Bank Entry", accounts: [{ reference_type: "" }] } },
+        },
+      },
+    });
+    const hr = createFrappeHr(SETTINGS, { fetch: fake.fetch, log });
+    expect(await hr.payroll("HR-PRUN-2026-00013")).toBeNull();
+    expect(await hr.payroll("HR-PRUN-2026-00014")).toBeNull();
+    expect(await hr.slipPayroll("SAL-0404")).toBeNull();
+    expect(await hr.payrollPayment("ACC-JV-2027-00004")).toBeNull();
+    expect(await hr.payrollPayment("ACC-JV-2027-00005")).toBeNull();
+  });
+});

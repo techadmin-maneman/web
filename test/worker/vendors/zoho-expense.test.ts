@@ -2,7 +2,10 @@
 // in paise, and a report marked reimbursed, paid offline from the account set. Zoho is answered by a fake requester.
 
 import { describe, expect, it } from "vitest";
+import { createExpenseProvider } from "../../../src/providers/expense/index.ts";
 import { createZohoExpense } from "../../../src/providers/expense/zoho.ts";
+import type { ZohoBooksSettings } from "../../../src/config/settings.ts";
+import { createLogger } from "../../../src/log.ts";
 import type { ZohoRequest, ZohoWrite } from "../../../src/providers/zoho-http.ts";
 
 const SETTINGS = { orgId: "60012345678", accountId: "4242595000001689024" };
@@ -74,5 +77,42 @@ describe("Zoho Expense", () => {
         },
       },
     ]);
+  });
+});
+
+describe("a report as Zoho Expense may give it", () => {
+  it("owes the total where no reimbursable total is given, keeps no e-mail it lacks, and passes over one owed nothing", async () => {
+    const sparse = { report_id: "16367000000081009", report_number: "ER-00009", total: 450 };
+    const nothing = { report_id: "16367000000081010", report_number: "ER-00010" };
+    const unnamed = { report_number: "ER-00011", reimbursable_total: 80 };
+    const { request } = requester([[sparse, nothing, unnamed]]);
+    expect(await createZohoExpense(SETTINGS, request).approvedUnpaid("2026-11-30")).toEqual([
+      {
+        id: "16367000000081009",
+        number: "ER-00009",
+        submitterId: "",
+        submitterName: "",
+        submitterEmail: null,
+        paise: 45_000,
+        approvedDate: null,
+      },
+    ]);
+  });
+});
+
+describe("the expense provider", () => {
+  const books = { orgId: "60088931635", expense: SETTINGS } as unknown as ZohoBooksSettings;
+  const deps = { db: {} as D1Database, fetch, now: () => new Date(), log: createLogger() };
+
+  it("is the stand-in with Books' stub, none without Zoho Expense's settings, and Zoho Expense with them", async () => {
+    const stub = createExpenseProvider("stub", null, deps);
+    expect(await stub?.approvedUnpaid("2026-11-30")).toEqual([]);
+    await expect(
+      stub?.markReimbursed({ id: "r1", paise: 100 }, { date: "2026-12-05", reference: "x" }),
+    ).resolves.toBeUndefined();
+    expect(createExpenseProvider(undefined, books, deps)).toBeNull();
+    expect(createExpenseProvider("zoho", null, deps)).toBeNull();
+    expect(createExpenseProvider("zoho", { ...books, expense: null }, deps)).toBeNull();
+    expect(typeof createExpenseProvider("zoho", books, deps)?.approvedUnpaid).toBe("function");
   });
 });

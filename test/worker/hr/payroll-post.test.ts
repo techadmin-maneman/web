@@ -152,6 +152,17 @@ describe("the month's payroll in Books", () => {
     expect(books.made.journals).toEqual([]);
   });
 
+  it("that would not balance is held back, and Finance is told by how much", async () => {
+    const payroll = hr.payrolls.get("HR-PRUN-2026-00012");
+    if (payroll === undefined) throw new Error("no payroll");
+    hr.payrolls.set(payroll.id, { ...payroll, slips: [{ ...SLIP, netPaise: SLIP.netPaise + 1_000 }] });
+    expect(await postPayroll(context(), books, payroll.id)).toBe("unbalanced");
+    expect(books.made.journals).toEqual([]);
+    expect(await financeTasks()).toEqual([
+      "2026-12's payroll (HR-PRUN-2026-00012) is not in Books: its debits and credits differ by Rs 10.",
+    ]);
+  });
+
   it("missing an account it may not make is a task for Finance, and nothing is posted", async () => {
     books = createStubBooks();
     expect(await postPayroll(context(), books, "HR-PRUN-2026-00012")).toBe("no_account");

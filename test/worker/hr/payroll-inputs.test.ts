@@ -198,6 +198,18 @@ describe("visit pay", () => {
     ]);
   });
 
+  it("of a technician linked to another Frappe employee since is left on the first, and Finance is told", async () => {
+    await closed(IMRAN, "2026-11-10T05:00:00.000Z");
+    await send("2026-11");
+    hr.employees.set("HR-EMP-00011", anEmployee({ id: "HR-EMP-00011", technicianId: IMRAN }));
+    await env.DB.prepare("UPDATE technicians SET hr_employee = 'HR-EMP-00011' WHERE id = ?1").bind(IMRAN).run();
+    expect((await send("2026-11")).sent).toBe(0);
+    expect(hr.payLines.get(`visit-pay:${IMRAN}:2026-11`)?.employeeId).toBe("HR-EMP-00002");
+    expect(await financeTasks()).toEqual([
+      `visit-pay:${IMRAN}:2026-11 stands on another Frappe employee than Imran Qureshi's: take it back there in Frappe, then send the month again.`,
+    ]);
+  });
+
   it("sent twice at once goes once: the second send finds the month under way", async () => {
     await closed(IMRAN, "2026-11-10T05:00:00.000Z");
     const both = await Promise.all([sendOf("2026-11"), sendOf("2026-11")]);
@@ -241,6 +253,18 @@ describe("holiday pay", () => {
     expect(await financeTasks()).toContain(
       "Imran Qureshi has no base salary in Frappe, so 2027-01's holiday pay was not sent.",
     );
+  });
+
+  it("goes to no one once their slip is submitted, nor to a Care member Frappe does not know", async () => {
+    const visit = await closed(IMRAN, "2027-01-26T05:00:00.000Z");
+    await aCheckin({ id: visit, technicianId: IMRAN }, { at: "2027-01-26T04:55:00.000Z" });
+    hr.bases.set("HR-EMP-00002", 31_000);
+    hr.bases.set("HR-EMP-00007", 24_800);
+    hr.submitted.add("HR-EMP-00002:2027-01");
+    hr.employees.delete("HR-EMP-00008");
+    expect(await send("2027-01")).toMatchObject({ refused: 0 });
+    const holiday = [...hr.payLines.values()].filter((line) => line.component === "Holiday pay");
+    expect(holiday.map((line) => line.employeeId)).toEqual(["HR-EMP-00007"]);
   });
 
   it("is not sent in a month with no national holiday", async () => {
