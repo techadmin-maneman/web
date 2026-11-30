@@ -103,6 +103,15 @@ export interface HrPayroll {
   }[];
 }
 
+/** A payslip as its technician sees it in their app: the month it pays, and the net pay. */
+export interface HrPayslip {
+  /** Frappe's name for it, e.g. "Sal Slip/HR-EMP-00002/00003". */
+  readonly id: string;
+  /** YYYY-MM. */
+  readonly month: string;
+  readonly netPaise: number;
+}
+
 /** A bank payment of a Payroll Entry's net pay, as Frappe's Bank Entry made from it records it. */
 export interface HrPayrollPayment {
   readonly id: string;
@@ -160,6 +169,10 @@ export interface HrProvider {
   payLine(employeeId: string, marker: string): Promise<number | null>;
   /** Sends the line in place of the one under its marker; "same" where that one stands at the amount already. */
   sendPayLine(line: HrPayLine): Promise<"sent" | "same">;
+  /** The employee's submitted payslips, the latest first, two years of them at most. */
+  payslipsOf(employeeId: string): Promise<HrPayslip[]>;
+  /** The payslip's PDF, where it is the employee's and submitted; null otherwise. */
+  payslipPdf(employeeId: string, slipId: string): Promise<Uint8Array | null>;
   /** A submitted Payroll Entry and its payslips; null for none of that name, or one not submitted. */
   payroll(entryId: string): Promise<HrPayroll | null>;
   /** The Payroll Entry a payslip is in; null for none. */

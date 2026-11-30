@@ -24,6 +24,8 @@ export interface Site {
   call(step: string, method: string, path: string, body?: unknown): Promise<unknown>;
   list(step: string, doctype: string, params: Record<string, unknown>): Promise<Doc[]>;
   method(step: string, path: string, args: Doc): Promise<unknown>;
+  /** A file Frappe serves, as its bytes; null where Frappe has none. */
+  file(step: string, path: string): Promise<Uint8Array | null>;
   /** The integration user's own name, as Frappe records it as each document's owner. */
   me(): Promise<string>;
   /** Null for no such employee; refused on staging for anyone but a Test employee. */
@@ -63,8 +65,19 @@ export function frappeSite(
     throw new HrRefused("validation", reasonOf(answer), response.status);
   }
 
+  async function file(step: string, path: string): Promise<Uint8Array | null> {
+    const response = await vendorFetch(deps, { vendor: "frappe-hr", step, timeoutMs }, settings.url + path, {
+      headers,
+    });
+    if (response instanceof VendorUnreachable) throw new HrRefused("unavailable", response.message);
+    if (response.status === 404) return null;
+    if (!response.ok) throw new HrRefused("unavailable", `Frappe answered ${String(response.status)}`, response.status);
+    return new Uint8Array(await response.arrayBuffer());
+  }
+
   const site: Site = {
     call,
+    file,
     testOnly: settings.testOnly,
     async list(step, doctype, params) {
       const rows = dataOf(await call(step, "GET", resource(doctype) + query({ limit_page_length: 500, ...params })));

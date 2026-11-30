@@ -5,7 +5,7 @@
 
 import { text, type Doc } from "./frappe-docs.ts";
 import { dataOf, resource, type Site } from "./frappe-site.ts";
-import type { HrPayroll, HrPayrollPayment, HrProvider } from "./types.ts";
+import type { HrPayroll, HrPayrollPayment, HrPayslip, HrProvider } from "./types.ts";
 
 const paise = (rupees: unknown): number => Math.round(Number(rupees ?? 0) * 100);
 
@@ -104,6 +104,36 @@ export function recentPayroll(site: Site): Pick<HrProvider, "recentPayroll"> {
         ],
       });
       return { entries: entries.map((row) => String(row.name)), payments: payments.map((row) => String(row.name)) };
+    },
+  };
+}
+
+/** A technician's own payslips, read when they open Pay, and a payslip's PDF, streamed and never kept. */
+export function ownPayslips(site: Site): Pick<HrProvider, "payslipsOf" | "payslipPdf"> {
+  return {
+    async payslipsOf(employeeId) {
+      await site.existing(employeeId);
+      const rows = await site.list("own_payslips", "Salary Slip", {
+        fields: ["name", "start_date", "net_pay"],
+        filters: [
+          ["employee", "=", employeeId],
+          ["docstatus", "=", 1],
+        ],
+        order_by: "start_date desc",
+        limit_page_length: 24,
+      });
+      return rows.map((row): HrPayslip => ({
+        id: text(row.name) ?? "",
+        month: (text(row.start_date) ?? "").slice(0, 7),
+        netPaise: paise(row.net_pay),
+      }));
+    },
+    async payslipPdf(employeeId, slipId) {
+      await site.existing(employeeId);
+      const slip = dataOf(await site.call("own_payslip", "GET", resource("Salary Slip", slipId))) as Doc | null;
+      if (slip === null || text(slip.employee) !== employeeId || Number(slip.docstatus) !== 1) return null;
+      const query = new URLSearchParams({ doctype: "Salary Slip", name: slipId }).toString();
+      return site.file("payslip_pdf", `/api/method/frappe.utils.print_format.download_pdf?${query}`);
     },
   };
 }

@@ -43,6 +43,7 @@ import { registerTechChecklists } from "./routes/tech/job-sheet.ts";
 import { registerTechQuality } from "./routes/tech/quality.ts";
 import { registerTechReschedule } from "./routes/tech/reschedule.ts";
 import { registerTechLeave } from "./routes/tech/leave.ts";
+import { registerTechPayslips } from "./routes/tech/payslips.ts";
 import { registerTechOptions } from "./routes/tech/options.ts";
 import { registerClientDisputes } from "./routes/client/disputes.ts";
 import { registerClientSignOff } from "./routes/client/sign-offs.ts";
@@ -194,6 +195,7 @@ const SURFACE_ROUTES: Readonly<Record<Surface, readonly ((app: App) => void)[]>>
     registerTechQuality,
     registerTechReschedule,
     registerTechLeave,
+    registerTechPayslips,
     registerTechOptions,
   ],
 };

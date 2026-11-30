@@ -8,6 +8,7 @@ import {
   type HrPayLine,
   type HrPayroll,
   type HrPayrollPayment,
+  type HrPayslip,
   type HrLeave,
   type HrProvider,
   type NewHrLeave,
@@ -29,6 +30,8 @@ export interface FakeHr extends HrProvider {
   readonly checkins: Map<string, HrCheckin>;
   /** The pay lines standing, by the console's marker. */
   readonly payLines: Map<string, HrPayLine>;
+  /** Each employee's submitted payslips, the latest first. */
+  readonly payslips: Map<string, HrPayslip[]>;
   /** Payroll Entries by name, each payslip's Payroll Entry, and the Bank Entries paying them. */
   readonly payrolls: Map<string, HrPayroll>;
   readonly slipEntries: Map<string, string>;
@@ -82,6 +85,7 @@ export function fakeHr(): FakeHr {
   const payLines = new Map<string, HrPayLine>();
   const bases = new Map<string, number>();
   const payrolls = new Map<string, HrPayroll>();
+  const payslips = new Map<string, HrPayslip[]>();
   const slipEntries = new Map<string, string>();
   const payments = new Map<string, HrPayrollPayment>();
   const submitted = new Set<string>();
@@ -112,6 +116,7 @@ export function fakeHr(): FakeHr {
     payLines,
     bases,
     payrolls,
+    payslips,
     slipEntries,
     payments,
     submitted,
@@ -259,6 +264,15 @@ export function fakeHr(): FakeHr {
     async slipPayroll(slipName) {
       await record("slipPayroll", [slipName]);
       return slipEntries.get(slipName) ?? null;
+    },
+    async payslipsOf(employeeId) {
+      await record("payslipsOf", [employeeId]);
+      return payslips.get(employeeId) ?? [];
+    },
+    async payslipPdf(employeeId, slipId) {
+      await record("payslipPdf", [employeeId, slipId]);
+      const theirs = (payslips.get(employeeId) ?? []).some((slip) => slip.id === slipId);
+      return theirs ? new TextEncoder().encode(`%PDF-1.4 ${slipId}`) : null;
     },
     async recentPayroll(since) {
       await record("recentPayroll", [since]);
