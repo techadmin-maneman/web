@@ -1,5 +1,6 @@
 // Payslips, from Me (src/routes/tech/payslips.ts): each month's payslip and its net pay, the latest first, read from
 // Frappe HR as the page opens. A tap opens the payslip's PDF in a tab of its own; the API streams it and keeps nothing.
+// One that would not open says so beneath its own row. The rows are Guides' list rows, a list one step under Me.
 
 import { InlineMessage } from "@maneman/ui/InlineMessage";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
@@ -18,37 +19,39 @@ import { sayNow } from "../lang/index.ts";
 import styles from "./payslips.module.css";
 
 function Slips({ slips }: { readonly slips: readonly Payslip[] }) {
-  const [notOpened, setNotOpened] = useState(false);
+  // The payslip whose PDF did not come, said beneath its row and read out there.
+  const [failed, setFailed] = useState<string | null>(null);
   const [, once] = useOneAtATime();
   const open = (slip: Payslip) =>
     void once(async () => {
-      setNotOpened((await openDocument(payslipUrl(slip.id))) !== "opened");
+      setFailed(null);
+      if ((await openDocument(payslipUrl(slip.id))) !== "opened") setFailed(slip.id);
     });
   if (slips.length === 0) return <p className={styles.quiet}>{copy.none}</p>;
   return (
-    <>
-      <ListRows label={copy.title}>
-        {slips.map((slip) => {
-          const month = sayNow(fullMonth(slip.month));
-          return (
-            <ListRow
-              key={slip.id}
-              title={month}
-              end={<RowEnd value={rupees(slip.net)} />}
-              label={`${month}, ${rupees(slip.net)}, ${copy.newTab}`}
-              onClick={() => {
-                open(slip);
-              }}
-            />
-          );
-        })}
-      </ListRows>
-      {notOpened && (
-        <InlineMessage tone="error" className={styles.problem}>
-          {copy.notOpened}
-        </InlineMessage>
-      )}
-    </>
+    <ListRows className={styles.rows} label={copy.title}>
+      {slips.map((slip) => {
+        const month = sayNow(fullMonth(slip.month));
+        return (
+          <ListRow
+            key={slip.id}
+            title={month}
+            end={<RowEnd value={rupees(slip.net)} />}
+            label={`${month}, ${rupees(slip.net)}, ${copy.newTab}`}
+            onClick={() => {
+              open(slip);
+            }}
+            action={
+              failed === slip.id ? (
+                <InlineMessage tone="error" inline>
+                  {copy.notOpened}
+                </InlineMessage>
+              ) : undefined
+            }
+          />
+        );
+      })}
+    </ListRows>
   );
 }
 

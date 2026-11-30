@@ -5,13 +5,18 @@
   padding: 0 var(--screen-gutter);
 }
 
+/* Guides' list rows (../guides/guides.module.css), a list one step under Me: 64 px, their titles at 17 px. */
+.rows {
+  --row-title-text: var(--fs-17);
+  --row-pad-y: var(--sp-8);
+
+  margin-top: var(--sp-8);
+  line-height: var(--lh-130);
+}
+
 .quiet {
   margin: var(--sp-8) 0 0;
   font-size: var(--fs-14);
   line-height: var(--lh-145);
   color: var(--ui-text-soft);
-}
-
-.problem {
-  margin-top: var(--sp-12);
 }
