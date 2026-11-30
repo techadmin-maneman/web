@@ -38328,7 +38328,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity, or a service token, which names no member of staff; not_permitted: the caller's grants do not reach this route",
+            "description": "access_required: no Access identity, or a service token, which names no member of staff; not_permitted: the caller's roles do not reach this route",
             "content": {
               "application/json": {
                 "schema": {

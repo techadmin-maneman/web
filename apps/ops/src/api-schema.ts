@@ -7271,7 +7271,7 @@ export interface paths {
                         });
                     };
                 };
-                /** @description access_required: no Access identity, or a service token, which names no member of staff; not_permitted: the caller's grants do not reach this route */
+                /** @description access_required: no Access identity, or a service token, which names no member of staff; not_permitted: the caller's roles do not reach this route */
                 403: {
                     headers: {
                         [name: string]: unknown;
