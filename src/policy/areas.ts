@@ -85,7 +85,7 @@ export const SETTING_AREAS: Readonly<Record<OpsSettingName, Area>> = {
   technician_work: "settings_system",
 };
 
-/** The area that decides each group of tasks: its people see the group on Tasks, as TASK_DEPARTMENTS has it now. */
+/** The area that decides each group of tasks: its people see the group on Tasks, and Act may take a task of it. */
 export const TASK_AREAS: Readonly<Record<TaskGroup, Area>> = {
   untold_move: "dispatch",
   move_unanswered: "dispatch",

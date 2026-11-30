@@ -26,14 +26,16 @@ asked for this work, with the cleanup of [0342](0342-grants-dropped-before-launc
 5. **The refused-call log** (`staff_access_would_refuse`, `staff_access_refused`) names what was asked by area, such
    as `clients_care:view`. Several areas are joined by `|`, and a route kept to the caller's own areas shows as `own`.
    Only tests read the field.
-6. **Departments stay** where a record still names one: a group of tasks (`TASK_DEPARTMENTS`), a kind of alert
-   (`alertDepartment`), and a task written on the board (`DEPARTMENT_AREAS`).
+6. **`TASK_DEPARTMENTS` goes:** `TASK_AREAS` decides each group of tasks, and nothing else read it. Departments
+   stay where a record still names one: a kind of alert (`alertDepartment`), and a task written on the board
+   (`DEPARTMENT_AREAS`).
 
 ## Consequences
 
 - **Nobody's access changes.** Each route asks the same area, level and places as before. A one-off script compared
   the new table with main's two tables, and found no differences. It covered 336 routes, 45 groups of tasks, and the
   alert needs over 18 kinds.
-- **A new route goes in one place.** `test/node/policy/route-areas.test.ts` holds it to an area that some role holds.
+- **A new route goes in one place.** `test/node/policy/route-areas.test.ts` fails on a route with no area, and
+  `test/node/policy/decide.test.ts` on one that Admin, given nationally, cannot open.
 - **What they'll see** ([0336](0336-the-roles-screens.md)) now reads `ROUTE_NEEDS` and `RULES` in place of
   `ROUTE_AREAS`.

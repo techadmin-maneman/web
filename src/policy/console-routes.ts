@@ -8,10 +8,7 @@
 import type { Level } from "./access.ts";
 import { markDoneLevel } from "./alerts.ts";
 import type { TaskGroup } from "./tasks.ts";
-import { TASK_DEPARTMENTS } from "./task-departments.ts";
 import { alertArea, AREAS, SETTING_AREAS, TASK_AREAS, type Area } from "./areas.ts";
-
-export { TASK_DEPARTMENTS };
 
 export interface RouteNeed {
   /** The area it is asked in, or any of several (./decide.ts). */
@@ -176,7 +173,7 @@ export const ROUTE_NEEDS: Readonly<Record<string, RouteNeed | typeof SIGNED_IN>>
   // no-shows, disputes, credits and a code on a visit keep to the caller's cities. Codes and prices are the same in
   // every place: any place's View reads them, and changing them needs a role given nationally. Waiving a charge and
   // refunding a disputed one ask MANAGE inside their routes (WAIVING_A_NO_SHOW, REFUNDING_A_DISPUTE). The price book
-  // lists every service with its prices, so reading it is Finance's; changing a service stays Admin's.
+  // lists every service with its prices: it is read with Money, and changed under Settings · Prices.
   "GET /api/payments": inOwnPlaces("money", "view"),
   "GET /api/payments/ledger": inOwnPlaces("money", "view"),
   "POST /api/payments/{id}/refund": inOwnPlaces("money", "manage"),
