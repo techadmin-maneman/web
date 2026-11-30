@@ -4,7 +4,7 @@
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
-import { postPayout, postPayroll, postRecentPayroll } from "../../../src/domain/hr/payroll-post.ts";
+import { postHeardPayroll, postPayout, postPayroll, postRecentPayroll } from "../../../src/domain/hr/payroll-post.ts";
 import { createStubBooks, type StubBooks } from "../../../src/providers/books/stub.ts";
 import type { ExpenseProvider } from "../../../src/providers/expense/index.ts";
 import { markDatabase, NOW } from "../helpers.ts";
@@ -130,6 +130,16 @@ describe("the month's payroll in Books", () => {
     expect(await financeTasks()).toEqual([
       "2026-12 has a second payroll in Books, HR-PRUN-2026-00013 beside HR-PRUN-2026-00012. If it replaces one, reverse that one's journal in Books.",
     ]);
+  });
+
+  it("heard from a real payslip in a run holding a Test employee's is not booked, and Finance is told", async () => {
+    hr.failNext("payroll", new HrRefused("not_test", "HR-EMP-00099 is a Test employee"));
+    expect(await postHeardPayroll(context(), books, "HR-PRUN-2026-00012")).toBe("mixed");
+    expect(books.made.journals).toEqual([]);
+    expect(await financeTasks()).toEqual([
+      "HR-PRUN-2026-00012 holds a Test employee's payslip, so its payroll is not booked: take them out of the run in Frappe, and it is booked once it holds none.",
+    ]);
+    expect(await postHeardPayroll(context(), books, "HR-PRUN-2026-00012")).toBe("posted");
   });
 
   it("waits while any payslip is not submitted, and is not posted outside production", async () => {

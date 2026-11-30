@@ -152,6 +152,16 @@ describe("approved expense reports", () => {
     expect(hr.payLines.has("reimbursement:HR-EMP-00007:2026-11")).toBe(true);
   });
 
+  it("taken back but refused by Frappe are tried again with the next send", async () => {
+    await collectReimbursements(context(), expense, "2026-11");
+    reports = reports.filter((each) => each.id !== "r3");
+    hr.failNext("withdrawPayLine", new HrRefused("unavailable", "Frappe answered 502"));
+    expect(await collectReimbursements(context(), expense, "2026-11")).toMatchObject({ refused: 1 });
+    expect(hr.payLines.has("reimbursement:HR-EMP-00007:2026-11")).toBe(true);
+    expect(await collectReimbursements(context(), expense, "2026-11")).toMatchObject({ sent: 1, refused: 0 });
+    expect(hr.payLines.has("reimbursement:HR-EMP-00007:2026-11")).toBe(false);
+  });
+
   it("no longer approved and unpaid are taken out of the month, and the line of one owed nothing taken back", async () => {
     await collectReimbursements(context(), expense, "2026-11");
     reports = reports.filter((each) => each.id !== "r3");

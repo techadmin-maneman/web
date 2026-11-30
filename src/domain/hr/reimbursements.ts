@@ -71,14 +71,15 @@ async function reimburse(context: HrContext, employee: HrEmployee, month: string
 
 /**
  * The month's reports sent before that are no longer approved and unpaid, taken out of it; the line of anyone now owed
- * nothing, taken back. How many lines were.
+ * nothing, taken back. A person's reports leave the month only once their line is settled, so one Frappe refuses is
+ * tried again with the next send. How many lines were taken back, and how many people Frappe refused.
  */
 async function takeBackGone(
   context: HrContext,
   month: string,
   reports: readonly ExpenseReport[],
   owed: ReadonlySet<string>,
-) {
+): Promise<{ taken: number; refused: number }> {
   const { db, hr } = context;
   const { results: gone } = await db
     .prepare(
@@ -87,17 +88,23 @@ async function takeBackGone(
     )
     .bind(month, JSON.stringify(reports.map((report) => report.id)))
     .all<{ report_id: string; employee_id: string }>();
-  if (gone.length === 0) return 0;
-  await db
-    .prepare("DELETE FROM hr_reimbursements WHERE report_id IN (SELECT value FROM json_each(?1))")
-    .bind(JSON.stringify(gone.map((report) => report.report_id)))
-    .run();
-  let taken = 0;
+  const tally = { taken: 0, refused: 0 };
   for (const employeeId of new Set(gone.map((report) => report.employee_id))) {
-    if (owed.has(employeeId)) continue;
-    if ((await hr.withdrawPayLine(employeeId, `reimbursement:${employeeId}:${month}`)) === "withdrawn") taken += 1;
+    try {
+      // One still owed has their line sent again at what they are owed now; one owed nothing has it taken back.
+      const marker = `reimbursement:${employeeId}:${month}`;
+      if (!owed.has(employeeId) && (await hr.withdrawPayLine(employeeId, marker)) === "withdrawn") tally.taken += 1;
+    } catch (error) {
+      if (!(error instanceof HrRefused && error.reason === "not_test")) tally.refused += 1;
+      continue;
+    }
+    const theirs = gone.filter((report) => report.employee_id === employeeId).map((report) => report.report_id);
+    await db
+      .prepare("DELETE FROM hr_reimbursements WHERE report_id IN (SELECT value FROM json_each(?1))")
+      .bind(JSON.stringify(theirs))
+      .run();
   }
-  return taken;
+  return tally;
 }
 
 /**
@@ -131,8 +138,12 @@ export async function collectReimbursements(
     }
   };
   for (const { employee, reports } of owed.values()) await one(() => reimburse(context, employee, month, reports));
-  await one(() => takeBackGone(context, month, approved, new Set(owed.keys())));
-  return { ...tally, unmatched: unmatched.map((report) => report.submitterName).sort() };
+  const back = await takeBackGone(context, month, approved, new Set(owed.keys()));
+  return {
+    sent: tally.sent + back.taken,
+    refused: tally.refused + back.refused,
+    unmatched: unmatched.map((report) => report.submitterName).sort(),
+  };
 }
 
 /**

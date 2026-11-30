@@ -73,7 +73,7 @@ async function accountIds(
 }
 
 export type PostOutcome =
-  "posted" | "posted_before" | "waiting" | "not_here" | "unmapped" | "unbalanced" | "no_account" | "busy";
+  "posted" | "posted_before" | "waiting" | "not_here" | "unmapped" | "unbalanced" | "no_account" | "mixed" | "busy";
 
 type Payout = { readonly expense: ExpenseProvider | null; readonly bankAccountId: string | null };
 
@@ -145,6 +145,26 @@ async function postEntry(context: HrContext, books: BooksProvider, entryId: stri
     await finance(context, what);
   }
   return "posted";
+}
+
+/**
+ * A real employee's payslip submitted, as its webhook says: its Payroll Entry posted as above. Production's guard refuses
+ * a Test employee's slip, and a run holding one is never booked; heard from a real slip it is a mixed run, so Finance
+ * is told to take the Test employee out. The hourly pass cannot tell such a run from staging's own and passes it over.
+ */
+export async function postHeardPayroll(
+  context: HrContext,
+  books: BooksProvider,
+  entryId: string,
+): Promise<PostOutcome> {
+  try {
+    return await postPayroll(context, books, entryId);
+  } catch (error) {
+    if (!(error instanceof HrRefused && error.reason === "not_test")) throw error;
+    const about = `${entryId} holds a Test employee's payslip, so its payroll is not booked`;
+    await finance(context, `${about}: take them out of the run in Frappe, and it is booked once it holds none.`);
+    return "mixed";
+  }
 }
 
 /**
