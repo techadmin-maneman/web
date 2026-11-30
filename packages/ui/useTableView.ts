@@ -50,6 +50,24 @@ export interface TableView<Row> {
 
 const PAGE = 50;
 
+/** A sort as it is kept: by its column's head as well, which finds the column again once the columns change. */
+export interface KeptSort extends Sorted {
+  readonly head: string | undefined;
+}
+
+export const keptBy = <Row>(sorted: Sorted | null, columns: readonly Column<Row>[]): KeptSort | null =>
+  sorted === null ? null : { ...sorted, head: columns[sorted.column]?.label };
+
+/**
+ * The sort on the columns as they are now: on its head's column, so one that arrives before it later (read after the
+ * rows) leaves the rows sorted by the same column; at its place where no column has that head.
+ */
+export function sortedOn<Row>(kept: KeptSort | null, columns: readonly Column<Row>[]): Sorted | null {
+  if (kept === null) return null;
+  const at = columns.findIndex((column) => column.label === kept.head);
+  return { column: at === -1 ? kept.column : at, direction: kept.direction };
+}
+
 const collator = new Intl.Collator("en-IN", { numeric: true, sensitivity: "base" });
 
 function compare(a: string | number, b: string | number): number {
@@ -68,7 +86,11 @@ export function useTableView<Row>(
   } = {},
 ): TableView<Row> {
   const page = options.page ?? PAGE;
-  const [sorted, setSorted] = useState<Sorted | null>(options.sorted ?? null);
+  const [kept, setKept] = useState<KeptSort | null>(() => keptBy(options.sorted ?? null, columns));
+  const sorted = sortedOn(kept, columns);
+  const setSorted = (next: Sorted | null) => {
+    setKept(keptBy(next, columns));
+  };
   const [search, setSearchTo] = useState("");
   const [chosen, setChosen] = useState<Readonly<Record<number, string>>>({});
   const [limit, setLimit] = useState(page);

@@ -7,7 +7,7 @@ import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { AreaSection } from "./AreaSection.tsx";
 import { Button } from "@maneman/ui/Button";
 
-import { PanelFailed } from "@maneman/ui/States";
+import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { useLoad } from "@maneman/ui/useLoad";
 import { useCallback, useEffect, useState } from "react";
 import type { CityReach } from "../api.ts";
@@ -125,6 +125,7 @@ function Reach({ city, onChoose }: { city: string; onChoose: (pincodes: Readonly
           ))}
         </ul>
       )}
+      {loaded.state === "loading" && <PanelLoading />}
       {loaded.state === "failed" && <PanelFailed onRetry={retry} requestId={loaded.requestId} />}
       {loaded.state === "loaded" && <Unreached reach={loaded.value} onChoose={onChoose} />}
       {loaded.state === "loaded" && <Within reach={loaded.value} onChoose={onChoose} />}

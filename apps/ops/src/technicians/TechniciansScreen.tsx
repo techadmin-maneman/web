@@ -179,8 +179,8 @@ function TechnicianRows({
             ? null
             : technicians.phone.onTime(technicians.work.onTime(work.on_time_jobs, work.jobs)),
           leaveWords(technician.leave ?? [], today),
-          // Away is in their leave's words already.
-          state === "working" || state === "away" ? null : technicians.states[state],
+          // Away is in their leave's words already; a state unread says nothing.
+          state === "working" || state === "away" || state === "unread" ? null : technicians.states[state],
         ].filter((part) => part !== null);
         return {
           key: technician.id,

@@ -8,10 +8,16 @@ export const stockViews = {
     noCity: "No city",
   },
   demand: {
-    title: "Next 4 weeks",
+    /** As far ahead as Settings' look-ahead for demand: "Next 4 weeks", "Next 10 days"; null until it is read. */
+    title: (days: number | null) => {
+      if (days === null) return "Booked ahead";
+      if (days === 7) return "Next week";
+      return days % 7 === 0 ? `Next ${String(days / 7)} weeks` : `Next ${String(days)} days`;
+    },
     columns: ["Item", "City", "Booked visits use", "Held there", "Status"] as const,
     find: "Find an item",
-    none: "Nothing booked in the next four weeks uses stock.",
+    /** "Nothing booked in the next 4 weeks uses stock." */
+    none: (ahead: string) => `Nothing booked in the ${ahead.toLowerCase()} uses stock.`,
     noCity: "No city",
     noProfile: "No hair profile to match",
     /** "6 ml short" */

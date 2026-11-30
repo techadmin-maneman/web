@@ -13,7 +13,7 @@ import { IconButton } from "@maneman/ui/IconButton";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { longDate } from "@maneman/web-kit/dates";
 import { errorText } from "@maneman/web-kit/refusal";
-import { useId, useState } from "react";
+import { useId, useRef, useState, type Ref } from "react";
 import { Panel } from "@maneman/ui/Panel";
 import type { Answer, JobSheet, JobSheetItemSent, JobSheetList } from "../api.ts";
 import { AddForm } from "@maneman/ui/AddForm";
@@ -296,9 +296,10 @@ function useListSaves(props: Props) {
 }
 
 /** In the list's head, as the redesign draws it: another item, written at the list's foot, while the list has room. */
-function AddButton(props: { editor: Props; adding: boolean; onAdd: () => void }) {
+function AddButton(props: { editor: Props; adding: boolean; onAdd: () => void; ref: Ref<HTMLButtonElement> }) {
   return (
     <Button
+      ref={props.ref}
       icon={ACTION_ICONS.plus}
       variant="outline"
       size="small"
@@ -326,8 +327,10 @@ export function ListEditor(props: Props) {
   const lines: readonly Line[] = list.items;
   const off = list.retired;
   const [adding, setAdding] = useState(false);
+  const add = useRef<HTMLButtonElement>(null);
   const addButton = (
     <AddButton
+      ref={add}
       editor={props}
       adding={adding}
       onAdd={() => {
@@ -379,6 +382,8 @@ export function ListEditor(props: Props) {
             add={(words) => send([...lines, { code: null, label: words.label, client: words.client }])}
             onDone={() => {
               setAdding(false);
+              // Added or put aside, the keyboard goes back to the head's add, where it came from.
+              requestAnimationFrame(() => add.current?.focus());
             }}
           />
         )}

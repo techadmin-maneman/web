@@ -301,8 +301,6 @@ test("says so when a chat new to the list comes in as it reads itself again", as
   await expect(page.getByRole("status").filter({ hasText: copy.newChat("Neha Kapoor") })).toBeVisible();
 });
 
-// A reply left the chat waiting on the client, so the list of those waiting on us, read again, no longer held it:
-// the chat closed under Care's hands.
 // The first chat opened by itself at a desk is held as one chosen: a read that puts another client first must never
 // swap the thread, or the reply being written, to them.
 test("holds the first chat it opened when a later read puts another chat first", async ({ page }) => {
@@ -335,6 +333,8 @@ test("holds the first chat it opened when a later read puts another chat first",
   await expect(chatRow(page, "Arjun Mehta")).toHaveAttribute("aria-current", "true");
 });
 
+// A reply left the chat waiting on the client, so the list of those waiting on us, read again, no longer held it:
+// the chat closed under Care's hands.
 test("keeps a chat open when, read again, the list it was opened from no longer holds it", async ({ page }) => {
   await page.clock.install();
   let conversations = [ARJUN];

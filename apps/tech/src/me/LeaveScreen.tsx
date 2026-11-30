@@ -184,10 +184,12 @@ export function LeaveScreen() {
   const { offline } = useSession();
   const [loaded, retry] = useLoad(api.leave);
   const [after, setAfter] = useState<LeaveRequests | null>(null);
+  const [retried, setRetried] = useState(false);
   const asks = after ?? (loaded.state === "loaded" ? loaded.value : null);
   // The form waits for the list, which brings the days left of each kind, and is drawn once: nothing under a thumb
-  // moves, and no kind is sent before it is shown. A list that fails still leaves the form to ask with.
-  if (asks === null && loaded.state === "loading") {
+  // moves, and no kind is sent before it is shown. A list that fails still leaves the form to ask with, and a retry
+  // of it keeps the form, and what was typed, where it is.
+  if (asks === null && loaded.state === "loading" && !retried) {
     return (
       <CardFrame title={copy.title} back="/me" foot={null}>
         <div className={styles.page}>
@@ -202,8 +204,18 @@ export function LeaveScreen() {
         <SectionHead title={copy.askTitle} ruled={false} />
         <Ask offline={offline} balances={asks?.balances ?? null} onAsked={setAfter} />
         <SectionHead title={copy.askedTitle} size="list" className={styles.section} />
+        {asks === null && loaded.state === "loading" && <Loading onPaper />}
         {asks === null && loaded.state === "failed" && (
-          <Failed message={copy.failed} retry={copy.retry} onRetry={retry} requestId={loaded.requestId} onPaper />
+          <Failed
+            message={copy.failed}
+            retry={copy.retry}
+            onRetry={() => {
+              setRetried(true);
+              retry();
+            }}
+            requestId={loaded.requestId}
+            onPaper
+          />
         )}
         {asks !== null &&
           (asks.requests.length === 0 ? (

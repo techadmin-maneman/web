@@ -10,6 +10,8 @@ import { settings } from "../../../../apps/ops/src/content/settings.ts";
 import * as ops from "../../../../apps/ops/src/content.ts";
 import { SESSION_CALLS } from "../../../../apps/ops/src/content/activity-sentences.ts";
 import { areas, BOOKING_URL, deletions, dispatch, grievances } from "../../../../apps/ops/src/content.ts";
+import { ledger } from "../../../../apps/ops/src/content/ledger.ts";
+import { stockViews } from "../../../../apps/ops/src/content/stock-views.ts";
 import { DELETION_ALERT_AFTER_MS } from "../../../../src/domain/privacy/deletion.ts";
 import { GRIEVANCE_ANSWERED_WITHIN_DAYS } from "../../../../src/policy/grievances.ts";
 import { renderMessage } from "../../../../src/config/message-templates.ts";
@@ -179,11 +181,32 @@ describe("what a technician's kit is short of, in words", () => {
     expect(kit.shortItem("Solvent", 2, "l")).toBe("2 l of solvent");
   });
 
+  it("keeps a brand's capitals", () => {
+    expect(kit.shortItem("Walker Ultra hold", 30, "ml")).toBe("30 ml of Walker Ultra hold");
+  });
+
   it("counts hair systems together, their names being a product's whole spec", () => {
     expect(kit.shortSystems(1)).toBe("1 hair system");
     expect(kit.shortSystems(2)).toBe("2 hair systems");
     expect(kit.shortNotice(["14 tape strips", "1 hair system"])).toBe(
       "Short for the visits already allotted: 14 tape strips; 1 hair system.",
     );
+  });
+});
+
+describe("the stock demand panel's look ahead", () => {
+  const demand = stockViews.demand;
+  it("says it in weeks where Settings' days are whole weeks, else in days", () => {
+    expect(demand.title(28)).toBe("Next 4 weeks");
+    expect(demand.title(7)).toBe("Next week");
+    expect(demand.title(10)).toBe("Next 10 days");
+    expect(demand.none(demand.title(14))).toBe("Nothing booked in the next 2 weeks uses stock.");
+  });
+});
+
+describe("a range of days beside a title", () => {
+  it("says one day once", () => {
+    expect(ledger.counted("15 Nov", "15 Nov")).toBe("15 Nov");
+    expect(ledger.counted("1 Nov", "15 Nov")).toBe("1 Nov to 15 Nov");
   });
 });
