@@ -257,6 +257,30 @@ describe("/book's first step", () => {
     ]);
   });
 
+  it("dates the Meta click cookie it builds by the visitor's landing from that click, not by the form", async () => {
+    await visit({ landing_path: "/", fbclid: "IwAR_test" });
+    await env.DB.prepare("UPDATE touches SET at = '2026-09-01T06:30:00.000Z'").run();
+    await leave({ attribution: { landing_path: "/", fbclid: "IwAR_test" } });
+
+    expect(await rows("SELECT t.fbc FROM leads l JOIN touches t ON t.id = l.touch_id")).toEqual([
+      { fbc: "fb.1.1788244200000.IwAR_test" },
+    ]);
+  });
+
+  it("keeps the browser's Meta click cookie only where it is of the touch's own click", async () => {
+    await leave({
+      attribution: { landing_path: "/book", fbclid: "IwAR_new_click", fbc: "fb.1.1790000000000.IwAR_old_click" },
+    });
+    await leave(
+      { attribution: { landing_path: "/book", fbclid: "IwAR_same_click", fbc: "fb.1.1790000000000.IwAR_same_click" } },
+      OTHER_VISITOR,
+    );
+
+    const [built, kept] = await rows("SELECT fbc FROM touches ORDER BY rowid");
+    expect(built).toEqual({ fbc: expect.stringMatching(/^fb\.1\.\d{13}\.IwAR_new_click$/) as string });
+    expect(kept).toEqual({ fbc: "fb.1.1790000000000.IwAR_same_click" });
+  });
+
   it("keeps a number's first touch when it comes again from another source, and adds the new one", async () => {
     await visit({ landing_path: "/", gclid: "Cj0KCQ_first" });
     await leave({ attribution: { landing_path: "/book", gclid: "Cj0KCQ_first" } });

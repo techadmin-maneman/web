@@ -13,6 +13,7 @@ import { sha256Hex } from "../../lib/hash.ts";
 import { ALERT_WORDS } from "../../config/alert-words.ts";
 import type { AlertOnce, ResolveAlert } from "../platform/alerts.ts";
 import {
+  fbcClick,
   googleAddressOf,
   googlePhoneHash,
   metaFirstNameHash,
@@ -193,9 +194,6 @@ interface MetaTouch {
   readonly fbclid: string | null;
 }
 
-/** The click a Meta cookie, "fb.1.<ms>.<fbclid>", tells of: its last part. */
-const cookieClick = (fbc: string): string => fbc.split(".").slice(3).join(".");
-
 /**
  * When a touch says its Meta click was: the milliseconds Meta writes in the cookie, where the cookie is of the touch's
  * own click; else the touch's own time. A browser that kept an older click's cookie lands from a new click with both,
@@ -203,14 +201,14 @@ const cookieClick = (fbc: string): string => fbc.split(".").slice(3).join(".");
  */
 function clickedAt(touch: MetaTouch): number {
   const { fbc, fbclid } = touch;
-  const own = fbc !== null && (fbclid === null || cookieClick(fbc) === fbclid);
+  const own = fbc !== null && (fbclid === null || fbcClick(fbc) === fbclid);
   const ms = own ? /^fb\.\d+\.(\d{13})\./.exec(fbc)?.[1] : undefined;
   return ms === undefined ? Date.parse(touch.at) : Number(ms);
 }
 
 /** The click a touch tells of, by its fbclid: the touch's own, else the cookie's; null for none. */
 function clickOf(touch: MetaTouch): string | null {
-  const click = touch.fbclid ?? (touch.fbc === null ? "" : cookieClick(touch.fbc));
+  const click = touch.fbclid ?? (touch.fbc === null ? "" : fbcClick(touch.fbc));
   return click === "" ? null : click;
 }
 
@@ -218,7 +216,7 @@ function clickOf(touch: MetaTouch): string | null {
  * The click ID of the click-to-WhatsApp ad the client's chat began from, where it is the latest of Meta's ads to bring
  * them before the event and within the lookback: a click on Meta's ads to the site after the chat says more, and goes
  * as the site's. Each site click is dated by the earliest of the client's touches that tell of it, its landing: a form
- * carries its landing's click for months, with a cookie made when the form was sent.
+ * carries its landing's click for months, and a form's touch may hold a cookie made when it was sent.
  */
 async function chatClickOf(db: D1Database, due: Due, since: string): Promise<string | null> {
   const { results } = await db

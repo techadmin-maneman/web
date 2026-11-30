@@ -8,6 +8,7 @@ import { withAttribution } from "./attribution.ts";
 import { visitorStatement } from "./visitors.ts";
 import {
   claimStatements,
+  clickLandedAt,
   NOTHING_CARRIED,
   numberClaimStatements,
   resolveCodes,
@@ -61,20 +62,25 @@ interface FormTouch {
 export async function touchForLead(db: D1Database, lead: FormTouch, log: Logger): Promise<void> {
   try {
     const { attribution, visit } = lead;
-    const resolved = await resolveCodes(db, codesOf(attribution));
+    const carried = carriedOf(attribution);
+    const [resolved, landedAt] = await Promise.all([
+      resolveCodes(db, codesOf(attribution)),
+      clickLandedAt(db, visit.visitorId, carried.fbclid, lead.now),
+    ]);
     const { statement, recorded } = touchStatement(db, {
       at: lead.now,
       via: "site",
       visitorId: visit.visitorId,
       personId: lead.personId,
       mobileE164: null,
-      carried: carriedOf(attribution),
+      carried,
       resolved,
       declared: null,
       adConsent: attribution.ad_consent ?? null,
       adNotice: lead.adNotice ?? null,
       userAgent: visit.userAgent,
       clientIp: visit.clientIp,
+      clickLandedAt: landedAt,
     });
     await withAttribution(
       db,

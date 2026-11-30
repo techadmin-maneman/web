@@ -1,7 +1,7 @@
 // What Meta and Google are given to match a conversion to an ad click, as each asks for it
 // (docs/decisions/0288-attribution-and-conversions.md): a phone number, a name and the place of the client's address
 // hashed with SHA-256, never in the clear but for the pincode Google takes as it is, and Meta's click cookie built from
-// its click ID where the browser had none.
+// its click ID where the browser had none of that click.
 //
 // Each normalises a number its own way before hashing: Meta wants the digits with the country code and no plus
 // ("919810000000"), Google the E.164 form with it ("+919810000000").
@@ -81,3 +81,6 @@ export const FBP_PATTERN = /^fb\.\d\.\d{10,13}\.\d{5,20}$/;
 
 /** The click cookie Meta would have set, from its click ID and when the visitor landed. */
 export const fbcOf = (fbclid: string, landedAt: Date): string => `fb.1.${String(landedAt.getTime())}.${fbclid}`;
+
+/** The click a Meta click cookie, "fb.1.<ms>.<fbclid>", tells of: its last part. */
+export const fbcClick = (fbc: string): string => fbc.split(".").slice(3).join(".");

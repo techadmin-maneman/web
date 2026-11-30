@@ -29,9 +29,9 @@ of the attribution plan agreed on 20 November.
    0288's 90 days, was a click-to-WhatsApp ad, and the event is at most a week old, less an hour for a run's sends.
    - A click on Meta's ads to the site after the chat keeps the site's way. Each click, by its `fbclid`, is dated by
      the earliest of the client's touches that tell of it, its landing. A form carries its landing's click for
-     months, with a cookie the server makes at the form's own time. A touch's time gives way to the time Meta writes
-     in its cookie only where the cookie is of that same click: a browser that kept an older click's cookie lands
-     from a new click with both.
+     months, and a form's touch may hold a cookie the server made at the form's own time. A touch's time gives way
+     to the time Meta writes in its cookie only where the cookie is of that same click: a browser that kept an older
+     click's cookie lands from a new click with both.
    - A lead left on the site, and a service paid, always go the main way (decision 3).
    - Anything older goes as any other client's, so it is still counted.
 2. **Each conversion goes one way, never both.** It is still one Meta send with one state (`meta_state`), so no
