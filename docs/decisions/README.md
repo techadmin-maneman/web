@@ -2,7 +2,7 @@
 
 Every decision this repository was built on, oldest first. A record says what was decided and why, and is not rewritten to say something else: a later record changes it, and says so in its own header (ADR 0001). **Changed by** gathers those later records, from either side, so an old record's reader knows to read on. How each part of the business works today, with the few records that still govern it, is on its page in [how it works](../how-it-works/README.md).
 
-This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0340. 0090 and 0091 were taken for records never written, and stay unused.
+This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0342. 0090 and 0091 and 0340 were taken for records never written, and stay unused.
 
 ## By topic
 
@@ -200,6 +200,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 - [0274](0274-gst-on.md) GST on: prices with their GST, and every invoice line and fee carrying its tax
 - [0279](0279-one-rule-for-paying-and-the-tagline-as-written.md) One rule for paying, and the tagline as written
 - [0300](0300-payment-links-on-whatsapp.md) Payment links on WhatsApp, through our own address
+- [0341](0341-payroll-through-frappe.md) Payroll through Frappe HR: visit pay, expenses, Books and payslips
 
 ### Privacy and accounts
 
@@ -714,3 +715,4 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0337](0337-the-switch.md) | The switch: roles decide, with a week to switch back | 2026-11-29 | accepted |  |
 | [0338](0338-every-use.md) | Discount codes: every use | 2026-11-30 | accepted |  |
 | [0339](0339-frappe-hr-sync.md) | Frappe HR: people and leave kept in step with the console | 2026-11-30 | accepted |  |
+| [0341](0341-payroll-through-frappe.md) | Payroll through Frappe HR: visit pay, expenses, Books and payslips | 2026-11-30 | accepted |  |

@@ -451,7 +451,7 @@ export async function signedByFrappe(secret: string, body: string, signature: st
 ### Task 15: Payslips in the tech app
 
 - **Route:** `GET /api/tech/payslips` lists the technician's submitted slips (month and net), read from Frappe.
-  `GET /api/tech/payslips/{name}.pdf` streams Frappe's PDF and stores nothing.
+  `GET /api/tech/payslips/pdf?slip=<name>` streams Frappe's PDF and stores nothing (Frappe's names hold slashes).
 - **Screen:** a Pay section under Me in `apps/tech/src/me/`.
 - **Tests:** a technician reads only their own slips (404 for another's); the screen at 360 and 390 px with text at
   130%.
