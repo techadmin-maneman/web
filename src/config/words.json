@@ -96,14 +96,6 @@
     "reviewed": false
   },
   {
-    "key": "site:home/stickyBar.book",
-    "surface": "site",
-    "group": "Home",
-    "where": "stickyBar",
-    "text": "Book a free consultation",
-    "reviewed": false
-  },
-  {
     "key": "site:home/footer.tagline",
     "surface": "site",
     "group": "Home",
@@ -1828,8 +1820,8 @@
     "surface": "site",
     "group": "Stop messages",
     "where": "stopMessages",
-    "text": "Changed your mind? Switch them back on in the Mane Man app, or message us at {whatsapp}.",
-    "reviewed": true
+    "text": "Changed your mind? Switch them back on in the Mane Man app, or message us at {whatsapp} or {call}.",
+    "reviewed": false
   },
   {
     "key": "site:pages/stopMessages.expired.title",
@@ -1844,8 +1836,16 @@
     "surface": "site",
     "group": "Stop messages",
     "where": "stopMessages",
-    "text": "Reply STOP to any of our WhatsApp messages, or message us at {whatsapp}, and we will stop them.",
-    "reviewed": true
+    "text": "Reply STOP to any of our WhatsApp messages, or message us at {whatsapp} or {call}, and we will stop them.",
+    "reviewed": false
+  },
+  {
+    "key": "site:pages/stopMessages.call",
+    "surface": "site",
+    "group": "Stop messages",
+    "where": "stopMessages",
+    "text": "call us",
+    "reviewed": false
   },
   {
     "key": "site:pages/stopMessages.offline",
@@ -5412,7 +5412,7 @@
     "surface": "site",
     "group": "Invite page",
     "where": "referral",
-    "text": "That’s the address on your account. Moved? Message us on WhatsApp.",
+    "text": "That’s the address on your account. Moved? Message us on WhatsApp or call us.",
     "reviewed": false
   },
   {
@@ -5548,15 +5548,31 @@
     "surface": "site",
     "group": "Invite page",
     "where": "referral",
-    "text": "Message us on WhatsApp and we’ll book you in.",
-    "reviewed": true
+    "text": "Message us on WhatsApp",
+    "reviewed": false
+  },
+  {
+    "key": "site:referral/referral.errors.reachUsOr",
+    "surface": "site",
+    "group": "Invite page",
+    "where": "referral",
+    "text": " or ",
+    "reviewed": false
   },
   {
     "key": "site:referral/referral.errors.reachUsCall",
     "surface": "site",
     "group": "Invite page",
     "where": "referral",
-    "text": "Or call us.",
+    "text": "call us",
+    "reviewed": false
+  },
+  {
+    "key": "site:referral/referral.errors.reachUsAfter",
+    "surface": "site",
+    "group": "Invite page",
+    "where": "referral",
+    "text": ", and we’ll book you in.",
     "reviewed": false
   },
   {

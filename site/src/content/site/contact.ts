@@ -16,6 +16,7 @@ export const whatsapp = {
 /** The line to call, beside WhatsApp wherever the site asks a visitor to message us. */
 export const call = {
   publish: true,
+  number: CALL_NUMBER,
   display: CALL_DISPLAY,
   href: callLink(CALL_NUMBER),
   label: `Call · ${CALL_DISPLAY}`,

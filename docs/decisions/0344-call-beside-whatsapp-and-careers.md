@@ -20,8 +20,11 @@ WhatsApp alone.
    - the FAQ's intro: "ask on WhatsApp or call us";
    - a payment link's pages ([0300](0300-payment-links-on-whatsapp.md)): Call us beside the chat;
    - a form that failed to draw: Call us beside the WhatsApp button;
-   - the referral booking: fully booked, too many tries, and an address not served.
-2. **The number is written apart from WhatsApp's** (`call` in `site/src/content/site/contact.ts`). It is the same
+   - the referral booking: fully booked, too many tries, and an address not served;
+   - `/stop`, where a message's link stops reminders: "message us at … or call us";
+   - search engines: the business's `telephone` is the line to call; its contact point still opens the chat.
+2. **The number is written apart from WhatsApp's**, as `CALL_NUMBER` in `packages/web-kit/whatsapp.ts`, beside
+   `WHATSAPP_NUMBER` and `OPS_NUMBER`; the site's `call` (`site/src/content/site/contact.ts`) reads it. It is the same
    number today. A change of the WhatsApp number, as the banned-number runbook makes, must not move the line people
    call.
 3. **A tap is reported** as `call_click`, as [0288](0288-attribution-and-conversions.md) already has every `tel:` link.

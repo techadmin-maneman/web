@@ -2,7 +2,7 @@
 // The bar fixed to the foot of a phone's home page, white under a hairline (ADR 0263): WhatsApp and Call beside the
 // free consultation (ADR 0344), the one filled button on the screen while it shows. A section's own filled button carries
 // data-filled, which the script beneath watches for. On a wider screen the header's own button books.
-import { call, stickyBar, whatsapp } from "../content/site.ts";
+import { call, header, stickyBar, whatsapp } from "../content/site.ts";
 import { isShown } from "../lib/build.ts";
 import { whatsappChat } from "@maneman/web-kit/whatsapp";
 import Icon from "./Icon.astro";
@@ -27,7 +27,7 @@ import { iconButtonLook } from "@maneman/ui/IconButton";
       </a>
     )}
     <a class={buttonLook({ variant: "primary", size: "action", className: "book" })} href="/book">
-      {stickyBar.book}
+      {header.bookShort}
     </a>
   </div>
 </nav>

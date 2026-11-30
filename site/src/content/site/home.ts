@@ -26,7 +26,6 @@ export const stickyBar = {
   label: "Book, call or message us",
   whatsappLabel: "Message us on WhatsApp",
   callLabel: "Call us",
-  book: "Book a free consultation",
 };
 
 export const footer = {

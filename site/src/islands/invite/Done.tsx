@@ -171,7 +171,7 @@ function Known(props: { known: NotBooked; mobile: string; heading: HeadingRef })
             </ButtonLink>
           )}
           {toWhatsapp && (
-            <ButtonLink variant="outlineOnNavy" size="action" href={call.href}>
+            <ButtonLink variant="outlineOnNavy" size="action" className={styles.call} href={call.href}>
               {referral.known.call}
             </ButtonLink>
           )}

@@ -419,7 +419,7 @@ export const referral = {
     address_not_served: {
       label: "Nothing booked",
       title: "We don’t come to your address yet",
-      body: "That’s the address on your account. Moved? Message us on WhatsApp.",
+      body: "That’s the address on your account. Moved? Message us on WhatsApp or call us.",
     },
     whatsapp: "Message us on WhatsApp",
     call: "Call us",
@@ -457,8 +457,10 @@ export const referral = {
   errors: {
     rateLimited: "That’s too many tries for today.",
     /** Beside the rate limit: a visit is still booked with us, on WhatsApp. */
-    reachUs: "Message us on WhatsApp and we’ll book you in.",
-    reachUsCall: "Or call us.",
+    reachUs: "Message us on WhatsApp",
+    reachUsOr: " or ",
+    reachUsCall: "call us",
+    reachUsAfter: ", and we’ll book you in.",
     // The visitor's connection, not our side.
     network: "We couldn’t reach Mane Man. Check your connection and try again.",
     turnstile: "We couldn’t confirm you’re a person. Try again.",

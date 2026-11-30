@@ -237,7 +237,7 @@ test.describe("skip link", () => {
     });
     const book = page
       .getByRole("navigation", { name: siteCopy.stickyBar.label })
-      .getByRole("link", { name: siteCopy.header.book });
+      .getByRole("link", { name: siteCopy.header.bookShort });
     await expect(book).toBeVisible();
     expect((await book.boundingBox())?.width ?? 0).toBeLessThanOrEqual(480);
   });

@@ -8,6 +8,7 @@ import { reportRenderError } from "@maneman/web-kit/client-errors";
 import { whatsappChat } from "@maneman/web-kit/whatsapp";
 import type { ReactNode } from "react";
 import { call, islandFailed as words, whatsapp } from "../content/site.ts";
+import { isShown } from "../lib/build.ts";
 import styles from "./IslandBoundary.module.css";
 
 export function IslandBoundary({ children, top }: { readonly children: ReactNode; readonly top?: ReactNode }) {
@@ -20,9 +21,11 @@ export function IslandBoundary({ children, top }: { readonly children: ReactNode
           <ButtonLink variant="primary" size="action" href={whatsappChat(whatsapp.number)}>
             {words.action}
           </ButtonLink>
-          <ButtonLink variant="outline" size="action" href={call.href}>
-            {call.action}
-          </ButtonLink>
+          {isShown(call) && (
+            <ButtonLink variant="outline" size="action" href={call.href}>
+              {call.action}
+            </ButtonLink>
+          )}
         </div>
       </div>
     </>

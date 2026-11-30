@@ -230,6 +230,20 @@ test("a window found full on booking says so back at the visit, and the strip is
   await expect(page.getByText(referralCopy.referral.errors.taken)).toHaveCount(0);
 });
 
+test("too many tries says so, and offers WhatsApp and a call", async ({ page }) => {
+  await mockApi(page, { consultation: { status: 429, body: { error: { code: "rate_limited", request_id: "r" } } } });
+  await bookHere(page);
+  await expect(page.getByText(referralCopy.referral.errors.rateLimited)).toBeVisible();
+  await expect(page.getByRole("link", { name: referralCopy.referral.errors.reachUs })).toHaveAttribute(
+    "href",
+    "https://wa.me/919034572990",
+  );
+  await expect(page.getByRole("link", { name: referralCopy.referral.errors.reachUsCall })).toHaveAttribute(
+    "href",
+    siteCopy.call.href,
+  );
+});
+
 test("a fortnight with nothing open says so, and offers WhatsApp and a call", async ({ page }) => {
   await page.clock.setFixedTime(NOON_2_OCTOBER);
   await mockApi(page);
