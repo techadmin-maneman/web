@@ -9,13 +9,7 @@ import { HrRefused, type HrPayLine, type HrProvider } from "./types.ts";
 const paise = (rupees: unknown): number => Math.round(Number(rupees) * 100);
 
 type PayrollInputs =
-  | "baseSalary"
-  | "slipSubmitted"
-  | "slipDrafted"
-  | "lineElsewhere"
-  | "payLine"
-  | "sendPayLine"
-  | "withdrawPayLine";
+  "baseSalary" | "slipSubmitted" | "slipDrafted" | "lineElsewhere" | "payLine" | "sendPayLine" | "withdrawPayLine";
 
 /** Whether the employee has a salary slip for the month in that state: 0 a draft, 1 submitted. */
 async function slipIn(site: Site, employeeId: string, month: string, docstatus: 0 | 1): Promise<boolean> {
