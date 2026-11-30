@@ -17,10 +17,17 @@ payroll has to reach it. Technicians see their payslips in their app. Staging an
    to payroll** (Finance manage, nationally, as grades are), and a cron sends the month before on the 1st at 06:42
    India time. Each technician's month is one "Visit pay" line, marked in `mm_console_ref`
    (`visit-pay:<technician>:<month>`), so sending again replaces it while the slip is a draft and never doubles it.
-   - A rise after the slip is submitted goes with the next month as "Visit pay arrear".
+   - A rise after the slip is submitted goes with the next month as "Visit pay arrear"; once the figure is back down,
+     the arrear is taken back.
    - A fall is a task for Finance, never a negative line.
+   - A figure come to nothing takes back the line sent before it.
+   - Someone who left within the month has their lines dated their last day, since Frappe refuses a line dated after
+     a relieving date; someone who left before it gets none, and Finance adds it to their full and final settlement.
    - Visits at no rate, and technicians Frappe does not know, are held back and named.
-   - `hr_payroll_sends` records each send.
+   - One send of a month runs at a time (`hr_claims`): a second press is refused while one is under way, and the 1st's
+     run passes over a month Finance is sending.
+   - `hr_payroll_sends` records each send, with how many people Frappe refused. Technician pay shows it, and the 1st's
+     run makes a task for Finance.
 2. **Holiday pay.** A technician who checked in at a door on a national holiday (26 January, 15 August, 2 October), or a
    Care member neither off nor on leave that day, is paid a day's base pay (the month's base over its days) as
    "Holiday pay". None is sent once the month's slip is submitted.
@@ -31,22 +38,40 @@ payroll has to reach it. Technicians see their payslips in their app. Staging an
    ([0094](0094-where-a-consent-was-given.md)); Frappe would keep it for good.
 4. **Expenses are paid with salary.** Each report Zoho Expense approved by the month's last day, and not yet reimbursed,
    is summed per person into one "Expense reimbursement" line on that month's payroll. A report goes in one month only
-   (`hr_reimbursements`). Its submitter is matched to a Frappe employee by the Zoho Expense user on their record, or
-   their company e-mail; one matched to no one is a task for Finance. Once the month's salaries are paid, each report is
-   marked reimbursed in Zoho Expense. Zoho Expense is called on Books' Zoho client, one refresh token carrying both
-   products' scopes. It is on where `ZOHO_EXPENSE_ORG_ID` and `ZOHO_EXPENSE_ACCOUNT_ID` are both set.
+   (`hr_reimbursements`), and one no longer approved and unpaid is taken out of it, its line taken back where the
+   person is now owed nothing. Its submitter is matched to a Frappe employee by the Zoho Expense user on their record,
+   or their company e-mail; one matched to no one is a task for Finance. Each person goes on their own, so one Frappe
+   refuses holds up no other. Once a Payroll Entry's salaries are paid, its people's reports are marked reimbursed in
+   Zoho Expense, paid through `ZOHO_EXPENSE_ACCOUNT_ID`; one Zoho Expense refuses is tried again each hour, and Finance
+   is told. Zoho Expense is called on Books' Zoho client, one refresh token carrying both products' scopes, with the
+   organisation as a header and a query parameter. It is on where `ZOHO_EXPENSE_ORG_ID` and `ZOHO_EXPENSE_ACCOUNT_ID`
+   are both set.
 5. **Books hears payroll from Frappe, in production alone.** Once every payslip of a Payroll Entry is submitted, one
-   journal, "Payroll YYYY-MM", books:
-   - wages less reimbursements, the employer's contributions, and the reimbursements owed (Zoho Expense booked the
-     expense itself);
+   journal, "Payroll YYYY-MM <entry>", books:
+   - wages less reimbursements, the employer's contributions, and the reimbursements paid with salary (Zoho Expense
+     booked the expense itself);
    - against what is withheld for PF, ESI, LWF, TDS and PT, and the net pay owed to "Salaries payable".
 
-   Gross pay is what is withheld and net pay together, so the journal balances to the paisa. A deduction with no known
-   payable account holds the journal back and is named in a task for Finance. Once Frappe's Bank Entry pays the Payroll
-   Entry, "Salaries YYYY-MM" moves net pay from Salaries payable to `BOOKS_BANK_ACCOUNT_ID`. Each journal is posted once
-   (`hr_payroll_postings`), and accounts are found by name and made where Books lacks them. Frappe's webhooks on a
-   Salary Slip's and a Bank Entry's submit say when; an hourly pass catches what a webhook missed. Staging's payroll
-   stays on the HR site, the design's stand-in.
+   The reimbursements go to a clearing account, "Reimbursements paid with salary", which is also the account Zoho
+   Expense's reimbursement is paid through (`ZOHO_EXPENSE_ACCOUNT_ID`). Where Zoho Expense tells Books of the
+   reimbursement, the clearing account nets to nothing and Employee Reimbursements is cleared once. Where it does not,
+   the clearing account shows a debit the size of Employee Reimbursements' credit, for Finance to clear. Nothing is
+   cleared twice either way. A slip's rows kept out of its totals (statistical, or not included in the total) are not
+   booked.
+
+   Gross pay is what is withheld and net pay together, so the journal balances to the paisa. One that would not
+   balance, or has a deduction with no known payable account, is held back and named in a task for Finance. Once
+   Frappe's Bank Entry pays the Payroll Entry, "Salaries YYYY-MM <entry>" moves net pay from Salaries payable to
+   `BOOKS_BANK_ACCOUNT_ID`.
+
+   Each entry's journal and payout is posted once (`hr_payroll_postings`, by entry). The run posting it claims it
+   (`hr_claims`), so the webhooks of a run's payslips, each fired at once, post one journal. A second entry in a month
+   posts its own journal, with a task for Finance to reverse the first where it replaces it. Accounts are found by name
+   and made where Books lacks them, but for "Salaries and Employee Wages", which `check-books-setup.ts` checks.
+   Frappe's webhooks on a Salary Slip's and a Bank Entry's submit say when; an hourly pass catches what a webhook
+   missed. It takes each entry on its own: staging's Test entries on the shared site are passed over, one that fails
+   holds up no other, and the run fails so the cron tells of it. Staging's payroll stays on the HR site, the design's
+   stand-in.
 
 6. **Payslips are read, never kept.** `GET /api/tech/payslips` lists the technician's own submitted payslips (month and
    net pay, two years at most) from Frappe as Payslips opens. `GET /api/tech/payslips/pdf?slip=<name>` streams one's PDF
@@ -62,6 +87,7 @@ payroll has to reach it. Technicians see their payslips in their app. Staging an
   Run it after this release is serving (docs/provisioning.md, step 16).
 - Books' refresh token is made again with `ZohoBooks.accountants.CREATE` and Zoho Expense's two scopes; until then,
   Books refuses payroll's journals and the hourly pass tries again each hour.
+- The Frappe link on a technician's page, which the design lists, follows in a PR of its own.
 - If India Payroll counts the Expense reimbursement line in PF wages, reimbursements move to a line of their own in the
   bank file; staging's first payroll run on a Test employee settles it.
 - Tests: `test/worker/hr/` (attendance, payroll-inputs, payroll-route, reimbursements, payroll-books, payroll-post,

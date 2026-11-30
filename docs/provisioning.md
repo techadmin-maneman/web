@@ -704,10 +704,12 @@ share the one site; staging reads and writes its Test employees alone (`FRAPPE_T
    "Visit pay arrear" component, and the Test tick fetched onto Leave Application and Salary Slip. Run it again once a
    release carrying them is serving. The Salary Slip and Journal Entry webhooks, which post payroll to Books, are made
    for production alone (`--production-hook`).
-7. **Zoho Expense.** Set `ZOHO_EXPENSE_ORG_ID` (Zoho Expense → Settings → Organisation Profile) and
-   `ZOHO_EXPENSE_ACCOUNT_ID` (the account reimbursements are paid through, as Zoho Expense names it) in
-   `wrangler.jsonc`'s vars, both or neither. Books' refresh token must carry the Zoho Expense scopes (step 11b,
-   point 1).
+7. **Zoho Expense.** In Books, make an Other Current Liability account named **Reimbursements paid with salary**
+   (payroll's first journal makes it where it is missing). It is the clearing account reimbursements pass through
+   (ADR 0341). Then set `ZOHO_EXPENSE_ORG_ID` (Zoho Expense → Settings → Organisation Profile) and
+   `ZOHO_EXPENSE_ACCOUNT_ID` (that account's ID as Zoho Expense lists it) in `wrangler.jsonc`'s vars, both or neither.
+   Books' refresh token must carry the Zoho Expense scopes (step 11b, point 1). `check-books-setup.ts` checks Books
+   keeps "Salaries and Employee Wages", which payroll books wages to and the console never makes.
 
 ## Before the first production release of Phase 2
 
