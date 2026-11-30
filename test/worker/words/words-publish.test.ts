@@ -31,7 +31,6 @@ const siteWords = async () =>
   (await request(site, "/api/site-words")).json<{
     id: string | null;
     words: object;
-    lengths: Record<string, number | null>;
     care_times: { opens: number; closes: number };
   }>();
 
@@ -91,12 +90,8 @@ describe("publishing the site's words", () => {
     expect(await onSite(HERO)).toBe(true);
   });
 
-  // A length changed in the console stayed the code's on the site, whose build read lengths from the code alone.
-  it("tells the site's build how long each kind of visit is booked for, as ops last set it", async () => {
-    const before = (await siteWords()).lengths;
-    expect([typeof before.consultation, typeof before.service]).toEqual(["number", "number"]);
-    const longer = (before.consultation ?? 0) + 30;
-    expect((await post("/api/services/consultation/standard/length", { minutes: longer })).status).toBe(200);
-    expect((await siteWords()).lengths.consultation).toBe(longer);
+  // The site says its own visit lengths, whatever the console books a kind of visit for.
+  it("tells the site's build no visit lengths", async () => {
+    expect(Object.keys(await siteWords())).toEqual(["id", "published_at", "words", "care_times"]);
   });
 });

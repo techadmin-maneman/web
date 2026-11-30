@@ -3574,13 +3574,6 @@ export interface components {
             words: {
                 [key: string]: string;
             };
-            /** @description Each kind's visit length in minutes, as ops set it on its standard service, else its first offered today; null for a kind offering nothing. */
-            lengths: {
-                consultation?: number | null;
-                first_fit?: number | null;
-                service?: number | null;
-                replacement?: number | null;
-            };
             /** @description When Customer Care are on, in minutes past midnight in India, as ops set them. */
             care_times: {
                 opens: number;
