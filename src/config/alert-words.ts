@@ -305,6 +305,10 @@ export const ALERT_WORDS = {
   conversions_held: (a: { readonly platform: string; readonly error: string }) =>
     `Check ${a.platform}'s conversion secrets and our access to its account (go-live, "Attribution and conversions"): ` +
     `it refuses them (${a.error}). They wait, and go on by themselves once it takes them.`,
+  conversions_chats_held: (a: { readonly error: string }) =>
+    `Check Meta's click-to-WhatsApp conversion secrets and their WhatsApp permissions (go-live, ` +
+    `"Click-to-WhatsApp ads' conversions"): Meta refuses them (${a.error}). Those clients' conversions go as any ` +
+    `other's meanwhile.`,
   dead_letter: (a: { readonly what: string; readonly todo: string }) =>
     `${a.todo} (runbook, "A queue gave up"): ${a.what} was given up on after every try.`,
   login_codes_failing: (a: { readonly failed: number; readonly detail: string }) =>

@@ -3,6 +3,12 @@
 // event under the ID the browser's Pixel used, so Meta counts the two once; a consultation done and a payment happen
 // at the client's home, so they are a physical store's. In test mode each event carries the Test Events code, and
 // shows only in Events Manager's Test Events.
+//
+// A client a click-to-WhatsApp ad brought is told of instead as its chat's, to the dataset linked to our WhatsApp
+// account, under the ad's click ID, by Meta's names for a chat's events
+// (docs/decisions/0345-click-to-whatsapp-conversions.md). Each conversion goes one way or the other, never both: Meta
+// does not count a chat's event once. So a chat's send that got no answer is never tried again, and one Meta refuses
+// our chats' credentials for, which it did not take, goes the main way at once.
 
 import type { MetaSettings } from "../../config/conversions.ts";
 import { vendorFetch, VendorUnreachable, type VendorFetchDependencies } from "../vendor-fetch.ts";
@@ -21,6 +27,37 @@ const EVENT_NAME: Readonly<Record<ConversionToSend["event"], string>> = {
   first_fit_paid: "Purchase",
   service_paid: "ServicePaid",
 };
+
+/**
+ * A chat's events, by Meta's own names for them: a booking a lead, a consultation done a qualified one, a first fit a
+ * purchase. A service paid is not among them: Meta has no name of a chat's for it but Purchase, which the main way
+ * keeps for a first fit, so it goes the main way as ServicePaid, as a lead on the site does as a Lead.
+ */
+const CHAT_EVENT_NAME = {
+  consult_booked: "LeadSubmitted",
+  consult_done: "QualifiedLead",
+  first_fit_paid: "Purchase",
+} as const satisfies Partial<Record<ConversionToSend["event"], string>>;
+
+type ChatEvent = keyof typeof CHAT_EVENT_NAME;
+
+const isChatEvent = (event: ConversionToSend["event"]): event is ChatEvent => event in CHAT_EVENT_NAME;
+
+/** The event as a click-to-WhatsApp ad's: our WhatsApp account and the ad's click ID say who and which ad. */
+function metaChatEvent(
+  conversion: ConversionToSend & { readonly event: ChatEvent; readonly chatClick: string },
+  wabaId: string,
+): Record<string, unknown> {
+  return {
+    event_name: CHAT_EVENT_NAME[conversion.event],
+    event_time: Math.floor(conversion.occurredAt.getTime() / 1000),
+    event_id: conversion.eventId,
+    action_source: "business_messaging",
+    messaging_channel: "whatsapp",
+    user_data: { whatsapp_business_account_id: wabaId, ctwa_clid: conversion.chatClick },
+    ...(conversion.value === null ? {} : { custom_data: { currency: "INR", value: conversion.value } }),
+  };
+}
 
 /** Where it happened, as Meta asks: a lead on the site with its browser, at the client's home, or by our own system. */
 function actionSourceOf(
@@ -98,35 +135,68 @@ function passing(body: unknown, status: number): boolean {
   return status >= 500 || status === 429 || error?.is_transient === true || PASSING_CODES.has(error?.code);
 }
 
+/** A send to one dataset: as Meta answered it, or no answer within the wait, which may have reached it all the same. */
+type Posted = SendOutcome | { readonly kind: "timed_out"; readonly error: string };
+
+/** Posts one event to a dataset under its token, and reads Meta's answer. */
+async function post(
+  deps: VendorFetchDependencies,
+  to: { readonly datasetId: string; readonly token: string; readonly step: string },
+  event: Record<string, unknown>,
+  testEventCode: string | null,
+): Promise<Posted> {
+  const body = {
+    data: [event],
+    access_token: to.token,
+    ...(testEventCode === null ? {} : { test_event_code: testEventCode }),
+  };
+  const answer = await vendorFetch(
+    deps,
+    { vendor: "meta", step: to.step, timeoutMs: TIMEOUT_MS },
+    `https://graph.facebook.com/${GRAPH_VERSION}/${to.datasetId}/events`,
+    { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) },
+  );
+  if (answer instanceof VendorUnreachable) {
+    return answer.timedOut ? { kind: "timed_out", error: answer.message } : { kind: "retry", error: answer.message };
+  }
+  if (answer.ok) return { kind: "sent" };
+  const refusal: unknown = await answer.json().catch(() => null);
+  // Meta may quote a token it could not read back: never kept, logged or raised as an alert.
+  const said = refusalOf(refusal, answer.status)
+    .replaceAll(to.token, "[token]")
+    .replace(/EAA[A-Za-z0-9]{8,}/g, "[token]");
+  // Meta's own trouble, or too many at once, passes, whatever the status it came with; a refusal of our account
+  // holds everything; anything else it said of the event will not pass.
+  if (passing(refusal, answer.status)) return { kind: "retry", error: said };
+  return accountRefused(refusal, answer.status) ? { kind: "held", error: said } : { kind: "refused", error: said };
+}
+
 export function createMetaConversions(
   settings: MetaSettings,
   testMode: boolean,
   deps: VendorFetchDependencies,
 ): ConversionPlatform {
+  const testEventCode = testMode ? settings.testEventCode : null;
+  const main = async (conversion: ConversionToSend): Promise<SendOutcome> => {
+    const posted = await post(deps, { ...settings, step: "events" }, metaEvent(conversion), testEventCode);
+    // A main send is counted once by its event_id, so one that got no answer is tried again.
+    return posted.kind === "timed_out" ? { kind: "retry", error: posted.error } : posted;
+  };
   return {
     async send(conversion): Promise<SendOutcome> {
-      const body = {
-        data: [metaEvent(conversion)],
-        access_token: settings.token,
-        ...(testMode && settings.testEventCode !== null ? { test_event_code: settings.testEventCode } : {}),
-      };
-      const answer = await vendorFetch(
-        deps,
-        { vendor: "meta", step: "events", timeoutMs: TIMEOUT_MS },
-        `https://graph.facebook.com/${GRAPH_VERSION}/${settings.datasetId}/events`,
-        { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) },
-      );
-      if (answer instanceof VendorUnreachable) return { kind: "retry", error: answer.message };
-      if (answer.ok) return { kind: "sent" };
-      const refusal: unknown = await answer.json().catch(() => null);
-      // Meta may quote a token it could not read back: never kept, logged or raised as an alert.
-      const said = refusalOf(refusal, answer.status)
-        .replaceAll(settings.token, "[token]")
-        .replace(/EAA[A-Za-z0-9]{8,}/g, "[token]");
-      // Meta's own trouble, or too many at once, passes, whatever the status it came with; a refusal of our account
-      // holds everything; anything else it said of the event will not pass.
-      if (passing(refusal, answer.status)) return { kind: "retry", error: said };
-      return accountRefused(refusal, answer.status) ? { kind: "held", error: said } : { kind: "refused", error: said };
+      const { chats } = settings;
+      const { event, chatClick } = conversion;
+      if (chats === null || chatClick === null || !isChatEvent(event)) return main(conversion);
+      const chatEvent = metaChatEvent({ ...conversion, event, chatClick }, chats.wabaId);
+      const posted = await post(deps, { ...chats, step: "chat_events" }, chatEvent, testEventCode);
+      if (posted.kind === "timed_out") {
+        return { kind: "refused", error: `${posted.error}; not sent again, as Meta would count it twice` };
+      }
+      if (posted.kind === "sent") return { kind: "sent", chats: "sent" };
+      if (posted.kind !== "held") return posted;
+      // Meta refuses our chats' credentials, so it took nothing: the conversion goes the main way now.
+      const fallback = await main(conversion);
+      return fallback.kind === "sent" ? { kind: "sent", chats: { held: posted.error } } : fallback;
     },
   };
 }

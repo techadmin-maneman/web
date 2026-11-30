@@ -85,8 +85,11 @@ Set with `wrangler secret put` in each environment (docs/provisioning.md); never
 - `LEAD_WEBHOOK_URL`
 - `MESSAGING_ALLOWLIST`
 - `META_CAPI_TOKEN`
+- `META_CHATS_DATASET_ID`
+- `META_CHATS_TOKEN`
 - `META_DATASET_ID`
 - `META_TEST_EVENT_CODE`
+- `META_WABA_ID`
 - `MSG91_AUTH_KEY`
 - `MSG91_INTEGRATED_NUMBER`
 - `MSG91_SMS_TEMPLATE_ID`

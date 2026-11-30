@@ -16,15 +16,19 @@ counts the two once.
 | `whatsapp_click`                | the browser, any link to our WhatsApp                      | GA4; Meta Pixel as `Contact`                                                                            |
 | `call_click`                    | the browser, any `tel:` link                               | GA4; Meta Pixel as `Contact`                                                                            |
 | `generate_lead` (`lead_submit`) | the browser, /book's first step sent; the server, its lead | GA4 (a key event); Google Ads, imported from GA4; Meta Pixel and Conversions API as `Lead`              |
-| `consult_booked`                | the server, a client's first consultation booked           | Meta Conversions API as `Schedule`; Google Ads (Data Manager)                                           |
-| `consult_done`                  | the server, a client's first consultation done             | Meta Conversions API as `ConsultationDone` (physical store); Google Ads (Data Manager)                  |
-| `first_fit_paid`                | the server, a first fit's payment captured                 | Meta Conversions API as `Purchase` (physical store), its value; Google Ads (Data Manager), its value    |
+| `consult_booked`                | the server, a client's first consultation booked           | Meta Conversions API as `Schedule` (`LeadSubmitted` for a chat ad's client); Google Ads (Data Manager)  |
+| `consult_done`                  | the server, a client's first consultation done             | Meta Conversions API as `ConsultationDone` (`QualifiedLead` for a chat ad's client); Google Ads         |
+| `first_fit_paid`                | the server, a first fit's payment captured                 | Meta Conversions API as `Purchase` (physical store, or a chat ad's), its value; Google Ads, its value   |
 | `service_paid`                  | the server, any other payment captured                     | Meta Conversions API as `ServicePaid` (physical store), its value; Google Ads (Data Manager), its value |
 
 Values are what was paid, before GST, in rupees. The server's events are recorded in `conversions` beside the write
 that brings them about, and sent every five minutes by the cron; a platform that is down is tried again, and never
 holds up a booking or Razorpay's webhook. A test record is never sent, nor a client erased or one who asked us to stop
 (the client's page in the console, How they found us).
+
+A client whose latest Meta ad was a click-to-WhatsApp ad has their booking, consultation done and first fit sent to
+Meta as the chat's (ADR 0345): to the dataset linked to our WhatsApp account, under the ad's click ID, as
+`LeadSubmitted`, `QualifiedLead` and `Purchase`, while a week old at most. Each goes one way or the other, never both.
 
 ## Campaign tags
 

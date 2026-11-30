@@ -42,6 +42,11 @@ export interface ConversionToSend {
   };
   /** Google's click IDs, the most recent touch's that carried one. */
   readonly clicks: { readonly gclid: string | null; readonly gbraid: string | null; readonly wbraid: string | null };
+  /**
+   * The click ID of the click-to-WhatsApp ad the client's chat began from, where that ad was the latest of Meta's to
+   * bring them and the event is recent enough for Meta to take as a chat's; null otherwise.
+   */
+  readonly chatClick: string | null;
 }
 
 /**
@@ -49,7 +54,11 @@ export interface ConversionToSend {
  * account refused, until someone puts it right.
  */
 export type SendOutcome =
-  | { readonly kind: "sent" }
+  /**
+   * Taken. For one Meta took as a click-to-WhatsApp ad's chat, `chats` is "sent"; for one that went the main way because
+   * Meta refused our chats' credentials, it holds Meta's words, for ops to be told.
+   */
+  | { readonly kind: "sent"; readonly chats?: "sent" | { readonly held: string } }
   | { readonly kind: "retry"; readonly error: string }
   | { readonly kind: "refused"; readonly error: string }
   /** The platform refuses our account, not the event: its token, its access or its IDs. Every send would fail. */

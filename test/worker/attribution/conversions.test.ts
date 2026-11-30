@@ -373,6 +373,118 @@ describe("a client who declined the cookie bar", () => {
   });
 });
 
+describe("a client a click-to-WhatsApp ad brought", () => {
+  /** A touch of the client's: a chat opened from the ad, with its click ID, or a visit to the site from Meta's ad. */
+  const touch = (personId: string, touchId: string, minutesAgo: number, from: "chat" | "site") =>
+    env.DB.prepare(
+      `INSERT INTO touches (id, at, via, person_id, channel, campaign_signal, ctwa_clid, fbc)
+       VALUES (?1, ?2, ?3, ?4, 'meta_ads', 1, ?5, ?6)`,
+    )
+      .bind(
+        touchId,
+        later(-minutesAgo).toISOString(),
+        from === "chat" ? "whatsapp" : "site",
+        personId,
+        from === "chat" ? "ctwa_test_click" : null,
+        from === "site" ? "fb.1.1790000000000.IwAR_test" : null,
+      )
+      .run();
+  const metaSent = (event: ConversionToSend["event"]) =>
+    STUB_SENT.find((each) => each.platform === "meta" && each.conversion.event === event)?.conversion;
+
+  it("has its conversions sent under the ad's click ID while they are a week old at most", async () => {
+    const id = await client("+919810000031");
+    await touch(id, "chat-opened", 9 * 24 * 60, "chat");
+    await firstFitPaid(id);
+    await run(stubs());
+    expect(metaSent("first_fit_paid")?.chatClick).toBe("ctwa_test_click");
+    const google = STUB_SENT.find((each) => each.platform === "google" && each.conversion.event === "first_fit_paid");
+    expect(google?.conversion.chatClick).toBe("ctwa_test_click");
+  });
+
+  it("has a conversion more than a week old sent as any other client's", async () => {
+    const id = await client("+919810000032");
+    await touch(id, "chat-opened", 9 * 24 * 60, "chat");
+    await firstFitPaid(id);
+    // Six days on, the payment two days before NOW is eight days old.
+    await run(stubs(), later(6 * 24 * 60));
+    expect(metaSent("first_fit_paid")?.chatClick).toBeNull();
+  });
+
+  it("goes as the site's where one of Meta's ads brought them to the site after the chat", async () => {
+    const id = await client("+919810000033");
+    await touch(id, "chat-opened", 9 * 24 * 60, "chat");
+    await touch(id, "site-visit", 8 * 24 * 60, "site");
+    await firstFitPaid(id);
+    await run(stubs());
+    expect(metaSent("first_fit_paid")?.chatClick).toBeNull();
+  });
+
+  it("stays the chat's where a form after it carries the cookie of an older click on Meta's ads", async () => {
+    const id = await client("+919810000034");
+    await touch(id, "chat-opened", 9 * 24 * 60, "chat");
+    // A booking on the site, eight days before NOW, with the cookie of a landing thirty days before it.
+    const oldClick = `fb.1.${String(later(-30 * 24 * 60).getTime())}.IwAR_old`;
+    await env.DB.prepare(
+      `INSERT INTO touches (id, at, via, person_id, channel, campaign_signal, fbc)
+       VALUES ('form-sent', ?1, 'site', ?2, 'meta_ads', 1, ?3)`,
+    )
+      .bind(later(-8 * 24 * 60).toISOString(), id, oldClick)
+      .run();
+    await firstFitPaid(id);
+    await run(stubs());
+    expect(metaSent("first_fit_paid")?.chatClick).toBe("ctwa_test_click");
+  });
+
+  it("stays the chat's where a form after it carries only the fbclid of a landing before it", async () => {
+    const id = await client("+919810000036");
+    const site = (touchId: string, at: Date) =>
+      env.DB.prepare(
+        `INSERT INTO touches (id, at, via, person_id, channel, campaign_signal, fbclid, fbc)
+         VALUES (?1, ?2, 'site', ?3, 'meta_ads', 1, 'IwAR_land', ?4)`,
+      )
+        .bind(touchId, at.toISOString(), id, `fb.1.${String(at.getTime())}.IwAR_land`)
+        .run();
+    // The landing from Meta's site ad, thirty days before NOW; the chat; then /book's form, its cookie made from the
+    // kept fbclid at the form's own time, as the server makes one.
+    await site("landed", later(-30 * 24 * 60));
+    await touch(id, "chat-opened", 9 * 24 * 60, "chat");
+    await site("form-sent", later(-8 * 24 * 60));
+    await firstFitPaid(id);
+    await run(stubs());
+    expect(metaSent("first_fit_paid")?.chatClick).toBe("ctwa_test_click");
+  });
+
+  it("goes as the site's where a new click on Meta's ads after the chat comes with an older click's cookie", async () => {
+    const id = await client("+919810000037");
+    // A browser that kept the cookie of a click thirty days before NOW lands from a new click two days after the chat.
+    const oldCookie = `fb.1.${String(later(-30 * 24 * 60).getTime())}.IwAR_first`;
+    await touch(id, "chat-opened", 9 * 24 * 60, "chat");
+    await env.DB.prepare(
+      `INSERT INTO touches (id, at, via, person_id, channel, campaign_signal, fbclid, fbc)
+       VALUES ('landed-again', ?1, 'site', ?2, 'meta_ads', 1, 'IwAR_second', ?3)`,
+    )
+      .bind(later(-7 * 24 * 60).toISOString(), id, oldCookie)
+      .run();
+    await firstFitPaid(id);
+    await run(stubs());
+    expect(metaSent("first_fit_paid")?.chatClick).toBeNull();
+  });
+
+  it("tells ops once while Meta refuses our chats' credentials, and lets it go once a chat's is taken", async () => {
+    const id = await client("+919810000035");
+    await firstFitPaid(id);
+    const refused = scripted(
+      { kind: "sent", chats: { held: "403 200 Missing permission" } },
+      { kind: "sent", chats: { held: "403 200 Missing permission" } },
+      { kind: "sent", chats: "sent" },
+    );
+    await run({ meta: refused.platform, google: null });
+    expect(alerts.raised.filter((key) => key === "conversions_held:meta_chats").length).toBeGreaterThan(0);
+    expect(alerts.resolved).toContain("conversions_held:meta_chats");
+  });
+});
+
 describe("a client's place", () => {
   it("goes from their current address: hashed city, state and pincode to Meta, and a whole address to Google", async () => {
     const personId = await client("+919811116666");

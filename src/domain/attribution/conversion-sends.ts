@@ -5,7 +5,9 @@
 // older than the platform takes. What each platform is told is built from our own rows at the moment it is sent:
 // the number and first name hashed; the city, state and pincode of the client's address, hashed for Meta, and for
 // Google both names hashed with the pincode as it is; Meta's cookies and the IP address and browser of the client's
-// latest touch that had them; and Google's click ID from the latest touch that carried one.
+// latest touch that had them; and Google's click ID from the latest touch that carried one. Where the latest of Meta's
+// ads to bring the client was a click-to-WhatsApp ad, Meta is told of it as that chat's, under the ad's click ID
+// (docs/decisions/0345-click-to-whatsapp-conversions.md), while the event is a week old at most, as Meta takes them.
 
 import { sha256Hex } from "../../lib/hash.ts";
 import { ALERT_WORDS } from "../../config/alert-words.ts";
@@ -56,6 +58,15 @@ const RECORDED_LATE_DAYS = 7;
 
 /** How far back a click ID or a browser's cookies still say something of a conversion: Google's click window. */
 const LOOKBACK_DAYS = 90;
+
+/**
+ * How long after its event Meta takes a chat's: a week, less an hour for a run's sends to be made in; one older goes
+ * as any other client's.
+ */
+const CHAT_TAKEN_MS = 7 * DAY_MS - 60 * MINUTE_MS;
+
+/** The alert a refusal of our click-to-WhatsApp credentials raises; Meta's own refusal is `conversions_held:meta`. */
+const CHATS_HELD_KEY = "conversions_held:meta_chats";
 
 interface Due {
   readonly event_id: string;
@@ -174,6 +185,63 @@ const clicksOf = (db: D1Database, due: Due, since: string): Promise<Clicks | nul
     .bind(due.person_id, due.occurred_at, since)
     .first<Clicks>();
 
+/** A touch of the client's that tells of a Meta ad: a chat's click ID, or a click to the site, its cookie or fbclid. */
+interface MetaTouch {
+  readonly at: string;
+  readonly ctwa_clid: string | null;
+  readonly fbc: string | null;
+  readonly fbclid: string | null;
+}
+
+/** The click a Meta cookie, "fb.1.<ms>.<fbclid>", tells of: its last part. */
+const cookieClick = (fbc: string): string => fbc.split(".").slice(3).join(".");
+
+/**
+ * When a touch says its Meta click was: the milliseconds Meta writes in the cookie, where the cookie is of the touch's
+ * own click; else the touch's own time. A browser that kept an older click's cookie lands from a new click with both,
+ * and the new one is not as old as the cookie.
+ */
+function clickedAt(touch: MetaTouch): number {
+  const { fbc, fbclid } = touch;
+  const own = fbc !== null && (fbclid === null || cookieClick(fbc) === fbclid);
+  const ms = own ? /^fb\.\d+\.(\d{13})\./.exec(fbc)?.[1] : undefined;
+  return ms === undefined ? Date.parse(touch.at) : Number(ms);
+}
+
+/** The click a touch tells of, by its fbclid: the touch's own, else the cookie's; null for none. */
+function clickOf(touch: MetaTouch): string | null {
+  const click = touch.fbclid ?? (touch.fbc === null ? "" : cookieClick(touch.fbc));
+  return click === "" ? null : click;
+}
+
+/**
+ * The click ID of the click-to-WhatsApp ad the client's chat began from, where it is the latest of Meta's ads to bring
+ * them before the event and within the lookback: a click on Meta's ads to the site after the chat says more, and goes
+ * as the site's. Each site click is dated by the earliest of the client's touches that tell of it, its landing: a form
+ * carries its landing's click for months, with a cookie made when the form was sent.
+ */
+async function chatClickOf(db: D1Database, due: Due, since: string): Promise<string | null> {
+  const { results } = await db
+    .prepare(
+      `SELECT t.at, t.ctwa_clid, t.fbc, t.fbclid FROM touches t
+       WHERE t.person_id = ?1 AND t.at <= ?2
+         AND (t.ctwa_clid IS NOT NULL OR t.fbc IS NOT NULL OR t.fbclid IS NOT NULL)
+       ORDER BY t.at DESC, t.rowid DESC LIMIT 200`,
+    )
+    .bind(due.person_id, due.occurred_at)
+    .all<MetaTouch>();
+  const chat = results.find((touch) => touch.ctwa_clid !== null && touch.at >= since);
+  const ad = chat?.ctwa_clid ?? null;
+  if (chat === undefined || ad === null) return null;
+  const firstSeen = new Map<string, number>();
+  for (const touch of results) {
+    const click = clickOf(touch);
+    if (click !== null) firstSeen.set(click, Math.min(firstSeen.get(click) ?? Infinity, clickedAt(touch)));
+  }
+  const chatAt = Date.parse(chat.at);
+  return [...firstSeen.values()].some((clicked) => clicked > chatAt) ? null : ad;
+}
+
 /**
  * How a booking was made: on the site or the app, as its hold says; else in the chat or the call the client's latest
  * touch before it was; else by ops alone. Null for any other event.
@@ -195,11 +263,12 @@ async function bookedViaOf(db: D1Database, due: Due): Promise<BookedVia | null> 
 }
 
 /** What the platform is told of the conversion, built from our rows now. */
-async function toSend(db: D1Database, due: Due, bookingPage: string): Promise<ConversionToSend> {
+async function toSend(db: D1Database, due: Due, run: Run): Promise<ConversionToSend> {
   const occurredAt = new Date(due.occurred_at);
   const since = new Date(occurredAt.getTime() - LOOKBACK_DAYS * DAY_MS).toISOString();
   const place = { city: due.city, state: due.state, pincode: due.pincode };
-  const [browser, clicks, metaPhone, googlePhone, firstName, externalId, bookedVia, metaPlace, googleAddress] =
+  const chatTaken = run.now.getTime() - occurredAt.getTime() <= CHAT_TAKEN_MS;
+  const [browser, clicks, metaPhone, googlePhone, firstName, externalId, bookedVia, metaPlace, googleAddress, chat] =
     await Promise.all([
       browserOf(db, due, since),
       clicksOf(db, due, since),
@@ -210,13 +279,14 @@ async function toSend(db: D1Database, due: Due, bookingPage: string): Promise<Co
       bookedViaOf(db, due),
       metaPlaceHash(place),
       googleAddressOf(due.name, place),
+      chatTaken ? chatClickOf(db, due, since) : null,
     ]);
   return {
     eventId: due.event_id,
     event: due.event,
     occurredAt,
     value: due.value_paise === null ? null : due.value_paise / 100,
-    sourceUrl: bookedVia === "website" ? bookingPage : due.source_url,
+    sourceUrl: bookedVia === "website" ? run.bookingPage : due.source_url,
     bookedVia,
     phone: { meta: metaPhone, google: googlePhone },
     firstName,
@@ -229,6 +299,7 @@ async function toSend(db: D1Database, due: Due, bookingPage: string): Promise<Co
       userAgent: browser?.user_agent ?? null,
     },
     clicks: { gclid: clicks?.gclid ?? null, gbraid: clicks?.gbraid ?? null, wbraid: clicks?.wbraid ?? null },
+    chatClick: chat,
   };
 }
 
@@ -282,6 +353,22 @@ interface Run {
   readonly sendsFrom: string | null;
 }
 
+/**
+ * Ops told once while Meta refuses our click-to-WhatsApp credentials, whose clients' conversions go the main way
+ * meanwhile; the alert let go once one is taken as a chat's.
+ */
+async function toldOfChats(run: Run, chats: "sent" | { readonly held: string }): Promise<void> {
+  if (chats === "sent") {
+    await run.alerts.resolveAlert(CHATS_HELD_KEY);
+    return;
+  }
+  run.log.warn("conversions_held", { platform: "meta_chats", error: chats.held });
+  await run.alerts.alertOnce({
+    key: CHATS_HELD_KEY,
+    message: ALERT_WORDS.conversions_chats_held({ error: chats.held }),
+  });
+}
+
 async function sendFor(
   db: D1Database,
   platform: Platform,
@@ -297,10 +384,11 @@ async function sendFor(
     if (why !== null) outcome = { kind: "skipped", why };
     else {
       if (!run.budget.spend(platform === "google" ? 2 : 1)) break;
-      outcome = await sender.send(await toSend(db, due, run.bookingPage));
+      outcome = await sender.send(await toSend(db, due, run));
     }
     await written(db, { platform, due, now: run.now }, outcome).run();
     counted[outcome.kind] = (counted[outcome.kind] ?? 0) + 1;
+    if (outcome.kind === "sent" && outcome.chats !== undefined) await toldOfChats(run, outcome.chats);
     if (outcome.kind === "refused")
       run.log.warn("conversion_refused", { platform, event: due.event, error: outcome.error });
     if (outcome.kind === "held") {
