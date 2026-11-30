@@ -31,7 +31,7 @@ In `wrangler.jsonc`, read at startup and checked by the startup guard (`src/conf
 | `FRAPPE_TEST_EMPLOYEES_ONLY` | `false` | `true` | `false` |
 | `GEOCODE_PROVIDER` | `stub` | `google` | `google` |
 | `GOOGLE_ADS_PROVIDER` | `stub` | `google` | `google` |
-| `HR_PROVIDER` | `stub` | `frappe` | `none` |
+| `HR_PROVIDER` | `stub` | `frappe` | `frappe` |
 | `IMAGE_PROVIDER` | `stub` | `youcam` | `youcam` |
 | `MESSAGING_ENABLED` | `true` | `true` | `true` |
 | `MESSAGING_PROVIDER` | `stub` | `msg91` | `msg91` |
@@ -54,8 +54,8 @@ In `wrangler.jsonc`, read at startup and checked by the startup guard (`src/conf
 | `ZOHO_BOOKS_ACCOUNTS_HOST` | — | `accounts.zoho.in` | `accounts.zoho.in` |
 | `ZOHO_BOOKS_API_HOST` | — | `www.zohoapis.in` | `www.zohoapis.in` |
 | `ZOHO_BOOKS_ORG_ID` | — | `60088931635` | `60088931635` |
-| `ZOHO_EXPENSE_ACCOUNT_ID` | — | — | — |
-| `ZOHO_EXPENSE_ORG_ID` | — | — | — |
+| `ZOHO_EXPENSE_ACCOUNT_ID` | — | — | `4242595000001947003` |
+| `ZOHO_EXPENSE_ORG_ID` | — | — | `60088931635` |
 
 ## Secrets
 

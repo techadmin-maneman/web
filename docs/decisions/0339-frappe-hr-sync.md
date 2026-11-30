@@ -49,7 +49,12 @@ and production share the one Frappe site.
 
 ## Consequences
 
-- Production stays at `HR_PROVIDER` `none` until the owner's go (docs/go-live.md).
+- Production's `HR_PROVIDER` is `frappe` (owner, 30 November 2026), live with production's release; its webhooks are
+  made once that release is serving (docs/go-live.md).
+- Staging and production share the one integration user and key (owner, 30 November 2026). Staging is held to its Test
+  employees by the console's own guard: every read and write checks the employee first, and a pay line is only ever
+  found by its own employee (ADR 0341). Anyone with staging's secrets holds production's Frappe access, so the key is
+  kept as production's.
 - A second weekly day off stays in the console alone: Frappe holds one holiday list a person.
 - Leave that ended before last month began is past payroll's reach and is not sent; its taking back still is.
 - Leave approved in December for January waits, with a task for Operations after a day, until 2027's allocation is
