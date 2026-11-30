@@ -475,10 +475,7 @@ export function routesOpenTo(caller: Caller, enforced: boolean, zoneOf: ZoneOfCi
 }
 
 /** Hono answers HEAD with the GET route, so HEAD asks what GET asks. */
-function listedMethod(method: string): string {
-  const upper = method.toUpperCase();
-  return upper === "HEAD" ? "GET" : upper;
-}
+const listedMethod = (method: string): string => (method.toUpperCase() === "HEAD" ? "GET" : method.toUpperCase());
 
 /** What a route asks, from its method and Hono's path, "/api/clients/:id"; undefined for a route not listed. */
 export function needOf(method: string, honoPath: string): RouteNeed | typeof SIGNED_IN | undefined {
