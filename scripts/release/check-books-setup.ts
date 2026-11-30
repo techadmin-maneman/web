@@ -19,6 +19,7 @@ import {
   refundAccount,
   type BooksAnswer,
   type CheckLine,
+  wagesAccount,
 } from "../lib/books-org-check.ts";
 import { readJsonc } from "../lib/jsonc.ts";
 import { requiredEnv, zohoScriptClient } from "../lib/zoho-script-client.ts";
@@ -58,6 +59,7 @@ const lines: CheckLine[] = [
     organisationAnswer,
   ),
   refundAccount(refundAccountId, refundAccountId === null ? null : await read(`/bankaccounts/${refundAccountId}`)),
+  wagesAccount(await read("/chartofaccounts")),
 ];
 for (const [linesOf, accountId] of [
   ["hair systems", workerVar(environment, "BOOKS_BILL_HAIR_SYSTEMS_ACCOUNT") ?? null],
