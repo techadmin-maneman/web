@@ -1,4 +1,4 @@
-// The HR stand-in (src/providers/hr/stub.ts), which staging and local runs use where Frappe is not switched on: it knows
+// The HR stand-in (src/providers/hr/stub.ts), which local runs and tests use where Frappe is not switched on: it knows
 // no one, holds the company's yearly balances, counts leave days with half a day off, and sends and posts nothing.
 
 import { describe, expect, it } from "vitest";

@@ -691,7 +691,9 @@ share the one site; staging reads and writes its Test employees alone (`FRAPPE_T
    `node --env-file=.env.frappe scripts/ops/setup-frappe.ts --check`, read what it would change, then run it without
    `--check`. Run it again on or after 1 January each year, so the year's leave carries the last over.
 2. **The console's own user and key.** Add `--integration-user hr-integration@maneman.in` to the same command: it makes
-   the user (HR Manager, HR User and Leave Approver) and writes its key to `.env.frappe-worker`, which git ignores. A
+   the user (HR Manager, HR User, Leave Approver and Console integration, the console's own role, which may take back
+   a line of pay it sent) and writes its key to `.env.frappe-worker`, which git ignores. Run it again after a setup
+   change to its roles; an existing user is given the roles it lacks and keeps its key. A
    key made already cannot be read back; `--new-key` makes a new one.
 3. **The webhook secret.** Add `FRAPPE_WEBHOOK_SECRET` to `.env.frappe`: 48 hex characters (`openssl rand -hex 24`).
 4. **The Worker's secrets.** `node --env-file=.env.frappe scripts/ops/put-frappe-secrets.ts --env <env>` sets

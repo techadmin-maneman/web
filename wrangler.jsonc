@@ -449,8 +449,10 @@
         "ZOHO_BOOKS_ORG_ID": "60088931635",
         "BOOKS_REFUND_ACCOUNT_ID": "4242595000001556003",
         "BOOKS_BANK_ACCOUNT_ID": "4242595000001689024",
-        "ZOHO_EXPENSE_ORG_ID": "",
-        "ZOHO_EXPENSE_ACCOUNT_ID": "",
+        // Expense reports paid with salary (ADR 0341): the org's Zoho Expense, paid through the clearing account
+        // "Reimbursements paid with salary". Books' refresh token must carry Zoho Expense's two scopes.
+        "ZOHO_EXPENSE_ORG_ID": "60088931635",
+        "ZOHO_EXPENSE_ACCOUNT_ID": "4242595000001947003",
         "BOOKS_GATEWAY_FEES_ACCOUNT_ID": "4242595000000000507",
         // Razorpay's GSTIN and its state, as its tax invoice to us names them, so its fee's GST is input credit.
         "BOOKS_GATEWAY_GSTIN": "29AANCR6717K1ZN",
@@ -476,8 +478,8 @@
         // Each platform sends once its secrets are set (ADR 0288; docs/go-live.md).
         "META_CAPI_PROVIDER": "meta",
         "GOOGLE_ADS_PROVIDER": "google",
-        // Off until the owner's go (docs/hr/frappe-hr-design.md); then "frappe", with every employee but the test ones.
-        "HR_PROVIDER": "none",
+        // Frappe HR, every employee but the Test ones (ADR 0339): its secrets are set before the release that carries it.
+        "HR_PROVIDER": "frappe",
         "FRAPPE_TEST_EMPLOYEES_ONLY": "false",
         "CONVERSIONS_TEST_MODE": "false",
         // The launch day: nothing that happened before it is sent.

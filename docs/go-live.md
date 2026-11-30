@@ -236,14 +236,17 @@ These settings live only in each vendor's dashboard, where no test can read them
 
 - [ ] Production's secrets: `node --env-file=.env.frappe scripts/ops/put-frappe-secrets.ts --env production`
       (docs/provisioning.md, step 16).
-- [ ] `HR_PROVIDER` `frappe` and `FRAPPE_TEST_EMPLOYEES_ONLY` `false` in `wrangler.jsonc`'s production vars.
+- [x] `HR_PROVIDER` `frappe` and `FRAPPE_TEST_EMPLOYEES_ONLY` `false` in `wrangler.jsonc`'s production vars.
 - [ ] Production's webhooks: the setup script with `--production-hook https://maneman.in/api/hooks/frappe`, for every
       employee but the Test ones.
 - [ ] Each real technician in Frappe, Console role Technician, with the mobile number they sign in with: the first
       pass links them to the console's technician of that number.
-- [ ] Books' refresh token made again with payroll's scopes (docs/provisioning.md, step 11b, point 1), and
-      `ZOHO_EXPENSE_ORG_ID` and `ZOHO_EXPENSE_ACCOUNT_ID` in production's vars (step 16, point 7).
-- [ ] The shared Frappe key settled (ADR 0339's review: a staging-only user and key, or accepted and recorded).
+- [x] Books' refresh token made again with payroll's scopes (docs/provisioning.md, step 11b, point 1), in
+      `.env.books-staging`: the org's one Self Client serves both.
+- [ ] Production's `ZOHO_BOOKS_REFRESH_TOKEN` set from it with the release's secrets, beside Frappe's: production's
+      Worker takes no secret change while its newest uploaded version is not the one serving.
+- [x] `ZOHO_EXPENSE_ORG_ID` and `ZOHO_EXPENSE_ACCOUNT_ID` in production's vars (step 16, point 7).
+- [x] The shared Frappe key settled: accepted and recorded (ADR 0339).
 
 ## Rolling back
 
