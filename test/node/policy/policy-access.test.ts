@@ -42,8 +42,7 @@ const person = (...roles: HeldRole[]): CallerAccess => ({
   roles,
 });
 
-const careNeed = (level: Level) =>
-  ({ department: "customer_care", level, area: "clients_care", ownPlaces: true }) as const;
+const careNeed = (level: Level) => ({ level, area: "clients_care", ownPlaces: true }) as const;
 
 const citiesOf = (access: CallerAccess, level: Level = "view") => {
   const reach = reached(access, careNeed(level));

@@ -1,5 +1,5 @@
-// The roles design's areas (docs/ops-redesign/02-roles-and-access.md): every route (./route-areas.ts), settings rule,
-// group of tasks and kind of alert belongs to one, and roles decide by them (./decide.ts,
+// The roles design's areas (docs/ops-redesign/02-roles-and-access.md): every route (./console-routes.ts), settings
+// rule, group of tasks and kind of alert belongs to one, and roles decide by them (./decide.ts,
 // docs/decisions/0334-the-areas.md).
 
 import { alertDepartment } from "./alerts.ts";
@@ -85,7 +85,7 @@ export const SETTING_AREAS: Readonly<Record<OpsSettingName, Area>> = {
   technician_work: "settings_system",
 };
 
-/** The area that decides each group of tasks: its people see the group on Tasks, as TASK_DEPARTMENTS has it now. */
+/** The area that decides each group of tasks: its people see the group on Tasks, and Act may take a task of it. */
 export const TASK_AREAS: Readonly<Record<TaskGroup, Area>> = {
   untold_move: "dispatch",
   move_unanswered: "dispatch",

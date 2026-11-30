@@ -23,7 +23,7 @@ function holding(...roles: readonly (readonly [BuiltInRole, Place])[]): CallerAc
   };
 }
 
-const DISPATCH_IN_PLACES: RouteNeed = { department: "operations", level: "act", area: "dispatch", ownPlaces: true };
+const DISPATCH_IN_PLACES: RouteNeed = { level: "act", area: "dispatch", ownPlaces: true };
 
 describe("deciding by roles", () => {
   it("gives every route ROUTE_NEEDS lists an area, so a role can open each", () => {
@@ -55,7 +55,7 @@ describe("deciding by roles", () => {
 
   it("lets a service token read what anyone may, nationally, and change nothing", () => {
     const token: CallerAccess = { ...holding(), caller: { kind: "service", allowed: true } };
-    expect(meetsNeed(token, { department: "operations", level: "view", area: "dispatch" })).toBe(true);
+    expect(meetsNeed(token, { level: "view", area: "dispatch" })).toBe(true);
     expect(meetsNeed(token, DISPATCH_IN_PLACES)).toBe(false);
   });
 

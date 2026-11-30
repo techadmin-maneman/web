@@ -9,7 +9,7 @@ import { routePath } from "hono/route";
 import { cityOf, type PlacedRecord } from "../domain/clients/places.ts";
 import { callerAccessOf } from "../domain/ops/staff.ts";
 import { reachesCity, type CallerAccess, type PlacesReached } from "../policy/access.ts";
-import { needOf, OWN_DEPARTMENTS, SIGNED_IN, type RouteNeed } from "../policy/console-routes.ts";
+import { needOf, SIGNED_IN, type RouteNeed } from "../policy/console-routes.ts";
 import { meetsNeed, reached } from "../policy/decide.ts";
 import type { AppEnv } from "./context.ts";
 import { refuse } from "./errors.ts";
@@ -44,7 +44,7 @@ export function goesAhead(c: Context<AppEnv>, access: CallerAccess, allowed: boo
 }
 
 const askedOf = (need: RouteNeed | undefined): string =>
-  need === undefined ? "unlisted" : `${need.department}:${need.level}`;
+  need === undefined ? "unlisted" : `${need.ownAreas === true ? "own" : [need.area].flat().join("|")}:${need.level}`;
 
 /** Refuses a call the caller's roles do not reach, once the list is enforced. Follows auditCall. */
 export const requireStaffAccess = createMiddleware<AppEnv>(async (c, next) => {
@@ -76,8 +76,8 @@ export async function permits(c: Context<AppEnv>, need: RouteNeed): Promise<bool
  */
 export async function routeReach(c: Context<AppEnv>): Promise<PlacesReached> {
   const need = needOf(c.req.method, routePath(c, -1));
-  if (need === undefined || need === SIGNED_IN || need.department === OWN_DEPARTMENTS) {
-    throw new Error("only a route of one department keeps to the caller's places");
+  if (need === undefined || need === SIGNED_IN || need.ownAreas === true) {
+    throw new Error("only a route of one area keeps to the caller's places");
   }
   return reachOf(c, need);
 }
@@ -108,7 +108,7 @@ export async function withinRouteReach(c: Context<AppEnv>, kind: PlacedRecord, i
  * asks in the record's city.
  */
 export async function permitsOn(c: Context<AppEnv>, need: RouteNeed, kind: PlacedRecord, id: string): Promise<boolean> {
-  if (need.department === OWN_DEPARTMENTS) throw new Error("a choice on one record asks one department");
+  if (need.ownAreas === true) throw new Error("a choice on one record asks its own area");
   const access = await callerAccess(c);
   const allowed = meets(access, need) && (await recordWithin(c, reached(access, need), kind, id));
   return goesAhead(c, access, allowed, askedOf(need));

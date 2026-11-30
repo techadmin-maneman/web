@@ -72,12 +72,12 @@ describe("what the console offers the person signed in", () => {
       ...enforced([], []),
       roles: [{ levels: BUILT_IN_ROLES.admin.levels, geography: "national", place: null }],
     });
-    expect(admin.reaches({ department: "admin", level: "manage", area: "settings_business" })).toBe(true);
+    expect(admin.reaches({ level: "manage", area: "settings_business" })).toBe(true);
     const manager = accessOf({
       ...enforced([], []),
       roles: [{ levels: BUILT_IN_ROLES.city_manager.levels, geography: "city", place: "Gurgaon" }],
     });
     expect(manager.reaches(WAIVING_A_NO_SHOW)).toBe(true);
-    expect(manager.reaches({ department: "admin", level: "manage", area: "settings_business" })).toBe(false);
+    expect(manager.reaches({ level: "manage", area: "settings_business" })).toBe(false);
   });
 });

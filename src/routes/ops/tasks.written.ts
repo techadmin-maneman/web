@@ -122,10 +122,7 @@ async function ownerActsIn(
     staffBootstrapAdmins,
     serviceTokenActsAs,
   );
-  return reachesCity(
-    reached(theirs, { department: task.department, level: "act", area: DEPARTMENT_AREAS[task.department] }),
-    task.at,
-  );
+  return reachesCity(reached(theirs, { level: "act", area: DEPARTMENT_AREAS[task.department] }), task.at);
 }
 
 export function registerOpsStaffTasks(app: App): void {

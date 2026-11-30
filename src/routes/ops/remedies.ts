@@ -94,7 +94,7 @@ export function registerOpsRemedies(app: App): void {
     const body = c.req.valid("json");
     const [{ remedyLimit }, approves] = await Promise.all([
       opsInputs(c),
-      reaches(c, { department: "customer_care", level: "manage", area: "clients_care" }),
+      reaches(c, { level: "manage", area: "clients_care" }),
     ]);
     const given = await giveRemedy(c.env.DB, {
       ...changeOf(c),

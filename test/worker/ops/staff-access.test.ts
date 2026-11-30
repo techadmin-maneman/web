@@ -29,7 +29,7 @@ describe("while the Staff list is not enforced", () => {
       expect.objectContaining({
         event: "staff_access_would_refuse",
         route: "/api/grievances",
-        asked: "customer_care:view",
+        asked: "clients_care:view",
         caller: "person",
       }),
     );

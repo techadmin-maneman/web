@@ -3,9 +3,8 @@
 // Staff shows it on a person's record, and before a role is given or taken back, as what that adds or takes away.
 
 import { LEVELS, NATIONAL, takesIn, type Level, type Place, type ZoneOfCity } from "@rules/policy/access.ts";
-import { AREAS, SETTING_AREAS, type Area } from "@rules/policy/areas.ts";
-import { ROUTE_NEEDS, SIGNED_IN } from "@rules/policy/console-routes.ts";
-import { BY_RULE, OWN_AREAS, ROUTE_AREAS } from "@rules/policy/route-areas.ts";
+import { SETTING_AREAS, type Area } from "@rules/policy/areas.ts";
+import { ROUTE_NEEDS, RULES, SIGNED_IN } from "@rules/policy/console-routes.ts";
 import { rolesAllow, type HeldRole, type RoleLevels } from "@rules/policy/roles.ts";
 import type { RolesBook, StaffList } from "../api.ts";
 import {
@@ -80,10 +79,10 @@ interface At {
 
 /** The areas a read is made in: its own, a page of rules' own, or any; null for one anyone signed in may make. */
 function areasOfRead(read: string, rules: readonly Area[]): readonly Area[] | null {
-  const area = ROUTE_AREAS[read];
-  if (area === undefined) return null;
-  if (area === OWN_AREAS) return AREAS;
-  return area === BY_RULE ? rules : [area];
+  const need = ROUTE_NEEDS[read];
+  if (need === undefined || need === SIGNED_IN) return null;
+  if (need.area === RULES) return rules;
+  return typeof need.area === "string" ? [need.area] : need.area;
 }
 
 /** Whether the roles open a page that opens with this read, at the place. */
