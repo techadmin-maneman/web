@@ -56,6 +56,19 @@ describe("the active clients Settings counts", () => {
     expect(area.active_clients).toEqual({ "122018": 1 });
   });
 
+  it("counts a client who never told ops a pincode where their visit was", async () => {
+    // Booked on the site or the app: nothing on their record but the visit's own pincode places them.
+    await env.DB.prepare("UPDATE people SET pincode = NULL WHERE id IN (?1, ?2)").bind(ROHIT, ARJUN).run();
+    const cities = await (
+      await request(ops, "/api/cities")
+    ).json<{
+      cities: { name: string; active_clients: number }[];
+    }>();
+    expect(cities.cities.find((city) => city.name === "Gurgaon")?.active_clients).toBe(1);
+    const area = await (await request(ops, "/api/service-area")).json<{ active_clients: Record<string, number> }>();
+    expect(area.active_clients).toEqual({ "122018": 1 });
+  });
+
   it("counts no client kept for testing", async () => {
     await env.DB.prepare("UPDATE people SET test_record = 1 WHERE id = ?1").bind(ROHIT).run();
     const area = await (await request(ops, "/api/service-area")).json<{ active_clients: Record<string, number> }>();

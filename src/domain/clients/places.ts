@@ -55,16 +55,25 @@ const givenPincode = (personId: string): string =>
  * The first of these in one of our cities wins.
  */
 function clientCity(personId: string): string {
-  const pincodes = [
-    currentAddressPincode(personId),
-    latestVisitPincode(personId),
-    latestHoldPincode(personId),
-    latestConsultationPincode(personId),
-    latestWaitlistPincode(personId),
-    givenPincode(personId),
-  ];
-  return `COALESCE(${pincodes.map(pincodeCity).join(", ")})`;
+  return `COALESCE(${clientPincodes(personId).map(pincodeCity).join(", ")})`;
 }
+
+/** Where a client is, by each pincode we have of them, the one that says most first. */
+const clientPincodes = (personId: string): readonly string[] => [
+  currentAddressPincode(personId),
+  latestVisitPincode(personId),
+  latestHoldPincode(personId),
+  latestConsultationPincode(personId),
+  latestWaitlistPincode(personId),
+  givenPincode(personId),
+];
+
+const ourPincode = (pincode: string): string =>
+  `(SELECT place_ours.pincode FROM serviceable_pincodes place_ours WHERE place_ours.pincode = ${pincode})`;
+
+/** The pincode of the client in the row named, as SQL: the one their city is found by, as `clientCityOf`. */
+export const clientPincodeOf = (row: string): string =>
+  `COALESCE(${clientPincodes(`${row}.id`).map(ourPincode).join(", ")})`;
 
 /** A hold's city: the pincode it was booked at, else the city of the visit it moves. */
 const holdCity = (row: string): string =>
