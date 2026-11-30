@@ -58,7 +58,9 @@ Nothing here needs a release. The first two have dates.
       `whatsapp_business_manage_events`;
     - a system user given the WhatsApp account `1801537914505774` ("Mane Man - MSG91"), the dataset
       `4633949850213113` and the app;
-    - its token, never expiring, in `.env.meta-conversions`;
+    - two tokens from it, in `.env.meta-conversions`: one with `whatsapp_business_management` for the dataset lookup,
+      used once and then revoked; and one with `whatsapp_business_manage_events` alone, never expiring, for the
+      Worker, so a leak of the Worker's cannot change our WhatsApp account;
     - Meta's own reading of events from our chats turned off, or each sale counts twice.
   - **Developer:**
     - `GET`, then if needed `POST`, `/{waba}/dataset` for the dataset linked to the account;

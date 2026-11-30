@@ -59,8 +59,14 @@ const RECORDED_LATE_DAYS = 7;
 /** How far back a click ID or a browser's cookies still say something of a conversion: Google's click window. */
 const LOOKBACK_DAYS = 90;
 
-/** How long after its event Meta takes a chat's: a week; one older goes as any other client's. */
-const CHAT_TAKEN_DAYS = 7;
+/**
+ * How long after its event Meta takes a chat's: a week, less an hour for a run's sends to be made in; one older goes
+ * as any other client's.
+ */
+const CHAT_TAKEN_MS = 7 * DAY_MS - 60 * MINUTE_MS;
+
+/** The alert a refusal of our click-to-WhatsApp credentials raises; Meta's own refusal is `conversions_held:meta`. */
+const CHATS_HELD_KEY = "conversions_held:meta_chats";
 
 interface Due {
   readonly event_id: string;
@@ -180,20 +186,35 @@ const clicksOf = (db: D1Database, due: Due, since: string): Promise<Clicks | nul
     .first<Clicks>();
 
 /**
- * The click ID of the click-to-WhatsApp ad the client's chat began from, where it is the latest of Meta's to bring
- * them before the event and within the lookback: a later visit from one of Meta's ads on the site (its cookie) says
- * more, and goes as the site's.
+ * When the click a Meta cookie tells of was: the milliseconds Meta writes in it, "fb.1.<ms>.<fbclid>"; else when the
+ * touch that carried it was. A form carries the cookie of the landing it came from, weeks before, so the touch's own
+ * time would make an old click new.
+ */
+function clickedAt(fbc: string, at: string): number {
+  const ms = /^fb\.\d+\.(\d{13})\./.exec(fbc)?.[1];
+  return ms === undefined ? Date.parse(at) : Number(ms);
+}
+
+/**
+ * The click ID of the click-to-WhatsApp ad the client's chat began from, where it is the latest of Meta's ads to bring
+ * them before the event and within the lookback. A click on one of Meta's ads to the site after the chat (its cookie's
+ * time) says more, and goes as the site's.
  */
 async function chatClickOf(db: D1Database, due: Due, since: string): Promise<string | null> {
-  const row = await db
+  const { results } = await db
     .prepare(
-      `SELECT t.ctwa_clid FROM touches t
+      `SELECT t.at, t.ctwa_clid, t.fbc FROM touches t
        WHERE t.person_id = ?1 AND t.at <= ?2 AND t.at >= ?3 AND (t.ctwa_clid IS NOT NULL OR t.fbc IS NOT NULL)
-       ORDER BY t.at DESC, t.rowid DESC LIMIT 1`,
+       ORDER BY t.at DESC, t.rowid DESC LIMIT 100`,
     )
     .bind(due.person_id, due.occurred_at, since)
-    .first<{ ctwa_clid: string | null }>();
-  return row?.ctwa_clid ?? null;
+    .all<{ at: string; ctwa_clid: string | null; fbc: string | null }>();
+  const chat = results.find((touch) => touch.ctwa_clid !== null);
+  const click = chat?.ctwa_clid ?? null;
+  if (chat === undefined || click === null) return null;
+  const chatAt = Date.parse(chat.at);
+  const siteLater = results.some((touch) => touch.fbc !== null && clickedAt(touch.fbc, touch.at) > chatAt);
+  return siteLater ? null : click;
 }
 
 /**
@@ -221,7 +242,7 @@ async function toSend(db: D1Database, due: Due, run: Run): Promise<ConversionToS
   const occurredAt = new Date(due.occurred_at);
   const since = new Date(occurredAt.getTime() - LOOKBACK_DAYS * DAY_MS).toISOString();
   const place = { city: due.city, state: due.state, pincode: due.pincode };
-  const chatTaken = run.now.getTime() - occurredAt.getTime() <= CHAT_TAKEN_DAYS * DAY_MS;
+  const chatTaken = run.now.getTime() - occurredAt.getTime() <= CHAT_TAKEN_MS;
   const [browser, clicks, metaPhone, googlePhone, firstName, externalId, bookedVia, metaPlace, googleAddress, chat] =
     await Promise.all([
       browserOf(db, due, since),
@@ -307,6 +328,22 @@ interface Run {
   readonly sendsFrom: string | null;
 }
 
+/**
+ * Ops told once while Meta refuses our click-to-WhatsApp credentials, whose clients' conversions go the main way
+ * meanwhile; the alert let go once one is taken as a chat's.
+ */
+async function toldOfChats(run: Run, chats: "sent" | { readonly held: string }): Promise<void> {
+  if (chats === "sent") {
+    await run.alerts.resolveAlert(CHATS_HELD_KEY);
+    return;
+  }
+  run.log.warn("conversions_held", { platform: "meta_chats", error: chats.held });
+  await run.alerts.alertOnce({
+    key: CHATS_HELD_KEY,
+    message: ALERT_WORDS.conversions_chats_held({ error: chats.held }),
+  });
+}
+
 async function sendFor(
   db: D1Database,
   platform: Platform,
@@ -326,6 +363,7 @@ async function sendFor(
     }
     await written(db, { platform, due, now: run.now }, outcome).run();
     counted[outcome.kind] = (counted[outcome.kind] ?? 0) + 1;
+    if (outcome.kind === "sent" && outcome.chats !== undefined) await toldOfChats(run, outcome.chats);
     if (outcome.kind === "refused")
       run.log.warn("conversion_refused", { platform, event: due.event, error: outcome.error });
     if (outcome.kind === "held") {

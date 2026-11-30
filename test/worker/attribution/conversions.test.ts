@@ -398,7 +398,8 @@ describe("a client a click-to-WhatsApp ad brought", () => {
     await firstFitPaid(id);
     await run(stubs());
     expect(metaSent("first_fit_paid")?.chatClick).toBe("ctwa_test_click");
-    expect(STUB_SENT.find((each) => each.platform === "google")?.conversion.chatClick).toBe("ctwa_test_click");
+    const google = STUB_SENT.find((each) => each.platform === "google" && each.conversion.event === "first_fit_paid");
+    expect(google?.conversion.chatClick).toBe("ctwa_test_click");
   });
 
   it("has a conversion more than a week old sent as any other client's", async () => {
@@ -417,6 +418,35 @@ describe("a client a click-to-WhatsApp ad brought", () => {
     await firstFitPaid(id);
     await run(stubs());
     expect(metaSent("first_fit_paid")?.chatClick).toBeNull();
+  });
+
+  it("stays the chat's where a form after it carries the cookie of an older click on Meta's ads", async () => {
+    const id = await client("+919810000034");
+    await touch(id, "chat-opened", 9 * 24 * 60, "chat");
+    // A booking on the site, eight days before NOW, with the cookie of a landing thirty days before it.
+    const oldClick = `fb.1.${String(later(-30 * 24 * 60).getTime())}.IwAR_old`;
+    await env.DB.prepare(
+      `INSERT INTO touches (id, at, via, person_id, channel, campaign_signal, fbc)
+       VALUES ('form-sent', ?1, 'site', ?2, 'meta_ads', 1, ?3)`,
+    )
+      .bind(later(-8 * 24 * 60).toISOString(), id, oldClick)
+      .run();
+    await firstFitPaid(id);
+    await run(stubs());
+    expect(metaSent("first_fit_paid")?.chatClick).toBe("ctwa_test_click");
+  });
+
+  it("tells ops once while Meta refuses our chats' credentials, and lets it go once a chat's is taken", async () => {
+    const id = await client("+919810000035");
+    await firstFitPaid(id);
+    const refused = scripted(
+      { kind: "sent", chats: { held: "403 200 Missing permission" } },
+      { kind: "sent", chats: { held: "403 200 Missing permission" } },
+      { kind: "sent", chats: "sent" },
+    );
+    await run({ meta: refused.platform, google: null });
+    expect(alerts.raised.filter((key) => key === "conversions_held:meta_chats").length).toBeGreaterThan(0);
+    expect(alerts.resolved).toContain("conversions_held:meta_chats");
   });
 });
 
