@@ -117,6 +117,44 @@ test("adds a person with their first role, at a place", async ({ page }) => {
   await expect(page.getByRole("status").filter({ hasText: copy.saved })).toBeVisible();
 });
 
+test("reads the roles again after an add, the list and the record saying so where that read fails", async ({
+  page,
+}) => {
+  const added = {
+    ...BOOK,
+    people: [
+      ...BOOK.people,
+      { ...BOOK.people[0], email: "delhi.care@maneman.in", added_at: AT } as (typeof BOOK.people)[number],
+    ],
+  };
+  const withAdded = {
+    ...ROLES,
+    held: [...ROLES.held, held(3, "delhi.care@maneman.in", "care_agent", "city", "Delhi")],
+  };
+  let reads = 0;
+  await open(page, {
+    "POST /api/staff": json(added),
+    "GET /api/roles": (route) => {
+      reads += 1;
+      if (reads === 2) return fails(503, "unavailable")(route);
+      return json(reads === 1 ? ROLES : withAdded)(route);
+    },
+  });
+  await page.getByRole("button", { name: copy.add }).click();
+  const form = page.getByRole("group", { name: copy.form.addTitle });
+  await form.getByLabel(copy.form.email).fill("delhi.care@maneman.in");
+  await form.getByRole("button", { name: copy.form.add, exact: true }).click();
+
+  // The read after the add failed: no row says its person holds nothing, and the record says the same.
+  const failed = page.getByText(rolesCopy.person.failed);
+  await expect(failed.first()).toBeVisible();
+  await expect(row(page, "delhi.care@maneman.in")).not.toContainText(rolesCopy.person.noneShort);
+  const record = await recordOf(page, "delhi.care@maneman.in");
+  await expect(record.getByText(rolesCopy.person.failed)).toBeVisible();
+  await record.getByRole("button", { name: rolesCopy.person.retry }).click();
+  await expect(record.getByText("Care agent")).toBeVisible();
+});
+
 test("adds a City manager in a city, offering cities alone, and an Admin nationally, offering no place", async ({
   page,
 }) => {

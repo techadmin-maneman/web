@@ -39,7 +39,9 @@ write.
 
 - It is merged only where roles already decide and each person holds the roles they should: in an environment where
   grants were never switched to roles, nobody would be on the Care team, so first chats and lead alerts would reach
-  nobody, and the reporting copy's access rows would be empty. The `hold-for-review` label holds it until then.
+  nobody, and the reporting copy's access rows would be empty. The `hold-for-review` label held it until then on
+  staging, where each person was given the roles nearest their grants on 30 November 2026; production, whose Staff list
+  holds nobody yet but its bootstrap admins, takes it only with the owner's go.
 - A service token reads the Staff list and the roles held as nobody: their reads ask a person's Settings · Team.
 - No migration. `staff_grants`, and `staff_access_mode`'s `model` and `roles_since`, are no longer read or written,
   except that removing someone still clears their grant rows, which name them. whoami still sends `grants: []` and

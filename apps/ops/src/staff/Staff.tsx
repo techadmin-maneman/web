@@ -198,20 +198,32 @@ function RolesFailed({ retry }: { retry: () => void }) {
   return <Failed message={roles.person.failed} retry={roles.person.retry} onRetry={retry} />;
 }
 
+/**
+ * The roles read again once a person is added: until they are, nobody's are shown, rather than none for them. A roles
+ * book fresh from the API, as a role given or taken back answers too, makes them known again.
+ */
+function useRolesReread(onRoles: (book: RolesBook) => void) {
+  const [reread, setReread] = useState<"done" | "reading" | "failed">("done");
+  const fresh = (next: RolesBook) => {
+    onRoles(next);
+    setReread("done");
+  };
+  const readRoles = () => {
+    setReread("reading");
+    void rolesApi.roles().then((answer) => {
+      if (answer.ok) fresh(answer.body);
+      else setReread("failed");
+    });
+  };
+  return { reread, fresh, readRoles };
+}
+
 function People({ staff, onChanged, book, rolesFailed, onRoles }: PanelProps & RolesProps) {
   /** The e-mail of the person open, or null. */
   const [open, setOpen] = useState<string | null>(null);
   const [said, setSaid] = useState<string | null>(null);
   const mayAdd = useAccess().mayCall("POST /api/staff");
-  /** The roles read again once a person is added: until they are, nobody's are shown, rather than none for them. */
-  const [reread, setReread] = useState<"done" | "reading" | "failed">("done");
-  const readRoles = () => {
-    setReread("reading");
-    void rolesApi.roles().then((answer) => {
-      if (answer.ok) onRoles(answer.body);
-      setReread(answer.ok ? "done" : "failed");
-    });
-  };
+  const { reread, fresh, readRoles } = useRolesReread(onRoles);
   const person = staff.people.find((each) => each.email === open) ?? null;
   const shown = reread === "done" ? book : null;
   const listed = staff.people.map((each) => ({ ...each, roles: shown === null ? null : rolesLine(shown, each.email) }));
@@ -254,10 +266,10 @@ function People({ staff, onChanged, book, rolesFailed, onRoles }: PanelProps & R
           <PersonDrawer
             staff={staff}
             person={person}
-            book={book}
-            rolesFailed={rolesFailed}
+            book={shown}
+            rolesFailed={rolesFailed ?? (reread === "failed" ? readRoles : null)}
             onChanged={onChanged}
-            onRoles={onRoles}
+            onRoles={fresh}
             onClose={() => {
               setOpen(null);
             }}
