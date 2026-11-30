@@ -228,7 +228,7 @@ describe("holiday pay", () => {
         component: "Holiday pay",
         amount: 800,
         payrollDate: "2027-01-31",
-        marker: `holiday-pay:${ASHA}:2027-01`,
+        marker: `holiday-pay:HR-EMP-00007:2027-01`,
       },
     ]);
   });

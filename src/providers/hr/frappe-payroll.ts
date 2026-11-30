@@ -10,12 +10,16 @@ const paise = (rupees: unknown): number => Math.round(Number(rupees) * 100);
 
 type PayrollInputs = "baseSalary" | "slipSubmitted" | "payLine" | "sendPayLine" | "withdrawPayLine";
 
-/** The line under the marker, submitted or a draft an earlier send left; null for none. */
-async function markedOn(site: Site, marker: string): Promise<Doc | null> {
+/**
+ * The employee's line under the marker, submitted or a draft an earlier send left; null for none. Only ever the
+ * employee's own, whom the guard has checked: another's line under the same marker is never read to be changed.
+ */
+async function markedOn(site: Site, employeeId: string, marker: string): Promise<Doc | null> {
   const [line] = await site.list("pay_line", "Additional Salary", {
     fields: ["name", "amount", "docstatus"],
     filters: [
       ["mm_console_ref", "=", marker],
+      ["employee", "=", employeeId],
       ["docstatus", "<", 2],
     ],
     limit_page_length: 1,
@@ -23,12 +27,26 @@ async function markedOn(site: Site, marker: string): Promise<Doc | null> {
   return line ?? null;
 }
 
+/** Whether a line under the marker stands on another employee, as after a technician is linked to a new one. */
+async function standsElsewhere(site: Site, employeeId: string, marker: string): Promise<boolean> {
+  const [other] = await site.list("pay_line_elsewhere", "Additional Salary", {
+    fields: ["name"],
+    filters: [
+      ["mm_console_ref", "=", marker],
+      ["employee", "!=", employeeId],
+      ["docstatus", "<", 2],
+    ],
+    limit_page_length: 1,
+  });
+  return other !== undefined;
+}
+
 /** A line taken back: cancelled where submitted, deleted where a draft. */
 function withdrawal(site: Site): Pick<HrProvider, "withdrawPayLine"> {
   return {
     async withdrawPayLine(employeeId, marker) {
       await site.existing(employeeId);
-      const earlier = await markedOn(site, marker);
+      const earlier = await markedOn(site, employeeId, marker);
       const name = text(earlier?.name);
       if (earlier === null || name === null) return "none";
       if (Number(earlier.docstatus) === 1) {
@@ -42,7 +60,6 @@ function withdrawal(site: Site): Pick<HrProvider, "withdrawPayLine"> {
 }
 
 export function payroll(site: Site): Pick<HrProvider, PayrollInputs> {
-  const marked = (marker: string) => markedOn(site, marker);
   return {
     ...withdrawal(site),
     async baseSalary(employeeId, on) {
@@ -75,12 +92,13 @@ export function payroll(site: Site): Pick<HrProvider, PayrollInputs> {
     },
     async payLine(employeeId, marker) {
       await site.existing(employeeId);
-      const line = await marked(marker);
+      const line = await markedOn(site, employeeId, marker);
       return line === null || Number(line.docstatus) !== 1 ? null : paise(line.amount) / 100;
     },
     async sendPayLine(line: HrPayLine) {
       const employee = await site.existing(line.employeeId);
-      const earlier = await marked(line.marker);
+      const earlier = await markedOn(site, line.employeeId, line.marker);
+      if (earlier === null && (await standsElsewhere(site, line.employeeId, line.marker))) return "elsewhere";
       if (earlier !== null && Number(earlier.docstatus) === 1) {
         if (paise(earlier.amount) === paise(line.amount)) return "same";
         await site.method("cancel_pay_line", "frappe.client.cancel", {

@@ -25,8 +25,11 @@ async function payDayOf(context: HrContext, employeeId: string, month: string): 
   return left >= `${month}-01` ? left : null;
 }
 
-/** What became of a line: Frappe took it or took it back, held it as it was, or it was held back for one who left. */
-export type LineSent = "sent" | "same" | "withdrawn" | "none" | "left";
+/**
+ * What became of a line: Frappe took it or took it back, held it as it was, it was held back for one who left, or one
+ * under its marker stands on another employee.
+ */
+export type LineSent = "sent" | "same" | "withdrawn" | "none" | "left" | "elsewhere";
 
 /** 1 where Frappe took a change, else 0: what a send counts. */
 export const counted = (sent: LineSent): number => (sent === "sent" || sent === "withdrawn" ? 1 : 0);
@@ -46,11 +49,18 @@ export async function sendLine(
     await taskOnce(context.db, context.now, { what, city: null, about, department: "finance" });
     return "left";
   }
-  return hr.sendPayLine({
+  const sent = await hr.sendPayLine({
     employeeId: person.employeeId,
     component: line.component,
     amount: line.rupees,
     payrollDate,
     marker: line.marker,
   });
+  if (sent === "elsewhere") {
+    // Linked to another Frappe employee since the line went: the line stands on the one before.
+    const about = `${line.marker} stands on another Frappe employee than ${person.name}'s`;
+    const what = `${about}: take it back there in Frappe, then send the month again.`;
+    await taskOnce(context.db, context.now, { what, city: null, about, department: "finance" });
+  }
+  return sent;
 }

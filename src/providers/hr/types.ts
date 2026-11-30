@@ -163,11 +163,14 @@ export interface HrProvider {
   baseSalary(employeeId: string, on: string): Promise<number | null>;
   /** Whether the employee's salary slip for the month is submitted: what it pays can no longer change. */
   slipSubmitted(employeeId: string, month: string): Promise<boolean>;
-  /** The amount of the line standing under the marker, in rupees; null for none. */
+  /** The amount of the employee's own submitted line under the marker, in rupees; null for none. */
   payLine(employeeId: string, marker: string): Promise<number | null>;
-  /** Sends the line in place of the one under its marker; "same" where that one stands at the amount already. */
-  sendPayLine(line: HrPayLine): Promise<"sent" | "same">;
-  /** Takes back the line under the marker, submitted or a draft; "none" where there is none. */
+  /**
+   * Sends the line in place of the employee's own under its marker; "same" where that one stands at the amount already;
+   * "elsewhere", and nothing sent, where a line under the marker stands on another employee.
+   */
+  sendPayLine(line: HrPayLine): Promise<"sent" | "same" | "elsewhere">;
+  /** Takes back the employee's own line under the marker, submitted or a draft; "none" where they have none. */
   withdrawPayLine(employeeId: string, marker: string): Promise<"withdrawn" | "none">;
   /** The employee's submitted payslips, the latest first, two years of them at most. */
   payslipsOf(employeeId: string): Promise<HrPayslip[]>;

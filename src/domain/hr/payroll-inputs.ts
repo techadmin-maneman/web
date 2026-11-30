@@ -69,7 +69,7 @@ async function visitPayOf(db: D1Database, month: string) {
 }
 
 interface Person {
-  /** The technician's ID, or the Care member's e-mail: what the line's marker names. */
+  /** The technician's ID, or the Care member's Frappe employee: what the line's marker names. */
   readonly key: string;
   readonly name: string;
   readonly employeeId: string;
@@ -201,7 +201,8 @@ async function sendMonth(
     await each(tally, async () => {
       const employee = await hr.employeeByEmail(member.email);
       if (employee === null) return 0;
-      const person = { key: member.email, name: employee.name, employeeId: employee.id };
+      // Keyed by their Frappe employee, never their e-mail, which a Test employee on the shared site may share.
+      const person = { key: employee.id, name: employee.name, employeeId: employee.id };
       return sendHolidayPay(context, person, month, (await careWorked(db, member.email, holidays)).length);
     });
   }

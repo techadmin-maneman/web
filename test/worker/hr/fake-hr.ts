@@ -253,13 +253,17 @@ export function fakeHr(): FakeHr {
     },
     async sendPayLine(line) {
       await record("sendPayLine", [line]);
-      if (payLines.get(line.marker)?.amount === line.amount) return "same";
+      const standing = payLines.get(line.marker);
+      if (standing !== undefined && standing.employeeId !== line.employeeId) return "elsewhere";
+      if (standing?.amount === line.amount) return "same";
       payLines.set(line.marker, line);
       return "sent";
     },
     async withdrawPayLine(employeeId, marker) {
       await record("withdrawPayLine", [employeeId, marker]);
-      return payLines.delete(marker) ? "withdrawn" : "none";
+      if (payLines.get(marker)?.employeeId !== employeeId) return "none";
+      payLines.delete(marker);
+      return "withdrawn";
     },
     async payroll(entryId) {
       await record("payroll", [entryId]);

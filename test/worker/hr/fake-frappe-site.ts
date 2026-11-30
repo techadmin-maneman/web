@@ -22,10 +22,16 @@ interface Call {
   readonly body: Record<string, unknown> | null;
 }
 
+/** What the fake site answers a call with. */
+interface Answer {
+  readonly status: number;
+  readonly body: unknown;
+}
+
 /** A fake Frappe site: employees by name, and answers by "METHOD path" for anything else. */
 export function site(options: {
   employees?: Record<string, Record<string, unknown>>;
-  answers?: Record<string, { status: number; body: unknown }>;
+  answers?: Record<string, Answer | ((url: URL) => Answer)>;
 }) {
   const calls: Call[] = [];
   const fetch: typeof globalThis.fetch = async (input, init) => {
@@ -35,7 +41,8 @@ export function site(options: {
     const body = text === "" ? null : (JSON.parse(text) as Record<string, unknown>);
     const path = decodeURIComponent(url.pathname) + url.search;
     calls.push({ method: request.method, path, body });
-    const answer = options.answers?.[`${request.method} ${decodeURIComponent(url.pathname)}`];
+    const given = options.answers?.[`${request.method} ${decodeURIComponent(url.pathname)}`];
+    const answer = typeof given === "function" ? given(url) : given;
     if (answer !== undefined) return Response.json(answer.body, { status: answer.status });
     if (url.pathname === "/api/method/frappe.auth.get_logged_user") return Response.json({ message: INTEGRATION_USER });
     const employee = /^\/api\/resource\/Employee\/(.+)$/.exec(decodeURIComponent(url.pathname))?.[1];

@@ -330,6 +330,33 @@ describe("a line of pay the console sends", () => {
     expect(writes(none.fake)).toEqual([]);
   });
 
+  // Frappe's filters as the list call sends them: [["mm_console_ref", "=", …], ["employee", "=", …], …].
+  const filtersOf = (url: URL): unknown[][] => JSON.parse(url.searchParams.get("filters") ?? "[]") as unknown[][];
+  const forEmployee = (url: URL, sign: string) =>
+    filtersOf(url).some((filter) => filter[0] === "employee" && filter[1] === sign);
+
+  it("never touches a line under the marker that is another employee's, and says it stands elsewhere", async () => {
+    // A real employee's line under the same marker: the lookups by employee find none of the Test employee's.
+    const fake = site({
+      employees: { "HR-EMP-00002": TEST_TECHNICIAN },
+      answers: {
+        "GET /api/resource/Additional Salary": (url) => ({
+          status: 200,
+          body: { data: forEmployee(url, "=") ? [] : [{ name: "HR-ADS-2026-00009", employee: "HR-EMP-00003" }] },
+        }),
+      },
+    });
+    const hr = createFrappeHr(SETTINGS, { fetch: fake.fetch, log });
+    expect(await hr.withdrawPayLine("HR-EMP-00002", line.marker)).toBe("none");
+    expect(await hr.payLine("HR-EMP-00002", line.marker)).toBeNull();
+    expect(await hr.sendPayLine(line)).toBe("elsewhere");
+    expect(writes(fake)).toEqual([]);
+    const lookups = fake.calls.filter(
+      (c) => c.method === "GET" && c.path.startsWith("/api/resource/Additional Salary"),
+    );
+    expect(lookups.every((c) => decodeURIComponent(c.path).includes('"employee"'))).toBe(true);
+  });
+
   it("sent again at another amount cancels the one standing and submits its successor", async () => {
     const fake = site({
       employees: { "HR-EMP-00002": TEST_TECHNICIAN },
