@@ -717,6 +717,6 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0337](0337-the-switch.md) | The switch: roles decide, with a week to switch back | 2026-11-29 | accepted |  |
 | [0338](0338-every-use.md) | Discount codes: every use | 2026-11-30 | accepted |  |
 | [0339](0339-frappe-hr-sync.md) | Frappe HR: people and leave kept in step with the console | 2026-11-30 | accepted |  |
-| [0340](0340-grants-dropped.md) | Grants dropped: roles decide alone | 2026-11-30 | accepted |  |
+| [0340](0340-grants-dropped.md) | Grants dropped: roles decide alone | 2026-11-30 | accepted | [0342](0342-grants-dropped-before-launch.md) |
 | [0341](0341-payroll-through-frappe.md) | Payroll through Frappe HR: visit pay, expenses, Books and payslips | 2026-11-30 | accepted |  |
 | [0342](0342-grants-dropped-before-launch.md) | Grants dropped before launch | 2026-11-30 | accepted |  |

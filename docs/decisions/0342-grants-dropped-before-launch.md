@@ -1,6 +1,7 @@
 # 0342. Grants dropped before launch
 
 - Status: accepted
+- Amends [0340](0340-grants-dropped.md)
 - Date: 2026-11-30
 - Topic: The ops console
 
@@ -27,6 +28,8 @@ now, before the launch."
 - Between a deploy's migration and its Worker, the Worker before cannot take anyone off the Staff list: the whole
   batch fails, so they stay listed. On staging that is seconds.
 - Production's release that carries this also carries 0340. Its Worker before reads the grants table on every ops call,
-  so the console answers errors until the new Worker serves, and again if that release is rolled back. Nobody is let in
-  by them. With nobody on production's list, the owner accepts it.
+  and outside the console too: in giving a client a Care person, after their chat or their photo of a problem; in the
+  lead alerts' pushes; and in the reporting copy's access rows. Each of those fails until the new Worker serves, and
+  again if that release is rolled back. Nobody is let in by them. With nobody on production's list, the owner accepts
+  it.
 - The six skipped names may come off the check's list in the next change with a migration.
