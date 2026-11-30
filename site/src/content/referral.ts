@@ -456,8 +456,8 @@ export const referral = {
   },
   errors: {
     rateLimited: "That’s too many tries for today.",
-    /** Beside the rate limit: a visit is still booked with us, on WhatsApp. */
-    reachUs: "Message us on WhatsApp",
+    /** Beside the rate limit: a visit is still booked with us, on WhatsApp or by a call. */
+    reachUsChat: "Message us on WhatsApp",
     reachUsOr: " or ",
     reachUsCall: "call us",
     reachUsAfter: ", and we’ll book you in.",

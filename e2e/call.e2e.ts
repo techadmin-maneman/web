@@ -1,5 +1,5 @@
 // A call beside WhatsApp wherever the site asks a visitor to message us (docs/decisions/0344-call-beside-whatsapp-and-careers.md).
-// The sticky bar, the footer, /stop and the booking's dead ends are checked with their own pages' tests.
+// The sticky bar, the footer and the booking's dead ends are checked with their own pages' tests.
 import { expect, test, visit } from "./support.ts";
 import * as siteCopy from "../site/src/content/site.ts";
 

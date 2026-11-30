@@ -283,7 +283,7 @@ export function Send(props: {
               <>
                 {" "}
                 <TextLink inline href={whatsappChat(whatsapp.number)}>
-                  {referral.errors.reachUs}
+                  {referral.errors.reachUsChat}
                 </TextLink>
                 {referral.errors.reachUsOr}
                 <TextLink inline href={call.href}>

@@ -1820,7 +1820,7 @@
     "surface": "site",
     "group": "Stop messages",
     "where": "stopMessages",
-    "text": "Changed your mind? Switch them back on in the Mane Man app, or message us at {whatsapp} or {call}.",
+    "text": "Changed your mind? Switch them back on in the Mane Man app, message us at {whatsapp}, or {call}.",
     "reviewed": false
   },
   {
@@ -1836,7 +1836,7 @@
     "surface": "site",
     "group": "Stop messages",
     "where": "stopMessages",
-    "text": "Reply STOP to any of our WhatsApp messages, or message us at {whatsapp} or {call}, and we will stop them.",
+    "text": "Reply STOP to any of our WhatsApp messages, message us at {whatsapp} or {call}, and we will stop them.",
     "reviewed": false
   },
   {
@@ -5544,7 +5544,7 @@
     "reviewed": true
   },
   {
-    "key": "site:referral/referral.errors.reachUs",
+    "key": "site:referral/referral.errors.reachUsChat",
     "surface": "site",
     "group": "Invite page",
     "where": "referral",

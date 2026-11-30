@@ -78,11 +78,11 @@ export const stopMessages = {
     whatsapp_visits:
       "We’ll only message you on WhatsApp about payments and refunds, and call you about any change to a visit.",
     whatsapp_launches: "We won’t message you when we come to a new area any more.",
-    again: "Changed your mind? Switch them back on in the Mane Man app, or message us at {whatsapp} or {call}.",
+    again: "Changed your mind? Switch them back on in the Mane Man app, message us at {whatsapp}, or {call}.",
   },
   expired: {
     title: "This link no longer works.",
-    body: "Reply STOP to any of our WhatsApp messages, or message us at {whatsapp} or {call}, and we will stop them.",
+    body: "Reply STOP to any of our WhatsApp messages, message us at {whatsapp} or {call}, and we will stop them.",
   },
   /** Where a sentence names {call}: the link to call. */
   call: "call us",

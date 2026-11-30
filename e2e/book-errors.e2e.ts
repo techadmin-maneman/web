@@ -234,7 +234,7 @@ test("too many tries says so, and offers WhatsApp and a call", async ({ page }) 
   await mockApi(page, { consultation: { status: 429, body: { error: { code: "rate_limited", request_id: "r" } } } });
   await bookHere(page);
   await expect(page.getByText(referralCopy.referral.errors.rateLimited)).toBeVisible();
-  await expect(page.getByRole("link", { name: referralCopy.referral.errors.reachUs })).toHaveAttribute(
+  await expect(page.getByRole("link", { name: referralCopy.referral.errors.reachUsChat })).toHaveAttribute(
     "href",
     "https://wa.me/919034572990",
   );
