@@ -9,7 +9,7 @@ import { TextLink } from "@maneman/ui/TextLink";
 import { WindowChoice } from "@maneman/ui/WindowChoice";
 import { whatsappChat } from "@maneman/web-kit/whatsapp";
 import { referral } from "../../content/referral.ts";
-import { whatsapp } from "../../content/site.ts";
+import { call, whatsapp } from "../../content/site.ts";
 import type { OpenWindows } from "../../lib/api.ts";
 import { stripMonths, type StripDay } from "../../lib/dates.ts";
 import { dayOpen, hoursOn, isOpen, startsIn, type OpenDays, type Slot } from "../../lib/open-windows.ts";
@@ -120,6 +120,10 @@ export function DayStrip({
           {consultation.noneOpen}{" "}
           <TextLink href={whatsappChat(whatsapp.number)} newTab inline>
             {consultation.noneOpenAction}
+          </TextLink>
+          {consultation.noneOpenOr}
+          <TextLink href={call.href} inline>
+            {consultation.noneOpenCall}
           </TextLink>
         </p>
       )}

@@ -2,13 +2,14 @@
 // Questions, on the cool ground (ADR 0263): ten disclosures, the first open, one open at a time. <details> sharing a
 // `name` behave as one group, so this needs no script.
 import { textLinkLook } from "@maneman/ui/TextLink";
-import { faq, whatsapp } from "../../content/site.ts";
+import { call, faq, whatsapp } from "../../content/site.ts";
 import { isShown } from "../../lib/build.ts";
 import { whatsappChat } from "@maneman/web-kit/whatsapp";
 import Disclosure from "../Disclosure.astro";
 
 // One expression, so no line break can put a space before the full stop.
 const link = isShown(whatsapp) ? whatsappChat(whatsapp.number) : null;
+const callLink = isShown(call) ? call.href : null;
 ---
 
 <section id="faq" class="band ground-cool" data-section="faq">
@@ -25,6 +26,14 @@ const link = isShown(whatsapp) ? whatsappChat(whatsapp.number) : null;
               {faq.intro.link}
             </a>
           ),
+          callLink === null
+            ? null
+            : [
+                faq.intro.or,
+                <a class={textLinkLook({ inline: true })} href={callLink}>
+                  {faq.intro.call}
+                </a>,
+              ],
           faq.intro.after,
         ]}
       </p>

@@ -1,6 +1,6 @@
 // How a visitor reaches the business.
 
-import { WHATSAPP_DISPLAY, WHATSAPP_NUMBER } from "@maneman/web-kit/whatsapp";
+import { CALL_DISPLAY, CALL_NUMBER, callLink, WHATSAPP_DISPLAY, WHATSAPP_NUMBER } from "@maneman/web-kit/whatsapp";
 import { pageDescriptions } from "./pages.ts";
 
 /** The business WhatsApp number: the footer's, the legal pages', and every wa.me link. */
@@ -11,6 +11,15 @@ export const whatsapp = {
   label: `WhatsApp · ${WHATSAPP_DISPLAY}`,
   /** The words a chat begun from the site opens with, ahead of the visitor's reference ("Ref M7K2Q9XP"). */
   greeting: "Hi, I’d like to know more.",
+};
+
+/** The line to call, beside WhatsApp wherever the site asks a visitor to message us. */
+export const call = {
+  publish: true,
+  display: CALL_DISPLAY,
+  href: callLink(CALL_NUMBER),
+  label: `Call · ${CALL_DISPLAY}`,
+  action: "Call us",
 };
 
 /** The company's pages elsewhere, beside the number in the footer, and named to search engines as the company's. */
@@ -42,7 +51,7 @@ export const consentBar = {
 /** The booking form or the try-on, when it failed to draw: the way to us instead. */
 export const islandFailed = {
   publish: true,
-  message: "This didn’t load. Message us on WhatsApp and we’ll help you from there.",
+  message: "This didn’t load. Message us on WhatsApp or call us, and we’ll help you from there.",
   action: "Message us on WhatsApp",
 };
 

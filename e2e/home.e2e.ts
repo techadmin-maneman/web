@@ -146,6 +146,12 @@ test.describe("sticky bar and footer", () => {
     });
     if (testInfo.project.name === "390") await expect(bar).toBeVisible();
     else await expect(bar).toBeHidden();
+    // Call beside WhatsApp, on the bar as everywhere the site asks a visitor to message us (ADR 0344).
+    if (testInfo.project.name === "390") {
+      const call = page.getByRole("link", { name: siteCopy.stickyBar.callLabel, exact: true });
+      await expect(call).toBeVisible();
+      await expect(call).toHaveAttribute("href", siteCopy.call.href);
+    }
     if (testInfo.project.name === "390") {
       // A section's own filled button on the screen sends the bar down, so one filled button shows (ADR 0266).
       await page
@@ -767,14 +773,14 @@ test.describe("other pages", () => {
     await expect(page.locator(".label", { hasText: siteCopy.placeholderTag })).toHaveCount(0);
   });
 
-  // The footer gives the number as WhatsApp, not as a line to call.
-  test("the footer gives the business number as WhatsApp, and no line to call", async ({ page }) => {
+  // The footer gives the number on WhatsApp, and the line to call (ADR 0344).
+  test("the footer gives the business number on WhatsApp, and the line to call", async ({ page }) => {
     await page.goto("/");
     await expect(page.getByRole("link", { name: siteCopy.whatsapp.label })).toHaveAttribute(
       "href",
       "https://wa.me/919034572990",
     );
-    await expect(page.locator('footer a[href^="tel:"]')).toHaveCount(0);
+    await expect(page.locator('footer a[href^="tel:"]')).toHaveAttribute("href", "tel:+919034572990");
   });
 
   // A chat begun with the visitor's reference opens with the page's greeting (site/src/lib/contact-clicks.ts).

@@ -2,7 +2,7 @@
 
 Every decision this repository was built on, oldest first. A record says what was decided and why, and is not rewritten to say something else: a later record changes it, and says so in its own header (ADR 0001). **Changed by** gathers those later records, from either side, so an old record's reader knows to read on. How each part of the business works today, with the few records that still govern it, is on its page in [how it works](../how-it-works/README.md).
 
-This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0343. 0090 and 0091 were taken for records never written, and stay unused.
+This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0345. 0090 and 0091 and 0343 were taken for records never written, and stay unused.
 
 ## By topic
 
@@ -304,6 +304,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 - [0321](0321-the-gurgaon-page.md) The Gurgaon page paid ads land on
 - [0325](0325-search-pages-and-opening-hours.md) Search pages and the business's opening hours
 - [0326](0326-one-page-per-city.md) One page per city, and one footer
+- [0344](0344-call-beside-whatsapp-and-careers.md) Call beside WhatsApp, and Careers in the footer
 
 ### The ops console
 
@@ -640,7 +641,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0260](0260-ratings.md) | Ratings | 2026-11-16 | accepted |  |
 | [0261](0261-razorpay-money-in-books.md) | Razorpay's money in Books, from payment to the bank | 2026-11-17 | accepted | [0274](0274-gst-on.md) |
 | [0262](0262-the-sites-typeface-and-palette.md) | The site's typeface and palette | 2026-11-17 | accepted | [0266](0266-the-sites-header-book-and-focus-ring.md) |
-| [0263](0263-the-home-pages-order-and-bands.md) | The home page's order and bands | 2026-11-17 | accepted |  |
+| [0263](0263-the-home-pages-order-and-bands.md) | The home page's order and bands | 2026-11-17 | accepted | [0344](0344-call-beside-whatsapp-and-careers.md) |
 | [0264](0264-the-hero-restyled.md) | The hero, restyled | 2026-11-17 | accepted |  |
 | [0265](0265-book-and-try-on-the-client-apps-look.md) | `/book` and `/try` on the client app's look | 2026-11-17 | accepted | [0269](0269-the-one-visits-note-on-book.md) |
 | [0266](0266-the-sites-header-book-and-focus-ring.md) | The site's header Book and focus ring | 2026-11-17 | accepted |  |
@@ -677,7 +678,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0297](0297-drafts-off-a-day-that-no-longer-fits.md) | A draft its day no longer fits is moved, and two cities are checked a run | 2026-11-23 | accepted |  |
 | [0298](0298-past-weeks-on-schedule.md) | Schedule goes back to past weeks, and never past this one | 2026-11-23 | accepted |  |
 | [0299](0299-fit-today.md) | Fit today: a consultation becomes the fit at the door | 2026-11-23 | accepted |  |
-| [0300](0300-payment-links-on-whatsapp.md) | Payment links on WhatsApp, through our own address | 2026-11-23 | accepted |  |
+| [0300](0300-payment-links-on-whatsapp.md) | Payment links on WhatsApp, through our own address | 2026-11-23 | accepted | [0344](0344-call-beside-whatsapp-and-careers.md) |
 | [0301](0301-the-console-look-to-the-22-november-redesign.md) | The console's look, to the 22 November redesign | 2026-11-23 | accepted | [0304](0304-the-work-screens-to-the-22-november-redesign.md) |
 | [0302](0302-tasks-written-by-hand.md) | Tasks written by hand | 2026-11-23 | accepted |  |
 | [0303](0303-snoozing-a-task.md) | Snoozing a task | 2026-11-23 | accepted | [0307](0307-the-people-rulings.md) |
@@ -703,7 +704,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0323](0323-the-unanswered-lead-alert.md) | The unanswered-lead alert | 2026-11-25 | accepted |  |
 | [0324](0324-the-weekly-dashboard.md) | The weekly dashboard | 2026-11-25 | accepted |  |
 | [0325](0325-search-pages-and-opening-hours.md) | Search pages and the business's opening hours | 2026-11-25 | accepted | [0326](0326-one-page-per-city.md) |
-| [0326](0326-one-page-per-city.md) | One page per city, and one footer | 2026-11-26 | accepted | [0327](0327-a-city-switched-off.md) |
+| [0326](0326-one-page-per-city.md) | One page per city, and one footer | 2026-11-26 | accepted | [0327](0327-a-city-switched-off.md), [0344](0344-call-beside-whatsapp-and-careers.md) |
 | [0327](0327-a-city-switched-off.md) | A city switched off | 2026-11-26 | accepted |  |
 | [0328](0328-a-notice-in-its-own-wash.md) | A notice in its own wash, one empty state, and every option in view | 2026-11-29 | accepted |  |
 | [0329](0329-filters-on-pills-and-dates-one-way.md) | Filters on pills, a period on one pill, and dates written one way | 2026-11-29 | accepted |  |
@@ -720,3 +721,4 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0340](0340-grants-dropped.md) | Grants dropped: roles decide alone | 2026-11-30 | accepted | [0342](0342-grants-dropped-before-launch.md) |
 | [0341](0341-payroll-through-frappe.md) | Payroll through Frappe HR: visit pay, expenses, Books and payslips | 2026-11-30 | accepted |  |
 | [0342](0342-grants-dropped-before-launch.md) | Grants dropped before launch | 2026-11-30 | accepted |  |
+| [0344](0344-call-beside-whatsapp-and-careers.md) | Call beside WhatsApp, and Careers in the footer | 2026-11-30 | accepted |  |

@@ -17,6 +17,7 @@ import { googleCalendarLink, icsHref, type CalendarEntry } from "@rules/lib/cale
 import { windowSpan } from "@rules/config/scheduling.ts";
 import { timeRange, UNBROKEN } from "@rules/lib/time-range.ts";
 import { referral } from "../../content/referral.ts";
+import { call } from "../../content/site.ts";
 import type { Consultation, NotBooked, ReferralReward } from "../../lib/api.ts";
 import { clientAppOrigin, signInLink } from "../../lib/app-link.ts";
 import { ENVIRONMENT } from "../../lib/build.ts";
@@ -167,6 +168,11 @@ function Known(props: { known: NotBooked; mobile: string; heading: HeadingRef })
               rel="noopener"
             >
               {referral.known.whatsapp}
+            </ButtonLink>
+          )}
+          {toWhatsapp && (
+            <ButtonLink variant="outlineOnNavy" size="action" href={call.href}>
+              {referral.known.call}
             </ButtonLink>
           )}
           {!toWhatsapp && app !== null && (

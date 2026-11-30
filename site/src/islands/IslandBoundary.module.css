@@ -8,6 +8,12 @@
   padding: var(--sp-32) 0;
 }
 
+.ways {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-12);
+}
+
 .message {
   margin: 0;
   font-size: var(--fs-17);

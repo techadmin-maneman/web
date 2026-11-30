@@ -230,7 +230,7 @@ test("a window found full on booking says so back at the visit, and the strip is
   await expect(page.getByText(referralCopy.referral.errors.taken)).toHaveCount(0);
 });
 
-test("a fortnight with nothing open says so, and offers WhatsApp", async ({ page }) => {
+test("a fortnight with nothing open says so, and offers WhatsApp and a call", async ({ page }) => {
   await page.clock.setFixedTime(NOON_2_OCTOBER);
   await mockApi(page);
   await answerOpen(page, () => openDays({}, FULL));
@@ -240,6 +240,10 @@ test("a fortnight with nothing open says so, and offers WhatsApp", async ({ page
   await expect(page.getByRole("link", { name: referralCopy.referral.consultation.noneOpenAction })).toHaveAttribute(
     "href",
     "https://wa.me/919034572990",
+  );
+  await expect(page.getByRole("link", { name: referralCopy.referral.consultation.noneOpenCall })).toHaveAttribute(
+    "href",
+    siteCopy.call.href,
   );
   const days = page.getByRole("group", { name: referralCopy.referral.consultation.date }).getByRole("radio");
   await expect(days).toHaveCount(14);

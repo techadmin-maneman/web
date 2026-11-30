@@ -42,3 +42,14 @@ test("links the company's pages elsewhere, and draws WhatsApp's own mark beside 
   // Drawn a little in from the box's edge, the same size as the line icons beside it.
   await expect(mark.locator("path")).toHaveAttribute("transform", BRAND_MARK_INSET);
 });
+
+test("gives the number to call beneath WhatsApp's, and Careers, at the Frappe HR site's jobs page", async ({
+  page,
+}) => {
+  await page.goto("/guides");
+  const foot = page.locator("footer");
+  await expect(foot.getByRole("link", { name: siteCopy.call.label })).toHaveAttribute("href", siteCopy.call.href);
+  for (const link of siteCopy.footer.columns.company.links) {
+    await expect(foot.getByRole("link", { name: link.label, exact: true })).toHaveAttribute("href", link.href);
+  }
+});

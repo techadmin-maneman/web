@@ -5,7 +5,7 @@
 import { capsLook } from "@maneman/ui/Caps";
 import { textLinkLook } from "@maneman/ui/TextLink";
 import { areasPage, cityPage } from "../content/guides.ts";
-import { business, consentBar, footer, whatsapp } from "../content/site.ts";
+import { business, call, consentBar, footer, whatsapp } from "../content/site.ts";
 import { CONSENT_BAR_SHOWN } from "../lib/flags.ts";
 import { isShown } from "../lib/build.ts";
 import { citySlug } from "../lib/cities.ts";
@@ -25,11 +25,12 @@ interface Props {
 }
 
 const { sections = [], bar = false } = Astro.props;
-const { service, areas, more, reach, legal } = footer.columns;
+const { service, areas, more, reach, company, legal } = footer.columns;
 // Only where the cities' pages are built (../pages/areas/[city].astro).
 const showAreas = isShown(areasPage) && isShown(cityPage) && SERVED_CITIES.length > 0;
-// The number is given as WhatsApp alone: the footer offers no line to call.
+// The number, to message on WhatsApp and to call (ADR 0344).
 const showWhatsapp = isShown(whatsapp);
+const showCall = isShown(call);
 const year = new Date().getFullYear();
 ---
 
@@ -41,17 +42,29 @@ const year = new Date().getFullYear();
           <Lockup size="footer" tone="white" />
         </a>
         <p class="tagline">{footer.tagline}</p>
-        {showWhatsapp && (
+        {(showWhatsapp || showCall) && (
           <div class="reach">
             <span class={capsLook("title")}>{reach.title}</span>
-            <a
-              class={textLinkLook({ tone: "ink", quiet: true, className: "item number" })}
-              href={whatsappChat(whatsapp.number)}
-              aria-label={whatsapp.label}
-            >
-              <Icon name="whatsapp" size="sm" />
-              {whatsapp.display}
-            </a>
+            {showWhatsapp && (
+              <a
+                class={textLinkLook({ tone: "ink", quiet: true, className: "item number" })}
+                href={whatsappChat(whatsapp.number)}
+                aria-label={whatsapp.label}
+              >
+                <Icon name="whatsapp" size="sm" />
+                {whatsapp.display}
+              </a>
+            )}
+            {showCall && (
+              <a
+                class={textLinkLook({ tone: "ink", quiet: true, className: "item number" })}
+                href={call.href}
+                aria-label={call.label}
+              >
+                <Icon name="phone" size="sm" />
+                {call.display}
+              </a>
+            )}
           </div>
         )}
       </div>
@@ -96,6 +109,14 @@ const year = new Date().getFullYear();
             ))}
           </div>
         )}
+        <div class="column">
+          <span class={capsLook("title")}>{company.title}</span>
+          {company.links.map((link) => (
+            <a class={textLinkLook({ tone: "ink", quiet: true, className: "item" })} href={link.href}>
+              {link.label}
+            </a>
+          ))}
+        </div>
       </nav>
     </div>
     <div class="bottom">
@@ -187,7 +208,7 @@ const year = new Date().getFullYear();
     color: var(--site-on-navy);
     overflow-wrap: anywhere;
   }
-  /* WhatsApp's mark beside the number, as the sticky bar draws it. */
+  /* Each way's mark beside the number, as the sticky bar draws them. */
   .number {
     display: inline-flex;
     align-items: center;

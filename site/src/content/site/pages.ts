@@ -48,7 +48,7 @@ export const notFound = {
 /** Where a payment link's WhatsApp button lands once the link has closed, or was never ours. */
 export const payClosed = {
   title: "This payment link has closed.",
-  body: "It may already be paid. For a new link, message us on WhatsApp.",
+  body: "It may already be paid. For a new link, message us on WhatsApp or call us.",
   chat: "Message us on WhatsApp",
   /** What the chat opens with, ahead of the visitor's reference. */
   greeting: "Hi, my payment link has closed. Please send me a new one.",
