@@ -203,8 +203,18 @@ function People({ staff, onChanged, book, rolesFailed, onRoles }: PanelProps & R
   const [open, setOpen] = useState<string | null>(null);
   const [said, setSaid] = useState<string | null>(null);
   const mayAdd = useAccess().mayCall("POST /api/staff");
+  /** The roles read again once a person is added: until they are, nobody's are shown, rather than none for them. */
+  const [reread, setReread] = useState<"done" | "reading" | "failed">("done");
+  const readRoles = () => {
+    setReread("reading");
+    void rolesApi.roles().then((answer) => {
+      if (answer.ok) onRoles(answer.body);
+      setReread(answer.ok ? "done" : "failed");
+    });
+  };
   const person = staff.people.find((each) => each.email === open) ?? null;
-  const listed = staff.people.map((each) => ({ ...each, roles: book === null ? null : rolesLine(book, each.email) }));
+  const shown = reread === "done" ? book : null;
+  const listed = staff.people.map((each) => ({ ...each, roles: shown === null ? null : rolesLine(shown, each.email) }));
   const opening = (email: string) => {
     setSaid(null);
     setOpen(email);
@@ -221,9 +231,7 @@ function People({ staff, onChanged, book, rolesFailed, onRoles }: PanelProps & R
                 book={book}
                 onAdded={(next) => {
                   onChanged(next);
-                  void rolesApi.roles().then((answer) => {
-                    if (answer.ok) onRoles(answer.body);
-                  });
+                  readRoles();
                   setSaid(copy.saved);
                   close();
                 }}
@@ -235,6 +243,7 @@ function People({ staff, onChanged, book, rolesFailed, onRoles }: PanelProps & R
       </PageActions>
       <Panel titleId="staff-people" title={copy.title}>
         {rolesFailed !== null && <RolesFailed retry={rolesFailed} />}
+        {rolesFailed === null && reread === "failed" && <RolesFailed retry={readRoles} />}
         {staff.people.some((each) => each.active) ? (
           <PeopleTable people={listed.filter((each) => each.active)} onOpen={opening} />
         ) : (

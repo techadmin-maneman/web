@@ -76,8 +76,7 @@ left for it. The owner ruled on 29 November 2026:
   - A service token acting as a person (staging) holds that person's roles alone, never a bootstrap admin's.
 - Tests:
   - `test/node/policy/decide.test.ts`, including the table test that gives every route an area;
-  - the switch's own tests, which [0340](0340-grants-dropped.md) took out with it, and
-    `test/worker/ops/last-admin.test.ts`;
+  - `test/worker/ops/access-switch.test.ts` and `test/worker/ops/last-admin.test.ts`;
   - the own-place reads in `test/worker/ops/own-place-reads.test.ts`, `staff-access.test.ts` and
     `growth-places.test.ts`;
   - the console under roles in `test/node/apps/ops/dom/ops-access.test.ts`, and what a person would lose in

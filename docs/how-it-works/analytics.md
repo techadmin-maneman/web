@@ -23,7 +23,7 @@ No row names a client. Each is known by a key made from our ID with a secret onl
 
 ## Who may read it
 
-Each member of staff's grants, as the Staff list holds them, are copied too, so Zoho Analytics can share each dashboard to them (`src/domain/analytics/access.ts`).
+Each department each member of staff works in, by their roles, is copied too, so Zoho Analytics can share each dashboard to them (`src/domain/analytics/access.ts`).
 
 ## Decisions still worth reading
 

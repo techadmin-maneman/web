@@ -65,7 +65,7 @@ export const roles = {
     code_exists: "A role has that name.",
     not_found: changed("This role is gone."),
     in_use: "Someone was given it since. Check who, then delete again.",
-    not_permitted: "Only an Admin given nationally can change roles.",
+    not_permitted: "Only someone who manages the team nationally can change roles.",
     ...ERRORS,
   },
   /** On a person's Staff record. */

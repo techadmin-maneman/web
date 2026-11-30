@@ -47,7 +47,7 @@ const ZoneParams = z.object({ name: z.string().min(1).max(40) });
 const renameZoneRoute = opsRoute({
   method: "patch",
   path: "/api/zones/{name}",
-  summary: "A zone renamed: its cities, stock places, technicians and the staff grants over it follow, in one batch",
+  summary: "A zone renamed: its cities, stock places, technicians and the roles given over it follow, in one batch",
   request: {
     params: ZoneParams,
     body: {

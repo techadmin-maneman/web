@@ -1,8 +1,8 @@
 // The technicians themselves, behind Access.
 //
 // Each keeps to the caller's cities: a technician elsewhere, or with no city
-// when the caller's grants name cities, is not found, and is given only a city
-// the caller's grants reach.
+// when the caller's roles name cities, is not found, and is given only a city
+// the caller's roles reach.
 //
 // The roster itself, and the phones each technician works from, are on
 // GET /api/technicians (src/routes/ops/field.ts). The work route answers the two
@@ -115,7 +115,7 @@ const ZoneSchema = z
   .openapi({ description: "Where they mostly work, in ops' words; null for none." });
 const CitySchema = z.union([z.string().min(1).max(60), z.null()]).openapi({
   description:
-    "The city they work in, one of GET /api/technicians' cities, which are those the caller's grants reach. Staff with " +
+    "The city they work in, one of GET /api/technicians' cities, which are those the caller's roles reach. Staff with " +
     "a role in that city or its zone see them; with none, only a role given nationally does.",
 });
 
@@ -207,7 +207,7 @@ const addRoute = opsRoute({
   responses: {
     201: { description: "Added", ...json(TechnicianIdSchema) },
     400: errorResponse(
-      "invalid_request: no name, not an Indian mobile, or not one of our cities, or one the caller's grants do not reach",
+      "invalid_request: no name, not an Indian mobile, or not one of our cities, or one the caller's roles do not reach",
     ),
     403: errorResponse(MANAGE_ONLY),
     409: errorResponse(
@@ -224,7 +224,7 @@ const changeRoute = opsRoute({
   responses: {
     200: { description: "Changed", ...json(TechnicianIdSchema) },
     400: errorResponse(
-      "invalid_request: nothing to change, no name, not an Indian mobile, or not one of our cities, or one the caller's grants do not reach",
+      "invalid_request: nothing to change, no name, not an Indian mobile, or not one of our cities, or one the caller's roles do not reach",
     ),
     403: errorResponse(MANAGE_ONLY),
     404: errorResponse("not_found: no such technician in the caller's cities"),

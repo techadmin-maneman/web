@@ -3,7 +3,7 @@
 // is given, so Zoho Analytics can share each dashboard to them filtered to their places. Someone taken off the Staff
 // list, or switched off, leaves it the same night.
 
-import { DEPARTMENTS, LEVELS, type Level } from "../../policy/access.ts";
+import { DEPARTMENTS, LEVELS, type Department, type Level } from "../../policy/access.ts";
 import { AREAS, type Area } from "../../policy/areas.ts";
 import { DEPARTMENT_AREAS } from "../../policy/decide.ts";
 import { BUILT_IN_ROLES, type RoleLevels } from "../../policy/roles.ts";
@@ -15,6 +15,15 @@ type AccessRow = {
   readonly level: Level;
   readonly geography: string;
   readonly place: string;
+};
+
+/**
+ * Each department's areas, as DEPARTMENT_AREAS has them, but Admin's: Settings · Team and System, which only Admin's own
+ * work reaches, so a role that changes one page of Settings is not shared Admin's dashboards.
+ */
+const SHARED_BY: Readonly<Record<Department, readonly Area[]>> = {
+  ...DEPARTMENT_AREAS,
+  admin: ["settings_team", "settings_system"],
 };
 
 type HeldRow = { email: string; role: string; geography: string; place: string | null };
@@ -50,7 +59,7 @@ export async function accessRows(db: D1Database): Promise<TableRows> {
     const levels = levelsOf(each.role, levelRows.results);
     const place = each.place ?? "";
     for (const department of DEPARTMENTS) {
-      const reached = DEPARTMENT_AREAS[department].flatMap((area) => levels[area] ?? []);
+      const reached = SHARED_BY[department].flatMap((area) => levels[area] ?? []);
       if (reached.length === 0) continue;
       const key = `${each.email}|${department}|${each.geography}|${place}`;
       const level = reached.reduce((best, one) => higher(best, one));

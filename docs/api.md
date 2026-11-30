@@ -4664,7 +4664,6 @@ Frappe HR's webhook: employees and leave
             "slot_times_in_use",
             "not_permitted",
             "last_admin",
-            "access_model",
             "in_use",
             "figures_conflict",
             "transfer_settled",

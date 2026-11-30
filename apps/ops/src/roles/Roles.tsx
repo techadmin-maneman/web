@@ -1,6 +1,6 @@
 // Settings › Team › Roles (docs/decisions/0335-roles.md): the built-in roles and the business's own, each with how
 // many hold it at the viewer's places. A row opens the role beside the list (docs/decisions/0212-editing-in-place.md);
-// only a national Admin adds, copies, changes or deletes one. Grants decide until access switches to roles.
+// only whoever runs access adds, copies, changes or deletes one.
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { DrawerButton } from "@maneman/ui/DrawerButton";

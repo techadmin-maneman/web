@@ -43,7 +43,7 @@ import { meetsNeed } from "../../policy/decide.ts";
 const areaOfRule = (name: string): Area | undefined =>
   Object.entries(SETTING_AREAS).find(([rule]) => rule === name)?.[1];
 
-/** What a rule asks under roles: its own area, read from any place, changed only nationally, as Admin asks it under grants. */
+/** What a rule asks: its own area, read from any place, changed only nationally. */
 function ruleNeed(name: string, level: Level): RouteNeed {
   const area = areaOfRule(name);
   return {
@@ -214,7 +214,7 @@ async function conflictIn(db: D1Database, setting: OpsSetting, value: SettingVal
 export function registerOpsSettings(app: App): void {
   app.openapi(settingsRoute, async (c) => {
     const [states, access] = await Promise.all([settingStates(c.env.DB), callerAccess(c)]);
-    // Under roles, each rule only to one whose roles reach its area; grants read every rule, the same everywhere.
+    // Each rule only to one whose roles reach its area.
     const seen = states.filter((state) => !access.enforced || meetsNeed(access, ruleNeed(state.setting.name, "view")));
     return c.json({ settings: seen.map((state) => stateBody(state, c.var.config.settings)) }, 200);
   });

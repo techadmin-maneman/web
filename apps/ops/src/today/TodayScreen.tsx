@@ -1,4 +1,4 @@
-// Today (ADR 0227, ADR 0238): the person's one home, by their grants (./homes.ts). Its title is the home's sentence on
+// Today (ADR 0227, ADR 0238): the person's one home, by their roles (./homes.ts). Its title is the home's sentence on
 // the day, the date and the header's city above it; then the home's figures, what needs them, and the home's own list.
 
 import { PanelLoading } from "@maneman/ui/States";

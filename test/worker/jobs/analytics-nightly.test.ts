@@ -449,13 +449,12 @@ describe("the copy's targets and access", () => {
     expect([...(warehouse.tables.get("fact_target")?.values() ?? [])]).toEqual([
       { month: "2026-10-01", city: "Gurgaon", measure: "new_clients", target: 40 },
     ]);
-    // Growth's role: Care at View, Growth and its Settings page at Manage; the Care agent's: Dispatch at View, Care at
-    // Act. Each department's highest is kept, and nothing is copied for someone switched off.
+    // Growth's role: Care at View, Growth and its Settings page at Manage, which is not Admin's; the Care agent's:
+    // Dispatch at View, Care at Act. Each department's highest is kept, and nothing is copied for someone switched off.
     const at = { email: "rishabh@maneman.in", geography: "city", place: "Gurgaon" };
     expect([...(warehouse.tables.get("access")?.values() ?? [])]).toEqual([
       { ...at, department: "customer_care", level: "act" },
       { ...at, department: "growth", level: "manage" },
-      { ...at, department: "admin", level: "manage" },
       { ...at, department: "operations", level: "view" },
     ]);
   });

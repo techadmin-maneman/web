@@ -131,7 +131,6 @@
                   "slot_times_in_use",
                   "not_permitted",
                   "last_admin",
-                  "access_model",
                   "in_use",
                   "figures_conflict",
                   "transfer_settled",
@@ -4350,7 +4349,6 @@
                   "slot_times_in_use",
                   "not_permitted",
                   "last_admin",
-                  "access_model",
                   "in_use",
                   "figures_conflict",
                   "transfer_settled",
@@ -18393,7 +18391,7 @@
                 "type": "null"
               }
             ],
-            "description": "The city they work in, one of GET /api/technicians' cities, which are those the caller's grants reach. Staff with a role in that city or its zone see them; with none, only a role given nationally does."
+            "description": "The city they work in, one of GET /api/technicians' cities, which are those the caller's roles reach. Staff with a role in that city or its zone see them; with none, only a role given nationally does."
           },
           "fits_trained": {
             "type": "boolean",
@@ -18460,7 +18458,7 @@
                 "type": "null"
               }
             ],
-            "description": "The city they work in, one of GET /api/technicians' cities, which are those the caller's grants reach. Staff with a role in that city or its zone see them; with none, only a role given nationally does."
+            "description": "The city they work in, one of GET /api/technicians' cities, which are those the caller's roles reach. Staff with a role in that city or its zone see them; with none, only a role given nationally does."
           },
           "fits_trained": {
             "type": "boolean",
@@ -26142,6 +26140,16 @@
                 "active": {
                   "type": "boolean"
                 },
+                "grants": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {},
+                    "additionalProperties": false
+                  },
+                  "maxItems": 0,
+                  "description": "Always empty: grants no longer decide. Kept for the console of the release before."
+                },
                 "added_by": {
                   "type": "string"
                 },
@@ -26880,7 +26888,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -27002,7 +27010,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -27144,7 +27152,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -27256,7 +27264,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -27399,7 +27407,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -27542,7 +27550,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -27737,7 +27745,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -27918,7 +27926,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -28071,7 +28079,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -28250,7 +28258,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -28431,7 +28439,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -28705,7 +28713,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -28899,7 +28907,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -29106,7 +29114,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -29299,7 +29307,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -29492,7 +29500,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -29700,7 +29708,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -30034,7 +30042,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -30365,7 +30373,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -30847,7 +30855,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -31437,7 +31445,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -31543,7 +31551,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -31675,7 +31683,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -31875,7 +31883,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -32290,7 +32298,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -32403,7 +32411,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -32523,7 +32531,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -32629,7 +32637,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -32740,7 +32748,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -32923,7 +32931,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -32979,7 +32987,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -33084,7 +33092,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -33257,7 +33265,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -33402,7 +33410,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -33616,7 +33624,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -34718,7 +34726,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -34824,7 +34832,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -36915,7 +36923,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -37451,7 +37459,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -37507,7 +37515,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -37800,7 +37808,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -37928,7 +37936,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -38136,7 +38144,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -38458,7 +38466,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -38586,7 +38594,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -38769,7 +38777,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -38884,7 +38892,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -39074,7 +39082,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -39227,7 +39235,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -39456,7 +39464,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -39609,7 +39617,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -39713,11 +39721,11 @@
               "type": "string",
               "minLength": 1,
               "maxLength": 60,
-              "description": "One city to narrow to, within those the caller's grants reach; every city they reach when left out.",
+              "description": "One city to narrow to, within those the caller's roles reach; every city they reach when left out.",
               "example": "Gurgaon"
             },
             "required": false,
-            "description": "One city to narrow to, within those the caller's grants reach; every city they reach when left out.",
+            "description": "One city to narrow to, within those the caller's roles reach; every city they reach when left out.",
             "name": "city",
             "in": "query"
           },
@@ -39794,7 +39802,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -39899,7 +39907,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -39993,7 +40001,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -40108,7 +40116,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -40262,7 +40270,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -40376,7 +40384,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -40492,7 +40500,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -40608,7 +40616,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -40721,7 +40729,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -40838,7 +40846,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -41000,7 +41008,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -41163,7 +41171,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -41326,7 +41334,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -41470,7 +41478,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -41572,7 +41580,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -41687,7 +41695,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -41842,7 +41850,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -41936,7 +41944,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -42038,7 +42046,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -42142,7 +42150,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -42297,7 +42305,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -42492,7 +42500,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -42596,7 +42604,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -42701,7 +42709,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -42847,7 +42855,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -42993,7 +43001,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -43129,7 +43137,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -43223,7 +43231,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -43325,7 +43333,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -43423,7 +43431,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -43517,7 +43525,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -43619,7 +43627,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -43762,7 +43770,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -43864,7 +43872,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -43969,7 +43977,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -44073,7 +44081,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -44242,7 +44250,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -44385,7 +44393,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -44531,7 +44539,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -44675,7 +44683,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -44773,7 +44781,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -44944,7 +44952,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -45050,7 +45058,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -45167,7 +45175,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -45322,7 +45330,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -45424,11 +45432,11 @@
               "type": "string",
               "minLength": 1,
               "maxLength": 60,
-              "description": "One city to narrow to, within those the caller's grants reach; every city they reach when left out.",
+              "description": "One city to narrow to, within those the caller's roles reach; every city they reach when left out.",
               "example": "Gurgaon"
             },
             "required": false,
-            "description": "One city to narrow to, within those the caller's grants reach; every city they reach when left out.",
+            "description": "One city to narrow to, within those the caller's roles reach; every city they reach when left out.",
             "name": "city",
             "in": "query"
           }
@@ -45483,7 +45491,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -45568,7 +45576,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -45730,7 +45738,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -45832,7 +45840,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -45985,7 +45993,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -46176,7 +46184,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -46270,7 +46278,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -46373,7 +46381,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -46517,7 +46525,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -46611,7 +46619,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -46721,7 +46729,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -46848,7 +46856,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -47332,7 +47340,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -47409,11 +47417,11 @@
               "type": "string",
               "minLength": 1,
               "maxLength": 60,
-              "description": "One city to narrow to, within those the caller's grants reach; every city they reach when left out.",
+              "description": "One city to narrow to, within those the caller's roles reach; every city they reach when left out.",
               "example": "Gurgaon"
             },
             "required": false,
-            "description": "One city to narrow to, within those the caller's grants reach; every city they reach when left out.",
+            "description": "One city to narrow to, within those the caller's roles reach; every city they reach when left out.",
             "name": "city",
             "in": "query"
           }
@@ -47468,7 +47476,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -47622,7 +47630,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -48012,7 +48020,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -48138,7 +48146,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -48194,7 +48202,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -48308,7 +48316,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -48461,7 +48469,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -48581,7 +48589,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -48761,7 +48769,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -48946,7 +48954,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -49088,7 +49096,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -49279,7 +49287,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -49484,7 +49492,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -49632,7 +49640,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -49819,7 +49827,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -50086,7 +50094,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -50249,7 +50257,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -50431,7 +50439,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -50563,7 +50571,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -50627,7 +50635,7 @@
             }
           },
           "400": {
-            "description": "invalid_request: no name, not an Indian mobile, or not one of our cities, or one the caller's grants do not reach",
+            "description": "invalid_request: no name, not an Indian mobile, or not one of our cities, or one the caller's roles do not reach",
             "content": {
               "application/json": {
                 "schema": {
@@ -50809,7 +50817,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -50960,7 +50968,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -51121,7 +51129,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -51284,7 +51292,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -51439,7 +51447,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -51582,7 +51590,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -51693,7 +51701,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -51766,7 +51774,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -51989,11 +51997,11 @@
               "type": "string",
               "minLength": 1,
               "maxLength": 60,
-              "description": "One city to narrow to, within those the caller's grants reach; every city they reach when left out.",
+              "description": "One city to narrow to, within those the caller's roles reach; every city they reach when left out.",
               "example": "Gurgaon"
             },
             "required": false,
-            "description": "One city to narrow to, within those the caller's grants reach; every city they reach when left out.",
+            "description": "One city to narrow to, within those the caller's roles reach; every city they reach when left out.",
             "name": "city",
             "in": "query"
           },
@@ -53270,11 +53278,11 @@
               "type": "string",
               "minLength": 1,
               "maxLength": 60,
-              "description": "One city to narrow to, within those the caller's grants reach; every city they reach when left out.",
+              "description": "One city to narrow to, within those the caller's roles reach; every city they reach when left out.",
               "example": "Gurgaon"
             },
             "required": false,
-            "description": "One city to narrow to, within those the caller's grants reach; every city they reach when left out.",
+            "description": "One city to narrow to, within those the caller's roles reach; every city they reach when left out.",
             "name": "city",
             "in": "query"
           }
@@ -53329,7 +53337,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -53390,11 +53398,11 @@
               "type": "string",
               "minLength": 1,
               "maxLength": 60,
-              "description": "One city to narrow to, within those the caller's grants reach; every city they reach when left out.",
+              "description": "One city to narrow to, within those the caller's roles reach; every city they reach when left out.",
               "example": "Gurgaon"
             },
             "required": false,
-            "description": "One city to narrow to, within those the caller's grants reach; every city they reach when left out.",
+            "description": "One city to narrow to, within those the caller's roles reach; every city they reach when left out.",
             "name": "city",
             "in": "query"
           }
@@ -53449,7 +53457,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -53564,7 +53572,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -54132,7 +54140,7 @@
             }
           },
           "400": {
-            "description": "invalid_request: nothing to change, no name, not an Indian mobile, or not one of our cities, or one the caller's grants do not reach",
+            "description": "invalid_request: nothing to change, no name, not an Indian mobile, or not one of our cities, or one the caller's roles do not reach",
             "content": {
               "application/json": {
                 "schema": {
@@ -54701,7 +54709,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -54828,7 +54836,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -54981,7 +54989,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -55182,7 +55190,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -55389,7 +55397,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -55483,7 +55491,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -55588,7 +55596,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -55692,7 +55700,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -55845,7 +55853,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -56026,7 +56034,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -56359,7 +56367,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -56465,7 +56473,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -56637,7 +56645,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -56756,7 +56764,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -56871,7 +56879,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -56988,7 +56996,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -57142,7 +57150,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -57272,7 +57280,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -57394,7 +57402,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -57805,7 +57813,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -57916,7 +57924,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -58080,7 +58088,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -58253,7 +58261,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -58489,7 +58497,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -58674,7 +58682,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -58838,7 +58846,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -59010,7 +59018,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -59164,7 +59172,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -59300,7 +59308,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -59381,7 +59389,7 @@
     },
     "/api/zones/{name}": {
       "patch": {
-        "summary": "A zone renamed: its cities, stock places, technicians and the staff grants over it follow, in one batch",
+        "summary": "A zone renamed: its cities, stock places, technicians and the roles given over it follow, in one batch",
         "parameters": [
           {
             "schema": {
@@ -59454,7 +59462,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -59627,7 +59635,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -59819,7 +59827,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -59925,7 +59933,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -60027,7 +60035,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -60181,7 +60189,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -60354,7 +60362,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -60486,7 +60494,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -60598,7 +60606,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -60734,7 +60742,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -60915,7 +60923,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -61009,7 +61017,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -61111,7 +61119,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -61241,7 +61249,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -61345,7 +61353,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -61439,7 +61447,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -61541,7 +61549,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -61748,7 +61756,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -61955,7 +61963,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -62162,7 +62170,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -62360,7 +62368,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -62567,7 +62575,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -62764,7 +62772,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -62898,7 +62906,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -63000,7 +63008,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -63192,7 +63200,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -63365,7 +63373,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -63546,7 +63554,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -63738,7 +63746,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -63920,7 +63928,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -64121,7 +64129,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -64215,7 +64223,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -64318,7 +64326,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -64435,7 +64443,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -64589,7 +64597,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -64733,7 +64741,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -64877,7 +64885,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -65057,7 +65065,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -65170,7 +65178,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -65226,7 +65234,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -65346,7 +65354,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -65450,7 +65458,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -65554,7 +65562,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -65658,7 +65666,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -65762,7 +65770,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -65818,7 +65826,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -65922,7 +65930,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -66026,7 +66034,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -66168,7 +66176,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -66310,7 +66318,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -66724,7 +66732,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -66906,7 +66914,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -67038,7 +67046,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -67156,7 +67164,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -67296,7 +67304,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -67440,7 +67448,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -67584,7 +67592,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -69413,7 +69421,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -69595,7 +69603,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -70728,7 +70736,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -70914,7 +70922,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -71057,7 +71065,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -71219,7 +71227,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -71351,7 +71359,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -71407,7 +71415,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -71463,7 +71471,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -71561,7 +71569,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -71745,7 +71753,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -71847,7 +71855,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -71993,7 +72001,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -72168,7 +72176,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -72334,7 +72342,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -72550,7 +72558,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {
@@ -72764,7 +72772,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
             "content": {
               "application/json": {
                 "schema": {

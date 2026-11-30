@@ -212,7 +212,7 @@ interface BoardScope {
   readonly arrival?: number;
   /** The days after which a task lapses off the board (src/policy/tasks.ts), which some queues read no further back than. */
   readonly lapseDays?: number;
-  /** Where the caller's grants reach for each group; everywhere when left out, as the nightly look reads. */
+  /** Where the caller's roles reach for each group; everywhere when left out, as the nightly look reads. */
   readonly reach?: (group: TaskGroup) => PlacesReached;
   /** One client's tasks alone. */
   readonly person?: string;

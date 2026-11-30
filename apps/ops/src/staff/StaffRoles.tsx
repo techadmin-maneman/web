@@ -1,6 +1,5 @@
 // A member of staff's roles on their record (docs/decisions/0335-roles.md): each one held, at its place, taken back
-// with what that takes away; a role given, with what it adds; and what their roles let them see, by place. Grants
-// decide until access switches to roles.
+// with what that takes away; a role given, with what it adds; and what their roles let them see, by place.
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { AddForm } from "@maneman/ui/AddForm";

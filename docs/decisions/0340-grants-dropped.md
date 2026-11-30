@@ -30,12 +30,17 @@ write.
    own roles that reaches Clients & Care at Act, given nationally (`CARE_ROLES`). Admin and the managers reach Care too
    but are not given clients.
 6. **The reporting copy's access table** keeps its shape: each department a person works in, at their highest level in
-   its areas (`DEPARTMENT_AREAS`), at each place a role is given.
+   its areas (`DEPARTMENT_AREAS`), at each place a role is given. Admin's rows come from Settings · Team and System
+   alone, the areas only Admin's own work reaches, so a role that changes one page of Settings is not an Admin there.
 7. **Today's home** is read from roles. One city for every role opens the City head's home. Otherwise the first of
    Dispatch, Clients & Care and Money held at Act or above opens Dispatch, Care or Finance.
 
 ## Consequences
 
+- It is merged only where roles already decide and each person holds the roles they should: in an environment where
+  grants were never switched to roles, nobody would be on the Care team, so first chats and lead alerts would reach
+  nobody, and the reporting copy's access rows would be empty. The `hold-for-review` label holds it until then.
+- A service token reads the Staff list and the roles held as nobody: their reads ask a person's Settings · Team.
 - No migration. `staff_grants`, and `staff_access_mode`'s `model` and `roles_since`, are no longer read or written,
   except that removing someone still clears their grant rows, which name them. whoami still sends `grants: []` and
   `model: "roles"` for the console of the release before. Each goes in a later release (`docs/migrations.md`).

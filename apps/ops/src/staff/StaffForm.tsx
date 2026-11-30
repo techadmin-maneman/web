@@ -8,6 +8,7 @@ import form from "@maneman/ui/forms.module.css";
 import { Note } from "@maneman/ui/Note";
 import { useState } from "react";
 import type { RolesBook, StaffList } from "../api.ts";
+import { roles } from "../content/roles.ts";
 import { settings } from "../content/settings.ts";
 import { zonesOfCities } from "../lib/role-preview.ts";
 import { alreadyListed, whereOf } from "../lib/staff-places.ts";
@@ -15,6 +16,8 @@ import { RoleAdds, RoleFields } from "./StaffRoles.tsx";
 import { staffApi } from "./staff-api.ts";
 
 const copy = settings.staff;
+/** A role or place refused says what Give a role says: that role is gone, or which role takes which place. */
+const roleErrors = roles.person.errors;
 
 export function AddPerson(props: {
   readonly staff: StaffList;
@@ -30,7 +33,7 @@ export function AddPerson(props: {
     <AddForm
       title={copy.form.addTitle}
       words={copy.form}
-      errors={copy.errors}
+      errors={{ ...copy.errors, role: roleErrors.role, place: roleErrors.place }}
       boxes={["email", "role", "place"]}
       send={() =>
         listed

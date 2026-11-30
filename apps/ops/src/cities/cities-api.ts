@@ -15,7 +15,7 @@ export const citiesApi = {
   addGstRegistration: (body: Sent<paths["/api/gst-registrations"]["post"]>) =>
     client.post("/api/gst-registrations", { body }),
   addZone: (body: Sent<paths["/api/zones"]["post"]>) => client.post("/api/zones", { body }),
-  /** A zone renamed: its cities, stock places, technicians and grants follow. */
+  /** A zone renamed: its cities, stock places, technicians and the roles given there follow. */
   renameZone: (name: string, to: string) => client.patch("/api/zones/{name}", { path: { name }, body: { name: to } }),
   /** A city nothing but its own settings names, deleted with them. */
   deleteCity: (name: string) => client.delete("/api/cities/{name}", { path: { name } }),

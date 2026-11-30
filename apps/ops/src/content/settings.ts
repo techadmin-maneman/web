@@ -902,9 +902,8 @@ export const settings = {
     errors: {
       email: "Enter their sign-in email.",
       already_listed: "Already listed. Use Change.",
-      role: "Choose a role.",
       place: "Choose where.",
-      not_permitted: "You can add people only where you manage the team.",
+      not_permitted: "You can change staff only where you manage the team.",
       last_admin: "Someone must keep Admin nationally. Give it to someone else first.",
       offline: OFFLINE,
       unconfirmed: UNCONFIRMED,
@@ -933,7 +932,7 @@ export const settings = {
       /** Typed before access control goes off for everyone. */
       typed: "OFF",
       errors: {
-        not_permitted: "Only an Admin given nationally can change this.",
+        not_permitted: "Only someone who manages the team nationally can change this.",
         offline: OFFLINE,
         unconfirmed: UNCONFIRMED,
         unknown: FAILED,
@@ -957,7 +956,7 @@ export const settings = {
         client_id: "Paste the client ID exactly as shown.",
         label: "Give it a short name.",
         not_found: changed("No longer listed."),
-        not_permitted: "Only an Admin given nationally can change service tokens.",
+        not_permitted: "Only someone who manages the team nationally can change service tokens.",
         offline: OFFLINE,
         unconfirmed: UNCONFIRMED,
         unknown: FAILED,

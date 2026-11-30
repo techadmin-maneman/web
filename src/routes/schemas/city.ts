@@ -4,6 +4,6 @@
 import { z } from "@hono/zod-openapi";
 
 export const CityAsked = z.string().trim().min(1).max(60).optional().openapi({
-  description: "One city to narrow to, within those the caller's grants reach; every city they reach when left out.",
+  description: "One city to narrow to, within those the caller's roles reach; every city they reach when left out.",
   example: "Gurgaon",
 });
