@@ -166,6 +166,8 @@ export interface HrProvider {
   slipPayroll(slipName: string): Promise<string | null>;
   /** A submitted Bank Entry paying a Payroll Entry; null where the journal entry is not one. */
   payrollPayment(journalEntryId: string): Promise<HrPayrollPayment | null>;
+  /** Payroll Entries whose payslips are submitted, and Bank Entries paying payroll, posted on or after the day. */
+  recentPayroll(since: string): Promise<{ readonly entries: readonly string[]; readonly payments: readonly string[] }>;
   /** Gives the employee a holiday list from a date, in place of any other from that date. */
   assignHolidayList(employeeId: string, list: string, from: string): Promise<void>;
 }

@@ -81,3 +81,29 @@ export function payslips(site: Site): Pick<HrProvider, "payroll" | "slipPayroll"
     },
   };
 }
+
+/** The last weeks' payroll and its payments, for the hourly pass to catch what a webhook missed. */
+export function recentPayroll(site: Site): Pick<HrProvider, "recentPayroll"> {
+  return {
+    async recentPayroll(since) {
+      const entries = await site.list("recent_payroll", "Payroll Entry", {
+        fields: ["name"],
+        filters: [
+          ["docstatus", "=", 1],
+          ["salary_slips_submitted", "=", 1],
+          ["posting_date", ">=", since],
+        ],
+      });
+      const payments = await site.list("recent_payments", "Journal Entry", {
+        fields: ["name"],
+        filters: [
+          ["docstatus", "=", 1],
+          ["voucher_type", "=", "Bank Entry"],
+          ["posting_date", ">=", since],
+          ["Journal Entry Account", "reference_type", "=", "Payroll Entry"],
+        ],
+      });
+      return { entries: entries.map((row) => String(row.name)), payments: payments.map((row) => String(row.name)) };
+    },
+  };
+}

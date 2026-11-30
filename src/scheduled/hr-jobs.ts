@@ -4,6 +4,7 @@
 import { sendAttendance } from "../domain/hr/attendance.ts";
 import { switchOffRelieved } from "../domain/hr/employees.ts";
 import { sendPayrollInputs } from "../domain/hr/payroll-inputs.ts";
+import { postRecentPayroll } from "../domain/hr/payroll-post.ts";
 import { pushPending, type PushContext } from "../domain/hr/leave-push.ts";
 import { reconcile } from "../domain/hr/reconcile.ts";
 import { assignAllWeeklyOffs } from "../domain/hr/weekly-off.ts";
@@ -37,10 +38,16 @@ export async function hrPendingJob(cron: CronContext) {
   return context === null ? { sent: 0 } : { sent: await pushPending(context) };
 }
 
-/** Each hour: what Frappe changed that a webhook missed, and the leave Frappe refused, sent again. */
+/**
+ * Each hour: what Frappe changed that a webhook missed, the leave Frappe refused, sent again, and in production any
+ * payroll or payout a webhook missed, posted to Books.
+ */
 export async function hrReconcileJob(cron: CronContext) {
   const context = await syncContext(cron);
-  return context === null ? { employees: 0, leave: 0, sent: 0 } : reconcile(context);
+  if (context === null) return { employees: 0, leave: 0, sent: 0, books: 0 };
+  const { deps, config } = cron;
+  const payout = { expense: deps.expense, bankAccountId: config.settings.zohoBooks?.bankAccountId ?? null };
+  return { ...(await reconcile(context)), books: await postRecentPayroll(context, deps.books, payout) };
 }
 
 /** Each night: each linked technician's day, from their visits' check-ins and closes, as Frappe's attendance. */

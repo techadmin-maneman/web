@@ -4,7 +4,7 @@
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
-import { postPayout, postPayroll } from "../../../src/domain/hr/payroll-post.ts";
+import { postPayout, postPayroll, postRecentPayroll } from "../../../src/domain/hr/payroll-post.ts";
 import { createStubBooks, type StubBooks } from "../../../src/providers/books/stub.ts";
 import type { ExpenseProvider } from "../../../src/providers/expense/index.ts";
 import { markDatabase, NOW } from "../helpers.ts";
@@ -138,6 +138,14 @@ describe("the salaries' payout in Books", () => {
       ],
     });
     expect(reimbursed).toEqual(["r1"]);
+  });
+
+  it("catches each hour a payroll and its payout a webhook missed, in production alone", async () => {
+    const payout = { expense, bankAccountId: BANK };
+    expect(await postRecentPayroll(context("staging"), books, payout)).toBe(0);
+    expect(await postRecentPayroll(context(), books, payout)).toBe(2);
+    expect(await postRecentPayroll(context(), books, payout)).toBe(0);
+    expect(books.made.journals.map((journal) => journal.reference)).toEqual(["Payroll 2026-12", "Salaries 2026-12"]);
   });
 
   it("waits for the month's payroll to be in Books first", async () => {

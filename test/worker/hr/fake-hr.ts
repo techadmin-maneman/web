@@ -260,6 +260,10 @@ export function fakeHr(): FakeHr {
       await record("slipPayroll", [slipName]);
       return slipEntries.get(slipName) ?? null;
     },
+    async recentPayroll(since) {
+      await record("recentPayroll", [since]);
+      return { entries: [...payrolls.keys()], payments: [...payments.keys()] };
+    },
     async payrollPayment(journalEntryId) {
       await record("payrollPayment", [journalEntryId]);
       return payments.get(journalEntryId) ?? null;

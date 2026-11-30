@@ -4,6 +4,7 @@
 // them; once its bank payment is submitted, net pay moves from Salaries payable to the bank, and the month's expense
 // reports are marked paid in Zoho Expense.
 
+import { addDays, indiaDate } from "../../lib/india-time.ts";
 import type { BooksProvider, NewBooksJournal } from "../../providers/books/index.ts";
 import type { ExpenseProvider } from "../../providers/expense/index.ts";
 import type { HrContext } from "./employees.ts";
@@ -167,4 +168,21 @@ export async function postPayout(
     .run();
   if (payout.expense !== null) await markReimbursed(context, payout.expense, { month: posted.month, on: payment.date });
   return "posted";
+}
+
+/**
+ * Each hour, in production: any payroll of the last ten weeks whose payslips, or whose bank payment, a webhook missed,
+ * posted as they would have been. How many were posted.
+ */
+export async function postRecentPayroll(
+  context: HrContext,
+  books: BooksProvider,
+  payout: { readonly expense: ExpenseProvider | null; readonly bankAccountId: string | null },
+): Promise<number> {
+  if (!booksHere(context)) return 0;
+  const { entries, payments } = await context.hr.recentPayroll(addDays(indiaDate(context.now), -70));
+  let posted = 0;
+  for (const entry of entries) if ((await postPayroll(context, books, entry)) === "posted") posted += 1;
+  for (const payment of payments) if ((await postPayout(context, books, payout, payment)) === "posted") posted += 1;
+  return posted;
 }
