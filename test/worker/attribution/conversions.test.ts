@@ -455,6 +455,22 @@ describe("a client a click-to-WhatsApp ad brought", () => {
     expect(metaSent("first_fit_paid")?.chatClick).toBe("ctwa_test_click");
   });
 
+  it("goes as the site's where a new click on Meta's ads after the chat comes with an older click's cookie", async () => {
+    const id = await client("+919810000037");
+    // A browser that kept the cookie of a click thirty days before NOW lands from a new click two days after the chat.
+    const oldCookie = `fb.1.${String(later(-30 * 24 * 60).getTime())}.IwAR_first`;
+    await touch(id, "chat-opened", 9 * 24 * 60, "chat");
+    await env.DB.prepare(
+      `INSERT INTO touches (id, at, via, person_id, channel, campaign_signal, fbclid, fbc)
+       VALUES ('landed-again', ?1, 'site', ?2, 'meta_ads', 1, 'IwAR_second', ?3)`,
+    )
+      .bind(later(-7 * 24 * 60).toISOString(), id, oldCookie)
+      .run();
+    await firstFitPaid(id);
+    await run(stubs());
+    expect(metaSent("first_fit_paid")?.chatClick).toBeNull();
+  });
+
   it("tells ops once while Meta refuses our chats' credentials, and lets it go once a chat's is taken", async () => {
     const id = await client("+919810000035");
     await firstFitPaid(id);

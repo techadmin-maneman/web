@@ -193,18 +193,24 @@ interface MetaTouch {
   readonly fbclid: string | null;
 }
 
+/** The click a Meta cookie, "fb.1.<ms>.<fbclid>", tells of: its last part. */
+const cookieClick = (fbc: string): string => fbc.split(".").slice(3).join(".");
+
 /**
- * When a touch says its Meta click was: the milliseconds Meta writes in the cookie, "fb.1.<ms>.<fbclid>", else the
- * touch's own time.
+ * When a touch says its Meta click was: the milliseconds Meta writes in the cookie, where the cookie is of the touch's
+ * own click; else the touch's own time. A browser that kept an older click's cookie lands from a new click with both,
+ * and the new one is not as old as the cookie.
  */
 function clickedAt(touch: MetaTouch): number {
-  const ms = touch.fbc === null ? undefined : /^fb\.\d+\.(\d{13})\./.exec(touch.fbc)?.[1];
+  const { fbc, fbclid } = touch;
+  const own = fbc !== null && (fbclid === null || cookieClick(fbc) === fbclid);
+  const ms = own ? /^fb\.\d+\.(\d{13})\./.exec(fbc)?.[1] : undefined;
   return ms === undefined ? Date.parse(touch.at) : Number(ms);
 }
 
-/** The click a touch tells of, by its fbclid: the touch's own, else the cookie's last part; null for none. */
+/** The click a touch tells of, by its fbclid: the touch's own, else the cookie's; null for none. */
 function clickOf(touch: MetaTouch): string | null {
-  const click = touch.fbclid ?? touch.fbc?.split(".").slice(3).join(".") ?? "";
+  const click = touch.fbclid ?? (touch.fbc === null ? "" : cookieClick(touch.fbc));
   return click === "" ? null : click;
 }
 
