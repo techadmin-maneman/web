@@ -35,6 +35,8 @@ export interface SetupPlan {
   /** Doctypes no role may use: expenses are claimed in Zoho Expense. */
   readonly closedToEveryone: readonly string[];
   readonly approverOnly: readonly ApproverOnly[];
+  /** What the console's role may do beyond HR's roles, by doctype. */
+  readonly consoleGrants: readonly { readonly doctype: string; readonly grant: readonly string[] }[];
 }
 
 export interface PlanInput {
@@ -48,6 +50,8 @@ export interface PlanInput {
 }
 
 export const PAYROLL_APPROVER = "Payroll Approver";
+/** The console's own Frappe user's role beside HR's: what it does that HR's roles may not (ADR 0341). */
+export const CONSOLE_ROLE = "Console integration";
 /** The role profile holding it alone, given to the approver beside their own (scripts/ops/setup-frappe.ts). */
 export const APPROVER_PROFILE = "Payroll approver";
 
@@ -301,6 +305,7 @@ function structure(input: PlanInput): DocStep[] {
       name: PAYROLL_APPROVER,
       doc: { role_name: PAYROLL_APPROVER, desk_access: 1, two_factor_auth: 1 },
     },
+    { doctype: "Role", name: CONSOLE_ROLE, doc: { role_name: CONSOLE_ROLE, desk_access: 0 } },
     {
       doctype: "Role Profile",
       name: APPROVER_PROFILE,
@@ -338,6 +343,9 @@ export function frappeSetupPlan(input: PlanInput): SetupPlan {
         takenFrom: ["HR Manager", "HR User"],
       },
     ],
+    // The console takes back a line of pay it sent, cancelled where submitted and deleted where a draft, which only
+    // System Manager may do of HR's roles; never the approver's payslips.
+    consoleGrants: [{ doctype: "Additional Salary", grant: ["read", "write", "create", "submit", "cancel", "delete"] }],
   };
 }
 

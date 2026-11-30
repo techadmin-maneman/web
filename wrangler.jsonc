@@ -450,7 +450,7 @@
         "BOOKS_REFUND_ACCOUNT_ID": "4242595000001556003",
         "BOOKS_BANK_ACCOUNT_ID": "4242595000001689024",
         // Expense reports paid with salary (ADR 0341): the org's Zoho Expense, paid through the clearing account
-        // "Reimbursements paid with salary". Books' refresh token carries Zoho Expense's two scopes.
+        // "Reimbursements paid with salary". Books' refresh token must carry Zoho Expense's two scopes.
         "ZOHO_EXPENSE_ORG_ID": "60088931635",
         "ZOHO_EXPENSE_ACCOUNT_ID": "4242595000001947003",
         "BOOKS_GATEWAY_FEES_ACCOUNT_ID": "4242595000000000507",

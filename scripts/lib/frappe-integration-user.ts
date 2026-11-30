@@ -4,8 +4,9 @@
 
 import { writeFileSync } from "node:fs";
 import type { FrappeDoc, FrappeScriptClient } from "./frappe-client.ts";
+import { CONSOLE_ROLE } from "./frappe-setup-plan.ts";
 
-export const INTEGRATION_ROLES = ["HR Manager", "HR User", "Leave Approver"] as const;
+export const INTEGRATION_ROLES = ["HR Manager", "HR User", "Leave Approver", CONSOLE_ROLE] as const;
 
 export type IntegrationOutcome = "same" | "created" | "keyed" | "roles";
 
