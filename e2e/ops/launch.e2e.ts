@@ -153,8 +153,6 @@ test("leads to the area’s name only those whose access reaches Service area", 
     staff: {
       enforced: true,
       listed: true,
-      grants: [],
-      model: "roles",
       roles: rolesOf([{ department: "growth", level: "manage", geography: "city", place: "Mumbai" }]),
       may_call: ["GET /api/health", "GET /api/whoami", "GET /api/waitlist", "POST /api/pincodes/{pin}/launch"],
     },
@@ -223,8 +221,6 @@ test("offers no way to add a pincode to one whose access does not reach it, and 
     staff: {
       enforced: true,
       listed: true,
-      grants: [],
-      model: "roles",
       roles: rolesOf([{ department: "growth", level: "view", geography: "national", place: null }]),
       may_call: ["GET /api/health", "GET /api/whoami", "GET /api/waitlist", "GET /api/service-area"],
     },

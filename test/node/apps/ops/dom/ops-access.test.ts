@@ -23,15 +23,13 @@ const national = (department: Department, level: Level): Role => given(departmen
 const enforced = (roles: Role[], mayCall: string[]): Staff => ({
   enforced: true,
   listed: true,
-  grants: [],
-  model: "roles",
   roles,
   may_call: mayCall,
 });
 
 describe("what the console offers the person signed in", () => {
   it("offers everything while the Staff list is not enforced, as the API refuses nothing then", () => {
-    const access = accessOf({ enforced: false, listed: false, grants: [], model: "roles", roles: [], may_call: [] });
+    const access = accessOf({ enforced: false, listed: false, roles: [], may_call: [] });
     expect(access.mayCall("POST /api/deletion-requests/{id}/decision")).toBe(true);
     expect(access.reaches(WAIVING_A_NO_SHOW)).toBe(true);
   });

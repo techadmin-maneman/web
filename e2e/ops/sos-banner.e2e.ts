@@ -62,8 +62,6 @@ test("asks nothing of the API for one not let read SOS, however late whoami answ
         staff: {
           enforced: true,
           listed: true,
-          grants: [],
-          model: "roles",
           roles: [],
           may_call: ["GET /api/health", "GET /api/whoami"],
         },

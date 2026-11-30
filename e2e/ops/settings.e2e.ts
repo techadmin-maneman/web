@@ -57,8 +57,6 @@ const VIEW_ONLY = json({
   staff: {
     enforced: true,
     listed: true,
-    grants: [],
-    model: "roles",
     // Settings' pages at View, and nothing to change.
     roles: rolesOf([{ department: "admin", level: "view", geography: "national", place: null }]),
     may_call: ["GET /api/health", "GET /api/whoami", "GET /api/settings"],

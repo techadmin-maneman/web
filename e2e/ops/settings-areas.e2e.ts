@@ -288,8 +288,6 @@ test.describe("the service area", () => {
         staff: {
           enforced: true,
           listed: true,
-          grants: [],
-          model: "roles",
           roles: rolesOf([{ department: "growth", level: "manage", geography: "national", place: null }]),
           may_call: Object.keys(ROUTE_NEEDS),
         },

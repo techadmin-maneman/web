@@ -1,6 +1,6 @@
 // The console's monthly and mid-month work: technician pay set up on day 1 and stated at every month end, leave asked
 // on the phone and decided on Tasks, cycle counts that match, run short and run over, a recall and the quality pages,
-// staff added and their grants changed, price and rule changes mid-stream (visits booked before keep what they were
+// staff added with their first roles and one given another, price and rule changes mid-stream (visits booked before keep what they were
 // sold), closed days, window times, the site's words, discount codes and a partner's referrals.
 
 import { expect } from "@playwright/test";
@@ -279,38 +279,17 @@ export async function recall(sim: Sim, wave: string): Promise<void> {
   );
 }
 
-/** Staff added in each department, then a role switched: the Staff page lists them with their grants. */
+/** Staff added each with a first role, then a dispatcher given a zone: the roles book holds each, and Staff lists them. */
 export async function staff(sim: Sim, wave: string, round: number): Promise<void> {
   const people =
     round === 1
       ? [
-          {
-            email: "dispatch@maneman.example",
-            grants: [{ department: "operations", level: "act", geography: "national", place: null }],
-          },
-          {
-            email: "care@maneman.example",
-            grants: [{ department: "customer_care", level: "act", geography: "national", place: null }],
-          },
-          {
-            email: "finance@maneman.example",
-            grants: [{ department: "finance", level: "manage", geography: "national", place: null }],
-          },
-          {
-            email: "gurgaon.head@maneman.example",
-            // The City head preset: Operations to run the city, Care to read its clients.
-            grants: [
-              { department: "operations", level: "manage", geography: "city", place: "Gurgaon" },
-              { department: "customer_care", level: "view", geography: "city", place: "Gurgaon" },
-            ],
-          },
+          { email: "dispatch@maneman.example", role: "dispatcher", geography: "national", place: null },
+          { email: "care@maneman.example", role: "care_agent", geography: "national", place: null },
+          { email: "finance@maneman.example", role: "finance", geography: "national", place: null },
+          { email: "gurgaon.head@maneman.example", role: "city_manager", geography: "city", place: "Gurgaon" },
         ]
-      : [
-          {
-            email: "dispatch@maneman.example",
-            grants: [{ department: "operations", level: "manage", geography: "zone", place: "NCR" }],
-          },
-        ];
+      : [{ email: "dispatch@maneman.example", role: "zone_manager", geography: "zone", place: "NCR" }];
   await sim.steps.run(
     {
       wave,
@@ -321,18 +300,19 @@ export async function staff(sim: Sim, wave: string, round: number): Promise<void
       mode: "api",
     },
     async () => {
-      for (const person of people)
-        await sim.ops.must("POST", "/api/staff", { email: person.email, active: true, grants: person.grants });
-      const listed = await sim.ops.must<{ people: { email: string; grants: { level: string }[] }[] }>(
+      for (const { email, ...role } of people) {
+        if (round === 1) await sim.ops.must("POST", "/api/staff", { email, active: true, first_role: role });
+        else await sim.ops.must("POST", "/api/staff/roles", { email, ...role });
+      }
+      const book = await sim.ops.must<{ held: { email: string; role: string; place: string | null }[] }>(
         "GET",
-        "/api/staff",
+        "/api/roles",
       );
       for (const person of people) {
-        const row = listed.people.find((each) => each.email === person.email);
-        check(
-          row?.grants[0]?.level === person.grants[0]?.level,
-          `${person.email} reads ${row?.grants[0]?.level ?? "absent"}`,
+        const held = book.held.some(
+          (each) => each.email === person.email && each.role === person.role && each.place === person.place,
         );
+        check(held, `${person.email} holds ${person.role}`);
       }
       await sim.desk.go("/settings/staff");
       await expect(sim.desk.page.getByText(people[0]?.email ?? "").first()).toBeVisible();
@@ -588,8 +568,8 @@ interface Probe {
 }
 
 /**
- * The Staff list enforced, then each department held to its grants: what a grant reaches answers, what it does not
- * is refused, and a city head reads only their own city's clients. Signed in as each person locally (src/http/access.ts).
+ * The Staff list enforced, then each person held to their roles: what a role reaches answers, what it does not is
+ * refused, and a city head reads only their own city's clients. Signed in as each person locally (src/http/access.ts).
  */
 export async function permissions(sim: Sim, wave: string): Promise<void> {
   const gurgaon = sim.world.clients.find((each) => each.city === "Gurgaon" && !each.erased);
@@ -605,7 +585,7 @@ export async function permissions(sim: Sim, wave: string): Promise<void> {
       path: `/api/payments/ledger?from=${dateOf(1)}&to=${dateOf(sim.clock.day)}`,
       allowed: true,
     },
-    { as: "finance@maneman.example", method: "GET", path: "/api/dispatch", allowed: false },
+    { as: "finance@maneman.example", method: "GET", path: "/api/staff", allowed: false },
     { as: "stranger@maneman.example", method: "GET", path: "/api/tasks", allowed: false },
     ...(gurgaon?.id === undefined
       ? []

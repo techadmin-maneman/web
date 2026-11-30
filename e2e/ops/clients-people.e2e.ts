@@ -39,8 +39,6 @@ const READING_ONLY = json({
   staff: {
     enforced: true,
     listed: true,
-    grants: [],
-    model: "roles",
     roles: rolesOf([{ department: "operations", level: "view", geography: "national", place: null }]),
     may_call: [
       "GET /api/health",

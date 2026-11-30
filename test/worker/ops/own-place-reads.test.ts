@@ -1,6 +1,6 @@
 // The reads ruling 18 keeps to the reader's own places (docs/decisions/0337-the-switch.md): a chat is its client's
 // city's, a reply needing Act there; a city's Care lists its city's chats alone; Cities and closed days show the
-// reader's cities; and, once roles decide, Settings lists a reader's own areas' rules and changes those alone.
+// reader's cities; and Settings lists a reader's own areas' rules and changes those alone.
 // Every name, number and ID is made up.
 
 import { env } from "cloudflare:workers";
@@ -128,7 +128,7 @@ describe("Settings while the list is not enforced", () => {
   });
 });
 
-describe("Settings, once roles decide", () => {
+describe("Settings, by the reader's roles", () => {
   it("lists a reader the rules of their own areas, and changes those alone", async () => {
     await listStaff("care.lead@maneman.in", []);
     await env.DB.prepare(
@@ -137,7 +137,6 @@ describe("Settings, once roles decide", () => {
     )
       .bind(AT)
       .run();
-    await env.DB.prepare("UPDATE staff_access_mode SET model = 'roles' WHERE id = 1").run();
     const lead = opsAs(person("care.lead@maneman.in"));
     const read = await (await request(lead, "/api/settings")).json<{ settings: { name: string }[] }>();
     const names = read.settings.map((rule) => rule.name);

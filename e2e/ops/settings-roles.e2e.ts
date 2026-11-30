@@ -81,7 +81,7 @@ const signedIn = (
     sign_out: null,
     cities: [],
     every_city: true,
-    staff: { enforced, listed: true, grants: [], model: "roles", roles, may_call: mayCall },
+    staff: { enforced, listed: true, roles, may_call: mayCall },
   });
 
 async function openRoles(page: Page, extra: Answers = {}): Promise<void> {

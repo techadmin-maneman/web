@@ -129,7 +129,7 @@ describe("once the Staff list is enforced", () => {
     expect((await request(stranger, "/api/health")).status).toBe(200);
     const whoami = await request(stranger, "/api/whoami");
     expect(whoami.status).toBe(200);
-    expect(await whoami.json()).toMatchObject({ staff: { enforced: true, listed: false, grants: [] } });
+    expect(await whoami.json()).toMatchObject({ staff: { enforced: true, listed: false, roles: [] } });
   });
 
   it("answers HEAD as it answers GET, so a probe of the health check is not refused", async () => {
@@ -185,8 +185,6 @@ describe("GET /api/whoami", () => {
       staff: {
         enforced: false,
         listed: true,
-        grants: [],
-        model: "roles",
         roles: [{ levels: { dispatch: "act", supply_chain: "act" }, geography: "zone", place: "NCR" }],
       },
     });

@@ -25,8 +25,6 @@ const READ_ONLY = json({
   staff: {
     enforced: true,
     listed: true,
-    grants: [],
-    model: "roles",
     roles: rolesOf([{ department: "operations", level: "view", geography: "national", place: null }]),
     may_call: Object.keys(ROUTE_NEEDS).filter((call) => call !== "POST /api/deletion-requests/{id}/decision"),
   },

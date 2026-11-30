@@ -50,8 +50,6 @@ const NO_FINANCE = json({
   staff: {
     enforced: true,
     listed: true,
-    grants: [],
-    model: "roles",
     roles: rolesOf([{ department: "operations", level: "manage", geography: "national", place: null }]),
     may_call: Object.keys(ROUTE_NEEDS).filter((call) => !call.includes("/api/technician-pay")),
   },

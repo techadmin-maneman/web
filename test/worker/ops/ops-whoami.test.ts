@@ -14,8 +14,6 @@ const ACCESS = { teamDomain: "maneman.cloudflareaccess.com", opsAudience: "ops-a
 const NOT_LISTED = {
   enforced: false,
   listed: false,
-  grants: [],
-  model: "roles",
   roles: [],
   may_call: Object.keys(ROUTE_NEEDS),
 };
