@@ -27,13 +27,18 @@ function reportOf(report: Report): ExpenseReport {
 }
 
 export function createZohoExpense(settings: ZohoExpenseSettings, request: ZohoRequest): ExpenseProvider {
+  // Zoho Expense's reference names the organisation as a query parameter, and its report calls as a header: both go.
   const org = `organization_id=${encodeURIComponent(settings.orgId)}`;
+  const headers = { "X-com-zoho-expense-organizationid": settings.orgId };
   return {
     async approvedUnpaid(approvedBy) {
       const reports: ExpenseReport[] = [];
       for (let page = 1; ; page += 1) {
         const query = `filter_by=Status.Approved&approved_date_end=${approvedBy}&page=${String(page)}&per_page=${String(PER_PAGE)}`;
-        const response = await request("expense_reports", `/expense/v1/expensereports?${org}&${query}`);
+        const response = await request("expense_reports", `/expense/v1/expensereports?${org}&${query}`, {
+          method: "GET",
+          headers,
+        });
         const answer = await response.json<{ expense_reports?: Report[] }>();
         const found = answer.expense_reports ?? [];
         reports.push(...found.map(reportOf).filter((report) => report.id !== "" && report.paise > 0));
@@ -43,6 +48,7 @@ export function createZohoExpense(settings: ZohoExpenseSettings, request: ZohoRe
     async markReimbursed(report, paid) {
       await request("reimburse", `/expense/v1/expensereports/${encodeURIComponent(report.id)}/reimburse?${org}`, {
         method: "POST",
+        headers,
         body: {
           account_id: settings.accountId,
           amount: report.paise / 100,

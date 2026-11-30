@@ -48,6 +48,8 @@ describe("Zoho Expense", () => {
       "/expense/v1/expensereports?organization_id=60012345678&filter_by=Status.Approved&approved_date_end=2026-11-30&page=1&per_page=200",
       "/expense/v1/expensereports?organization_id=60012345678&filter_by=Status.Approved&approved_date_end=2026-11-30&page=2&per_page=200",
     ]);
+    // The report calls name the organisation in a header as well, as Zoho Expense's reference has them do.
+    expect(calls[0]?.write).toEqual({ method: "GET", headers: { "X-com-zoho-expense-organizationid": "60012345678" } });
   });
 
   it("marks a report reimbursed, paid offline from the account set, with the payroll's reference", async () => {
@@ -61,6 +63,7 @@ describe("Zoho Expense", () => {
         path: "/expense/v1/expensereports/16367000000081005/reimburse?organization_id=60012345678",
         write: {
           method: "POST",
+          headers: { "X-com-zoho-expense-organizationid": "60012345678" },
           body: {
             account_id: "4242595000001689024",
             amount: 1200.5,
