@@ -1,4 +1,4 @@
-// Every ops route asks for a level in an area, beside its department (src/policy/console-routes.ts). A route the table
+// Every ops route asks for a level in an area (src/policy/console-routes.ts). A route the table
 // does not list is refused once the Staff list is enforced, so a route added without a line here would be shut to
 // everyone: this names it first. Who a route opens to is asked of the roles decision (src/policy/decide.ts), each person
 // here given a department at a level and a place as the role over that department's areas (DEPARTMENT_AREAS).
@@ -18,7 +18,6 @@ import {
   routeNeed as needOfRoute,
   ROUTE_NEEDS,
   SIGNED_IN,
-  TASK_DEPARTMENTS,
   taskNeed,
   type RouteNeed,
 } from "../../../src/policy/console-routes.ts";
@@ -67,15 +66,12 @@ describe("what each ops route asks of its caller", () => {
   });
 
   it("is found from Hono's path, whose placeholders begin with a colon", () => {
-    // Each with the area roles ask it in (src/policy/route-areas.ts).
     expect(needOf("get", "/api/clients/:id/photos/:photo_id")).toEqual({
-      department: "customer_care",
       level: "view",
       ownPlaces: true,
       area: "clients_care",
     });
     expect(needOf("POST", "/api/deletion-requests/:id/decision")).toEqual({
-      department: "customer_care",
       level: "manage",
       ownPlaces: true,
       area: "clients_care",
@@ -87,7 +83,6 @@ describe("what each ops route asks of its caller", () => {
   it("asks of HEAD what it asks of GET, since Hono answers HEAD with the GET route", () => {
     expect(needOf("HEAD", "/api/health")).toBe(SIGNED_IN);
     expect(needOf("HEAD", "/api/grievances")).toEqual({
-      department: "customer_care",
       level: "view",
       ownPlaces: true,
       area: "clients_care",
@@ -112,9 +107,9 @@ describe("what each ops route asks of its caller", () => {
     );
   });
 
-  it("gives the price book to Finance, while changing a service stays Admin's", () => {
-    expect(ROUTE_NEEDS["GET /api/services"]).toEqual({ department: "finance", level: "view", ownPlaces: true });
-    expect(ROUTE_NEEDS["POST /api/services"]).toEqual({ department: "admin", level: "manage" });
+  it("gives the price book to Money, while changing a service stays Settings · Prices'", () => {
+    expect(ROUTE_NEEDS["GET /api/services"]).toEqual({ area: "money", level: "view", ownPlaces: true });
+    expect(ROUTE_NEEDS["POST /api/services"]).toEqual({ area: "settings_prices", level: "manage" });
   });
 });
 
@@ -289,14 +284,6 @@ describe("Tasks, where each department sees the groups it decides", () => {
       grants: [{ department: "growth", level: "manage", place: { geography: "city", name: "Delhi" } }],
     };
     expect(callerMeetsNeed(delhi, board, NO_ZONES)).toBe(true);
-  });
-
-  it("gives each group to the department that decides it", () => {
-    expect(TASK_DEPARTMENTS.untold_move).toBe("operations");
-    expect(TASK_DEPARTMENTS.grievance).toBe("customer_care");
-    expect(TASK_DEPARTMENTS.no_show_decision).toBe("finance");
-    expect(TASK_DEPARTMENTS.no_show_dispute).toBe("finance");
-    expect(TASK_DEPARTMENTS.referral_review).toBe("growth");
   });
 
   it("takes a task only with Act in the department that decides its group", () => {

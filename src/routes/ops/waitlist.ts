@@ -161,7 +161,7 @@ const referrersRoute = opsRoute({
 export function registerOpsWaitlist(app: App): void {
   app.openapi(waitlistRoute, async (c) => {
     const areas = await waitlistByPincode(c.env.DB, WAITLIST_AREAS + 1, await routeReach(c));
-    const adding = await reachOf(c, { department: "growth", level: "manage", area: "growth" });
+    const adding = await reachOf(c, { level: "manage", area: "growth" });
     const cities = (await listCities(c.env.DB)).filter((city) => reachesCity(adding, city.name));
     return c.json(
       {

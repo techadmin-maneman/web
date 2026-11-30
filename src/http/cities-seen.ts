@@ -20,7 +20,7 @@ export async function citiesSeen(c: Context<AppEnv>, today: string) {
     stateRegistrations(db),
     cityPrices(db, today),
     routeReach(c),
-    reachOf(c, { department: "finance", level: "view", area: "money" }),
+    reachOf(c, { level: "view", area: "money" }),
   ]);
   const shown = cities.filter((city) => reachesCity(here, city.name));
   const paid = new Set(shown.filter((city) => reachesCity(money, city.name)).map((city) => city.name));

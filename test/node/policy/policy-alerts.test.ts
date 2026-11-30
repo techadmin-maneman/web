@@ -57,8 +57,8 @@ describe("what marking an alert done asks", () => {
     expect(markDoneLevel("crm_erasure")).toBe("manage");
     expect(markDoneLevel("message_failed")).toBe("act");
     expect(markDoneLevel("cancel_refund_failed")).toBe("act");
-    expect(markDoneNeed("crm_erasure")).toEqual({ department: "customer_care", level: "manage", area: "clients_care" });
-    expect(markDoneNeed("low_stock")).toEqual({ department: "operations", level: "act", area: "supply_chain" });
+    expect(markDoneNeed("crm_erasure")).toEqual({ level: "manage", area: "clients_care" });
+    expect(markDoneNeed("low_stock")).toEqual({ level: "act", area: "supply_chain" });
   });
 });
 

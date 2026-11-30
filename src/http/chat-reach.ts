@@ -7,7 +7,7 @@ import { createMiddleware } from "hono/factory";
 import { routePath } from "hono/route";
 import { cityOf } from "../domain/clients/places.ts";
 import { reachesCity } from "../policy/access.ts";
-import { needOf, OWN_DEPARTMENTS, SIGNED_IN } from "../policy/console-routes.ts";
+import { needOf, SIGNED_IN } from "../policy/console-routes.ts";
 import type { AppEnv } from "./context.ts";
 import { refuse } from "./errors.ts";
 import { reachOf } from "./staff-access.ts";
@@ -15,7 +15,7 @@ import { reachOf } from "./staff-access.ts";
 export const chatWithinReach = createMiddleware<AppEnv>(async (c, next) => {
   const id = c.req.param("id");
   const need = needOf(c.req.method, routePath(c, -1));
-  if (id === undefined || need === undefined || need === SIGNED_IN || need.department === OWN_DEPARTMENTS) {
+  if (id === undefined || need === undefined || need === SIGNED_IN || need.ownAreas === true) {
     return next();
   }
   const reached = await reachOf(c, need);

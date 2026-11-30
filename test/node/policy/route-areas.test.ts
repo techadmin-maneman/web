@@ -1,39 +1,49 @@
-// The roles design's areas (src/policy/areas.ts, docs/decisions/0334-the-areas.md): every route, settings rule and
-// group of tasks has one, as today's table gives each a department, so roles can take over without a gap.
+// The roles design's areas (src/policy/areas.ts, docs/decisions/0334-the-areas.md): every route names one, or keeps to
+// each caller's own, and every settings rule and group of tasks has one.
 
 import { describe, expect, it } from "vitest";
 import { alertDepartment } from "../../../src/policy/alerts.ts";
 import { alertArea, AREAS, SETTING_AREAS, TASK_AREAS } from "../../../src/policy/areas.ts";
-import { OWN_DEPARTMENTS, ROUTE_NEEDS, SIGNED_IN } from "../../../src/policy/console-routes.ts";
+import { ROUTE_NEEDS, RULES, SIGNED_IN, type RouteNeed } from "../../../src/policy/console-routes.ts";
 import { OPS_SETTINGS } from "../../../src/policy/ops-settings.ts";
-import { BY_RULE, OWN_AREAS, ROUTE_AREAS } from "../../../src/policy/route-areas.ts";
 import { TASK_GROUPS } from "../../../src/policy/tasks.ts";
 
-const listed = Object.entries(ROUTE_NEEDS).filter(([, need]) => need !== SIGNED_IN);
+const listed = Object.entries(ROUTE_NEEDS).flatMap(([route, need]): [string, RouteNeed][] =>
+  need === SIGNED_IN ? [] : [[route, need]],
+);
 
 describe("the areas", () => {
-  it("give every route but those anyone signed in may call an area, and name no other route", () => {
-    expect(Object.keys(ROUTE_AREAS).sort()).toEqual(listed.map(([route]) => route).sort());
+  it("give every route but those anyone signed in may call one area or more", () => {
+    expect(listed.filter(([, need]) => [need.area].flat().length === 0).map(([route]) => route)).toEqual([]);
   });
 
-  // Closing a task is Operations' route today, but it closes Care's and Supply chain's groups too, each kept to the
-  // groups the caller acts on: in the areas it keeps to the caller's own, as the board does.
-  it("keep to the caller's own areas where today's routes keep to their own departments, and in closing a task", () => {
-    const own = listed.filter(([, need]) => need !== SIGNED_IN && need.department === OWN_DEPARTMENTS);
-    const ownAreas = Object.entries(ROUTE_AREAS).filter(([, area]) => area === OWN_AREAS);
-    expect(ownAreas.map(([route]) => route).sort()).toEqual(
-      [...own.map(([route]) => route), "POST /api/tasks/{group}/{id}/close"].sort(),
+  // Closing a task closes Care's and Supply chain's groups too, each kept to the groups the caller acts on: it keeps
+  // to the caller's own areas, as the board does.
+  it("keep to the caller's own areas on Tasks and its alerts, and in closing a task", () => {
+    const own = listed.filter(([, need]) => need.ownAreas === true).map(([route]) => route);
+    expect(own.sort()).toEqual(
+      [
+        "GET /api/tasks",
+        "PUT /api/tasks/{group}/{id}/owner",
+        "POST /api/tasks",
+        "POST /api/tasks/staff/{id}/done",
+        "POST /api/tasks/{group}/{id}/snooze",
+        "POST /api/tasks/{group}/{id}/close",
+        "GET /api/alerts",
+        "POST /api/alerts/{id}/resolve",
+        "POST /api/alerts/{id}/send-again",
+      ].sort(),
     );
   });
 
   it("read and change the settings rules by each rule's own area, and nothing else so", () => {
-    const byRule = Object.entries(ROUTE_AREAS).filter(([, area]) => area === BY_RULE);
-    expect(byRule.map(([route]) => route).sort()).toEqual(["GET /api/settings", "POST /api/settings/{name}"]);
+    const byRule = listed.filter(([, need]) => need.area === RULES).map(([route]) => route);
+    expect(byRule.sort()).toEqual(["GET /api/settings", "POST /api/settings/{name}"]);
   });
 
   it("each hold at least one route, rule or group of tasks", () => {
     const held = new Set<string>([
-      ...Object.values(ROUTE_AREAS),
+      ...listed.flatMap(([, need]) => (need.ownAreas === true || need.area === RULES ? [] : [need.area].flat())),
       ...Object.values(SETTING_AREAS),
       ...Object.values(TASK_AREAS),
     ]);

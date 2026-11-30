@@ -75,7 +75,7 @@ const demandRoute = opsRoute({
 
 export function registerOpsStockDemand(app: App): void {
   app.openapi(demandRoute, async (c) => {
-    const reached = await reachOf(c, { department: "operations", level: "view", area: "supply_chain" });
+    const reached = await reachOf(c, { level: "view", area: "supply_chain" });
     const within = (city: string | null) =>
       reached.kind === "everywhere" || (city !== null && reached.cities.has(city));
     const days = (await opsInputs(c)).stockWatch.demand_days;

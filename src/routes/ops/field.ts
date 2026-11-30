@@ -161,7 +161,7 @@ export function registerOpsField(app: App): void {
         leaveFrom(c.env.DB, indiaDate(c.var.deps.now())),
         listCities(c.env.DB),
         routeReach(c),
-        reachOf(c, { department: "operations", level: "manage", area: "dispatch" }),
+        reachOf(c, { level: "manage", area: "dispatch" }),
         visitsToComeBy(c.env.DB, c.var.deps.now()),
         weeksOf(c.env.DB),
         homesOf(c.env.DB),
@@ -170,7 +170,7 @@ export function registerOpsField(app: App): void {
         hrEmployees(c.env.DB),
       ]);
     // The link to a technician's record in Frappe HR is Finance's, where its reach covers their city.
-    const finance = await reachOf(c, { department: "finance", level: "view", area: "money" });
+    const finance = await reachOf(c, { level: "view", area: "money" });
     const everyone = roll.filter((technician) => reachesCity(reach, technician.city));
     const { settings } = c.var.config;
     const site = c.var.deps.hr === null ? null : (settings.frappe?.url ?? null);
