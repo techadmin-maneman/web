@@ -20,9 +20,13 @@
   margin-top: var(--sp-8);
 }
 
-/* The item's words, as wide as the line allows; the item's own rule is drawn, not the row's. */
+/*
+ * The item's words, as wide as the line allows, from the list's edge as its heading is; the item's own rule is drawn,
+ * not the row's.
+ */
 .row {
   min-width: 0;
+  padding-inline: 0;
   border-bottom: 0;
 }
 
@@ -55,11 +59,6 @@
 @media (max-width: 760px) {
   .item {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  /* Its words and pencil in line with the list's edge and the buttons beneath them. */
-  .row {
-    padding-inline: 0;
   }
 
   .moves {

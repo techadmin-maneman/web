@@ -116,6 +116,9 @@ test("adds an item, a step with no client's words being the technician's alone",
   const words = await list.getByText("Hair system removed", { exact: true }).boundingBox();
   expect(words?.y).toBeGreaterThan((name?.y ?? 0) + (name?.height ?? 0) - 1);
   expect(Math.abs((words?.x ?? 0) - (name?.x ?? 0))).toBeLessThan(2);
+  // At a desk too, the item's words start at the list's edge.
+  const edge = await list.getByRole("list").first().boundingBox();
+  expect(Math.abs((name?.x ?? 0) - (edge?.x ?? 0))).toBeLessThan(2);
   // Change and the item's own buttons stand on one line.
   const change = await list.getByRole("button", { name: `${EDITING.change} ${copy.item(1)}` }).boundingBox();
   const down = await list.getByRole("button", { name: copy.down("Piece removed") }).boundingBox();
