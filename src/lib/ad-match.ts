@@ -1,7 +1,7 @@
 // What Meta and Google are given to match a conversion to an ad click, as each asks for it
 // (docs/decisions/0288-attribution-and-conversions.md): a phone number, a name and the place of the client's address
 // hashed with SHA-256, never in the clear but for the pincode Google takes as it is, and Meta's click cookie built from
-// its click ID where the browser had none.
+// its click ID where the browser had none of that click.
 //
 // Each normalises a number its own way before hashing: Meta wants the digits with the country code and no plus
 // ("919810000000"), Google the E.164 form with it ("+919810000000").

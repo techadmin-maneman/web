@@ -446,7 +446,7 @@ describe("a client a click-to-WhatsApp ad brought", () => {
         .bind(touchId, at.toISOString(), id, `fb.1.${String(at.getTime())}.IwAR_land`)
         .run();
     // The landing from Meta's site ad, thirty days before NOW; the chat; then /book's form, its cookie made from the
-    // kept fbclid at the form's own time, as the server makes one.
+    // kept fbclid at the form's own time, as the server made one before it dated such a cookie by the landing.
     await site("landed", later(-30 * 24 * 60));
     await touch(id, "chat-opened", 9 * 24 * 60, "chat");
     await site("form-sent", later(-8 * 24 * 60));

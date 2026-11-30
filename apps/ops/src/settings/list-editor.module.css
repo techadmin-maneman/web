@@ -21,12 +21,12 @@
 }
 
 /*
- * The item's words, as wide as the line allows, from the list's edge as its heading is; the item's own rule is drawn,
- * not the row's.
+ * The item's words, as wide as the line allows, from the list's edge as its heading is, a gap kept before the item's
+ * buttons; the item's own rule is drawn, not the row's.
  */
 .row {
   min-width: 0;
-  padding-inline: 0;
+  padding-inline-start: 0;
   border-bottom: 0;
 }
 
@@ -59,6 +59,11 @@
 @media (max-width: 760px) {
   .item {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* Its pencil in line with the buttons beneath it. */
+  .row {
+    padding-inline-end: 0;
   }
 
   .moves {
