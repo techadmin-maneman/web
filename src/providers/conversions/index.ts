@@ -42,6 +42,11 @@ export interface ConversionToSend {
   };
   /** Google's click IDs, the most recent touch's that carried one. */
   readonly clicks: { readonly gclid: string | null; readonly gbraid: string | null; readonly wbraid: string | null };
+  /**
+   * The click ID of the click-to-WhatsApp ad the client's chat began from, where that ad was the latest of Meta's to
+   * bring them and the event is recent enough for Meta to take as a chat's; null otherwise.
+   */
+  readonly chatClick: string | null;
 }
 
 /**

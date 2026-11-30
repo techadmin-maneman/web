@@ -373,6 +373,53 @@ describe("a client who declined the cookie bar", () => {
   });
 });
 
+describe("a client a click-to-WhatsApp ad brought", () => {
+  /** A touch of the client's: a chat opened from the ad, with its click ID, or a visit to the site from Meta's ad. */
+  const touch = (personId: string, touchId: string, minutesAgo: number, from: "chat" | "site") =>
+    env.DB.prepare(
+      `INSERT INTO touches (id, at, via, person_id, channel, campaign_signal, ctwa_clid, fbc)
+       VALUES (?1, ?2, ?3, ?4, 'meta_ads', 1, ?5, ?6)`,
+    )
+      .bind(
+        touchId,
+        later(-minutesAgo).toISOString(),
+        from === "chat" ? "whatsapp" : "site",
+        personId,
+        from === "chat" ? "ctwa_test_click" : null,
+        from === "site" ? "fb.1.1790000000000.IwAR_test" : null,
+      )
+      .run();
+  const metaSent = (event: ConversionToSend["event"]) =>
+    STUB_SENT.find((each) => each.platform === "meta" && each.conversion.event === event)?.conversion;
+
+  it("has its conversions sent under the ad's click ID while they are a week old at most", async () => {
+    const id = await client("+919810000031");
+    await touch(id, "chat-opened", 9 * 24 * 60, "chat");
+    await firstFitPaid(id);
+    await run(stubs());
+    expect(metaSent("first_fit_paid")?.chatClick).toBe("ctwa_test_click");
+    expect(STUB_SENT.find((each) => each.platform === "google")?.conversion.chatClick).toBe("ctwa_test_click");
+  });
+
+  it("has a conversion more than a week old sent as any other client's", async () => {
+    const id = await client("+919810000032");
+    await touch(id, "chat-opened", 9 * 24 * 60, "chat");
+    await firstFitPaid(id);
+    // Six days on, the payment two days before NOW is eight days old.
+    await run(stubs(), later(6 * 24 * 60));
+    expect(metaSent("first_fit_paid")?.chatClick).toBeNull();
+  });
+
+  it("goes as the site's where one of Meta's ads brought them to the site after the chat", async () => {
+    const id = await client("+919810000033");
+    await touch(id, "chat-opened", 9 * 24 * 60, "chat");
+    await touch(id, "site-visit", 8 * 24 * 60, "site");
+    await firstFitPaid(id);
+    await run(stubs());
+    expect(metaSent("first_fit_paid")?.chatClick).toBeNull();
+  });
+});
+
 describe("a client's place", () => {
   it("goes from their current address: hashed city, state and pincode to Meta, and a whole address to Google", async () => {
     const personId = await client("+919811116666");

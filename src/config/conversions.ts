@@ -9,6 +9,18 @@ export interface MetaSettings {
   readonly token: string;
   /** Required in test mode. */
   readonly testEventCode: string | null;
+  /** Where a click-to-WhatsApp ad's conversions go, where they are on; null where they are not. */
+  readonly chats: MetaChatSettings | null;
+}
+
+/**
+ * Click-to-WhatsApp ads' conversions, Meta's Conversions API for Business Messaging: our WhatsApp Business Account,
+ * the dataset linked to it, and a token with its WhatsApp permissions (whatsapp_business_manage_events).
+ */
+export interface MetaChatSettings {
+  readonly wabaId: string;
+  readonly datasetId: string;
+  readonly token: string;
 }
 
 /** The events Google is told of: a lead reaches it from GA4 in the browser instead. */

@@ -3,6 +3,11 @@
 // event under the ID the browser's Pixel used, so Meta counts the two once; a consultation done and a payment happen
 // at the client's home, so they are a physical store's. In test mode each event carries the Test Events code, and
 // shows only in Events Manager's Test Events.
+//
+// A client a click-to-WhatsApp ad brought is told of instead as its chat's, to the dataset linked to our WhatsApp
+// account, under the ad's click ID, by Meta's names for a chat's events
+// (docs/decisions/0345-click-to-whatsapp-conversions.md). Each conversion goes one way or the other, never both: Meta
+// does not count a chat's event once.
 
 import type { MetaSettings } from "../../config/conversions.ts";
 import { vendorFetch, VendorUnreachable, type VendorFetchDependencies } from "../vendor-fetch.ts";
@@ -21,6 +26,30 @@ const EVENT_NAME: Readonly<Record<ConversionToSend["event"], string>> = {
   first_fit_paid: "Purchase",
   service_paid: "ServicePaid",
 };
+
+/** A chat's events, by Meta's own names for them: a booking a lead, a consultation done a qualified one. */
+const CHAT_EVENT_NAME: Readonly<Record<Exclude<ConversionToSend["event"], "lead_submit">, string>> = {
+  consult_booked: "LeadSubmitted",
+  consult_done: "QualifiedLead",
+  first_fit_paid: "Purchase",
+  service_paid: "Purchase",
+};
+
+/** The event as a click-to-WhatsApp ad's: our WhatsApp account and the ad's click ID say who and which ad. */
+function metaChatEvent(
+  conversion: ConversionToSend & { readonly event: keyof typeof CHAT_EVENT_NAME; readonly chatClick: string },
+  wabaId: string,
+): Record<string, unknown> {
+  return {
+    event_name: CHAT_EVENT_NAME[conversion.event],
+    event_time: Math.floor(conversion.occurredAt.getTime() / 1000),
+    event_id: conversion.eventId,
+    action_source: "business_messaging",
+    messaging_channel: "whatsapp",
+    user_data: { whatsapp_business_account_id: wabaId, ctwa_clid: conversion.chatClick },
+    ...(conversion.value === null ? {} : { custom_data: { currency: "INR", value: conversion.value } }),
+  };
+}
 
 /** Where it happened, as Meta asks: a lead on the site with its browser, at the client's home, or by our own system. */
 function actionSourceOf(
@@ -105,15 +134,19 @@ export function createMetaConversions(
 ): ConversionPlatform {
   return {
     async send(conversion): Promise<SendOutcome> {
+      const { chats } = settings;
+      const { event, chatClick } = conversion;
+      const asChat = chats !== null && chatClick !== null && event !== "lead_submit";
+      const token = asChat ? chats.token : settings.token;
       const body = {
-        data: [metaEvent(conversion)],
-        access_token: settings.token,
+        data: [asChat ? metaChatEvent({ ...conversion, event, chatClick }, chats.wabaId) : metaEvent(conversion)],
+        access_token: token,
         ...(testMode && settings.testEventCode !== null ? { test_event_code: settings.testEventCode } : {}),
       };
       const answer = await vendorFetch(
         deps,
-        { vendor: "meta", step: "events", timeoutMs: TIMEOUT_MS },
-        `https://graph.facebook.com/${GRAPH_VERSION}/${settings.datasetId}/events`,
+        { vendor: "meta", step: asChat ? "chat_events" : "events", timeoutMs: TIMEOUT_MS },
+        `https://graph.facebook.com/${GRAPH_VERSION}/${asChat ? chats.datasetId : settings.datasetId}/events`,
         { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) },
       );
       if (answer instanceof VendorUnreachable) return { kind: "retry", error: answer.message };
@@ -121,7 +154,7 @@ export function createMetaConversions(
       const refusal: unknown = await answer.json().catch(() => null);
       // Meta may quote a token it could not read back: never kept, logged or raised as an alert.
       const said = refusalOf(refusal, answer.status)
-        .replaceAll(settings.token, "[token]")
+        .replaceAll(token, "[token]")
         .replace(/EAA[A-Za-z0-9]{8,}/g, "[token]");
       // Meta's own trouble, or too many at once, passes, whatever the status it came with; a refusal of our account
       // holds everything; anything else it said of the event will not pass.

@@ -5,6 +5,7 @@
 import { describe, expect, it } from "vitest";
 import { createLogger } from "../../../src/log.ts";
 import { createGoogleConversions } from "../../../src/providers/conversions/google.ts";
+import type { MetaSettings } from "../../../src/config/conversions.ts";
 import type { ConversionToSend } from "../../../src/providers/conversions/index.ts";
 import { createMetaConversions, metaEvent } from "../../../src/providers/conversions/meta.ts";
 import { NOW, fakeFetch, json } from "../helpers.ts";
@@ -28,10 +29,64 @@ const PAID: ConversionToSend = {
   externalId: "d".repeat(64),
   browser: { fbc: "fb.1.1790000000000.IwAR_test", fbp: null, ip: "203.0.113.7", userAgent: "Mozilla/5.0" },
   clicks: { gclid: "Cj0KCQ_test", gbraid: null, wbraid: null },
+  chatClick: null,
 };
 
+describe("Meta's request for a client a click-to-WhatsApp ad brought", () => {
+  const chats = { wabaId: "1801500000000000", datasetId: "1611700000000000", token: "meta-chats-token" };
+  const settings: MetaSettings = { datasetId: "1234567890", token: "meta-test-token", testEventCode: "TEST123", chats };
+  const fromAd = { ...PAID, chatClick: "ctwa_test_click" };
+  const sentOf = async (conversion: ConversionToSend, on: MetaSettings = settings) => {
+    const { fetch, calls } = fakeFetch({ "https://graph.facebook.com/": () => json({ events_received: 1 }) });
+    expect(await createMetaConversions(on, false, { fetch, log }).send(conversion)).toEqual({ kind: "sent" });
+    const body = JSON.parse(calls[0]?.body ?? "{}") as { data: Record<string, unknown>[]; access_token: string };
+    return { url: calls[0]?.url, event: body.data[0], token: body.access_token };
+  };
+
+  it("is the chat's, to the dataset linked to our WhatsApp account, under the ad's click ID alone", async () => {
+    const { url, event, token } = await sentOf(fromAd);
+    expect(url).toBe("https://graph.facebook.com/v26.0/1611700000000000/events");
+    expect(token).toBe("meta-chats-token");
+    expect(event).toEqual({
+      event_name: "Purchase",
+      event_time: Math.floor(NOW.getTime() / 1000),
+      event_id: PAID.eventId,
+      action_source: "business_messaging",
+      messaging_channel: "whatsapp",
+      user_data: { whatsapp_business_account_id: "1801500000000000", ctwa_clid: "ctwa_test_click" },
+      custom_data: { currency: "INR", value: 30_000 },
+    });
+  });
+
+  it("names a booking a lead and a consultation done a qualified one, by Meta's names for a chat's", async () => {
+    const booked = await sentOf({ ...fromAd, event: "consult_booked", value: null });
+    const done = await sentOf({ ...fromAd, event: "consult_done", value: null });
+    expect([booked.event?.event_name, done.event?.event_name]).toEqual(["LeadSubmitted", "QualifiedLead"]);
+    expect(booked.event).not.toHaveProperty("custom_data");
+  });
+
+  it("is any other client's where chats are off, or for a lead left on the site", async () => {
+    const off = await sentOf(fromAd, { ...settings, chats: null });
+    const lead = await sentOf({ ...fromAd, event: "lead_submit", value: null });
+    expect([off.url, lead.url]).toEqual([
+      "https://graph.facebook.com/v26.0/1234567890/events",
+      "https://graph.facebook.com/v26.0/1234567890/events",
+    ]);
+    expect([off.event?.action_source, off.token]).toEqual(["physical_store", "meta-test-token"]);
+  });
+
+  it("never keeps the chats' token Meta quotes back in its refusal", async () => {
+    const quoting = fakeFetch({
+      "https://graph.facebook.com/": () =>
+        json({ error: { message: "Malformed access token meta-chats-token", code: 190 } }, 400),
+    });
+    const said = await createMetaConversions(settings, false, { fetch: quoting.fetch, log }).send(fromAd);
+    expect(said).toEqual({ kind: "held", error: "400 190 Malformed access token [token]" });
+  });
+});
+
 describe("Meta's request", () => {
-  const settings = { datasetId: "1234567890", token: "meta-test-token", testEventCode: "TEST123" };
+  const settings = { datasetId: "1234567890", token: "meta-test-token", testEventCode: "TEST123", chats: null };
 
   it("is a home visit's purchase, to the dataset's Test Events in test mode", async () => {
     const { fetch, calls } = fakeFetch({ "https://graph.facebook.com/": () => json({ events_received: 1 }) });

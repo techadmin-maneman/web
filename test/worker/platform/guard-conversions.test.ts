@@ -42,7 +42,7 @@ describe("validateStaticConfig: conversions", () => {
       testMode: false,
       // India's midnight, 21 November.
       sendsFrom: "2026-11-20T18:30:00.000Z",
-      meta: { datasetId: "2231091544495701", token: "meta-test-token", testEventCode: null },
+      meta: { datasetId: "2231091544495701", token: "meta-test-token", testEventCode: null, chats: null },
       google: {
         customerId: "7828921498",
         loginCustomerId: null,
@@ -55,6 +55,26 @@ describe("validateStaticConfig: conversions", () => {
         serviceAccount: { clientEmail: "conversions@test.iam.gserviceaccount.com", privateKey: "not-a-key" },
       },
     });
+  });
+
+  it("reads click-to-WhatsApp ads' conversions beside Meta's once each of theirs is set, and refuses some alone", () => {
+    const CHATS = {
+      META_WABA_ID: "1801500000000000",
+      META_CHATS_DATASET_ID: "1611700000000000",
+      META_CHATS_TOKEN: "meta-chats-token",
+    };
+    expect(conversionsOf({ ...production, ...ON, ...META, ...CHATS, ...FROM }).meta?.chats).toEqual({
+      wabaId: "1801500000000000",
+      datasetId: "1611700000000000",
+      token: "meta-chats-token",
+    });
+    const { META_CHATS_TOKEN: _token, ...tokenless } = CHATS;
+    expect(problemsOf({ ...production, ...ON, ...META, ...tokenless, ...FROM })).toEqual([
+      "META_CHATS_TOKEN not set, beside the others it goes with",
+    ]);
+    expect(problemsOf({ ...production, ...ON, ...META, ...CHATS, ...FROM, META_WABA_ID: "waba" })).toEqual([
+      "META_WABA_ID must be the WhatsApp Business Account's number",
+    ]);
   });
 
   it("reads nothing for a platform its provider var switches off, whatever is set", () => {

@@ -7,6 +7,7 @@ import {
   type ConversionSettings,
   type GoogleEvent,
   type GoogleSettings,
+  type MetaChatSettings,
   type MetaSettings,
 } from "./conversions.ts";
 import type { EnvironmentName } from "./environments.ts";
@@ -15,6 +16,8 @@ import type { Reader } from "./env-reader.ts";
 import type { ProvidersRead } from "./settings-sections.ts";
 
 const META_SECRETS = ["META_DATASET_ID", "META_CAPI_TOKEN"] as const;
+/** A click-to-WhatsApp ad's conversions: on beside Meta's own, once each is set. */
+const META_CHAT_SECRETS = ["META_WABA_ID", "META_CHATS_DATASET_ID", "META_CHATS_TOKEN"] as const;
 const GOOGLE_SECRETS = [
   "GOOGLE_ADS_CUSTOMER_ID",
   "GOOGLE_SERVICE_ACCOUNT_KEY",
@@ -38,7 +41,18 @@ function readMeta(read: Reader, testMode: boolean): MetaSettings | null {
   if (testMode && testEventCode === null) {
     read.problems.push("META_TEST_EVENT_CODE is not set: in test mode Meta's events go to its Test Events alone");
   }
-  return { datasetId, token: read.text("META_CAPI_TOKEN"), testEventCode };
+  return { datasetId, token: read.text("META_CAPI_TOKEN"), testEventCode, chats: readMetaChats(read) };
+}
+
+function readMetaChats(read: Reader): MetaChatSettings | null {
+  if (setOf(read, META_CHAT_SECRETS) === "none") return null;
+  const wabaId = read.text("META_WABA_ID");
+  if (!/^\d{10,20}$/.test(wabaId)) read.problems.push("META_WABA_ID must be the WhatsApp Business Account's number");
+  const datasetId = read.text("META_CHATS_DATASET_ID");
+  if (!/^\d{10,20}$/.test(datasetId)) {
+    read.problems.push("META_CHATS_DATASET_ID must be the number of the dataset linked to the WhatsApp account");
+  }
+  return { wabaId, datasetId, token: read.text("META_CHATS_TOKEN") };
 }
 
 /** An Ads account's ID as Google Ads shows it, "782-892-1498", as the ten digits the API takes. */

@@ -52,6 +52,20 @@ Nothing here needs a release. The first two have dates.
       dataset. `maneman.in` is verified for it.
 - [x] **Staging's Meta secrets** (22 November 2026): `META_DATASET_ID`, `META_CAPI_TOKEN`, and the **Offline** view's
       test code as `META_TEST_EVENT_CODE` (four of the five events are offline ones).
+- [ ] **Click-to-WhatsApp ads' conversions** (ADR 0345):
+  - **Owner:**
+    - a Meta app of type Business in the Mane Man portfolio, asking for `whatsapp_business_management` and
+      `whatsapp_business_manage_events`;
+    - a system user given the WhatsApp account `1801537914505774` ("Mane Man - MSG91"), the dataset
+      `4633949850213113` and the app;
+    - its token, never expiring, in `.env.meta-conversions`;
+    - Meta's own reading of events from our chats turned off, or each sale counts twice.
+  - **Developer:**
+    - `GET`, then if needed `POST`, `/{waba}/dataset` for the dataset linked to the account;
+    - a test event through our own code;
+    - `META_WABA_ID`, `META_CHATS_DATASET_ID` and `META_CHATS_TOKEN` in the same bulk set as Meta's others.
+  - **Check:** a ₹100 click-to-WhatsApp ad, tapped from a phone that never wrote to us, shows its click ID in MSG91's
+    webhook log and on the chat's touch.
 - [ ] **Production's secrets** as staging's, at launch, with `CONVERSIONS_TEST_MODE` `"false"`, and
       `CONVERSIONS_FROM` in `wrangler.jsonc`'s production vars set to the launch day: nothing that happened before it
       is sent, and production will not start with a platform on and no day set. Set them all with one
