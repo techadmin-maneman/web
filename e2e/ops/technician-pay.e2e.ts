@@ -249,6 +249,7 @@ test("sends last month to payroll, then says when it went and whose pay was held
   });
   await page.goto("/technician-pay");
   await page.getByRole("button", { name: copy.statement.payroll.send, exact: true }).click();
+  await expect(page.getByRole("status").filter({ hasText: copy.statement.payroll.sentNow })).toBeVisible();
   await expect(
     page.getByText(copy.statement.payroll.sent(sentAt, "finance@maneman.in"), { exact: false }),
   ).toBeVisible();
@@ -272,8 +273,16 @@ test("offers no send for the month still running, and says so when payroll is no
   });
   await page.goto("/technician-pay");
   await page.getByRole("button", { name: copy.statement.payroll.send, exact: true }).click();
-  await expect(page.getByText(copy.statement.payroll.off)).toBeVisible();
+  // Read out where it is said, though the button that asked is in the page's head.
+  await expect(page.getByRole("alert").filter({ hasText: copy.statement.payroll.off })).toBeVisible();
+  const shots = process.env.LEAVE_SHOTS_DIR;
+  for (const width of [360, 390, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    if (shots !== undefined) await page.screenshot({ path: `${shots}/ops-pay-payroll-off-${String(width)}.png` });
+  }
+  // Another month's page says nothing of this month's send.
   await page.getByRole("combobox", { name: copy.statement.month }).selectOption("2026-09");
+  await expect(page.getByText(copy.statement.payroll.off)).toHaveCount(0);
   await expect(page.getByRole("button", { name: copy.statement.payroll.send, exact: true })).toHaveCount(0);
 });
 

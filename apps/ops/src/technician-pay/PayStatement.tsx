@@ -13,11 +13,14 @@ import { NoValue } from "@maneman/ui/NoValue";
 import { TextButton } from "@maneman/ui/TextLink";
 import { Notice } from "@maneman/ui/Notice";
 import { Panel } from "@maneman/ui/Panel";
+import { Refusal } from "@maneman/ui/Refusal";
+import { Toast } from "@maneman/ui/Toast";
 import { RowHead } from "@maneman/ui/RowHead";
 import { FIGURE, Table, TableScroll } from "@maneman/ui/Table";
 import { useLoad } from "@maneman/ui/useLoad";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { rupees, rupeesTyped } from "@maneman/web-kit/money";
+import { errorText } from "@maneman/web-kit/refusal";
 import { useCallback, useState } from "react";
 import type { components } from "../api-schema.ts";
 import { type TechnicianPay as Pay } from "../api.ts";
@@ -28,6 +31,7 @@ import { PageActions, useHeaderSub } from "../frame/PageHead.tsx";
 import { useAccess } from "../lib/access.ts";
 import { csvText } from "../lib/csv.ts";
 import { saveFile } from "../lib/save-file.ts";
+import { whoWords } from "../lib/who.ts";
 import { settingsPath } from "../route.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import styles from "./pay-statement.module.css";
@@ -230,15 +234,16 @@ function Ungraded({ pay }: { pay: Pay }) {
   );
 }
 
-/** When the month last went to payroll, and whose pay was held back. */
-function PayrollState({ payroll, problem }: { payroll: Payroll | null; problem: string | null }) {
-  if (payroll === null && problem === null) return null;
+/** When the month last went to payroll, by whom (none for the monthly run), and whose pay was held back. */
+function PayrollState({ payroll }: { payroll: Payroll | null }) {
+  if (payroll === null) return null;
   const words = copy.payroll;
+  const by = payroll.sent_by === "cron" ? null : whoWords(payroll.sent_by);
   return (
-    <Notice tone={problem === null ? "info" : "warning"}>
-      {problem ?? (payroll === null ? "" : words.sent(payroll.sent_at, payroll.sent_by))}
-      {payroll !== null && payroll.without_rate.length > 0 && <> {words.withoutRate(payroll.without_rate)}</>}
-      {payroll !== null && payroll.not_in_frappe.length > 0 && <> {words.notInFrappe(payroll.not_in_frappe)}</>}
+    <Notice tone="info">
+      {words.sent(payroll.sent_at, by)}
+      {payroll.without_rate.length > 0 && <> {words.withoutRate(payroll.without_rate)}</>}
+      {payroll.not_in_frappe.length > 0 && <> {words.notInFrappe(payroll.not_in_frappe)}</>}
     </Notice>
   );
 }
@@ -280,15 +285,23 @@ export function PayStatement({ pay }: { pay: Pay }) {
   const maySend = useAccess().mayCall("POST /api/technician-pay/send-to-payroll") && month !== months[0];
   const [sending, once] = useOneAtATime();
   const [problem, setProblem] = useState<string | null>(null);
+  const [sent, setSent] = useState(false);
+  const pick = (picked: string) => {
+    setProblem(null);
+    setSent(false);
+    setMonth(picked);
+  };
   const send = () =>
     once(async () => {
       setProblem(null);
+      setSent(false);
       const answer = await technicianPayApi.sendToPayroll(month);
       if (!answer.ok) {
-        setProblem(answer.status === 503 ? copy.payroll.off : technicianPay.errors.unknown);
+        setProblem(answer.status === 503 ? copy.payroll.off : errorText(technicianPay.errors, answer));
         return;
       }
       if (answer.body.refused > 0) setProblem(copy.payroll.refused(answer.body.refused));
+      else setSent(true);
       retry();
     });
   return (
@@ -321,11 +334,13 @@ export function PayStatement({ pay }: { pay: Pay }) {
         </PageActions>
       )}
       <Ungraded pay={pay} />
-      <PayrollState payroll={loaded.state === "loaded" ? loaded.value.payroll : null} problem={problem} />
+      {problem !== null && <Refusal said={problem} />}
+      {sent && <Toast>{copy.payroll.sentNow}</Toast>}
+      <PayrollState payroll={loaded.state === "loaded" ? loaded.value.payroll : null} />
       <Panel
         titleId="pay-statement"
         title={copy.title}
-        actions={<MonthPick months={months} month={month} onMonth={setMonth} />}
+        actions={<MonthPick months={months} month={month} onMonth={pick} />}
       >
         {loaded.state === "loading" && <PanelLoading />}
         {loaded.state === "failed" && <PanelFailed onRetry={retry} requestId={loaded.requestId} />}

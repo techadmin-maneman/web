@@ -121,11 +121,14 @@ export const technicianPay = {
     /** The month's visit and holiday pay sent to Frappe HR's payroll (docs/hr/frappe-hr-design.md). */
     payroll: {
       send: "Send to payroll",
-      sent: (at: string, by: string) =>
-        `Sent to payroll ${dayMonth(indiaDate(at))}, ${indiaClock(at)}${by === "cron" ? "" : `, by ${by}`}.`,
+      /** The toast once a send has gone through. */
+      sentNow: "Sent to payroll.",
+      /** When it went, and who sent it; `by` is null for the monthly run. */
+      sent: (at: string, by: string | null) =>
+        `Sent to payroll ${dayMonth(indiaDate(at))}, ${indiaClock(at)}${by === null ? "" : `, by ${by}`}.`,
       withoutRate: (names: readonly string[]) => `Not sent for visits with no rate: ${names.join(", ")}.`,
-      notInFrappe: (names: readonly string[]) => `Not in Frappe HR, so not sent: ${names.join(", ")}.`,
-      refused: (count: number) => `Frappe refused ${String(count)} ${count === 1 ? "person" : "people"}. Send again.`,
+      notInFrappe: (names: readonly string[]) => `Not set up in payroll, so not sent: ${names.join(", ")}.`,
+      refused: (count: number) => `Payroll refused ${String(count)} ${count === 1 ? "person" : "people"}. Send again.`,
       off: "Payroll isn’t connected here.",
     },
   },
