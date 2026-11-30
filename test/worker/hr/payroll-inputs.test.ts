@@ -78,8 +78,8 @@ beforeEach(async () => {
         at,
       ),
       env.DB.prepare(
-        `INSERT INTO staff_grants (email, department, level, geography, place, granted_by, granted_at)
-         VALUES (?1, 'customer_care', 'act', 'national', NULL, 'test', ?2)`,
+        `INSERT INTO staff_roles (email, role, geography, place, given_by, given_at)
+         VALUES (?1, 'care_agent', 'national', NULL, 'test', ?2)`,
       ).bind(email, at),
     ]),
     // 26 January 2027 is a Tuesday: Ritu's day off.
