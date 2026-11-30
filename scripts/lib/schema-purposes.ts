@@ -27,6 +27,7 @@ export const PURPOSES: Readonly<Record<string, string>> = {
   hr_sync_marks: "How far the hourly Frappe HR pass has read each kind of change it applies (docs/hr).",
   hr_reimbursements:
     "Each Zoho Expense report paid with salary: the month it went in, and when it was marked paid (docs/hr).",
+  hr_payroll_postings: "Each month's payroll posted to Zoho Books, and its payout (docs/hr).",
   hr_payroll_sends: "Each month's visit and holiday pay sent to Frappe HR's payroll, and what was held back (docs/hr).",
   purchase_orders:
     "Each purchase order to a supplier: its state from drafted to closed or cancelled, who approved, sent or cancelled it, and when (ADR 0166).",

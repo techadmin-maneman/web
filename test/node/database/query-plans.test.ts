@@ -96,6 +96,8 @@ const SMALL_TABLES = new Set([
   "visit_pay_rates",
   // A row each expense report paid with salary: a few a person a month.
   "hr_reimbursements",
+  // A row a month posted to Books.
+  "hr_payroll_postings",
   "cities",
   // Each city's learned drive times: a row a city, weekday or weekend, and hour, 48 at most.
   "drive_factors",

@@ -16,6 +16,7 @@ import {
   type Doc,
 } from "./frappe-docs.ts";
 import { payroll } from "./frappe-payroll.ts";
+import { payslips } from "./frappe-payslips.ts";
 import { dataOf, frappeSite, resource, testFilter, type Site } from "./frappe-site.ts";
 import { HrRefused, type HrAllowance, type HrCheckin, type HrLeaveType, type HrProvider } from "./types.ts";
 
@@ -292,6 +293,7 @@ export function createFrappeHr(
     ...leaveWrites(site),
     ...attendance(site),
     ...payroll(site),
+    ...payslips(site),
     ...holidays(site),
   };
 }

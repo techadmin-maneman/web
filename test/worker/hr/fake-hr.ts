@@ -6,6 +6,8 @@ import {
   type HrCheckin,
   type HrEmployee,
   type HrPayLine,
+  type HrPayroll,
+  type HrPayrollPayment,
   type HrLeave,
   type HrProvider,
   type NewHrLeave,
@@ -27,6 +29,10 @@ export interface FakeHr extends HrProvider {
   readonly checkins: Map<string, HrCheckin>;
   /** The pay lines standing, by the console's marker. */
   readonly payLines: Map<string, HrPayLine>;
+  /** Payroll Entries by name, each payslip's Payroll Entry, and the Bank Entries paying them. */
+  readonly payrolls: Map<string, HrPayroll>;
+  readonly slipEntries: Map<string, string>;
+  readonly payments: Map<string, HrPayrollPayment>;
   /** Each employee's base salary, in rupees; none where not set. */
   readonly bases: Map<string, number>;
   /** "HR-EMP-00002:2026-11" for each slip submitted. */
@@ -75,6 +81,9 @@ export function fakeHr(): FakeHr {
   const expenseUsers = new Map<string, string>();
   const payLines = new Map<string, HrPayLine>();
   const bases = new Map<string, number>();
+  const payrolls = new Map<string, HrPayroll>();
+  const slipEntries = new Map<string, string>();
+  const payments = new Map<string, HrPayrollPayment>();
   const submitted = new Set<string>();
   const failures = new Map<string, (HrRefused | null)[]>();
   const meanwhile = new Map<string, (() => Promise<unknown>)[]>();
@@ -102,6 +111,9 @@ export function fakeHr(): FakeHr {
     expenseUsers,
     payLines,
     bases,
+    payrolls,
+    slipEntries,
+    payments,
     submitted,
     failNext(method, error) {
       failures.set(method, [...(failures.get(method) ?? []), error]);
@@ -239,6 +251,18 @@ export function fakeHr(): FakeHr {
       if (payLines.get(line.marker)?.amount === line.amount) return "same";
       payLines.set(line.marker, line);
       return "sent";
+    },
+    async payroll(entryId) {
+      await record("payroll", [entryId]);
+      return payrolls.get(entryId) ?? null;
+    },
+    async slipPayroll(slipName) {
+      await record("slipPayroll", [slipName]);
+      return slipEntries.get(slipName) ?? null;
+    },
+    async payrollPayment(journalEntryId) {
+      await record("payrollPayment", [journalEntryId]);
+      return payments.get(journalEntryId) ?? null;
     },
     async assignHolidayList(employeeId, list, from) {
       await record("assignHolidayList", [employeeId, list, from]);

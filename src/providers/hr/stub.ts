@@ -33,6 +33,9 @@ export function createStubHr(): HrProvider {
     slipSubmitted: () => Promise.resolve(false),
     payLine: () => Promise.resolve(null),
     sendPayLine: () => Promise.resolve("sent"),
+    payroll: () => Promise.resolve(null),
+    slipPayroll: () => Promise.resolve(null),
+    payrollPayment: () => Promise.resolve(null),
     assignHolidayList: () => Promise.resolve(),
   };
 }

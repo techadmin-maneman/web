@@ -85,6 +85,33 @@ export interface HrPayLine {
   readonly marker: string;
 }
 
+/** A month's payroll as Frappe ran it: a Payroll Entry and its payslips, figures in paise by salary component. */
+export interface HrPayroll {
+  readonly id: string;
+  /** The month it pays, YYYY-MM. */
+  readonly month: string;
+  readonly postingDate: string;
+  /** Whether every one of its payslips is submitted: only then does it reach Books. */
+  readonly allSubmitted: boolean;
+  readonly slips: readonly {
+    readonly employeeId: string;
+    readonly grossPaise: number;
+    readonly netPaise: number;
+    readonly earnings: Readonly<Record<string, number>>;
+    readonly deductions: Readonly<Record<string, number>>;
+    readonly employerContributions: Readonly<Record<string, number>>;
+  }[];
+}
+
+/** A bank payment of a Payroll Entry's net pay, as Frappe's Bank Entry made from it records it. */
+export interface HrPayrollPayment {
+  readonly id: string;
+  readonly payrollEntry: string;
+  /** India's date it was paid. */
+  readonly date: string;
+  readonly paise: number;
+}
+
 /** What is left of a kind of leave from a day, and the last day of the allocation it is left in. */
 export interface HrAllowance {
   readonly days: number;
@@ -133,6 +160,12 @@ export interface HrProvider {
   payLine(employeeId: string, marker: string): Promise<number | null>;
   /** Sends the line in place of the one under its marker; "same" where that one stands at the amount already. */
   sendPayLine(line: HrPayLine): Promise<"sent" | "same">;
+  /** A submitted Payroll Entry and its payslips; null for none of that name, or one not submitted. */
+  payroll(entryId: string): Promise<HrPayroll | null>;
+  /** The Payroll Entry a payslip is in; null for none. */
+  slipPayroll(slipName: string): Promise<string | null>;
+  /** A submitted Bank Entry paying a Payroll Entry; null where the journal entry is not one. */
+  payrollPayment(journalEntryId: string): Promise<HrPayrollPayment | null>;
   /** Gives the employee a holiday list from a date, in place of any other from that date. */
   assignHolidayList(employeeId: string, list: string, from: string): Promise<void>;
 }

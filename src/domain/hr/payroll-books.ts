@@ -1,5 +1,5 @@
-// The month's payroll in Zoho Books (docs/hr/frappe-hr-design.md, "Payroll to Books"): once the owner submits the
-// month's payslips, one journal books the wages less the reimbursements, the employer's contributions and the
+// The month's payroll in Zoho Books (docs/hr/frappe-hr-design.md, "Payroll to Books"): once the month's payslips are
+// submitted, one journal books the wages less the reimbursements, the employer's contributions and the
 // reimbursements owed (Zoho Expense booked the expense itself) against what is withheld for PF, ESI, LWF, TDS and PT,
 // and the net pay owed. Gross pay is what is withheld and net pay together, so the journal balances to the paisa.
 
@@ -14,7 +14,7 @@ export interface PayrollSlip {
 }
 
 /** The Books accounts a payroll journal names, by the console's name for each. */
-type PayrollAccount =
+export type PayrollAccount =
   | "wages"
   | "employer_contributions"
   | "reimbursements_owed"

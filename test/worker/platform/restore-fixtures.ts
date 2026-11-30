@@ -291,6 +291,8 @@ export const ROWS_AT_T: readonly string[] = [
      VALUES ('2026-09', '${AT}', 'cron', 1, '[]', '[]')`,
   `INSERT INTO hr_reimbursements (report_id, report_number, employee_id, month, amount_paise, sent_at)
      VALUES ('16367000000081005', 'ER-00001', 'HR-EMP-00002', '2026-09', 120050, '${AT}')`,
+  `INSERT INTO hr_payroll_postings (month, payroll_entry, journal_id, posted_at)
+     VALUES ('2026-09', 'HR-PRUN-2026-00009', '4242595000001800001', '${AT}')`,
   `INSERT INTO technician_hours (technician_id, weekday, starts, ends, set_by, set_at)
      VALUES ('t1', 1, '09:00', '18:00', 'ops@example.com', '${AT}')`,
   `INSERT INTO alerts (id, key, message, count, first_seen_at, last_seen_at)

@@ -738,6 +738,14 @@ export interface Rows {
     readonly cancel_queued_at: string | null;
     readonly cancel_error: string | null;
   };
+  readonly hr_payroll_postings: {
+    readonly month: string;
+    readonly payroll_entry: string;
+    readonly journal_id: string;
+    readonly posted_at: string;
+    readonly payout_journal_id: string | null;
+    readonly paid_date: string | null;
+  };
   readonly hr_payroll_sends: {
     readonly month: string;
     readonly sent_at: string;

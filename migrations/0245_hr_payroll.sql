@@ -39,3 +39,18 @@ CREATE TABLE hr_reimbursements (
 
 -- A month's reports, which the payout marks reimbursed.
 CREATE INDEX hr_reimbursements_by_month ON hr_reimbursements (month);
+
+-- Each month's payroll posted to Zoho Books (docs/hr/frappe-hr-design.md, "Payroll to Books"): its journal, and the
+-- salaries' payout, so neither is posted twice.
+CREATE TABLE hr_payroll_postings (
+  -- India's month the payroll pays, YYYY-MM.
+  month TEXT PRIMARY KEY,
+  -- Frappe's Payroll Entry for it.
+  payroll_entry TEXT NOT NULL UNIQUE,
+  -- Books' journal of the payroll, and when it was posted.
+  journal_id TEXT NOT NULL,
+  posted_at TEXT NOT NULL,
+  -- Books' journal of the salaries paid out, and India's date they were; NULL until then.
+  payout_journal_id TEXT,
+  paid_date TEXT
+);
