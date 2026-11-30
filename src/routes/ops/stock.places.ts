@@ -1,6 +1,6 @@
 // The places stock is kept, behind Access (docs/decisions/0155-the-stock-place-tree.md).
 //
-// Both need a national grant to manage operations, and answer the whole of GET /api/stock, so the screen follows
+// Both need a role given nationally to manage operations, and answer the whole of GET /api/stock, so the screen follows
 // without reading again. A technician's kit comes with them, under the warehouse until it is moved.
 
 import { opsRoute } from "../../http/session-routes.ts";

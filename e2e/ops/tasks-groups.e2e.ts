@@ -3,6 +3,7 @@ import { axeViolations } from "../a11y.ts";
 import { answer, empty, json, TASKS, type OpsReply, LISTED_WHOLE } from "./fixtures.ts";
 import { CLOSABLE, detail, kindsListed, NO_ALERTS, open, PLAIN, row, STATUTORY } from "./tasks-fixtures.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
+import { rolesOf } from "./fixtures/whoami.ts";
 
 /** What a task turns on, as the board answers it. */
 type Facts = OpsReply<"/api/tasks">["groups"][number]["tasks"][number]["facts"];
@@ -487,7 +488,9 @@ test("narrows the board to my own tasks, one kind, or a client found by name", a
       staff: {
         enforced: false,
         listed: true,
-        grants: [
+        grants: [],
+        model: "roles",
+        roles: rolesOf([
           { department: "operations" as const, level: "manage" as const, geography: "national" as const, place: null },
           {
             department: "customer_care" as const,
@@ -498,9 +501,7 @@ test("narrows the board to my own tasks, one kind, or a client found by name", a
           { department: "finance" as const, level: "manage" as const, geography: "national" as const, place: null },
           { department: "growth" as const, level: "manage" as const, geography: "national" as const, place: null },
           { department: "admin" as const, level: "manage" as const, geography: "national" as const, place: null },
-        ],
-        model: "grants",
-        roles: [],
+        ]),
         may_call: ["GET /api/tasks", "GET /api/alerts"],
       },
     }),
@@ -538,9 +539,9 @@ test("counts in the header the tasks given to me that I have not seen, and lists
       staff: {
         enforced: false,
         listed: true,
-        grants,
-        model: "grants",
-        roles: [],
+        grants: [],
+        model: "roles",
+        roles: rolesOf(grants),
         may_call: ["GET /api/tasks", "GET /api/alerts"],
       },
     }),
@@ -569,7 +570,7 @@ test("names a client as plain text, and offers no way to a section, where the pe
         enforced: true,
         listed: true,
         grants: [],
-        model: "grants",
+        model: "roles",
         roles: [],
         may_call: ["GET /api/health", "GET /api/whoami", "GET /api/tasks", "GET /api/alerts", "GET /api/dispatch"],
       },

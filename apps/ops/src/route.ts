@@ -388,7 +388,7 @@ export type MayCall = ReadonlySet<string> | null;
 export const mayOpen = (mayCall: MayCall, page: Page): boolean =>
   mayCall === null || mayCall.has(sectionOf(page).reads);
 
-/** In the calls whoami lets through, where roles decide: that they do, and each area a role reaches at View. */
+/** In the calls whoami lets through, once the list is enforced: that roles decide, and each area reached at View. */
 export const ROLES_DECIDE = "roles decide";
 export const areaReached = (area: string): string => `reaches ${area}`;
 

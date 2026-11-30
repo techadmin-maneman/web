@@ -1,6 +1,5 @@
 // A member of staff's roles on their record (docs/decisions/0335-roles.md): each one held, at its place, taken back
-// with what that takes away; a role given, with what it adds; and what their roles let them see, by place. Grants
-// decide until access switches to roles.
+// with what that takes away; a role given, with what it adds; and what their roles let them see, by place.
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { AddForm } from "@maneman/ui/AddForm";
@@ -18,7 +17,7 @@ import { useState } from "react";
 import type { RolesBook, StaffList, StaffPerson } from "../api.ts";
 import { roles } from "../content/roles.ts";
 import { settingsGroupNames, settingsPageNames } from "../content/settings-shell.ts";
-import { placeWords, whereOf, whereValue } from "../lib/grants.ts";
+import { placeWords, whereOf, whereValue } from "../lib/staff-places.ts";
 import {
   changeOf,
   heldRoles,
@@ -136,16 +135,75 @@ interface GiveProps {
   readonly onCancel: () => void;
 }
 
+/**
+ * A role and where it is given: the built-in roles and the business's own, a built-in one only at its kind of place.
+ * Giving one, and adding a person with their first.
+ */
+export function RoleFields(props: {
+  readonly book: RolesBook;
+  readonly staff: StaffList;
+  readonly role: string;
+  readonly where: string;
+  readonly onChange: (role: string, where: string) => void;
+}) {
+  const { role } = props;
+  const choices = [
+    ...props.book.built_in.map((each) => [each.key, each.name] as const),
+    ...props.book.custom.map((each) => [each.id, each.name] as const),
+  ];
+  return (
+    <>
+      <Field label={copy.role} className={form.field} box="role">
+        {(control) => (
+          <Select
+            {...control}
+            width="choice"
+            value={role}
+            onChange={(event) => {
+              props.onChange(event.target.value, startOf(event.target.value, props.staff));
+            }}
+          >
+            {choices.map(([value, name]) => (
+              <option key={value} value={value}>
+                {name}
+              </option>
+            ))}
+          </Select>
+        )}
+      </Field>
+      {onlyAt(role) !== "national" && (
+        <WhereChoice
+          staff={props.staff}
+          value={props.where}
+          onChange={(where) => {
+            props.onChange(role, where);
+          }}
+          zonesOnly={onlyAt(role) === "zone"}
+          citiesOnly={onlyAt(role) === "city"}
+        />
+      )}
+    </>
+  );
+}
+
+/** What a role given at a place adds to what a person sees; nothing where it adds nothing. */
+export function RoleAdds(props: {
+  readonly book: RolesBook;
+  readonly before: readonly HeldRole[];
+  readonly role: string;
+  readonly where: string;
+  readonly zoneOf: ZoneOfCity;
+}) {
+  const given = heldRoles(props.book, [{ role: props.role, ...whereOf(props.where) }]);
+  const adds = changeOf(props.before, [...props.before, ...given], props.zoneOf).adds;
+  return adds.length > 0 ? <Note>{changeWords(sight.adds, adds)}</Note> : null;
+}
+
 function GiveRole({ book, staff, person, zoneOf, onGiven, onCancel }: GiveProps) {
   const [role, setRole] = useState<string>("viewer");
   const [where, setWhere] = useState("national");
   const place = whereOf(where);
   const before = heldRoles(book, heldBy(book, person.email));
-  const adds = changeOf(before, [...before, ...heldRoles(book, [{ role, ...place }])], zoneOf).adds;
-  const choices = [
-    ...book.built_in.map((each) => [each.key, each.name] as const),
-    ...book.custom.map((each) => [each.id, each.name] as const),
-  ];
   return (
     <AddForm
       title={copy.give}
@@ -157,36 +215,18 @@ function GiveRole({ book, staff, person, zoneOf, onGiven, onCancel }: GiveProps)
       onCancel={onCancel}
     >
       <div className={form.fields}>
-        <Field label={copy.role} className={form.field} box="role">
-          {(control) => (
-            <Select
-              {...control}
-              width="choice"
-              value={role}
-              onChange={(event) => {
-                setRole(event.target.value);
-                setWhere(startOf(event.target.value, staff));
-              }}
-            >
-              {choices.map(([value, name]) => (
-                <option key={value} value={value}>
-                  {name}
-                </option>
-              ))}
-            </Select>
-          )}
-        </Field>
-        {onlyAt(role) !== "national" && (
-          <WhereChoice
-            staff={staff}
-            value={where}
-            onChange={setWhere}
-            zonesOnly={onlyAt(role) === "zone"}
-            citiesOnly={onlyAt(role) === "city"}
-          />
-        )}
+        <RoleFields
+          book={book}
+          staff={staff}
+          role={role}
+          where={where}
+          onChange={(chosen, at) => {
+            setRole(chosen);
+            setWhere(at);
+          }}
+        />
       </div>
-      {adds.length > 0 && <Note>{changeWords(sight.adds, adds)}</Note>}
+      <RoleAdds book={book} before={before} role={role} where={where} zoneOf={zoneOf} />
     </AddForm>
   );
 }

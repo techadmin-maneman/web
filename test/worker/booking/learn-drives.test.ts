@@ -221,7 +221,7 @@ describe("the Driving report", () => {
     await aDayOfTwo("2026-09-17", ESTIMATED * 4);
     await aLearnedSlot("weekday", 10, 150, 20);
     await aLearnedSlot("weekend", 10, 90, 3);
-    await listStaff(OPS, ["operations:view:national"]);
+    await listStaff(OPS, ["reports:view:national"]);
   });
 
   it("sets each technician's and city's drives planned at today's pace against what they took, by week", async () => {
@@ -252,9 +252,9 @@ describe("the Driving report", () => {
     ]);
   });
 
-  it("is for those who see Operations everywhere, once the Staff list is enforced", async () => {
+  it("is for those who see Reports, given nationally, once the Staff list is enforced", async () => {
     await enforce();
-    await listStaff("gurgaon@maneman.in", ["operations:view:city:Gurgaon"]);
+    await listStaff("gurgaon@maneman.in", ["reports:view:city:Gurgaon"]);
     expect((await report("weeks=4")).status).toBe(200);
     expect((await report("weeks=4", "gurgaon@maneman.in")).status).toBe(403);
   });

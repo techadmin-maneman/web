@@ -1,20 +1,52 @@
-// Every ops route asks for a department and a level (src/policy/console-routes.ts). A route the table does not list
-// is refused once the Staff list is enforced, so a route added without a line here would be shut to everyone: this
-// names it first.
+// Every ops route asks for a level in an area, beside its department (src/policy/console-routes.ts). A route the table
+// does not list is refused once the Staff list is enforced, so a route added without a line here would be shut to
+// everyone: this names it first. Who a route opens to is asked of the roles decision (src/policy/decide.ts), each person
+// here given a department at a level and a place as the role over that department's areas (DEPARTMENT_AREAS).
 
 import { describe, expect, it } from "vitest";
 import opsDocument from "../../../docs/openapi-ops.json";
-import { NATIONAL, type Caller, type Department, type Level } from "../../../src/policy/access.ts";
 import {
-  callerMeetsNeed,
+  NATIONAL,
+  type CallerAccess,
+  type Department,
+  type Level,
+  type Place,
+  type ZoneOfCity,
+} from "../../../src/policy/access.ts";
+import {
   needOf,
+  routeNeed as needOfRoute,
   ROUTE_NEEDS,
-  routesOpenTo,
   SIGNED_IN,
   TASK_DEPARTMENTS,
   taskNeed,
   type RouteNeed,
 } from "../../../src/policy/console-routes.ts";
+import { DEPARTMENT_AREAS, meetsNeed, routesOpen } from "../../../src/policy/decide.ts";
+
+/** Someone given departments at a level and a place, or a service token. */
+type Caller =
+  | {
+      readonly kind: "person";
+      readonly active: boolean;
+      readonly grants: readonly { department: Department; level: Level; place: Place }[];
+    }
+  | { readonly kind: "service"; readonly allowed: boolean };
+
+/** The caller as the roles decision reads them: each department given as the role over its areas. */
+function accessOf(caller: Caller, enforced: boolean, zoneOf: ZoneOfCity): CallerAccess {
+  if (caller.kind === "service") return { enforced, zoneOf, caller, roles: [] };
+  const roles = caller.grants.map(({ department, level, place }) => ({
+    levels: Object.fromEntries(DEPARTMENT_AREAS[department].map((area) => [area, level])),
+    place,
+  }));
+  return { enforced, zoneOf, caller: { kind: "person", active: caller.active }, roles };
+}
+
+const routesOpenTo = (caller: Caller, enforced: boolean, zoneOf: ZoneOfCity) =>
+  routesOpen(accessOf(caller, enforced, zoneOf));
+const callerMeetsNeed = (caller: Caller, need: RouteNeed, zoneOf: ZoneOfCity) =>
+  meetsNeed(accessOf(caller, true, zoneOf), need);
 
 const METHODS = ["get", "post", "put", "patch", "delete"];
 
@@ -242,7 +274,7 @@ describe("Tasks, where each department sees the groups it decides", () => {
     grants: grants.map(([department, level]) => ({ department, level, place: NATIONAL })),
   });
   const routeNeed = (route: string): RouteNeed => {
-    const need = ROUTE_NEEDS[route];
+    const need = needOfRoute(route);
     if (need === undefined || need === SIGNED_IN) throw new Error(`${route} asks no department`);
     return need;
   };

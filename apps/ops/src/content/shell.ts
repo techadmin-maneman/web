@@ -134,7 +134,7 @@ export const shell = {
   /** The first thing the keyboard reaches, which jumps past the navigation. */
   skip: "Skip to content",
   /** A page opened by its address that the person's access does not reach. */
-  closed: "You don’t have access to this page. An admin can grant it on Staff.",
+  closed: "You don’t have access to this page. An admin can give you a role on Staff.",
   /** The browser tab's title: "Blackout days · Settings · Mane Man Ops". */
   documentTitle: (parts: readonly string[]) => [...parts, "Mane Man Ops"].join(" · "),
   /** The header's list of the tasks given to the person signed in, with how many are new to them. */

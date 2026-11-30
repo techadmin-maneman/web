@@ -1,5 +1,5 @@
 // Admin › Cities' zones (docs/decisions/0109-console-departments-and-access.md): a region of cities, as NCR is, which a
-// grant of staff access may name and a city is put in from its own row. Each is audited under who added it.
+// role may be given in and a city is put in from its own row. Each is audited under who added it.
 
 import { z } from "@hono/zod-openapi";
 import { addZone, deleteZone, renameZone, zoneNames } from "../../domain/cities/zones.ts";
@@ -16,7 +16,7 @@ const ZONE_NAME = /^\p{L}[\p{L}\d .'-]{0,39}$/u;
 const addZoneRoute = opsRoute({
   method: "post",
   path: "/api/zones",
-  summary: "A zone added, last in the order: a region of cities a grant of staff access may name",
+  summary: "A zone added, last in the order: a region of cities a role may be given in",
   request: {
     body: {
       required: true,
@@ -47,7 +47,7 @@ const ZoneParams = z.object({ name: z.string().min(1).max(40) });
 const renameZoneRoute = opsRoute({
   method: "patch",
   path: "/api/zones/{name}",
-  summary: "A zone renamed: its cities, stock places, technicians and the staff grants over it follow, in one batch",
+  summary: "A zone renamed: its cities, stock places, technicians and the roles given over it follow, in one batch",
   request: {
     params: ZoneParams,
     body: {

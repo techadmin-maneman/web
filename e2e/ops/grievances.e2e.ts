@@ -17,9 +17,9 @@ const READ_ONLY = json({
   staff: {
     enforced: true,
     listed: true,
-    grants: [{ department: "operations", level: "view", geography: "national", place: null }],
-    model: "grants",
-    roles: [],
+    grants: [],
+    model: "roles",
+    roles: rolesOf([{ department: "operations", level: "view", geography: "national", place: null }]),
     may_call: Object.keys(ROUTE_NEEDS).filter((call) => call !== "POST /api/grievances/{id}/resolve"),
   },
   cities: ["Gurgaon"],
@@ -27,6 +27,7 @@ const READ_ONLY = json({
 } satisfies OpsReply<"/api/whoami">);
 
 import * as opsCopy from "../../apps/ops/src/content.ts";
+import { rolesOf } from "./fixtures/whoami.ts";
 
 const FIRST = GRIEVANCES.grievances[0];
 const RESOLVE = `/api/grievances/${FIRST?.id ?? ""}/resolve` as const;

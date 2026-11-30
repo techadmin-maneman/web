@@ -2,7 +2,7 @@
 // roles each member of staff holds at a place. The built-in roles are src/policy/roles.ts's. Every change is audited
 // in its own batch; who may make it is src/policy/role-edits.ts.
 
-import { LEVELS, type Grant, type Level, type Place } from "../../policy/access.ts";
+import { LEVELS, type Level, type Place } from "../../policy/access.ts";
 import { AREAS, type Area } from "../../policy/areas.ts";
 import { BUILT_IN_ROLES, type BuiltInRole, type RoleLevels } from "../../policy/roles.ts";
 import { isOneOf } from "../../lib/one-of.ts";
@@ -30,10 +30,6 @@ export interface StaffRole {
 export interface RolesBook {
   readonly custom: readonly CustomRole[];
   readonly held: readonly StaffRole[];
-  /** Whether grants or roles decide what each person may do. */
-  readonly model: "grants" | "roles";
-  /** When roles took over; null while grants decide. */
-  readonly rolesSince: string | null;
 }
 
 interface Change {
@@ -58,13 +54,12 @@ const isLevel = (value: string): value is Level => isOneOf(LEVELS, value);
 export const isBuiltIn = (role: string): role is BuiltInRole => Object.hasOwn(BUILT_IN_ROLES, role);
 
 export async function readRolesBook(db: D1Database): Promise<RolesBook> {
-  const [roles, levels, held, mode] = await db.batch([
+  const [roles, levels, held] = await db.batch([
     db.prepare("SELECT id, name FROM roles ORDER BY name"),
     db.prepare("SELECT role_id, area, level FROM role_levels"),
     db.prepare(
       "SELECT id, email, role, geography, place, given_by, given_at FROM staff_roles ORDER BY email, given_at, id",
     ),
-    db.prepare("SELECT model, roles_since FROM staff_access_mode WHERE id = 1"),
   ]);
   const levelRows = (levels?.results ?? []) as LevelRow[];
   const custom = ((roles?.results ?? []) as { id: string; name: string }[]).map((role) => ({
@@ -82,9 +77,7 @@ export async function readRolesBook(db: D1Database): Promise<RolesBook> {
       ? []
       : [{ id: row.id, email: row.email, role: row.role, place, givenBy: row.given_by, givenAt: row.given_at }];
   });
-  const row = ((mode?.results ?? []) as { model: string; roles_since: string | null }[])[0];
-  const model = row?.model === "roles" ? "roles" : "grants";
-  return { custom, held: heldRoles, model, rolesSince: row?.roles_since ?? null };
+  return { custom, held: heldRoles };
 }
 
 const placeName = (place: Place): string | null => (place.geography === "national" ? null : place.name);
@@ -95,7 +88,7 @@ const levelsCode = (levels: RoleLevels): string =>
     .map(([area, level]) => `${area}:${level}`)
     .join(";");
 
-/** A place as the audit keeps it, as a grant's: "national", "zone:NCR", "city:Gurgaon". */
+/** A place as the audit keeps it: "national", "zone:NCR", "city:Gurgaon". */
 const placeCode = (place: Place): string =>
   place.geography === "national" ? "national" : `${place.geography}:${place.name}`;
 
@@ -211,16 +204,12 @@ export async function giveRole(
 }
 
 /**
- * A role taken back, and audited. Taking a national Admin role is written only while another active person holds one
- * (./last-admin.ts); false where it was not.
+ * A role taken back, and audited. Taking a national Admin role is written only while it leaves an active person
+ * holding one (./last-admin.ts); false where it was not.
  */
-export async function takeRole(
-  db: D1Database,
-  input: Change & { readonly held: StaffRole; readonly holderActive: boolean },
-): Promise<boolean> {
+export async function takeRole(db: D1Database, input: Change & { readonly held: StaffRole }): Promise<boolean> {
   const { held, actor, requestId, now } = input;
-  const admin = held.role === "admin" && held.place.geography === "national" && input.holderActive;
-  const by = admin ? (["roles"] as const) : [];
+  const by = held.role === "admin" && held.place.geography === "national";
   const entry = {
     surface: "ops",
     actor,
@@ -235,34 +224,4 @@ export async function takeRole(
     db.prepare(`SELECT (${guardOf("?1", by)} AND ?2 = ?2) AS kept`).bind(held.email, held.id),
   ]);
   return wentThrough(results);
-}
-
-/**
- * The built-in roles nearest a grant, for the switch from grants, each to be confirmed there. A role that holds Money
- * is proposed only where the grant held it, or where a City or Zone manager's own place is the grant's.
- */
-function nearestRoles(grant: Grant): readonly { readonly role: BuiltInRole; readonly place: Place }[] {
-  const at = (role: BuiltInRole) => ({ role, place: grant.place });
-  const { department, level, place } = grant;
-  if (level === "view") return [at("viewer")];
-  if (department === "customer_care") return [at(level === "act" ? "care_agent" : "care_manager")];
-  if (department === "finance") return [at("finance")];
-  if (department === "growth") return [at("growth")];
-  const managesPlace = level === "manage" && place.geography !== "national";
-  if (department === "admin" && level === "manage" && place.geography === "national") return [at("admin")];
-  if (managesPlace) return [at(place.geography === "zone" ? "zone_manager" : "city_manager")];
-  // Operations ACT anywhere, Operations MANAGE nationally, or Admin short of MANAGE: the field and the stock, at
-  // the grant's place, without Money.
-  return [at("dispatcher"), at("supply_chain")];
-}
-
-/** The roles proposed for a person's grants, each to be confirmed at the switch, once each at a place. */
-export function proposedRoles(grants: readonly Grant[]): { readonly role: BuiltInRole; readonly place: Place }[] {
-  const seen = new Set<string>();
-  return grants.flatMap(nearestRoles).filter(({ role, place }) => {
-    const key = `${role}@${place.geography}:${placeName(place) ?? ""}`;
-    if (seen.has(key)) return false;
-    seen.add(key);
-    return true;
-  });
 }

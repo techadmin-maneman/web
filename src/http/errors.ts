@@ -188,11 +188,9 @@ export const ERROR_CODES = [
   // (docs/decisions/0102-window-times.md).
   "slot_times_too_soon",
   "slot_times_in_use",
-  // The Staff list: the caller's grants do not reach this, or a change would leave nobody with Admin MANAGE nationally.
+  // The Staff list: the caller's roles do not reach this, or a change would leave nobody holding Admin nationally.
   "not_permitted",
   "last_admin",
-  // The switch asked is the one in force: roles decide already, or grants still do (docs/decisions/0337-the-switch.md).
-  "access_model",
   // A delete of something added by mistake, refused because a visit, a booking, stock or a job now names it.
   "in_use",
   // A rule's figures each within their bounds, but not together: fields names the box, then the one it must reach.
@@ -368,7 +366,6 @@ export const ERROR_STATUS = {
   slot_times_in_use: 409,
   not_permitted: 403,
   last_admin: 409,
-  access_model: 409,
   in_use: 409,
   figures_conflict: 422,
   transfer_settled: 409,

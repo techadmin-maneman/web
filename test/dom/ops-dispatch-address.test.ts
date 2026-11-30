@@ -51,7 +51,7 @@ beforeEach(() => {
               enforced: false,
               listed: false,
               grants: [],
-              model: "grants",
+              model: "roles",
               roles: [],
               may_call: Object.keys(ROUTE_NEEDS),
             },

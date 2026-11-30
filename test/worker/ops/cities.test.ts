@@ -57,18 +57,11 @@ describe("a city", () => {
     expect((await send("POST", "/api/cities", { ...PUNE, name: "Nashik", zone: "Deccan" })).status).toBe(400);
   });
 
-  it("is renamed with every row that names it, and a grant of staff access over it", async () => {
+  it("is renamed with every row that names it", async () => {
     await aTechnician({ id: "t-g", city: "Gurgaon" });
-    await env.DB.batch([
-      env.DB.prepare(
-        "INSERT INTO serviceable_pincodes (pincode, area, city, served) VALUES ('122018', 'Sector 65', 'Gurgaon', 1)",
-      ),
-      env.DB.prepare(
-        `INSERT INTO staff_grants (email, department, level, geography, place, granted_by, granted_at)
-         SELECT 'ops@localhost', 'operations', 'act', 'city', 'Gurgaon', 'ops@localhost', ?1
-         WHERE EXISTS (SELECT 1 FROM staff WHERE email = 'ops@localhost')`,
-      ).bind(NOW.toISOString()),
-    ]);
+    await env.DB.prepare(
+      "INSERT INTO serviceable_pincodes (pincode, area, city, served) VALUES ('122018', 'Sector 65', 'Gurgaon', 1)",
+    ).run();
     const renamed = await send("PATCH", "/api/cities/Gurgaon", {
       name: "Gurugram",
       state_code: "HR",
@@ -144,13 +137,6 @@ describe("a zone", () => {
         `INSERT INTO stock_places (id, kind, name, parent_id, zone, created_by, created_at)
          VALUES ('hub-deccan', 'hub', 'Deccan hub', 'central', 'Deccan', 'test', ?1)`,
       ).bind(NOW.toISOString()),
-      env.DB.prepare(
-        "INSERT INTO staff (email, active, added_by, added_at) VALUES ('lead@maneman.test', 1, 'test', ?1)",
-      ).bind(NOW.toISOString()),
-      env.DB.prepare(
-        `INSERT INTO staff_grants (email, department, level, geography, place, granted_by, granted_at)
-         VALUES ('lead@maneman.test', 'operations', 'act', 'zone', 'Deccan', 'test', ?1)`,
-      ).bind(NOW.toISOString()),
     ]);
 
     const renamed = await send("PATCH", "/api/zones/Deccan", { name: "Western" });
@@ -159,14 +145,13 @@ describe("a zone", () => {
     const named = env.DB.prepare(
       `SELECT (SELECT zone FROM cities WHERE name = 'Pune') AS city,
               (SELECT zone FROM stock_places WHERE id = 'hub-deccan') AS hub,
-              (SELECT place FROM staff_grants WHERE email = 'lead@maneman.test') AS grant_place,
               (SELECT zone FROM technicians WHERE id = 't-deccan') AS technician`,
     );
-    const western = { city: "Western", hub: "Western", grant_place: "Western", technician: "Western" };
+    const western = { city: "Western", hub: "Western", technician: "Western" };
     expect(await named.first()).toEqual(western);
     expect((await auditFor("zone.rename")).results).toEqual([expect.objectContaining({ subject_id: "Western" })]);
 
-    // Another zone's name, exactly or however cased, merges nothing into it: the grant over Western reaches no further.
+    // Another zone's name, exactly or however cased, merges nothing into it.
     for (const name of ["NCR", "ncr"]) {
       const taken = await send("PATCH", "/api/zones/Western", { name });
       expect(taken.status).toBe(409);
@@ -177,7 +162,7 @@ describe("a zone", () => {
     expect((await send("PATCH", "/api/zones/Nowhere", { name: "Eastern" })).status).toBe(404);
   });
 
-  // A role held at a city or a zone (docs/decisions/0335-roles.md) follows it, as a grant does, and keeps it.
+  // A role held at a city or a zone (docs/decisions/0335-roles.md) follows it, and keeps it.
   it("moves a role held at a city or a zone with it when it is renamed, and keeps a zone a role names", async () => {
     await send("POST", "/api/zones", { name: "Deccan" });
     const at = NOW.toISOString();

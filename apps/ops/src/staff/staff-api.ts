@@ -7,7 +7,7 @@ import { client, type StaffSave, type StaffTokenAdd } from "../api.ts";
 export const staffApi = {
   /** The Staff list, narrowed to the places the caller may see. */
   staff: () => client.get("/api/staff"),
-  /** A person added, or their grants and whether they are let in replaced whole. */
+  /** A person added with their first role, or switched on or off. */
   saveStaff: (person: StaffSave) => client.post("/api/staff", { body: person }),
   deleteStaff: (email: string) => client.post("/api/staff/delete", { body: { email } }),
   setEnforcement: (on: boolean) => client.post("/api/staff/enforcement", { body: { on } }),

@@ -301,7 +301,7 @@ const drawnBoxes = (stock: Stock, draft: Draft) =>
   stockBoxes(draft.kind, draft.units.length > 0, (holdingOf(stock, draft.code, draft.place)?.lots.length ?? 0) > 0);
 
 /** The form as it opens: the first item still offered, at the place named, else the warehouse first where the
- * caller's grants reach it, else their first place. */
+ * caller's roles reach it, else their first place. */
 function startOf(stock: Stock, kind: Kind, at: string | undefined): Draft {
   const [first = "", second] = placeChoices(stock).map(([value]) => value);
   return {

@@ -1,6 +1,6 @@
-// Who runs access: shapes the business's roles, reads the proposal, and makes the switch (docs/decisions/0335-roles.md,
-// 0337-the-switch.md). A national Admin, a person, asked even while the Staff list is not enforced, so no token and no
-// one short of it changes what everyone may do.
+// Who runs access: shapes the business's roles, enforces the Staff list, and lets service tokens in
+// (docs/decisions/0335-roles.md). A person with Settings · Team MANAGE given nationally, asked even while the list is
+// not enforced, so no token and no one short of it changes what everyone may do.
 
 import type { Context } from "hono";
 import { routePath } from "hono/route";
@@ -14,7 +14,7 @@ export function mayRunAccessHere(c: Context<AppEnv>, access: CallerAccess): bool
   c.var.log.warn("staff_access_refused", {
     route: routePath(c, -1),
     method: c.req.method,
-    asked: "admin:manage:national",
+    asked: "settings_team:manage:national",
     caller: access.caller.kind,
   });
   return false;

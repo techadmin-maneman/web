@@ -33,7 +33,7 @@ const CitySchema = z
     name: z.string(),
     state_code: z.union([z.string(), z.null()]).openapi({ description: "The state's GST code, as HR." }),
     state: z.union([z.string(), z.null()]),
-    zone: z.union([z.string(), z.null()]).openapi({ description: "The zone a grant of staff access may name." }),
+    zone: z.union([z.string(), z.null()]).openapi({ description: "The zone a role may be given in." }),
     served: z.boolean().openapi({ description: "Whether we go there: its pincodes may be served." }),
     active: z.boolean().openapi({ description: "Whether it is offered at all: on the forms and the board." }),
     sort: z.number().int(),

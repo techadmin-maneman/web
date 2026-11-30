@@ -171,7 +171,7 @@ Every client in the caller's cities, the soonest next visit first, then those wi
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -282,7 +282,7 @@ Request body:
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -411,7 +411,7 @@ Request body:
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -503,7 +503,7 @@ The client's record: who they are, their address, their visits, their money, the
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -624,7 +624,7 @@ Which photographs the client has, by visit, newest first. No image is served her
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -745,7 +745,7 @@ Open the client's photographs: one audit entry, written before any image is serv
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -896,7 +896,7 @@ One of the client's photographs, within an opening logged in the last 30 minutes
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -1053,7 +1053,7 @@ The client's consents and any deletion request. Ops read them and never grant on
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -1182,7 +1182,7 @@ Request body:
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -1303,7 +1303,7 @@ A client's windows for a kind of visit over 14 days, and who is free in each
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -1469,7 +1469,7 @@ Request body:
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -1711,7 +1711,7 @@ Request body:
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -1877,7 +1877,7 @@ Request body:
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -2056,7 +2056,7 @@ Request body:
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -2221,7 +2221,7 @@ Request body:
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -2388,7 +2388,7 @@ Request body:
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -2568,7 +2568,7 @@ Request body:
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -2854,7 +2854,7 @@ The client's hair profile, and every version of it
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -3139,7 +3139,7 @@ Staff's notes on the client still on, newest first
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -3544,7 +3544,7 @@ The client's alerts still on, which every technician reads before they start, ne
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -4047,7 +4047,7 @@ The states India Post's directory lists
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -4132,7 +4132,7 @@ A state's districts, each with its pincodes and how many the service area holds
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -4217,7 +4217,7 @@ The pincodes of a state's districts, with what each area would be called
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -4399,7 +4399,7 @@ Every launch: those scheduled, soonest first, then the rest, newest first
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -4735,7 +4735,7 @@ What a city needs before its pincodes are served, each check with what it counts
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -4837,7 +4837,7 @@ Request body:
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -4922,7 +4922,7 @@ What stopping these pincodes leaves behind: the visits booked there still to com
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -5007,7 +5007,7 @@ A city's technicians and how far each goes from home, and its pincodes with the 
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -5086,7 +5086,7 @@ A city's pincodes and its technicians' reach as one picture
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -5243,7 +5243,7 @@ The pincodes not served, most waiting first, then most looked up in the last nin
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -5292,7 +5292,7 @@ The pincodes served from a day in the last thirty, with who was told and what ha
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -5377,7 +5377,7 @@ The stock code the client's hair profile matches exactly, and where its pieces a
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -5498,7 +5498,7 @@ The client's bookings held on their payment link, and what stands in the way of 
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -5619,7 +5619,7 @@ Text a held booking's payment link to the client again
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -5806,7 +5806,7 @@ Let a booking held on its payment link go, its link cancelled and its time freed
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -6759,7 +6759,7 @@ How right the forecast was in one city: its last measured periods, and each item
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -6844,7 +6844,7 @@ The latest demand forecast, for one city or every city
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -8649,7 +8649,7 @@ Each technician's use beside expected, and each place's losses, over the last we
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -9114,7 +9114,7 @@ The labelled pieces fitted in the last year and how many failed, five ways
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -9163,7 +9163,7 @@ Each lot that will not all be used before it expires, valued at its landed cost
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -9423,7 +9423,7 @@ Number changes waiting for ops in the caller's cities: both numbers proven by co
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -9529,7 +9529,7 @@ Request body:
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -9726,7 +9726,7 @@ Deletion requests waiting for ops in the caller's cities
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -10015,7 +10015,7 @@ Referral grants held for review whose friend is in the caller's cities, oldest f
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -10121,7 +10121,7 @@ Request body:
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -10278,7 +10278,7 @@ Each partner's month, and what each is owed
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -10371,7 +10371,7 @@ Request body:
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -10528,7 +10528,7 @@ Take off a payment recorded by mistake; the month is owed again
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -10657,7 +10657,7 @@ Request body:
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -10858,7 +10858,7 @@ Request body:
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -10987,7 +10987,7 @@ Request body:
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -11108,7 +11108,7 @@ The Care inbox's threads of a view, the latest first, a page at a time
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -11193,7 +11193,7 @@ One thread: the chat and our automatic messages to the client, in order
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -11266,137 +11266,6 @@ One thread: the chat and our automatic messages to the client, in order
 }
 ```
 
-### POST /api/access/roles
-
-Use roles in place of grants, with the roles confirmed, or, within a week of that, use grants again
-
-Request body:
-
-```json
-{
-  "$ref": "#/components/schemas/AccessSwitch"
-}
-```
-
-**200**: What decides now
-
-```json
-{
-  "$ref": "#/components/schemas/AccessModel"
-}
-```
-
-**400**: invalid_request: a role given is not ours, at a place a role may not name, or to nobody listed
-
-```json
-{
-  "allOf": [
-    {
-      "$ref": "#/components/schemas/ErrorResponse"
-    },
-    {
-      "type": "object",
-      "properties": {
-        "error": {
-          "type": "object",
-          "properties": {
-            "code": {
-              "type": "string",
-              "enum": [
-                "invalid_request"
-              ]
-            }
-          },
-          "required": [
-            "code"
-          ],
-          "additionalProperties": {}
-        }
-      },
-      "required": [
-        "error"
-      ],
-      "additionalProperties": {}
-    }
-  ]
-}
-```
-
-**403**: access_required, or not_permitted: only a national Admin, a person, makes the switch
-
-```json
-{
-  "allOf": [
-    {
-      "$ref": "#/components/schemas/ErrorResponse"
-    },
-    {
-      "type": "object",
-      "properties": {
-        "error": {
-          "type": "object",
-          "properties": {
-            "code": {
-              "type": "string",
-              "enum": [
-                "access_required",
-                "not_permitted"
-              ]
-            }
-          },
-          "required": [
-            "code"
-          ],
-          "additionalProperties": {}
-        }
-      },
-      "required": [
-        "error"
-      ],
-      "additionalProperties": {}
-    }
-  ]
-}
-```
-
-**409**: access_model: that one decides already; last_admin: nobody active would hold Admin nationally; window_passed: grants may decide again only within a week of the switch
-
-```json
-{
-  "allOf": [
-    {
-      "$ref": "#/components/schemas/ErrorResponse"
-    },
-    {
-      "type": "object",
-      "properties": {
-        "error": {
-          "type": "object",
-          "properties": {
-            "code": {
-              "type": "string",
-              "enum": [
-                "window_passed",
-                "last_admin",
-                "access_model"
-              ]
-            }
-          },
-          "required": [
-            "code"
-          ],
-          "additionalProperties": {}
-        }
-      },
-      "required": [
-        "error"
-      ],
-      "additionalProperties": {}
-    }
-  ]
-}
-```
-
 ### GET /api/care-team
 
 The Care team, the fewest clients first, with each one's days off and who covers them today
@@ -11409,7 +11278,7 @@ The Care team, the fewest clients first, with each one's days off and who covers
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -11502,7 +11371,7 @@ Request body:
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -11643,7 +11512,7 @@ Request body:
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -11746,7 +11615,7 @@ Request body:
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -11851,7 +11720,7 @@ Request body:
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -11956,7 +11825,7 @@ Request body:
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -12058,7 +11927,7 @@ Request body:
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -12155,7 +12024,7 @@ Leave taken back
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -12293,7 +12162,7 @@ Request body:
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -12432,7 +12301,7 @@ Request body:
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -12571,7 +12440,7 @@ Request body:
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -12704,7 +12573,7 @@ The saved answers on the list, by title
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -12797,7 +12666,7 @@ Request body:
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -12890,7 +12759,7 @@ Request body:
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -13023,7 +12892,7 @@ Take a saved answer off the list
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -13108,7 +12977,7 @@ The last thirteen months' spend, the latest day first
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -13201,7 +13070,7 @@ Request body:
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -13294,7 +13163,7 @@ Request body:
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -13427,7 +13296,7 @@ Take an entry off the figures
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -13548,7 +13417,7 @@ Spend, leads, consultations, first fits and their revenue by channel, for a week
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -13641,7 +13510,7 @@ Request body:
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -13726,7 +13595,7 @@ How a client found us: their channel by the rule, their first and last touch, an
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -13849,7 +13718,7 @@ Request body:
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -13972,7 +13841,7 @@ Request body:
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -14087,7 +13956,7 @@ Send nothing more of the client's to Google or Meta, as they asked; whatever was
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -14172,7 +14041,7 @@ Every campaign link, the newest first, and the discount codes and tags a new one
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -14265,7 +14134,7 @@ Request body:
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -14344,7 +14213,7 @@ Retire a link: it sends visitors to /book with nothing, and keeps what it brough
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -14429,7 +14298,7 @@ Each first fit and replacement product still sold, with what it costs us today
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -14522,7 +14391,7 @@ Request body:
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -14643,7 +14512,7 @@ A month's targets, city by city; this month's where none is asked for
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -14736,7 +14605,7 @@ Request body:
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -14821,7 +14690,7 @@ What each city has done towards a month's targets, measure by measure; this mont
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -14914,7 +14783,7 @@ Request body:
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -15059,7 +14928,7 @@ Request body:
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -15180,7 +15049,7 @@ What happened on a visit: each step the technician's phone landed, in order, and
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -15303,7 +15172,7 @@ Request body:
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -15436,7 +15305,7 @@ Every SOS not yet handled of a technician in the caller's cities, oldest first, 
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -15515,7 +15384,7 @@ Mark an SOS handled: who and when are kept, and where the technician was is blan
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -15662,7 +15531,7 @@ Request body:
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -15759,7 +15628,7 @@ The remedies awaiting a manager, and those given or declined in the last 30 days
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -15856,7 +15725,7 @@ Approve a remedy: the visits are granted, and a note left in the client's chat
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -15989,7 +15858,7 @@ Decline a remedy
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -16110,7 +15979,7 @@ Whether the same-day promise holds: reply times, same-day closes, the backlog, r
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -16188,7 +16057,7 @@ The leads past their alert time, the longest waiting first, and whether the call
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -16333,7 +16202,7 @@ Every partner, with what has come through each
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -16426,7 +16295,7 @@ Request body:
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -16555,7 +16424,7 @@ Request body:
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -16720,7 +16589,7 @@ Request body:
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -16805,7 +16674,7 @@ Every line of the site and every WhatsApp message to a client, with the wording 
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -16899,7 +16768,7 @@ Request body:
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -17020,7 +16889,7 @@ Every wording one line has had, newest first
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -17105,7 +16974,7 @@ Publish the site's changed words, which each build of this environment's site la
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -17208,7 +17077,7 @@ Open grievances in the caller's cities, oldest first, as Tasks counts them: none
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -17313,7 +17182,7 @@ Request body:
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -17458,7 +17327,7 @@ The audit log, newest first: who did what, on which record, when
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -17543,7 +17412,7 @@ Drives between jobs, planned against taken, by technician and city, and the driv
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -17690,7 +17559,7 @@ Who is waiting in the caller's cities, by pincode, the longest wait first
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -18032,7 +17901,7 @@ The figures of the referrers in the caller's cities, the busiest first, 50 at a 
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -18117,7 +17986,7 @@ The dispatch board: seven days of the visits and active technicians in the calle
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -18166,7 +18035,7 @@ The board's version, which the open board asks for every minute: one row, where 
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -18251,7 +18120,7 @@ Where a job in hand can go in the board's week, before ops pick a reason. Writes
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -18372,7 +18241,7 @@ A day's routes: each technician's visits in order, the drive between each two, a
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -18451,7 +18320,7 @@ The picture of a day's routes, each technician's in their colour, their visits n
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -18616,7 +18485,7 @@ Request body:
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -18778,7 +18647,7 @@ Take back a move to another day the client has not yet accepted
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -18907,7 +18776,7 @@ Request body:
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -19083,7 +18952,7 @@ Request body:
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -19264,7 +19133,7 @@ Ops called the client about a move they had not heard of; its task leaves the bo
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -19379,7 +19248,7 @@ The photograph of the door a case was closed with, its viewing logged as a clien
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -19536,7 +19405,7 @@ No-show cases in the caller's cities: undecided first, each with its three facts
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -19759,7 +19628,7 @@ A client's pieces: code, base, fitted date, supplier lot, replacement due and an
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -19888,7 +19757,7 @@ Request body:
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -20039,7 +19908,7 @@ Take back a client's hair system's failure; one fitted over since is replaced wh
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -20160,7 +20029,7 @@ Active technicians in the caller's cities, the phones they have logged in on and
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -20217,7 +20086,7 @@ Request body:
 }
 ```
 
-**400**: invalid_request: no name, not an Indian mobile, or not one of our cities, or one the caller's grants do not reach
+**400**: invalid_request: no name, not an Indian mobile, or not one of our cities, or one the caller's roles do not reach
 
 ```json
 {
@@ -20375,7 +20244,7 @@ A technician's leave that has not ended, each with the jobs still booked on its 
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -20504,7 +20373,7 @@ Request body:
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -20634,7 +20503,7 @@ Take leave back, so those days can be worked again
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -20765,7 +20634,7 @@ Revoke a phone. Its session ends, and it drops its cached jobs on its next conta
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -20898,7 +20767,7 @@ Let a technician sign in again, on any phone: after ops revoked one of theirs, o
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -21019,7 +20888,7 @@ What charging an undecided no-show would keep of the visit's payment, and refund
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -21121,7 +20990,7 @@ The no-shows in the caller's cities ruled on today in India, the latest first, e
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -21187,7 +21056,7 @@ Disputed no-show charges in the caller's cities still to rule on, oldest first, 
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -22352,7 +22221,7 @@ Every payment over a period in the caller's cities, and the payment links still 
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -22437,7 +22306,7 @@ A day's money in the caller's cities: what was collected, what went back, and ea
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -22530,7 +22399,7 @@ Request body:
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -23022,7 +22891,7 @@ Request body:
 }
 ```
 
-**400**: invalid_request: nothing to change, no name, not an Indian mobile, or not one of our cities, or one the caller's grants do not reach
+**400**: invalid_request: nothing to change, no name, not an Indian mobile, or not one of our cities, or one the caller's roles do not reach
 
 ```json
 {
@@ -23506,7 +23375,7 @@ Per technician: jobs finished over a period, and how they ran against the planne
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -23611,7 +23480,7 @@ Request body:
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -23740,7 +23609,7 @@ Request body:
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -23915,7 +23784,7 @@ Request body:
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -24096,7 +23965,7 @@ Request body:
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -24181,7 +24050,7 @@ The grades, each technician's grade, and the rates per visit
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -24266,7 +24135,7 @@ What each technician earned in a month at their rates per visit
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -24359,7 +24228,7 @@ Request body:
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -24488,7 +24357,7 @@ Request body:
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -24645,7 +24514,7 @@ Delete a grade no technician holds and no rate has named
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -24938,7 +24807,7 @@ Request body:
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -25035,7 +24904,7 @@ Every business rule ops may change, with its unit, its bounds and who last set i
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -25128,7 +24997,7 @@ Request body:
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -25238,7 +25107,7 @@ The price book: every price, past, present and scheduled
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -25344,7 +25213,7 @@ Request body:
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -25450,7 +25319,7 @@ Request body:
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -25591,7 +25460,7 @@ Request body:
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -25712,7 +25581,7 @@ Every pincode we hold, its city, and whether a technician goes there
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -25825,7 +25694,7 @@ Request body:
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -26191,7 +26060,7 @@ Every city, its state and zone, the GST registrations, and each city's own rules
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -26293,7 +26162,7 @@ Request body:
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -26432,7 +26301,7 @@ Request body:
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -26583,7 +26452,7 @@ A city deleted, its own prices and rules with it, while nothing else names it
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -26780,7 +26649,7 @@ Request body:
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -26931,7 +26800,7 @@ The national rule back in the city
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -27070,7 +26939,7 @@ Request body:
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -27185,7 +27054,7 @@ A city's price still to come taken back. The one in force and the spent ones sta
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -27326,7 +27195,7 @@ Request body:
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -27441,7 +27310,7 @@ A state's registration taken off: its visits are supplied from the registration 
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -27516,7 +27385,7 @@ A state's registration taken off: its visits are supplied from the registration 
 
 ### PATCH /api/zones/{name}
 
-A zone renamed: its cities, stock places, technicians and the staff grants over it follow, in one batch
+A zone renamed: its cities, stock places, technicians and the roles given over it follow, in one batch
 
 Request body:
 
@@ -27570,7 +27439,7 @@ Request body:
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -27721,7 +27590,7 @@ A zone deleted, while no city, stock place, technician or staff grant names it
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -27832,7 +27701,7 @@ A zone deleted, while no city, stock place, technician or staff grant names it
 
 ### POST /api/zones
 
-A zone added, last in the order: a region of cities a grant of staff access may name
+A zone added, last in the order: a region of cities a role may be given in
 
 Request body:
 
@@ -27898,7 +27767,7 @@ Request body:
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -27995,7 +27864,7 @@ Every point a hair system is checked against as it arrives, in order
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -28088,7 +27957,7 @@ Request body:
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -28217,7 +28086,7 @@ Request body:
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -28368,7 +28237,7 @@ A point deleted, while no claim names it
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -28489,7 +28358,7 @@ The day's half-slot times in force, every change set, and the earliest a change 
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -28592,7 +28461,7 @@ Request body:
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -28707,7 +28576,7 @@ The last change of the times withdrawn, while nothing is booked or held on its d
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -28858,7 +28727,7 @@ Everything held about a client, as the page their app downloads, for Care to sen
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -28943,7 +28812,7 @@ Every day from today on that no visit is offered, with the visits still booked o
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -29036,7 +28905,7 @@ Request body:
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -29121,7 +28990,7 @@ How many visits are still booked on days ops are about to close, in one city or 
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -29214,7 +29083,7 @@ Request body:
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -29299,7 +29168,7 @@ Every service, offered or retired, with every price it has had and is to have, a
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -29392,7 +29261,7 @@ Request body:
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -29559,7 +29428,7 @@ Request body:
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -29726,7 +29595,7 @@ Request body:
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -29893,7 +29762,7 @@ Request body:
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -30060,7 +29929,7 @@ Request body:
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -30227,7 +30096,7 @@ Request body:
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -30386,7 +30255,7 @@ Offer a retired service again, or take back a retirement still to come
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -30509,7 +30378,7 @@ Every package with its hair systems, service visit and replacement, and every pr
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -30602,7 +30471,7 @@ Request body:
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -30768,7 +30637,7 @@ Request body:
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -30920,7 +30789,7 @@ Delete a package added by mistake, while nothing was sold under it
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -31086,7 +30955,7 @@ Request body:
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -31252,7 +31121,7 @@ Request body:
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -31410,7 +31279,7 @@ Sell a retired package again, or take back a retirement still to come
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -31585,7 +31454,7 @@ Request body:
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -31670,7 +31539,7 @@ Every consumable, and what each service is expected to use
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -31764,7 +31633,7 @@ Request body:
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -31858,7 +31727,7 @@ Request body:
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -31987,7 +31856,7 @@ Request body:
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -32108,7 +31977,7 @@ Offer a retired consumable again
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -32229,7 +32098,7 @@ Delete a consumable added by mistake, while no stock of it has moved and no job 
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -32394,7 +32263,7 @@ Request body:
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -32496,7 +32365,7 @@ Request body:
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -32545,7 +32414,7 @@ Each kind of visit's checklist and the partial reasons, as the technician app re
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -32638,7 +32507,7 @@ Request body:
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -32731,7 +32600,7 @@ Request body:
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -32824,7 +32693,7 @@ Request body:
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -32917,7 +32786,7 @@ Request body:
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -33010,7 +32879,7 @@ Request body:
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -33059,7 +32928,7 @@ Every place, what each holds of each consumable, what is low, and the latest mov
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -33152,7 +33021,7 @@ Request body:
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -33245,7 +33114,7 @@ Request body:
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -33374,7 +33243,7 @@ Request body:
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -33503,7 +33372,7 @@ Request body:
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -33854,7 +33723,7 @@ Request body:
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -34011,7 +33880,7 @@ A transfer sent back to where it left, before it arrived
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -34132,7 +34001,7 @@ What the next four weeks' visits will use, by city, beside what each city holds
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -34217,7 +34086,7 @@ The units a place holds of a hair system, and how many pieces it holds unlabelle
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -34346,7 +34215,7 @@ Request body:
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -34467,7 +34336,7 @@ The piece a label names: its stock code and lot, where it is, and its history
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -34588,7 +34457,7 @@ A lot's label, for its boxes, made the first time it is asked for
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -36149,7 +36018,7 @@ Request body:
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -36306,7 +36175,7 @@ An order part received closed short
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -37288,7 +37157,7 @@ A photograph of stock: the body a JPEG or PNG of at most 2 MB
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -37439,7 +37308,7 @@ A photograph of stock, never cached
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -37560,7 +37429,7 @@ The photographs of the reports a client's chat holds, oldest report first
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -37675,7 +37544,7 @@ One photograph of a report the chat holds, never cached, its viewing logged as a
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -37796,7 +37665,7 @@ Each supplier's last year: on time in full, lead time, quality and claims
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -37845,7 +37714,7 @@ What the photographs and referral cards hold in R2, against their share, and the
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -37894,7 +37763,7 @@ Who Access let through, and where signing out goes
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -37973,7 +37842,7 @@ Delete a code made by mistake, while no booking has ever taken it
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -38131,7 +38000,7 @@ The latest discount codes made, each with its uses and what it has taken off
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -38224,7 +38093,7 @@ Request body:
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -38347,7 +38216,7 @@ Request body:
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -38499,7 +38368,7 @@ Switch a code off: no booking takes it from then on, and its uses stay as they a
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -38639,7 +38508,7 @@ Request body:
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -38828,7 +38697,7 @@ Take the code off a client's visit, before it is paid for, its link is made, or 
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -38985,7 +38854,7 @@ Every use of every discount code, newest first, within the caller's cities
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
 
 ```json
 {
@@ -39024,7 +38893,7 @@ Every use of every discount code, newest first, within the caller's cities
 
 ### POST /api/staff/delete
 
-Take a member of staff off the list, with their grants. What they did stays in the audit log
+Take a member of staff off the list, with their roles. What they did stays in the audit log
 
 Request body:
 
@@ -39078,7 +38947,7 @@ Request body:
 }
 ```
 
-**403**: access_required, or not_permitted: their grants reach beyond the caller's Admin MANAGE, it is the caller, or a service token asks
+**403**: access_required, or not_permitted: their roles reach beyond the caller's Settings · Team MANAGE, it is the caller, or a service token asks
 
 ```json
 {
@@ -39151,185 +39020,7 @@ Request body:
 }
 ```
 
-**409**: last_admin: nobody would be left with Admin MANAGE nationally
-
-```json
-{
-  "allOf": [
-    {
-      "$ref": "#/components/schemas/ErrorResponse"
-    },
-    {
-      "type": "object",
-      "properties": {
-        "error": {
-          "type": "object",
-          "properties": {
-            "code": {
-              "type": "string",
-              "enum": [
-                "last_admin"
-              ]
-            }
-          },
-          "required": [
-            "code"
-          ],
-          "additionalProperties": {}
-        }
-      },
-      "required": [
-        "error"
-      ],
-      "additionalProperties": {}
-    }
-  ]
-}
-```
-
-### GET /api/staff
-
-The Staff list, narrowed to the caller's own places
-
-**200**: The Staff page as it now stands
-
-```json
-{
-  "$ref": "#/components/schemas/StaffBook"
-}
-```
-
-**403**: access_required, or not_permitted
-
-```json
-{
-  "allOf": [
-    {
-      "$ref": "#/components/schemas/ErrorResponse"
-    },
-    {
-      "type": "object",
-      "properties": {
-        "error": {
-          "type": "object",
-          "properties": {
-            "code": {
-              "type": "string",
-              "enum": [
-                "access_required",
-                "not_permitted"
-              ]
-            }
-          },
-          "required": [
-            "code"
-          ],
-          "additionalProperties": {}
-        }
-      },
-      "required": [
-        "error"
-      ],
-      "additionalProperties": {}
-    }
-  ]
-}
-```
-
-### POST /api/staff
-
-Add a member of staff, or replace their grants and whether they are let in
-
-Request body:
-
-```json
-{
-  "$ref": "#/components/schemas/StaffSave"
-}
-```
-
-**200**: The Staff page as it now stands
-
-```json
-{
-  "$ref": "#/components/schemas/StaffBook"
-}
-```
-
-**400**: invalid_request: a grant names no place it may, or the same place twice
-
-```json
-{
-  "allOf": [
-    {
-      "$ref": "#/components/schemas/ErrorResponse"
-    },
-    {
-      "type": "object",
-      "properties": {
-        "error": {
-          "type": "object",
-          "properties": {
-            "code": {
-              "type": "string",
-              "enum": [
-                "invalid_request"
-              ]
-            }
-          },
-          "required": [
-            "code"
-          ],
-          "additionalProperties": {}
-        }
-      },
-      "required": [
-        "error"
-      ],
-      "additionalProperties": {}
-    }
-  ]
-}
-```
-
-**403**: access_required, or not_permitted: the change reaches beyond the caller's Admin MANAGE, or comes from a service token
-
-```json
-{
-  "allOf": [
-    {
-      "$ref": "#/components/schemas/ErrorResponse"
-    },
-    {
-      "type": "object",
-      "properties": {
-        "error": {
-          "type": "object",
-          "properties": {
-            "code": {
-              "type": "string",
-              "enum": [
-                "access_required",
-                "not_permitted"
-              ]
-            }
-          },
-          "required": [
-            "code"
-          ],
-          "additionalProperties": {}
-        }
-      },
-      "required": [
-        "error"
-      ],
-      "additionalProperties": {}
-    }
-  ]
-}
-```
-
-**409**: last_admin: nobody would be left with Admin MANAGE nationally
+**409**: last_admin: nobody active would hold the Admin role nationally
 
 ```json
 {
@@ -39430,7 +39121,7 @@ Request body:
 }
 ```
 
-**403**: access_required, or not_permitted: only a person with Admin MANAGE nationally
+**403**: access_required, or not_permitted: only a person with Settings · Team MANAGE given nationally
 
 ```json
 {
@@ -39523,7 +39214,7 @@ Request body:
 }
 ```
 
-**403**: access_required, or not_permitted: only a person with Admin MANAGE nationally
+**403**: access_required, or not_permitted: only a person with Settings · Team MANAGE given nationally
 
 ```json
 {
@@ -39627,7 +39318,7 @@ Request body:
 }
 ```
 
-**403**: access_required, or not_permitted: only a person with Admin MANAGE nationally
+**403**: access_required, or not_permitted: only a person with Settings · Team MANAGE given nationally
 
 ```json
 {
@@ -39682,6 +39373,184 @@ Request body:
               "type": "string",
               "enum": [
                 "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### GET /api/staff
+
+The Staff list, narrowed to the caller's own places
+
+**200**: The Staff page as it now stands
+
+```json
+{
+  "$ref": "#/components/schemas/StaffBook"
+}
+```
+
+**403**: access_required, or not_permitted
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### POST /api/staff
+
+Add a member of staff with their first role, or switch one on or off
+
+Request body:
+
+```json
+{
+  "$ref": "#/components/schemas/StaffSave"
+}
+```
+
+**200**: The Staff page as it now stands
+
+```json
+{
+  "$ref": "#/components/schemas/StaffBook"
+}
+```
+
+**400**: invalid_request: no first role for someone new, one for someone listed, no such role, or a place it may not be given
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required, or not_permitted: the change reaches beyond the caller's Settings · Team MANAGE, or comes from a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**409**: last_admin: nobody active would hold the Admin role nationally
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "last_admin"
               ]
             }
           },
@@ -40250,7 +40119,7 @@ Request body:
 }
 ```
 
-**403**: access_required, or not_permitted: the place is beyond the caller's Admin MANAGE
+**403**: access_required, or not_permitted: the place is beyond the caller's Settings · Team MANAGE
 
 ```json
 {
@@ -40379,7 +40248,7 @@ Request body:
 }
 ```
 
-**403**: access_required, or not_permitted: the place is beyond the caller's Admin MANAGE
+**403**: access_required, or not_permitted: the place is beyond the caller's Settings · Team MANAGE
 
 ```json
 {
@@ -40470,55 +40339,6 @@ Request body:
               "type": "string",
               "enum": [
                 "last_admin"
-              ]
-            }
-          },
-          "required": [
-            "code"
-          ],
-          "additionalProperties": {}
-        }
-      },
-      "required": [
-        "error"
-      ],
-      "additionalProperties": {}
-    }
-  ]
-}
-```
-
-### GET /api/access/proposal
-
-For the switch from grants: each member of staff's grants, and the roles proposed for them
-
-**200**: The proposal, a person a row
-
-```json
-{
-  "$ref": "#/components/schemas/AccessProposal"
-}
-```
-
-**403**: access_required, or not_permitted: only a national Admin shapes the business's roles
-
-```json
-{
-  "allOf": [
-    {
-      "$ref": "#/components/schemas/ErrorResponse"
-    },
-    {
-      "type": "object",
-      "properties": {
-        "error": {
-          "type": "object",
-          "properties": {
-            "code": {
-              "type": "string",
-              "enum": [
-                "access_required",
-                "not_permitted"
               ]
             }
           },
@@ -40656,7 +40476,6 @@ For the switch from grants: each member of staff's grants, and the roles propose
             "slot_times_in_use",
             "not_permitted",
             "last_admin",
-            "access_model",
             "in_use",
             "figures_conflict",
             "transfer_settled",
@@ -45130,7 +44949,6 @@ For the switch from grants: each member of staff's grants, and the roles propose
             "slot_times_in_use",
             "not_permitted",
             "last_admin",
-            "access_model",
             "in_use",
             "figures_conflict",
             "transfer_settled",
@@ -50614,97 +50432,6 @@ For the switch from grants: each member of staff's grants, and the roles propose
     "conversations",
     "next_cursor",
     "counts"
-  ],
-  "additionalProperties": false
-}
-```
-
-### AccessModel
-
-```json
-{
-  "type": "object",
-  "properties": {
-    "model": {
-      "type": "string",
-      "enum": [
-        "grants",
-        "roles"
-      ]
-    },
-    "roles_since": {
-      "type": [
-        "string",
-        "null"
-      ],
-      "description": "When roles took over; null while grants decide."
-    },
-    "enforced": {
-      "type": "boolean"
-    }
-  },
-  "required": [
-    "model",
-    "roles_since",
-    "enforced"
-  ],
-  "additionalProperties": false
-}
-```
-
-### AccessSwitch
-
-```json
-{
-  "type": "object",
-  "properties": {
-    "use": {
-      "type": "string",
-      "enum": [
-        "roles",
-        "grants"
-      ]
-    },
-    "give": {
-      "type": "array",
-      "items": {
-        "type": "object",
-        "properties": {
-          "email": {
-            "type": "string"
-          },
-          "role": {
-            "type": "string"
-          },
-          "geography": {
-            "type": "string",
-            "enum": [
-              "national",
-              "zone",
-              "city"
-            ]
-          },
-          "place": {
-            "type": [
-              "string",
-              "null"
-            ]
-          }
-        },
-        "required": [
-          "email",
-          "role",
-          "geography",
-          "place"
-        ],
-        "additionalProperties": false
-      },
-      "maxItems": 1000,
-      "description": "Using roles: the proposal's roles the admin confirmed, given as roles take over."
-    }
-  },
-  "required": [
-    "use"
   ],
   "additionalProperties": false
 }
@@ -60179,7 +59906,7 @@ For the switch from grants: each member of staff's grants, and the roles propose
           "type": "null"
         }
       ],
-      "description": "The city they work in, one of GET /api/technicians' cities, which are those the caller's grants reach. Staff with a grant of that city or its zone see them; with none, only a national grant does."
+      "description": "The city they work in, one of GET /api/technicians' cities, which are those the caller's roles reach. Staff with a role in that city or its zone see them; with none, only a role given nationally does."
     },
     "fits_trained": {
       "type": "boolean",
@@ -60251,7 +59978,7 @@ For the switch from grants: each member of staff's grants, and the roles propose
           "type": "null"
         }
       ],
-      "description": "The city they work in, one of GET /api/technicians' cities, which are those the caller's grants reach. Staff with a grant of that city or its zone see them; with none, only a national grant does."
+      "description": "The city they work in, one of GET /api/technicians' cities, which are those the caller's roles reach. Staff with a role in that city or its zone see them; with none, only a role given nationally does."
     },
     "fits_trained": {
       "type": "boolean",
@@ -61918,7 +61645,7 @@ For the switch from grants: each member of staff's grants, and the roles propose
           "type": "null"
         }
       ],
-      "description": "The zone a grant of staff access may name."
+      "description": "The zone a role may be given in."
     },
     "served": {
       "type": "boolean",
@@ -61999,7 +61726,7 @@ For the switch from grants: each member of staff's grants, and the roles propose
           "type": "null"
         }
       ],
-      "description": "The zone a grant of staff access may name."
+      "description": "The zone a role may be given in."
     },
     "served": {
       "type": "boolean",
@@ -64962,7 +64689,7 @@ For the switch from grants: each member of staff's grants, and the roles propose
         ],
         "additionalProperties": false
       },
-      "description": "Every open place down the tree, the warehouse first, and any closed one still holding stock: those in the caller's cities, a hub with every city of its zone, and the warehouse only with a national grant."
+      "description": "Every open place down the tree, the warehouse first, and any closed one still holding stock: those in the caller's cities, a hub with every city of its zone, and the warehouse only with a role given nationally."
     },
     "other_places": {
       "type": "array",
@@ -67674,17 +67401,19 @@ For the switch from grants: each member of staff's grants, and the roles propose
         "grants": {
           "type": "array",
           "items": {
-            "$ref": "#/components/schemas/StaffGrant"
+            "type": "object",
+            "properties": {},
+            "additionalProperties": false
           },
-          "description": "A person's grants; none for a service token."
+          "maxItems": 0,
+          "description": "Always empty: grants no longer decide. Kept for the console of the release before."
         },
         "model": {
           "type": "string",
           "enum": [
-            "grants",
             "roles"
           ],
-          "description": "Whether grants or roles decide."
+          "description": "Always roles. Kept for the console of the release before, which reads it."
         },
         "roles": {
           "type": "array",
@@ -67838,7 +67567,7 @@ For the switch from grants: each member of staff's grants, and the roles propose
             ],
             "additionalProperties": false
           },
-          "description": "Once roles decide, each role a person holds, with its levels; else none."
+          "description": "Each role a person holds, with its levels; none for a service token."
         },
         "may_call": {
           "type": "array",
@@ -67868,7 +67597,7 @@ For the switch from grants: each member of staff's grants, and the roles propose
       "items": {
         "type": "string"
       },
-      "description": "The cities the header's picker offers, in the console's order: each city ops serve or with a technician at work that the caller's grants reach, every one for a grant that reaches everywhere.",
+      "description": "The cities the header's picker offers, in the console's order: each city ops serve or with a technician at work that the caller's roles reach, every one for a role that reaches everywhere.",
       "example": [
         "Gurgaon",
         "Delhi"
@@ -67876,7 +67605,7 @@ For the switch from grants: each member of staff's grants, and the roles propose
     },
     "every_city": {
       "type": "boolean",
-      "description": "Whether the caller's grants reach every city, so the picker offers them all at once; a person whose grants keep to one city has that city alone."
+      "description": "Whether the caller's roles reach every city, so the picker offers them all at once; a person whose roles keep to one city has that city alone."
     }
   },
   "required": [
@@ -67885,63 +67614,6 @@ For the switch from grants: each member of staff's grants, and the roles propose
     "staff",
     "cities",
     "every_city"
-  ],
-  "additionalProperties": false
-}
-```
-
-### StaffGrant
-
-```json
-{
-  "type": "object",
-  "properties": {
-    "department": {
-      "type": "string",
-      "enum": [
-        "operations",
-        "customer_care",
-        "finance",
-        "growth",
-        "admin"
-      ]
-    },
-    "level": {
-      "type": "string",
-      "enum": [
-        "view",
-        "act",
-        "manage"
-      ],
-      "description": "view < act < manage: each level can do what the ones before it can."
-    },
-    "geography": {
-      "type": "string",
-      "enum": [
-        "national",
-        "zone",
-        "city"
-      ]
-    },
-    "place": {
-      "anyOf": [
-        {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 60
-        },
-        {
-          "type": "null"
-        }
-      ],
-      "description": "The zone's or the city's name; null for national."
-    }
-  },
-  "required": [
-    "department",
-    "level",
-    "geography",
-    "place"
   ],
   "additionalProperties": false
 }
@@ -68570,7 +68242,7 @@ For the switch from grants: each member of staff's grants, and the roles propose
     },
     "may_run_access": {
       "type": "boolean",
-      "description": "Whether the caller may switch enforcement and change the service tokens: a person with Admin MANAGE nationally."
+      "description": "Whether the caller may switch enforcement and change the service tokens: a person with Settings · Team MANAGE given nationally."
     },
     "people": {
       "type": "array",
@@ -68586,8 +68258,12 @@ For the switch from grants: each member of staff's grants, and the roles propose
           "grants": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/StaffGrant"
-            }
+              "type": "object",
+              "properties": {},
+              "additionalProperties": false
+            },
+            "maxItems": 0,
+            "description": "Always empty: grants no longer decide. Kept for the console of the release before."
           },
           "added_by": {
             "type": "string"
@@ -68621,7 +68297,6 @@ For the switch from grants: each member of staff's grants, and the roles propose
         "required": [
           "email",
           "active",
-          "grants",
           "added_by",
           "added_at",
           "changed_by",
@@ -68685,7 +68360,7 @@ For the switch from grants: each member of staff's grants, and the roles propose
       "items": {
         "type": "string"
       },
-      "description": "Every city a grant may name."
+      "description": "Every city a role may be given in."
     }
   },
   "required": [
@@ -68720,40 +68395,6 @@ For the switch from grants: each member of staff's grants, and the roles propose
 }
 ```
 
-### StaffSave
-
-```json
-{
-  "type": "object",
-  "properties": {
-    "email": {
-      "type": "string",
-      "maxLength": 254,
-      "format": "email",
-      "description": "Their Cloudflare Access e-mail."
-    },
-    "active": {
-      "type": "boolean",
-      "description": "False keeps them listed, with their grants, but lets them in nowhere."
-    },
-    "grants": {
-      "type": "array",
-      "items": {
-        "$ref": "#/components/schemas/StaffGrant"
-      },
-      "maxItems": 40,
-      "description": "Every grant they are to hold; this replaces them all."
-    }
-  },
-  "required": [
-    "email",
-    "active",
-    "grants"
-  ],
-  "additionalProperties": false
-}
-```
-
 ### StaffServiceToken
 
 ```json
@@ -68776,6 +68417,78 @@ For the switch from grants: each member of staff's grants, and the roles propose
     "label"
   ],
   "additionalProperties": false
+}
+```
+
+### StaffSave
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "email": {
+      "type": "string",
+      "maxLength": 254,
+      "format": "email",
+      "description": "Their Cloudflare Access e-mail."
+    },
+    "active": {
+      "type": "boolean",
+      "description": "False keeps them listed, with their roles, but lets them in nowhere."
+    },
+    "first_role": {
+      "$ref": "#/components/schemas/StaffFirstRole"
+    }
+  },
+  "required": [
+    "email",
+    "active"
+  ],
+  "additionalProperties": false
+}
+```
+
+### StaffFirstRole
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "role": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 60,
+      "description": "A built-in role's key, or one of the business's own's id."
+    },
+    "geography": {
+      "type": "string",
+      "enum": [
+        "national",
+        "zone",
+        "city"
+      ]
+    },
+    "place": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The zone's or the city's name; null for national."
+    }
+  },
+  "required": [
+    "role",
+    "geography",
+    "place"
+  ],
+  "additionalProperties": false,
+  "description": "The role someone not yet listed is added with, which they need; never sent for someone listed."
 }
 ```
 
@@ -68880,29 +68593,12 @@ For the switch from grants: each member of staff's grants, and the roles propose
         "additionalProperties": false
       },
       "description": "The roles held at the caller's own places."
-    },
-    "model": {
-      "type": "string",
-      "enum": [
-        "grants",
-        "roles"
-      ],
-      "description": "Whether grants or roles decide, until switched."
-    },
-    "roles_since": {
-      "type": [
-        "string",
-        "null"
-      ],
-      "description": "When roles took over; null while grants decide."
     }
   },
   "required": [
     "built_in",
     "custom",
-    "held",
-    "model",
-    "roles_since"
+    "held"
   ],
   "additionalProperties": false
 }
@@ -69134,68 +68830,6 @@ For the switch from grants: each member of staff's grants, and the roles propose
   },
   "required": [
     "id"
-  ],
-  "additionalProperties": false
-}
-```
-
-### AccessProposal
-
-```json
-{
-  "type": "object",
-  "properties": {
-    "people": {
-      "type": "array",
-      "items": {
-        "type": "object",
-        "properties": {
-          "email": {
-            "type": "string"
-          },
-          "roles": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "role": {
-                  "type": "string"
-                },
-                "geography": {
-                  "type": "string",
-                  "enum": [
-                    "national",
-                    "zone",
-                    "city"
-                  ]
-                },
-                "place": {
-                  "type": [
-                    "string",
-                    "null"
-                  ],
-                  "description": "The zone's or the city's name; null for national."
-                }
-              },
-              "required": [
-                "role",
-                "geography",
-                "place"
-              ],
-              "additionalProperties": false
-            }
-          }
-        },
-        "required": [
-          "email",
-          "roles"
-        ],
-        "additionalProperties": false
-      }
-    }
-  },
-  "required": [
-    "people"
   ],
   "additionalProperties": false
 }

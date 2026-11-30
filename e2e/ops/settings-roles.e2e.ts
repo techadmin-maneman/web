@@ -12,6 +12,7 @@ import { settings as settingsCopy } from "../../apps/ops/src/content/settings.ts
 import { EDITING } from "../../apps/ops/src/content/common.ts";
 import { BUILT_IN_ROLES } from "../../src/policy/roles.ts";
 import { ROUTE_NEEDS } from "../../src/policy/console-routes.ts";
+import { rolesOf } from "./fixtures/whoami.ts";
 
 const AT = "2026-11-24T07:03:54.415Z";
 const FINANCE = BUILT_IN_ROLES.finance.name;
@@ -39,8 +40,6 @@ const ROLES: OpsReply<"/api/roles"> = {
       given_at: AT,
     },
   ],
-  model: "grants",
-  roles_since: null,
 };
 
 const STAFF: OpsReply<"/api/staff"> = {
@@ -50,7 +49,6 @@ const STAFF: OpsReply<"/api/staff"> = {
     {
       email: "owner@maneman.in",
       active: true,
-      grants: [{ department: "admin", level: "manage", geography: "national", place: null }],
       added_by: "migration 0069",
       added_at: AT,
       changed_by: null,
@@ -59,7 +57,6 @@ const STAFF: OpsReply<"/api/staff"> = {
     {
       email: "gurgaon.lead@maneman.in",
       active: true,
-      grants: [{ department: "operations", level: "act", geography: "city", place: "Gurgaon" }],
       added_by: "owner@maneman.in",
       added_at: AT,
       changed_by: null,
@@ -71,16 +68,20 @@ const STAFF: OpsReply<"/api/staff"> = {
   cities: ["Gurgaon", "Delhi", "Mumbai"],
 };
 
-const NATIONAL_ADMIN = [{ department: "admin", level: "manage", geography: "national", place: null }] as const;
+const NATIONAL_ADMIN = rolesOf([{ department: "admin", level: "manage", geography: "national", place: null }]);
 
-/** Signed in with these grants; while the list is not enforced, every call goes ahead, as the API answers. */
-const signedIn = (grants: readonly object[], enforced = false, mayCall: readonly string[] = Object.keys(ROUTE_NEEDS)) =>
+/** Signed in with these roles; while the list is not enforced, every call goes ahead, as the API answers. */
+const signedIn = (
+  roles: OpsReply<"/api/whoami">["staff"]["roles"],
+  enforced = false,
+  mayCall: readonly string[] = Object.keys(ROUTE_NEEDS),
+) =>
   json({
     signed_in_as: "owner@maneman.in",
     sign_out: null,
     cities: [],
     every_city: true,
-    staff: { enforced, listed: true, grants, model: "grants", roles: [], may_call: mayCall },
+    staff: { enforced, listed: true, grants: [], model: "roles", roles, may_call: mayCall },
   });
 
 async function openRoles(page: Page, extra: Answers = {}): Promise<void> {
@@ -94,7 +95,6 @@ const sent = (page: Page, method: string, path: string) =>
 
 test("lists the built-in roles and the business's own, each with who holds it", async ({ page }) => {
   await openRoles(page);
-  await expect(page.getByText(copy.notYet)).toBeVisible();
   const admin = page
     .getByRole("row")
     .filter({ has: page.getByRole("button", { name: copy.open(BUILT_IN_ROLES.admin.name) }) });

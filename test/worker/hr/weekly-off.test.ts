@@ -62,8 +62,8 @@ beforeEach(async () => {
     ...week(SAMEER, [0, 1, 2, 3, 4, 5, 6]),
     env.DB.prepare("INSERT INTO staff (email, active, added_by, added_at) VALUES (?1, 1, 'test', ?2)").bind(CARE, at),
     env.DB.prepare(
-      `INSERT INTO staff_grants (email, department, level, geography, place, granted_by, granted_at)
-       VALUES (?1, 'customer_care', 'act', 'national', NULL, 'test', ?2)`,
+      `INSERT INTO staff_roles (email, role, geography, place, given_by, given_at)
+       VALUES (?1, 'care_agent', 'national', NULL, 'test', ?2)`,
     ).bind(CARE, at),
     env.DB.prepare("INSERT INTO care_weekly_off (email, weekday, set_by, set_at) VALUES (?1, 0, 'ops', ?2)").bind(
       CARE,

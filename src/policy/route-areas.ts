@@ -1,6 +1,5 @@
 // Each ops route's area in the roles design (./areas.ts): every route ROUTE_NEEDS lists (./console-routes.ts) but
-// those anyone signed in may call, and no other (test/node/policy/route-areas.test.ts). Grants still decide by the
-// route's department; roles will decide by its area.
+// those anyone signed in may call, and no other (test/node/policy/route-areas.test.ts). Roles decide by it.
 
 import type { Area } from "./areas.ts";
 
@@ -357,8 +356,6 @@ export const ROUTE_AREAS: Readonly<Record<string, Area | typeof BY_RULE | typeof
   "DELETE /api/roles/{id}": "settings_team",
   "POST /api/staff/roles": "settings_team",
   "POST /api/staff/roles/take": "settings_team",
-  "GET /api/access/proposal": "settings_team",
-  "POST /api/access/roles": "settings_team",
   // Settings · System.
   "GET /api/storage": "settings_system",
 };

@@ -1,14 +1,18 @@
-// Each client's named Care person (docs/decisions/0131-care-people.md): the Care team are the active staff with a
-// national Customer Care grant of Act or Manage; a client is given, at their first chat, the one with the fewest
-// clients, and a Customer Care manager can move a client to another. Each move is audited.
+// Each client's named Care person (docs/decisions/0131-care-people.md): the Care team are the active staff holding a
+// Care role nationally (src/policy/roles.ts CARE_ROLES); a client is given, at their first chat, the one with the
+// fewest clients, and a Customer Care manager can move a client to another. Each move is audited.
 
+import { CARE_ROLES } from "../../policy/roles.ts";
 import { auditStatement, type AuditActor } from "../platform/audit.ts";
 
-/** The Care team, by e-mail: active staff with a national Customer Care grant that can answer, Act or Manage. */
-const CARE_TEAM = `SELECT s.email FROM staff s
-  WHERE s.active = 1 AND EXISTS (
-    SELECT 1 FROM staff_grants g WHERE g.email = s.email AND g.department = 'customer_care'
-      AND g.level IN ('act', 'manage') AND g.geography = 'national')`;
+/** That the person at `email` is on the Care team: holds a Care role, given nationally (CARE_ROLES). */
+export const onCareTeam = (email: string): string =>
+  `EXISTS (SELECT 1 FROM staff_roles care WHERE care.email = ${email} AND care.geography = 'national'
+     AND (care.role IN (${CARE_ROLES.map((role) => `'${role}'`).join(", ")}) OR EXISTS (SELECT 1 FROM role_levels l
+       WHERE l.role_id = care.role AND l.area = 'clients_care' AND l.level IN ('act', 'manage'))))`;
+
+/** The Care team, by e-mail: active staff holding a Care role nationally. */
+const CARE_TEAM = `SELECT s.email FROM staff s WHERE s.active = 1 AND ${onCareTeam("s.email")}`;
 
 export interface CareMember {
   readonly email: string;

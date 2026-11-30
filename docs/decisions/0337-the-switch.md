@@ -1,6 +1,6 @@
 # 0337. The switch: roles decide, with a week to switch back
 
-- Status: accepted
+- Status: accepted. Amended 30 November 2026 by [0340](0340-grants-dropped.md): grants are dropped, so the switch and the week to switch back are gone; the rest stands.
 - Date: 2026-11-29
 - Topic: The ops console
 

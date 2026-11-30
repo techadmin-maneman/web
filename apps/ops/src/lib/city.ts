@@ -1,4 +1,4 @@
-// The city the whole console is narrowed to, chosen in the header (ADR 0225) from the cities the person's grants reach
+// The city the whole console is narrowed to, chosen in the header (ADR 0225) from the cities the person's roles reach
 // (ADR 0228): every page that lists by city reads it. A person with one city has it, and no choice of every city. A
 // choice is kept in this browser with the e-mail of the person who made it, so it is theirs alone, and is let go where
 // that is someone else or the city is not one of theirs. Null is every city.
@@ -49,9 +49,9 @@ function keep(choice: Kept | null): void {
 export interface CityChoice {
   /** The city chosen; null for every city. */
   readonly city: string | null;
-  /** The cities the person's grants reach, in the console's order, once the API has said. */
+  /** The cities the person's roles reach, in the console's order, once the API has said. */
   readonly cities: readonly string[];
-  /** Whether the person may look at every city at once: their grants reach everywhere, or more than one city. */
+  /** Whether the person may look at every city at once: their roles reach everywhere, or more than one city. */
   readonly everyCity: boolean;
   readonly choose: (city: string | null) => void;
 }

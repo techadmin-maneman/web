@@ -1,4 +1,4 @@
-// The zones that group cities, as NCR does, which a grant of staff access may name
+// The zones that group cities, as NCR does, which a role given to staff may name
 // (docs/decisions/0109-console-departments-and-access.md). Admin › Cities adds one, renames it and deletes one nothing
 // names; a city is put in it from its own row.
 
@@ -44,12 +44,11 @@ export type ZoneRefusal = "not_found" | "taken" | "in_use";
 const zoneExists = async (db: D1Database, name: string): Promise<boolean> =>
   (await db.prepare("SELECT 1 FROM zones WHERE name = ?1").bind(name).first()) !== null;
 
-/** That nothing names the zone `name`, a bound parameter or a column: no city, stock place, technician or grant. */
+/** That nothing names the zone `name`, a bound parameter or a column: no city, stock place, technician or role. */
 const unnamed = (name: string): string =>
   `NOT EXISTS (SELECT 1 FROM cities WHERE zone = ${name})
    AND NOT EXISTS (SELECT 1 FROM stock_places WHERE zone = ${name})
    AND NOT EXISTS (SELECT 1 FROM technicians WHERE zone = ${name})
-   AND NOT EXISTS (SELECT 1 FROM staff_grants WHERE geography = 'zone' AND place = ${name})
    AND NOT EXISTS (SELECT 1 FROM staff_roles WHERE geography = 'zone' AND place = ${name})`;
 
 /** The zones nothing names, which may be deleted. */
@@ -64,7 +63,7 @@ const refusedByZones = (error: unknown): boolean =>
 
 /**
  * A zone renamed, every row that names it moved to the new name in the same batch: its cities, stock places and
- * technicians, and the staff grants over it. The new name stands first, so nothing ever names a zone that is not there.
+ * technicians, and the roles given over it. The new name stands first, so nothing ever names a zone that is not there.
  * Where the old name has gone, or another zone goes by the new one however cased, the new row takes no sort and the
  * whole batch fails, so nothing moves and nothing is audited.
  */
@@ -93,7 +92,6 @@ export async function renameZone(
       db.prepare("UPDATE cities SET zone = ?2 WHERE zone = ?1").bind(from, to),
       db.prepare("UPDATE stock_places SET zone = ?2 WHERE zone = ?1").bind(from, to),
       change.technicians,
-      db.prepare("UPDATE staff_grants SET place = ?2 WHERE geography = 'zone' AND place = ?1").bind(from, to),
       db.prepare("UPDATE staff_roles SET place = ?2 WHERE geography = 'zone' AND place = ?1").bind(from, to),
       db.prepare("DELETE FROM zones WHERE name = ?1").bind(from),
       auditStatement(db, { ...audit, action: "zone.rename", subject: { kind: "zone", id: to }, detail: { from } }, now),
@@ -105,7 +103,7 @@ export async function renameZone(
   return "renamed";
 }
 
-/** A zone deleted, while nothing names it: no city, stock place, technician or staff grant; audited only if it went. */
+/** A zone deleted, while nothing names it: no city, stock place, technician or role; audited only if it went. */
 export async function deleteZone(
   db: D1Database,
   name: string,

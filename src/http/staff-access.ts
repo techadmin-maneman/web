@@ -1,5 +1,5 @@
-// The Staff list on every ops call. Each route asks for a department at a level (src/policy/console-routes.ts); the
-// caller's grants answer it (src/policy/access.ts). While the list is not enforced nothing is refused or narrowed, and
+// The Staff list on every ops call. Each route asks for a level in an area (src/policy/console-routes.ts); the
+// caller's roles answer it (src/policy/decide.ts). While the list is not enforced nothing is refused or narrowed, and
 // what would have been refused is logged under the call's request ID, which its audit entry shares. A client is
 // found by ID only within the caller's cities (clientInReach).
 
@@ -46,7 +46,7 @@ export function goesAhead(c: Context<AppEnv>, access: CallerAccess, allowed: boo
 const askedOf = (need: RouteNeed | undefined): string =>
   need === undefined ? "unlisted" : `${need.department}:${need.level}`;
 
-/** Refuses a call the caller's grants do not reach, once the list is enforced. Follows auditCall. */
+/** Refuses a call the caller's roles do not reach, once the list is enforced. Follows auditCall. */
 export const requireStaffAccess = createMiddleware<AppEnv>(async (c, next) => {
   const need = needOf(c.req.method, routePath(c, -1));
   if (need === SIGNED_IN) return next();
@@ -57,10 +57,10 @@ export const requireStaffAccess = createMiddleware<AppEnv>(async (c, next) => {
 });
 
 /**
- * Whether the caller's own grants reach `need`, whether or not the list is enforced: for what a route does differently
+ * Whether the caller's own roles reach `need`, whether or not the list is enforced: for what a route does differently
  * by who the caller is, as a remedy past the limit is given at once by one who may approve it.
  */
-export async function grants(c: Context<AppEnv>, need: RouteNeed): Promise<boolean> {
+export async function reaches(c: Context<AppEnv>, need: RouteNeed): Promise<boolean> {
   return meets(await callerAccess(c), need);
 }
 
@@ -71,8 +71,8 @@ export async function permits(c: Context<AppEnv>, need: RouteNeed): Promise<bool
 }
 
 /**
- * The places this route's work reaches for the caller: everywhere, or the cities their grants name in the route's
- * department at the route's level. For a route that keeps to the caller's own places (`ownPlaces`).
+ * The places this route's work reaches for the caller: everywhere, or the cities their roles are given in that reach
+ * the route's area at the route's level. For a route that keeps to the caller's own places (`ownPlaces`).
  */
 export async function routeReach(c: Context<AppEnv>): Promise<PlacesReached> {
   const need = needOf(c.req.method, routePath(c, -1));
@@ -104,7 +104,7 @@ export async function withinRouteReach(c: Context<AppEnv>, kind: PlacedRecord, i
 }
 
 /**
- * As `permits`, for a choice on one record, as waiving a no-show's charge is: the caller's grants must reach what it
+ * As `permits`, for a choice on one record, as waiving a no-show's charge is: the caller's roles must reach what it
  * asks in the record's city.
  */
 export async function permitsOn(c: Context<AppEnv>, need: RouteNeed, kind: PlacedRecord, id: string): Promise<boolean> {

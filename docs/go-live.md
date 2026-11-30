@@ -148,7 +148,7 @@ With self-serve booking off, a consultation booked on the site is a request: the
 **Before it:**
 
 - [ ] The payment run of section 2 passed (item 8): for the switch-on of payments after the launch, not the launch release itself.
-- [x] **The console's permissions in production** (ADRs 0109 and 0189): Access control switched on 25 October 2026, before the console had any staff or calls; `STAFF_BOOTSTRAP_ADMINS` keep you in while the list is empty. Add each person's grants at Admin › Staff as they join.
+- [x] **The console's permissions in production** (ADRs 0109 and 0189): Access control switched on 25 October 2026, before the console had any staff or calls; `STAFF_BOOTSTRAP_ADMINS` keep you in while the list is empty. Add each person at Settings › Team › Staff with their first role as they join; roles decide what each may do (ADR 0340).
 - [ ] Razorpay live, for the switch-on of payments a couple of hours after the launch release: KYC, live keys, and the live webhook to `https://maneman.in/api/hooks/razorpay` with the ten events of "The dashboards" below, `settlement.processed` among them (items 5, 6 and 154; provisioning, step 11c).
 - [ ] The Razorpay and Zoho tables of "The dashboards" below walked on staging and production, each result recorded.
 - [ ] The CA's answers, and GST on in Books with the real GSTIN, Books synced again (items 2, 3, 9, 14, 16, 17 and 26).
