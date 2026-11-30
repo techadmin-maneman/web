@@ -34,14 +34,12 @@ export type LineSent = "sent" | "same" | "withdrawn" | "none" | "left" | "elsewh
 /** 1 where Frappe took a change, else 0: what a send counts. */
 export const counted = (sent: LineSent): number => (sent === "sent" || sent === "withdrawn" ? 1 : 0);
 
-/** Sends the line, or takes it back where its figure is nothing. */
-export async function sendLine(
+/** Sends the line at its figure, dated for a leaver; one who left before the month gets none, and Finance is told. */
+async function sendFigure(
   context: HrContext,
   person: PaidPerson,
   line: { readonly component: HrPayLine["component"]; readonly rupees: number; month: string; marker: string },
 ): Promise<LineSent> {
-  const { hr } = context;
-  if (line.rupees <= 0) return hr.withdrawPayLine(person.employeeId, line.marker);
   const payrollDate = await payDayOf(context, person.employeeId, line.month);
   if (payrollDate === null) {
     const about = `${person.name} left before ${line.month}, so ${line.marker} was not sent to payroll`;
@@ -49,7 +47,7 @@ export async function sendLine(
     await taskOnce(context.db, context.now, { what, city: null, about, department: "finance" });
     return "left";
   }
-  const sent = await hr.sendPayLine({
+  const sent = await context.hr.sendPayLine({
     employeeId: person.employeeId,
     component: line.component,
     amount: line.rupees,
@@ -60,6 +58,28 @@ export async function sendLine(
     // Linked to another Frappe employee since the line went: the line stands on the one before.
     const about = `${line.marker} stands on another Frappe employee than ${person.name}'s`;
     const what = `${about}: take it back there in Frappe, then send the month again.`;
+    await taskOnce(context.db, context.now, { what, city: null, about, department: "finance" });
+  }
+  return sent;
+}
+
+/**
+ * Sends the line, or takes it back where its figure is nothing. A draft slip keeps the lines it was made with, so a
+ * change after HR made the month's draft is told to Finance: the draft is made again before it is approved.
+ */
+export async function sendLine(
+  context: HrContext,
+  person: PaidPerson,
+  line: { readonly component: HrPayLine["component"]; readonly rupees: number; month: string; marker: string },
+): Promise<LineSent> {
+  const { hr } = context;
+  const sent =
+    line.rupees <= 0
+      ? await hr.withdrawPayLine(person.employeeId, line.marker)
+      : await sendFigure(context, person, line);
+  if (counted(sent) === 1 && (await hr.slipDrafted(person.employeeId, line.month))) {
+    const about = `${person.name}'s draft payslip for ${line.month} no longer matches the console's pay lines`;
+    const what = `${about}: delete the draft and create it again from the Payroll Entry before approving it.`;
     await taskOnce(context.db, context.now, { what, city: null, about, department: "finance" });
   }
   return sent;

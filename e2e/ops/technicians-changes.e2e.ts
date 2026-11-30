@@ -335,6 +335,7 @@ test("lists the technicians switched off apart, and switches one back on", async
         hours: [],
         home: null,
         radius_km: null,
+        frappe_url: null,
       },
     ],
     switched_off: [],

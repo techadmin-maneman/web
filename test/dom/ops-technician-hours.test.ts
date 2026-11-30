@@ -33,6 +33,7 @@ const IMRAN: Technician = {
   hours: [],
   home: null,
   radius_km: null,
+  frappe_url: null,
 };
 
 let page: HTMLDivElement;
