@@ -594,7 +594,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0210](0210-booking-by-start-time.md) | Booking by start time | 2026-10-18 | accepted | [0223](0223-reach-from-home.md), [0287](0287-a-start-googles-drive-refused-is-not-offered.md), [0289](0289-who-takes-a-visit.md), [0290](0290-allotted-the-evening-before.md) |
 | [0211](0211-packages.md) | Packages | 2026-10-18 | accepted |  |
 | [0212](0212-editing-in-place.md) | Editing in place | 2026-10-18 | accepted | [0313](0313-the-settings-screens-to-the-22-november-redesign.md), [0314](0314-change-everywhere-and-forms-in-a-grid.md) |
-| [0213](0213-the-sites-second-copy-round.md) | The site's second copy round | 2026-10-19 | accepted | [0263](0263-the-home-pages-order-and-bands.md), [0279](0279-one-rule-for-paying-and-the-tagline-as-written.md) |
+| [0213](0213-the-sites-second-copy-round.md) | The site's second copy round | 2026-10-19 | accepted | [0263](0263-the-home-pages-order-and-bands.md), [0279](0279-one-rule-for-paying-and-the-tagline-as-written.md), [0346](0346-the-sites-visit-lengths.md) |
 | [0214](0214-from-the-site-into-the-app.md) | From the site into the app, and the look on the page | 2026-10-19 | accepted | [0217](0217-the-try-ons-photo-taken-and-looked-at.md), [0285](0285-every-site-booking-is-a-sign-in.md) |
 | [0215](0215-the-range-as-a-table.md) | The range as a table | 2026-10-19 | accepted |  |
 | [0216](0216-the-sites-polish-pass.md) | The site's polish pass | 2026-10-19 | accepted | [0262](0262-the-sites-typeface-and-palette.md), [0263](0263-the-home-pages-order-and-bands.md) |
@@ -706,7 +706,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0322](0322-care-times.md) | Customer Care's times, to the minute | 2026-11-25 | accepted |  |
 | [0323](0323-the-unanswered-lead-alert.md) | The unanswered-lead alert | 2026-11-25 | accepted |  |
 | [0324](0324-the-weekly-dashboard.md) | The weekly dashboard | 2026-11-25 | accepted |  |
-| [0325](0325-search-pages-and-opening-hours.md) | Search pages and the business's opening hours | 2026-11-25 | accepted | [0326](0326-one-page-per-city.md) |
+| [0325](0325-search-pages-and-opening-hours.md) | Search pages and the business's opening hours | 2026-11-25 | accepted | [0326](0326-one-page-per-city.md), [0346](0346-the-sites-visit-lengths.md) |
 | [0326](0326-one-page-per-city.md) | One page per city, and one footer | 2026-11-26 | accepted | [0327](0327-a-city-switched-off.md), [0344](0344-call-beside-whatsapp-and-careers.md) |
 | [0327](0327-a-city-switched-off.md) | A city switched off | 2026-11-26 | accepted |  |
 | [0328](0328-a-notice-in-its-own-wash.md) | A notice in its own wash, one empty state, and every option in view | 2026-11-29 | accepted |  |

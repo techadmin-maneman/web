@@ -4692,7 +4692,7 @@
     "surface": "site",
     "group": "Invite page",
     "where": "referral",
-    "text": "Consultation and fit · 90 minutes",
+    "text": "Consultation and fit · 2.5 hours",
     "reviewed": false
   },
   {
@@ -5228,7 +5228,7 @@
     "surface": "site",
     "group": "Invite page",
     "where": "referral",
-    "text": "90 minutes at home. Paid through a Razorpay link once you’re fitted.",
+    "text": "2.5 hours at home. Paid through a Razorpay link once you’re fitted.",
     "reviewed": false
   },
   {
@@ -5701,6 +5701,14 @@
     "group": "Every page",
     "where": "visitLength",
     "text": "90 minutes",
+    "reviewed": false
+  },
+  {
+    "key": "site:service/visitLength.oneVisit",
+    "surface": "site",
+    "group": "Every page",
+    "where": "visitLength",
+    "text": "2.5 hours",
     "reviewed": false
   },
   {

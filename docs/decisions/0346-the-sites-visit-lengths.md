@@ -1,7 +1,7 @@
 # 0346. The site's visit lengths are its own
 
 - Status: accepted, on the owner's ruling of 1 December 2026
-- Amends [0102](0102-window-times.md)
+- Amends [0102](0102-window-times.md), [0213](0213-the-sites-second-copy-round.md) (decision 6) and [0325](0325-search-pages-and-opening-hours.md) (decision 3), which had the site's lengths the console's
 - Date: 2026-12-01
 - Topic: The site
 

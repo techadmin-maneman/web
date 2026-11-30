@@ -188,7 +188,7 @@ export const referral = {
   },
   howItWorks: {
     title: "How it works",
-    // The lengths are the backend's (service.ts). The three steps are the home page's own, by name.
+    // The lengths are the site's own (service.ts). The three steps are the home page's own, by name.
     steps: [
       {
         n: "1",
@@ -255,7 +255,7 @@ export const referral = {
       legend: "What to book",
       options: [
         { id: "consultation", label: `Consultation · ${visitLength.consultation}` },
-        { id: "one_visit", label: `Consultation and fit · ${visitLength.firstFit}` },
+        { id: "one_visit", label: `Consultation and fit · ${visitLength.oneVisit}` },
       ] satisfies readonly { id: OpenWindows["plan"]; label: string }[],
       // The first fit's three hours do not fit in the evening's half-slots, so the one visit starts earlier. A laptop
       // says so before how it is paid; a phone says only how it is paid.
@@ -377,7 +377,7 @@ export const referral = {
     body: "Your technician arrives in those hours. Details are on WhatsApp at +91 {mobile}.",
     ready: {
       consultation: `${capitalised(visitLength.consultation)} at home, and free. Fitted the same day if your hair system is in the technician’s kit.`,
-      oneVisit: `${capitalised(visitLength.firstFit)} at home. Paid through a Razorpay link once you’re fitted.`,
+      oneVisit: `${capitalised(visitLength.oneVisit)} at home. Paid through a Razorpay link once you’re fitted.`,
     },
     calendar: {
       label: "Add to your calendar",

@@ -14,6 +14,8 @@ export const visitLength = {
   consultation: lengthWords(60),
   service: lengthWords(60),
   firstFit: lengthWords(90),
+  /** The consultation and the fit in one visit (docs/decisions/0105-a-consultation-and-fit-in-one-visit.md). */
+  oneVisit: "2.5 hours",
 };
 
 /** The same words opening a sentence: "An hour". */

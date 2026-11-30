@@ -1,4 +1,4 @@
-// A visit's length as a sentence says it, the same on the site and in what its build reads from the API: under two
+// A visit's length as a sentence says it, the same on the site and in the apps: under two
 // hours in minutes, "60 minutes", "90 minutes"; from two hours, "2 hours", "2 hours 15 minutes". It imports nothing, so
 // a build script in plain Node can use it.
 
