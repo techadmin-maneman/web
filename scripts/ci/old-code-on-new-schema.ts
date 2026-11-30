@@ -51,7 +51,7 @@ console.log(`${base}'s code, with this branch's migrations, in ${deployed}`);
 // the replacement visit that was to replace them, which a newer trigger rightly counts as not booked, and gives them
 // the seed's timestamps for due days, which the code never writes, so Tasks lists them outside its documented reply.
 // Those that take a member of staff off the list clear their grant rows, a table a newer schema drops before production
-// holds anyone (docs/decisions/0340-grants-dropped.md); one sets the switch's column a newer schema drops, by hand.
+// holds anyone (docs/decisions/0342-grants-dropped-before-launch.md); one sets the switch's column it drops, by hand.
 const NEWER_SCHEMA_TESTS = [
   "restoring the whole database",
   "starts from a row in every table",
@@ -61,9 +61,11 @@ const NEWER_SCHEMA_TESTS = [
   "name a partial visit's task on the Tasks board in ops' words",
   "is never changed or deleted once made",
   "reads no more for moves, pieces, invites and partial visits",
-  "taken off the list",
+  "keeps one Admin when two are taken off the list at once",
   "takes an inactive Admin off the list",
   "takes a member of staff off the list with their roles",
+  "is audited with each role they held, by role and place",
+  "goes with a member of staff taken off the list",
   "lists a reader the rules of their own areas",
 ];
 const skipNewerSchemaTests = `^(?!.*(${NEWER_SCHEMA_TESTS.join("|")})).*$`;

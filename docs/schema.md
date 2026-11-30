@@ -40,7 +40,7 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 | Where clients came from, and what Google and Meta were told | `visitors`, `touches`, `person_attribution`, `conversions` | A visit, chat or call since is not put down to its channel, what a client told ops is gone, and a conversion recorded since is never sent | Adding the touches and conversions since `<T>` from the copy, then bringing each person's attribution up to date from their touches |
 | Referrals and credits | `referral_codes`, `referral_attributions`, `credit_ledger`, `waitlist_entries`, `referral_channels`, `channel_attributions`, `partner_payouts`, `spend_entries`, `campaign_links` | A credit, a grant, a partner, a partner's payment, an entry of spend, a campaign link or a place on a waitlist disappears | The rows since `<T>`. `credit_ledger` is only ever added to |
 | Ops' settings and what we sell | `ops_settings`, `price_book`, `po_letterhead`, `standard_costs`, `targets`, `services`, `packages`, `slot_times`, `serviceable_pincodes`, `technician_leave`, `leave_requests`, `technician_hours`, `visit_blackouts`, `city_blackouts`, `cities`, `city_prices`, `city_settings`, `gst_registrations`, `zones`, `consumables`, `hair_systems`, `consumable_usage`, `suppliers`, `supplier_items`, `qc_points`, `checklist_items`, `partial_reasons`, `lost_reasons`, `not_fitted_reasons`, `failure_reasons`, `pay_grades`, `visit_pay_rates`, `word_versions`, `site_word_publishes` | A price, package, service, rule, area, day's times, day off, consumable, supplier, job-sheet list, pay rate or wording set since goes back | Setting it again in the console, which audits it |
-| Staff and access | `staff`, `staff_service_tokens`, `staff_access_mode`, `roles`, `role_levels`, `staff_roles` | Someone taken off the Staff list since, or a grant taken back, is let in again | Setting it again on the Staff page, before anything else |
+| Staff and access | `staff`, `staff_service_tokens`, `staff_access_mode`, `roles`, `role_levels`, `staff_roles` | Someone taken off the Staff list since, or a role taken back, is let in again | Setting it again on the Staff page, before anything else |
 | Tasks | `task_owners`, `task_closures`, `task_spans`, `stock_risks`, `staff_tasks`, `task_snoozes` | A task closed since opens again, one given to someone since is nobody's, a task's span closed since closes again the next night, dated then, a fit's stock risk is found or cleared again within the hour, a task written by hand since is gone, one marked done since open again, and one snoozed since is back on the board | Closing or giving it again on the Tasks board |
 | The audit log | `audit_log` | Who did what since `<T>` | Adding the rows since `<T>`: they are only ever added |
 | New people, leads, addresses and try-ons | `people`, `leads`, `addresses`, `tryon_jobs`, `crm_contact_updates` | Bookings and leads made since are lost here; the CRM has the leads | The rows since `<T>` |
@@ -199,7 +199,7 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 - [sos_alerts](#sos_alerts): A technician's SOS, kept until ops mark it handled: whose, the visit, when, said safe, and where they were while it is open (ADR 0248).
 - [spend_entries](#spend_entries): Spend to win clients, by the day, for a city or national, by channel: typed on the console's Spend page, taken from an ad account's CSV, or a society activation's costs; one taken off kept, with who and when (ADR 0150, ADR 0288).
 - [staff](#staff): Each member of staff on the console's Staff list, by their Access e-mail, and whether they are let in (ADR 0109).
-- [staff_access_mode](#staff_access_mode): One row: whether the console enforces the Staff list yet, whether grants or roles decide, and who last switched it (ADRs 0109, 0335).
+- [staff_access_mode](#staff_access_mode): One row: whether the console enforces the Staff list yet, and who last set it (ADRs 0109, 0342).
 - [staff_notes](#staff_notes): Staff's short notes on a client, at the top of their page: a change writes a new note in the place of the one before, and one taken off is marked so, never deleted, until an erasure.
 - [staff_push_subscriptions](#staff_push_subscriptions): The phones that take a Care person's unanswered-lead pushes, one subscription a phone, by the push service's address (ADR 0323).
 - [staff_roles](#staff_roles): The roles each member of staff holds, each at a place: national, a zone or a city (ADR 0335).
@@ -3479,7 +3479,7 @@ Made by `0069_staff_and_access.sql`; changed by `0121_care_shifts.sql`.
 
 ## staff_access_mode
 
-One row: whether the console enforces the Staff list yet, whether grants or roles decide, and who last switched it (ADRs 0109, 0335).
+One row: whether the console enforces the Staff list yet, and who last set it (ADRs 0109, 0342).
 
 Made by `0069_staff_and_access.sql`; changed by `0242_roles.sql`, `0243_roles_since.sql`, `0246_grants_dropped.sql`.
 

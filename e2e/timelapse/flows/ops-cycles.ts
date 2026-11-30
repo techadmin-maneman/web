@@ -568,8 +568,8 @@ interface Probe {
 }
 
 /**
- * The Staff list enforced, then each department held to its grants: what a grant reaches answers, what it does not
- * is refused, and a city head reads only their own city's clients. Signed in as each person locally (src/http/access.ts).
+ * The Staff list enforced, then each person held to their roles: what a role reaches answers, what it does not is
+ * refused, and a city head reads only their own city's clients. Signed in as each person locally (src/http/access.ts).
  */
 export async function permissions(sim: Sim, wave: string): Promise<void> {
   const gurgaon = sim.world.clients.find((each) => each.city === "Gurgaon" && !each.erased);
@@ -585,7 +585,7 @@ export async function permissions(sim: Sim, wave: string): Promise<void> {
       path: `/api/payments/ledger?from=${dateOf(1)}&to=${dateOf(sim.clock.day)}`,
       allowed: true,
     },
-    { as: "finance@maneman.example", method: "GET", path: "/api/dispatch", allowed: false },
+    { as: "finance@maneman.example", method: "GET", path: "/api/staff", allowed: false },
     { as: "stranger@maneman.example", method: "GET", path: "/api/tasks", allowed: false },
     ...(gurgaon?.id === undefined
       ? []

@@ -1,6 +1,6 @@
 # 0340. Grants dropped: roles decide alone
 
-- Status: accepted
+- Status: accepted. Amended 30 November 2026 by [0342](0342-grants-dropped-before-launch.md): the table, the columns and the fields kept for a release go before launch.
 - Date: 2026-11-30
 - Topic: The ops console
 
@@ -45,8 +45,7 @@ write.
 - A service token reads the Staff list and the roles held as nobody: their reads ask a person's Settings · Team.
 - No migration. `staff_grants`, and `staff_access_mode`'s `model` and `roles_since`, are no longer read or written,
   except that removing someone still clears their grant rows, which name them. whoami still sends `grants: []` and
-  `model: "roles"` for the console of the release before, and the Staff list each person's empty `grants`. Migration
-  0246 drops the table and the columns, and the three fields go with it, before production holds anyone (owner, 30 Nov).
+  `model: "roles"` for the console of the release before. Each goes in a later release (`docs/migrations.md`).
 - Who is on the Care team, and so is given clients, is ruled here for the owner to confirm.
 - Tests:
   - `test/worker/ops/last-admin.test.ts`, with an inactive Admin taken off and an Admin switched on since anyone
