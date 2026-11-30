@@ -104,7 +104,8 @@ const TechniciansSchema = z
             description: "Straight-line km from home they take visits within; null takes the business's (ADR 0289).",
           }),
           frappe_url: z.union([z.string(), z.null()]).openapi({
-            description: "Their record in Frappe HR, where HR is on and they are linked to an employee (ADR 0339).",
+            description:
+              "Their record in Frappe HR, where HR is on, they are linked to an employee, and the caller's Finance reach covers their city (ADR 0339).",
           }),
         })
         .strict(),
@@ -168,12 +169,15 @@ export function registerOpsField(app: App): void {
         opsInputs(c),
         hrEmployees(c.env.DB),
       ]);
+    // The link to a technician's record in Frappe HR is Finance's, where its reach covers their city.
+    const finance = await reachOf(c, { department: "finance", level: "view", area: "money" });
     const everyone = roll.filter((technician) => reachesCity(reach, technician.city));
     const { settings } = c.var.config;
     const site = c.var.deps.hr === null ? null : (settings.frappe?.url ?? null);
-    const frappeUrlOf = (id: string) => {
-      const employee = linked.get(id);
-      return site === null || employee === undefined ? null : `${site}/app/employee/${encodeURIComponent(employee)}`;
+    const frappeUrlOf = (technician: RosterTechnician) => {
+      const employee = linked.get(technician.id);
+      if (site === null || employee === undefined || !reachesCity(finance, technician.city)) return null;
+      return `${site}/app/employee/${encodeURIComponent(employee)}`;
     };
     const outOfCodes = await outOfCodesToday(c.env.DB, everyone, {
       count: { salt: settings.ipHashSalt, settings },
@@ -209,7 +213,7 @@ export function registerOpsField(app: App): void {
         hours: weeks.get(technician.id) ?? [],
         home: homeOf(technician.id),
         radius_km: radii.get(technician.id) ?? null,
-        frappe_url: frappeUrlOf(technician.id),
+        frappe_url: frappeUrlOf(technician),
       }));
     const switchedOff = everyone.filter((technician) => !technician.active).map(summaryOf);
     return c.json(

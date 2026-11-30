@@ -33282,7 +33282,7 @@ export interface components {
                 home: components["schemas"]["TechnicianHome"] | null;
                 /** @description Straight-line km from home they take visits within; null takes the business's (ADR 0289). */
                 radius_km: number | null;
-                /** @description Their record in Frappe HR, where HR is on and they are linked to an employee (ADR 0339). */
+                /** @description Their record in Frappe HR, where HR is on, they are linked to an employee, and the caller's Finance reach covers their city (ADR 0339). */
                 frappe_url: string | null;
             }[];
             /** @description Technicians switched off, by name: they cannot sign in, and nothing is booked on them. */

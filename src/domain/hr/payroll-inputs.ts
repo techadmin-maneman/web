@@ -165,6 +165,16 @@ async function sendHolidayPay(context: HrContext, person: Person, month: string,
   return counted(await sendLine(context, person, { component: "Holiday pay", rupees: amount, month, marker }));
 }
 
+/** The person's Frappe employee, null where Frappe has none; "skipped" where it refused, counted as `each` counts. */
+async function knownEmployee<T>(tally: { refused: number }, read: () => Promise<T>): Promise<T | "skipped"> {
+  try {
+    return await read();
+  } catch (error) {
+    if (!(error instanceof HrRefused && error.reason === "not_test")) tally.refused += 1;
+    return "skipped";
+  }
+}
+
 /** Runs `send` for one person: a refusal is counted and the rest go on; staging's guard is no refusal. */
 async function each(tally: { sent: number; refused: number }, send: () => Promise<number>) {
   try {
@@ -205,11 +215,8 @@ async function sendMonth(
   const gone: string[] = [];
   for (const technician of technicians) {
     const person = { key: technician.id, name: technician.name, employeeId: technician.hr_employee };
-    const known = await hr.employee(technician.hr_employee).catch((error: unknown) => {
-      if (error instanceof HrRefused && error.reason === "not_test") return undefined;
-      throw error;
-    });
-    if (known === undefined) continue;
+    const known = await knownEmployee(tally, () => hr.employee(technician.hr_employee));
+    if (known === "skipped") continue;
     if (known === null) {
       gone.push(technician.name);
       continue;

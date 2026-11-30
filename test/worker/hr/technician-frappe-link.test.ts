@@ -19,8 +19,8 @@ const FRAPPE: FrappeSettings = {
   testOnly: false,
 };
 
-const consoleAs = (withHr: boolean): App => {
-  const access = { verify: () => Promise.resolve({ ok: true as const, identity: person("ops@maneman.test") }) };
+const consoleAs = (withHr: boolean, email = "finance.ops@maneman.test"): App => {
+  const access = { verify: () => Promise.resolve({ ok: true as const, identity: person(email) }) };
   const deps = fakeDependencies({ access, hr: withHr ? fakeHr() : null });
   return appFor("local", deps, withHr ? { frappe: FRAPPE } : {}, "ops");
 };
@@ -39,6 +39,7 @@ beforeEach(async () => {
   await aTechnician({ id: IMRAN, name: "Imran Qureshi", initials: "IQ", hr_employee: "HR-EMP-00002" });
   await aTechnician({ id: SAMEER, name: "Sameer Bhatt", initials: "SB", mobile_e164: "+919810000008" });
   await listStaff("ops@maneman.test", ["operations:view:national"]);
+  await listStaff("finance.ops@maneman.test", ["operations:view:national", "finance:view:national"]);
   await enforce();
 });
 
@@ -47,6 +48,10 @@ it("links a technician linked to an employee to that employee's record in Frappe
     [IMRAN]: "https://hr.example.frappe.cloud/app/employee/HR-EMP-00002",
     [SAMEER]: null,
   });
+});
+
+it("links no one for those without Finance's reach, who read the roster all the same", async () => {
+  expect(await linksOf(consoleAs(true, "ops@maneman.test"))).toEqual({ [IMRAN]: null, [SAMEER]: null });
 });
 
 it("links no one where HR is off", async () => {

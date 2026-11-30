@@ -56796,7 +56796,7 @@ Request body:
                 "type": "null"
               }
             ],
-            "description": "Their record in Frappe HR, where HR is on and they are linked to an employee (ADR 0339)."
+            "description": "Their record in Frappe HR, where HR is on, they are linked to an employee, and the caller's Finance reach covers their city (ADR 0339)."
           }
         },
         "required": [

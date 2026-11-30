@@ -7,6 +7,7 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { sendPayrollInputs } from "../../../src/domain/hr/payroll-inputs.ts";
 import { markDatabase, NOW } from "../helpers.ts";
+import { HrRefused } from "../../../src/providers/hr/index.ts";
 import { anEmployee, fakeHr, type FakeHr } from "./fake-hr.ts";
 import { aCheckin, aTechnician, aVisit } from "../fixtures/index.ts";
 
@@ -256,6 +257,14 @@ describe("visit pay", () => {
     hr.employees.delete("HR-EMP-00002");
     expect(await send("2026-11")).toMatchObject({ refused: 0, notInFrappe: ["Imran Qureshi"] });
     expect(hr.payLines.size).toBe(0);
+  });
+
+  it("of one technician whose employee Frappe would not read is refused alone, and the rest go on", async () => {
+    await closed(IMRAN, "2026-11-10T05:00:00.000Z");
+    await closed(SAMEER, "2026-11-11T05:00:00.000Z");
+    hr.failNext("employee", new HrRefused("unavailable", "Frappe answered 502"));
+    expect(await send("2026-11")).toMatchObject({ sent: 1, refused: 1 });
+    expect([...hr.payLines.values()].map((line) => line.employeeId)).toEqual(["HR-EMP-00009"]);
   });
 
   it("sent twice at once goes once: the second send finds the month under way", async () => {
