@@ -15,8 +15,8 @@ export const ledger = {
   export: "Download CSV",
   /** The file's name: "payments-2026-09-01-to-2026-09-30.csv". */
   fileName: (from: string, to: string) => `payments-${from}-to-${to}.csv`,
-  /** Beside the title: the days listed. */
-  counted: (from: string, to: string) => `${from} to ${to}`,
+  /** Beside the title: the days listed, one day said once. */
+  counted: (from: string, to: string) => (from === to ? from : `${from} to ${to}`),
   failed: "Couldn’t load the payments.",
   payments: {
     title: "Payments",

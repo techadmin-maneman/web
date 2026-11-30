@@ -249,10 +249,10 @@ function AwayHoursMark({ technician, date, hours }: { technician: BoardRow; date
 const Cell = memo(function Cell({ technician, date, blocks, ghosts, away, awayHours, found, onOpen }: CellProps) {
   return (
     <td className={away || technician.in_training ? `${styles.cell ?? ""} ${styles.away ?? ""}` : styles.cell}>
-      {technician.in_training ? (
-        <TrainingMark technician={technician} />
+      {away ? (
+        <AwayMark technician={technician} date={date} blocks={blocks} />
       ) : (
-        away && <AwayMark technician={technician} date={date} blocks={blocks} />
+        technician.in_training && <TrainingMark technician={technician} />
       )}
       {awayHours !== null && <AwayHoursMark technician={technician} date={date} hours={awayHours} />}
       {blocks.map((block) => (

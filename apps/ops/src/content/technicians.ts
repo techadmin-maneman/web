@@ -98,6 +98,8 @@ export const technicians = {
   tabs: { week: "This week", hours: "Hours", leave: "Leave", phones: "Phones", kit: "Kit" },
   /** A technician's state on the roster, as its Status column says it. */
   states: { working: "Working", away: "Away", kit_short: "Kit short", training: "In training" },
+  /** Above the roster, where the kits couldn’t be read: nobody’s state can say Kit short. */
+  kitsUnread: "Couldn’t read whose kit is short.",
   /** Their own week of hours, and where their day starts (docs/decisions/0210-booking-by-start-time.md). */
   hours: {
     weekdays: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
@@ -170,15 +172,17 @@ export const technicians = {
     shortBy: (amount: string) => `Short by ${amount}`,
     /**
      * Above the kit, what it is short of, the amount first: "17 tape strips" (or "1 tape strip", "6 shampoo sachets")
-     * where the name ends in its unit, else "30 g of bonding glue". Only visits allotted at the evening's lock count, so
+     * where the name ends in its unit, else "30 g of bonding glue". A name with a capital past its first letter is a
+     * brand's, and keeps its case: "30 ml of Walker Ultra hold". Only visits allotted at the evening's lock count, so
      * it is for the days just ahead.
      */
     shortItem: (name: string, by: number, unit: string) => {
-      const words = (name.charAt(0).toLowerCase() + name.slice(1)).split(" ");
+      const named = /[A-Z]/.test(name.slice(1)) ? name : name.charAt(0).toLowerCase() + name.slice(1);
+      const words = named.split(" ");
       const last = (words.pop() ?? "").toLowerCase();
       const units = amountOf(2, unit).slice(2);
       if (unit === "" || (last !== unit.toLowerCase() && last !== units.toLowerCase())) {
-        return `${amountOf(by, unit)} of ${[...words, last].join(" ")}`;
+        return `${amountOf(by, unit)} of ${named}`;
       }
       return [quantity(by), ...words, by === 1 ? unit : units].join(" ");
     },

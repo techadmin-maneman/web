@@ -4,6 +4,7 @@
 // (docs/decisions/0307-the-people-rulings.md); nobody else sees one.
 
 import { Badge, type BadgeTone } from "@maneman/ui/Badge";
+import { NoValue } from "@maneman/ui/NoValue";
 import { useLoad } from "@maneman/ui/useLoad";
 import { useMemo } from "react";
 import type { Leave, StockDemand, TechnicianPay, TechnicianSummary } from "../api.ts";
@@ -12,24 +13,26 @@ import { useAccess, useAccessSettled } from "../lib/access.ts";
 import { stockApi } from "../stock/index.ts";
 import { technicianPayApi } from "../technician-pay/index.ts";
 
-export type RosterState = "training" | "away" | "kit_short" | "working";
+export type RosterState = "training" | "away" | "kit_short" | "working" | "unread";
 
 /** A row of the roster: who they are, and the leave they are down for. */
 type Row = TechnicianSummary & { readonly leave?: readonly Leave[] };
 
 /**
  * Their state today, the first that holds: in training (until ops mark it done, whatever its date says, as booking
- * reads it), away, kit short, else working.
+ * reads it), away, kit short, else working. Unread where the kits couldn't be read (`short` null), since a kit short
+ * would not show.
  */
-export function stateOf(row: Row, today: string, short: ReadonlySet<string>): RosterState {
+export function stateOf(row: Row, today: string, short: ReadonlySet<string> | null): RosterState {
   if (row.training_end_date !== null) return "training";
   if ((row.leave ?? []).some((leave) => leave.from <= today && today <= leave.to)) return "away";
+  if (short === null) return "unread";
   if (short.has(row.id)) return "kit_short";
   return "working";
 }
 
 /** Kit short is to act on, in the red the Kit tab draws it; away and in training to look at, as the head draws them. */
-const TONES: Readonly<Record<RosterState, BadgeTone>> = {
+const TONES: Readonly<Record<Exclude<RosterState, "unread">, BadgeTone>> = {
   working: "done",
   away: "attention",
   kit_short: "warning",
@@ -37,6 +40,7 @@ const TONES: Readonly<Record<RosterState, BadgeTone>> = {
 };
 
 export function StateBadge({ state }: { state: RosterState }) {
+  if (state === "unread") return <NoValue />;
   return <Badge tone={TONES[state]}>{technicians.states[state]}</Badge>;
 }
 
@@ -68,10 +72,16 @@ export function useKitShortfalls(): KitShortfalls {
   }, [loaded, mayRead, retry]);
 }
 
-/** The technicians whose kit is short for the visits already allotted to them. */
-export function useKitsShort(): ReadonlySet<string> {
-  const { byTechnician } = useKitShortfalls();
-  return useMemo(() => new Set(byTechnician.keys()), [byTechnician]);
+/**
+ * The technicians whose kit is short for the visits already allotted to them, by their id; null where the kits
+ * couldn't be read, with the way to read them again.
+ */
+export function useKitsShort(): { readonly short: ReadonlySet<string> | null; readonly retry: () => void } {
+  const { byTechnician, state, retry } = useKitShortfalls();
+  return useMemo(
+    () => ({ short: state === "failed" ? null : new Set(byTechnician.keys()), retry }),
+    [byTechnician, state, retry],
+  );
 }
 
 /**

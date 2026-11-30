@@ -93,6 +93,15 @@ test("marks the days a technician is away, and still shows the jobs already on t
   await expect(page.locator("main span[aria-label]")).toHaveCount(0);
 });
 
+test("marks a trainee's day away as away, with the jobs left on it, not as training", async ({ page }) => {
+  const trainee = BOARD.technicians.map((each) => (each.name === "Faizan Ali" ? { ...each, in_training: true } : each));
+  await open(page, { [READ_BOARD]: json({ ...BOARD, technicians: trainee }) });
+  await expect(page.getByText("Faizan Ali is away on Sun 21 Sep")).toBeAttached();
+  await expect(page.getByText("Faizan Ali is away on Mon 22 Sep")).toBeAttached();
+  // The days he is not away still say he is in training.
+  await expect(page.getByText(opsCopy.dispatch.board.trainingLabel("Faizan Ali"))).toHaveCount(5);
+});
+
 test("marks leave over part of a day with its hours, and not as a day away", async ({ page }) => {
   const sandeep = BOARD.technicians[1]?.technician_id ?? "";
   const part = { technician_id: sandeep, from: "2025-09-23", to: "2025-09-23", from_time: "14:00", to_time: "17:00" };

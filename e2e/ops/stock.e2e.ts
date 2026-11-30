@@ -507,7 +507,7 @@ test("shows what the next four weeks will use beside what each city holds, and t
     kits_short: [],
   } satisfies OpsReply<"/api/stock/demand">;
   await open(page, { "GET /api/stock/demand": json(ahead) });
-  const panel = page.getByRole("region", { name: stockViews.demand.title });
+  const panel = page.getByRole("region", { name: stockViews.demand.title(28) });
   await expect(panel.getByRole("row").filter({ hasText: "Solvent" })).toContainText(stockViews.demand.short("6 ml"));
   await expect(panel).toContainText(stockViews.demand.fit("Fri 24 Sep", "Gurgaon", stockViews.demand.noProfile));
 });
@@ -536,7 +536,7 @@ test("names a kit short for its technician's allotted visits beside the city's s
     ],
   } satisfies OpsReply<"/api/stock/demand">;
   await open(page, { "GET /api/stock/demand": json(ahead) });
-  const panel = page.getByRole("region", { name: stockViews.demand.title });
+  const panel = page.getByRole("region", { name: stockViews.demand.title(28) });
   const solvent = panel.getByRole("row").filter({ hasText: "Solvent" });
   await expect(solvent).toContainText(stockViews.demand.send("15 ml", "Imran"));
   await expect(solvent).toContainText(stockViews.demand.short("6 ml"));

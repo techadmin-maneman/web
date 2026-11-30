@@ -95,6 +95,28 @@ test("holds the ask back until the leave list has come, then draws it once", asy
   await expect(page.getByText(techCopy.leave.left(9))).toBeVisible();
 });
 
+test("keeps what was typed for leave while the list that failed is tried again", async ({ page }) => {
+  await fakeTech(page);
+  let asked = 0;
+  // Registered after the fake, so it answers first: the first read fails, the next goes to the fake.
+  await page.route("**/api/tech/leave", async (route) => {
+    if (route.request().method() !== "GET") return route.fallback();
+    asked += 1;
+    if (asked > 1) return route.fallback();
+    return route.fulfill({
+      status: 503,
+      contentType: "application/json",
+      body: JSON.stringify({ error: { code: "unavailable", request_id: "leave-ref-1", fields: [] } }),
+    });
+  });
+  await page.goto("/leave");
+  await expect(page.getByText(techCopy.leave.failed)).toBeVisible();
+  await page.getByLabel(techCopy.leave.note).fill("Sister's wedding");
+  await page.getByRole("button", { name: techCopy.leave.retry }).click();
+  await expect(page.getByText(techCopy.leave.none)).toBeVisible();
+  await expect(page.getByLabel(techCopy.leave.note)).toHaveValue("Sister's wedding");
+});
+
 // Each kind with what is left of it, one to a row, held within a 360 px screen with its text at 130%.
 test("shows every kind of leave and what is left of it at 360 px, with its text at 130%", async ({ page }) => {
   await fakeTech(page);

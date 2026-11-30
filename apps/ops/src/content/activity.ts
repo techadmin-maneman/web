@@ -298,7 +298,7 @@ export const activity = {
   /** The days the log shows, beside the page's title, and above each day's entries. */
   today: "Today",
   yesterday: "Yesterday",
-  days: (from: string, to: string) => `${from} to ${to}`,
+  days: (from: string, to: string) => (from === to ? from : `${from} to ${to}`),
   untilToday: (from: string) => `${from} to today`,
   /** Each row's time, which opens what was logged: "Details, 11:14 am". */
   details: (time: string) => `Details, ${time}`,

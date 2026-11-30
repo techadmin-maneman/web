@@ -9,6 +9,7 @@ import { axeViolations } from "../a11y.ts";
 import { answer, fails, JOB_SHEET, json, type Answers } from "./fixtures.ts";
 import { settings as settingsCopy } from "../../apps/ops/src/content/settings.ts";
 import { EDITING } from "../../apps/ops/src/content/common.ts";
+import { DISMISS } from "../../packages/ui/words.ts";
 import { settingsPageNames } from "../../apps/ops/src/content/settings-shell.ts";
 import { ROUTE_NEEDS } from "../../src/policy/console-routes.ts";
 
@@ -132,6 +133,29 @@ test("adds an item, a step with no client's words being the technician's alone",
   expect((await sent).postDataJSON()).toEqual({
     items: [...SERVICE, { label: "Photo angles checked", client: null }],
   });
+  // Added, the keyboard is back on the head's add, where it came from.
+  await expect(list.getByRole("button", { name: copy.add })).toBeFocused();
+});
+
+test("hands the keyboard back to Add on Cancel, and to the list's heading once an add fills the list", async ({
+  page,
+}) => {
+  // Room for one more; the answer to the add says the list is full.
+  await open(page, {
+    "GET /api/job-sheet": json({ ...JOB_SHEET, max_checklist_items: 4 }),
+    "POST /api/job-sheet/checklists/{visit_type}": json({ ...JOB_SHEET, max_checklist_items: 3 }),
+  });
+  const list = checklist(page);
+  const head = list.getByRole("button", { name: copy.add });
+  await head.click();
+  await list.getByRole("button", { name: DISMISS.cancel, exact: true }).click();
+  await expect(head).toBeFocused();
+
+  await head.click();
+  const add = list.getByRole("group", { name: copy.add });
+  await add.getByLabel(copy.item(4), { exact: true }).fill("Photo angles checked");
+  await add.getByRole("button", { name: copy.addButton, exact: true }).click();
+  await expect(list.getByRole("heading", { name: "Service visit checklist" })).toBeFocused();
 });
 
 test("puts an item taken off back on the list, under its own code", async ({ page }) => {

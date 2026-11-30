@@ -15,8 +15,8 @@ export const funnel = {
   bys: { first: "How the client found us", last: "Their last touch" },
   channel: "Channel",
   allChannels: "All channels",
-  /** Beside the title: the days counted. */
-  counted: (from: string, to: string) => `${from} to ${to}`,
+  /** Beside the title: the days counted, one day said once. */
+  counted: (from: string, to: string) => (from === to ? from : `${from} to ${to}`),
   steps: {
     title: "From try-on to fit",
     tryons: "Try-ons",

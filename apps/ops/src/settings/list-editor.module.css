@@ -57,6 +57,11 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
+  /* Its words and pencil in line with the list's edge and the buttons beneath them. */
+  .row {
+    padding-inline: 0;
+  }
+
   .moves {
     justify-self: end;
     padding-bottom: var(--sp-8);

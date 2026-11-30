@@ -181,11 +181,13 @@ function leaveWrites(site: Site): Pick<HrProvider, "submitLeave" | "cancelLeave"
         follow_via_email: 0,
         mm_console_leave: leave.marker,
       };
-      // An earlier try's: submitted already, or left a draft by a submit that did not answer.
+      // An earlier try's: submitted already, or left a draft by a submit that did not answer. Only ever the
+      // employee's own, so a marker someone wrote on another's application is never taken for it.
       const [earlier] = await site.list("leave_marked", "Leave Application", {
         fields: ["name", "docstatus"],
         filters: [
           ["mm_console_leave", "=", leave.marker],
+          ["employee", "=", leave.employeeId],
           ["docstatus", "<", 2],
         ],
         limit_page_length: 1,

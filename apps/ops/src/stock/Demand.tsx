@@ -97,19 +97,19 @@ function DemandTable(props: {
   );
 }
 
-/** The next four weeks, from the read the page makes for its figures too. */
+/** The weeks ahead Settings looks at, from the read the page makes for its figures too. */
 export function Demand({ stock, loaded, retry }: { stock: Stock; loaded: Loaded<StockDemand>; retry: () => void }) {
   const words = stockViews.demand;
   const named = (code: string | null) =>
     code === null ? words.noProfile : (stock.consumables.find((each) => each.code === code)?.name ?? code);
   return (
-    <Panel titleId="stock-demand" title={words.title}>
+    <Panel titleId="stock-demand" title={words.title(loaded.state === "loaded" ? loaded.value.days : null)}>
       {loaded.state === "loading" && <PanelLoading />}
       {loaded.state === "failed" && <PanelFailed onRetry={retry} requestId={loaded.requestId} />}
       {loaded.state === "loaded" && (
         <>
           {loaded.value.demand.length === 0 ? (
-            <EmptyState look="panel" line={words.none} />
+            <EmptyState look="panel" line={words.none(words.title(loaded.value.days))} />
           ) : (
             <DemandTable stock={stock} rows={loaded.value.demand} kits={loaded.value.kits_short} named={named} />
           )}

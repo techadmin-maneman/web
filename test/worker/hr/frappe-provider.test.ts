@@ -73,6 +73,7 @@ describe("a leave the console sends", () => {
     const asked = submitted.calls.find((c) => c.path.startsWith("/api/resource/Leave Application?"));
     expect(JSON.parse(new URLSearchParams(asked?.path.split("?")[1]).get("filters") ?? "null")).toEqual([
       ["mm_console_leave", "=", "technician:leave-1:2026-12-07"],
+      ["employee", "=", "HR-EMP-00002"],
       ["docstatus", "<", 2],
     ]);
 
