@@ -8,14 +8,18 @@ import { postPayout, postPayroll, postRecentPayroll } from "../../../src/domain/
 import { createStubBooks, type StubBooks } from "../../../src/providers/books/stub.ts";
 import type { ExpenseProvider } from "../../../src/providers/expense/index.ts";
 import { markDatabase, NOW } from "../helpers.ts";
+import { HrRefused } from "../../../src/providers/hr/index.ts";
 import { fakeHr, type FakeHr } from "./fake-hr.ts";
 
 let hr: FakeHr;
 let books: StubBooks;
 let reimbursed: string[];
+/** Whether Zoho Expense refuses to mark reports paid, as while it is down. */
+let expenseDown: boolean;
 const expense: ExpenseProvider = {
   approvedUnpaid: () => Promise.resolve([]),
   markReimbursed: (report) => {
+    if (expenseDown) return Promise.reject(new Error("Zoho Expense answered 503"));
     reimbursed.push(report.id);
     return Promise.resolve();
   },
@@ -44,8 +48,8 @@ beforeEach(async () => {
   hr = fakeHr();
   books = createStubBooks();
   reimbursed = [];
+  expenseDown = false;
   await books.createAccount({ name: "Salaries and Employee Wages", type: "expense" });
-  await books.createAccount({ name: "Employee Reimbursements", type: "other_current_liability" });
   hr.payrolls.set("HR-PRUN-2026-00012", {
     id: "HR-PRUN-2026-00012",
     month: "2026-12",
@@ -72,15 +76,16 @@ const accountOf = async (name: string) => (await books.accounts()).find((each) =
 describe("the month's payroll in Books", () => {
   it("is one journal once every payslip is submitted, its payables made where Books lacks them", async () => {
     expect(await postPayroll(context(), books, "HR-PRUN-2026-00012")).toBe("posted");
-    expect(books.made.accountsMade.map((each) => each.name).slice(2)).toEqual([
+    expect(books.made.accountsMade.map((each) => each.name).slice(1)).toEqual([
       "Employer contributions to PF, ESI and LWF",
+      "Reimbursements paid with salary",
       "PF payable",
       "LWF payable",
       "TDS payable",
       "Salaries payable",
     ]);
     const [journal] = books.made.journals;
-    expect(journal).toMatchObject({ date: "2027-01-04", reference: "Payroll 2026-12" });
+    expect(journal).toMatchObject({ date: "2027-01-04", reference: "Payroll 2026-12 HR-PRUN-2026-00012" });
     expect(journal?.lines.map((line) => [line.side, line.paise])).toEqual([
       ["debit", 3_300_000],
       ["debit", 180_000],
@@ -90,8 +95,8 @@ describe("the month's payroll in Books", () => {
       ["credit", 67_800],
       ["credit", 3_098_800],
     ]);
-    // Zoho Expense booked the expense; payroll clears what is owed for it.
-    expect(journal?.lines[2]?.accountId).toBe(await accountOf("Employee Reimbursements"));
+    // Zoho Expense booked the expense; payroll pays it through the account Zoho Expense's reimbursement clears.
+    expect(journal?.lines[2]?.accountId).toBe(await accountOf("Reimbursements paid with salary"));
   });
 
   it("is posted once, however often it is asked, and even where the console lost its record", async () => {
@@ -100,6 +105,31 @@ describe("the month's payroll in Books", () => {
     await env.DB.prepare("DELETE FROM hr_payroll_postings").run();
     expect(await postPayroll(context(), books, "HR-PRUN-2026-00012")).toBe("posted");
     expect(books.made.journals).toHaveLength(1);
+  });
+
+  it("asked at once, as each payslip's webhook asks, is posted by one alone", async () => {
+    const asked = await Promise.all([1, 2, 3].map(() => postPayroll(context(), books, "HR-PRUN-2026-00012")));
+    expect(asked.filter((outcome) => outcome === "posted")).toHaveLength(1);
+    expect(books.made.journals).toHaveLength(1);
+  });
+
+  it("of a second Payroll Entry in the month is its own journal, and Finance is told of both", async () => {
+    hr.payrolls.set("HR-PRUN-2026-00013", {
+      id: "HR-PRUN-2026-00013",
+      month: "2026-12",
+      postingDate: "2027-01-06",
+      allSubmitted: true,
+      slips: [SLIP],
+    });
+    expect(await postPayroll(context(), books, "HR-PRUN-2026-00012")).toBe("posted");
+    expect(await postPayroll(context(), books, "HR-PRUN-2026-00013")).toBe("posted");
+    expect(books.made.journals.map((journal) => journal.reference)).toEqual([
+      "Payroll 2026-12 HR-PRUN-2026-00012",
+      "Payroll 2026-12 HR-PRUN-2026-00013",
+    ]);
+    expect(await financeTasks()).toEqual([
+      "2026-12 has a second payroll in Books, HR-PRUN-2026-00013 beside HR-PRUN-2026-00012. If it replaces one, reverse that one's journal in Books.",
+    ]);
   });
 
   it("waits while any payslip is not submitted, and is not posted outside production", async () => {
@@ -116,7 +146,7 @@ describe("the month's payroll in Books", () => {
     books = createStubBooks();
     expect(await postPayroll(context(), books, "HR-PRUN-2026-00012")).toBe("no_account");
     expect(await financeTasks()).toEqual([
-      "2026-12's payroll is not in Books: it has no account named Salaries and Employee Wages, Employee Reimbursements.",
+      "2026-12's payroll (HR-PRUN-2026-00012) is not in Books: it has no account named Salaries and Employee Wages.",
     ]);
     expect(books.made.journals).toEqual([]);
   });
@@ -131,7 +161,7 @@ describe("the salaries' payout in Books", () => {
     expect(books.made.journals).toHaveLength(2);
     expect(books.made.journals[1]).toMatchObject({
       date: "2027-01-05",
-      reference: "Salaries 2026-12",
+      reference: "Salaries 2026-12 HR-PRUN-2026-00012",
       lines: [
         { accountId: await accountOf("Salaries payable"), side: "debit", paise: 3_098_800 },
         { accountId: BANK, side: "credit", paise: 3_098_800 },
@@ -142,10 +172,42 @@ describe("the salaries' payout in Books", () => {
 
   it("catches each hour a payroll and its payout a webhook missed, in production alone", async () => {
     const payout = { expense, bankAccountId: BANK };
-    expect(await postRecentPayroll(context("staging"), books, payout)).toBe(0);
-    expect(await postRecentPayroll(context(), books, payout)).toBe(2);
-    expect(await postRecentPayroll(context(), books, payout)).toBe(0);
-    expect(books.made.journals.map((journal) => journal.reference)).toEqual(["Payroll 2026-12", "Salaries 2026-12"]);
+    expect(await postRecentPayroll(context("staging"), books, payout)).toEqual({ posted: 0, failed: 0 });
+    expect(await postRecentPayroll(context(), books, payout)).toEqual({ posted: 2, failed: 0 });
+    expect(await postRecentPayroll(context(), books, payout)).toEqual({ posted: 0, failed: 0 });
+    expect(books.made.journals.map((journal) => journal.reference)).toEqual([
+      "Payroll 2026-12 HR-PRUN-2026-00012",
+      "Salaries 2026-12 HR-PRUN-2026-00012",
+    ]);
+  });
+
+  it("passes each hour over staging's Test entries on the shared site, and goes on past one that fails", async () => {
+    hr.payrolls.set("HR-PRUN-2026-00013", {
+      id: "HR-PRUN-2026-00013",
+      month: "2026-11",
+      postingDate: "2026-12-04",
+      allSubmitted: true,
+      slips: [SLIP],
+    });
+    const payout = { expense, bankAccountId: BANK };
+    // The first entry is staging's: passed over, and its payout waits with it; the second posts.
+    hr.failNext("payroll", new HrRefused("not_test", "HR-EMP-00002 is not a Test employee"));
+    expect(await postRecentPayroll(context(), books, payout)).toEqual({ posted: 1, failed: 0 });
+    // Frappe down for the first: it fails alone, and the next pass posts it and its payout.
+    hr.failNext("payroll", new HrRefused("unavailable", "Frappe answered 502"));
+    expect(await postRecentPayroll(context(), books, payout)).toEqual({ posted: 0, failed: 1 });
+    expect(await postRecentPayroll(context(), books, payout)).toEqual({ posted: 2, failed: 0 });
+  });
+
+  it("marks reports paid on a later pass where Zoho Expense refused them", async () => {
+    await postPayroll(context(), books, "HR-PRUN-2026-00012");
+    const payout = { expense, bankAccountId: BANK };
+    expenseDown = true;
+    expect(await postPayout(context(), books, payout, "ACC-JV-2027-00003")).toBe("posted");
+    expect(reimbursed).toEqual([]);
+    expenseDown = false;
+    expect(await postPayout(context(), books, payout, "ACC-JV-2027-00003")).toBe("posted_before");
+    expect(reimbursed).toEqual(["r1"]);
   });
 
   it("waits for the month's payroll to be in Books first", async () => {

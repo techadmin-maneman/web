@@ -37,7 +37,7 @@ const sum = (lines: readonly { side: string; paise: number }[], side: string) =>
 describe("the payroll journal", () => {
   it("books wages, the employer's share and reimbursements owed against what is withheld and net pay", () => {
     const journal = payrollJournal([slip()]);
-    if (!("lines" in journal)) throw new Error(journal.unmapped.join(", "));
+    if (!("lines" in journal)) throw new Error(JSON.stringify(journal));
     expect(journal.lines).toEqual([
       { account: "wages", side: "debit", paise: 3_300_000 },
       { account: "employer_contributions", side: "debit", paise: 195_000 },
@@ -60,7 +60,7 @@ describe("the payroll journal", () => {
       employerContributions: { "Employer State Insurance": 65_000 },
     });
     const journal = payrollJournal([slip(), esi]);
-    if (!("lines" in journal)) throw new Error(journal.unmapped.join(", "));
+    if (!("lines" in journal)) throw new Error(JSON.stringify(journal));
     expect(journal.lines.find((line) => line.account === "esi_payable")).toEqual({
       account: "esi_payable",
       side: "credit",
@@ -73,5 +73,11 @@ describe("the payroll journal", () => {
     expect(payrollJournal([slip({ deductions: { "Provident Fund": 180_000, "Salary advance": 10_000 } })])).toEqual({
       unmapped: ["Salary advance"],
     });
+  });
+
+  it("books nothing where a slip's gross is not what it withholds and pays, and says by how much", () => {
+    // Rs 10 withheld that gross pay never carried: the journal would not balance, so none is made.
+    const off = slip({ deductions: { "Provident Fund": 180_000, "Labour Welfare Fund": 3_400, "Income Tax": 68_800 } });
+    expect(payrollJournal([off])).toEqual({ unbalanced: 1_000 });
   });
 });

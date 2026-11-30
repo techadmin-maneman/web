@@ -78,6 +78,7 @@ export const MORE_GROUPS: readonly RestoreGroup[] = [
       "tryon_sessions",
       "events",
       "zoho_access_tokens",
+      "hr_claims",
     ],
     leftAtT: "Nothing that lasts",
     putBackBy: "Nothing",

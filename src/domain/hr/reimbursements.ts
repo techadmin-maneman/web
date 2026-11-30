@@ -1,16 +1,15 @@
 // Expense reports paid with salary (docs/hr/frappe-hr-design.md, "Expense reimbursements"): each report Zoho Expense
 // approved by a month's last day and not yet reimbursed goes, summed for each person, as one Expense reimbursement line
 // on that month's payroll, and is marked reimbursed there once the month's salaries are paid. A report goes in one
-// month only. A submitter no Frappe employee matches, by the Zoho Expense user on their record or their company e-mail,
-// is a task for Finance.
+// month only, and one no longer approved and unpaid is taken back out of it. A submitter no Frappe employee matches, by
+// the Zoho Expense user on their record or their company e-mail, is a task for Finance. Each person goes on their own:
+// one Frappe refuses holds up no other.
 
-import { addDays, monthOf } from "../../lib/india-time.ts";
 import type { ExpenseProvider, ExpenseReport } from "../../providers/expense/index.ts";
-import type { HrEmployee } from "../../providers/hr/index.ts";
+import { HrRefused, type HrEmployee } from "../../providers/hr/index.ts";
 import type { HrContext } from "./employees.ts";
+import { lastDayOf, sendLine } from "./pay-lines.ts";
 import { taskOnce } from "./tasks.ts";
-
-const lastDayOf = (month: string): string => addDays(`${monthOf(addDays(`${month}-28`, 7))}-01`, -1);
 
 /** The Frappe employee a report is owed to: by the Zoho Expense user on their record, then by company e-mail. */
 async function employeeOf(context: HrContext, report: ExpenseReport): Promise<HrEmployee | null> {
@@ -47,65 +46,132 @@ async function owedFor(context: HrContext, month: string, reports: readonly Expe
   return { owed, unmatched: [...unmatched.values()] };
 }
 
+/** Sends the person's reports as one line while their slip is a draft, and records each as gone in the month. */
+async function reimburse(context: HrContext, employee: HrEmployee, month: string, reports: readonly ExpenseReport[]) {
+  const { db, hr, now } = context;
+  if (await hr.slipSubmitted(employee.id, month)) return 0;
+  const paise = reports.reduce((sum, report) => sum + report.paise, 0);
+  const marker = `reimbursement:${employee.id}:${month}`;
+  const line = { component: "Expense reimbursement" as const, rupees: paise / 100, month, marker };
+  const sent = await sendLine(context, { employeeId: employee.id, name: employee.name }, line);
+  if (sent === "left") return 0;
+  await db.batch(
+    reports.map((report) =>
+      db
+        .prepare(
+          `INSERT INTO hr_reimbursements (report_id, report_number, employee_id, month, amount_paise, sent_at)
+           VALUES (?1, ?2, ?3, ?4, ?5, ?6)
+           ON CONFLICT (report_id) DO UPDATE SET amount_paise = ?5, sent_at = ?6`,
+        )
+        .bind(report.id, report.number, employee.id, month, report.paise, now.toISOString()),
+    ),
+  );
+  return sent === "sent" ? 1 : 0;
+}
+
+/**
+ * The month's reports sent before that are no longer approved and unpaid, taken out of it; the line of anyone now owed
+ * nothing, taken back. How many lines were.
+ */
+async function takeBackGone(
+  context: HrContext,
+  month: string,
+  reports: readonly ExpenseReport[],
+  owed: ReadonlySet<string>,
+) {
+  const { db, hr } = context;
+  const { results: gone } = await db
+    .prepare(
+      `SELECT report_id, employee_id FROM hr_reimbursements
+       WHERE month = ?1 AND reimbursed_at IS NULL AND report_id NOT IN (SELECT value FROM json_each(?2))`,
+    )
+    .bind(month, JSON.stringify(reports.map((report) => report.id)))
+    .all<{ report_id: string; employee_id: string }>();
+  if (gone.length === 0) return 0;
+  await db
+    .prepare("DELETE FROM hr_reimbursements WHERE report_id IN (SELECT value FROM json_each(?1))")
+    .bind(JSON.stringify(gone.map((report) => report.report_id)))
+    .run();
+  let taken = 0;
+  for (const employeeId of new Set(gone.map((report) => report.employee_id))) {
+    if (owed.has(employeeId)) continue;
+    if ((await hr.withdrawPayLine(employeeId, `reimbursement:${employeeId}:${month}`)) === "withdrawn") taken += 1;
+  }
+  return taken;
+}
+
 /**
  * Sends each person's approved reports to the month's payroll as one Expense reimbursement line, in place of what went
  * before, while their slip is a draft; a person whose slip is submitted has theirs go the next month. How many lines
- * went, and the submitters Frappe does not know.
+ * went, how many people Frappe refused, and the submitters Frappe does not know.
  */
 export async function collectReimbursements(
   context: HrContext,
   expense: ExpenseProvider,
   month: string,
-): Promise<{ sent: number; unmatched: string[] }> {
-  const { db, hr, now } = context;
-  const { owed, unmatched } = await owedFor(context, month, await expense.approvedUnpaid(lastDayOf(month)));
+): Promise<{ sent: number; refused: number; unmatched: string[] }> {
+  const { db, now } = context;
+  const last = lastDayOf(month);
+  // Approved by the month's last day: asked of Zoho Expense, and held to here as well.
+  const approved = (await expense.approvedUnpaid(last)).filter(
+    (report) => report.approvedDate === null || report.approvedDate <= last,
+  );
+  const { owed, unmatched } = await owedFor(context, month, approved);
   for (const report of unmatched) {
     const about = `${report.submitterName}'s approved expense reports wait for a Frappe employee`;
     const what = `${about}: set their Zoho Expense user on their Frappe record (${report.number}).`;
     await taskOnce(db, now, { what, city: null, about, department: "finance" });
   }
-  let sent = 0;
-  for (const { employee, reports } of owed.values()) {
-    if (await hr.slipSubmitted(employee.id, month)) continue;
-    const paise = reports.reduce((sum, report) => sum + report.paise, 0);
-    const line = { employeeId: employee.id, amount: paise / 100, payrollDate: lastDayOf(month) };
-    const marker = `reimbursement:${employee.id}:${month}`;
-    if ((await hr.sendPayLine({ ...line, component: "Expense reimbursement", marker })) === "sent") sent += 1;
-    await db.batch(
-      reports.map((report) =>
-        db
-          .prepare(
-            `INSERT INTO hr_reimbursements (report_id, report_number, employee_id, month, amount_paise, sent_at)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6)
-             ON CONFLICT (report_id) DO UPDATE SET amount_paise = ?5, sent_at = ?6`,
-          )
-          .bind(report.id, report.number, employee.id, month, report.paise, now.toISOString()),
-      ),
-    );
-  }
-  return { sent, unmatched: unmatched.map((report) => report.submitterName).sort() };
+  const tally = { sent: 0, refused: 0 };
+  const one = async (send: () => Promise<number>) => {
+    try {
+      tally.sent += await send();
+    } catch (error) {
+      if (!(error instanceof HrRefused && error.reason === "not_test")) tally.refused += 1;
+    }
+  };
+  for (const { employee, reports } of owed.values()) await one(() => reimburse(context, employee, month, reports));
+  await one(() => takeBackGone(context, month, approved, new Set(owed.keys())));
+  return { ...tally, unmatched: unmatched.map((report) => report.submitterName).sort() };
 }
 
-/** Once the month's salaries are paid: each of its reports marked reimbursed in Zoho Expense, once. How many. */
+/**
+ * Once an entry's salaries are paid: each report of its people for the month marked reimbursed in Zoho Expense, once.
+ * One Zoho Expense refuses waits for the next pass, and Finance is told. How many were marked.
+ */
 export async function markReimbursed(
   context: Pick<HrContext, "db" | "now">,
   expense: ExpenseProvider,
-  paid: { readonly month: string; readonly on: string },
+  paid: { readonly month: string; readonly on: string; readonly employees: readonly string[] },
 ): Promise<number> {
   const { db, now } = context;
   const { results } = await db
-    .prepare("SELECT report_id, amount_paise FROM hr_reimbursements WHERE month = ?1 AND reimbursed_at IS NULL")
-    .bind(paid.month)
-    .all<{ report_id: string; amount_paise: number }>();
+    .prepare(
+      `SELECT report_id, report_number, amount_paise FROM hr_reimbursements
+       WHERE month = ?1 AND reimbursed_at IS NULL AND employee_id IN (SELECT value FROM json_each(?2))`,
+    )
+    .bind(paid.month, JSON.stringify(paid.employees))
+    .all<{ report_id: string; report_number: string; amount_paise: number }>();
+  const failed: string[] = [];
   for (const report of results) {
-    await expense.markReimbursed(
-      { id: report.report_id, paise: report.amount_paise },
-      { date: paid.on, reference: `Payroll ${paid.month}` },
-    );
+    try {
+      await expense.markReimbursed(
+        { id: report.report_id, paise: report.amount_paise },
+        { date: paid.on, reference: `Payroll ${paid.month}` },
+      );
+    } catch {
+      failed.push(report.report_number);
+      continue;
+    }
     await db
       .prepare("UPDATE hr_reimbursements SET reimbursed_at = ?2 WHERE report_id = ?1")
       .bind(report.report_id, now.toISOString())
       .run();
   }
-  return results.length;
+  if (failed.length > 0) {
+    const about = `${paid.month}'s expense reports are not all marked paid in Zoho Expense`;
+    const what = `${about}: ${failed.join(", ")}. The console tries again each hour.`;
+    await taskOnce(db, now, { what, city: null, about, department: "finance" });
+  }
+  return results.length - failed.length;
 }

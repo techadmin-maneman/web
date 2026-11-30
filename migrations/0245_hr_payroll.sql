@@ -15,7 +15,9 @@ CREATE TABLE hr_payroll_sends (
   -- The technicians with visits at no rate in force, a JSON array of names: those visits' pay was held back.
   without_rate TEXT NOT NULL,
   -- The technicians with pay and no Frappe employee, a JSON array of names: their pay was held back.
-  not_in_frappe TEXT NOT NULL
+  not_in_frappe TEXT NOT NULL,
+  -- How many people's lines Frappe refused, sent again with the next send.
+  refused INTEGER NOT NULL DEFAULT 0 CHECK (refused >= 0)
 );
 
 -- Each Zoho Expense report paid with salary (docs/hr/frappe-hr-design.md, "Expense reimbursements"): the month whose
@@ -40,17 +42,29 @@ CREATE TABLE hr_reimbursements (
 -- A month's reports, which the payout marks reimbursed.
 CREATE INDEX hr_reimbursements_by_month ON hr_reimbursements (month);
 
--- Each month's payroll posted to Zoho Books (docs/hr/frappe-hr-design.md, "Payroll to Books"): its journal, and the
--- salaries' payout, so neither is posted twice.
+-- Each Payroll Entry posted to Zoho Books (docs/hr/frappe-hr-design.md, "Payroll to Books"): its journal, and the
+-- salaries' payout, so neither is posted twice. A month may have more than one.
 CREATE TABLE hr_payroll_postings (
-  -- India's month the payroll pays, YYYY-MM.
-  month TEXT PRIMARY KEY,
-  -- Frappe's Payroll Entry for it.
-  payroll_entry TEXT NOT NULL UNIQUE,
+  -- Frappe's Payroll Entry.
+  payroll_entry TEXT PRIMARY KEY,
+  -- India's month it pays, YYYY-MM.
+  month TEXT NOT NULL,
   -- Books' journal of the payroll, and when it was posted.
   journal_id TEXT NOT NULL,
   posted_at TEXT NOT NULL,
   -- Books' journal of the salaries paid out, and India's date they were; NULL until then.
   payout_journal_id TEXT,
   paid_date TEXT
+);
+
+-- A month's entries, which a second one is told of.
+CREATE INDEX hr_payroll_postings_by_month ON hr_payroll_postings (month);
+
+-- Payroll's work in flight (src/domain/hr/claims.ts): a month's send, or an entry's posting or payout, claimed by the
+-- run doing it, so two webhooks, or a webhook and the hourly pass, never do it twice at once. A claim lapses.
+CREATE TABLE hr_claims (
+  -- What is claimed, e.g. "send:2026-12" or "post:HR-PRUN-2026-00012".
+  claim TEXT PRIMARY KEY,
+  -- When the claim lapses, if the run holding it never lets it go.
+  held_until TEXT NOT NULL
 );

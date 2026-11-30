@@ -18533,7 +18533,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["PayrollSent"];
+                        "application/json": components["schemas"]["PayrollSend"];
                     };
                 };
                 /** @description invalid_request: month is YYYY-MM */
@@ -18564,6 +18564,24 @@ export interface paths {
                             error: {
                                 /** @enum {string} */
                                 code: "access_required" | "not_permitted";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description in_progress: another send of the month is under way */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "in_progress";
                             } & {
                                 [key: string]: unknown;
                             };
@@ -34455,6 +34473,8 @@ export interface components {
             without_rate: string[];
             /** @description Technicians with pay and no Frappe employee, whose pay was held back. */
             not_in_frappe: string[];
+            /** @description People whose lines Frappe refused, sent again with the next send. */
+            refused: number;
         };
         PayGradeAdd: {
             name: string;
@@ -34483,19 +34503,6 @@ export interface components {
              * @description India's date it applies from, today or later; today if left out.
              */
             from?: string;
-        };
-        PayrollSent: {
-            /** @description When it last went. */
-            sent_at: string;
-            /** @description Who sent it; cron for the send on the 1st. */
-            sent_by: string;
-            /** @description Lines Frappe took new or changed. */
-            lines_sent: number;
-            /** @description Technicians with visits at no rate in force, whose pay for them was held back. */
-            without_rate: string[];
-            /** @description Technicians with pay and no Frappe employee, whose pay was held back. */
-            not_in_frappe: string[];
-            refused: number;
         };
         OpsSetting: components["schemas"]["NumberRule"] | components["schemas"]["ChoiceRule"];
         NumberRule: {

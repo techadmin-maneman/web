@@ -314,6 +314,22 @@ describe("a line of pay the console sends", () => {
     expect(fake.calls.find((c) => c.method === "PUT")?.body).toMatchObject({ docstatus: 1 });
   });
 
+  it("taken back is cancelled where submitted, deleted where a draft, and none where none stands", async () => {
+    const hrFor = (answers: Parameters<typeof site>[0]["answers"]) => {
+      const fake = site({ employees: { "HR-EMP-00002": TEST_TECHNICIAN }, answers });
+      return { fake, hr: createFrappeHr(SETTINGS, { fetch: fake.fetch, log }) };
+    };
+    const submitted = hrFor(standing(1, 1000));
+    expect(await submitted.hr.withdrawPayLine("HR-EMP-00002", line.marker)).toBe("withdrawn");
+    expect(writes(submitted.fake)).toEqual(["POST /api/method/frappe.client.cancel"]);
+    const draft = hrFor(standing(0, 1000));
+    expect(await draft.hr.withdrawPayLine("HR-EMP-00002", line.marker)).toBe("withdrawn");
+    expect(writes(draft.fake)).toEqual(["DELETE /api/resource/Additional Salary/HR-ADS-2026-00004"]);
+    const none = hrFor({ "GET /api/resource/Additional Salary": { status: 200, body: { data: [] } } });
+    expect(await none.hr.withdrawPayLine("HR-EMP-00002", line.marker)).toBe("none");
+    expect(writes(none.fake)).toEqual([]);
+  });
+
   it("sent again at another amount cancels the one standing and submits its successor", async () => {
     const fake = site({
       employees: { "HR-EMP-00002": TEST_TECHNICIAN },

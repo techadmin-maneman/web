@@ -8,20 +8,43 @@ import { HrRefused, type HrPayLine, type HrProvider } from "./types.ts";
 
 const paise = (rupees: unknown): number => Math.round(Number(rupees) * 100);
 
-export function payroll(site: Site): Pick<HrProvider, "baseSalary" | "slipSubmitted" | "payLine" | "sendPayLine"> {
-  /** The line under the marker, submitted or a draft an earlier send left; null for none. */
-  async function marked(marker: string): Promise<Doc | null> {
-    const [line] = await site.list("pay_line", "Additional Salary", {
-      fields: ["name", "amount", "docstatus"],
-      filters: [
-        ["mm_console_ref", "=", marker],
-        ["docstatus", "<", 2],
-      ],
-      limit_page_length: 1,
-    });
-    return line ?? null;
-  }
+type PayrollInputs = "baseSalary" | "slipSubmitted" | "payLine" | "sendPayLine" | "withdrawPayLine";
+
+/** The line under the marker, submitted or a draft an earlier send left; null for none. */
+async function markedOn(site: Site, marker: string): Promise<Doc | null> {
+  const [line] = await site.list("pay_line", "Additional Salary", {
+    fields: ["name", "amount", "docstatus"],
+    filters: [
+      ["mm_console_ref", "=", marker],
+      ["docstatus", "<", 2],
+    ],
+    limit_page_length: 1,
+  });
+  return line ?? null;
+}
+
+/** A line taken back: cancelled where submitted, deleted where a draft. */
+function withdrawal(site: Site): Pick<HrProvider, "withdrawPayLine"> {
   return {
+    async withdrawPayLine(employeeId, marker) {
+      await site.existing(employeeId);
+      const earlier = await markedOn(site, marker);
+      const name = text(earlier?.name);
+      if (earlier === null || name === null) return "none";
+      if (Number(earlier.docstatus) === 1) {
+        await site.method("cancel_pay_line", "frappe.client.cancel", { doctype: "Additional Salary", name });
+      } else {
+        await site.call("withdraw_pay_line", "DELETE", resource("Additional Salary", name));
+      }
+      return "withdrawn";
+    },
+  };
+}
+
+export function payroll(site: Site): Pick<HrProvider, PayrollInputs> {
+  const marked = (marker: string) => markedOn(site, marker);
+  return {
+    ...withdrawal(site),
     async baseSalary(employeeId, on) {
       await site.existing(employeeId);
       const [assignment] = await site.list("salary_base", "Salary Structure Assignment", {

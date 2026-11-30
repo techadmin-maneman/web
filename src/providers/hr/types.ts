@@ -167,6 +167,8 @@ export interface HrProvider {
   payLine(employeeId: string, marker: string): Promise<number | null>;
   /** Sends the line in place of the one under its marker; "same" where that one stands at the amount already. */
   sendPayLine(line: HrPayLine): Promise<"sent" | "same">;
+  /** Takes back the line under the marker, submitted or a draft; "none" where there is none. */
+  withdrawPayLine(employeeId: string, marker: string): Promise<"withdrawn" | "none">;
   /** The employee's submitted payslips, the latest first, two years of them at most. */
   payslipsOf(employeeId: string): Promise<HrPayslip[]>;
   /** The payslip's PDF, where it is the employee's and submitted; null otherwise. */

@@ -9,12 +9,17 @@ import type { HrPayroll, HrPayrollPayment, HrPayslip, HrProvider } from "./types
 
 const paise = (rupees: unknown): number => Math.round(Number(rupees ?? 0) * 100);
 
-/** A payslip's table of Salary Detail rows, in paise by component. */
-function byComponent(rows: unknown): Record<string, number> {
+/** Shown on a slip, never counted in its gross or what it withholds: a statistical row, or one kept out of the totals. */
+const uncounted = (row: Doc): boolean =>
+  Number(row.do_not_include_in_total) === 1 || Number(row.statistical_component) === 1;
+
+/** A payslip's table of Salary Detail rows, in paise by component; earnings and deductions, those counted alone. */
+function byComponent(rows: unknown, all = false): Record<string, number> {
   const figures: Record<string, number> = {};
   for (const row of Array.isArray(rows) ? (rows as Doc[]) : []) {
     const component = text(row.salary_component);
-    if (component !== null) figures[component] = (figures[component] ?? 0) + paise(row.amount);
+    if (component !== null && (all || !uncounted(row)))
+      figures[component] = (figures[component] ?? 0) + paise(row.amount);
   }
   return figures;
 }
@@ -46,7 +51,8 @@ export function payslips(site: Site): Pick<HrProvider, "payroll" | "slipPayroll"
           netPaise: paise(slip.net_pay),
           earnings: byComponent(slip.earnings),
           deductions: byComponent(slip.deductions),
-          employerContributions: byComponent(slip.employer_contributions),
+          // The employer's own table: none of it is in the slip's totals, and all of it is owed.
+          employerContributions: byComponent(slip.employer_contributions, true),
         });
       }
       const month = (text(entry.start_date) ?? "").slice(0, 7);

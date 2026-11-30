@@ -257,6 +257,10 @@ export function fakeHr(): FakeHr {
       payLines.set(line.marker, line);
       return "sent";
     },
+    async withdrawPayLine(employeeId, marker) {
+      await record("withdrawPayLine", [employeeId, marker]);
+      return payLines.delete(marker) ? "withdrawn" : "none";
+    },
     async payroll(entryId) {
       await record("payroll", [entryId]);
       return payrolls.get(entryId) ?? null;

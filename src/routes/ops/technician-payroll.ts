@@ -25,9 +25,10 @@ const sendRoute = opsRoute({
   responses: {
     200: {
       description: "The month as it now stands in payroll, and how many people Frappe refused",
-      ...json(PayrollSendSchema.extend({ refused: z.number().int() }).openapi("PayrollSent")),
+      ...json(PayrollSendSchema),
     },
     400: errorResponse("invalid_request: month is YYYY-MM"),
+    409: errorResponse("in_progress: another send of the month is under way"),
     503: errorResponse("unavailable: HR is not switched on here"),
   },
 });
@@ -38,9 +39,9 @@ export function registerOpsTechnicianPayroll(app: App): void {
     if (hr === null) return refuse(c, "unavailable");
     const { month } = c.req.valid("json");
     const sender = { by: actorOf(c).id, expense: c.var.deps.expense };
-    const sent = await sendPayrollInputs(await hrContext(c, hr), month, sender);
+    if ((await sendPayrollInputs(await hrContext(c, hr), month, sender)) === "busy") return refuse(c, "in_progress");
     const record = await payrollSent(c.env.DB, month);
     if (record === null) return refuse(c, "unavailable");
-    return c.json({ ...record, refused: sent.refused }, 200);
+    return c.json(record, 200);
   });
 }

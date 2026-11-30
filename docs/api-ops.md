@@ -25037,7 +25037,7 @@ Request body:
 
 ```json
 {
-  "$ref": "#/components/schemas/PayrollSent"
+  "$ref": "#/components/schemas/PayrollSend"
 }
 ```
 
@@ -25096,6 +25096,42 @@ Request body:
               "enum": [
                 "access_required",
                 "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**409**: in_progress: another send of the month is under way
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "in_progress"
               ]
             }
           },
@@ -61111,6 +61147,10 @@ For the switch from grants: each member of staff's grants, and the roles propose
         "type": "string"
       },
       "description": "Technicians with pay and no Frappe employee, whose pay was held back."
+    },
+    "refused": {
+      "type": "integer",
+      "description": "People whose lines Frappe refused, sent again with the next send."
     }
   },
   "required": [
@@ -61118,7 +61158,8 @@ For the switch from grants: each member of staff's grants, and the roles propose
     "sent_by",
     "lines_sent",
     "without_rate",
-    "not_in_frappe"
+    "not_in_frappe",
+    "refused"
   ],
   "additionalProperties": false
 }
@@ -61248,54 +61289,6 @@ For the switch from grants: each member of staff's grants, and the roles propose
   },
   "required": [
     "grade_id"
-  ],
-  "additionalProperties": false
-}
-```
-
-### PayrollSent
-
-```json
-{
-  "type": "object",
-  "properties": {
-    "sent_at": {
-      "type": "string",
-      "description": "When it last went."
-    },
-    "sent_by": {
-      "type": "string",
-      "description": "Who sent it; cron for the send on the 1st."
-    },
-    "lines_sent": {
-      "type": "integer",
-      "description": "Lines Frappe took new or changed."
-    },
-    "without_rate": {
-      "type": "array",
-      "items": {
-        "type": "string"
-      },
-      "description": "Technicians with visits at no rate in force, whose pay for them was held back."
-    },
-    "not_in_frappe": {
-      "type": "array",
-      "items": {
-        "type": "string"
-      },
-      "description": "Technicians with pay and no Frappe employee, whose pay was held back."
-    },
-    "refused": {
-      "type": "integer"
-    }
-  },
-  "required": [
-    "sent_at",
-    "sent_by",
-    "lines_sent",
-    "without_rate",
-    "not_in_frappe",
-    "refused"
   ],
   "additionalProperties": false
 }

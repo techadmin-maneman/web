@@ -1,12 +1,15 @@
 // The month's payroll posted to Zoho Books (docs/hr/frappe-hr-design.md, "Payroll to Books"), in production alone:
 // staging's payroll stays on the HR site, the design's stand-in. Once every payslip of a Payroll Entry is submitted, its
-// journal (./payroll-books.ts) is posted once, under "Payroll YYYY-MM", its payable accounts made where Books lacks
-// them; once its bank payment is submitted, net pay moves from Salaries payable to the bank, and the month's expense
-// reports are marked paid in Zoho Expense.
+// journal (./payroll-books.ts) is posted once, under "Payroll YYYY-MM <entry>", its payable accounts made where Books
+// lacks them; once its bank payment is submitted, net pay moves from Salaries payable to the bank, and its people's
+// expense reports are marked paid in Zoho Expense. Each entry's posting and payout is claimed by the run doing it
+// (./claims.ts), so two webhooks, or a webhook and the hourly pass, never post it twice.
 
 import { addDays, indiaDate } from "../../lib/india-time.ts";
 import type { BooksProvider, NewBooksJournal } from "../../providers/books/index.ts";
 import type { ExpenseProvider } from "../../providers/expense/index.ts";
+import { HrRefused, type HrPayrollPayment } from "../../providers/hr/index.ts";
+import { claimed } from "./claims.ts";
 import type { HrContext } from "./employees.ts";
 import { payrollJournal, type PayrollAccount } from "./payroll-books.ts";
 import { markReimbursed } from "./reimbursements.ts";
@@ -41,12 +44,9 @@ const ACCOUNTS: Readonly<Record<PayrollAccount, Account>> = {
     made: true,
     words: "The employer's PF, ESI and LWF",
   },
-  reimbursements_owed: {
-    name: "Employee Reimbursements",
-    type: "other_current_liability",
-    made: false,
-    words: "Expense reports paid with salary",
-  },
+  // A clearing account: Zoho Expense's reimbursement, paid through it (ZOHO_EXPENSE_ACCOUNT_ID), credits it, so
+  // Employee Reimbursements is cleared once whether or not Zoho Expense tells Books of the reimbursement (ADR 0341).
+  reimbursements_owed: payable("Reimbursements paid with salary", "Expense reports paid with salary"),
   pf_payable: payable("PF payable", "PF owed"),
   esi_payable: payable("ESI payable", "ESI owed"),
   lwf_payable: payable("LWF payable", "LWF owed"),
@@ -72,7 +72,10 @@ async function accountIds(
   return { ids };
 }
 
-export type PostOutcome = "posted" | "posted_before" | "waiting" | "not_here" | "unmapped" | "no_account";
+export type PostOutcome =
+  "posted" | "posted_before" | "waiting" | "not_here" | "unmapped" | "unbalanced" | "no_account" | "busy";
+
+type Payout = { readonly expense: ExpenseProvider | null; readonly bankAccountId: string | null };
 
 const booksHere = (context: HrContext) => context.environment === "production";
 
@@ -86,17 +89,25 @@ const finance = (context: HrContext, what: string) =>
 
 /** Once every payslip of the Payroll Entry is submitted: its one journal in Books, made once. */
 export async function postPayroll(context: HrContext, books: BooksProvider, entryId: string): Promise<PostOutcome> {
-  const { db, hr, now } = context;
   if (!booksHere(context)) return "not_here";
+  return claimed(context.db, `post:${entryId}`, context.now, () => postEntry(context, books, entryId));
+}
+
+async function postEntry(context: HrContext, books: BooksProvider, entryId: string): Promise<PostOutcome> {
+  const { db, hr, now } = context;
   const before = await db.prepare("SELECT 1 FROM hr_payroll_postings WHERE payroll_entry = ?1").bind(entryId).first();
   if (before !== null) return "posted_before";
   const payroll = await hr.payroll(entryId);
   if (!payroll?.allSubmitted) return "waiting";
   const journal = payrollJournal(payroll.slips);
-  const notIn = `${payroll.month}'s payroll is not in Books`;
+  const notIn = `${payroll.month}'s payroll (${entryId}) is not in Books`;
   if ("unmapped" in journal) {
     await finance(context, `${notIn}: it has ${journal.unmapped.join(", ")}, which the console does not book.`);
     return "unmapped";
+  }
+  if ("unbalanced" in journal) {
+    await finance(context, `${notIn}: its debits and credits differ by Rs ${String(journal.unbalanced / 100)}.`);
+    return "unbalanced";
   }
   const accounts = await accountIds(
     books,
@@ -108,7 +119,7 @@ export async function postPayroll(context: HrContext, books: BooksProvider, entr
   }
   const id = await journalOnce(books, {
     date: payroll.postingDate,
-    reference: `Payroll ${payroll.month}`,
+    reference: `Payroll ${payroll.month} ${entryId}`,
     notes: `${payroll.month}'s payroll from Frappe HR (${entryId})`,
     lines: journal.lines.map((line) => ({
       accountId: accounts.ids.get(line.account) ?? "",
@@ -117,72 +128,116 @@ export async function postPayroll(context: HrContext, books: BooksProvider, entr
       description: ACCOUNTS[line.account].words,
     })),
   });
+  const { results: others } = await db
+    .prepare("SELECT payroll_entry FROM hr_payroll_postings WHERE month = ?1 ORDER BY payroll_entry")
+    .bind(payroll.month)
+    .all<{ payroll_entry: string }>();
   await db
     .prepare(
-      `INSERT INTO hr_payroll_postings (month, payroll_entry, journal_id, posted_at) VALUES (?1, ?2, ?3, ?4)
-       ON CONFLICT (month) DO NOTHING`,
+      `INSERT INTO hr_payroll_postings (payroll_entry, month, journal_id, posted_at) VALUES (?1, ?2, ?3, ?4)
+       ON CONFLICT (payroll_entry) DO NOTHING`,
     )
-    .bind(payroll.month, entryId, id, now.toISOString())
+    .bind(entryId, payroll.month, id, now.toISOString())
     .run();
+  if (others.length > 0) {
+    const beside = others.map((other) => other.payroll_entry).join(", ");
+    const what = `${payroll.month} has a second payroll in Books, ${entryId} beside ${beside}. If it replaces one, reverse that one's journal in Books.`;
+    await finance(context, what);
+  }
   return "posted";
 }
 
 /**
  * Once the bank payment of a Payroll Entry is submitted: net pay moved from Salaries payable to the company's bank on
- * the day paid, once; then the month's expense reports marked paid in Zoho Expense.
+ * the day paid, once; then its people's expense reports marked paid in Zoho Expense, those not yet each time it runs.
  */
 export async function postPayout(
   context: HrContext,
   books: BooksProvider,
-  payout: { readonly expense: ExpenseProvider | null; readonly bankAccountId: string | null },
+  payout: Payout,
   journalEntryId: string,
 ): Promise<PostOutcome> {
-  const { db, hr } = context;
   if (!booksHere(context)) return "not_here";
-  const payment = await hr.payrollPayment(journalEntryId);
+  const payment = await context.hr.payrollPayment(journalEntryId);
   if (payment === null) return "not_here";
+  const work = () => payOut(context, books, payout, payment);
+  return claimed(context.db, `payout:${payment.payrollEntry}`, context.now, work);
+}
+
+async function payOut(
+  context: HrContext,
+  books: BooksProvider,
+  payout: Payout,
+  payment: HrPayrollPayment,
+): Promise<PostOutcome> {
+  const { db } = context;
   const posted = await db
     .prepare("SELECT month, payout_journal_id FROM hr_payroll_postings WHERE payroll_entry = ?1")
     .bind(payment.payrollEntry)
     .first<{ month: string; payout_journal_id: string | null }>();
   if (posted === null) return "waiting";
-  if (posted.payout_journal_id !== null) return "posted_before";
-  const accounts = await accountIds(books, ["salaries_payable"]);
-  if (payout.bankAccountId === null || "missing" in accounts) {
-    await finance(context, `${posted.month}'s salaries are not paid out in Books: set BOOKS_BANK_ACCOUNT_ID.`);
-    return "no_account";
+  if (posted.payout_journal_id === null) {
+    const accounts = await accountIds(books, ["salaries_payable"]);
+    if (payout.bankAccountId === null || "missing" in accounts) {
+      await finance(context, `${posted.month}'s salaries are not paid out in Books: set BOOKS_BANK_ACCOUNT_ID.`);
+      return "no_account";
+    }
+    const lines = [
+      { accountId: accounts.ids.get("salaries_payable") ?? "", side: "debit" as const, description: "Net pay paid" },
+      { accountId: payout.bankAccountId, side: "credit" as const, description: "Salaries paid from the bank" },
+    ];
+    const id = await journalOnce(books, {
+      date: payment.date,
+      reference: `Salaries ${posted.month} ${payment.payrollEntry}`,
+      notes: `${posted.month}'s salaries paid (${payment.id})`,
+      lines: lines.map((line) => ({ ...line, paise: payment.paise })),
+    });
+    await db
+      .prepare("UPDATE hr_payroll_postings SET payout_journal_id = ?2, paid_date = ?3 WHERE payroll_entry = ?1")
+      .bind(payment.payrollEntry, id, payment.date)
+      .run();
   }
-  const lines = [
-    { accountId: accounts.ids.get("salaries_payable") ?? "", side: "debit" as const, description: "Net pay paid" },
-    { accountId: payout.bankAccountId, side: "credit" as const, description: "Salaries paid from the bank" },
-  ];
-  const id = await journalOnce(books, {
-    date: payment.date,
-    reference: `Salaries ${posted.month}`,
-    notes: `${posted.month}'s salaries paid (${journalEntryId})`,
-    lines: lines.map((line) => ({ ...line, paise: payment.paise })),
-  });
-  await db
-    .prepare("UPDATE hr_payroll_postings SET payout_journal_id = ?2, paid_date = ?3 WHERE month = ?1")
-    .bind(posted.month, id, payment.date)
-    .run();
-  if (payout.expense !== null) await markReimbursed(context, payout.expense, { month: posted.month, on: payment.date });
-  return "posted";
+  if (payout.expense !== null) await reimburseWithSalary(context, payout.expense, posted.month, payment);
+  return posted.payout_journal_id === null ? "posted" : "posted_before";
+}
+
+/** The entry's people's reports of the month not yet marked paid in Zoho Expense, marked now. */
+async function reimburseWithSalary(
+  context: HrContext,
+  expense: ExpenseProvider,
+  month: string,
+  payment: HrPayrollPayment,
+): Promise<void> {
+  const waiting = await context.db
+    .prepare("SELECT 1 FROM hr_reimbursements WHERE month = ?1 AND reimbursed_at IS NULL LIMIT 1")
+    .bind(month)
+    .first();
+  if (waiting === null) return;
+  const employees = (await context.hr.payroll(payment.payrollEntry))?.slips.map((slip) => slip.employeeId) ?? [];
+  await markReimbursed(context, expense, { month, on: payment.date, employees });
 }
 
 /**
  * Each hour, in production: any payroll of the last ten weeks whose payslips, or whose bank payment, a webhook missed,
- * posted as they would have been. How many were posted.
+ * posted as they would have been, and reports still to mark paid marked. Each goes on its own: staging's Test entries
+ * on the shared site are passed over, and one that fails holds up no other. How many were posted, and failed.
  */
 export async function postRecentPayroll(
   context: HrContext,
   books: BooksProvider,
-  payout: { readonly expense: ExpenseProvider | null; readonly bankAccountId: string | null },
-): Promise<number> {
-  if (!booksHere(context)) return 0;
+  payout: Payout,
+): Promise<{ posted: number; failed: number }> {
+  const tally = { posted: 0, failed: 0 };
+  if (!booksHere(context)) return tally;
   const { entries, payments } = await context.hr.recentPayroll(addDays(indiaDate(context.now), -70));
-  let posted = 0;
-  for (const entry of entries) if ((await postPayroll(context, books, entry)) === "posted") posted += 1;
-  for (const payment of payments) if ((await postPayout(context, books, payout, payment)) === "posted") posted += 1;
-  return posted;
+  const one = async (post: () => Promise<PostOutcome>) => {
+    try {
+      if ((await post()) === "posted") tally.posted += 1;
+    } catch (error) {
+      if (!(error instanceof HrRefused && error.reason === "not_test")) tally.failed += 1;
+    }
+  };
+  for (const entry of entries) await one(() => postPayroll(context, books, entry));
+  for (const payment of payments) await one(() => postPayout(context, books, payout, payment));
+  return tally;
 }

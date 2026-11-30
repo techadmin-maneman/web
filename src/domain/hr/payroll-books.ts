@@ -68,9 +68,12 @@ const total = (figures: Readonly<Record<string, number>>): number =>
 
 /**
  * The month's slips as one journal's lines, each account once and none at nothing; or, where a slip withholds or
- * contributes something the console does not know where to book, its names, and no lines.
+ * contributes something the console does not know where to book, its names, and no lines; or, where its debits and
+ * credits differ, by how much in paise.
  */
-export function payrollJournal(slips: readonly PayrollSlip[]): { lines: JournalLine[] } | { unmapped: string[] } {
+export function payrollJournal(
+  slips: readonly PayrollSlip[],
+): { lines: JournalLine[] } | { unmapped: string[] } | { unbalanced: number } {
   const owed = new Map<PayrollAccount, number>();
   const add = (account: PayrollAccount, paise: number) => owed.set(account, (owed.get(account) ?? 0) + paise);
   const unmapped = new Set<string>();
@@ -92,5 +95,9 @@ export function payrollJournal(slips: readonly PayrollSlip[]): { lines: JournalL
     const paise = owed.get(account) ?? 0;
     return paise === 0 ? [] : [{ account, side, paise }];
   });
-  return { lines };
+  // Gross pay is what is withheld and net pay together; a slip that says otherwise is not booked.
+  const sided = (side: JournalLine["side"]) =>
+    lines.filter((line) => line.side === side).reduce((sum, line) => sum + line.paise, 0);
+  const unbalanced = sided("debit") - sided("credit");
+  return unbalanced === 0 ? { lines } : { unbalanced: Math.abs(unbalanced) };
 }

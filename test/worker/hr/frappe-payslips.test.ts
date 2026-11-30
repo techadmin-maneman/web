@@ -30,6 +30,9 @@ describe("a month's payroll as Frappe ran it", () => {
       { salary_component: "Provident Fund", amount: 1800 },
       { salary_component: "Income Tax", amount: 678 },
       { salary_component: "Labour Welfare Fund", amount: 34 },
+      // Shown on the slip, never counted in its totals: not withheld, so not booked.
+      { salary_component: "Loan repayment shown", amount: 900, do_not_include_in_total: 1 },
+      { salary_component: "Gratuity accrued", amount: 1200, statistical_component: 1 },
     ],
     employer_contributions: [{ salary_component: "Employer Provident Fund", amount: 1800 }],
   });

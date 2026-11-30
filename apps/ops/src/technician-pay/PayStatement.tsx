@@ -234,14 +234,19 @@ function Ungraded({ pay }: { pay: Pay }) {
   );
 }
 
-/** When the month last went to payroll, by whom (none for the monthly run), and whose pay was held back. */
-function PayrollState({ payroll }: { payroll: Payroll | null }) {
+/**
+ * When the month last went to payroll, by whom (none for the monthly run), whose pay was held back, and how many people
+ * payroll refused, unless the refusal just said so.
+ */
+function PayrollState({ payroll, said }: { payroll: Payroll | null; said: boolean }) {
   if (payroll === null) return null;
   const words = copy.payroll;
   const by = payroll.sent_by === "cron" ? null : whoWords(payroll.sent_by);
+  const refused = !said && payroll.refused > 0;
   return (
-    <Notice tone="info">
+    <Notice tone={refused ? "warning" : "info"}>
       {words.sent(payroll.sent_at, by)}
+      {refused && <> {words.refused(payroll.refused)}</>}
       {payroll.without_rate.length > 0 && <> {words.withoutRate(payroll.without_rate)}</>}
       {payroll.not_in_frappe.length > 0 && <> {words.notInFrappe(payroll.not_in_frappe)}</>}
     </Notice>
@@ -336,7 +341,7 @@ export function PayStatement({ pay }: { pay: Pay }) {
       <Ungraded pay={pay} />
       {problem !== null && <Refusal said={problem} />}
       {sent && <Toast>{copy.payroll.sentNow}</Toast>}
-      <PayrollState payroll={loaded.state === "loaded" ? loaded.value.payroll : null} />
+      <PayrollState payroll={loaded.state === "loaded" ? loaded.value.payroll : null} said={problem !== null} />
       <Panel
         titleId="pay-statement"
         title={copy.title}

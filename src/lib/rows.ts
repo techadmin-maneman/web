@@ -728,6 +728,10 @@ export interface Rows {
     readonly body: string;
     readonly written_at: string;
   };
+  readonly hr_claims: {
+    readonly claim: string;
+    readonly held_until: string;
+  };
   readonly hr_leave_links: {
     readonly application: string;
     readonly leave_kind: string;
@@ -739,8 +743,8 @@ export interface Rows {
     readonly cancel_error: string | null;
   };
   readonly hr_payroll_postings: {
-    readonly month: string;
     readonly payroll_entry: string;
+    readonly month: string;
     readonly journal_id: string;
     readonly posted_at: string;
     readonly payout_journal_id: string | null;
@@ -753,6 +757,7 @@ export interface Rows {
     readonly lines_sent: number;
     readonly without_rate: string;
     readonly not_in_frappe: string;
+    readonly refused: number;
   };
   readonly hr_reimbursements: {
     readonly report_id: string;

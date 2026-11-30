@@ -14,6 +14,10 @@ export const PayrollSendSchema = z
     not_in_frappe: z
       .array(z.string())
       .openapi({ description: "Technicians with pay and no Frappe employee, whose pay was held back." }),
+    refused: z
+      .number()
+      .int()
+      .openapi({ description: "People whose lines Frappe refused, sent again with the next send." }),
   })
   .strict()
   .openapi("PayrollSend");

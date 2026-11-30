@@ -243,8 +243,9 @@ test("sends last month to payroll, then says when it went and whose pay was held
         lines_sent: 1,
         without_rate: ["Test technician One"],
         not_in_frappe: [],
+        refused: 0,
       };
-      await json({ ...payroll, refused: 0 })(route);
+      await json(payroll)(route);
     },
   });
   await page.goto("/technician-pay");

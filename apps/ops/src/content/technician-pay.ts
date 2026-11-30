@@ -142,6 +142,7 @@ export const technicianPay = {
     amount: "Enter whole rupees.",
     not_found: changed("Already gone."),
     not_permitted: NOT_PERMITTED,
+    in_progress: "Another send is under way. Try again in a minute.",
     offline: OFFLINE,
     unconfirmed: UNCONFIRMED,
     unknown: FAILED,

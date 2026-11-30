@@ -4,6 +4,7 @@
 import { sendAttendance } from "../domain/hr/attendance.ts";
 import { switchOffRelieved } from "../domain/hr/employees.ts";
 import { sendPayrollInputs } from "../domain/hr/payroll-inputs.ts";
+import { taskOnce } from "../domain/hr/tasks.ts";
 import { postRecentPayroll } from "../domain/hr/payroll-post.ts";
 import { pushPending, type PushContext } from "../domain/hr/leave-push.ts";
 import { reconcile } from "../domain/hr/reconcile.ts";
@@ -44,10 +45,13 @@ export async function hrPendingJob(cron: CronContext) {
  */
 export async function hrReconcileJob(cron: CronContext) {
   const context = await syncContext(cron);
-  if (context === null) return { employees: 0, leave: 0, sent: 0, books: 0 };
+  if (context === null) return { employees: 0, leave: 0, sent: 0, books: { posted: 0, failed: 0 } };
   const { deps, config } = cron;
   const payout = { expense: deps.expense, bankAccountId: config.settings.zohoBooks?.bankAccountId ?? null };
-  return { ...(await reconcile(context)), books: await postRecentPayroll(context, deps.books, payout) };
+  const done = { ...(await reconcile(context)), books: await postRecentPayroll(context, deps.books, payout) };
+  // Each posting that failed is tried again next hour; the run fails, so a month stuck short of Books is told.
+  if (done.books.failed > 0) throw new Error(`payroll_postings_failed: ${String(done.books.failed)}`);
+  return done;
 }
 
 /** Each night: each linked technician's day, from their visits' check-ins and closes, as Frappe's attendance. */
@@ -62,10 +66,15 @@ export async function hrPayrollInputsJob(cron: CronContext) {
   const context = await syncContext(cron);
   const today = cron.slot?.date ?? indiaDate(cron.deps.now());
   if (context === null || !today.endsWith("-01")) return { sent: 0, refused: 0 };
-  const sent = await sendPayrollInputs(context, monthOf(addDays(today, -1)), {
-    by: "cron",
-    expense: cron.deps.expense,
-  });
+  const month = monthOf(addDays(today, -1));
+  const sent = await sendPayrollInputs(context, month, { by: "cron", expense: cron.deps.expense });
+  // Finance pressed Send as the 1st's run began: theirs stands.
+  if (sent === "busy") return { sent: 0, refused: 0 };
+  if (sent.refused > 0) {
+    const about = `Payroll refused ${String(sent.refused)} of ${month}'s people`;
+    const what = `${about}. Open Technician pay and send ${month} again.`;
+    await taskOnce(context.db, context.now, { what, city: null, about, department: "finance" });
+  }
   return { sent: sent.sent, refused: sent.refused };
 }
 

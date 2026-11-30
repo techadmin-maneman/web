@@ -19,7 +19,12 @@ const RITU = "ritu@maneman.test";
 
 let hr: FakeHr;
 const context = () => ({ db: env.DB, hr, environment: "staging" as const, now: NOW });
-const send = (month: string) => sendPayrollInputs(context(), month, { by: "finance@maneman.test", expense: null });
+const sendOf = (month: string) => sendPayrollInputs(context(), month, { by: "finance@maneman.test", expense: null });
+async function send(month: string) {
+  const sent = await sendOf(month);
+  if (sent === "busy") throw new Error("another send held the month");
+  return sent;
+}
 
 /** A visit of the technician's, closed as done, of the kind given. */
 async function closed(technicianId: string, start: string, type = "service"): Promise<string> {
@@ -152,6 +157,52 @@ describe("visit pay", () => {
       "Imran Qureshi's visit pay for 2026-11 fell after its payroll was submitted, by Rs 500. Recover it in Frappe.",
     ]);
     expect(hr.payLines.has(`visit-pay-arrear:${IMRAN}:2026-11`)).toBe(false);
+  });
+
+  it("come to nothing while the slip is a draft takes back the line sent before", async () => {
+    const visit = await closed(IMRAN, "2026-11-10T05:00:00.000Z");
+    await send("2026-11");
+    await env.DB.prepare("UPDATE appointments SET deleted_at = ?2 WHERE id = ?1").bind(visit, NOW.toISOString()).run();
+    expect((await send("2026-11")).sent).toBe(1);
+    expect(hr.payLines.has(`visit-pay:${IMRAN}:2026-11`)).toBe(false);
+  });
+
+  it("back down to the submitted figure takes back the arrear sent for a rise", async () => {
+    await closed(IMRAN, "2026-11-10T05:00:00.000Z");
+    await send("2026-11");
+    hr.submitted.add("HR-EMP-00002:2026-11");
+    const rise = await closed(IMRAN, "2026-11-11T05:00:00.000Z");
+    await send("2026-11");
+    await env.DB.prepare("UPDATE appointments SET deleted_at = ?2 WHERE id = ?1").bind(rise, NOW.toISOString()).run();
+    await send("2026-11");
+    expect(hr.payLines.has(`visit-pay-arrear:${IMRAN}:2026-11`)).toBe(false);
+  });
+
+  it("of one who left within the month is dated their last day, as Frappe takes it", async () => {
+    hr.employees.set("HR-EMP-00002", anEmployee({ technicianId: IMRAN, relievingDate: "2026-11-20" }));
+    await closed(IMRAN, "2026-11-10T05:00:00.000Z");
+    await send("2026-11");
+    expect(hr.payLines.get(`visit-pay:${IMRAN}:2026-11`)?.payrollDate).toBe("2026-11-20");
+  });
+
+  it("of one who left before the month is not sent, and Finance adds it to their settlement", async () => {
+    await closed(IMRAN, "2026-11-10T05:00:00.000Z");
+    await send("2026-11");
+    hr.submitted.add("HR-EMP-00002:2026-11");
+    hr.employees.set("HR-EMP-00002", anEmployee({ technicianId: IMRAN, relievingDate: "2026-11-30" }));
+    await closed(IMRAN, "2026-11-11T05:00:00.000Z");
+    expect((await send("2026-11")).sent).toBe(0);
+    expect(hr.payLines.has(`visit-pay-arrear:${IMRAN}:2026-11`)).toBe(false);
+    expect(await financeTasks()).toEqual([
+      `Imran Qureshi left before 2026-12, so visit-pay-arrear:${IMRAN}:2026-11 was not sent to payroll: add its Rs 500 to their full and final settlement.`,
+    ]);
+  });
+
+  it("sent twice at once goes once: the second send finds the month under way", async () => {
+    await closed(IMRAN, "2026-11-10T05:00:00.000Z");
+    const both = await Promise.all([sendOf("2026-11"), sendOf("2026-11")]);
+    expect(both.filter((sent) => sent === "busy")).toHaveLength(1);
+    expect(await send("2026-11")).toMatchObject({ sent: 0 });
   });
 });
 
