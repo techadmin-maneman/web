@@ -370,6 +370,14 @@ export const hrLinkStatement = (
     )
     .bind(link.technicianId, link.employeeId, link.relievingDate, link.at);
 
+/** Each technician linked to a Frappe employee, by technician. */
+export async function hrEmployees(db: D1Database): Promise<Map<string, string>> {
+  const { results } = await db
+    .prepare("SELECT id, hr_employee FROM technicians WHERE hr_employee IS NOT NULL")
+    .all<{ id: string; hr_employee: string }>();
+  return new Map(results.map((row) => [row.id, row.hr_employee]));
+}
+
 /** The technician's Frappe HR employee; null for one Frappe does not know. */
 export const hrEmployeeOf = (db: D1Database, technicianId: string): Promise<string | null> =>
   db

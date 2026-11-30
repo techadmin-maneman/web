@@ -56786,6 +56786,17 @@ Request body:
               }
             ],
             "description": "Straight-line km from home they take visits within; null takes the business's (ADR 0289)."
+          },
+          "frappe_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Their record in Frappe HR, where HR is on and they are linked to an employee (ADR 0339)."
           }
         },
         "required": [
@@ -56805,7 +56816,8 @@ Request body:
           "leave",
           "hours",
           "home",
-          "radius_km"
+          "radius_km",
+          "frappe_url"
         ],
         "additionalProperties": false
       }

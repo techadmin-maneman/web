@@ -93,6 +93,19 @@ export function TechnicianHead(props: {
           {copy.call}
         </ButtonLink>
       )}
+      {/* Their record in Frappe HR, where HR is on and they are linked to an employee. */}
+      {typeof active?.frappe_url === "string" && (
+        <ButtonLink
+          variant="outline"
+          size="small"
+          href={active.frappe_url}
+          target="_blank"
+          rel="noopener noreferrer"
+          icon={ACTION_ICONS.externalLink}
+        >
+          {copy.frappe}
+        </ButtonLink>
+      )}
       {/* The board lists only those taking visits. */}
       {active !== null && (
         <OpsLink

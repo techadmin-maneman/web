@@ -33,6 +33,7 @@ const technician = (
   hours: [],
   home: null,
   radius_km: null,
+  frappe_url: null,
 });
 
 export const TECHNICIANS = {

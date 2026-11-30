@@ -75,6 +75,8 @@ export const technicians = {
     /** "Grade: Senior", for those who may read pay grades. */
     grade: (name: string) => `Grade: ${name}`,
     call: "Call",
+    /** Their record in Frappe HR, in a new tab. */
+    frappe: "Open in Frappe HR",
     edit: "Edit details",
   },
   /** The four figures beneath a technician's head. */

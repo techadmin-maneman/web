@@ -6,7 +6,7 @@ import { opsRoute } from "../../http/session-routes.ts";
 import { z } from "@hono/zod-openapi";
 import { listCities } from "../../domain/cities/cities.ts";
 import { leaveFrom } from "../../domain/dispatch/leave.ts";
-import { roster, type RosterTechnician } from "../../domain/dispatch/technician-roster.ts";
+import { hrEmployees, roster, type RosterTechnician } from "../../domain/dispatch/technician-roster.ts";
 import { devicesByTechnician, outOfCodesToday } from "../../domain/dispatch/technicians.ts";
 import type { App } from "../../http/context.ts";
 import { json } from "../../http/openapi.ts";
@@ -103,6 +103,9 @@ const TechniciansSchema = z
           radius_km: z.union([z.number().int(), z.null()]).openapi({
             description: "Straight-line km from home they take visits within; null takes the business's (ADR 0289).",
           }),
+          frappe_url: z.union([z.string(), z.null()]).openapi({
+            description: "Their record in Frappe HR, where HR is on and they are linked to an employee (ADR 0339).",
+          }),
         })
         .strict(),
     ),
@@ -150,21 +153,28 @@ const techniciansRoute = opsRoute({
 export function registerOpsField(app: App): void {
   app.openapi(techniciansRoute, async (c) => {
     // The phones and the leave are one read each for the whole roster, not one per technician.
-    const [roll, devices, leave, cities, reach, managed, toCome, weeks, homes, radii, inputs] = await Promise.all([
-      roster(c.env.DB),
-      devicesByTechnician(c.env.DB, c.var.deps.now()),
-      leaveFrom(c.env.DB, indiaDate(c.var.deps.now())),
-      listCities(c.env.DB),
-      routeReach(c),
-      reachOf(c, { department: "operations", level: "manage", area: "dispatch" }),
-      visitsToComeBy(c.env.DB, c.var.deps.now()),
-      weeksOf(c.env.DB),
-      homesOf(c.env.DB),
-      radiiOf(c.env.DB),
-      opsInputs(c),
-    ]);
+    const [roll, devices, leave, cities, reach, managed, toCome, weeks, homes, radii, inputs, linked] =
+      await Promise.all([
+        roster(c.env.DB),
+        devicesByTechnician(c.env.DB, c.var.deps.now()),
+        leaveFrom(c.env.DB, indiaDate(c.var.deps.now())),
+        listCities(c.env.DB),
+        routeReach(c),
+        reachOf(c, { department: "operations", level: "manage", area: "dispatch" }),
+        visitsToComeBy(c.env.DB, c.var.deps.now()),
+        weeksOf(c.env.DB),
+        homesOf(c.env.DB),
+        radiiOf(c.env.DB),
+        opsInputs(c),
+        hrEmployees(c.env.DB),
+      ]);
     const everyone = roll.filter((technician) => reachesCity(reach, technician.city));
     const { settings } = c.var.config;
+    const site = c.var.deps.hr === null ? null : (settings.frappe?.url ?? null);
+    const frappeUrlOf = (id: string) => {
+      const employee = linked.get(id);
+      return site === null || employee === undefined ? null : `${site}/app/employee/${encodeURIComponent(employee)}`;
+    };
     const outOfCodes = await outOfCodesToday(c.env.DB, everyone, {
       count: { salt: settings.ipHashSalt, settings },
       now: c.var.deps.now(),
@@ -199,6 +209,7 @@ export function registerOpsField(app: App): void {
         hours: weeks.get(technician.id) ?? [],
         home: homeOf(technician.id),
         radius_km: radii.get(technician.id) ?? null,
+        frappe_url: frappeUrlOf(technician.id),
       }));
     const switchedOff = everyone.filter((technician) => !technician.active).map(summaryOf);
     return c.json(
