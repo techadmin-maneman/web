@@ -18,6 +18,7 @@ import { settings as settingsCopy } from "../../apps/ops/src/content/settings.ts
 import { pressTwice } from "./twice.ts";
 import { shortDate } from "../../packages/web-kit/dates.ts";
 import { ROUTE_NEEDS } from "../../src/policy/console-routes.ts";
+import { rolesOf } from "./fixtures/whoami.ts";
 
 test.describe("the service area", () => {
   const served = opsCopy.areas.served;
@@ -287,9 +288,9 @@ test.describe("the service area", () => {
         staff: {
           enforced: true,
           listed: true,
-          grants: [{ department: "growth", level: "manage", geography: "national", place: null }],
-          model: "grants",
-          roles: [],
+          grants: [],
+          model: "roles",
+          roles: rolesOf([{ department: "growth", level: "manage", geography: "national", place: null }]),
           may_call: Object.keys(ROUTE_NEEDS),
         },
         cities: ["Delhi", "Gurgaon"],

@@ -8,6 +8,7 @@ import { DAY_MS, HOUR_MS } from "../../lib/durations.ts";
 import type { CallBudget } from "../../lib/call-budget.ts";
 import type { CareHours } from "../../policy/care-hours.ts";
 import type { Push } from "../../providers/web-push.ts";
+import { onCareTeam } from "../care/care-people.ts";
 import { waitingLeads } from "./waiting-leads.ts";
 
 /** How long a push waits for a phone that is off: past it, the banner has told Care already. */
@@ -45,12 +46,9 @@ export async function keepStaffPhone(
   return (kept?.meta.changes ?? 0) > 0;
 }
 
-/** The phones of each Care person on shift who still answers Care's chats: active, with national Customer Care · Act or more. */
+/** The phones of each Care person on shift who still answers Care's chats: active, on the Care team. */
 const ON_SHIFT_PHONES = `SELECT p.endpoint AS endpoint FROM staff s CROSS JOIN staff_push_subscriptions p ON p.email = s.email
-  WHERE s.active = 1 AND s.on_shift_since IS NOT NULL
-    AND EXISTS (SELECT 1 FROM staff_grants g
-      WHERE g.email = s.email AND g.department = 'customer_care' AND g.level IN ('act', 'manage')
-        AND g.geography = 'national')`;
+  WHERE s.active = 1 AND s.on_shift_since IS NOT NULL AND ${onCareTeam("s.email")}`;
 
 /**
  * A push to the phones of each Care person on shift for the leads newly past their alert time, once each; the number

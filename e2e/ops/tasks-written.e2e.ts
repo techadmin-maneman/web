@@ -8,6 +8,7 @@ import { axeViolations } from "../a11y.ts";
 import { empty, fails, json, TASKS, type OpsReply, LISTED_WHOLE } from "./fixtures.ts";
 import { detail, open, row } from "./tasks-fixtures.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
+import { rolesOf } from "./fixtures/whoami.ts";
 
 const copy = opsCopy.tasks.write;
 const WRITTEN = "aa000000-0000-4000-8000-000000000001";
@@ -184,9 +185,9 @@ test("offers no client search, and no Mark done or Snooze, where the person's ac
       staff: {
         enforced: true,
         listed: true,
-        grants: [{ department: "finance", level: "view", geography: "national", place: null }],
-        model: "grants",
-        roles: [],
+        grants: [],
+        model: "roles",
+        roles: rolesOf([{ department: "finance", level: "view", geography: "national", place: null }]),
         may_call: ["GET /api/health", "GET /api/whoami", "GET /api/tasks", "GET /api/alerts", "POST /api/tasks"],
       },
     } satisfies OpsReply<"/api/whoami">),
@@ -219,9 +220,9 @@ test("asks a city of a task about nobody where the person's cities are some alon
       staff: {
         enforced: true,
         listed: true,
-        grants: [{ department: "operations", level: "act", geography: "city", place: "Gurgaon" }],
-        model: "grants",
-        roles: [],
+        grants: [],
+        model: "roles",
+        roles: rolesOf([{ department: "operations", level: "act", geography: "city", place: "Gurgaon" }]),
         may_call: ["GET /api/health", "GET /api/whoami", "GET /api/tasks", "GET /api/alerts", "POST /api/tasks"],
       },
     } satisfies OpsReply<"/api/whoami">),

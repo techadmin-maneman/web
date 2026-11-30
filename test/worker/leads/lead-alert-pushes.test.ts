@@ -96,9 +96,9 @@ describe("a lead past its alert time", () => {
     expect(await run()).toBe(0);
   });
 
-  it("goes to nobody on shift whose Customer Care grant was taken away", async () => {
+  it("goes to nobody on shift whose Care role was taken away", async () => {
     await onShift(ASHA, ASHA_PHONE);
-    await env.DB.prepare("DELETE FROM staff_grants WHERE email = ?1").bind(ASHA).run();
+    await env.DB.prepare("DELETE FROM staff_roles WHERE email = ?1").bind(ASHA).run();
     await chatFrom("l1", "11:50");
     expect(await run()).toBe(0);
     expect(pushed).toEqual([]);

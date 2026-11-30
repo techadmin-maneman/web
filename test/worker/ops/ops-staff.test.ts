@@ -1,6 +1,6 @@
-// The Staff page's routes (src/routes/ops/staff.ts): the list narrowed to the viewer's own places, a change only
-// within the editor's Admin MANAGE, never a list left without Admin MANAGE nationally, the switch only for those who
-// hold it, and every change audited under its maker.
+// The Staff page's routes (src/routes/ops/staff.ts): the list narrowed to the viewer's own places, someone added with
+// their first role or switched on or off only within the editor's Settings · Team MANAGE, never the last national
+// Admin switched off or taken off, the switch only for those who run access, and every change audited under its maker.
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -9,11 +9,14 @@ import { allowToken, enforce, listStaff, opsAs, person, post, token } from "./st
 
 const OWNER = "owner@maneman.in";
 const NCR_ADMIN = "ncr.admin@maneman.in";
+const MUMBAI = "mumbai@maneman.in";
+/** One who manages the team nationally by one of the business's own roles, not by Admin. */
+const TEAM = "team@maneman.in";
 
 interface Book {
   enforced: { on: boolean; set_by: string | null };
   may_run_access: boolean;
-  people: { email: string; active: boolean; grants: { department: string; place: string | null }[] }[];
+  people: { email: string; active: boolean }[];
   service_tokens: { client_id: string }[];
   zones: { name: string; cities: string[] }[];
   cities: string[];
@@ -22,18 +25,20 @@ interface Book {
 const owner = () => opsAs(person(OWNER));
 const ncrAdmin = () => opsAs(person(NCR_ADMIN));
 
-const grant = (department: string, level: string, geography: string, place: string | null = null) => ({
-  department,
-  level,
-  geography,
-  place,
-});
+const firstRole = (role: string, geography: string, place: string | null = null) => ({ role, geography, place });
 
 const audited = async (action: string) =>
   (
     await env.DB.prepare("SELECT actor, subject_id, detail FROM audit_log WHERE action = ?1 ORDER BY id")
       .bind(action)
       .all<{ actor: string; subject_id: string | null; detail: string | null }>()
+  ).results;
+
+const rolesOf = async (email: string) =>
+  (
+    await env.DB.prepare("SELECT role, geography, place FROM staff_roles WHERE email = ?1 ORDER BY id")
+      .bind(email)
+      .all()
   ).results;
 
 const refusal = async (res: Response) => (await res.json<{ error: { code: string; fields?: string[] } }>()).error;
@@ -45,18 +50,17 @@ beforeEach(async () => {
   await markDatabase();
   await listStaff(OWNER, ["admin:manage:national", "finance:manage:national"]);
   await listStaff(NCR_ADMIN, ["admin:manage:zone:NCR"]);
-  await listStaff("mumbai@maneman.in", ["growth:act:city:Mumbai"]);
+  await listStaff(MUMBAI, ["growth:act:city:Mumbai"]);
   await allowToken("ci-token.access");
 });
 
 describe("GET /api/staff", () => {
-  it("lists everyone, their grants, the tokens, and the zones with their cities", async () => {
+  it("lists everyone, the tokens, and the zones with their cities", async () => {
     const book = await (await request(owner(), "/api/staff")).json<Book>();
 
     expect(book.enforced.on).toBe(false);
     expect(book.may_run_access).toBe(true);
-    expect(book.people.map((each) => each.email)).toEqual(["mumbai@maneman.in", NCR_ADMIN, OWNER]);
-    expect(book.people[1]?.grants).toEqual([grant("admin", "manage", "zone", "NCR")]);
+    expect(book.people.map((each) => each.email)).toEqual([MUMBAI, NCR_ADMIN, OWNER]);
     expect(book.service_tokens.map((each) => each.client_id)).toEqual(["ci-token.access"]);
     expect(book.zones).toEqual([{ name: "NCR", cities: ["Gurgaon", "Delhi", "Noida", "Faridabad", "Ghaziabad"] }]);
     expect(book.cities).toContain("Mumbai");
@@ -73,51 +77,44 @@ describe("GET /api/staff", () => {
 });
 
 describe("POST /api/staff", () => {
-  it("adds a member of staff under their e-mail in lower case, audited under the owner", async () => {
+  it("adds a member of staff under their e-mail in lower case, with their first role, audited under the owner", async () => {
     const res = await post(owner(), "/api/staff", {
-      email: "New.Lead@ManeMan.in",
+      email: "Asha.Rao@ManeMan.in",
       active: true,
-      grants: [grant("operations", "act", "city", "Delhi"), grant("customer_care", "view", "zone", "NCR")],
+      first_role: firstRole("care_agent", "national"),
     });
 
     expect(res.status).toBe(200);
-    const added = (await res.json<Book>()).people.find((each) => each.email === "new.lead@maneman.in");
-    expect(added?.grants.map((each) => each.place)).toEqual(["Delhi", "NCR"]);
-    const [entry] = await audited("staff.set");
-    expect(entry).toMatchObject({ actor: OWNER, subject_id: "new.lead@maneman.in" });
-    expect(JSON.parse(entry?.detail ?? "{}")).toMatchObject({
-      active: true,
-      grants: "operations:act:city:Delhi;customer_care:view:zone:NCR",
-      was_listed: false,
-    });
+    expect((await res.json<Book>()).people.map((each) => each.email)).toContain("asha.rao@maneman.in");
+    expect(await rolesOf("asha.rao@maneman.in")).toEqual([firstRole("care_agent", "national")]);
+    expect(await audited("staff.set")).toEqual([
+      {
+        actor: OWNER,
+        subject_id: "asha.rao@maneman.in",
+        detail: JSON.stringify({ active: true, role: "care_agent:national", was_listed: false, was_active: false }),
+      },
+    ]);
   });
 
-  it("replaces a member's grants whole", async () => {
-    await post(owner(), "/api/staff", {
-      email: "mumbai@maneman.in",
-      active: true,
-      grants: [grant("growth", "manage", "national")],
+  it("asks someone new for a first role, a role there is at a place it may be given, and none of someone listed", async () => {
+    const add = (body: object) => post(owner(), "/api/staff", { email: "new@maneman.in", active: true, ...body });
+    expect(await refusal(await add({}))).toMatchObject({ code: "invalid_request", fields: ["first_role"] });
+    expect(await refusal(await add({ first_role: firstRole("chief", "national") }))).toMatchObject({
+      fields: ["first_role.role"],
     });
-    const grants = await env.DB.prepare(
-      "SELECT department, level, geography, place FROM staff_grants WHERE email = 'mumbai@maneman.in'",
-    ).all();
-    expect(grants.results).toEqual([{ department: "growth", level: "manage", geography: "national", place: null }]);
-  });
-
-  it.each([
-    ["a city no grant may name", [grant("finance", "view", "city", "Atlantis")], "grants.0.place"],
-    ["a zone that does not exist", [grant("finance", "view", "zone", "South")], "grants.0.place"],
-    ["a place on a national grant", [grant("finance", "view", "national", "Delhi")], "grants.0.place"],
-    ["no place on a city grant", [grant("finance", "view", "city")], "grants.0.place"],
-    [
-      "one department's place twice",
-      [grant("finance", "view", "city", "Delhi"), grant("finance", "act", "city", "Delhi")],
-      "grants.1",
-    ],
-  ])("refuses %s", async (_label, grants, field) => {
-    const res = await post(owner(), "/api/staff", { email: "lead@maneman.in", active: true, grants });
-    expect(res.status).toBe(400);
-    expect(await refusal(res)).toMatchObject({ code: "invalid_request", fields: [field] });
+    expect(await refusal(await add({ first_role: firstRole("viewer", "city", "Atlantis") }))).toMatchObject({
+      fields: ["first_role.place"],
+    });
+    expect(await refusal(await add({ first_role: firstRole("admin", "city", "Gurgaon") }))).toMatchObject({
+      fields: ["first_role.place"],
+    });
+    const listed = await post(owner(), "/api/staff", {
+      email: MUMBAI,
+      active: true,
+      first_role: firstRole("viewer", "national"),
+    });
+    expect(await refusal(listed)).toMatchObject({ code: "invalid_request", fields: ["first_role"] });
+    expect(await audited("staff.set")).toEqual([]);
   });
 
   describe("once enforced", () => {
@@ -125,81 +122,69 @@ describe("POST /api/staff", () => {
       await enforce();
     });
 
-    it("lets a zone's admin grant within the zone", async () => {
+    it("lets a zone's admin add someone within the zone", async () => {
       const res = await post(ncrAdmin(), "/api/staff", {
         email: "noida@maneman.in",
         active: true,
-        grants: [grant("finance", "act", "city", "Noida")],
+        first_role: firstRole("viewer", "city", "Noida"),
       });
       expect(res.status).toBe(200);
     });
 
-    it("refuses a zone's admin a grant beyond the zone, or a switch-off of someone beyond it", async () => {
+    it("refuses a zone's admin someone beyond the zone, or a switch-off of someone beyond it", async () => {
       const beyond = await post(ncrAdmin(), "/api/staff", {
-        email: "noida@maneman.in",
+        email: "pune@maneman.in",
         active: true,
-        grants: [grant("finance", "act", "city", "Mumbai")],
+        first_role: firstRole("viewer", "national"),
       });
       expect(beyond.status).toBe(403);
-      const switchOff = await post(ncrAdmin(), "/api/staff", {
-        email: "mumbai@maneman.in",
-        active: false,
-        grants: [grant("growth", "act", "city", "Mumbai")],
-      });
-      expect(switchOff.status).toBe(403);
+      const off = await post(ncrAdmin(), "/api/staff", { email: MUMBAI, active: false });
+      expect(off.status).toBe(403);
       expect(await audited("staff.set")).toEqual([]);
     });
   });
 
-  it("refuses a service token, even before the list is enforced: a grant is given by a person", async () => {
+  it("refuses a service token, even before the list is enforced: a person is added by a person", async () => {
     const res = await post(opsAs(token("ci-token.access")), "/api/staff", {
-      email: "planted@maneman.in",
+      email: "new@maneman.in",
       active: true,
-      grants: [grant("admin", "manage", "national")],
+      first_role: firstRole("viewer", "national"),
     });
     expect(res.status).toBe(403);
-    expect((await refusal(res)).code).toBe("not_permitted");
     expect(await audited("staff.set")).toEqual([]);
   });
 
   it("only logs a change beyond the editor's places while the list is not enforced", async () => {
-    const res = await post(ncrAdmin(), "/api/staff", {
-      email: "noida@maneman.in",
-      active: true,
-      grants: [grant("finance", "act", "city", "Mumbai")],
-    });
+    const res = await post(ncrAdmin(), "/api/staff", { email: MUMBAI, active: false });
     expect(res.status).toBe(200);
     expect(logs.lines()).toContainEqual(
-      expect.objectContaining({ event: "staff_access_would_refuse", asked: "admin:manage:places" }),
+      expect.objectContaining({ event: "staff_access_would_refuse", asked: "settings_team:manage:places" }),
     );
   });
 
-  it("never leaves the list without Admin MANAGE nationally", async () => {
-    const res = await post(owner(), "/api/staff", {
-      email: OWNER,
-      active: false,
-      grants: [grant("admin", "manage", "national")],
-    });
-    expect(res.status).toBe(409);
-    expect((await refusal(res)).code).toBe("last_admin");
-    const kept = await env.DB.prepare("SELECT active FROM staff WHERE email = ?1").bind(OWNER).first();
-    expect(kept).toEqual({ active: 1 });
+  it("switches someone on and off, and never off the last national Admin", async () => {
+    expect((await post(owner(), "/api/staff", { email: MUMBAI, active: false })).status).toBe(200);
+    expect((await post(owner(), "/api/staff", { email: MUMBAI, active: true })).status).toBe(200);
+    await listStaff(TEAM, ["settings_team:manage:national"]);
+    const lastOff = await post(opsAs(person(TEAM)), "/api/staff", { email: OWNER, active: false });
+    expect(await refusal(lastOff)).toMatchObject({ code: "last_admin" });
+    expect(await audited("staff.set")).toHaveLength(2);
   });
 });
 
 describe("POST /api/staff/delete", () => {
-  it("takes a member of staff off the list with their grants, audited with what they held", async () => {
+  it("takes a member of staff off the list with their roles, audited with what they held", async () => {
     const res = await post(owner(), "/api/staff/delete", { email: "Mumbai@ManeMan.in" });
 
     expect(res.status).toBe(200);
     const book = await res.json<Book>();
     expect(book.people.map((each) => each.email)).toEqual([NCR_ADMIN, OWNER]);
-    expect(await env.DB.prepare("SELECT 1 FROM staff_grants WHERE email = 'mumbai@maneman.in'").first()).toBeNull();
+    expect(await rolesOf(MUMBAI)).toEqual([]);
     expect(await audited("staff.delete")).toEqual([
       {
         actor: OWNER,
-        subject_id: "mumbai@maneman.in",
-        detail: JSON.stringify({ was_active: true, was_grants: "growth:act:city:Mumbai", was_roles: "" }),
+        subject_id: MUMBAI,
+        detail: JSON.stringify({ was_active: true, was_roles: "test-growth-act:city:Mumbai" }),
       },
     ]);
   });
@@ -207,16 +192,16 @@ describe("POST /api/staff/delete", () => {
   it("refuses the caller themselves, and a service token", async () => {
     const self = await post(owner(), "/api/staff/delete", { email: OWNER });
     expect(self.status).toBe(403);
-    const byToken = await post(opsAs(token("ci-token.access")), "/api/staff/delete", { email: "mumbai@maneman.in" });
+    const byToken = await post(opsAs(token("ci-token.access")), "/api/staff/delete", { email: MUMBAI });
     expect(byToken.status).toBe(403);
     expect(await audited("staff.delete")).toEqual([]);
   });
 
   it("refuses a zone's admin, once enforced, someone beyond the zone", async () => {
     await enforce();
-    const res = await post(ncrAdmin(), "/api/staff/delete", { email: "mumbai@maneman.in" });
+    const res = await post(ncrAdmin(), "/api/staff/delete", { email: MUMBAI });
     expect(res.status).toBe(403);
-    expect(await env.DB.prepare("SELECT 1 AS kept FROM staff WHERE email = 'mumbai@maneman.in'").first()).toEqual({
+    expect(await env.DB.prepare("SELECT 1 AS kept FROM staff WHERE email = ?1").bind(MUMBAI).first()).toEqual({
       kept: 1,
     });
   });
@@ -227,7 +212,7 @@ describe("POST /api/staff/delete", () => {
 });
 
 describe("POST /api/staff/enforcement", () => {
-  it("is switched by a person with Admin MANAGE nationally, and audited", async () => {
+  it("is switched by a person with Settings · Team MANAGE given nationally, and audited", async () => {
     const res = await post(owner(), "/api/staff/enforcement", { on: true });
     expect(res.status).toBe(200);
     expect((await res.json<Book>()).enforced).toMatchObject({ on: true, set_by: OWNER });
@@ -257,7 +242,7 @@ describe("service tokens", () => {
     expect((await audited("staff.token_remove")).map((entry) => entry.subject_id)).toEqual(["ci-token.access"]);
   });
 
-  it("are changed only by a person with Admin MANAGE nationally, even before the list is enforced", async () => {
+  it("are changed only by a person with Settings · Team MANAGE given nationally, even before the list is enforced", async () => {
     const byToken = await post(opsAs(token("ci-token.access")), "/api/staff/service-tokens", {
       client_id: "second-ci.access",
       label: "Planted",

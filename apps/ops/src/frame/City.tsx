@@ -1,5 +1,5 @@
 // The city the console is narrowed to (../lib/city.ts): a picker in the header at a desk, and on a phone a row of
-// chips under Today's and Dispatch's titles and on More. Each offers every city, then each city the person's grants
+// chips under Today's and Dispatch's titles and on More. Each offers every city, then each city the person's roles
 // reach; a person with one city is offered it alone.
 
 import { GLYPHS } from "@maneman/brand/icons";
@@ -9,7 +9,7 @@ import { shell, tables } from "../content.ts";
 import { useCity } from "../lib/city.ts";
 import styles from "./city.module.css";
 
-/** Every city first, as null, then each of the person's; their one city alone where their grants keep to it. */
+/** Every city first, as null, then each of the person's; their one city alone where their roles keep to it. */
 const choicesOf = (cities: readonly string[], everyCity: boolean): readonly (string | null)[] =>
   !everyCity && cities.length === 1 ? cities : [null, ...cities];
 

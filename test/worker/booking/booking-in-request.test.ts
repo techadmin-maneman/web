@@ -143,8 +143,8 @@ describe("a free booking", () => {
       .bind(NOW.toISOString())
       .run();
     await env.DB.prepare(
-      `INSERT INTO staff_grants (email, department, level, geography, place, granted_by, granted_at)
-       VALUES ('care@maneman.test', 'customer_care', 'act', 'national', NULL, 'test', ?1)`,
+      `INSERT INTO staff_roles (email, role, geography, place, given_by, given_at)
+       VALUES ('care@maneman.test', 'care_agent', 'national', NULL, 'test', ?1)`,
     )
       .bind(NOW.toISOString())
       .run();

@@ -10,6 +10,7 @@ import { ROUTE_NEEDS } from "../../src/policy/console-routes.ts";
 import { roundRupees } from "../../packages/web-kit/money.ts";
 import { stock } from "../../apps/ops/src/content/stock.ts";
 import { shell } from "../../apps/ops/src/content.ts";
+import { rolesOf } from "./fixtures/whoami.ts";
 
 const words = stock.figures;
 
@@ -36,9 +37,9 @@ const NO_COSTS = json({
   staff: {
     enforced: true,
     listed: true,
-    grants: [{ department: "operations", level: "manage", geography: "national", place: null }],
-    model: "grants",
-    roles: [],
+    grants: [],
+    model: "roles",
+    roles: rolesOf([{ department: "operations", level: "manage", geography: "national", place: null }]),
     may_call: Object.keys(ROUTE_NEEDS).filter((call) => call !== "GET /api/consumables"),
   },
   cities: ["Gurgaon"],

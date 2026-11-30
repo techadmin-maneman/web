@@ -137,7 +137,7 @@ export const AUDIT_ACTIONS = [
   // (docs/decisions/0198-cities-as-data.md).
   "city.add",
   "city.change",
-  // A zone that groups cities, which a grant of staff access may name (docs/decisions/0109-console-departments-and-access.md).
+  // A zone that groups cities, which a role may be given in (docs/decisions/0109-console-departments-and-access.md).
   "zone.add",
   "zone.rename",
   "zone.delete",
@@ -294,7 +294,7 @@ export const AUDIT_ACTIONS = [
   "staff.enforce",
   "staff.token_add",
   "staff.token_remove",
-  // A member of staff taken off the list, with their grants.
+  // A member of staff taken off the list, with their roles.
   "staff.delete",
   // Roles (docs/decisions/0335-roles.md): one of the business's own added, changed or deleted, and a role given to a
   // member of staff at a place, or taken back.

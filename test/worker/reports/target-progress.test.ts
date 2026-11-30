@@ -66,7 +66,7 @@ const figure = (body: Progress, city: string, measure: string) =>
 beforeEach(async () => {
   captureLogs();
   await markDatabase();
-  await listStaff(ADMIN, ["admin:view:national"]);
+  await listStaff(ADMIN, ["money:view:national"]);
   await listStaff(GROWTH, ["growth:manage:national"]);
 });
 
@@ -187,7 +187,7 @@ describe("a month's progress towards its targets", () => {
     expect(coming.progress.every((each) => each.actual === null)).toBe(true);
   });
 
-  it("refuses a month outside the year either side, and is Admin's to read once the Staff list is enforced", async () => {
+  it("refuses a month outside the year either side, and is Money's to read once the Staff list is enforced", async () => {
     const admin = opsAs(person(ADMIN));
     expect((await request(admin, "/api/targets/progress?month=2027-10")).status).toBe(400);
     await enforce();

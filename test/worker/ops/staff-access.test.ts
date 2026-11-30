@@ -105,7 +105,7 @@ describe("once the Staff list is enforced", () => {
     expect((await request(opsAs(token("other-token.access")), "/api/settings")).status).toBe(403);
   });
 
-  it("lets a listed token act as staging's test operator, with that person's grants and no more", async () => {
+  it("lets a listed token act as staging's test operator, with that person's roles and no more", async () => {
     await allowToken("ci-token.access");
     await listStaff("test-operator@maneman.in", ["admin:view:national"]);
     const ci = token("ci-token.access");
@@ -119,7 +119,7 @@ describe("once the Staff list is enforced", () => {
     expect((await request(acting, "/api/staff")).status).toBe(200);
     expect((await post(acting, "/api/staff/enforcement", { on: true })).status).toBe(403);
 
-    await env.DB.prepare("UPDATE staff_grants SET level = 'manage' WHERE email = 'test-operator@maneman.in'").run();
+    await env.DB.prepare("UPDATE staff_roles SET role = 'admin' WHERE email = 'test-operator@maneman.in'").run();
     expect((await post(acting, "/api/staff/enforcement", { on: true })).status).toBe(200);
     expect((await post(opsAs(ci), "/api/staff/enforcement", { on: true })).status).toBe(403);
   });
@@ -177,7 +177,7 @@ describe("once the Staff list is enforced", () => {
 });
 
 describe("GET /api/whoami", () => {
-  it("names the caller's grants, and whether the list is enforced", async () => {
+  it("names the caller's roles, and whether the list is enforced", async () => {
     await listStaff("lead@maneman.in", ["operations:act:zone:NCR"]);
     const res = await request(opsAs(person("lead@maneman.in")), "/api/whoami");
     expect(await res.json()).toMatchObject({
@@ -185,7 +185,9 @@ describe("GET /api/whoami", () => {
       staff: {
         enforced: false,
         listed: true,
-        grants: [{ department: "operations", level: "act", geography: "zone", place: "NCR" }],
+        grants: [],
+        model: "roles",
+        roles: [{ levels: { dispatch: "act", supply_chain: "act" }, geography: "zone", place: "NCR" }],
       },
     });
   });

@@ -30,7 +30,7 @@ export const signedIn = { 401: errorResponse("session_required") };
  */
 const OPS_RESPONSES = {
   403: errorResponse(
-    "access_required: no Access identity; not_permitted: the caller's grants do not reach this route, or it asks a " +
+    "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a " +
       "member of staff and the caller is a service token",
   ),
 };

@@ -11,6 +11,7 @@ import { PageActions } from "../frame/PageHead.tsx";
 import { useAccess, whoami } from "../lib/access.ts";
 import { useCity } from "../lib/city.ts";
 import { NewTask } from "./NewTask.tsx";
+import { ownDepartment } from "./own-department.ts";
 
 export function WriteTask({ me, staff }: { readonly me: string | null; readonly staff: readonly string[] }) {
   const [open, setOpen] = useState(false);
@@ -19,9 +20,8 @@ export function WriteTask({ me, staff }: { readonly me: string | null; readonly 
   const { city } = useCity();
   const access = useAccess();
   if (!access.mayCall("POST /api/tasks")) return null;
-  // The writer's own department first, as the first of their grants names it.
-  const department =
-    (signedIn.state === "loaded" ? signedIn.value.staff.grants[0]?.department : undefined) ?? "operations";
+  // The writer's own department first, as the work of their first role names it.
+  const department = signedIn.state === "loaded" ? ownDepartment(signedIn.value.staff.roles[0]?.levels) : "operations";
   return (
     <>
       <PageActions>

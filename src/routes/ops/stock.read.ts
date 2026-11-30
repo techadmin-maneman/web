@@ -1,6 +1,6 @@
 // What the weeks ahead will use, behind Access (docs/decisions/0160-demand-and-opening-counts.md).
 //
-// It keeps to the caller's cities: a city reached, and visits of no city found only with a national grant.
+// It keeps to the caller's cities: a city reached, and visits of no city found only with a role given nationally.
 
 import { opsRoute } from "../../http/session-routes.ts";
 import { z } from "@hono/zod-openapi";

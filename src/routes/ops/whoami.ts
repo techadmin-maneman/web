@@ -13,7 +13,6 @@ import { boardCities } from "../../domain/cities/cities.ts";
 import type { App } from "../../http/context.ts";
 import { callerAccess } from "../../http/staff-access.ts";
 import type { PlacesReached } from "../../policy/access.ts";
-import { grantJson, GrantSchema } from "./staff.ts";
 import { routesOpen, seen } from "../../policy/decide.ts";
 import { GEOGRAPHIES, LEVELS } from "../../policy/access.ts";
 import { AREAS } from "../../policy/areas.ts";
@@ -42,8 +41,12 @@ const whoamiRoute = opsRoute({
                   listed: z.boolean().openapi({
                     description: "An active person on the Staff list, or a service token on its list of tokens.",
                   }),
-                  grants: z.array(GrantSchema).openapi({ description: "A person's grants; none for a service token." }),
-                  model: z.enum(["grants", "roles"]).openapi({ description: "Whether grants or roles decide." }),
+                  grants: z.array(z.object({}).strict()).max(0).openapi({
+                    description: "Always empty: grants no longer decide. Kept for the console of the release before.",
+                  }),
+                  model: z.enum(["roles"]).openapi({
+                    description: "Always roles. Kept for the console of the release before, which reads it.",
+                  }),
                   roles: z
                     .array(
                       z
@@ -55,7 +58,7 @@ const whoamiRoute = opsRoute({
                         .strict(),
                     )
                     .openapi({
-                      description: "Once roles decide, each role a person holds, with its levels; else none.",
+                      description: "Each role a person holds, with its levels; none for a service token.",
                     }),
                   may_call: z.array(z.string()).openapi({
                     description:
@@ -68,13 +71,13 @@ const whoamiRoute = opsRoute({
               cities: z.array(z.string()).openapi({
                 description:
                   "The cities the header's picker offers, in the console's order: each city ops serve or with a technician " +
-                  "at work that the caller's grants reach, every one for a grant that reaches everywhere.",
+                  "at work that the caller's roles reach, every one for a role that reaches everywhere.",
                 example: ["Gurgaon", "Delhi"],
               }),
               every_city: z.boolean().openapi({
                 description:
-                  "Whether the caller's grants reach every city, so the picker offers them all at once; a person whose " +
-                  "grants keep to one city has that city alone.",
+                  "Whether the caller's roles reach every city, so the picker offers them all at once; a person whose " +
+                  "roles keep to one city has that city alone.",
               }),
             })
             .strict()
@@ -86,8 +89,8 @@ const whoamiRoute = opsRoute({
 });
 
 /**
- * The cities the picker offers: every city served or with a technician at work, for a person whose grants reach
- * everywhere; else those of them their grants reach, then any other city a grant names, by name.
+ * The cities the picker offers: every city served or with a technician at work, for a person whose roles reach
+ * everywhere; else those of them their roles reach, then any other city a role is given in, by name.
  */
 function citiesSeen(all: readonly string[], seen: PlacesReached): string[] {
   if (seen.kind === "everywhere") return [...all];
@@ -105,15 +108,15 @@ export function registerOpsWhoami(app: App): void {
     const access = await callerAccess(c);
     const { enforced, caller } = access;
     const mayCall = routesOpen(access);
-    const model = access.roles === undefined ? ("grants" as const) : ("roles" as const);
-    const roles = (access.roles ?? []).map((role) => ({
+    const model = "roles" as const;
+    const roles = access.roles.map((role) => ({
       levels: role.levels,
       geography: role.place.geography,
       place: role.place.geography === "national" ? null : role.place.name,
     }));
     const staff =
       caller.kind === "person"
-        ? { enforced, listed: caller.active, grants: caller.grants.map(grantJson), model, roles, may_call: mayCall }
+        ? { enforced, listed: caller.active, grants: [], model, roles, may_call: mayCall }
         : { enforced, listed: caller.allowed, grants: [], model, roles: [], may_call: mayCall };
     const seenFrom = seen(await callerAccess(c));
     const cities = citiesSeen(await boardCities(c.env.DB), seenFrom);

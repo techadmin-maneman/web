@@ -1,15 +1,33 @@
-// Who may change roles (docs/decisions/0335-roles.md), as the Staff page's rules have it while grants decide
-// (./access.ts): giving or taking a role asks Admin MANAGE over its place, the business's own roles are a national
-// Admin's to make, and nobody takes the last Admin role held nationally.
+// Who may change the Staff list and the roles on it (docs/decisions/0335-roles.md), by Settings · Team: seeing someone
+// asks View over a place they hold a role, giving or taking a role asks MANAGE over its place, the business's own roles
+// are made by whoever runs access, and nobody takes the last Admin role held nationally.
 
-import { can, mayRunAccess, type Caller, type Place, type ZoneOfCity } from "./access.ts";
+import type { CallerAccess, Place } from "./access.ts";
+import { runsAccess } from "./decide.ts";
+import { rolesAllow } from "./roles.ts";
 
-/** Whether an editor may give a role at a place, or take one held there: a person with Admin MANAGE over it. */
-export const mayGiveRole = (editor: Caller, place: Place, zoneOf: ZoneOfCity): boolean =>
-  editor.kind === "person" && can({ caller: editor, department: "admin", level: "manage", where: place, zoneOf });
+/** Whether the caller's Settings · Team reaches a place at a level; "anywhere" asks whether it reaches any place. */
+export function teamReaches(access: CallerAccess, level: "view" | "manage", where: Place | "anywhere"): boolean {
+  const { caller, zoneOf, roles } = access;
+  return (
+    caller.kind === "person" && caller.active && rolesAllow(roles, { area: "settings_team", level, where, zoneOf })
+  );
+}
 
-/** Whether an editor may add, change or delete the business's own roles: a national Admin, as access is run. */
-export const mayShapeRoles = (editor: Caller): boolean => mayRunAccess(editor);
+/** Whether an editor may give a role at a place, or take one held there: a person with Team MANAGE over it. */
+export const mayGiveRole = (access: CallerAccess, place: Place): boolean => teamReaches(access, "manage", place);
+
+/** Whether an editor may add, change or delete the business's own roles: whoever runs access. */
+export const mayShapeRoles = (access: CallerAccess): boolean => runsAccess(access);
+
+/**
+ * Whether a viewer sees a member of staff: one holding a role at a place the viewer's Team View reaches, or, holding
+ * none yet, wherever the viewer's Team View reaches anything.
+ */
+export function maySeeMember(access: CallerAccess, places: readonly Place[]): boolean {
+  if (places.length === 0) return teamReaches(access, "view", "anywhere");
+  return places.some((place) => teamReaches(access, "view", place));
+}
 
 /** A role held, as the last-Admin rule reads it. */
 interface Holding {

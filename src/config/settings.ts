@@ -260,7 +260,7 @@ export interface Settings {
    */
   readonly staffBootstrapAdmins: readonly string[];
   /**
-   * Staging alone: the person on the Staff list whose grants a listed service token acts with, so a test run can use
+   * Staging alone: the person on the Staff list whose roles a listed service token acts with, so a test run can use
    * the console's own controls. Null everywhere else, where a service token only views (SERVICE_TOKEN_ACTS_AS).
    */
   readonly serviceTokenActsAs: string | null;

@@ -1,5 +1,5 @@
 // Where each record is, for staff access by place (src/policy/access.ts): a city, found through a pincode
-// (serviceable_pincodes.city). A record whose city cannot be found is reached only by a national grant.
+// (serviceable_pincodes.city). A record whose city cannot be found is reached only by a role given nationally.
 //
 // Each record's city is an SQL expression over its row, so a list can keep to the caller's cities in the query that
 // reads it. The subqueries name their tables `place_…`, so they never shadow the alias of the row they read.

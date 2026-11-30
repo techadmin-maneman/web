@@ -119,7 +119,7 @@ test("ends More with the person signed in, every theme in sight, and the way out
         enforced: false,
         listed: false,
         grants: [],
-        model: "grants",
+        model: "roles",
         roles: [],
         may_call: Object.keys(ROUTE_NEEDS),
       },

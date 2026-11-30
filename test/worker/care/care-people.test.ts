@@ -17,7 +17,7 @@ import {
   request,
 } from "../helpers.ts";
 import { insertPerson } from "../tryon-fixtures.ts";
-import { enforce, listStaff, opsAs, person } from "../ops/staff-fixtures.ts";
+import { enforce, holdRole, listStaff, opsAs, person } from "../ops/staff-fixtures.ts";
 
 const TOKEN = "a-webhook-token-of-at-least-thirty-two-chars";
 const EVOLUTION: NonNullable<Settings["messaging"]["evolution"]> = {
@@ -105,6 +105,22 @@ describe("a client's Care person", () => {
         { email: ASHA, clients: 1 },
       ],
     });
+  });
+
+  it("is made up of the Care roles and the business's own at Care · Act, given nationally, never Admin alone", async () => {
+    for (const [email, role] of [
+      ["agent@maneman.test", "care_agent"],
+      ["admin.only@maneman.test", "admin"],
+      ["finance@maneman.test", "finance"],
+    ] as const) {
+      await listStaff(email, []);
+      await holdRole(email, role);
+    }
+    const answer = await request(opsAs(person(ASHA)), "/api/care-team");
+    const team = (await answer.json<{ team: { email: string }[] }>()).team.map((each) => each.email);
+    expect(team).toContain("agent@maneman.test");
+    expect(team).not.toContain("admin.only@maneman.test");
+    expect(team).not.toContain("finance@maneman.test");
   });
 
   it("shows on each chat, and a Care person's own open chats are theirs as Mine", async () => {

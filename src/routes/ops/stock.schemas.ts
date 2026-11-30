@@ -50,7 +50,7 @@ const StockSchema = z
       )
       .openapi({
         description:
-          "Every open place down the tree, the warehouse first, and any closed one still holding stock: those in the caller's cities, a hub with every city of its zone, and the warehouse only with a national grant.",
+          "Every open place down the tree, the warehouse first, and any closed one still holding stock: those in the caller's cities, a hub with every city of its zone, and the warehouse only with a role given nationally.",
       }),
     other_places: z
       .array(

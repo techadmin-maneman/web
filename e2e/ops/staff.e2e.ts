@@ -1,6 +1,6 @@
-// Admin · Staff: who may use the console and for what, the switch that enforces it, and the service tokens let
-// in. A person's row opens their record, where whether they are let in and each grant's level change where they read
-// (docs/decisions/0212-editing-in-place.md); a refusal is said in the page's own words.
+// Admin · Staff: who may use the console and with which roles, the switch that enforces it, and the service tokens let
+// in. A person is added with their first role; their row opens their record, where whether they are let in changes
+// where it reads (docs/decisions/0212-editing-in-place.md); a refusal is said in the page's own words.
 
 import type { Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
@@ -8,6 +8,8 @@ import { axeViolations } from "../a11y.ts";
 import { answer, fails, json, type Answers, type OpsReply } from "./fixtures.ts";
 import { settings as settingsCopy } from "../../apps/ops/src/content/settings.ts";
 import { deleting, EDITING } from "../../apps/ops/src/content/common.ts";
+import { roles as rolesCopy } from "../../apps/ops/src/content/roles.ts";
+import { BUILT_IN_ROLES } from "../../src/policy/roles.ts";
 
 const AT = "2026-09-24T07:03:54.415Z";
 
@@ -18,10 +20,6 @@ const BOOK: OpsReply<"/api/staff"> = {
     {
       email: "owner@maneman.in",
       active: true,
-      grants: [
-        { department: "admin", level: "manage", geography: "national", place: null },
-        { department: "finance", level: "manage", geography: "national", place: null },
-      ],
       added_by: "migration 0069",
       added_at: AT,
       changed_by: null,
@@ -30,7 +28,6 @@ const BOOK: OpsReply<"/api/staff"> = {
     {
       email: "noida.lead@maneman.in",
       active: false,
-      grants: [{ department: "operations", level: "act", geography: "city", place: "Noida" }],
       added_by: "owner@maneman.in",
       added_at: AT,
       changed_by: "owner@maneman.in",
@@ -44,8 +41,27 @@ const BOOK: OpsReply<"/api/staff"> = {
   cities: ["Gurgaon", "Delhi", "Noida", "Faridabad", "Ghaziabad", "Mumbai", "Bengaluru"],
 };
 
+const held = (id: number, email: string, role: string, geography: string, place: string | null) => ({
+  id,
+  email,
+  role,
+  geography,
+  place,
+  given_by: "owner@maneman.in",
+  given_at: AT,
+});
+
+const ROLES: OpsReply<"/api/roles"> = {
+  built_in: Object.entries(BUILT_IN_ROLES).map(([key, role]) => ({ key, name: role.name, levels: role.levels })),
+  custom: [],
+  held: [
+    held(1, "owner@maneman.in", "admin", "national", null),
+    held(2, "noida.lead@maneman.in", "dispatcher", "city", "Noida"),
+  ],
+} as OpsReply<"/api/roles">;
+
 async function open(page: Page, extra: Answers = {}): Promise<void> {
-  await answer(page, { "GET /api/staff": json(BOOK), ...extra });
+  await answer(page, { "GET /api/staff": json(BOOK), "GET /api/roles": json(ROLES), ...extra });
   await page.goto("/staff");
   await expect(page.getByRole("heading", { level: 2, name: settingsCopy.staff.title })).toBeVisible();
 }
@@ -68,95 +84,53 @@ async function recordOf(page: Page, email: string) {
   return page.getByRole("dialog", { name: email });
 }
 
-test("lists each person with their access and whether they are let in", async ({ page }) => {
+test("lists each person with their roles and whether they are let in", async ({ page }) => {
   await open(page);
   await expect(page).toHaveTitle("Staff · Settings · Mane Man Ops");
 
-  const owner = row(page, "owner@maneman.in");
-  await expect(owner).toContainText("Admin · Manage · National");
-  await expect(owner).toContainText("Finance · Manage · National");
+  await expect(row(page, "owner@maneman.in")).toContainText("Admin · National");
   // Someone switched off is in a folded panel of their own, beneath those let in.
   const switchedOff = page.getByRole("region", { name: settingsCopy.staff.switchedOff });
   await expect(row(page, "noida.lead@maneman.in")).toBeHidden();
   await switchedOff.getByText(settingsCopy.staff.switchedOff, { exact: true }).click();
-  await expect(row(page, "noida.lead@maneman.in")).toContainText("Operations · Act · Noida");
+  await expect(row(page, "noida.lead@maneman.in")).toContainText("Dispatcher · Noida");
   await expect(switchedOff.getByRole("row").filter({ hasText: "noida.lead@maneman.in" })).toHaveCount(1);
   await expect(switchedOff.getByRole("row").filter({ hasText: "owner@maneman.in" })).toHaveCount(0);
   await expect(page.getByText("a1b2c3d4.access")).toBeVisible();
 });
 
-test("adds a person with their first grant", async ({ page }) => {
+test("adds a person with their first role, at a place", async ({ page }) => {
   await open(page, { "POST /api/staff": json(BOOK) });
   await page.getByRole("button", { name: copy.add }).click();
   const form = page.getByRole("group", { name: copy.form.addTitle });
-  await form.getByLabel(copy.form.email).fill("delhi.lead@maneman.in");
-  await form.getByLabel(copy.form.department).selectOption("finance");
-  await form.getByLabel(copy.form.level).selectOption("act");
+  await form.getByLabel(copy.form.email).fill("delhi.care@maneman.in");
+  await form.getByLabel(rolesCopy.person.role).selectOption("care_agent");
   await form.getByLabel(copy.form.place).selectOption("city:Delhi");
 
   const request = posted(page, "/api/staff");
   await form.getByRole("button", { name: copy.form.add, exact: true }).click();
   expect((await request).postDataJSON()).toEqual({
-    email: "delhi.lead@maneman.in",
+    email: "delhi.care@maneman.in",
     active: true,
-    grants: [{ department: "finance", level: "act", geography: "city", place: "Delhi" }],
+    first_role: { role: "care_agent", geography: "city", place: "Delhi" },
   });
   await expect(page.getByRole("status").filter({ hasText: copy.saved })).toBeVisible();
 });
 
-// The common jobs need two departments, granted one by one.
-test("adds a person by their job, every grant it needs over the one place", async ({ page }) => {
-  await open(page, { "POST /api/staff": json(BOOK) });
+test("adds a City manager in a city, offering cities alone, and an Admin nationally, offering no place", async ({
+  page,
+}) => {
+  await open(page);
   await page.getByRole("button", { name: copy.add }).click();
   const form = page.getByRole("group", { name: copy.form.addTitle });
-  await form.getByLabel(copy.form.email).fill("dispatch.delhi@maneman.in");
-  await form.getByLabel(copy.form.role).selectOption({ label: copy.form.roles.dispatcher });
-  await expect(form.getByRole("list", { name: copy.form.roles.dispatcher }).getByRole("listitem")).toHaveText([
-    copy.form.roleGrant(copy.departments.operations, copy.levels.act),
-    copy.form.roleGrant(copy.departments.customer_care, copy.levels.view),
-  ]);
-  await expect(form.getByLabel(copy.form.department)).toHaveCount(0);
-  await form.getByLabel(copy.form.place).selectOption("city:Delhi");
-
-  const request = posted(page, "/api/staff");
-  await form.getByRole("button", { name: copy.form.add, exact: true }).click();
-  expect((await request).postDataJSON()).toEqual({
-    email: "dispatch.delhi@maneman.in",
-    active: true,
-    grants: [
-      { department: "operations", level: "act", geography: "city", place: "Delhi" },
-      { department: "customer_care", level: "view", geography: "city", place: "Delhi" },
-    ],
-  });
+  await form.getByLabel(rolesCopy.person.role).selectOption("city_manager");
+  const where = form.getByLabel(copy.form.place);
+  await expect(where.locator("option")).toHaveText(BOOK.cities);
+  await form.getByLabel(rolesCopy.person.role).selectOption("admin");
+  await expect(form.getByLabel(copy.form.place)).toHaveCount(0);
 });
 
-// A zonal head was a city head given a zone by hand, with every city on offer.
-test("adds a zonal head over a zone, offering zones alone", async ({ page }) => {
-  await open(page, { "POST /api/staff": json(BOOK) });
-  await page.getByRole("button", { name: copy.add }).click();
-  const form = page.getByRole("group", { name: copy.form.addTitle });
-  await form.getByLabel(copy.form.email).fill("ncr.head@maneman.in");
-  await form.getByLabel(copy.form.role).selectOption({ label: copy.form.roles.zonal_head });
-  const place = form.getByLabel(copy.form.place);
-  await expect(place).toHaveValue("zone:NCR");
-  await expect(place.getByRole("option")).toHaveCount(1);
-
-  const request = posted(page, "/api/staff");
-  await form.getByRole("button", { name: copy.form.add, exact: true }).click();
-  const over = { geography: "zone", place: "NCR" };
-  expect((await request).postDataJSON()).toEqual({
-    email: "ncr.head@maneman.in",
-    active: true,
-    grants: [
-      { department: "operations", level: "manage", ...over },
-      { department: "customer_care", level: "act", ...over },
-      { department: "finance", level: "view", ...over },
-      { department: "growth", level: "view", ...over },
-    ],
-  });
-});
-
-test("sends someone already listed to their record, rather than replacing their access unseen", async ({ page }) => {
+test("sends someone already listed to their record, rather than adding them twice", async ({ page }) => {
   let sent = false;
   await open(page, {
     "POST /api/staff": (route) => {
@@ -171,50 +145,6 @@ test("sends someone already listed to their record, rather than replacing their 
   await expect(email).toHaveAccessibleDescription(copy.errors.already_listed);
   await form.getByRole("button", { name: copy.form.add, exact: true }).click();
   expect(sent).toBe(false);
-});
-
-test("changes a grant's level where it reads, the rest of their grants sent as they stand", async ({ page }) => {
-  await open(page, { "POST /api/staff": json(BOOK) });
-  const record = await recordOf(page, "owner@maneman.in");
-  const finance = copy.grantLabel(copy.departments.finance, copy.national);
-  await record.getByRole("button", { name: `${EDITING.change} ${finance}` }).click();
-  await record.getByRole("combobox", { name: finance }).selectOption("view");
-  const request = posted(page, "/api/staff");
-  await record.getByRole("button", { name: EDITING.save }).click();
-  expect((await request).postDataJSON()).toEqual({
-    email: "owner@maneman.in",
-    active: true,
-    grants: [
-      { department: "admin", level: "manage", geography: "national", place: null },
-      { department: "finance", level: "view", geography: "national", place: null },
-    ],
-  });
-});
-
-test("takes a grant away by its level of none, and adds another department", async ({ page }) => {
-  await open(page, { "POST /api/staff": json(BOOK) });
-  const record = await recordOf(page, "owner@maneman.in");
-  const finance = copy.grantLabel(copy.departments.finance, copy.national);
-  await record.getByRole("button", { name: `${EDITING.change} ${finance}` }).click();
-  await record.getByRole("combobox", { name: finance }).selectOption(copy.form.noAccess);
-  let request = posted(page, "/api/staff");
-  await record.getByRole("button", { name: EDITING.save }).click();
-  expect((await request).postDataJSON()).toMatchObject({
-    grants: [{ department: "admin", level: "manage", geography: "national", place: null }],
-  });
-
-  await record.getByRole("button", { name: copy.form.addGrant }).click();
-  const add = record.getByRole("group", { name: copy.form.addGrant });
-  await add.getByLabel(copy.form.department).selectOption("growth");
-  request = posted(page, "/api/staff");
-  await add.getByRole("button", { name: copy.form.add, exact: true }).click();
-  expect((await request).postDataJSON()).toMatchObject({
-    grants: [
-      { department: "admin", level: "manage", geography: "national", place: null },
-      { department: "finance", level: "manage", geography: "national", place: null },
-      { department: "growth", level: "view", geography: "national", place: null },
-    ],
-  });
 });
 
 test("says why a change was refused", async ({ page }) => {
@@ -244,7 +174,7 @@ test("starts enforcing only once asked, for someone who may switch it", async ({
   await expect(off).toBeEnabled();
 });
 
-test("offers the switch and the service tokens to nobody without Admin · Manage nationally", async ({ page }) => {
+test("offers the switch and the service tokens to nobody who does not run access", async ({ page }) => {
   await open(page, { "GET /api/staff": json({ ...BOOK, may_run_access: false }) });
   await expect(page.getByRole("button", { name: copy.enforcement.starting.label() })).toHaveCount(0);
   await expect(page.getByRole("button", { name: /^Remove / })).toHaveCount(0);
@@ -262,7 +192,7 @@ const signedInAs = (email: string) =>
       enforced: false,
       listed: true,
       grants: [],
-      model: "grants",
+      model: "roles",
       roles: [],
       may_call: ["GET /api/staff", "POST /api/staff", "POST /api/staff/delete"],
     },

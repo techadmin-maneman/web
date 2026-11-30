@@ -33,7 +33,7 @@ interface WaitlistArea {
 
 /**
  * The pincodes with someone waiting within reach, the longest wait first, `limit` of them at most. A pincode we do not
- * know is in no city, so only a national grant sees it. Once a pincode is live, only those still to be told of it wait:
+ * know is in no city, so only a role given nationally sees it. Once a pincode is live, only those still to be told of it wait:
  * the rest were told, or asked not to be.
  */
 export async function waitlistByPincode(
