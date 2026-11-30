@@ -19,7 +19,13 @@ import { parseArgs } from "node:util";
 import { frappeScriptClient, FrappeRefused, type FrappeDoc } from "../lib/frappe-client.ts";
 import { ensureIntegrationUser } from "../lib/frappe-integration-user.ts";
 import { requiredEnv } from "../lib/zoho-script-client.ts";
-import { APPROVER_PROFILE, frappeSetupPlan, PAYROLL_APPROVER, type DocStep } from "../lib/frappe-setup-plan.ts";
+import {
+  APPROVER_PROFILE,
+  CONSOLE_ROLE,
+  frappeSetupPlan,
+  PAYROLL_APPROVER,
+  type DocStep,
+} from "../lib/frappe-setup-plan.ts";
 
 const { values: options } = parseArgs({
   options: {
@@ -226,6 +232,37 @@ async function expensesOff(): Promise<void> {
   }
 }
 
+/**
+ * What the console's own role may do beyond HR's, as the plan grants it (scripts/lib/frappe-setup-plan.ts): its row is
+ * "only if creator", so it reaches the lines its own user made and never one HR entered by hand.
+ */
+async function consoleGrants(): Promise<void> {
+  for (const { doctype, grant } of plan.consoleGrants) {
+    const rules = await rulesOf(doctype);
+    const row = (ifOwner: number) =>
+      rules.find((r) => r.role === CONSOLE_ROLE && r.permlevel === 0 && r.if_owner === ifOwner);
+    const held = row(1);
+    if (held === undefined) {
+      const open = row(0);
+      await change(
+        `${doctype} ${CONSOLE_ROLE}`,
+        open === undefined ? "create" : "update",
+        "only if creator",
+        async () => {
+          if (open === undefined) {
+            await site.method(`${PERMISSIONS}.add`, { parent: doctype, role: CONSOLE_ROLE, permlevel: 0 });
+          }
+          await setRule(doctype, { role: CONSOLE_ROLE, permlevel: 0, if_owner: 0 }, "if_owner", 1);
+        },
+      );
+    }
+    const rule = { role: CONSOLE_ROLE, permlevel: 0, if_owner: 1 };
+    for (const ptype of grant.filter((p) => held === undefined || Number(held[p]) !== 1)) {
+      await change(`${doctype} ${CONSOLE_ROLE}`, "update", ptype, () => setRule(doctype, rule, ptype, 1));
+    }
+  }
+}
+
 async function approverOnly(owner: string): Promise<void> {
   for (const { doctype, grant, takenFrom } of plan.approverOnly) {
     const rules = await rulesOf(doctype);
@@ -339,6 +376,7 @@ await removeUnused("Employment Type", "employment_type", plan.employmentTypes);
 await settings();
 await expensesOff();
 await approverOnly(owner);
+await consoleGrants();
 await assignLeave();
 const integration = options["integration-user"];
 if (integration !== undefined) {

@@ -94,6 +94,9 @@ payroll has to reach it. Technicians see their payslips in their app. Staging an
 - Books' refresh token is made again with `ZohoBooks.accountants.CREATE` and Zoho Expense's two scopes; until then,
   Books refuses payroll's journals and the hourly pass tries again each hour.
 - The Frappe link on a technician's page, which the design lists, follows in a PR of its own.
+- HR's roles may make and submit an Additional Salary but not cancel or delete one, so the console's Frappe user also
+  holds "Console integration", a role of its own that may (scripts/lib/frappe-setup-plan.ts); found on the live site,
+  where a line could not be taken back.
 - If India Payroll counts the Expense reimbursement line in PF wages, reimbursements move to a line of their own in the
   bank file; staging's first payroll run on a Test employee settles it.
 - Tests: `test/worker/hr/` (attendance, payroll-inputs, payroll-route, reimbursements, payroll-books, payroll-post,

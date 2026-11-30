@@ -1,11 +1,13 @@
-// The console's own user on the Frappe HR site (docs/hr/frappe-hr-design.md, "Security"): HR Manager, HR User and Leave
-// Approver, never System Manager, signing the Worker's calls with an API key of its own. Its key is written to a file
+// The console's own user on the Frappe HR site (docs/hr/frappe-hr-design.md, "Security"): HR Manager, HR User, Leave
+// Approver and Console integration, which may take back a line of pay it made, never System Manager, signing the
+// Worker's calls with an API key of its own. Its key is written to a file
 // git ignores (`.env.frappe-worker`), never printed, for scripts/ops/put-frappe-secrets.ts to set on the Worker.
 
 import { writeFileSync } from "node:fs";
 import type { FrappeDoc, FrappeScriptClient } from "./frappe-client.ts";
+import { CONSOLE_ROLE } from "./frappe-setup-plan.ts";
 
-export const INTEGRATION_ROLES = ["HR Manager", "HR User", "Leave Approver"] as const;
+export const INTEGRATION_ROLES = ["HR Manager", "HR User", "Leave Approver", CONSOLE_ROLE] as const;
 
 export type IntegrationOutcome = "same" | "created" | "keyed" | "roles";
 
