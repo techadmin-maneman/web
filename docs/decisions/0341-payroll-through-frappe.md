@@ -21,10 +21,15 @@ payroll has to reach it. Technicians see their payslips in their app. Staging an
      the arrear is taken back.
    - A fall is a task for Finance, never a negative line.
    - A figure come to nothing takes back the line sent before it.
+   - A line changed after HR drafted the month's slip is a task for Finance: a draft keeps the lines it was made with,
+     so it is deleted and made again from the Payroll Entry before it is approved.
+   - An arrear whose next month's payroll is approved is left as paid; a change to it is a task for Finance.
+   - A technician whose Frappe employee is gone is named with those not in Frappe, not refused on every send.
    - A line is only ever found by its marker and its own employee, whom staging's guard has checked: another
      employee's line under the same marker is never changed. A Care member's lines are keyed by their Frappe employee,
      never their e-mail, which a Test employee on the shared site may share. A line under the marker standing on another
-     employee, as after a technician is linked to a new one, is a task for Finance.
+     employee, as after a technician is linked to a new one, is a task for Finance, and a month paid to the employee
+     before is never sent again as arrear.
    - Someone who left within the month has their lines dated their last day, since Frappe refuses a line dated after
      a relieving date; someone who left before it gets none, and Finance adds it to their full and final settlement.
    - Visits at no rate, and technicians Frappe does not know, are held back and named.
