@@ -421,7 +421,7 @@ Changing it later voids every code in flight; sessions are unaffected. SMS stays
 
 Our own database is the record of visits (docs/decisions/0110-field-work-without-fsm.md). Zoho Books holds each client's customer, each visit's invoice and the money against it, in the real org (ADR 0025, item 26), on a refresh token of its own. Books' own CRM integration carries customers into CRM Contacts.
 
-1. **The refresh token.** Zoho allows one Self Client per account, so Books uses the CRM's (step 8.5): the same client ID and secret, and a code of its own. In `https://api-console.zoho.in`, as an administrator of the org, open that Self Client. On **Generate Code**, use `ZohoBooks.contacts.ALL`, `ZohoBooks.invoices.ALL`, `ZohoBooks.customerpayments.ALL`, `ZohoBooks.creditnotes.ALL`, `ZohoBooks.bills.ALL`, `ZohoBooks.debitnotes.ALL`, `ZohoBooks.accountants.READ`, `ZohoBooks.banking.READ`, `ZohoBooks.banking.CREATE`, `ZohoBooks.expenses.READ`, `ZohoBooks.expenses.CREATE`, `ZohoBooks.settings.READ`, `ZohoBooks.settings.CREATE` and `ZohoBooks.settings.UPDATE`. Bills and debit notes are for suppliers' bills and credits (step 9), and banking and expenses for Razorpay's settlements (point 6); the two reads let `scripts/release/check-books-setup.ts` check the accounts in steps 6 and 9. Exchange the code for a refresh token within its 10 minutes:
+1. **The refresh token.** Zoho allows one Self Client per account, so Books uses the CRM's (step 8.5): the same client ID and secret, and a code of its own. In `https://api-console.zoho.in`, as an administrator of the org, open that Self Client. On **Generate Code**, use `ZohoBooks.contacts.ALL`, `ZohoBooks.invoices.ALL`, `ZohoBooks.customerpayments.ALL`, `ZohoBooks.creditnotes.ALL`, `ZohoBooks.bills.ALL`, `ZohoBooks.debitnotes.ALL`, `ZohoBooks.accountants.READ`, `ZohoBooks.banking.READ`, `ZohoBooks.banking.CREATE`, `ZohoBooks.expenses.READ`, `ZohoBooks.expenses.CREATE`, `ZohoBooks.settings.READ`, `ZohoBooks.settings.CREATE`, `ZohoBooks.settings.UPDATE`, `ZohoBooks.accountants.CREATE`, `ZohoExpense.expensereport.READ` and `ZohoExpense.reimbursement.CREATE`. The last three are payroll's (ADR 0341): its journals and payable accounts in Books, and the expense reports paid with salary, read and marked reimbursed in Zoho Expense on this same token. Bills and debit notes are for suppliers' bills and credits (step 9), and banking and expenses for Razorpay's settlements (point 6); the two reads let `scripts/release/check-books-setup.ts` check the accounts in steps 6 and 9. Exchange the code for a refresh token within its 10 minutes:
 
    ```sh
    curl -X POST "https://accounts.zoho.in/oauth/v2/token?grant_type=authorization_code&client_id=<id>&client_secret=<secret>&code=<code>"
@@ -700,6 +700,16 @@ share the one site; staging reads and writes its Test employees alone (`FRAPPE_T
 5. **The webhooks,** once that release is serving: add `--staging-hook https://staging.maneman.in/api/hooks/frappe` to
    the setup command. They are signed with the secret from point 3. The hooks path has its Access bypass on staging
    (step 12, point 3).
+6. **Payroll (ADR 0341).** The same setup run makes what payroll needs: `mm_console_ref` on Additional Salary, the
+   "Visit pay arrear" component, and the Test tick fetched onto Leave Application and Salary Slip. Run it again once a
+   release carrying them is serving. The Salary Slip and Journal Entry webhooks, which post payroll to Books, are made
+   for production alone (`--production-hook`).
+7. **Zoho Expense.** In Books, make an Other Current Liability account named **Reimbursements paid with salary**
+   (payroll's first journal makes it where it is missing). It is the clearing account reimbursements pass through
+   (ADR 0341). Then set `ZOHO_EXPENSE_ORG_ID` (Zoho Expense → Settings → Organisation Profile) and
+   `ZOHO_EXPENSE_ACCOUNT_ID` (that account's ID as Zoho Expense lists it) in `wrangler.jsonc`'s vars, both or neither.
+   Books' refresh token must carry the Zoho Expense scopes (step 11b, point 1). `check-books-setup.ts` checks Books
+   keeps "Salaries and Employee Wages", which payroll books wages to and the console never makes.
 
 ## Before the first production release of Phase 2
 

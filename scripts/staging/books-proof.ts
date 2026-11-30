@@ -31,6 +31,7 @@ const settings: ZohoBooksSettings = {
   accountsHost: requiredEnv("ZOHO_BOOKS_ACCOUNTS_HOST"),
   apiHost: requiredEnv("ZOHO_BOOKS_API_HOST"),
   orgId: requiredEnv("ZOHO_BOOKS_ORG_ID"),
+  expense: null,
   refundAccountId: null,
   bankAccountId: null,
   gatewayFeesAccountId: null,

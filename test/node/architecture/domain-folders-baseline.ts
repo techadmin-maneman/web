@@ -60,6 +60,7 @@ export const FOLDER_EDGES: readonly string[] = [
   "growth -> platform",
   "hr -> care",
   "hr -> dispatch",
+  "hr -> field",
   "hr -> ops",
   "hr -> platform",
   "inventory -> booking",

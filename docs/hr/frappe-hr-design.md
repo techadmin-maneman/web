@@ -315,8 +315,11 @@ from the day it takes effect.
 
 Each night, each linked technician with visit check-ins that day gets two Employee Checkins:
 
-- in, at the first check-in, with its location
+- in, at the first check-in
 - out, at the last visit's end
+
+Neither carries a place: where the phone stood is the client's door, which the console blanks on its own clock and on
+erasure (ADR 0094), and Frappe would keep it for good.
 
 Days without visits get nothing, and nothing is deducted for them.
 

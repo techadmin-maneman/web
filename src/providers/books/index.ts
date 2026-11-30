@@ -8,6 +8,7 @@
 
 import type { ZohoBooksSettings } from "../../config/settings.ts";
 import { createZohoBooks } from "./zoho.ts";
+import { createZohoJournals } from "./zoho-journals.ts";
 import type { ZohoRequesterDependencies } from "../zoho-http.ts";
 import { createStubBooks } from "./stub.ts";
 
@@ -28,6 +29,32 @@ export interface BooksInvoice {
   readonly status: string;
   /** The reference it was raised under: the appointment's ID on one we raised; null for none. */
   readonly reference: string | null;
+}
+
+/** Books' calls but payroll's journals, which ./zoho-journals.ts makes on the same client. */
+export type BooksButJournals = Omit<BooksProvider, "accounts" | "createAccount" | "findJournal" | "recordJournal">;
+
+/** An account in Books' chart of accounts. */
+interface BooksAccount {
+  readonly id: string;
+  readonly name: string;
+  /** Books' type, e.g. expense or other_current_liability. */
+  readonly type: string;
+}
+
+/** A journal: its lines debit and credit accounts, in paise, and balance. */
+export interface NewBooksJournal {
+  /** India's date it is booked on. */
+  readonly date: string;
+  /** What finds it again, e.g. "Payroll 2026-12": a second journal is never made for it. */
+  readonly reference: string;
+  readonly notes: string;
+  readonly lines: readonly {
+    readonly accountId: string;
+    readonly side: "debit" | "credit";
+    readonly paise: number;
+    readonly description: string;
+  }[];
 }
 
 export interface BooksPdf {
@@ -254,6 +281,17 @@ export interface BooksProvider {
   recordTransfer(transfer: NewBooksTransfer): Promise<string>;
   /** An expense under `reference`; null for none. */
   findExpense(reference: string): Promise<string | null>;
+  /** Every account in the chart of accounts. */
+  accounts(): Promise<BooksAccount[]>;
+  /** Makes an account, e.g. a payable payroll owes; its ID. */
+  createAccount(account: {
+    readonly name: string;
+    readonly type: "other_current_liability" | "expense";
+  }): Promise<string>;
+  /** The journal recorded under the reference; null for none. */
+  findJournal(reference: string): Promise<string | null>;
+  /** Records the journal; its ID. */
+  recordJournal(journal: NewBooksJournal): Promise<string>;
   recordExpense(expense: NewBooksExpense): Promise<string>;
   /** The person's customer, added, or found by their person ID and brought up to date; Books' ID for it. */
   upsertCustomer(customer: NewBooksCustomer): Promise<string>;
@@ -293,12 +331,18 @@ export function createBooksProvider(
   settings: ZohoBooksSettings | null,
   deps: ZohoRequesterDependencies,
 ): BooksProvider {
-  if (provider === "zoho" && settings !== null) return createZohoBooks(settings, deps);
+  if (provider === "zoho" && settings !== null) {
+    return { ...createZohoBooks(settings, deps), ...createZohoJournals(settings, deps) };
+  }
   if (provider === "stub") return createStubBooks();
   const off = () => Promise.reject(new Error("Books is not connected here (BOOKS_PROVIDER is none)"));
   return {
     invoice: off,
     issueInvoice: off,
+    accounts: off,
+    createAccount: off,
+    findJournal: off,
+    recordJournal: off,
     invoicePdf: off,
     findPayment: off,
     recordPayment: off,

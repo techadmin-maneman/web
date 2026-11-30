@@ -280,6 +280,7 @@ describe("the Books pass's options", () => {
     accountsHost: "accounts.zoho.in",
     apiHost: "www.zohoapis.in",
     orgId: "60088931635",
+    expense: null,
     refundAccountId: "bank-7",
     bankAccountId: null,
     gatewayFeesAccountId: null,

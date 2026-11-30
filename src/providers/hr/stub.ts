@@ -13,6 +13,7 @@ export function createStubHr(): HrProvider {
   return {
     employee: () => Promise.resolve(null),
     employeeByEmail: () => Promise.resolve(null),
+    employeeByExpenseUser: () => Promise.resolve(null),
     employeesChangedSince: () => Promise.resolve([]),
     linkTechnician: () => Promise.resolve(),
     leave: () => Promise.resolve(null),
@@ -27,6 +28,18 @@ export function createStubHr(): HrProvider {
       Promise.resolve({ days: type === "unpaid" ? Number.POSITIVE_INFINITY : BALANCES[type], until: to }),
     submitLeave: () => Promise.resolve(`STUB-LAP-${String((made += 1))}`),
     cancelLeave: () => Promise.resolve(null),
+    logCheckin: () => Promise.resolve("logged"),
+    baseSalary: () => Promise.resolve(null),
+    slipSubmitted: () => Promise.resolve(false),
+    payLine: () => Promise.resolve(null),
+    sendPayLine: () => Promise.resolve("sent"),
+    payroll: () => Promise.resolve(null),
+    slipPayroll: () => Promise.resolve(null),
+    payrollPayment: () => Promise.resolve(null),
+    recentPayroll: () => Promise.resolve({ entries: [], payments: [] }),
+    payslipsOf: () => Promise.resolve([]),
+    payslipPdf: () => Promise.resolve(null),
+    withdrawPayLine: () => Promise.resolve("none"),
     assignHolidayList: () => Promise.resolve(),
   };
 }

@@ -38,6 +38,7 @@ import type {
   BooksItem,
   BooksItemDetails,
   BooksGst,
+  BooksButJournals,
   BooksProvider,
   NewBooksCustomer,
   NewBooksInvoice,
@@ -62,7 +63,8 @@ const PERSON_ID_FIELD = "cf_mm_person_id";
 const CUSTOMER_IN_USE = "3000";
 const ERASED_NAME = "Erased client";
 
-export function createZohoBooks(settings: ZohoBooksSettings, deps: ZohoRequesterDependencies): BooksProvider {
+/** Every call but payroll's journals (./zoho-journals.ts), which the provider (./index.ts) adds. */
+export function createZohoBooks(settings: ZohoBooksSettings, deps: ZohoRequesterDependencies): BooksButJournals {
   const books = booksApi(createZohoRequester("books", settings, deps), settings.orgId);
   const taxOf = taxFinder(books);
   return {
@@ -92,7 +94,7 @@ export interface BooksApi {
   }) => Promise<z.infer<T>>;
 }
 
-function booksApi(request: ZohoRequest, orgId: string): BooksApi {
+export function booksApi(request: ZohoRequest, orgId: string): BooksApi {
   const org = `organization_id=${encodeURIComponent(orgId)}`;
   return {
     request,

@@ -286,6 +286,14 @@ export const ROWS_AT_T: readonly string[] = [
   `INSERT INTO hr_leave_links (application, leave_kind, leave_id, part, from_frappe, linked_at)
      VALUES ('HR-LAP-2026-00001', 'technician', 'tl1', 'typed', 0, '${AT}')`,
   `INSERT INTO hr_sync_marks (kind, seen_until) VALUES ('leave', '2026-10-10 12:00:00.000000')`,
+  // A month's visit and holiday pay sent to Frappe HR's payroll (src/domain/hr/payroll-inputs.ts).
+  `INSERT INTO hr_payroll_sends (month, sent_at, sent_by, lines_sent, without_rate, not_in_frappe, refused)
+     VALUES ('2026-09', '${AT}', 'cron', 1, '[]', '[]', 0)`,
+  `INSERT INTO hr_reimbursements (report_id, report_number, employee_id, month, amount_paise, sent_at)
+     VALUES ('16367000000081005', 'ER-00001', 'HR-EMP-00002', '2026-09', 120050, '${AT}')`,
+  `INSERT INTO hr_payroll_postings (payroll_entry, month, journal_id, posted_at)
+     VALUES ('HR-PRUN-2026-00009', '2026-09', '4242595000001800001', '${AT}')`,
+  `INSERT INTO hr_claims (claim, held_until) VALUES ('send:2026-09', '${AT}')`,
   `INSERT INTO technician_hours (technician_id, weekday, starts, ends, set_by, set_at)
      VALUES ('t1', 1, '09:00', '18:00', 'ops@example.com', '${AT}')`,
   `INSERT INTO alerts (id, key, message, count, first_seen_at, last_seen_at)

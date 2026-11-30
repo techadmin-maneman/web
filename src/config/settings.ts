@@ -93,6 +93,12 @@ export interface ZohoSettings {
   readonly larId: string | null;
 }
 
+/** Zoho Expense, on Books' Zoho client: its organisation, and the account reimbursements are paid from. */
+export interface ZohoExpenseSettings {
+  readonly orgId: string;
+  readonly accountId: string;
+}
+
 /** Books' own Zoho client, in the real org. */
 export interface ZohoBooksSettings {
   readonly clientId: string;
@@ -104,6 +110,8 @@ export interface ZohoBooksSettings {
   readonly apiHost: string;
   /** The Books organisation invoices and receipts are in. */
   readonly orgId: string;
+  /** Zoho Expense, whose approved reports are paid with salary; null where its organisation is not set. */
+  readonly expense: ZohoExpenseSettings | null;
   /**
    * The Books account Razorpay holds our money in, Razorpay Clearing: each Razorpay payment is deposited to it and each
    * refund paid from it. Without it, refunds are not recorded in Books and their vouchers wait (docs/open-points.md).

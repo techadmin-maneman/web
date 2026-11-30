@@ -3,7 +3,12 @@
 
 import {
   HrRefused,
+  type HrCheckin,
   type HrEmployee,
+  type HrPayLine,
+  type HrPayroll,
+  type HrPayrollPayment,
+  type HrPayslip,
   type HrLeave,
   type HrProvider,
   type NewHrLeave,
@@ -19,6 +24,22 @@ export interface FakeHr extends HrProvider {
   readonly allocations: Map<string, readonly { readonly from: string; readonly to: string }[]>;
   /** Days that are weekly offs or holidays for everyone, which leave over them does not count. */
   readonly daysOff: Set<string>;
+  /** Each employee's Zoho Expense user, as their Frappe record names it: a user ID or an e-mail. */
+  readonly expenseUsers: Map<string, string>;
+  /** The check-ins and check-outs it holds, by the console's marker. */
+  readonly checkins: Map<string, HrCheckin>;
+  /** The pay lines standing, by the console's marker. */
+  readonly payLines: Map<string, HrPayLine>;
+  /** Each employee's submitted payslips, the latest first. */
+  readonly payslips: Map<string, HrPayslip[]>;
+  /** Payroll Entries by name, each payslip's Payroll Entry, and the Bank Entries paying them. */
+  readonly payrolls: Map<string, HrPayroll>;
+  readonly slipEntries: Map<string, string>;
+  readonly payments: Map<string, HrPayrollPayment>;
+  /** Each employee's base salary, in rupees; none where not set. */
+  readonly bases: Map<string, number>;
+  /** "HR-EMP-00002:2026-11" for each slip submitted. */
+  readonly submitted: Set<string>;
   /** The next calls of this method fail so, in turn; null lets that call through. */
   failNext(method: keyof HrProvider, error: HrRefused | null): void;
   /** Runs `work` when this method is next called, before Frappe answers: something done meanwhile in the console. */
@@ -59,6 +80,15 @@ export function fakeHr(): FakeHr {
   const left = new Map<string, number>();
   const allocations: FakeHr["allocations"] = new Map();
   const daysOff = new Set<string>();
+  const checkins = new Map<string, HrCheckin>();
+  const expenseUsers = new Map<string, string>();
+  const payLines = new Map<string, HrPayLine>();
+  const bases = new Map<string, number>();
+  const payrolls = new Map<string, HrPayroll>();
+  const payslips = new Map<string, HrPayslip[]>();
+  const slipEntries = new Map<string, string>();
+  const payments = new Map<string, HrPayrollPayment>();
+  const submitted = new Set<string>();
   const failures = new Map<string, (HrRefused | null)[]>();
   const meanwhile = new Map<string, (() => Promise<unknown>)[]>();
   let made = 0;
@@ -81,6 +111,15 @@ export function fakeHr(): FakeHr {
     left,
     allocations,
     daysOff,
+    checkins,
+    expenseUsers,
+    payLines,
+    bases,
+    payrolls,
+    payslips,
+    slipEntries,
+    payments,
+    submitted,
     failNext(method, error) {
       failures.set(method, [...(failures.get(method) ?? []), error]);
     },
@@ -108,6 +147,14 @@ export function fakeHr(): FakeHr {
     async employeeByEmail(email) {
       await record("employeeByEmail", [email]);
       return [...employees.values()].find((e) => e.email === email) ?? null;
+    },
+    async employeeByExpenseUser(user) {
+      await record("employeeByExpenseUser", [user]);
+      return (
+        [...employees.values()].find(
+          (e) => expenseUsers.get(e.id) === user.id || (user.email !== null && expenseUsers.get(e.id) === user.email),
+        ) ?? null
+      );
     },
     async employeesChangedSince(since) {
       await record("employeesChangedSince", [since]);
@@ -185,6 +232,63 @@ export function fakeHr(): FakeHr {
       if (held === undefined) return null;
       applications.set(applicationId, { ...held, cancelled: true });
       return held;
+    },
+    async logCheckin(checkin) {
+      await record("logCheckin", [checkin]);
+      if (checkins.has(checkin.marker)) return "already";
+      checkins.set(checkin.marker, checkin);
+      return "logged";
+    },
+    async baseSalary(employeeId, on) {
+      await record("baseSalary", [employeeId, on]);
+      return bases.get(employeeId) ?? null;
+    },
+    async slipSubmitted(employeeId, month) {
+      await record("slipSubmitted", [employeeId, month]);
+      return submitted.has(`${employeeId}:${month}`);
+    },
+    async payLine(employeeId, marker) {
+      await record("payLine", [employeeId, marker]);
+      return payLines.get(marker)?.amount ?? null;
+    },
+    async sendPayLine(line) {
+      await record("sendPayLine", [line]);
+      const standing = payLines.get(line.marker);
+      if (standing !== undefined && standing.employeeId !== line.employeeId) return "elsewhere";
+      if (standing?.amount === line.amount) return "same";
+      payLines.set(line.marker, line);
+      return "sent";
+    },
+    async withdrawPayLine(employeeId, marker) {
+      await record("withdrawPayLine", [employeeId, marker]);
+      if (payLines.get(marker)?.employeeId !== employeeId) return "none";
+      payLines.delete(marker);
+      return "withdrawn";
+    },
+    async payroll(entryId) {
+      await record("payroll", [entryId]);
+      return payrolls.get(entryId) ?? null;
+    },
+    async slipPayroll(slipName) {
+      await record("slipPayroll", [slipName]);
+      return slipEntries.get(slipName) ?? null;
+    },
+    async payslipsOf(employeeId) {
+      await record("payslipsOf", [employeeId]);
+      return payslips.get(employeeId) ?? [];
+    },
+    async payslipPdf(employeeId, slipId) {
+      await record("payslipPdf", [employeeId, slipId]);
+      const theirs = (payslips.get(employeeId) ?? []).some((slip) => slip.id === slipId);
+      return theirs ? new TextEncoder().encode(`%PDF-1.4 ${slipId}`) : null;
+    },
+    async recentPayroll(since) {
+      await record("recentPayroll", [since]);
+      return { entries: [...payrolls.keys()], payments: [...payments.keys()] };
+    },
+    async payrollPayment(journalEntryId) {
+      await record("payrollPayment", [journalEntryId]);
+      return payments.get(journalEntryId) ?? null;
     },
     async assignHolidayList(employeeId, list, from) {
       await record("assignHolidayList", [employeeId, list, from]);

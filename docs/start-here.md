@@ -260,9 +260,9 @@ this map, or when the map names something that no longer exists.
 
 ### Frappe HR
 
-- **Database work** (`src/domain/hr/`): `employees` (joiners and leavers from Frappe), `leave-push` (leave recorded here, sent to Frappe), `leave-statements` (its SQL, a statement for each table), `leave-pull` (leave entered in Frappe, recorded here), `reconcile` (the hourly pass over what Frappe changed), `weekly-off` (each person's weekly off, as Frappe's holiday lists), `tasks` (what the sync cannot settle, on Tasks)
+- **Database work** (`src/domain/hr/`): `employees` (joiners and leavers from Frappe), `leave-push` (leave recorded here, sent to Frappe), `leave-statements` (its SQL, a statement for each table), `leave-pull` (leave entered in Frappe, recorded here), `attendance` (each technician's day from their visits, as Frappe's check-ins), `payroll-inputs` (visit pay and holiday pay, sent to Frappe's payroll), `pay-lines` (a line of pay, dated for leavers, taken back at nothing), `claims` (payroll's sends and postings, one run at a time), `reimbursements` (approved Zoho Expense reports, paid with salary), `payroll-books` (the month's payroll as one Books journal), `payroll-post` (that journal and the payout posted to Books), `reconcile` (the hourly pass over what Frappe changed), `weekly-off` (each person's weekly off, as Frappe's holiday lists), `tasks` (what the sync cannot settle, on Tasks)
 - **Routes** (`src/routes/`): `hooks/frappe` (Frappe's signed webhook)
-- **Providers:** `src/providers/hr/` (Frappe HR's API, and the stand-in)
+- **Providers:** `src/providers/hr/` (Frappe HR's API, and the stand-in), `src/providers/expense/` (Zoho Expense, on Books' Zoho client)
 - **Tests:** `test/worker/hr/`, `test/node/tooling/frappe-setup-plan.test.ts`
 
 ### Reports

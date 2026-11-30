@@ -187,3 +187,34 @@ export function refundAccount(accountId: string | null, answer: BooksAnswer | nu
   const { account_name: name, is_active: active } = read.data.bankaccount;
   return { outcome: active ? "pass" : "fail", check, detail: `${accountId}, ${name}${active ? "" : ", inactive"}` };
 }
+
+const WAGES = "Salaries and Employee Wages";
+
+const Chart = z.object({
+  chartofaccounts: z.array(
+    z.object({ account_name: z.string(), account_type: z.string(), is_active: z.boolean().optional() }),
+  ),
+});
+
+/**
+ * Payroll's journal books wages to Books' own "Salaries and Employee Wages", which the console never makes, unlike the
+ * payables it adds (docs/decisions/0341-payroll-through-frappe.md): it is there, active and an expense.
+ */
+export function wagesAccount(answer: BooksAnswer): CheckLine {
+  const check = "Payroll's wages account";
+  const read = Chart.safeParse(answer.json);
+  if (answer.status !== 200 || !read.success) {
+    return {
+      outcome: "fail",
+      check,
+      detail: "the chart of accounts could not be read: it needs ZohoBooks.accountants.READ",
+    };
+  }
+  const account = read.data.chartofaccounts.find((each) => each.account_name.toLowerCase() === WAGES.toLowerCase());
+  if (account === undefined) return { outcome: "fail", check, detail: `Books has no account named ${WAGES}` };
+  if (account.is_active === false) return { outcome: "fail", check, detail: `${WAGES} is inactive` };
+  if (account.account_type !== "expense") {
+    return { outcome: "fail", check, detail: `${WAGES} is ${account.account_type}, not an expense` };
+  }
+  return { outcome: "pass", check, detail: WAGES };
+}

@@ -728,6 +728,10 @@ export interface Rows {
     readonly body: string;
     readonly written_at: string;
   };
+  readonly hr_claims: {
+    readonly claim: string;
+    readonly held_until: string;
+  };
   readonly hr_leave_links: {
     readonly application: string;
     readonly leave_kind: string;
@@ -737,6 +741,32 @@ export interface Rows {
     readonly linked_at: string;
     readonly cancel_queued_at: string | null;
     readonly cancel_error: string | null;
+  };
+  readonly hr_payroll_postings: {
+    readonly payroll_entry: string;
+    readonly month: string;
+    readonly journal_id: string;
+    readonly posted_at: string;
+    readonly payout_journal_id: string | null;
+    readonly paid_date: string | null;
+  };
+  readonly hr_payroll_sends: {
+    readonly month: string;
+    readonly sent_at: string;
+    readonly sent_by: string;
+    readonly lines_sent: number;
+    readonly without_rate: string;
+    readonly not_in_frappe: string;
+    readonly refused: number;
+  };
+  readonly hr_reimbursements: {
+    readonly report_id: string;
+    readonly report_number: string;
+    readonly employee_id: string;
+    readonly month: string;
+    readonly amount_paise: number;
+    readonly sent_at: string;
+    readonly reimbursed_at: string | null;
   };
   readonly hr_sync_marks: {
     readonly kind: string;

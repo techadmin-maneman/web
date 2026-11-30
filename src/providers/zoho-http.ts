@@ -102,11 +102,15 @@ export interface ZohoRequesterDependencies {
   readonly timeoutMs?: number;
 }
 
-/** A write: JSON for a module call, with any headers of the vendor's own; multipart for a file upload; or a delete. */
+/**
+ * A write: JSON for a module call, with any headers of the vendor's own; multipart for a file upload; or a delete. Or a
+ * read that carries headers of the vendor's own, as Zoho Expense's organisation.
+ */
 export type ZohoWrite =
   | { method: "POST" | "PUT"; body: unknown; headers?: Readonly<Record<string, string>> }
   | { method: "POST"; form: FormData }
-  | { method: "DELETE" };
+  | { method: "DELETE" }
+  | { method: "GET"; headers: Readonly<Record<string, string>> };
 
 /** A write's body: a multipart form as it is, which sets its own Content-Type, JSON, or none for a delete. */
 function bodyOf(write: ZohoWrite): FormData | string | undefined {
@@ -115,8 +119,9 @@ function bodyOf(write: ZohoWrite): FormData | string | undefined {
   return undefined;
 }
 
-/** The headers a write adds: JSON's Content-Type and the vendor's own. */
+/** The headers a call adds: JSON's Content-Type for a write's body, and the vendor's own. */
 function headersOf(write: ZohoWrite | undefined): Record<string, string> {
+  if (write?.method === "GET") return { ...write.headers };
   if (write === undefined || !("body" in write)) return {};
   return { "Content-Type": "application/json", ...write.headers };
 }

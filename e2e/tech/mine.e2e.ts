@@ -122,3 +122,68 @@ test("shows every kind of leave and what is left of it at 360 px, with its text 
     }
   }
 });
+
+// Each month's payslip and its net pay, read from Frappe HR as Payslips opens; a tap opens its PDF in a tab of its own.
+test("lists each month's payslip with its net pay, and opens one's PDF in a tab of its own", async ({ page }) => {
+  await fakeTech(page);
+  await page.goto("/me");
+  await page.getByRole("link", { name: techCopy.me.payslips, exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name: techCopy.payslips.title })).toBeVisible();
+  const slips = page.getByRole("list", { name: techCopy.payslips.title }).getByRole("button");
+  await expect(slips).toHaveText([/^January 2027\s*Rs\. 30,988$/, /^December 2026\s*Rs\. 29,500$/]);
+  const december = page.getByRole("button", {
+    name: `December 2026, Rs. 29,500, ${techCopy.payslips.newTab}`,
+    exact: true,
+  });
+  const asked = page.waitForRequest((request) => new URL(request.url()).pathname === "/api/tech/payslips/pdf");
+  // Headless Chromium has no PDF viewer, so the tab saves the file rather than showing it; a phone shows it.
+  const saved = page.waitForEvent("popup").then((tab) => tab.waitForEvent("download"));
+  await december.click();
+  expect(new URL((await asked).url()).searchParams.get("slip")).toBe("Sal Slip/HR-EMP-00002/00001");
+  await (await saved).page().close();
+  await expect(page.getByText(techCopy.payslips.notOpened)).toHaveCount(0);
+  expect(await axeViolations(page)).toEqual([]);
+});
+
+test("says a payslip that would not open didn't, and says so of none at all", async ({ page }) => {
+  const fake = await fakeTech(page);
+  // Registered after the fake, so it answers first: Frappe is down as the PDF is asked for.
+  await page.route("**/api/tech/payslips/pdf?*", (route) =>
+    route.fulfill({
+      status: 503,
+      contentType: "application/json",
+      body: JSON.stringify({ error: { code: "unavailable", request_id: "payslip-ref-1", fields: [] } }),
+    }),
+  );
+  await page.goto("/payslips");
+  await page.getByRole("button", { name: new RegExp(`^January 2027, `) }).click();
+  await expect(page.getByText(techCopy.payslips.notOpened)).toBeVisible();
+  fake.payslips = { payslips: [] };
+  await page.reload();
+  await expect(page.getByText(techCopy.payslips.none)).toBeVisible();
+});
+
+// Each month and its net pay on one row, held within a 360 px screen with its text at 130%.
+test("holds each payslip's month and net pay on its row at 360 and 390 px, with the text at 130%", async ({ page }) => {
+  await fakeTech(page);
+  for (const [width, zoom] of [
+    [360, "1"],
+    [360, "1.3"],
+    [390, "1"],
+    [390, "1.3"],
+  ] as const) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto("/payslips");
+    // The app's policy refuses a style tag; the property set from script is drawn as zoom draws larger text.
+    await page.evaluate((scale) => {
+      document.documentElement.style.setProperty("zoom", scale);
+    }, zoom);
+    await expect(page.getByText("Rs. 30,988")).toBeVisible();
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
+    const shots = process.env.PAYSLIPS_SHOTS_DIR;
+    if (shots !== undefined) {
+      await page.screenshot({ path: `${shots}/tech-payslips-${String(width)}-${zoom}.png`, fullPage: true });
+    }
+  }
+});

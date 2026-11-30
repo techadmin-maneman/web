@@ -1,12 +1,12 @@
-// A document the API serves, as a row to tap: opened in a tab of its own once it has come (../lib/documents.ts), and
+// A document the API serves, as a row to tap: opened in a tab of its own once it has come (packages/web-kit/documents.ts), and
 // said here instead where the API would not give it.
 
 import { DocumentButton } from "@maneman/ui/DocumentLink";
 import { InlineMessage } from "@maneman/ui/InlineMessage";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { useState, type ReactNode } from "react";
+import { openDocument, type Opened } from "@maneman/web-kit/documents";
 import { payments } from "../content.ts";
-import { openDocument, type Opened } from "../lib/documents.ts";
 
 /** `notReady`: what the page says of this document while it is not yet raised. */
 export function OpenDocument(props: { url: string; notReady: string; children: ReactNode }) {

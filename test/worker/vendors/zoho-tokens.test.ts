@@ -109,6 +109,18 @@ describe("the access token", () => {
     expect(calls.at(-1)?.headers.get("Authorization")).toBe("Zoho-oauthtoken fresh");
   });
 
+  it("goes with a read's own headers, as Zoho Expense names its organisation, and no body", async () => {
+    await held("crm", "kept");
+    const { request, calls } = requester({ [LEADS_URL]: () => json({ data: [] }) });
+    await request("search", "/crm/v8/Leads", {
+      method: "GET",
+      headers: { "X-com-zoho-expense-organizationid": "6001" },
+    });
+    expect(calls.at(-1)?.headers.get("X-com-zoho-expense-organizationid")).toBe("6001");
+    expect(calls.at(-1)?.headers.get("Authorization")).toBe("Zoho-oauthtoken kept");
+    expect(calls.at(-1)?.headers.get("Content-Type")).toBeNull();
+  });
+
   it("is not replaced again when another caller has replaced it since", async () => {
     await held("crm", "stale");
     const { request, tokenCalls } = requester({
@@ -190,6 +202,7 @@ const connected = {
       clientId: "1000.BOOKSCLIENT",
       refreshToken: "1000.books-refresh",
       orgId: "60088931635",
+      expense: null,
       refundAccountId: null,
       bankAccountId: null,
       gatewayFeesAccountId: null,

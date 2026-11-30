@@ -241,6 +241,9 @@ These settings live only in each vendor's dashboard, where no test can read them
       employee but the Test ones.
 - [ ] Each real technician in Frappe, Console role Technician, with the mobile number they sign in with: the first
       pass links them to the console's technician of that number.
+- [ ] Books' refresh token made again with payroll's scopes (docs/provisioning.md, step 11b, point 1), and
+      `ZOHO_EXPENSE_ORG_ID` and `ZOHO_EXPENSE_ACCOUNT_ID` in production's vars (step 16, point 7).
+- [ ] The shared Frappe key settled (ADR 0339's review: a staging-only user and key, or accepted and recorded).
 
 ## Rolling back
 

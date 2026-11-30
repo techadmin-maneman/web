@@ -8,6 +8,7 @@ import type {
   Settings,
   ZohoSettings,
   ZohoBooksSettings,
+  ZohoExpenseSettings,
   RazorpaySettings,
   GeocodeSettings,
   AccessSettings,
@@ -99,6 +100,16 @@ function readZoho(read: Reader, providers: ProvidersRead): ZohoSettings | null {
   return zoho;
 }
 
+/** Zoho Expense on Books' client: its organisation and the account reimbursements are paid from, both or neither. */
+function readZohoExpense(read: Reader): ZohoExpenseSettings | null {
+  const orgId = read.optionalText("ZOHO_EXPENSE_ORG_ID");
+  const accountId = read.optionalText("ZOHO_EXPENSE_ACCOUNT_ID");
+  if ((orgId === null) !== (accountId === null)) {
+    read.problems.push("ZOHO_EXPENSE_ORG_ID and ZOHO_EXPENSE_ACCOUNT_ID are set together, or neither");
+  }
+  return orgId === null || accountId === null ? null : { orgId, accountId };
+}
+
 /** Books' own Zoho client, its organisation and refund account, when BOOKS_PROVIDER is zoho. */
 function readZohoBooks(read: Reader, providers: ProvidersRead): ZohoBooksSettings | null {
   if (providers.BOOKS_PROVIDER !== "zoho") return null;
@@ -109,6 +120,7 @@ function readZohoBooks(read: Reader, providers: ProvidersRead): ZohoBooksSetting
     accountsHost: read.text("ZOHO_BOOKS_ACCOUNTS_HOST"),
     apiHost: read.text("ZOHO_BOOKS_API_HOST"),
     orgId: read.text("ZOHO_BOOKS_ORG_ID"),
+    expense: readZohoExpense(read),
     refundAccountId: read.optionalText("BOOKS_REFUND_ACCOUNT_ID"),
     bankAccountId: read.optionalText("BOOKS_BANK_ACCOUNT_ID"),
     gatewayFeesAccountId: read.optionalText("BOOKS_GATEWAY_FEES_ACCOUNT_ID"),

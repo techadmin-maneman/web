@@ -78,6 +78,7 @@ export const MORE_GROUPS: readonly RestoreGroup[] = [
       "tryon_sessions",
       "events",
       "zoho_access_tokens",
+      "hr_claims",
     ],
     leftAtT: "Nothing that lasts",
     putBackBy: "Nothing",
@@ -89,6 +90,13 @@ export const MORE_GROUPS: readonly RestoreGroup[] = [
       "Leave linked to Frappe since is unlinked, and the hourly pass reads Frappe's changes again from where it was",
     putBackBy:
       "Nothing by hand: the next passes link each leave again to the application Frappe already holds for its days",
+  },
+  {
+    what: "Pay sent to Frappe HR's payroll",
+    tables: ["hr_payroll_sends", "hr_reimbursements", "hr_payroll_postings"],
+    leftAtT:
+      "A month sent since shows on Technician pay as not sent, and an expense report paid since may go in a later month",
+    putBackBy: "Sending the month again from Technician pay, which replaces what Frappe holds for it",
   },
   {
     what: "The database's identity, and the restore's own switch",
