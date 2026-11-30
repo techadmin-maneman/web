@@ -278,6 +278,38 @@ function MonthPick(props: { months: readonly string[]; month: string; onMonth: (
   );
 }
 
+/**
+ * Send to payroll for the month: one press at a time, its refusal said where it happened, a send that went through said
+ * as a toast, and whether the refusal on screen is the send's refused people, which the month's state would say again.
+ */
+function usePayrollSend(month: string, onSent: () => void) {
+  const [sending, once] = useOneAtATime();
+  const [problem, setProblem] = useState<string | null>(null);
+  const [sent, setSent] = useState(false);
+  const [refusedSaid, setRefusedSaid] = useState(false);
+  const say = (said: string | null, refused = false) => {
+    setProblem(said);
+    setRefusedSaid(refused);
+  };
+  const clear = () => {
+    say(null);
+    setSent(false);
+  };
+  const send = () =>
+    once(async () => {
+      clear();
+      const answer = await technicianPayApi.sendToPayroll(month);
+      if (!answer.ok) {
+        say(answer.status === 503 ? copy.payroll.off : errorText(technicianPay.errors, answer));
+        return;
+      }
+      if (answer.body.refused > 0) say(copy.payroll.refused(answer.body.refused), true);
+      else setSent(true);
+      onSent();
+    });
+  return { sending, send, problem, sent, refusedSaid, clear };
+}
+
 export function PayStatement({ pay }: { pay: Pay }) {
   const months = monthsTo(pay.today);
   // A month's pay is drawn up once it has ended, so the last one is shown first.
@@ -288,27 +320,11 @@ export function PayStatement({ pay }: { pay: Pay }) {
   const lines = loaded.state === "loaded" ? loaded.value.lines : [];
   // A month goes to payroll once it has ended, by Finance who may send everyone's.
   const maySend = useAccess().mayCall("POST /api/technician-pay/send-to-payroll") && month !== months[0];
-  const [sending, once] = useOneAtATime();
-  const [problem, setProblem] = useState<string | null>(null);
-  const [sent, setSent] = useState(false);
+  const { sending, send, problem, sent, refusedSaid, clear } = usePayrollSend(month, retry);
   const pick = (picked: string) => {
-    setProblem(null);
-    setSent(false);
+    clear();
     setMonth(picked);
   };
-  const send = () =>
-    once(async () => {
-      setProblem(null);
-      setSent(false);
-      const answer = await technicianPayApi.sendToPayroll(month);
-      if (!answer.ok) {
-        setProblem(answer.status === 503 ? copy.payroll.off : errorText(technicianPay.errors, answer));
-        return;
-      }
-      if (answer.body.refused > 0) setProblem(copy.payroll.refused(answer.body.refused));
-      else setSent(true);
-      retry();
-    });
   return (
     <>
       {(lines.length > 0 || maySend) && (
@@ -341,7 +357,7 @@ export function PayStatement({ pay }: { pay: Pay }) {
       <Ungraded pay={pay} />
       {problem !== null && <Refusal said={problem} />}
       {sent && <Toast>{copy.payroll.sentNow}</Toast>}
-      <PayrollState payroll={loaded.state === "loaded" ? loaded.value.payroll : null} said={problem !== null} />
+      <PayrollState payroll={loaded.state === "loaded" ? loaded.value.payroll : null} said={refusedSaid} />
       <Panel
         titleId="pay-statement"
         title={copy.title}

@@ -265,6 +265,35 @@ test("sends last month to payroll, then says when it went and whose pay was held
   }
 });
 
+test("says the month's last send had people payroll refused, though a later press fails another way", async ({
+  page,
+}) => {
+  const refused = {
+    sent_at: "2026-09-01T01:12:00.000Z",
+    sent_by: "cron",
+    lines_sent: 3,
+    without_rate: [],
+    not_in_frappe: [],
+    refused: 2,
+  };
+  await answer(page, {
+    "GET /api/whoami": signedInLocally(PAY.cities),
+    "GET /api/technician-pay": json(PAY),
+    "GET /api/technician-pay/statement": json({ ...STATEMENT, payroll: refused }),
+    "POST /api/technician-pay/send-to-payroll": fails(409, "in_progress"),
+  });
+  await page.goto("/technician-pay");
+  await expect(page.getByText(copy.statement.payroll.refused(2), { exact: false })).toBeVisible();
+  const shots = process.env.LEAVE_SHOTS_DIR;
+  for (const width of [360, 390, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    if (shots !== undefined) await page.screenshot({ path: `${shots}/ops-pay-payroll-refused-${String(width)}.png` });
+  }
+  await page.getByRole("button", { name: copy.statement.payroll.send, exact: true }).click();
+  await expect(page.getByRole("alert").filter({ hasText: copy.errors.in_progress })).toBeVisible();
+  await expect(page.getByText(copy.statement.payroll.refused(2), { exact: false })).toBeVisible();
+});
+
 test("offers no send for the month still running, and says so when payroll is not connected", async ({ page }) => {
   await answer(page, {
     "GET /api/whoami": signedInLocally(PAY.cities),
