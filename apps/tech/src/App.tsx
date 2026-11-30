@@ -53,6 +53,7 @@ const DoorScreen = lazyScreen(() => jobScreens().then((module) => module.DoorScr
 const PlanScreen = lazyScreen(() => jobScreens().then((module) => module.PlanScreen));
 const KitScreen = lazyScreen(() => tabScreens().then((module) => module.KitScreen));
 const LeaveScreen = lazyScreen(() => tabScreens().then((module) => module.LeaveScreen));
+const PayslipsScreen = lazyScreen(() => tabScreens().then((module) => module.PayslipsScreen));
 const MeScreen = lazyScreen(() => tabScreens().then((module) => module.MeScreen));
 const AlertsScreen = lazyScreen(() => tabScreens().then((module) => module.AlertsScreen));
 const PreviewScreen = lazyScreen(() => tabScreens().then((module) => module.PreviewScreen));
@@ -88,6 +89,8 @@ function pageFor(route: Route) {
       return <GuideTaskScreen type={route.type} task={route.task} />;
     case "leave":
       return <LeaveScreen />;
+    case "payslips":
+      return <PayslipsScreen />;
     case "me":
       return <MeScreen />;
     case "alerts":

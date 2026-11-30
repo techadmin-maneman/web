@@ -1,6 +1,6 @@
-// A document the API serves, as an invoice or a receipt, opened in a tab of its own once the API has answered with
-// it. A document not yet raised, or gone, is said on the page, not shown as the API's refusal in a new tab. The tab
-// opens on the tap, as browsers allow, and is given the file once it has come.
+// A document the API serves, as an invoice, a receipt or a payslip, opened in a tab of its own once the API has
+// answered with it. A document not yet raised, or gone, is said on the page, not shown as the API's refusal in a new
+// tab. The tab opens on the tap, as browsers allow, and is given the file once it has come.
 
 /** How long the file stays readable at its own address once the tab has it. */
 const FILE_KEPT_MS = 60_000;

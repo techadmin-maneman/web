@@ -1,0 +1,17 @@
+/* Payslips (./PayslipsScreen.tsx) in the new look: each month's row on the white, its net pay at the end. */
+
+/* The screen inside the job's frame, whose body keeps no gutter of its own. */
+.page {
+  padding: 0 var(--screen-gutter);
+}
+
+.quiet {
+  margin: var(--sp-8) 0 0;
+  font-size: var(--fs-14);
+  line-height: var(--lh-145);
+  color: var(--ui-text-soft);
+}
+
+.problem {
+  margin-top: var(--sp-12);
+}

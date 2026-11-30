@@ -34,7 +34,7 @@ test("a past visit carries its own invoice, or says why there is none", async ({
   // The whole accessible name, so a screen reader is told the document leaves the app.
   const invoice = page.getByRole("button", { name: "Tax invoice PDF, opens in a new tab", exact: true });
   await expect(invoice).toBeVisible();
-  // It opens in a tab of its own once the API has given the file (apps/app/src/lib/documents.ts).
+  // It opens in a tab of its own once the API has given the file (packages/web-kit/documents.ts).
   expect(await opensTheFile(page, invoice)).toMatch(/\.pdf$/);
 
   // The first fit is billed, and its invoice has not been raised in the sixty days since: "within the hour" is

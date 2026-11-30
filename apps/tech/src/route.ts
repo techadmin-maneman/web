@@ -13,6 +13,7 @@
 //   /guides/:type/:task      one of its tasks, read-only
 //   /me                      Me: their month, their leave, what waits to send, ops, and signing out (a tab)
 //   /leave                   their asks for leave, and a new one
+//   /payslips                each month's payslip, its net pay, and its PDF
 //   /jobs/:id                one job's card, and the evidence chain
 //   /jobs/:id/options        a consultation's packages and prices, and the client's try-on looks
 //   /jobs/:id/history        the client's alerts and their earlier visits (ADR 0242)
@@ -62,6 +63,7 @@ export type Route =
   | { readonly page: "guide"; readonly type: VisitType }
   | { readonly page: "guideTask"; readonly type: VisitType; readonly task: string }
   | { readonly page: "leave" }
+  | { readonly page: "payslips" }
   | { readonly page: "me" }
   | { readonly page: "job"; readonly id: string }
   | { readonly page: "options"; readonly id: string }
@@ -84,6 +86,7 @@ export function routeOf(path: string): Route {
     if (first === "waiting") return { page: "waiting" };
     if (first === "week") return { page: "week", date: null };
     if (first === "leave") return { page: "leave" };
+    if (first === "payslips") return { page: "payslips" };
     if (first === "me") return { page: "me" };
     if (first === "guides") return { page: "guides" };
     if (first === "alerts") return { page: "alerts" };
