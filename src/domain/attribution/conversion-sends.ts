@@ -185,36 +185,55 @@ const clicksOf = (db: D1Database, due: Due, since: string): Promise<Clicks | nul
     .bind(due.person_id, due.occurred_at, since)
     .first<Clicks>();
 
+/** A touch of the client's that tells of a Meta ad: a chat's click ID, or a click to the site, its cookie or fbclid. */
+interface MetaTouch {
+  readonly at: string;
+  readonly ctwa_clid: string | null;
+  readonly fbc: string | null;
+  readonly fbclid: string | null;
+}
+
 /**
- * When the click a Meta cookie tells of was: the milliseconds Meta writes in it, "fb.1.<ms>.<fbclid>"; else when the
- * touch that carried it was. A form carries the cookie of the landing it came from, weeks before, so the touch's own
- * time would make an old click new.
+ * When a touch says its Meta click was: the milliseconds Meta writes in the cookie, "fb.1.<ms>.<fbclid>", else the
+ * touch's own time.
  */
-function clickedAt(fbc: string, at: string): number {
-  const ms = /^fb\.\d+\.(\d{13})\./.exec(fbc)?.[1];
-  return ms === undefined ? Date.parse(at) : Number(ms);
+function clickedAt(touch: MetaTouch): number {
+  const ms = touch.fbc === null ? undefined : /^fb\.\d+\.(\d{13})\./.exec(touch.fbc)?.[1];
+  return ms === undefined ? Date.parse(touch.at) : Number(ms);
+}
+
+/** The click a touch tells of, by its fbclid: the touch's own, else the cookie's last part; null for none. */
+function clickOf(touch: MetaTouch): string | null {
+  const click = touch.fbclid ?? touch.fbc?.split(".").slice(3).join(".") ?? "";
+  return click === "" ? null : click;
 }
 
 /**
  * The click ID of the click-to-WhatsApp ad the client's chat began from, where it is the latest of Meta's ads to bring
- * them before the event and within the lookback. A click on one of Meta's ads to the site after the chat (its cookie's
- * time) says more, and goes as the site's.
+ * them before the event and within the lookback: a click on Meta's ads to the site after the chat says more, and goes
+ * as the site's. Each site click is dated by the earliest of the client's touches that tell of it, its landing: a form
+ * carries its landing's click for months, with a cookie made when the form was sent.
  */
 async function chatClickOf(db: D1Database, due: Due, since: string): Promise<string | null> {
   const { results } = await db
     .prepare(
-      `SELECT t.at, t.ctwa_clid, t.fbc FROM touches t
-       WHERE t.person_id = ?1 AND t.at <= ?2 AND t.at >= ?3 AND (t.ctwa_clid IS NOT NULL OR t.fbc IS NOT NULL)
-       ORDER BY t.at DESC, t.rowid DESC LIMIT 100`,
+      `SELECT t.at, t.ctwa_clid, t.fbc, t.fbclid FROM touches t
+       WHERE t.person_id = ?1 AND t.at <= ?2
+         AND (t.ctwa_clid IS NOT NULL OR t.fbc IS NOT NULL OR t.fbclid IS NOT NULL)
+       ORDER BY t.at DESC, t.rowid DESC LIMIT 200`,
     )
-    .bind(due.person_id, due.occurred_at, since)
-    .all<{ at: string; ctwa_clid: string | null; fbc: string | null }>();
-  const chat = results.find((touch) => touch.ctwa_clid !== null);
-  const click = chat?.ctwa_clid ?? null;
-  if (chat === undefined || click === null) return null;
+    .bind(due.person_id, due.occurred_at)
+    .all<MetaTouch>();
+  const chat = results.find((touch) => touch.ctwa_clid !== null && touch.at >= since);
+  const ad = chat?.ctwa_clid ?? null;
+  if (chat === undefined || ad === null) return null;
+  const firstSeen = new Map<string, number>();
+  for (const touch of results) {
+    const click = clickOf(touch);
+    if (click !== null) firstSeen.set(click, Math.min(firstSeen.get(click) ?? Infinity, clickedAt(touch)));
+  }
   const chatAt = Date.parse(chat.at);
-  const siteLater = results.some((touch) => touch.fbc !== null && clickedAt(touch.fbc, touch.at) > chatAt);
-  return siteLater ? null : click;
+  return [...firstSeen.values()].some((clicked) => clicked > chatAt) ? null : ad;
 }
 
 /**

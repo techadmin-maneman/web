@@ -436,6 +436,25 @@ describe("a client a click-to-WhatsApp ad brought", () => {
     expect(metaSent("first_fit_paid")?.chatClick).toBe("ctwa_test_click");
   });
 
+  it("stays the chat's where a form after it carries only the fbclid of a landing before it", async () => {
+    const id = await client("+919810000036");
+    const site = (touchId: string, at: Date) =>
+      env.DB.prepare(
+        `INSERT INTO touches (id, at, via, person_id, channel, campaign_signal, fbclid, fbc)
+         VALUES (?1, ?2, 'site', ?3, 'meta_ads', 1, 'IwAR_land', ?4)`,
+      )
+        .bind(touchId, at.toISOString(), id, `fb.1.${String(at.getTime())}.IwAR_land`)
+        .run();
+    // The landing from Meta's site ad, thirty days before NOW; the chat; then /book's form, its cookie made from the
+    // kept fbclid at the form's own time, as the server makes one.
+    await site("landed", later(-30 * 24 * 60));
+    await touch(id, "chat-opened", 9 * 24 * 60, "chat");
+    await site("form-sent", later(-8 * 24 * 60));
+    await firstFitPaid(id);
+    await run(stubs());
+    expect(metaSent("first_fit_paid")?.chatClick).toBe("ctwa_test_click");
+  });
+
   it("tells ops once while Meta refuses our chats' credentials, and lets it go once a chat's is taken", async () => {
     const id = await client("+919810000035");
     await firstFitPaid(id);
