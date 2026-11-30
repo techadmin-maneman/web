@@ -131,14 +131,15 @@ test("reads the roles again after an add, the list and the record saying so wher
     ...ROLES,
     held: [...ROLES.held, held(3, "delhi.care@maneman.in", "care_agent", "city", "Delhi")],
   };
-  let reads = 0;
+  // The roles' read is down from the add until Try again, so every read after the add fails, the console's own too.
+  let phase: "before" | "down" | "back" = "before";
+  const books = { before: ROLES, back: withAdded };
   await open(page, {
-    "POST /api/staff": json(added),
-    "GET /api/roles": (route) => {
-      reads += 1;
-      if (reads === 2) return fails(503, "unavailable")(route);
-      return json(reads === 1 ? ROLES : withAdded)(route);
+    "POST /api/staff": (route) => {
+      phase = "down";
+      return json(added)(route);
     },
+    "GET /api/roles": (route) => (phase === "down" ? fails(503, "unavailable")(route) : json(books[phase])(route)),
   });
   await page.getByRole("button", { name: copy.add }).click();
   const form = page.getByRole("group", { name: copy.form.addTitle });
@@ -151,6 +152,7 @@ test("reads the roles again after an add, the list and the record saying so wher
   await expect(row(page, "delhi.care@maneman.in")).not.toContainText(rolesCopy.person.noneShort);
   const record = await recordOf(page, "delhi.care@maneman.in");
   await expect(record.getByText(rolesCopy.person.failed)).toBeVisible();
+  phase = "back";
   await record.getByRole("button", { name: rolesCopy.person.retry }).click();
   await expect(record.getByText("Care agent")).toBeVisible();
 });

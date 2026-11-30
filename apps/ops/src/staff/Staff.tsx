@@ -27,7 +27,7 @@ import { useAccess, whoami } from "../lib/access.ts";
 import { AddForm } from "@maneman/ui/AddForm";
 import { DeleteAction } from "@maneman/ui/DeleteAction";
 import { whoWords } from "../lib/who.ts";
-import { Failed, PanelLoading, PanelFailed } from "@maneman/ui/States";
+import { Failed, Loading, PanelLoading, PanelFailed } from "@maneman/ui/States";
 import { AddPerson } from "./StaffForm.tsx";
 import { StaffRecord } from "./StaffRecord.tsx";
 import { rolesLine, StaffRoles } from "./StaffRoles.tsx";
@@ -188,6 +188,8 @@ function PersonDrawer(
           />
         )}
         {props.rolesFailed !== null && <RolesFailed retry={props.rolesFailed} />}
+        {/* While the roles are read, their place holds its shape, so Remove does not move under a finger. */}
+        {book === null && props.rolesFailed === null && <Loading />}
       </StaffRecord>
     </FormDrawer>
   );
@@ -199,23 +201,21 @@ function RolesFailed({ retry }: { retry: () => void }) {
 }
 
 /**
- * The roles read again once a person is added: until they are, nobody's are shown, rather than none for them. A roles
- * book fresh from the API, as a role given or taken back answers too, makes them known again.
+ * The roles read again once a person is added: until a newer roles book arrives, however it comes (this read, a role
+ * given or taken, the console's own read after a change, or Try again), nobody's are shown, rather than none for them.
  */
-function useRolesReread(onRoles: (book: RolesBook) => void) {
-  const [reread, setReread] = useState<"done" | "reading" | "failed">("done");
-  const fresh = (next: RolesBook) => {
-    onRoles(next);
-    setReread("done");
-  };
+function useRolesReread(book: RolesBook | null, onRoles: (book: RolesBook) => void) {
+  /** The book as it stood when the person was added, and whether reading it again failed. */
+  const [stale, setStale] = useState<{ readonly book: RolesBook | null; readonly failed: boolean } | null>(null);
+  const unread = stale !== null && stale.book === book;
   const readRoles = () => {
-    setReread("reading");
+    setStale({ book, failed: false });
     void rolesApi.roles().then((answer) => {
-      if (answer.ok) fresh(answer.body);
-      else setReread("failed");
+      if (answer.ok) onRoles(answer.body);
+      else setStale((was) => (was === null ? null : { ...was, failed: true }));
     });
   };
-  return { reread, fresh, readRoles };
+  return { shown: unread ? null : book, failed: unread && stale.failed, readRoles };
 }
 
 function People({ staff, onChanged, book, rolesFailed, onRoles }: PanelProps & RolesProps) {
@@ -223,9 +223,8 @@ function People({ staff, onChanged, book, rolesFailed, onRoles }: PanelProps & R
   const [open, setOpen] = useState<string | null>(null);
   const [said, setSaid] = useState<string | null>(null);
   const mayAdd = useAccess().mayCall("POST /api/staff");
-  const { reread, fresh, readRoles } = useRolesReread(onRoles);
+  const { shown, failed, readRoles } = useRolesReread(book, onRoles);
   const person = staff.people.find((each) => each.email === open) ?? null;
-  const shown = reread === "done" ? book : null;
   const listed = staff.people.map((each) => ({ ...each, roles: shown === null ? null : rolesLine(shown, each.email) }));
   const opening = (email: string) => {
     setSaid(null);
@@ -255,7 +254,7 @@ function People({ staff, onChanged, book, rolesFailed, onRoles }: PanelProps & R
       </PageActions>
       <Panel titleId="staff-people" title={copy.title}>
         {rolesFailed !== null && <RolesFailed retry={rolesFailed} />}
-        {rolesFailed === null && reread === "failed" && <RolesFailed retry={readRoles} />}
+        {rolesFailed === null && failed && <RolesFailed retry={readRoles} />}
         {staff.people.some((each) => each.active) ? (
           <PeopleTable people={listed.filter((each) => each.active)} onOpen={opening} />
         ) : (
@@ -267,9 +266,9 @@ function People({ staff, onChanged, book, rolesFailed, onRoles }: PanelProps & R
             staff={staff}
             person={person}
             book={shown}
-            rolesFailed={rolesFailed ?? (reread === "failed" ? readRoles : null)}
+            rolesFailed={rolesFailed ?? (failed ? readRoles : null)}
             onChanged={onChanged}
-            onRoles={fresh}
+            onRoles={onRoles}
             onClose={() => {
               setOpen(null);
             }}
