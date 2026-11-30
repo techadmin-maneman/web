@@ -85,20 +85,33 @@ async function sendVisitPay(context: HrContext, person: Person, month: string, p
   if (!(await hr.slipSubmitted(person.employeeId, month))) {
     return counted(await sendLine(context, person, { component: "Visit pay", rupees: rupees(paise), month, marker }));
   }
-  const rise = paise - Math.round(((await hr.payLine(person.employeeId, marker)) ?? 0) * 100);
+  const submitted = await hr.payLine(person.employeeId, marker);
+  if (submitted === null && (await hr.lineElsewhere(person.employeeId, marker))) {
+    // Linked to another Frappe employee since the month was paid: its line stands on the one before, so none is arrear.
+    const about = `${marker} stands on another Frappe employee than ${person.name}'s`;
+    const what = `${about}: settle ${month}'s visit pay with that employee's payroll in Frappe.`;
+    await taskOnce(context.db, context.now, { what, city: null, about, department: "finance" });
+    return 0;
+  }
+  const rise = paise - Math.round((submitted ?? 0) * 100);
   if (rise < 0) {
     const about = `${person.name}'s visit pay for ${month} fell after its payroll was submitted`;
     const what = `${about}, by Rs ${String(rupees(-rise))}. Recover it in Frappe.`;
     await taskOnce(context.db, context.now, { what, city: null, about, department: "finance" });
   }
   const arrear = { component: "Visit pay arrear" as const, rupees: rupees(Math.max(rise, 0)) };
-  return counted(
-    await sendLine(context, person, {
-      ...arrear,
-      month: nextMonth(month),
-      marker: `visit-pay-arrear:${person.key}:${month}`,
-    }),
-  );
+  const arrearMarker = `visit-pay-arrear:${person.key}:${month}`;
+  if (await hr.slipSubmitted(person.employeeId, nextMonth(month))) {
+    // The next month's payroll, which paid the arrear, is approved: a change to it is settled by hand.
+    const paid = (await hr.payLine(person.employeeId, arrearMarker)) ?? 0;
+    if (paid !== arrear.rupees) {
+      const about = `${person.name}'s visit pay arrear for ${month} changed after ${nextMonth(month)}'s payroll was approved`;
+      const what = `${about}: it is now Rs ${String(arrear.rupees)}, Rs ${String(paid)} was paid. Settle it in Frappe.`;
+      await taskOnce(context.db, context.now, { what, city: null, about, department: "finance" });
+    }
+    return 0;
+  }
+  return counted(await sendLine(context, person, { ...arrear, month: nextMonth(month), marker: arrearMarker }));
 }
 
 /** The national holidays in the month the technician checked in at a door. */
@@ -185,11 +198,22 @@ async function sendMonth(
     .prepare("SELECT id, name, hr_employee FROM technicians WHERE hr_employee IS NOT NULL ORDER BY name")
     .all<{ id: string; name: string; hr_employee: string }>();
   const linked = new Set(technicians.map((technician) => technician.id));
-  const notInFrappe = [...totals].filter(([id]) => !linked.has(id)).map(([, total]) => total.name);
+  const unlinked = [...totals].filter(([id]) => !linked.has(id)).map(([, total]) => total.name);
   const holidays = nationalHolidaysIn(month);
   const tally = { sent: 0, refused: 0 };
+  // A technician whose Frappe employee is gone is no one payroll knows: named with those not in Frappe.
+  const gone: string[] = [];
   for (const technician of technicians) {
     const person = { key: technician.id, name: technician.name, employeeId: technician.hr_employee };
+    const known = await hr.employee(technician.hr_employee).catch((error: unknown) => {
+      if (error instanceof HrRefused && error.reason === "not_test") return undefined;
+      throw error;
+    });
+    if (known === undefined) continue;
+    if (known === null) {
+      gone.push(technician.name);
+      continue;
+    }
     // Every linked technician, so a figure come to nothing takes back the line sent before it.
     await each(tally, () => sendVisitPay(context, person, month, totals.get(technician.id)?.paise ?? 0));
     if (holidays.length === 0) continue;
@@ -197,6 +221,7 @@ async function sendMonth(
       sendHolidayPay(context, person, month, (await technicianWorked(db, technician.id, holidays)).length),
     );
   }
+  const notInFrappe = [...unlinked, ...gone];
   for (const member of holidays.length === 0 ? [] : await careTeam(db)) {
     await each(tally, async () => {
       const employee = await hr.employeeByEmail(member.email);

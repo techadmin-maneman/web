@@ -210,6 +210,54 @@ describe("visit pay", () => {
     ]);
   });
 
+  it("changed after HR drafted the month's slip tells Finance to make the draft again", async () => {
+    await closed(IMRAN, "2026-11-10T05:00:00.000Z");
+    await send("2026-11");
+    hr.drafted.add("HR-EMP-00002:2026-11");
+    await send("2026-11");
+    expect(await financeTasks()).toEqual([]);
+    await closed(IMRAN, "2026-11-11T05:00:00.000Z");
+    await send("2026-11");
+    expect(await financeTasks()).toEqual([
+      "Imran Qureshi's draft payslip for 2026-11 no longer matches the console's pay lines: delete the draft and create it again from the Payroll Entry before approving it.",
+    ]);
+  });
+
+  it("risen again after the next month's payroll is approved is settled by hand, the arrear left as paid", async () => {
+    await closed(IMRAN, "2026-11-10T05:00:00.000Z");
+    await send("2026-11");
+    hr.submitted.add("HR-EMP-00002:2026-11");
+    await closed(IMRAN, "2026-11-11T05:00:00.000Z");
+    await send("2026-11");
+    hr.submitted.add("HR-EMP-00002:2026-12");
+    await closed(IMRAN, "2026-11-12T05:00:00.000Z");
+    expect((await send("2026-11")).sent).toBe(0);
+    expect(hr.payLines.get(`visit-pay-arrear:${IMRAN}:2026-11`)?.amount).toBe(500);
+    expect(await financeTasks()).toEqual([
+      "Imran Qureshi's visit pay arrear for 2026-11 changed after 2026-12's payroll was approved: it is now Rs 1000, Rs 500 was paid. Settle it in Frappe.",
+    ]);
+  });
+
+  it("of a month paid to an employee the technician is no longer linked to is never sent again as arrear", async () => {
+    await closed(IMRAN, "2026-11-10T05:00:00.000Z");
+    await send("2026-11");
+    hr.employees.set("HR-EMP-00011", anEmployee({ id: "HR-EMP-00011", technicianId: IMRAN }));
+    hr.submitted.add("HR-EMP-00011:2026-11");
+    await env.DB.prepare("UPDATE technicians SET hr_employee = 'HR-EMP-00011' WHERE id = ?1").bind(IMRAN).run();
+    expect((await send("2026-11")).sent).toBe(0);
+    expect(hr.payLines.has(`visit-pay-arrear:${IMRAN}:2026-11`)).toBe(false);
+    expect(await financeTasks()).toEqual([
+      `visit-pay:${IMRAN}:2026-11 stands on another Frappe employee than Imran Qureshi's: settle 2026-11's visit pay with that employee's payroll in Frappe.`,
+    ]);
+  });
+
+  it("of a technician whose Frappe employee is gone is named with those not in Frappe, not refused", async () => {
+    await closed(IMRAN, "2026-11-10T05:00:00.000Z");
+    hr.employees.delete("HR-EMP-00002");
+    expect(await send("2026-11")).toMatchObject({ refused: 0, notInFrappe: ["Imran Qureshi"] });
+    expect(hr.payLines.size).toBe(0);
+  });
+
   it("sent twice at once goes once: the second send finds the month under way", async () => {
     await closed(IMRAN, "2026-11-10T05:00:00.000Z");
     const both = await Promise.all([sendOf("2026-11"), sendOf("2026-11")]);
