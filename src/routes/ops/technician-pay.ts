@@ -120,9 +120,9 @@ const StatementSchema = z
         })
         .strict(),
     ),
-    payroll: z
-      .union([PayrollSendSchema, z.null()])
-      .openapi({ description: "The month's last send to Frappe HR's payroll; null where it has not gone." }),
+    payroll: z.union([PayrollSendSchema, z.null()]).openapi({
+      description: "The month's last send to Frappe HR's payroll; null where it has not gone, or for a city's reach.",
+    }),
   })
   .strict()
   .openapi("PayStatement", {
@@ -278,7 +278,9 @@ export function registerOpsTechnicianPay(app: App): void {
       payStatement(c.env.DB, month),
       payrollSent(c.env.DB, month),
     ]);
-    return c.json({ month, lines: lines.filter((line) => reachesCity(reach, line.city)), payroll }, 200);
+    // The month's send is national and names technicians of every city, so a city's reach sees its lines alone.
+    const sent = reach.kind === "everywhere" ? payroll : null;
+    return c.json({ month, lines: lines.filter((line) => reachesCity(reach, line.city)), payroll: sent }, 200);
   });
 
   app.openapi(addGradeRoute, async (c) => {

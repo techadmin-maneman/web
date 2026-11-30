@@ -84,6 +84,11 @@ describe("send to payroll", () => {
       payroll: unknown;
     }>();
     expect(other.payroll).toBeNull();
+    // The send is national and names technicians of every city: a city's Finance reads the month's lines alone.
+    const delhi = await (
+      await request(consoleAs("finance.delhi@maneman.test"), "/api/technician-pay/statement?month=2026-08")
+    ).json<{ payroll: unknown }>();
+    expect(delhi.payroll).toBeNull();
   });
 
   it("is refused to a city's Finance, for a month that is not one, and where HR is off", async () => {

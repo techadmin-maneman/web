@@ -61067,7 +61067,7 @@ For the switch from grants: each member of staff's grants, and the roles propose
           "type": "null"
         }
       ],
-      "description": "The month's last send to Frappe HR's payroll; null where it has not gone."
+      "description": "The month's last send to Frappe HR's payroll; null where it has not gone, or for a city's reach."
     }
   },
   "required": [

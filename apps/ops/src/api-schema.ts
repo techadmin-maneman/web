@@ -34441,7 +34441,7 @@ export interface components {
                 /** @description Paise in all; null where no rate was in force. */
                 amount: number | null;
             }[];
-            /** @description The month's last send to Frappe HR's payroll; null where it has not gone. */
+            /** @description The month's last send to Frappe HR's payroll; null where it has not gone, or for a city's reach. */
             payroll: components["schemas"]["PayrollSend"] | null;
         };
         PayrollSend: {
