@@ -3481,7 +3481,7 @@ Made by `0069_staff_and_access.sql`; changed by `0121_care_shifts.sql`.
 
 One row: whether the console enforces the Staff list yet, whether grants or roles decide, and who last switched it (ADRs 0109, 0335).
 
-Made by `0069_staff_and_access.sql`; changed by `0242_roles.sql`, `0243_roles_since.sql`, `0245_grants_dropped.sql`.
+Made by `0069_staff_and_access.sql`; changed by `0242_roles.sql`, `0243_roles_since.sql`, `0246_grants_dropped.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |

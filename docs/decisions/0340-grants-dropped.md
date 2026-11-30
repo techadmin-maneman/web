@@ -46,7 +46,7 @@ write.
 - No migration. `staff_grants`, and `staff_access_mode`'s `model` and `roles_since`, are no longer read or written,
   except that removing someone still clears their grant rows, which name them. whoami still sends `grants: []` and
   `model: "roles"` for the console of the release before, and the Staff list each person's empty `grants`. Migration
-  0245, in the release after production ran this one, drops the table and the columns, and the three fields go with it.
+  0246 drops the table and the columns, and the three fields go with it, before production holds anyone (owner, 30 Nov).
 - Who is on the Care team, and so is given clients, is ruled here for the owner to confirm.
 - Tests:
   - `test/worker/ops/last-admin.test.ts`, with an inactive Admin taken off and an Admin switched on since anyone

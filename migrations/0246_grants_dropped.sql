@@ -1,4 +1,4 @@
--- Migration number: 0245
+-- Migration number: 0246
 -- Grants no longer decide (docs/decisions/0340-grants-dropped.md): the grants table and the switch's two columns go,
 -- now that no deployed Worker reads or writes them.
 -- contract: docs/decisions/0340-grants-dropped.md
