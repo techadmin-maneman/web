@@ -160,7 +160,7 @@ export function registerOpsServiceArea(app: App): void {
       serviceArea(c.env.DB),
       listCities(c.env.DB),
       switchedOffCities(c.env.DB),
-      activeWithinReach(c, "pincode", { department: "growth", level: "view", area: "growth" }),
+      activeWithinReach(c, "pincode", { level: "view", area: "growth" }),
       routeReach(c),
     ]);
     return c.json(
@@ -178,10 +178,7 @@ export function registerOpsServiceArea(app: App): void {
     const body = c.req.valid("json");
     const notReadyReason = body.not_ready_reason ?? null;
     // Serving a city not ready to launch is a national Admin's call.
-    if (
-      notReadyReason !== null &&
-      !(await permits(c, { department: "admin", level: "manage", area: "settings_business" }))
-    ) {
+    if (notReadyReason !== null && !(await permits(c, { level: "manage", area: "settings_business" }))) {
       return refuse(c, "not_permitted");
     }
     const result = await setServiceArea(c.env.DB, {

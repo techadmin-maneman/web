@@ -1,5 +1,5 @@
-// The roles design's areas (docs/ops-redesign/02-roles-and-access.md): every route (./route-areas.ts), settings rule,
-// group of tasks and kind of alert belongs to one, and roles decide by them (./decide.ts,
+// The roles design's areas (docs/ops-redesign/02-roles-and-access.md): every route (./console-routes.ts), settings
+// rule, group of tasks and kind of alert belongs to one, and roles decide by them (./decide.ts,
 // docs/decisions/0334-the-areas.md).
 
 import { alertDepartment } from "./alerts.ts";

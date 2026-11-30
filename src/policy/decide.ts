@@ -16,7 +16,6 @@ import { rolesAllow, type HeldRole } from "./roles.ts";
 
 /** The areas a need is asked in; a need that names none is met by no role. */
 function areasOf(need: RouteNeed): readonly Area[] {
-  if (need.area === undefined) return [];
   return typeof need.area === "string" ? [need.area] : need.area;
 }
 
@@ -50,7 +49,7 @@ export function reached(access: CallerAccess, need: RouteNeed): PlacesReached {
 
 /** Every place the caller reaches anything at View: the cities the console offers them to narrow to. */
 export function seen(access: CallerAccess): PlacesReached {
-  return reached(access, { department: "admin", level: "view", area: AREAS });
+  return reached(access, { level: "view", area: AREAS });
 }
 
 /** A department's work as areas, for a record that still names a department, as a task made on the board does. */

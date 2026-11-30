@@ -2,7 +2,7 @@
 
 Every decision this repository was built on, oldest first. A record says what was decided and why, and is not rewritten to say something else: a later record changes it, and says so in its own header (ADR 0001). **Changed by** gathers those later records, from either side, so an old record's reader knows to read on. How each part of the business works today, with the few records that still govern it, is on its page in [how it works](../how-it-works/README.md).
 
-This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0343. 0090 and 0091 were taken for records never written, and stay unused.
+This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0344. 0090 and 0091 were taken for records never written, and stay unused.
 
 ## By topic
 
@@ -375,6 +375,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 - [0338](0338-every-use.md) Discount codes: every use
 - [0340](0340-grants-dropped.md) Grants dropped: roles decide alone
 - [0342](0342-grants-dropped-before-launch.md) Grants dropped before launch
+- [0343](0343-each-route-names-its-area.md) Each route names its area alone
 
 ## Every decision, oldest first
 
@@ -711,12 +712,13 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0331](0331-a-clients-pages-as-drawn.md) | A client's pages, as the redesign draws them | 2026-11-29 | accepted |  |
 | [0332](0332-the-rest-as-drawn.md) | The rest of the screens, as the redesign draws them | 2026-11-29 | accepted |  |
 | [0333](0333-the-last-screens-as-drawn.md) | The last of the screens, as the redesign draws them | 2026-11-29 | accepted |  |
-| [0334](0334-the-areas.md) | The areas: each route, rule, task and alert in one, before roles decide | 2026-11-29 | accepted |  |
+| [0334](0334-the-areas.md) | The areas: each route, rule, task and alert in one, before roles decide | 2026-11-29 | accepted | [0343](0343-each-route-names-its-area.md) |
 | [0335](0335-roles.md) | Roles: the built-in ones, the business's own, and who holds which | 2026-11-29 | accepted |  |
-| [0336](0336-the-roles-screens.md) | The roles screens: Roles, a person's roles on Staff, and what they'll see | 2026-11-29 | accepted |  |
-| [0337](0337-the-switch.md) | The switch: roles decide, with a week to switch back | 2026-11-29 | accepted |  |
+| [0336](0336-the-roles-screens.md) | The roles screens: Roles, a person's roles on Staff, and what they'll see | 2026-11-29 | accepted | [0343](0343-each-route-names-its-area.md) |
+| [0337](0337-the-switch.md) | The switch: roles decide, with a week to switch back | 2026-11-29 | accepted | [0343](0343-each-route-names-its-area.md) |
 | [0338](0338-every-use.md) | Discount codes: every use | 2026-11-30 | accepted |  |
 | [0339](0339-frappe-hr-sync.md) | Frappe HR: people and leave kept in step with the console | 2026-11-30 | accepted |  |
 | [0340](0340-grants-dropped.md) | Grants dropped: roles decide alone | 2026-11-30 | accepted | [0342](0342-grants-dropped-before-launch.md) |
 | [0341](0341-payroll-through-frappe.md) | Payroll through Frappe HR: visit pay, expenses, Books and payslips | 2026-11-30 | accepted |  |
 | [0342](0342-grants-dropped-before-launch.md) | Grants dropped before launch | 2026-11-30 | accepted |  |
+| [0343](0343-each-route-names-its-area.md) | Each route names its area alone | 2026-11-30 | accepted |  |

@@ -43,15 +43,9 @@ import { meetsNeed } from "../../policy/decide.ts";
 const areaOfRule = (name: string): Area | undefined =>
   Object.entries(SETTING_AREAS).find(([rule]) => rule === name)?.[1];
 
-/** What a rule asks: its own area, read from any place, changed only nationally. */
+/** What a rule asks: its own area, read from any place, changed only nationally; a rule with none, no role reaches. */
 function ruleNeed(name: string, level: Level): RouteNeed {
-  const area = areaOfRule(name);
-  return {
-    department: "admin",
-    level,
-    ...(area === undefined ? {} : { area }),
-    ...(level === "view" ? { ownPlaces: true as const } : {}),
-  };
+  return { level, area: areaOfRule(name) ?? [], ...(level === "view" ? { ownPlaces: true as const } : {}) };
 }
 
 /** One number, or one per key: the two shapes a rule of numbers takes. */

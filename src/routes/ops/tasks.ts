@@ -307,10 +307,7 @@ const lowStockInReach = async (c: Context<AppEnv>, today: string, city?: string)
   lowStockPlaces(
     c.env.DB,
     today,
-    await placesWithin(
-      c.env.DB,
-      narrowedTo(await reachOf(c, { department: "operations", level: "view", area: "supply_chain" }), city),
-    ),
+    await placesWithin(c.env.DB, narrowedTo(await reachOf(c, { level: "view", area: "supply_chain" }), city)),
   );
 
 export function registerOpsTasks(app: App): void {

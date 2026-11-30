@@ -113,9 +113,7 @@ function Rule({
   const single = typeof rule.value === "number";
   const pricedInPrices = allowed.mayOpenPrices && CHARGES_A_LATE_FEE.includes(rule.name);
   const area = Object.entries(SETTING_AREAS).find(([name]) => name === rule.name)?.[1];
-  const mayChange =
-    allowed.mayChange &&
-    access.reaches({ department: "admin", level: "manage", ...(area === undefined ? {} : { area }) });
+  const mayChange = allowed.mayChange && access.reaches({ level: "manage", area: area ?? [] });
   return (
     <div
       className={styles.rule}

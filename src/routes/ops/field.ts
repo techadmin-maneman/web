@@ -156,7 +156,7 @@ export function registerOpsField(app: App): void {
       leaveFrom(c.env.DB, indiaDate(c.var.deps.now())),
       listCities(c.env.DB),
       routeReach(c),
-      reachOf(c, { department: "operations", level: "manage", area: "dispatch" }),
+      reachOf(c, { level: "manage", area: "dispatch" }),
       visitsToComeBy(c.env.DB, c.var.deps.now()),
       weeksOf(c.env.DB),
       homesOf(c.env.DB),

@@ -5,7 +5,8 @@ import { describe, expect, it } from "vitest";
 import type { TaskGroup, Tasks } from "../../../../../apps/ops/src/api.ts";
 import { SECTIONS } from "../../../../../apps/ops/src/route.ts";
 import { DECIDED_IN, waitingIn } from "../../../../../apps/ops/src/tasks/decided.ts";
-import { ROUTE_NEEDS, TASK_DEPARTMENTS } from "../../../../../src/policy/console-routes.ts";
+import { TASK_AREAS } from "../../../../../src/policy/areas.ts";
+import { ROUTE_NEEDS } from "../../../../../src/policy/console-routes.ts";
 
 const NOW = new Date("2027-09-22T05:00:00.000Z");
 
@@ -97,13 +98,13 @@ describe("the counts beside the console’s sections", () => {
     expect(waitingIn(board([]), NOW).size).toBe(0);
   });
 
-  // The page's department is the one its opening call needs (src/policy/console-routes.ts).
-  it("counts a group only on a page of the department that decides it, which the board shows that group to", () => {
+  // The page's area is the one its opening call needs (src/policy/console-routes.ts).
+  it("counts a group only on a page of the area that decides it, which the board shows that group to", () => {
     for (const [group, decided] of Object.entries(DECIDED_IN)) {
       const section = SECTIONS.find((each) => each.path === decided.page);
       const need = section === undefined ? undefined : ROUTE_NEEDS[section.reads];
-      const department = typeof need === "object" ? need.department : undefined;
-      expect(department, group).toBe(TASK_DEPARTMENTS[group as TaskGroup["group"]]);
+      const areas = typeof need === "object" ? [need.area].flat() : [];
+      expect(areas, group).toContain(TASK_AREAS[group as TaskGroup["group"]]);
     }
   });
 });
