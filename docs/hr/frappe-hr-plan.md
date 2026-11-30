@@ -402,8 +402,8 @@ export async function signedByFrappe(secret: string, body: string, signature: st
 ### Task 11: Attendance from visit check-ins
 
 - **Create:** `src/domain/hr/attendance.ts`.
-  `sendAttendance(db, hr, day: string): Promise<number>` posts Employee Checkins: IN at the day's first `checkins` row,
-  with its location, and OUT at the last visit's outcome. Each is named so a rerun makes none twice.
+  `sendAttendance(db, hr, day: string): Promise<number>` posts Employee Checkins: IN at the day's first `checkins` row
+  (never its place, ADR 0094), and OUT at the last visit's outcome. Each is named so a rerun makes none twice.
 - **Cron:** `hr_attendance`, slot `{ hour: 23 }`.
 - **Tests:** a day with no visits sends nothing; a rerun sends nothing new.
 

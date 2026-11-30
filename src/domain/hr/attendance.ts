@@ -1,7 +1,8 @@
 // Attendance reaches Frappe HR from the technicians' visits (docs/hr/frappe-hr-design.md, "Attendance"): each linked
-// technician's day is a check-in at their first check-in at a door, where the phone stood, and a check-out when they
-// closed their last visit. It is for information: pay follows leave, not attendance. Each log carries the console's
-// name for it, so a second run over the same day logs nothing again.
+// technician's day is a check-in at their first check-in at a door and a check-out when they closed their last visit.
+// Where the phone stood stays in the console: it is the client's door, blanked on the console's own clock and on
+// erasure (docs/decisions/0094-where-a-consent-was-given.md). It is for information: pay follows leave, not
+// attendance. Each log carries the console's name for it, so a second run over the same day logs nothing again.
 
 import { addDays, indiaInstant } from "../../lib/india-time.ts";
 import { HrRefused, type HrCheckin } from "../../providers/hr/index.ts";
@@ -16,7 +17,7 @@ const linked = (db: D1Database) =>
 const firstCheckIn = (db: D1Database, technicianId: string, day: Day) =>
   db
     .prepare(
-      `SELECT c.at, c.lat, c.lng FROM appointments a JOIN checkins c ON c.appointment_id = a.id
+      `SELECT c.at FROM appointments a JOIN checkins c ON c.appointment_id = a.id
        WHERE ${ON_THE_DAY} ORDER BY c.at LIMIT 1`,
     )
     .bind(technicianId, day.from, day.to);
@@ -41,23 +42,13 @@ interface Day {
 async function logsOf(context: HrContext, technician: { id: string; employeeId: string }, day: Day) {
   const { db } = context;
   const marker = (logType: HrCheckin["logType"]) => `technician:${technician.id}:${day.date}:${logType}`;
-  const arrived = await firstCheckIn(db, technician.id, day).first<{ at: string; lat: number; lng: number }>();
+  const arrived = await firstCheckIn(db, technician.id, day).first<string | null>("at");
   const closed = await lastClose(db, technician.id, day).first<string | null>("at");
   const logs: HrCheckin[] = [];
-  if (arrived !== null) {
-    logs.push({
-      employeeId: technician.employeeId,
-      logType: "IN",
-      at: arrived.at,
-      latitude: arrived.lat,
-      longitude: arrived.lng,
-      marker: marker("IN"),
-    });
-  }
-  if (closed !== null) {
-    const out = { employeeId: technician.employeeId, logType: "OUT" as const, at: closed, marker: marker("OUT") };
-    logs.push({ ...out, latitude: null, longitude: null });
-  }
+  if (arrived !== null)
+    logs.push({ employeeId: technician.employeeId, logType: "IN", at: arrived, marker: marker("IN") });
+  if (closed !== null)
+    logs.push({ employeeId: technician.employeeId, logType: "OUT", at: closed, marker: marker("OUT") });
   return logs;
 }
 

@@ -4,68 +4,15 @@
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createLogger } from "../../../src/log.ts";
-import type { FrappeSettings } from "../../../src/config/hr-settings.ts";
 import { HrRefused, signedByFrappe } from "../../../src/providers/hr/index.ts";
 import { createFrappeHr } from "../../../src/providers/hr/frappe.ts";
+import { INTEGRATION_USER, PRODUCTION, REAL_TECHNICIAN, SETTINGS, site, TEST_TECHNICIAN } from "./fake-frappe-site.ts";
 
 const log = createLogger();
 beforeEach(() => {
   vi.spyOn(console, "log").mockImplementation(() => undefined);
   vi.spyOn(console, "warn").mockImplementation(() => undefined);
 });
-
-const SETTINGS: FrappeSettings = {
-  url: "https://hr.example.frappe.cloud",
-  apiKey: "k".repeat(15),
-  apiSecret: "s".repeat(15),
-  webhookSecret: null,
-  // Staging's: the fake site's employees are Test employees unless a test says otherwise.
-  testOnly: true,
-};
-
-const PRODUCTION: FrappeSettings = { ...SETTINGS, testOnly: false };
-
-const INTEGRATION_USER = "hr-integration@example.com";
-
-interface Call {
-  readonly method: string;
-  readonly path: string;
-  readonly body: Record<string, unknown> | null;
-}
-
-/** A fake Frappe site: employees by name, and answers by "METHOD path" for anything else. */
-function site(options: {
-  employees?: Record<string, Record<string, unknown>>;
-  answers?: Record<string, { status: number; body: unknown }>;
-}) {
-  const calls: Call[] = [];
-  const fetch: typeof globalThis.fetch = async (input, init) => {
-    const request = new Request(input, init);
-    const url = new URL(request.url);
-    const text = request.method === "GET" ? "" : await request.text();
-    const body = text === "" ? null : (JSON.parse(text) as Record<string, unknown>);
-    const path = decodeURIComponent(url.pathname) + url.search;
-    calls.push({ method: request.method, path, body });
-    const answer = options.answers?.[`${request.method} ${decodeURIComponent(url.pathname)}`];
-    if (answer !== undefined) return Response.json(answer.body, { status: answer.status });
-    if (url.pathname === "/api/method/frappe.auth.get_logged_user") return Response.json({ message: INTEGRATION_USER });
-    const employee = /^\/api\/resource\/Employee\/(.+)$/.exec(decodeURIComponent(url.pathname))?.[1];
-    if (employee !== undefined && request.method === "GET") {
-      const found = options.employees?.[employee];
-      return found === undefined
-        ? Response.json({ exc_type: "DoesNotExistError" }, { status: 404 })
-        : Response.json({ data: { name: employee, company: "Mane Man", modified: "2026-12-01 10:00:00", ...found } });
-    }
-    if (request.method === "POST" && url.pathname === "/api/resource/Leave Application".replace(" ", "%20")) {
-      return Response.json({ data: { name: "HR-LAP-2026-00001", ...body } });
-    }
-    return Response.json({ data: {} });
-  };
-  return { calls, fetch };
-}
-
-const TEST_TECHNICIAN = { employee_name: "Test Tech", mm_test_employee: 1, mm_console_role: "Technician" };
-const REAL_TECHNICIAN = { employee_name: "Real Tech", mm_test_employee: 0, mm_console_role: "Technician" };
 
 describe("a leave the console sends", () => {
   it("is an approved application, submitted, saying only that the console recorded it", async () => {
@@ -286,12 +233,11 @@ describe("a check-in the console logs", () => {
     employeeId: "HR-EMP-00002",
     logType: "IN" as const,
     at: "2026-12-14T04:12:30.000Z",
-    latitude: 28.4595,
-    longitude: 77.0266,
     marker: "technician:tech-1:2026-12-14:IN",
   };
 
-  it("is an Employee Checkin at the site's clock, where the phone stood, named for the console", async () => {
+  // Where the phone stood is the client's door, which the console blanks on its own clock and on erasure: never sent.
+  it("is an Employee Checkin at the site's clock, named for the console, and says nothing of where", async () => {
     const fake = site({
       employees: { "HR-EMP-00002": TEST_TECHNICIAN },
       answers: { "GET /api/resource/Employee Checkin": { status: 200, body: { data: [] } } },
@@ -304,8 +250,6 @@ describe("a check-in the console logs", () => {
       log_type: "IN",
       time: "2026-12-14 09:42:30",
       device_id: "technician:tech-1:2026-12-14:IN",
-      latitude: 28.4595,
-      longitude: 77.0266,
     });
   });
 
@@ -419,88 +363,6 @@ describe("a line of pay the console sends", () => {
     const hr = createFrappeHr(SETTINGS, { fetch: fake.fetch, log });
     await expect(hr.sendPayLine({ ...line, employeeId: "HR-EMP-00003" })).rejects.toMatchObject({ reason: "not_test" });
     expect(writes(fake)).toEqual([]);
-  });
-});
-
-describe("a month's payroll as Frappe ran it", () => {
-  const entry = { name: "HR-PRUN-2026-00012", docstatus: 1, start_date: "2026-12-01", posting_date: "2027-01-04" };
-  const payslip = (docstatus: number) => ({
-    name: "SAL-0001",
-    employee: "HR-EMP-00002",
-    docstatus,
-    payroll_entry: "HR-PRUN-2026-00012",
-    gross_pay: 33500,
-    net_pay: 30988,
-    earnings: [
-      { salary_component: "Basic", amount: 33000 },
-      { salary_component: "Expense reimbursement", amount: 500 },
-    ],
-    deductions: [
-      { salary_component: "Provident Fund", amount: 1800 },
-      { salary_component: "Income Tax", amount: 678 },
-      { salary_component: "Labour Welfare Fund", amount: 34 },
-    ],
-    employer_contributions: [{ salary_component: "Employer Provident Fund", amount: 1800 }],
-  });
-  const answers = (slipStatus: number) => ({
-    "GET /api/resource/Payroll Entry/HR-PRUN-2026-00012": { status: 200, body: { data: entry } },
-    "GET /api/resource/Salary Slip": { status: 200, body: { data: [{ name: "SAL-0001" }] } },
-    "GET /api/resource/Salary Slip/SAL-0001": { status: 200, body: { data: payslip(slipStatus) } },
-  });
-
-  it("is its payslips in paise by component, and says whether every one is submitted", async () => {
-    const fake = site({ employees: { "HR-EMP-00002": TEST_TECHNICIAN }, answers: answers(1) });
-    const hr = createFrappeHr(SETTINGS, { fetch: fake.fetch, log });
-    expect(await hr.payroll("HR-PRUN-2026-00012")).toEqual({
-      id: "HR-PRUN-2026-00012",
-      month: "2026-12",
-      postingDate: "2027-01-04",
-      allSubmitted: true,
-      slips: [
-        {
-          employeeId: "HR-EMP-00002",
-          grossPaise: 3_350_000,
-          netPaise: 3_098_800,
-          earnings: { Basic: 3_300_000, "Expense reimbursement": 50_000 },
-          deductions: { "Provident Fund": 180_000, "Income Tax": 67_800, "Labour Welfare Fund": 3_400 },
-          employerContributions: { "Employer Provident Fund": 180_000 },
-        },
-      ],
-    });
-    const draft = site({ employees: { "HR-EMP-00002": TEST_TECHNICIAN }, answers: answers(0) });
-    expect(
-      (await createFrappeHr(SETTINGS, { fetch: draft.fetch, log }).payroll("HR-PRUN-2026-00012"))?.allSubmitted,
-    ).toBe(false);
-    expect(await hr.slipPayroll("SAL-0001")).toBe("HR-PRUN-2026-00012");
-  });
-
-  it("names the Payroll Entry a Bank Entry pays, the day and the net pay paid", async () => {
-    const bank = {
-      name: "ACC-JV-2027-00003",
-      docstatus: 1,
-      voucher_type: "Bank Entry",
-      posting_date: "2027-01-06",
-      cheque_date: "2027-01-05",
-      accounts: [
-        {
-          account: "Payroll Payable - MM",
-          debit: 30988,
-          credit: 0,
-          reference_type: "Payroll Entry",
-          reference_name: "HR-PRUN-2026-00012",
-        },
-        { account: "Kotak - MM", debit: 0, credit: 30988, reference_type: "", reference_name: null },
-      ],
-    };
-    const fake = site({
-      answers: { "GET /api/resource/Journal Entry/ACC-JV-2027-00003": { status: 200, body: { data: bank } } },
-    });
-    expect(await createFrappeHr(SETTINGS, { fetch: fake.fetch, log }).payrollPayment("ACC-JV-2027-00003")).toEqual({
-      id: "ACC-JV-2027-00003",
-      payrollEntry: "HR-PRUN-2026-00012",
-      date: "2027-01-05",
-      paise: 3_098_800,
-    });
   });
 });
 

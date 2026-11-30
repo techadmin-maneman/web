@@ -234,8 +234,6 @@ function attendance(site: Site): Pick<HrProvider, "logCheckin"> {
         time: siteTime(checkin.at),
         // Frappe's own field for where a log came from: the console's name for it.
         device_id: checkin.marker,
-        latitude: checkin.latitude,
-        longitude: checkin.longitude,
       });
       return "logged";
     },

@@ -25,8 +25,10 @@ payroll has to reach it. Technicians see their payslips in their app. Staging an
    Care member neither off nor on leave that day, is paid a day's base pay (the month's base over its days) as
    "Holiday pay". None is sent once the month's slip is submitted.
 3. **Attendance is for information.** Each night, every linked technician's day goes to Frappe as Employee Checkins: in
-   at their first check-in at a door, where the phone stood, and out when they closed their last visit. Each log
-   carries the console's name for it, so a second run logs nothing again. Pay follows leave, not attendance.
+   at their first check-in at a door, and out when they closed their last visit. Each log carries the console's name
+   for it, so a second run logs nothing again. Pay follows leave, not attendance. **No place goes with it:** where the
+   phone stood is the client's door, which the console blanks on its own clock and on erasure
+   ([0094](0094-where-a-consent-was-given.md)); Frappe would keep it for good.
 4. **Expenses are paid with salary.** Each report Zoho Expense approved by the month's last day, and not yet reimbursed,
    is summed per person into one "Expense reimbursement" line on that month's payroll. A report goes in one month only
    (`hr_reimbursements`). Its submitter is matched to a Frappe employee by the Zoho Expense user on their record, or

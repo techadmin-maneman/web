@@ -25,8 +25,7 @@ async function visit(technicianId: string, times: { start: string; checkIn: stri
   await anOutcome(done, times.closed);
 }
 
-const logs = () =>
-  [...hr.checkins.values()].map((log) => `${log.employeeId} ${log.logType} ${log.at} ${String(log.latitude)}`);
+const logs = () => [...hr.checkins.values()].map((log) => `${log.employeeId} ${log.logType} ${log.at}`);
 
 beforeEach(async () => {
   await markDatabase();
@@ -50,7 +49,7 @@ beforeEach(async () => {
 });
 
 describe("a technician's day", () => {
-  it("checks in at the first door, where the phone stood, and out at the close of the last visit", async () => {
+  it("checks in at the first door and out at the close of the last visit, and never says where", async () => {
     await visit(IMRAN, {
       start: "2026-09-22T09:00:00.000Z",
       checkIn: "2026-09-22T08:55:00.000Z",
@@ -62,10 +61,9 @@ describe("a technician's day", () => {
       closed: "2026-09-22T05:50:00.000Z",
     });
     expect(await sendAttendance(context(), "2026-09-22")).toEqual({ logged: 2, refused: 0 });
-    expect(logs()).toEqual([
-      "HR-EMP-00002 IN 2026-09-22T04:25:00.000Z 28.4595",
-      "HR-EMP-00002 OUT 2026-09-22T10:20:00.000Z null",
-    ]);
+    expect(logs()).toEqual(["HR-EMP-00002 IN 2026-09-22T04:25:00.000Z", "HR-EMP-00002 OUT 2026-09-22T10:20:00.000Z"]);
+    // The check-in stood at the client's door: its place stays in the console, under its retention and erasure.
+    expect([...hr.checkins.values()].filter((log) => "latitude" in log || "longitude" in log)).toEqual([]);
     expect([...hr.checkins.keys()]).toEqual([
       `technician:${IMRAN}:2026-09-22:IN`,
       `technician:${IMRAN}:2026-09-22:OUT`,

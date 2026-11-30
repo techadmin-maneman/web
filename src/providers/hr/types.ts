@@ -58,14 +58,12 @@ export interface NewHrLeave {
   readonly halfDayOn: string | null;
 }
 
-/** A technician's arrival or leaving on a day, as Frappe's attendance reads it from their visits. */
+/** A technician's arrival or leaving on a day, as Frappe's attendance reads it from their visits; never where. */
 export interface HrCheckin {
   readonly employeeId: string;
   readonly logType: "IN" | "OUT";
   /** The instant, as an ISO string. */
   readonly at: string;
-  readonly latitude: number | null;
-  readonly longitude: number | null;
   /** The console's name for it ("technician:<id>:<date>:IN"), so a rerun finds it. */
   readonly marker: string;
 }
