@@ -41,12 +41,6 @@ const whoamiRoute = opsRoute({
                   listed: z.boolean().openapi({
                     description: "An active person on the Staff list, or a service token on its list of tokens.",
                   }),
-                  grants: z.array(z.object({}).strict()).max(0).openapi({
-                    description: "Always empty: grants no longer decide. Kept for the console of the release before.",
-                  }),
-                  model: z.enum(["roles"]).openapi({
-                    description: "Always roles. Kept for the console of the release before, which reads it.",
-                  }),
                   roles: z
                     .array(
                       z
@@ -108,7 +102,6 @@ export function registerOpsWhoami(app: App): void {
     const access = await callerAccess(c);
     const { enforced, caller } = access;
     const mayCall = routesOpen(access);
-    const model = "roles" as const;
     const roles = access.roles.map((role) => ({
       levels: role.levels,
       geography: role.place.geography,
@@ -116,8 +109,8 @@ export function registerOpsWhoami(app: App): void {
     }));
     const staff =
       caller.kind === "person"
-        ? { enforced, listed: caller.active, grants: [], model, roles, may_call: mayCall }
-        : { enforced, listed: caller.allowed, grants: [], model, roles: [], may_call: mayCall };
+        ? { enforced, listed: caller.active, roles, may_call: mayCall }
+        : { enforced, listed: caller.allowed, roles: [], may_call: mayCall };
     const seenFrom = seen(await callerAccess(c));
     const cities = citiesSeen(await boardCities(c.env.DB), seenFrom);
     const answer = {

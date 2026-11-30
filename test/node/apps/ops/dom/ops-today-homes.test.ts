@@ -11,8 +11,6 @@ type Role = Whoami["staff"]["roles"][number];
 const staff = (roles: Role[], enforced = true): Whoami["staff"] => ({
   enforced,
   listed: true,
-  grants: [],
-  model: "roles",
   roles,
   may_call: [],
 });

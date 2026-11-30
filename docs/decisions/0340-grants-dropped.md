@@ -1,6 +1,6 @@
 # 0340. Grants dropped: roles decide alone
 
-- Status: accepted
+- Status: accepted. Amended 30 November 2026 by [0342](0342-grants-dropped-before-launch.md): the table, the columns and the fields kept for a release go before launch.
 - Date: 2026-11-30
 - Topic: The ops console
 

@@ -297,8 +297,6 @@ export async function deleteStaffMember(
   const { email, wasActive, wasRoles, actor, requestId, now } = input;
   const guard = guardOf("?1", true);
   const results = await db.batch([
-    // Grants no longer decide, but their rows still name the person until the table is dropped (docs/migrations.md).
-    db.prepare(`DELETE FROM staff_grants WHERE email = ?1 AND ${guard}`).bind(email),
     db.prepare(`DELETE FROM staff_roles WHERE email = ?1 AND ${guard}`).bind(email),
     db.prepare(`DELETE FROM staff_push_subscriptions WHERE email = ?1 AND ${guard}`).bind(email),
     db.prepare(`DELETE FROM staff WHERE email = ?1 AND ${guard}`).bind(email),

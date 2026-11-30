@@ -35689,13 +35689,6 @@ export interface components {
                 enforced: boolean;
                 /** @description An active person on the Staff list, or a service token on its list of tokens. */
                 listed: boolean;
-                /** @description Always empty: grants no longer decide. Kept for the console of the release before. */
-                grants: Record<string, never>[];
-                /**
-                 * @description Always roles. Kept for the console of the release before, which reads it.
-                 * @enum {string}
-                 */
-                model: "roles";
                 /** @description Each role a person holds, with its levels; none for a service token. */
                 roles: {
                     levels: {
@@ -35894,8 +35887,6 @@ export interface components {
             people: {
                 email: string;
                 active: boolean;
-                /** @description Always empty: grants no longer decide. Kept for the console of the release before. */
-                grants?: Record<string, never>[];
                 added_by: string;
                 /** Format: date-time */
                 added_at: string;

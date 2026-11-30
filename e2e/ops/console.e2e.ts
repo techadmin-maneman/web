@@ -20,7 +20,7 @@ const signedIn = (who: string, listed: boolean, mayCall: readonly string[]) =>
   json({
     signed_in_as: who,
     sign_out: "/cdn-cgi/access/logout",
-    staff: { enforced: true, listed, grants: [], model: "roles", roles: VIEWS_SETTINGS, may_call: mayCall },
+    staff: { enforced: true, listed, roles: VIEWS_SETTINGS, may_call: mayCall },
     cities: [],
     every_city: true,
   });

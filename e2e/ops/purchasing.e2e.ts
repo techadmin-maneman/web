@@ -202,8 +202,6 @@ test("does not offer the second approval to the manager who gave the first", asy
       staff: {
         enforced: false,
         listed: true,
-        grants: [],
-        model: "roles",
         roles: [],
         may_call: ["GET /api/purchase-orders", "POST /api/purchase-orders/{id}/approve"],
       },

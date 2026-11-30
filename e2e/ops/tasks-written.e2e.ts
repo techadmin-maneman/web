@@ -185,8 +185,6 @@ test("offers no client search, and no Mark done or Snooze, where the person's ac
       staff: {
         enforced: true,
         listed: true,
-        grants: [],
-        model: "roles",
         roles: rolesOf([{ department: "finance", level: "view", geography: "national", place: null }]),
         may_call: ["GET /api/health", "GET /api/whoami", "GET /api/tasks", "GET /api/alerts", "POST /api/tasks"],
       },
@@ -220,8 +218,6 @@ test("asks a city of a task about nobody where the person's cities are some alon
       staff: {
         enforced: true,
         listed: true,
-        grants: [],
-        model: "roles",
         roles: rolesOf([{ department: "operations", level: "act", geography: "city", place: "Gurgaon" }]),
         may_call: ["GET /api/health", "GET /api/whoami", "GET /api/tasks", "GET /api/alerts", "POST /api/tasks"],
       },

@@ -61,9 +61,6 @@ const StaffBookSchema = z
         .object({
           email: z.string(),
           active: z.boolean(),
-          grants: z.array(z.object({}).strict()).max(0).optional().openapi({
-            description: "Always empty: grants no longer decide. Kept for the console of the release before.",
-          }),
           added_by: z.string(),
           added_at: z.iso.datetime(),
           changed_by: z.union([z.string(), z.null()]),
@@ -194,7 +191,6 @@ function bookFor(staff: StaffBook, roles: RolesBook, access: CallerAccess) {
     people: people.map((person) => ({
       email: person.email,
       active: person.active,
-      grants: [],
       added_by: person.addedBy,
       added_at: person.addedAt,
       changed_by: person.changedBy,
