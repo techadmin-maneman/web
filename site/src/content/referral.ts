@@ -248,6 +248,8 @@ export const referral = {
     taken: "taken",
     noneOpen: "Fully booked for the next two weeks.",
     noneOpenAction: "Message us on WhatsApp for the next opening",
+    noneOpenOr: ", or ",
+    noneOpenCall: "call us",
     /** What to book, the consultation alone or the consultation and fit in one visit. */
     plan: {
       legend: "What to book",
@@ -417,9 +419,10 @@ export const referral = {
     address_not_served: {
       label: "Nothing booked",
       title: "We don’t come to your address yet",
-      body: "That’s the address on your account. Moved? Message us on WhatsApp.",
+      body: "That’s the address on your account. Moved? Message us on WhatsApp or call us.",
     },
     whatsapp: "Message us on WhatsApp",
+    call: "Call us",
   },
   /**
    * C4's "Code expired" frame. The invite has lapsed for this friend only, which the API can tell once they have
@@ -453,8 +456,11 @@ export const referral = {
   },
   errors: {
     rateLimited: "That’s too many tries for today.",
-    /** Beside the rate limit: a visit is still booked with us, on WhatsApp. */
-    reachUs: "Message us on WhatsApp and we’ll book you in.",
+    /** Beside the rate limit: a visit is still booked with us, on WhatsApp or by a call. */
+    reachUsChat: "Message us on WhatsApp",
+    reachUsOr: " or ",
+    reachUsCall: "call us",
+    reachUsAfter: ", and we’ll book you in.",
     // The visitor's connection, not our side.
     network: "We couldn’t reach Mane Man. Check your connection and try again.",
     turnstile: "We couldn’t confirm you’re a person. Try again.",

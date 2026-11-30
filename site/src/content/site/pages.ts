@@ -48,7 +48,7 @@ export const notFound = {
 /** Where a payment link's WhatsApp button lands once the link has closed, or was never ours. */
 export const payClosed = {
   title: "This payment link has closed.",
-  body: "It may already be paid. For a new link, message us on WhatsApp.",
+  body: "It may already be paid. For a new link, message us on WhatsApp or call us.",
   chat: "Message us on WhatsApp",
   /** What the chat opens with, ahead of the visitor's reference. */
   greeting: "Hi, my payment link has closed. Please send me a new one.",
@@ -78,12 +78,14 @@ export const stopMessages = {
     whatsapp_visits:
       "We’ll only message you on WhatsApp about payments and refunds, and call you about any change to a visit.",
     whatsapp_launches: "We won’t message you when we come to a new area any more.",
-    again: "Changed your mind? Switch them back on in the Mane Man app, or message us at {whatsapp}.",
+    again: "Changed your mind? Switch them back on in the Mane Man app, message us at {whatsapp}, or {call}.",
   },
   expired: {
     title: "This link no longer works.",
-    body: "Reply STOP to any of our WhatsApp messages, or message us at {whatsapp}, and we will stop them.",
+    body: "Reply STOP to any of our WhatsApp messages, message us at {whatsapp} or {call}, and we will stop them.",
   },
+  /** Where a sentence names {call}: the link to call. */
+  call: "call us",
   offline: "We couldn’t reach Mane Man. Check your connection and try again.",
 };
 

@@ -95,6 +95,11 @@
   display: none;
 }
 
+/* A second button under the first: as far from it as a button row's gap, where the way back in words keeps closer. */
+.call {
+  margin-top: var(--sp-8);
+}
+
 .backPhone {
   justify-self: center;
   min-height: var(--tap);
@@ -180,6 +185,10 @@
     gap: var(--sp-12);
     margin-top: calc(var(--sp-16) + var(--sp-2));
     border-top: 0;
+  }
+
+  .call {
+    margin-top: 0;
   }
 
   .appHint {

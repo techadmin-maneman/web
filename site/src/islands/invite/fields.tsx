@@ -12,7 +12,7 @@ import { NoticeLine } from "@maneman/ui/NoticeLine";
 import { hiddenOnPhoneLook } from "@maneman/ui/VisuallyHidden";
 import { ICONS } from "@maneman/brand/icons";
 import { referral } from "../../content/referral.ts";
-import { booking, whatsapp, type NoticeWords } from "../../content/site.ts";
+import { booking, call, whatsapp, type NoticeWords } from "../../content/site.ts";
 import type { PincodeAnswer, ReferralReward } from "../../lib/api.ts";
 import { fill } from "../../lib/text.ts";
 import { LegalLinks } from "../LegalLinks.tsx";
@@ -283,8 +283,13 @@ export function Send(props: {
               <>
                 {" "}
                 <TextLink inline href={whatsappChat(whatsapp.number)}>
-                  {referral.errors.reachUs}
+                  {referral.errors.reachUsChat}
                 </TextLink>
+                {referral.errors.reachUsOr}
+                <TextLink inline href={call.href}>
+                  {referral.errors.reachUsCall}
+                </TextLink>
+                {referral.errors.reachUsAfter}
               </>
             )}
           </div>

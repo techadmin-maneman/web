@@ -25,7 +25,14 @@ import { join } from "node:path";
 import { fieldDigits, formatMobileField, mobileDigits, typedDigits } from "../../../packages/web-kit/mobile.ts";
 import { distance, quantity } from "../../../packages/web-kit/figures.ts";
 import { roundRupees, rupees } from "../../../packages/web-kit/money.ts";
-import { WHATSAPP_NUMBER, whatsappChat, whatsappShare } from "../../../packages/web-kit/whatsapp.ts";
+import {
+  CALL_DISPLAY,
+  CALL_NUMBER,
+  callLink,
+  WHATSAPP_NUMBER,
+  whatsappChat,
+  whatsappShare,
+} from "../../../packages/web-kit/whatsapp.ts";
 
 describe("web-kit figures", () => {
   it("groups a quantity as India does, to one decimal at most", () => {
@@ -243,6 +250,12 @@ describe("web-kit WhatsApp links", () => {
   it("opens a chat with a number, however it is written, with words ready to send if there are any", () => {
     expect(whatsappChat("+91 98100 04417")).toBe("https://wa.me/919810004417");
     expect(whatsappChat(WHATSAPP_NUMBER, "Hello & bye")).toBe("https://wa.me/919034572990?text=Hello%20%26%20bye");
+  });
+
+  it("calls a number, however it is written, and the site's line", () => {
+    expect(callLink("+91 98100 04417")).toBe("tel:+919810004417");
+    expect(callLink(CALL_NUMBER)).toBe("tel:+919034572990");
+    expect(CALL_DISPLAY).toBe("+91 90345 72990");
   });
 
   it("shares words with whoever the sender picks", () => {

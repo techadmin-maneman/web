@@ -23,9 +23,9 @@ export const header = {
 
 export const stickyBar = {
   /** What a screen reader calls the bar's landmark. */
-  label: "Book or message us",
+  label: "Book, call or message us",
   whatsappLabel: "Message us on WhatsApp",
-  book: "Book a free consultation",
+  callLabel: "Call us",
 };
 
 export const footer = {
@@ -46,6 +46,10 @@ export const footer = {
     /** The guides, once they are published (site/src/lib/more-pages.ts). */
     more: { title: "Learn" },
     reach: { title: "Reach us" },
+    company: {
+      title: "Company",
+      links: [{ label: "Careers", href: "https://maneman.m.frappe.cloud/jobs" }],
+    },
     legal: {
       title: "Legal",
       links: [
@@ -259,7 +263,7 @@ export const guarantee = {
 
 export const faq = {
   title: "Questions",
-  intro: { before: "If yours isn’t here, ", link: "ask on WhatsApp", after: "." },
+  intro: { before: "If yours isn’t here, ", link: "ask on WhatsApp", or: " or ", call: "call us", after: "." },
   items: [
     {
       q: "Will anyone be able to tell?",

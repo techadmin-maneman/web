@@ -7,7 +7,7 @@ import { Button } from "@maneman/ui/Button";
 import { whatsappChat } from "@maneman/web-kit/whatsapp";
 import { Fragment } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
-import { stopMessages as words, whatsapp } from "../content/site.ts";
+import { call, stopMessages as words, whatsapp } from "../content/site.ts";
 import { stopMessages, type StoppedMessages } from "../lib/api.ts";
 import { aroundWhatsapp } from "../lib/text.ts";
 import styles from "./StopMessages.module.css";
@@ -17,8 +17,26 @@ type Screen =
   | { readonly kind: "done"; readonly purpose: StoppedMessages["purpose"] }
   | { readonly kind: "expired" };
 
-/** A sentence with the business number, where it names it, as a link to a WhatsApp chat. */
+/** A sentence with the business number as a link to a WhatsApp chat, and "{call}" as a link to call (ADR 0344). */
 function WithChatLink(props: { text: string }) {
+  const [before = "", after] = props.text.split("{call}");
+  return (
+    <>
+      <WithNumber text={before} />
+      {after !== undefined && (
+        <>
+          <TextLink href={call.href} tone="strong" inline>
+            {words.call}
+          </TextLink>
+          <WithNumber text={after} />
+        </>
+      )}
+    </>
+  );
+}
+
+/** A run of a sentence with the business number, where it names it, as a link to a WhatsApp chat. */
+function WithNumber(props: { text: string }) {
   const parts = aroundWhatsapp(props.text);
   return (
     <>

@@ -461,6 +461,8 @@ for (const [reason, consultation] of Object.entries(KNOWN)) {
     if (reason === "address_not_served") {
       const whatsapp = page.getByRole("link", { name: referralCopy.referral.known.whatsapp });
       await expect(whatsapp).toHaveAttribute("href", /^https:\/\/wa\.me\/\d+$/);
+      const call = page.getByRole("link", { name: referralCopy.referral.known.call });
+      await expect(call).toHaveAttribute("href", siteCopy.call.href);
     }
   });
 }

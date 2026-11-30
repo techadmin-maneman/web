@@ -76,8 +76,8 @@
     "surface": "site",
     "group": "Home",
     "where": "stickyBar",
-    "text": "Book or message us",
-    "reviewed": true
+    "text": "Book, call or message us",
+    "reviewed": false
   },
   {
     "key": "site:home/stickyBar.whatsappLabel",
@@ -88,11 +88,11 @@
     "reviewed": true
   },
   {
-    "key": "site:home/stickyBar.book",
+    "key": "site:home/stickyBar.callLabel",
     "surface": "site",
     "group": "Home",
     "where": "stickyBar",
-    "text": "Book a free consultation",
+    "text": "Call us",
     "reviewed": false
   },
   {
@@ -174,6 +174,22 @@
     "where": "footer",
     "text": "Reach us",
     "reviewed": true
+  },
+  {
+    "key": "site:home/footer.columns.company.title",
+    "surface": "site",
+    "group": "Home",
+    "where": "footer",
+    "text": "Company",
+    "reviewed": false
+  },
+  {
+    "key": "site:home/footer.columns.company.links.0.label",
+    "surface": "site",
+    "group": "Home",
+    "where": "footer",
+    "text": "Careers",
+    "reviewed": false
   },
   {
     "key": "site:home/footer.columns.legal.title",
@@ -1320,6 +1336,22 @@
     "reviewed": true
   },
   {
+    "key": "site:home/faq.intro.or",
+    "surface": "site",
+    "group": "Home",
+    "where": "faq",
+    "text": " or ",
+    "reviewed": false
+  },
+  {
+    "key": "site:home/faq.intro.call",
+    "surface": "site",
+    "group": "Home",
+    "where": "faq",
+    "text": "call us",
+    "reviewed": false
+  },
+  {
     "key": "site:home/faq.items.0.q",
     "surface": "site",
     "group": "Home",
@@ -1684,7 +1716,7 @@
     "surface": "site",
     "group": "Pages",
     "where": "payClosed",
-    "text": "It may already be paid. For a new link, message us on WhatsApp.",
+    "text": "It may already be paid. For a new link, message us on WhatsApp or call us.",
     "reviewed": false
   },
   {
@@ -1788,8 +1820,8 @@
     "surface": "site",
     "group": "Stop messages",
     "where": "stopMessages",
-    "text": "Changed your mind? Switch them back on in the Mane Man app, or message us at {whatsapp}.",
-    "reviewed": true
+    "text": "Changed your mind? Switch them back on in the Mane Man app, message us at {whatsapp}, or {call}.",
+    "reviewed": false
   },
   {
     "key": "site:pages/stopMessages.expired.title",
@@ -1804,8 +1836,16 @@
     "surface": "site",
     "group": "Stop messages",
     "where": "stopMessages",
-    "text": "Reply STOP to any of our WhatsApp messages, or message us at {whatsapp}, and we will stop them.",
-    "reviewed": true
+    "text": "Reply STOP to any of our WhatsApp messages, message us at {whatsapp} or {call}, and we will stop them.",
+    "reviewed": false
+  },
+  {
+    "key": "site:pages/stopMessages.call",
+    "surface": "site",
+    "group": "Stop messages",
+    "where": "stopMessages",
+    "text": "call us",
+    "reviewed": false
   },
   {
     "key": "site:pages/stopMessages.offline",
@@ -2952,6 +2992,30 @@
     "reviewed": false
   },
   {
+    "key": "site:contact/call.display",
+    "surface": "site",
+    "group": "Contact",
+    "where": "call",
+    "text": "+91 90345 72990",
+    "reviewed": false
+  },
+  {
+    "key": "site:contact/call.label",
+    "surface": "site",
+    "group": "Contact",
+    "where": "call",
+    "text": "Call · +91 90345 72990",
+    "reviewed": false
+  },
+  {
+    "key": "site:contact/call.action",
+    "surface": "site",
+    "group": "Contact",
+    "where": "call",
+    "text": "Call us",
+    "reviewed": false
+  },
+  {
     "key": "site:contact/socialLinks.links.0.label",
     "surface": "site",
     "group": "Contact",
@@ -3036,8 +3100,8 @@
     "surface": "site",
     "group": "Contact",
     "where": "islandFailed",
-    "text": "This didn’t load. Message us on WhatsApp and we’ll help you from there.",
-    "reviewed": true
+    "text": "This didn’t load. Message us on WhatsApp or call us, and we’ll help you from there.",
+    "reviewed": false
   },
   {
     "key": "site:contact/islandFailed.action",
@@ -4592,6 +4656,22 @@
     "reviewed": true
   },
   {
+    "key": "site:referral/referral.consultation.noneOpenOr",
+    "surface": "site",
+    "group": "Invite page",
+    "where": "referral",
+    "text": ", or ",
+    "reviewed": false
+  },
+  {
+    "key": "site:referral/referral.consultation.noneOpenCall",
+    "surface": "site",
+    "group": "Invite page",
+    "where": "referral",
+    "text": "call us",
+    "reviewed": false
+  },
+  {
     "key": "site:referral/referral.consultation.plan.legend",
     "surface": "site",
     "group": "Invite page",
@@ -5332,7 +5412,7 @@
     "surface": "site",
     "group": "Invite page",
     "where": "referral",
-    "text": "That’s the address on your account. Moved? Message us on WhatsApp.",
+    "text": "That’s the address on your account. Moved? Message us on WhatsApp or call us.",
     "reviewed": false
   },
   {
@@ -5341,6 +5421,14 @@
     "group": "Invite page",
     "where": "referral",
     "text": "Message us on WhatsApp",
+    "reviewed": false
+  },
+  {
+    "key": "site:referral/referral.known.call",
+    "surface": "site",
+    "group": "Invite page",
+    "where": "referral",
+    "text": "Call us",
     "reviewed": false
   },
   {
@@ -5456,12 +5544,36 @@
     "reviewed": true
   },
   {
-    "key": "site:referral/referral.errors.reachUs",
+    "key": "site:referral/referral.errors.reachUsChat",
     "surface": "site",
     "group": "Invite page",
     "where": "referral",
-    "text": "Message us on WhatsApp and we’ll book you in.",
-    "reviewed": true
+    "text": "Message us on WhatsApp",
+    "reviewed": false
+  },
+  {
+    "key": "site:referral/referral.errors.reachUsOr",
+    "surface": "site",
+    "group": "Invite page",
+    "where": "referral",
+    "text": " or ",
+    "reviewed": false
+  },
+  {
+    "key": "site:referral/referral.errors.reachUsCall",
+    "surface": "site",
+    "group": "Invite page",
+    "where": "referral",
+    "text": "call us",
+    "reviewed": false
+  },
+  {
+    "key": "site:referral/referral.errors.reachUsAfter",
+    "surface": "site",
+    "group": "Invite page",
+    "where": "referral",
+    "text": ", and we’ll book you in.",
+    "reviewed": false
   },
   {
     "key": "site:referral/referral.errors.network",

@@ -1,11 +1,28 @@
 /* A form that failed to draw (./IslandBoundary.tsx): its words, then the way to us. */
 
+/* Each flow it rounds draws its own frame with no page gutter, so it keeps to the page's column itself. */
 .failed {
   display: flex;
   flex-direction: column;
   gap: var(--sp-24);
   align-items: flex-start;
-  padding: var(--sp-32) 0;
+  max-width: var(--page-max);
+  margin: 0 auto;
+  padding: var(--sp-32) var(--gutter);
+}
+
+.ways {
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+  gap: var(--sp-12);
+}
+
+@media (min-width: 761px) {
+  .ways {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
 }
 
 .message {

@@ -4,7 +4,7 @@
 // hours are Customer Care's, every day (docs/decisions/0325-search-pages-and-opening-hours.md).
 
 import type { Guide } from "../content/guides.ts";
-import { business, faq, socialLinks, whatsapp } from "../content/site.ts";
+import { business, call, faq, socialLinks, whatsapp } from "../content/site.ts";
 import { whatsappChat } from "@maneman/web-kit/whatsapp";
 import { CARE_CLOSES, CARE_OPENS } from "./care-times.ts";
 import { SERVED_CITIES } from "./served-cities.ts";
@@ -19,11 +19,11 @@ const ORGANIZATION_ID = `${SITE_ORIGIN}/#organization`;
 const LOGO = `${SITE_ORIGIN}/icon-512.png`;
 
 /**
- * The number search engines show: the business's WhatsApp number, the only one the site gives. The footer shows it
- * as WhatsApp and not as a line to call.
+ * The number search engines show: the line to call (ADR 0344), kept apart from WhatsApp's, so a change of the WhatsApp
+ * number never moves it.
  */
 function telephone(): string | undefined {
-  if (whatsapp.publish) return `+${whatsapp.number}`;
+  if (call.publish) return `+${call.number}`;
   return undefined;
 }
 
@@ -63,7 +63,7 @@ const careHours = () => ({
   closes: CARE_CLOSES,
 });
 
-/** The way to Care: the WhatsApp number, while it is published, in Care's hours. */
+/** The way to Care: the line to call, and a chat on WhatsApp, while they are published, in Care's hours. */
 function contactPoint(number: string | undefined): object {
   if (number === undefined) return {};
   return {
