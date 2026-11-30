@@ -81,3 +81,6 @@ export const FBP_PATTERN = /^fb\.\d\.\d{10,13}\.\d{5,20}$/;
 
 /** The click cookie Meta would have set, from its click ID and when the visitor landed. */
 export const fbcOf = (fbclid: string, landedAt: Date): string => `fb.1.${String(landedAt.getTime())}.${fbclid}`;
+
+/** The click a Meta click cookie, "fb.1.<ms>.<fbclid>", tells of: its last part. */
+export const fbcClick = (fbc: string): string => fbc.split(".").slice(3).join(".");

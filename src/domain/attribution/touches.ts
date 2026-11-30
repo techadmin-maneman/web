@@ -4,7 +4,7 @@
 // when a form they send, or Care's saving of their chat, says so.
 
 import { CODE_PATTERN } from "../../config/invite-codes.ts";
-import { FBC_PATTERN, fbcOf, FBP_PATTERN } from "../../lib/ad-match.ts";
+import { FBC_PATTERN, fbcClick, fbcOf, FBP_PATTERN } from "../../lib/ad-match.ts";
 import {
   carriesCampaign,
   touchChannel,
@@ -117,6 +117,8 @@ export interface NewTouch {
   readonly adNotice?: string | null;
   /** A page's own mark for its landing: one sent again records nothing more. */
   readonly landingKey?: string | null;
+  /** When the visitor landed from the Meta click the touch carries, where an earlier touch of theirs carried it. */
+  readonly clickLandedAt?: Date | null;
 }
 
 /**
@@ -134,12 +136,36 @@ export interface RecordedTouch {
   readonly campaign: boolean;
 }
 
-/** Meta's click cookie as the browser had it, else built from its click ID; none where the visitor declined. */
+/**
+ * Meta's click cookie as the browser had it, where it is of the touch's own click: a browser that kept an older click's
+ * cookie lands from a new click with both. Else the cookie Meta would have set, built from the click ID and dated by the
+ * visitor's landing from that click, else by the touch. None where the visitor declined.
+ */
 function fbcFor(touch: NewTouch): string | null {
   if (touch.adConsent === "denied") return null;
-  const given = touch.carried.fbc;
-  if (given !== null && FBC_PATTERN.test(given)) return given;
-  return touch.carried.fbclid === null ? null : fbcOf(touch.carried.fbclid, touch.at);
+  const { fbc, fbclid } = touch.carried;
+  const given = fbc !== null && FBC_PATTERN.test(fbc) ? fbc : null;
+  if (given !== null && (fbclid === null || fbcClick(given) === fbclid)) return given;
+  return fbclid === null ? null : fbcOf(fbclid, touch.clickLandedAt ?? touch.at);
+}
+
+/**
+ * When the visitor landed from a Meta click, by the earliest of their touches that carry it up to `by`: a form carries
+ * its landing's click for months. Null where none does.
+ */
+export async function clickLandedAt(
+  db: D1Database,
+  visitorId: string | null,
+  fbclid: string | null,
+  by: Date,
+): Promise<Date | null> {
+  if (visitorId === null || fbclid === null) return null;
+  const row = await db
+    .prepare("SELECT MIN(at) AS at FROM touches WHERE visitor_id = ?1 AND fbclid = ?2 AND at <= ?3")
+    .bind(visitorId, fbclid, by.toISOString())
+    .first<{ at: string | null }>();
+  const at = row?.at ?? null;
+  return at === null ? null : new Date(at);
 }
 
 /**
