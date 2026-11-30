@@ -9,6 +9,7 @@ import type {
   NewBooksRefund,
   NewBooksTransfer,
   NewBooksExpense,
+  NewBooksJournal,
   NewBooksCustomer,
   NewBooksInvoice,
   BooksItem,
@@ -31,6 +32,7 @@ export type StubBooksCreate =
   | "recordRefund"
   | "recordTransfer"
   | "recordExpense"
+  | "recordJournal"
   | "upsertCustomer"
   | "createInvoice"
   | "createItem"
@@ -59,6 +61,9 @@ export interface StubBooks extends BooksProvider {
     /** Razorpay's settlements: the transfers to the bank, and its fees as expenses. */
     readonly transfers: NewBooksTransfer[];
     readonly expenses: NewBooksExpense[];
+    /** Payroll's journals, and the accounts made for them. */
+    readonly journals: NewBooksJournal[];
+    readonly accountsMade: { name: string; type: string }[];
     /** The invoices marked sent, in the order they were. */
     readonly issued: string[];
     /** Each customer written by person ID, in order, a second write of a person's as well. */
@@ -132,6 +137,8 @@ export function createStubBooks(world: StubBooksWorld = {}): StubBooks {
     refunds: [] as (NewBooksRefund & { paymentId: string })[],
     transfers: [] as NewBooksTransfer[],
     expenses: [] as NewBooksExpense[],
+    journals: [] as NewBooksJournal[],
+    accountsMade: [] as { name: string; type: string }[],
     issued: [] as string[],
     customers: [] as NewBooksCustomer[],
     customerUpdates: [] as ({ customerId: string } & NewBooksCustomer)[],
@@ -151,6 +158,7 @@ export function createStubBooks(world: StubBooksWorld = {}): StubBooks {
     loseAnswer: controls.loseAnswer,
     ...stubDocumentsAndPayments(made, world, controls),
     ...stubSettlements(made, controls),
+    ...stubJournals(made, controls),
     ...stubCustomers(made, controls),
     ...stubItems(made, world, controls),
     ...stubPurchases(made, controls),
@@ -202,6 +210,7 @@ type StubControls = ReturnType<typeof createStubControls>;
 type CustomerCalls = "upsertCustomer" | "updateCustomer" | "crmContactOf" | "eraseCustomer";
 type ItemCalls = "items" | "createItem" | "updateItem";
 type SettlementCalls = "findTransfer" | "recordTransfer" | "findExpense" | "recordExpense";
+type JournalCalls = "accounts" | "createAccount" | "findJournal" | "recordJournal";
 type PurchaseCalls = "upsertVendor" | "findBill" | "createBill" | "findVendorCredit" | "createVendorCredit";
 
 /** Razorpay's settlements: each transfer and fee kept, and found again by its reference. */
@@ -229,6 +238,29 @@ function stubSettlements(made: StubMade, controls: StubControls): Pick<BooksProv
   };
 }
 
+/** Payroll's journals found again by their reference, and its accounts by name, as Books has them. */
+function stubJournals(made: StubMade, controls: StubControls): Pick<BooksProvider, JournalCalls> {
+  const journalIds = new Map<string, string>();
+  const accounts = new Map<string, { id: string; name: string; type: string }>();
+  return {
+    accounts: () => Promise.resolve([...accounts.values()]),
+    createAccount(account) {
+      const id = `stub-account-${crypto.randomUUID()}`;
+      made.accountsMade.push(account);
+      accounts.set(account.name, { id, ...account });
+      return Promise.resolve(id);
+    },
+    findJournal: (reference) => Promise.resolve(journalIds.get(reference) ?? null),
+    async recordJournal(journal) {
+      await controls.check("recordJournal");
+      made.journals.push(journal);
+      const id = `stub-journal-${crypto.randomUUID()}`;
+      journalIds.set(journal.reference, id);
+      return controls.answer("recordJournal", id, id);
+    },
+  };
+}
+
 function stubDocumentsAndPayments(made: StubMade, world: StubBooksWorld, controls: StubControls) {
   // What the stub recorded, by the keys a retry looks it up by.
   const paymentIds = new Map<string, string>();
@@ -237,7 +269,7 @@ function stubDocumentsAndPayments(made: StubMade, world: StubBooksWorld, control
   const invoicesByReference = new Map<string, BooksInvoice>();
   const issuedOrDraft = (id: string) => (made.issued.includes(id) ? "sent" : "draft");
 
-  const stub: Omit<BooksProvider, CustomerCalls | ItemCalls | PurchaseCalls | SettlementCalls> = {
+  const stub: Omit<BooksProvider, CustomerCalls | ItemCalls | PurchaseCalls | SettlementCalls | JournalCalls> = {
     findPayment: (customerId, reference) => Promise.resolve(paymentIds.get(`${customerId}:${reference}`) ?? null),
     async recordPayment(payment) {
       await controls.check("recordPayment");

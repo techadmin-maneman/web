@@ -202,6 +202,8 @@ export const ROUTE_NEEDS: Readonly<Record<string, RouteNeed | typeof SIGNED_IN>>
   "POST /api/technician-pay/grades/{id}/delete": need("finance", "manage"),
   "POST /api/technician-pay/rates": inOwnPlaces("finance", "manage"),
   "POST /api/technician-pay/technicians/{id}": inOwnPlaces("finance", "manage"),
+  // Every technician's pay at once, as payroll is run: national, as the grades are.
+  "POST /api/technician-pay/send-to-payroll": need("finance", "manage"),
   // Partners are paid nationally, from the payout tool (docs/decisions/0124-partner-statements.md).
   "GET /api/partner-statements": need("finance", "view"),
   "POST /api/partner-statements/{id}/payouts": need("finance", "manage"),
@@ -456,10 +458,7 @@ export function routeNeed(route: string): RouteNeed | typeof SIGNED_IN | undefin
 export const ROUTES: readonly string[] = Object.keys(ROUTE_NEEDS);
 
 /** Hono answers HEAD with the GET route, so HEAD asks what GET asks. */
-function listedMethod(method: string): string {
-  const upper = method.toUpperCase();
-  return upper === "HEAD" ? "GET" : upper;
-}
+const listedMethod = (method: string): string => (method.toUpperCase() === "HEAD" ? "GET" : method.toUpperCase());
 
 /** What a route asks, from its method and Hono's path, "/api/clients/:id"; undefined for a route not listed. */
 export function needOf(method: string, honoPath: string): RouteNeed | typeof SIGNED_IN | undefined {

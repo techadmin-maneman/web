@@ -13,10 +13,14 @@ import { NoValue } from "@maneman/ui/NoValue";
 import { TextButton } from "@maneman/ui/TextLink";
 import { Notice } from "@maneman/ui/Notice";
 import { Panel } from "@maneman/ui/Panel";
+import { Refusal } from "@maneman/ui/Refusal";
+import { Toast } from "@maneman/ui/Toast";
 import { RowHead } from "@maneman/ui/RowHead";
 import { FIGURE, Table, TableScroll } from "@maneman/ui/Table";
 import { useLoad } from "@maneman/ui/useLoad";
+import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { rupees, rupeesTyped } from "@maneman/web-kit/money";
+import { errorText } from "@maneman/web-kit/refusal";
 import { useCallback, useState } from "react";
 import type { components } from "../api-schema.ts";
 import { type TechnicianPay as Pay } from "../api.ts";
@@ -24,8 +28,10 @@ import { technicianPay } from "../content/technician-pay.ts";
 import { OpsLink } from "../frame/Shell.tsx";
 import { textLinkLook } from "@maneman/ui/TextLink";
 import { PageActions, useHeaderSub } from "../frame/PageHead.tsx";
+import { useAccess } from "../lib/access.ts";
 import { csvText } from "../lib/csv.ts";
 import { saveFile } from "../lib/save-file.ts";
+import { whoWords } from "../lib/who.ts";
 import { settingsPath } from "../route.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import styles from "./pay-statement.module.css";
@@ -34,6 +40,7 @@ import { technicianPayApi } from "./technician-pay-api.ts";
 const copy = technicianPay.statement;
 
 type Line = components["schemas"]["PayStatement"]["lines"][number];
+type Payroll = NonNullable<components["schemas"]["PayStatement"]["payroll"]>;
 type Kind = Line["kind"];
 
 /** Every kind of visit pay names. */
@@ -227,6 +234,25 @@ function Ungraded({ pay }: { pay: Pay }) {
   );
 }
 
+/**
+ * When the month last went to payroll, by whom (none for the monthly run), whose pay was held back, and how many people
+ * payroll refused, unless the refusal just said so.
+ */
+function PayrollState({ payroll, said }: { payroll: Payroll | null; said: boolean }) {
+  if (payroll === null) return null;
+  const words = copy.payroll;
+  const by = payroll.sent_by === "cron" ? null : whoWords(payroll.sent_by);
+  const refused = !said && payroll.refused > 0;
+  return (
+    <Notice tone={refused ? "warning" : "info"}>
+      {words.sent(payroll.sent_at, by)}
+      {refused && <> {words.refused(payroll.refused)}</>}
+      {payroll.without_rate.length > 0 && <> {words.withoutRate(payroll.without_rate)}</>}
+      {payroll.not_in_frappe.length > 0 && <> {words.notInFrappe(payroll.not_in_frappe)}</>}
+    </Notice>
+  );
+}
+
 /** The month shown, of the twelve to today's. */
 function MonthPick(props: { months: readonly string[]; month: string; onMonth: (month: string) => void }) {
   return (
@@ -252,6 +278,38 @@ function MonthPick(props: { months: readonly string[]; month: string; onMonth: (
   );
 }
 
+/**
+ * Send to payroll for the month: one press at a time, its refusal said where it happened, a send that went through said
+ * as a toast, and whether the refusal on screen is the send's refused people, which the month's state would say again.
+ */
+function usePayrollSend(month: string, onSent: () => void) {
+  const [sending, once] = useOneAtATime();
+  const [problem, setProblem] = useState<string | null>(null);
+  const [sent, setSent] = useState(false);
+  const [refusedSaid, setRefusedSaid] = useState(false);
+  const say = (said: string | null, refused = false) => {
+    setProblem(said);
+    setRefusedSaid(refused);
+  };
+  const clear = () => {
+    say(null);
+    setSent(false);
+  };
+  const send = () =>
+    once(async () => {
+      clear();
+      const answer = await technicianPayApi.sendToPayroll(month);
+      if (!answer.ok) {
+        say(answer.status === 503 ? copy.payroll.off : errorText(technicianPay.errors, answer));
+        return;
+      }
+      if (answer.body.refused > 0) say(copy.payroll.refused(answer.body.refused), true);
+      else setSent(true);
+      onSent();
+    });
+  return { sending, send, problem, sent, refusedSaid, clear };
+}
+
 export function PayStatement({ pay }: { pay: Pay }) {
   const months = monthsTo(pay.today);
   // A month's pay is drawn up once it has ended, so the last one is shown first.
@@ -260,27 +318,50 @@ export function PayStatement({ pay }: { pay: Pay }) {
   const [loaded, retry] = useLoad(load);
   useHeaderSub(copy.monthHead(month, month === months[0]));
   const lines = loaded.state === "loaded" ? loaded.value.lines : [];
+  // A month goes to payroll once it has ended, by Finance who may send everyone's.
+  const maySend = useAccess().mayCall("POST /api/technician-pay/send-to-payroll") && month !== months[0];
+  const { sending, send, problem, sent, refusedSaid, clear } = usePayrollSend(month, retry);
+  const pick = (picked: string) => {
+    clear();
+    setMonth(picked);
+  };
   return (
     <>
-      {lines.length > 0 && (
+      {(lines.length > 0 || maySend) && (
         <PageActions>
-          <Button
-            icon={ACTION_ICONS.download}
-            variant="outline"
-            size="control"
-            onClick={() => {
-              saveFile(copy.fileName(month), statementCsv(lines), "text/csv");
-            }}
-          >
-            {copy.download}
-          </Button>
+          {maySend && (
+            <Button
+              icon={ACTION_ICONS.send}
+              variant="primary"
+              size="control"
+              busy={sending}
+              onClick={() => void send()}
+            >
+              {copy.payroll.send}
+            </Button>
+          )}
+          {lines.length > 0 && (
+            <Button
+              icon={ACTION_ICONS.download}
+              variant="outline"
+              size="control"
+              onClick={() => {
+                saveFile(copy.fileName(month), statementCsv(lines), "text/csv");
+              }}
+            >
+              {copy.download}
+            </Button>
+          )}
         </PageActions>
       )}
       <Ungraded pay={pay} />
+      {problem !== null && <Refusal said={problem} />}
+      {sent && <Toast>{copy.payroll.sentNow}</Toast>}
+      <PayrollState payroll={loaded.state === "loaded" ? loaded.value.payroll : null} said={refusedSaid} />
       <Panel
         titleId="pay-statement"
         title={copy.title}
-        actions={<MonthPick months={months} month={month} onMonth={setMonth} />}
+        actions={<MonthPick months={months} month={month} onMonth={pick} />}
       >
         {loaded.state === "loading" && <PanelLoading />}
         {loaded.state === "failed" && <PanelFailed onRetry={retry} requestId={loaded.requestId} />}

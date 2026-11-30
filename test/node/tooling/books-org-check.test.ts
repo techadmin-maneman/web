@@ -7,6 +7,7 @@ import {
   gstIdentity,
   organisation,
   refundAccount,
+  wagesAccount,
 } from "../../../scripts/lib/books-org-check.ts";
 
 describe("the invoice discount preference", () => {
@@ -140,5 +141,30 @@ describe("a bill account", () => {
     );
     expect(line.outcome).toBe("skip");
     expect(line.detail).toContain("ZohoBooks.accountants.READ");
+  });
+});
+
+describe("payroll's wages account", () => {
+  const chart = (accounts: readonly { account_name: string; account_type: string; is_active?: boolean }[]) => ({
+    status: 200,
+    json: { chartofaccounts: accounts },
+  });
+
+  it("passes where Books keeps Salaries and Employee Wages as an active expense", () => {
+    expect(
+      wagesAccount(chart([{ account_name: "Salaries and Employee Wages", account_type: "expense", is_active: true }])),
+    ).toMatchObject({ outcome: "pass" });
+  });
+
+  it("fails where it is missing, inactive or not an expense, since the console never makes it", () => {
+    expect(wagesAccount(chart([]))).toMatchObject({
+      outcome: "fail",
+      detail: "Books has no account named Salaries and Employee Wages",
+    });
+    const off = [{ account_name: "Salaries and Employee Wages", account_type: "expense", is_active: false }];
+    expect(wagesAccount(chart(off))).toMatchObject({ outcome: "fail" });
+    const liability = [{ account_name: "Salaries and Employee Wages", account_type: "other_current_liability" }];
+    expect(wagesAccount(chart(liability))).toMatchObject({ outcome: "fail" });
+    expect(wagesAccount({ status: 401, json: {} })).toMatchObject({ outcome: "fail" });
   });
 });

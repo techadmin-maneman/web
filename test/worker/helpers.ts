@@ -317,6 +317,7 @@ export function fakeDependencies(overrides: Partial<Dependencies> = {}): TestDep
     geocode: createGeocodeProvider("stub", null, { fetch, log: createLogger() }),
     routes: createStubRoutes(),
     hr: createStubHr(),
+    expense: null,
     messaging: createStubMessaging(createLogger()),
     alert,
     alertOnce: createAlertOnce({ db: env.DB, alert, now, environment: "local", log: createLogger() }),

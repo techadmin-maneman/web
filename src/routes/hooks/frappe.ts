@@ -10,6 +10,7 @@ import { createRoute } from "@hono/zod-openapi";
 import { z } from "zod";
 import { applyEmployee } from "../../domain/hr/employees.ts";
 import { applyFrappeLeave } from "../../domain/hr/leave-pull.ts";
+import { postHeardPayroll, postPayout } from "../../domain/hr/payroll-post.ts";
 import { webhookRefused, webhookTaken } from "../../domain/platform/hook-alerts.ts";
 import { afterResponse } from "../../http/after-response.ts";
 import { cappedBody } from "../../http/capped-body.ts";
@@ -44,6 +45,16 @@ async function apply(c: Context<AppEnv>, hr: HrProvider, delivery: z.infer<typeo
   } else if (delivery.doctype === "Leave Application") {
     const leave = await hr.leave(delivery.name);
     if (leave !== null) await applyFrappeLeave(context, leave);
+  } else if (delivery.doctype === "Salary Slip") {
+    // Each payslip submitted; the month reaches Books once its Payroll Entry's every payslip is.
+    const entry = await hr.slipPayroll(delivery.name);
+    if (entry !== null) await postHeardPayroll(context, c.var.deps.books, entry);
+  } else if (delivery.doctype === "Journal Entry") {
+    const payout = {
+      expense: c.var.deps.expense,
+      bankAccountId: c.var.config.settings.zohoBooks?.bankAccountId ?? null,
+    };
+    await postPayout(context, c.var.deps.books, payout, delivery.name);
   }
 }
 

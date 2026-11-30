@@ -205,6 +205,7 @@ export const CONSOLE_CALLS: Readonly<Record<string, string>> = {
   "POST /api/technician-pay/grades": "added a pay grade",
   "POST /api/technician-pay/grades/{id}/delete": "deleted a pay grade",
   "POST /api/technician-pay/rates": "set a pay rate",
+  "POST /api/technician-pay/send-to-payroll": "sent a month’s pay to payroll",
   "POST /api/technician-pay/technicians/{id}": "set a technician’s pay grade",
   "POST /api/technicians": "added a technician",
   "POST /api/technicians/{id}/allow-sign-in": "let a technician sign in",

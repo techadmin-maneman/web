@@ -47,6 +47,7 @@ describe("validateStaticConfig: Zoho Books", () => {
       accountsHost: "accounts.zoho.in",
       apiHost: "www.zohoapis.in",
       orgId: "60088931635",
+      expense: null,
       refundAccountId: null,
       bankAccountId: null,
       gatewayFeesAccountId: null,
@@ -69,6 +70,17 @@ describe("validateStaticConfig: Zoho Books", () => {
       gatewayFeesAccountId: "acct-fees",
       gateway: { gstin: "29AAGCR4375J1ZU", stateCode: "KA" },
     });
+  });
+
+  it("reads Zoho Expense's organisation and paying account together, and refuses one without the other", () => {
+    const expense = { ZOHO_EXPENSE_ORG_ID: "60012345678", ZOHO_EXPENSE_ACCOUNT_ID: "4242595000001689024" };
+    expect(validateStaticConfig({ ...stagingBase, ...expense }).settings.zohoBooks?.expense).toEqual({
+      orgId: "60012345678",
+      accountId: "4242595000001689024",
+    });
+    expect(problemsOf({ ...stagingBase, ZOHO_EXPENSE_ORG_ID: "60012345678" })).toEqual([
+      "ZOHO_EXPENSE_ORG_ID and ZOHO_EXPENSE_ACCOUNT_ID are set together, or neither",
+    ]);
   });
 
   it("refuses Razorpay's GST registration malformed, or half of it", () => {

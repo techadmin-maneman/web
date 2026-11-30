@@ -57,6 +57,8 @@ export type Kit = Schema["TechnicianKit"];
 export type LeaveRequests = Schema["TechnicianLeaveRequests"];
 /** A kind of leave, as Frappe HR counts balances. */
 export type LeaveKind = NonNullable<Schema["TechnicianLeaveAsk"]["leave_type"]>;
+/** A month's payslip: Frappe's name for it, the month it pays and the net pay, in paise. */
+export type Payslip = Schema["Payslips"]["payslips"][number];
 export type Checklists = Schema["TechnicianChecklists"]["checklists"];
 export type Alerts = Schema["TechnicianAlerts"];
 export type Alert = Alerts["alerts"][number];
@@ -162,6 +164,9 @@ client.onSessionEnded(forgetKept);
  * (apps/tech/src/App.tsx).
  */
 export const onSessionEnded = (listener: (code: string) => void) => client.onSessionEnded(listener);
+
+/** A payslip's PDF, which the API streams from Frappe HR and keeps nowhere. */
+export const payslipUrl = (id: string) => `/api/tech/payslips/pdf?slip=${encodeURIComponent(id)}`;
 
 /** The headers that make a write idempotent, and say which start of the job the phone held. */
 function headersOf(write: Write): Record<string, string> {
@@ -276,6 +281,8 @@ export const api = {
   /** An ask for leave, which ops decide on Tasks. Asked straight, with signal. */
   askLeave: (ask: { from: string; to: string; note?: string; leave_type: LeaveKind }) =>
     client.post("/api/tech/leave", { body: ask, patience: PATIENCE_MS.write }),
+  /** The technician's payslips, the latest first, read from Frappe HR as they open Payslips. */
+  payslips: () => client.get("/api/tech/payslips", { patience: PATIENCE_MS.read }),
   /**
    * A top-up received in hand: all of it, or of a hair system the pieces scanned, the rest still to come or missing.
    * Asked straight, with signal.

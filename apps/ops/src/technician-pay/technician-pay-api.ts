@@ -6,6 +6,8 @@ import { client, type PayRateSet } from "../api.ts";
 export const technicianPayApi = {
   technicianPay: () => client.get("/api/technician-pay"),
   payStatement: (month: string) => client.get("/api/technician-pay/statement", { query: { month } }),
+  /** The month's visit and holiday pay to Frappe HR's payroll, in place of what went before. */
+  sendToPayroll: (month: string) => client.post("/api/technician-pay/send-to-payroll", { body: { month } }),
   addPayGrade: (name: string) => client.post("/api/technician-pay/grades", { body: { name } }),
   renamePayGrade: (id: string, name: string) =>
     client.patch("/api/technician-pay/grades/{id}", { path: { id }, body: { name } }),

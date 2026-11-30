@@ -58,6 +58,67 @@ export interface NewHrLeave {
   readonly halfDayOn: string | null;
 }
 
+/** A technician's arrival or leaving on a day, as Frappe's attendance reads it from their visits; never where. */
+export interface HrCheckin {
+  readonly employeeId: string;
+  readonly logType: "IN" | "OUT";
+  /** The instant, as an ISO string. */
+  readonly at: string;
+  /** The console's name for it ("technician:<id>:<date>:IN"), so a rerun finds it. */
+  readonly marker: string;
+}
+
+/** The pay the console sends to a month's payroll, by Frappe's salary components (scripts/lib/frappe-setup-plan.ts). */
+type HrPayComponent = "Visit pay" | "Visit pay arrear" | "Holiday pay" | "Expense reimbursement";
+
+/** A line of pay for a month's payroll, sent as an Additional Salary. */
+export interface HrPayLine {
+  readonly employeeId: string;
+  readonly component: HrPayComponent;
+  /** Rupees, to the paisa. */
+  readonly amount: number;
+  /** A day of the payroll's month. */
+  readonly payrollDate: string;
+  /** The console's name for the line ("visit-pay:<technician>:<month>"), so sending again replaces it. */
+  readonly marker: string;
+}
+
+/** A month's payroll as Frappe ran it: a Payroll Entry and its payslips, figures in paise by salary component. */
+export interface HrPayroll {
+  readonly id: string;
+  /** The month it pays, YYYY-MM. */
+  readonly month: string;
+  readonly postingDate: string;
+  /** Whether every one of its payslips is submitted: only then does it reach Books. */
+  readonly allSubmitted: boolean;
+  readonly slips: readonly {
+    readonly employeeId: string;
+    readonly grossPaise: number;
+    readonly netPaise: number;
+    readonly earnings: Readonly<Record<string, number>>;
+    readonly deductions: Readonly<Record<string, number>>;
+    readonly employerContributions: Readonly<Record<string, number>>;
+  }[];
+}
+
+/** A payslip as its technician sees it in their app: the month it pays, and the net pay. */
+export interface HrPayslip {
+  /** Frappe's name for it, e.g. "Sal Slip/HR-EMP-00002/00003". */
+  readonly id: string;
+  /** YYYY-MM. */
+  readonly month: string;
+  readonly netPaise: number;
+}
+
+/** A bank payment of a Payroll Entry's net pay, as Frappe's Bank Entry made from it records it. */
+export interface HrPayrollPayment {
+  readonly id: string;
+  readonly payrollEntry: string;
+  /** India's date it was paid. */
+  readonly date: string;
+  readonly paise: number;
+}
+
 /** What is left of a kind of leave from a day, and the last day of the allocation it is left in. */
 export interface HrAllowance {
   readonly days: number;
@@ -69,6 +130,8 @@ export interface HrProvider {
   employee(id: string): Promise<HrEmployee | null>;
   /** The employee with this company e-mail, as a Care member signs in with it; null for none. */
   employeeByEmail(email: string): Promise<HrEmployee | null>;
+  /** The employee whose Zoho Expense user (on their record) is this user's ID or e-mail; null for none. */
+  employeeByExpenseUser(user: { readonly id: string; readonly email: string | null }): Promise<HrEmployee | null>;
   /** Every employee Frappe changed after `since`, oldest change first. */
   employeesChangedSince(since: string): Promise<HrEmployee[]>;
   linkTechnician(employeeId: string, technicianId: string): Promise<void>;
@@ -94,6 +157,33 @@ export interface HrProvider {
   submitLeave(leave: NewHrLeave & { readonly marker: string }): Promise<string>;
   /** Cancels the application; one cancelled already is left as it is. The application as it stood; null for none. */
   cancelLeave(applicationId: string): Promise<HrLeave | null>;
+  /** Records the check-in or check-out; one recorded already under its marker is left as it is. */
+  logCheckin(checkin: HrCheckin): Promise<"logged" | "already">;
+  /** The employee's base salary in force on the day, in rupees; null where none is assigned. */
+  baseSalary(employeeId: string, on: string): Promise<number | null>;
+  /** Whether the employee's salary slip for the month is submitted: what it pays can no longer change. */
+  slipSubmitted(employeeId: string, month: string): Promise<boolean>;
+  /** The amount of the employee's own submitted line under the marker, in rupees; null for none. */
+  payLine(employeeId: string, marker: string): Promise<number | null>;
+  /**
+   * Sends the line in place of the employee's own under its marker; "same" where that one stands at the amount already;
+   * "elsewhere", and nothing sent, where a line under the marker stands on another employee.
+   */
+  sendPayLine(line: HrPayLine): Promise<"sent" | "same" | "elsewhere">;
+  /** Takes back the employee's own line under the marker, submitted or a draft; "none" where they have none. */
+  withdrawPayLine(employeeId: string, marker: string): Promise<"withdrawn" | "none">;
+  /** The employee's submitted payslips, the latest first, two years of them at most. */
+  payslipsOf(employeeId: string): Promise<HrPayslip[]>;
+  /** The payslip's PDF, where it is the employee's and submitted; null otherwise. */
+  payslipPdf(employeeId: string, slipId: string): Promise<Uint8Array | null>;
+  /** A submitted Payroll Entry and its payslips; null for none of that name, or one not submitted. */
+  payroll(entryId: string): Promise<HrPayroll | null>;
+  /** The Payroll Entry a payslip is in; null for none. */
+  slipPayroll(slipName: string): Promise<string | null>;
+  /** A submitted Bank Entry paying a Payroll Entry; null where the journal entry is not one. */
+  payrollPayment(journalEntryId: string): Promise<HrPayrollPayment | null>;
+  /** Payroll Entries whose payslips are submitted, and Bank Entries paying payroll, posted on or after the day. */
+  recentPayroll(since: string): Promise<{ readonly entries: readonly string[]; readonly payments: readonly string[] }>;
   /** Gives the employee a holiday list from a date, in place of any other from that date. */
   assignHolidayList(employeeId: string, list: string, from: string): Promise<void>;
 }

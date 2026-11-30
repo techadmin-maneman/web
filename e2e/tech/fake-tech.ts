@@ -164,6 +164,8 @@ export interface Fake {
   history: TechReply<"/api/tech/jobs/{id}/client-history">;
   /** The technician's asks for leave, as GET /api/tech/leave answers; an ask adds one, with ops. */
   leave: TechReply<"/api/tech/leave">;
+  /** The technician's payslips, as GET /api/tech/payslips answers; each one's PDF is a few bytes naming it. */
+  payslips: TechReply<"/api/tech/payslips">;
   /** The client's hair profile on the card, or none recorded. */
   profile: HairProfile | null;
   /** The checklist on the card: three items unless a test gives a longer one. */
@@ -327,6 +329,12 @@ export async function fakeTech(page: Page, empty = false, on: Page | BrowserCont
       ],
     },
     leave: { requests: [], balances: { casual: 9, sick: 7, privilege: 3.75 } },
+    payslips: {
+      payslips: [
+        { id: "Sal Slip/HR-EMP-00002/00002", month: "2027-01", net: 3_098_800 },
+        { id: "Sal Slip/HR-EMP-00002/00001", month: "2026-12", net: 2_950_000 },
+      ],
+    },
     options: {
       packages: [
         {
@@ -667,6 +675,18 @@ export async function fakeTech(page: Page, empty = false, on: Page | BrowserCont
       return reply(route, 200, fake.inbox.settings);
     }
     if (method === "GET" && path === "/api/tech/leave") return reply(route, 200, fake.leave);
+    if (method === "GET" && path === "/api/tech/payslips") return reply(route, 200, fake.payslips);
+    if (method === "GET" && path === "/api/tech/payslips/pdf") {
+      const slip = url.searchParams.get("slip") ?? "";
+      if (!fake.payslips.payslips.some((each) => each.id === slip)) return refuse(route, 404, "not_found");
+      assertInContract("tech", method, path, 200);
+      return route.fulfill({
+        status: 200,
+        contentType: "application/pdf",
+        headers: { "Content-Disposition": 'inline; filename="payslip.pdf"' },
+        body: `%PDF-1.4 ${slip}`,
+      });
+    }
     if (path === "/api/tech/jobs") {
       const date = url.searchParams.get("date") ?? "";
       // Outside the contract on purpose: what a broken release might send, which the app must survive.

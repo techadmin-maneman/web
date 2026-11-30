@@ -137,6 +137,11 @@ describe("salary", () => {
       is_tax_applicable: 1,
     });
     expect(step("Salary Component", "Holiday pay").doc).toMatchObject({ depends_on_payment_days: 0 });
+    expect(step("Salary Component", "Visit pay arrear").doc).toMatchObject({
+      type: "Earning",
+      depends_on_payment_days: 0,
+      is_tax_applicable: 1,
+    });
     expect(step("Salary Component", "Expense reimbursement").doc).toMatchObject({
       depends_on_payment_days: 0,
       is_tax_applicable: 0,
@@ -211,11 +216,32 @@ describe("custom fields", () => {
       "mm_test_employee",
       "mm_zoho_expense_user",
       "mm_console_leave",
+      "mm_test_employee",
+      "mm_test_employee",
+      "mm_console_ref",
     ]);
     expect(step("Custom Field", "Employee-mm_technician_id").doc).toMatchObject({
       read_only: 1,
       unique: 1,
       no_copy: 1,
+    });
+  });
+
+  it("gives each leave application its employee's Test tick, so a webhook's condition can read it", () => {
+    expect(step("Custom Field", "Leave Application-mm_test_employee").doc).toMatchObject({
+      dt: "Leave Application",
+      fieldtype: "Check",
+      fetch_from: "employee.mm_test_employee",
+      read_only: 1,
+    });
+  });
+
+  it("marks each payroll line the console sent with what it is for, found again by an index", () => {
+    expect(step("Custom Field", "Additional Salary-mm_console_ref").doc).toMatchObject({
+      dt: "Additional Salary",
+      read_only: 1,
+      no_copy: 1,
+      search_index: 1,
     });
   });
 
@@ -254,6 +280,32 @@ describe("webhooks", () => {
       enable_security: 1,
       webhook_json: '{"doctype": "{{ doc.doctype }}", "name": "{{ doc.name }}", "modified": "{{ doc.modified }}"}',
     });
-    expect(hooks[2]?.doc.condition).toBe('frappe.db.get_value("Employee", doc.employee, "mm_test_employee") == 1');
+    // Frappe's conditions see the document alone: the application carries its employee's Test tick, fetched.
+    expect(hooks[2]?.doc.condition).toBe("doc.mm_test_employee == 1");
+    expect(hooks[3]?.doc.condition).toBe("doc.mm_test_employee == 1");
+  });
+
+  it("send production alone each payslip submitted and each bank payment, so payroll reaches Books from there", () => {
+    const both = frappeSetupPlan({
+      company: "Mane Man",
+      abbr: "MM",
+      cities: ["Gurgaon"],
+      hooks: {
+        staging: "https://staging.example/api/hooks/frappe",
+        production: "https://maneman.example/api/hooks/frappe",
+      },
+    });
+    const names = both.docs.filter((s) => s.doctype === "Webhook").map((h) => h.name);
+    expect(
+      names.filter((name) => name?.includes("Salary Slip") === true || name?.includes("Journal Entry") === true),
+    ).toEqual(["Console (production): Salary Slip on_submit", "Console (production): Journal Entry on_submit"]);
+    const slip = both.docs.find((s) => s.name === "Console (production): Salary Slip on_submit");
+    expect(slip?.doc.condition).toBe("doc.mm_test_employee != 1");
+    const bank = both.docs.find((s) => s.name === "Console (production): Journal Entry on_submit");
+    expect(bank?.doc.condition).toBe('doc.voucher_type == "Bank Entry"');
+    expect(step("Custom Field", "Salary Slip-mm_test_employee").doc).toMatchObject({
+      fetch_from: "employee.mm_test_employee",
+      read_only: 1,
+    });
   });
 });

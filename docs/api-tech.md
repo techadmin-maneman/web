@@ -6867,6 +6867,172 @@ Request body:
 }
 ```
 
+### GET /api/tech/payslips
+
+The technician's payslips, the latest first; none where HR is off or Frappe does not know them
+
+**200**: Their payslips
+
+```json
+{
+  "$ref": "#/components/schemas/Payslips"
+}
+```
+
+**401**: session_required; device_revoked; technician_inactive: ops switched the technician off
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "session_required",
+                "device_revoked",
+                "technician_inactive"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### GET /api/tech/payslips/pdf
+
+One of the technician's payslips, as a PDF from Frappe HR, never kept
+
+**200**: The PDF
+
+**400**: invalid_request
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**401**: session_required; device_revoked; technician_inactive: ops switched the technician off
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "session_required",
+                "device_revoked",
+                "technician_inactive"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: no such payslip of this technician's
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
 ### GET /api/tech/jobs/{id}/options
 
 A consultation's packages and prices, and the client's try-on looks, under the card's own unlock
@@ -13230,6 +13396,46 @@ One of the client's try-on looks, under the card's own unlock, never cached
   "required": [
     "from",
     "to"
+  ],
+  "additionalProperties": false
+}
+```
+
+### Payslips
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "payslips": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Frappe's name for the payslip, as the PDF is asked for by."
+          },
+          "month": {
+            "type": "string",
+            "example": "2026-12"
+          },
+          "net": {
+            "type": "integer",
+            "description": "Net pay, in paise."
+          }
+        },
+        "required": [
+          "id",
+          "month",
+          "net"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "payslips"
   ],
   "additionalProperties": false
 }

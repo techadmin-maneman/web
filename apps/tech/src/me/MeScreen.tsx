@@ -79,6 +79,7 @@ function Account(props: { readonly onContact: () => void; readonly onSignOut: ()
     <ListRows className={styles.rows} label={copy.account}>
       <ListRow title={guides.title} end={<RowEnd value={guides.kinds} />} to="/guides" />
       <ListRow title={copy.leave} end={<RowEnd value={withOps > 0 ? copy.withOps(withOps) : null} />} to="/leave" />
+      <ListRow title={copy.payslips} end={<RowEnd value={null} />} to="/payslips" />
       <LanguageRow />
       <AlertsRow />
       <ListRow

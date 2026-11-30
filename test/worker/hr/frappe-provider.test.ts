@@ -4,68 +4,15 @@
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createLogger } from "../../../src/log.ts";
-import type { FrappeSettings } from "../../../src/config/hr-settings.ts";
 import { HrRefused, signedByFrappe } from "../../../src/providers/hr/index.ts";
 import { createFrappeHr } from "../../../src/providers/hr/frappe.ts";
+import { INTEGRATION_USER, PRODUCTION, REAL_TECHNICIAN, SETTINGS, site, TEST_TECHNICIAN } from "./fake-frappe-site.ts";
 
 const log = createLogger();
 beforeEach(() => {
   vi.spyOn(console, "log").mockImplementation(() => undefined);
   vi.spyOn(console, "warn").mockImplementation(() => undefined);
 });
-
-const SETTINGS: FrappeSettings = {
-  url: "https://hr.example.frappe.cloud",
-  apiKey: "k".repeat(15),
-  apiSecret: "s".repeat(15),
-  webhookSecret: null,
-  // Staging's: the fake site's employees are Test employees unless a test says otherwise.
-  testOnly: true,
-};
-
-const PRODUCTION: FrappeSettings = { ...SETTINGS, testOnly: false };
-
-const INTEGRATION_USER = "hr-integration@example.com";
-
-interface Call {
-  readonly method: string;
-  readonly path: string;
-  readonly body: Record<string, unknown> | null;
-}
-
-/** A fake Frappe site: employees by name, and answers by "METHOD path" for anything else. */
-function site(options: {
-  employees?: Record<string, Record<string, unknown>>;
-  answers?: Record<string, { status: number; body: unknown }>;
-}) {
-  const calls: Call[] = [];
-  const fetch: typeof globalThis.fetch = async (input, init) => {
-    const request = new Request(input, init);
-    const url = new URL(request.url);
-    const text = request.method === "GET" ? "" : await request.text();
-    const body = text === "" ? null : (JSON.parse(text) as Record<string, unknown>);
-    const path = decodeURIComponent(url.pathname) + url.search;
-    calls.push({ method: request.method, path, body });
-    const answer = options.answers?.[`${request.method} ${decodeURIComponent(url.pathname)}`];
-    if (answer !== undefined) return Response.json(answer.body, { status: answer.status });
-    if (url.pathname === "/api/method/frappe.auth.get_logged_user") return Response.json({ message: INTEGRATION_USER });
-    const employee = /^\/api\/resource\/Employee\/(.+)$/.exec(decodeURIComponent(url.pathname))?.[1];
-    if (employee !== undefined && request.method === "GET") {
-      const found = options.employees?.[employee];
-      return found === undefined
-        ? Response.json({ exc_type: "DoesNotExistError" }, { status: 404 })
-        : Response.json({ data: { name: employee, company: "Mane Man", modified: "2026-12-01 10:00:00", ...found } });
-    }
-    if (request.method === "POST" && url.pathname === "/api/resource/Leave Application".replace(" ", "%20")) {
-      return Response.json({ data: { name: "HR-LAP-2026-00001", ...body } });
-    }
-    return Response.json({ data: {} });
-  };
-  return { calls, fetch };
-}
-
-const TEST_TECHNICIAN = { employee_name: "Test Tech", mm_test_employee: 1, mm_console_role: "Technician" };
-const REAL_TECHNICIAN = { employee_name: "Real Tech", mm_test_employee: 0, mm_console_role: "Technician" };
 
 describe("a leave the console sends", () => {
   it("is an approved application, submitted, saying only that the console recorded it", async () => {
@@ -278,6 +225,187 @@ describe("finding what Frappe holds", () => {
     const unallocated = createFrappeHr(SETTINGS, { fetch: none.fetch, log });
     expect(await unallocated.available("HR-EMP-00002", "casual", "2027-01-05", "2027-01-06")).toBeNull();
     expect(none.calls.some((c) => c.path.includes("get_leave_balance_on"))).toBe(false);
+  });
+});
+
+describe("a check-in the console logs", () => {
+  const checkin = {
+    employeeId: "HR-EMP-00002",
+    logType: "IN" as const,
+    at: "2026-12-14T04:12:30.000Z",
+    marker: "technician:tech-1:2026-12-14:IN",
+  };
+
+  // Where the phone stood is the client's door, which the console blanks on its own clock and on erasure: never sent.
+  it("is an Employee Checkin at the site's clock, named for the console, and says nothing of where", async () => {
+    const fake = site({
+      employees: { "HR-EMP-00002": TEST_TECHNICIAN },
+      answers: { "GET /api/resource/Employee Checkin": { status: 200, body: { data: [] } } },
+    });
+    const hr = createFrappeHr(SETTINGS, { fetch: fake.fetch, log });
+    expect(await hr.logCheckin(checkin)).toBe("logged");
+    const made = fake.calls.find((c) => c.method === "POST" && c.path.startsWith("/api/resource/Employee Checkin"));
+    expect(made?.body).toEqual({
+      employee: "HR-EMP-00002",
+      log_type: "IN",
+      time: "2026-12-14 09:42:30",
+      device_id: "technician:tech-1:2026-12-14:IN",
+    });
+  });
+
+  it("logged already under its name is left as it is", async () => {
+    const fake = site({
+      employees: { "HR-EMP-00002": TEST_TECHNICIAN },
+      answers: {
+        "GET /api/resource/Employee Checkin": { status: 200, body: { data: [{ name: "EMP-CKIN-12-2026-000001" }] } },
+      },
+    });
+    const hr = createFrappeHr(SETTINGS, { fetch: fake.fetch, log });
+    expect(await hr.logCheckin(checkin)).toBe("already");
+    expect(fake.calls.filter((c) => c.method !== "GET")).toEqual([]);
+  });
+
+  it("of a real employee is refused on staging before anything is written", async () => {
+    const fake = site({ employees: { "HR-EMP-00003": REAL_TECHNICIAN } });
+    const hr = createFrappeHr(SETTINGS, { fetch: fake.fetch, log });
+    await expect(hr.logCheckin({ ...checkin, employeeId: "HR-EMP-00003" })).rejects.toMatchObject({
+      reason: "not_test",
+    });
+    expect(fake.calls.filter((c) => c.method !== "GET")).toEqual([]);
+  });
+});
+
+describe("a line of pay the console sends", () => {
+  const line = {
+    employeeId: "HR-EMP-00002",
+    component: "Visit pay" as const,
+    amount: 1500.5,
+    payrollDate: "2026-11-30",
+    marker: "visit-pay:tech-1:2026-11",
+  };
+  const standing = (docstatus: number, amount: number) => ({
+    "GET /api/resource/Additional Salary": {
+      status: 200,
+      body: { data: [{ name: "HR-ADS-2026-00004", amount, docstatus }] },
+    },
+  });
+  const writes = (fake: ReturnType<typeof site>) =>
+    fake.calls.filter((c) => c.method !== "GET").map((c) => `${c.method} ${c.path.split("?")[0] ?? ""}`);
+
+  it("is a submitted Additional Salary, added to the structure, named for the console", async () => {
+    const fake = site({
+      employees: { "HR-EMP-00002": TEST_TECHNICIAN },
+      answers: {
+        "GET /api/resource/Additional Salary": { status: 200, body: { data: [] } },
+        "POST /api/resource/Additional Salary": { status: 200, body: { data: { name: "HR-ADS-2026-00005" } } },
+      },
+    });
+    expect(await createFrappeHr(SETTINGS, { fetch: fake.fetch, log }).sendPayLine(line)).toBe("sent");
+    const made = fake.calls.find((c) => c.method === "POST");
+    expect(made?.body).toEqual({
+      employee: "HR-EMP-00002",
+      company: "Mane Man",
+      salary_component: "Visit pay",
+      amount: 1500.5,
+      payroll_date: "2026-11-30",
+      overwrite_salary_structure_amount: 0,
+      mm_console_ref: "visit-pay:tech-1:2026-11",
+    });
+    expect(fake.calls.find((c) => c.method === "PUT")?.body).toMatchObject({ docstatus: 1 });
+  });
+
+  it("taken back is cancelled where submitted, deleted where a draft, and none where none stands", async () => {
+    const hrFor = (answers: Parameters<typeof site>[0]["answers"]) => {
+      const fake = site({ employees: { "HR-EMP-00002": TEST_TECHNICIAN }, answers });
+      return { fake, hr: createFrappeHr(SETTINGS, { fetch: fake.fetch, log }) };
+    };
+    const submitted = hrFor(standing(1, 1000));
+    expect(await submitted.hr.withdrawPayLine("HR-EMP-00002", line.marker)).toBe("withdrawn");
+    expect(writes(submitted.fake)).toEqual(["POST /api/method/frappe.client.cancel"]);
+    const draft = hrFor(standing(0, 1000));
+    expect(await draft.hr.withdrawPayLine("HR-EMP-00002", line.marker)).toBe("withdrawn");
+    expect(writes(draft.fake)).toEqual(["DELETE /api/resource/Additional Salary/HR-ADS-2026-00004"]);
+    const none = hrFor({ "GET /api/resource/Additional Salary": { status: 200, body: { data: [] } } });
+    expect(await none.hr.withdrawPayLine("HR-EMP-00002", line.marker)).toBe("none");
+    expect(writes(none.fake)).toEqual([]);
+  });
+
+  // Frappe's filters as the list call sends them: [["mm_console_ref", "=", …], ["employee", "=", …], …].
+  const filtersOf = (url: URL): unknown[][] => JSON.parse(url.searchParams.get("filters") ?? "[]") as unknown[][];
+  const forEmployee = (url: URL, sign: string) =>
+    filtersOf(url).some((filter) => filter[0] === "employee" && filter[1] === sign);
+
+  it("never touches a line under the marker that is another employee's, and says it stands elsewhere", async () => {
+    // A real employee's line under the same marker: the lookups by employee find none of the Test employee's.
+    const fake = site({
+      employees: { "HR-EMP-00002": TEST_TECHNICIAN },
+      answers: {
+        "GET /api/resource/Additional Salary": (url) => ({
+          status: 200,
+          body: { data: forEmployee(url, "=") ? [] : [{ name: "HR-ADS-2026-00009", employee: "HR-EMP-00003" }] },
+        }),
+      },
+    });
+    const hr = createFrappeHr(SETTINGS, { fetch: fake.fetch, log });
+    expect(await hr.withdrawPayLine("HR-EMP-00002", line.marker)).toBe("none");
+    expect(await hr.payLine("HR-EMP-00002", line.marker)).toBeNull();
+    expect(await hr.sendPayLine(line)).toBe("elsewhere");
+    expect(writes(fake)).toEqual([]);
+    const lookups = fake.calls.filter(
+      (c) => c.method === "GET" && c.path.startsWith("/api/resource/Additional Salary"),
+    );
+    expect(lookups.every((c) => decodeURIComponent(c.path).includes('"employee"'))).toBe(true);
+  });
+
+  it("sent again at another amount cancels the one standing and submits its successor", async () => {
+    const fake = site({
+      employees: { "HR-EMP-00002": TEST_TECHNICIAN },
+      answers: {
+        ...standing(1, 1000),
+        "POST /api/resource/Additional Salary": { status: 200, body: { data: { name: "HR-ADS-2026-00005" } } },
+      },
+    });
+    expect(await createFrappeHr(SETTINGS, { fetch: fake.fetch, log }).sendPayLine(line)).toBe("sent");
+    expect(writes(fake)).toEqual([
+      "POST /api/method/frappe.client.cancel",
+      "POST /api/resource/Additional Salary",
+      "PUT /api/resource/Additional Salary/HR-ADS-2026-00005",
+    ]);
+  });
+
+  it("sent again at the same amount changes nothing, and a draft an earlier send left is submitted", async () => {
+    const same = site({ employees: { "HR-EMP-00002": TEST_TECHNICIAN }, answers: standing(1, 1500.5) });
+    expect(await createFrappeHr(SETTINGS, { fetch: same.fetch, log }).sendPayLine(line)).toBe("same");
+    expect(writes(same)).toEqual([]);
+    const draft = site({ employees: { "HR-EMP-00002": TEST_TECHNICIAN }, answers: standing(0, 1000) });
+    expect(await createFrappeHr(SETTINGS, { fetch: draft.fetch, log }).sendPayLine(line)).toBe("sent");
+    expect(writes(draft)).toEqual(["PUT /api/resource/Additional Salary/HR-ADS-2026-00004"]);
+  });
+
+  it("reads the base in force on a day, and whether a month's slip is submitted", async () => {
+    const fake = site({
+      employees: { "HR-EMP-00002": TEST_TECHNICIAN },
+      answers: {
+        "GET /api/resource/Salary Structure Assignment": { status: 200, body: { data: [{ base: 31000 }] } },
+        "GET /api/resource/Salary Slip": { status: 200, body: { data: [{ name: "Sal Slip/HR-EMP-00002/00001" }] } },
+      },
+    });
+    const hr = createFrappeHr(SETTINGS, { fetch: fake.fetch, log });
+    expect(await hr.baseSalary("HR-EMP-00002", "2027-01-31")).toBe(31000);
+    expect(await hr.slipSubmitted("HR-EMP-00002", "2026-11")).toBe(true);
+    const slips = fake.calls.find((c) => c.path.startsWith("/api/resource/Salary Slip?"));
+    expect(JSON.parse(new URLSearchParams(slips?.path.split("?")[1]).get("filters") ?? "null")).toEqual([
+      ["employee", "=", "HR-EMP-00002"],
+      ["docstatus", "=", 1],
+      ["start_date", "=", "2026-11-01"],
+    ]);
+  });
+
+  it("of a real employee is refused on staging before anything is written", async () => {
+    const fake = site({ employees: { "HR-EMP-00003": REAL_TECHNICIAN } });
+    const hr = createFrappeHr(SETTINGS, { fetch: fake.fetch, log });
+    await expect(hr.sendPayLine({ ...line, employeeId: "HR-EMP-00003" })).rejects.toMatchObject({ reason: "not_test" });
+    expect(writes(fake)).toEqual([]);
   });
 });
 

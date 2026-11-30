@@ -54,6 +54,8 @@ In `wrangler.jsonc`, read at startup and checked by the startup guard (`src/conf
 | `ZOHO_BOOKS_ACCOUNTS_HOST` | — | `accounts.zoho.in` | `accounts.zoho.in` |
 | `ZOHO_BOOKS_API_HOST` | — | `www.zohoapis.in` | `www.zohoapis.in` |
 | `ZOHO_BOOKS_ORG_ID` | — | `60088931635` | `60088931635` |
+| `ZOHO_EXPENSE_ACCOUNT_ID` | — | — | — |
+| `ZOHO_EXPENSE_ORG_ID` | — | — | — |
 
 ## Secrets
 

@@ -171,6 +171,7 @@ export const me = localised({
   loading: "Loading…",
   retry: "Try again",
   leave: "Leave",
+  payslips: "Payslips",
   language: "Language",
   closeLanguage: "Close",
   pending: "Pending uploads",
@@ -1527,6 +1528,16 @@ export const leave = localised({
   states: { asked: "With ops", approved: "Approved", declined: "Declined" },
   /** "20 to 22 Nov", or "28 Nov to 4 Dec" across a month. */
   days: (from: string, to: string) => `${from} to ${to}`,
+});
+
+export const payslips = localised({
+  title: "Payslips",
+  failed: "Your payslips didn’t load.",
+  retry: "Try again",
+  none: "No payslips yet.",
+  /** Read out after a payslip's month and net pay. */
+  newTab: "PDF, opens in a new tab",
+  notOpened: "That payslip didn’t open. Try again.",
 });
 
 export const kit = localised({
