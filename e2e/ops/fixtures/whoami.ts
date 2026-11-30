@@ -16,8 +16,6 @@ export const signedInLocally = (cities: readonly string[]): Answer =>
     staff: {
       enforced: false,
       listed: false,
-      grants: [],
-      model: "roles",
       roles: [],
       may_call: Object.keys(ROUTE_NEEDS),
     },

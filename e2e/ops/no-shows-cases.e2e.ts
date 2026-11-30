@@ -51,8 +51,6 @@ const financeAt = (level: "view" | "act", rulings: readonly string[]) =>
     staff: {
       enforced: true,
       listed: true,
-      grants: [],
-      model: "roles",
       roles: rolesOf([{ department: "finance", level, geography: "national", place: null }]),
       may_call: [
         "GET /api/health",

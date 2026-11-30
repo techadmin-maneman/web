@@ -488,8 +488,6 @@ test("narrows the board to my own tasks, one kind, or a client found by name", a
       staff: {
         enforced: false,
         listed: true,
-        grants: [],
-        model: "roles",
         roles: rolesOf([
           { department: "operations" as const, level: "manage" as const, geography: "national" as const, place: null },
           {
@@ -539,8 +537,6 @@ test("counts in the header the tasks given to me that I have not seen, and lists
       staff: {
         enforced: false,
         listed: true,
-        grants: [],
-        model: "roles",
         roles: rolesOf(grants),
         may_call: ["GET /api/tasks", "GET /api/alerts"],
       },
@@ -569,8 +565,6 @@ test("names a client as plain text, and offers no way to a section, where the pe
       staff: {
         enforced: true,
         listed: true,
-        grants: [],
-        model: "roles",
         roles: [],
         may_call: ["GET /api/health", "GET /api/whoami", "GET /api/tasks", "GET /api/alerts", "GET /api/dispatch"],
       },

@@ -138,9 +138,8 @@ const SMALL_TABLES = new Set([
   "storage_meter",
   // One row, the dispatch board's version.
   "board_version",
-  // The Staff list and its grants, and the names the Care team go by: a row a member of staff, not a client.
+  // The Staff list, and the names the Care team go by: a row a member of staff, not a client.
   "staff",
-  "staff_grants",
   // The phones that take a Care person's lead pushes: a few for each of the Care team.
   "staff_push_subscriptions",
   "care_names",

@@ -1610,18 +1610,6 @@ export interface Rows {
     readonly enforced: number;
     readonly set_by: string | null;
     readonly set_at: string | null;
-    readonly model: string;
-    readonly roles_since: string | null;
-  };
-  readonly staff_grants: {
-    readonly id: number;
-    readonly email: string;
-    readonly department: string;
-    readonly level: string;
-    readonly geography: string;
-    readonly place: string | null;
-    readonly granted_by: string;
-    readonly granted_at: string;
   };
   readonly staff_notes: {
     readonly id: string;

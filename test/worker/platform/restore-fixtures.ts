@@ -325,8 +325,6 @@ export const ROWS_AT_T: readonly string[] = [
      VALUES ('st1', '2026-10-01', '["09:00","10:00","11:00","12:00","14:00","15:00","16:00","17:00"]', '19:00',
              'ops@example.com', '${AT}')`,
   `INSERT INTO staff (email, active, added_by, added_at) VALUES ('ops@example.com', 1, 'owner@example.com', '${AT}')`,
-  `INSERT INTO staff_grants (id, email, department, level, geography, granted_by, granted_at)
-     VALUES (1, 'ops@example.com', 'operations', 'act', 'national', 'owner@example.com', '${AT}')`,
   `INSERT INTO staff_service_tokens (client_id, label, added_by, added_at)
      VALUES ('ci.access', 'CI', 'owner@example.com', '${AT}')`,
   `INSERT INTO roles (id, name, created_by, created_at) VALUES ('rl1', 'Night desk', 'owner@example.com', '${AT}')`,

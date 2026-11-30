@@ -67398,23 +67398,6 @@ Request body:
           "type": "boolean",
           "description": "An active person on the Staff list, or a service token on its list of tokens."
         },
-        "grants": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {},
-            "additionalProperties": false
-          },
-          "maxItems": 0,
-          "description": "Always empty: grants no longer decide. Kept for the console of the release before."
-        },
-        "model": {
-          "type": "string",
-          "enum": [
-            "roles"
-          ],
-          "description": "Always roles. Kept for the console of the release before, which reads it."
-        },
         "roles": {
           "type": "array",
           "items": {
@@ -67585,8 +67568,6 @@ Request body:
       "required": [
         "enforced",
         "listed",
-        "grants",
-        "model",
         "roles",
         "may_call"
       ],
@@ -68254,16 +68235,6 @@ Request body:
           },
           "active": {
             "type": "boolean"
-          },
-          "grants": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {},
-              "additionalProperties": false
-            },
-            "maxItems": 0,
-            "description": "Always empty: grants no longer decide. Kept for the console of the release before."
           },
           "added_by": {
             "type": "string"

@@ -292,15 +292,7 @@ export const RESTORE_GROUPS: readonly RestoreGroup[] = [
   },
   {
     what: "Staff and access",
-    tables: [
-      "staff",
-      "staff_grants",
-      "staff_service_tokens",
-      "staff_access_mode",
-      "roles",
-      "role_levels",
-      "staff_roles",
-    ],
+    tables: ["staff", "staff_service_tokens", "staff_access_mode", "roles", "role_levels", "staff_roles"],
     leftAtT: "Someone taken off the Staff list since, or a grant taken back, is let in again",
     putBackBy: "Setting it again on the Staff page, before anything else",
   },

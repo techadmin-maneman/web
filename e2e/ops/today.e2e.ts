@@ -54,8 +54,6 @@ const signedIn = (department: "operations" | "customer_care", place: string | nu
     staff: {
       enforced: true,
       listed: true,
-      grants: [],
-      model: "roles",
       roles: rolesOf([{ department, level: "act", geography: place === null ? "national" : "city", place }]),
       may_call: Object.keys(ROUTE_NEEDS),
     },
@@ -142,8 +140,6 @@ test("draws no tile for a figure whose read is refused", async ({ page }) => {
       staff: {
         enforced: true,
         listed: true,
-        grants: [],
-        model: "roles",
         roles: [],
         may_call: ["GET /api/whoami", "GET /api/tasks"],
       },
@@ -213,8 +209,6 @@ test("offers a city head their one city in the header, and reads the board for i
       staff: {
         enforced: true,
         listed: true,
-        grants: [],
-        model: "roles",
         roles: rolesOf([{ department: "operations", level: "manage", geography: "city", place: "Gurgaon" }]),
         may_call: Object.keys(ROUTE_NEEDS),
       },

@@ -249,8 +249,6 @@ export const PURPOSES: Readonly<Record<string, string>> = {
     "The business's own roles, each named, and who made and last changed it; the built-in ones are the release's (ADR 0335).",
   role_levels: "Each of the business's own roles' level in each area it reaches (ADR 0335).",
   staff_roles: "The roles each member of staff holds, each at a place: national, a zone or a city (ADR 0335).",
-  staff_grants:
-    "What each member of staff may do: a department, at a level, over a place, national, a zone or a city (ADR 0109).",
   staff_notes:
     "Staff's short notes on a client, at the top of their page: a change writes a new note in the place of the one before, and one taken off is marked so, never deleted, until an erasure.",
   staff_service_tokens:

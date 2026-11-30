@@ -98,8 +98,6 @@ const allBut = (refused: (call: string) => boolean): Answer =>
     staff: {
       enforced: true,
       listed: true,
-      grants: [],
-      model: "roles",
       roles: rolesOf([{ department: "operations", level: "manage", geography: "national", place: null }]),
       may_call: Object.keys(ROUTE_NEEDS).filter((call) => !refused(call)),
     },

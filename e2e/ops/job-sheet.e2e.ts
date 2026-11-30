@@ -67,7 +67,7 @@ test("reads a checklist to a person who may only look, an item a line, with noth
     "GET /api/whoami": json({
       signed_in_as: "viewer@maneman.in",
       sign_out: null,
-      staff: { enforced: true, listed: true, grants: [], model: "roles", roles: [], may_call: mayCall },
+      staff: { enforced: true, listed: true, roles: [], may_call: mayCall },
       cities: ["Gurgaon"],
       every_city: true,
     }),
