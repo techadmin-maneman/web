@@ -350,11 +350,27 @@ describe("a line of pay the console sends", () => {
     expect(await hr.withdrawPayLine("HR-EMP-00002", line.marker)).toBe("none");
     expect(await hr.payLine("HR-EMP-00002", line.marker)).toBeNull();
     expect(await hr.sendPayLine(line)).toBe("elsewhere");
+    expect(await hr.lineElsewhere("HR-EMP-00002", line.marker)).toBe(true);
     expect(writes(fake)).toEqual([]);
     const lookups = fake.calls.filter(
       (c) => c.method === "GET" && c.path.startsWith("/api/resource/Additional Salary"),
     );
     expect(lookups.every((c) => decodeURIComponent(c.path).includes('"employee"'))).toBe(true);
+  });
+
+  it("finds the employee's draft slip of a month apart from a submitted one", async () => {
+    const fake = site({
+      employees: { "HR-EMP-00002": TEST_TECHNICIAN },
+      answers: {
+        "GET /api/resource/Salary Slip": (url) => ({
+          status: 200,
+          body: { data: filtersOf(url).some((f) => f[0] === "docstatus" && f[2] === 0) ? [{ name: "SAL-0007" }] : [] },
+        }),
+      },
+    });
+    const hr = createFrappeHr(SETTINGS, { fetch: fake.fetch, log });
+    expect(await hr.slipDrafted("HR-EMP-00002", "2026-11")).toBe(true);
+    expect(await hr.slipSubmitted("HR-EMP-00002", "2026-11")).toBe(false);
   });
 
   it("sent again at another amount cancels the one standing and submits its successor", async () => {

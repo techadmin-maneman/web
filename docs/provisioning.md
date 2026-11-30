@@ -713,6 +713,13 @@ share the one site; staging reads and writes its Test employees alone (`FRAPPE_T
    Books' refresh token must carry the Zoho Expense scopes (step 11b, point 1). `check-books-setup.ts` checks Books
    keeps "Salaries and Employee Wages", which payroll books wages to and the console never makes.
 
+8. **People and their pay, for HR.** Each base salary (Salary Structure Assignment) carries the tax slab
+   ("New Tax Regime: 2026-2027") and the Employment State, which India Payroll needs; India Payroll works out PF on
+   Basic, ESI, LWF and the employer's shares. Anyone in HR, or who approves payroll, has "Create User Permission" off
+   on their own Employee record: on, Frappe holds their account to that one record and hides everyone else's. A draft
+   payslip keeps the pay lines it was made with, so after Finance sends a month again, delete its drafts on the
+   Payroll Entry and Create Salary Slips again; the console's task says whose.
+
 ## Before the first production release of Phase 2
 
 Production runs 268eaa4, of 21 September 2026. The next release carries every migration since, and a Worker that binds what production has never had. Before starting `deploy-production.yml`:

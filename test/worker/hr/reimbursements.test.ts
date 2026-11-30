@@ -152,6 +152,16 @@ describe("approved expense reports", () => {
     expect(hr.payLines.has("reimbursement:HR-EMP-00007:2026-11")).toBe(true);
   });
 
+  it("taken back while the person's draft slip exists tells Finance to make the draft again", async () => {
+    await collectReimbursements(context(), expense, "2026-11");
+    hr.drafted.add("HR-EMP-00007:2026-11");
+    reports = reports.filter((each) => each.id !== "r3");
+    await collectReimbursements(context(), expense, "2026-11");
+    expect(await financeTasks()).toContain(
+      "Asha Rao's draft payslip for 2026-11 no longer matches the console's pay lines: delete the draft and create it again from the Payroll Entry before approving it.",
+    );
+  });
+
   it("taken back but refused by Frappe are tried again with the next send", async () => {
     await collectReimbursements(context(), expense, "2026-11");
     reports = reports.filter((each) => each.id !== "r3");

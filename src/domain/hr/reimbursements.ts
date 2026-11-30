@@ -92,8 +92,17 @@ async function takeBackGone(
   for (const employeeId of new Set(gone.map((report) => report.employee_id))) {
     try {
       // One still owed has their line sent again at what they are owed now; one owed nothing has it taken back.
-      const marker = `reimbursement:${employeeId}:${month}`;
-      if (!owed.has(employeeId) && (await hr.withdrawPayLine(employeeId, marker)) === "withdrawn") tally.taken += 1;
+      if (!owed.has(employeeId)) {
+        // Through sendLine at nothing, which tells Finance of a draft slip the line stood on.
+        const name = (await hr.employee(employeeId))?.name ?? employeeId;
+        const line = {
+          component: "Expense reimbursement" as const,
+          rupees: 0,
+          month,
+          marker: `reimbursement:${employeeId}:${month}`,
+        };
+        if ((await sendLine(context, { employeeId, name }, line)) === "withdrawn") tally.taken += 1;
+      }
     } catch (error) {
       if (!(error instanceof HrRefused && error.reason === "not_test")) tally.refused += 1;
       continue;

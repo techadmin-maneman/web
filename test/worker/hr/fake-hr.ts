@@ -40,6 +40,8 @@ export interface FakeHr extends HrProvider {
   readonly bases: Map<string, number>;
   /** "HR-EMP-00002:2026-11" for each slip submitted. */
   readonly submitted: Set<string>;
+  /** "HR-EMP-00002:2026-11" for each slip HR has drafted and not approved. */
+  readonly drafted: Set<string>;
   /** The next calls of this method fail so, in turn; null lets that call through. */
   failNext(method: keyof HrProvider, error: HrRefused | null): void;
   /** Runs `work` when this method is next called, before Frappe answers: something done meanwhile in the console. */
@@ -89,6 +91,7 @@ export function fakeHr(): FakeHr {
   const slipEntries = new Map<string, string>();
   const payments = new Map<string, HrPayrollPayment>();
   const submitted = new Set<string>();
+  const drafted = new Set<string>();
   const failures = new Map<string, (HrRefused | null)[]>();
   const meanwhile = new Map<string, (() => Promise<unknown>)[]>();
   let made = 0;
@@ -120,6 +123,7 @@ export function fakeHr(): FakeHr {
     slipEntries,
     payments,
     submitted,
+    drafted,
     failNext(method, error) {
       failures.set(method, [...(failures.get(method) ?? []), error]);
     },
@@ -249,7 +253,9 @@ export function fakeHr(): FakeHr {
     },
     async payLine(employeeId, marker) {
       await record("payLine", [employeeId, marker]);
-      return payLines.get(marker)?.amount ?? null;
+      // The employee's own line alone, as Frappe's lookup by marker and employee finds it.
+      const line = payLines.get(marker);
+      return line?.employeeId === employeeId ? line.amount : null;
     },
     async sendPayLine(line) {
       await record("sendPayLine", [line]);
@@ -258,6 +264,15 @@ export function fakeHr(): FakeHr {
       if (standing?.amount === line.amount) return "same";
       payLines.set(line.marker, line);
       return "sent";
+    },
+    async slipDrafted(employeeId, month) {
+      await record("slipDrafted", [employeeId, month]);
+      return drafted.has(`${employeeId}:${month}`);
+    },
+    async lineElsewhere(employeeId, marker) {
+      await record("lineElsewhere", [employeeId, marker]);
+      const standing = payLines.get(marker);
+      return standing !== undefined && standing.employeeId !== employeeId;
     },
     async withdrawPayLine(employeeId, marker) {
       await record("withdrawPayLine", [employeeId, marker]);

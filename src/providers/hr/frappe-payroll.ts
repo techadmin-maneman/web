@@ -8,7 +8,23 @@ import { HrRefused, type HrPayLine, type HrProvider } from "./types.ts";
 
 const paise = (rupees: unknown): number => Math.round(Number(rupees) * 100);
 
-type PayrollInputs = "baseSalary" | "slipSubmitted" | "payLine" | "sendPayLine" | "withdrawPayLine";
+type PayrollInputs =
+  "baseSalary" | "slipSubmitted" | "slipDrafted" | "lineElsewhere" | "payLine" | "sendPayLine" | "withdrawPayLine";
+
+/** Whether the employee has a salary slip for the month in that state: 0 a draft, 1 submitted. */
+async function slipIn(site: Site, employeeId: string, month: string, docstatus: 0 | 1): Promise<boolean> {
+  await site.existing(employeeId);
+  const [slip] = await site.list("salary_slip", "Salary Slip", {
+    fields: ["name"],
+    filters: [
+      ["employee", "=", employeeId],
+      ["docstatus", "=", docstatus],
+      ["start_date", "=", `${month}-01`],
+    ],
+    limit_page_length: 1,
+  });
+  return slip !== undefined;
+}
 
 /**
  * The employee's line under the marker, submitted or a draft an earlier send left; null for none. Only ever the
@@ -42,8 +58,12 @@ async function standsElsewhere(site: Site, employeeId: string, marker: string): 
 }
 
 /** A line taken back: cancelled where submitted, deleted where a draft. */
-function withdrawal(site: Site): Pick<HrProvider, "withdrawPayLine"> {
+function withdrawal(site: Site): Pick<HrProvider, "withdrawPayLine" | "lineElsewhere"> {
   return {
+    async lineElsewhere(employeeId, marker) {
+      await site.existing(employeeId);
+      return standsElsewhere(site, employeeId, marker);
+    },
     async withdrawPayLine(employeeId, marker) {
       await site.existing(employeeId);
       const earlier = await markedOn(site, employeeId, marker);
@@ -77,19 +97,8 @@ export function payroll(site: Site): Pick<HrProvider, PayrollInputs> {
       const base = Number(assignment?.base);
       return assignment === undefined || !Number.isFinite(base) || base <= 0 ? null : base;
     },
-    async slipSubmitted(employeeId, month) {
-      await site.existing(employeeId);
-      const [slip] = await site.list("salary_slip", "Salary Slip", {
-        fields: ["name"],
-        filters: [
-          ["employee", "=", employeeId],
-          ["docstatus", "=", 1],
-          ["start_date", "=", `${month}-01`],
-        ],
-        limit_page_length: 1,
-      });
-      return slip !== undefined;
-    },
+    slipSubmitted: (employeeId, month) => slipIn(site, employeeId, month, 1),
+    slipDrafted: (employeeId, month) => slipIn(site, employeeId, month, 0),
     async payLine(employeeId, marker) {
       await site.existing(employeeId);
       const line = await markedOn(site, employeeId, marker);
