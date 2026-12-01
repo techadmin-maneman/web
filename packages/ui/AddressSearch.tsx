@@ -40,8 +40,11 @@ export interface AddressSearchWords {
   readonly found: (count: number) => string;
 }
 
-/** The search's state and what each keystroke, answer and choice does to it. */
-function useSuggestions(
+/**
+ * The search's state and what each keystroke, answer and choice does to it. Its own box's, and /book's pincode box's,
+ * which suggests the served neighbourhoods a typed name matches (docs/decisions/0347-a-pincodes-neighbourhoods.md).
+ */
+export function useSuggestions(
   search: (query: string) => Promise<SearchAnswer>,
   onChoose: (chosen: AddressSuggestion) => void,
 ) {
@@ -120,6 +123,39 @@ function useSuggestions(
   return { suggestions, active, state, shown, searchAfterTyping, choose, onKeyDown };
 }
 
+/** The suggestions beneath a combobox's box, a name over where it is each; the box keeps the focus. */
+export function SuggestionList(props: {
+  readonly listId: string;
+  /** Each option's id is this and its place, which the box's aria-activedescendant names. */
+  readonly optionId: string;
+  readonly label: string;
+  readonly suggestions: readonly AddressSuggestion[];
+  readonly active: number;
+  readonly onChoose: (index: number) => void;
+}) {
+  return (
+    <ul className={styles.suggestions} id={props.listId} role="listbox" aria-label={props.label}>
+      {props.suggestions.map((suggestion, index) => (
+        <li
+          key={suggestion.place_id}
+          id={`${props.optionId}-${String(index)}`}
+          className={classes(styles.suggestion, index === props.active && styles.active)}
+          role="option"
+          aria-selected={index === props.active}
+          // A listbox option is not a button; the input keeps the focus.
+          onMouseDown={(event) => {
+            event.preventDefault();
+            props.onChoose(index);
+          }}
+        >
+          <span className={styles.name}>{suggestion.primary}</span>
+          <span className={styles.where}>{suggestion.secondary}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export function AddressSearch(props: {
   /** The building in the draft, whether chosen or typed over. */
   readonly value: string;
@@ -165,25 +201,14 @@ export function AddressSearch(props: {
         }}
       />
       {shown && (
-        <ul className={styles.suggestions} id={listId} role="listbox" aria-label={words.label}>
-          {suggestions.map((suggestion, index) => (
-            <li
-              key={suggestion.place_id}
-              id={`${optionId}-${String(index)}`}
-              className={classes(styles.suggestion, index === active && styles.active)}
-              role="option"
-              aria-selected={index === active}
-              // A listbox option is not a button; the input keeps the focus.
-              onMouseDown={(event) => {
-                event.preventDefault();
-                choose(index);
-              }}
-            >
-              <span className={styles.name}>{suggestion.primary}</span>
-              <span className={styles.where}>{suggestion.secondary}</span>
-            </li>
-          ))}
-        </ul>
+        <SuggestionList
+          listId={listId}
+          optionId={optionId}
+          label={words.label}
+          suggestions={suggestions}
+          active={active}
+          onChoose={choose}
+        />
       )}
       {shown && <p className={styles.attribution}>{words.attribution}</p>}
       {hint !== null && (
