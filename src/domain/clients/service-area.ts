@@ -273,6 +273,45 @@ export async function pincodesNotReady(
  * and a change that would leave no served pincode at all, which would put every
  * client on the waitlist.
  */
+type NamingAction = "pincode.rename" | "pincode.neighbourhoods";
+
+/** A pincode's area renamed, and its neighbourhoods changed, each audited with what it was. */
+function namingStatements(
+  db: D1Database,
+  input: {
+    readonly was: AreaPincode;
+    readonly change: AreaChange;
+    readonly entry: (action: NamingAction, pincode: string) => AuditEntry;
+    readonly actorId: string;
+    readonly now: Date;
+  },
+): D1PreparedStatement[] {
+  const { was, change, entry, now } = input;
+  const statements: D1PreparedStatement[] = [];
+  if (change.area !== undefined && renamed(was, change)) {
+    statements.push(
+      auditStatement(
+        db,
+        { ...entry("pincode.rename", change.pincode), detail: { from: was.area, to: change.area } },
+        now,
+      ),
+      db
+        .prepare("UPDATE serviceable_pincodes SET area = ?2, area_named_by = ?3 WHERE pincode = ?1")
+        .bind(change.pincode, change.area, input.actorId),
+    );
+  }
+  if (change.neighbourhoods !== undefined && renamedNeighbourhoods(was, change)) {
+    const detail = { from: was.neighbourhoods.join("; "), to: change.neighbourhoods.join("; ") };
+    statements.push(
+      auditStatement(db, { ...entry("pincode.neighbourhoods", change.pincode), detail }, now),
+      db
+        .prepare("UPDATE serviceable_pincodes SET neighbourhoods = ?2 WHERE pincode = ?1")
+        .bind(change.pincode, JSON.stringify(change.neighbourhoods)),
+    );
+  }
+  return statements;
+}
+
 export async function setServiceArea(
   db: D1Database,
   input: {
@@ -350,34 +389,7 @@ export async function setServiceArea(
       );
     }
 
-    if (change.area !== undefined && renamed(was, change)) {
-      statements.push(
-        auditStatement(
-          db,
-          { ...entry("pincode.rename", change.pincode), detail: { from: was.area, to: change.area } },
-          now,
-        ),
-        db
-          .prepare("UPDATE serviceable_pincodes SET area = ?2, area_named_by = ?3 WHERE pincode = ?1")
-          .bind(change.pincode, change.area, actor.id),
-      );
-    }
-
-    if (change.neighbourhoods !== undefined && renamedNeighbourhoods(was, change)) {
-      statements.push(
-        auditStatement(
-          db,
-          {
-            ...entry("pincode.neighbourhoods", change.pincode),
-            detail: { from: was.neighbourhoods.join("; "), to: change.neighbourhoods.join("; ") },
-          },
-          now,
-        ),
-        db
-          .prepare("UPDATE serviceable_pincodes SET neighbourhoods = ?2 WHERE pincode = ?1")
-          .bind(change.pincode, JSON.stringify(change.neighbourhoods)),
-      );
-    }
+    statements.push(...namingStatements(db, { was, change, entry, actorId: actor.id, now }));
   }
 
   if (statements.length > 0) await db.batch(statements);

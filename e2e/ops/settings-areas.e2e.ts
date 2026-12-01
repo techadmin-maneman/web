@@ -379,6 +379,7 @@ test.describe("the service area", () => {
     const added = {
       pincode: "400050",
       area: "Bandra West",
+      neighbourhoods: [],
       city: "Mumbai",
       served: false,
       launch_on: null,

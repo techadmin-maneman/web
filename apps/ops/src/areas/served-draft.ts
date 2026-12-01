@@ -31,7 +31,7 @@ export const rowOf = (pincode: ServedPincode): Row => ({
 });
 
 /** The names typed, split by semicolons: a blank between two is nothing. */
-export const namesOf = (typed: string): string[] =>
+const namesOf = (typed: string): string[] =>
   typed
     .split(";")
     .map((name) => name.trim())
