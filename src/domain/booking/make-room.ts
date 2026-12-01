@@ -33,6 +33,8 @@ export interface RoomTaker {
 /** What one day of the booking's city makes room on: its drafts, its technicians' days and homes, and the rules. */
 export interface RoomDay {
   readonly date: string;
+  /** India's date now, which decides who is still in training (src/policy/training.ts). */
+  readonly today: string;
   readonly drafts: readonly DraftRow[];
   readonly plans: DayPlans;
   readonly radii: ReadonlyMap<string, Radius>;
@@ -94,7 +96,7 @@ export async function roomOn(db: D1Database, day: RoomDay, booking: RoomFor): Pr
   if (day.drafts.length === 0) return found;
   let clientVisits: ReturnType<typeof visitsOfClients> | null = null;
   const read = {
-    able: ableOnce(db),
+    able: ableOnce(db, day.today),
     visits: () => {
       clientVisits ??= visitsOfClients(
         db,

@@ -359,13 +359,19 @@ describe("a service's prices", () => {
     expect((await price("consultation", "premium", "2026-09-30", 4_500_000)).status).toBe(200);
   });
 
-  it("still refuses a price from today or before: today's may be quoted already, an earlier one invoiced", async () => {
+  it("refuses a price from before today, and from today where one was in force before: it may be quoted already", async () => {
     await post("/api/services", { kind: "consultation", name: "Premium" });
-    for (const validFrom of ["2026-09-20", "2026-09-21"]) {
-      const answer = await price("consultation", "premium", validFrom);
-      expect(answer.status, validFrom).toBe(400);
-      expect(await answer.json()).toMatchObject({ error: { code: "invalid_request", fields: ["valid_from"] } });
-    }
+    const before = await price("consultation", "premium", "2026-09-20");
+    expect(before.status).toBe(400);
+    expect(await before.json()).toMatchObject({ error: { code: "invalid_request", fields: ["valid_from"] } });
+    // Its first price: nobody can have been quoted it, so today will do.
+    expect((await price("consultation", "premium", "2026-09-21")).status).toBe(200);
+
+    await post("/api/services", { kind: "consultation", name: "Deluxe" });
+    await pricedSince("consultation", "deluxe", "2026-09-01");
+    const today = await price("consultation", "deluxe", "2026-09-21");
+    expect(today.status).toBe(400);
+    expect(await today.json()).toMatchObject({ error: { code: "invalid_request", fields: ["valid_from"] } });
   });
 
   // A first fit costs its hair system and its service visit (docs/decisions/0211-packages.md).

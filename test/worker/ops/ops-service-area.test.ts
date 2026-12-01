@@ -169,6 +169,12 @@ describe("the service area", () => {
     expect(await answer.json()).toMatchObject({ error: { code: "no_technician", fields: ["122018"] } });
   });
 
+  it("serves a city whose technician's training ended before today", async () => {
+    await env.DB.prepare("UPDATE technicians SET training_end_date = '2026-09-20' WHERE city = 'Gurgaon'").run();
+    const answer = await post("/api/service-area", { changes: [{ pincode: "122018", served: true, launch_on: null }] });
+    expect(answer.status).toBe(200);
+  });
+
   it("takes the reason from a national Admin alone, and serves nothing for anyone else", async () => {
     await env.DB.prepare("UPDATE technicians SET fits_trained = 0 WHERE city = 'Gurgaon'").run();
     await listStaff("growth@maneman.test", ["growth:manage:national"]);

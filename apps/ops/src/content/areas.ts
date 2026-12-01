@@ -166,8 +166,8 @@ export const areas = {
           : "No technician out of training",
       fitters: (ready: boolean, count: number) =>
         ready ? `${String(count)} trained to fit` : "No technician trained to fit",
-      hours: (ready: boolean, count: number) =>
-        ready ? "Working hours set" : `${String(count)} without working hours`,
+      hours: (_ready: boolean, count: number) =>
+        count === 0 ? "Working hours set" : `${String(count)} on the city’s hours`,
       homes: (ready: boolean, count: number) => (ready ? "Home pins set" : `${String(count)} without a home pin`),
       stockroom: (ready: boolean) => (ready ? "Stockroom set up" : "No stockroom"),
       gst: (ready: boolean) => (ready ? "GST registered for the state" : "No GST registration for the state"),
@@ -199,12 +199,12 @@ export const areas = {
     nearest: (name: string, km: number) => `${name}, ${String(km)}\u00a0km`,
     allReached: "Every served pincode is within someone’s ring.",
     unmeasured: "Set your technicians’ homes to see their reach.",
-    chooseUnreached: "Choose them",
+    chooseUnreached: (count: number) => `Choose ${count === 1 ? "it" : `these ${String(count)}`} in the list`,
     within: (name: string, km: number, ring: number, count: number) =>
       // No dot between its parts, which a narrow screen left hanging at a line's end.
       `${name}: ${String(km)}\u00a0km, ring\u00a0${String(ring)}\u00a0km, ${count === 1 ? "1\u00a0pincode" : `${String(count)}\u00a0pincodes`} within the radius`,
-    chooseWithin: (name: string) => `Choose the pincodes within ${name}’s radius`,
-    choose: "Choose",
+    chooseWithin: (name: string, count: number) =>
+      `Choose ${name}’s ${count === 1 ? "1\u00a0pincode" : `${String(count)}\u00a0pincodes`} in the list`,
   },
   /** Demand for pincodes not served yet, and how the last month's launches went (ADR 0224). */
   demand: {

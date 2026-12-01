@@ -168,6 +168,11 @@ describe("a city's own closed days, and first fits", () => {
     expect(await holdAt(GURGAON)).toBe("Imran Qureshi");
   });
 
+  it("books a technician whose training ended before today, with no one marking it done", async () => {
+    await env.DB.prepare("UPDATE technicians SET training_end_date = '2026-09-20' WHERE id = 't1'").run();
+    expect(await holdAt(GURGAON)).toBe("Imran Qureshi");
+  });
+
   // A replacement fits a hair system too, so it needs a trained fitter as a first fit does.
   it("holds a replacement only with a technician trained to fit, and a service visit with anyone", async () => {
     await env.DB.prepare("UPDATE technicians SET fits_trained = 0 WHERE id = 't1'").run();

@@ -21,7 +21,12 @@ let code: string;
 
 /** Each technician offered, by ID, with where the piece is for them. */
 async function offered(fitting: { product: string | null } | null): Promise<Record<string, string | null>> {
-  const { technicians, pieces } = await techniciansFor(env.DB, null, { pincode: "122018", personId: CLIENT }, fitting);
+  const { technicians, pieces } = await techniciansFor(
+    env.DB,
+    null,
+    { pincode: "122018", personId: CLIENT, today: "2026-09-21" },
+    fitting,
+  );
   return Object.fromEntries(technicians.map((each) => [each.id, pieces.get(each.id) ?? null]));
 }
 

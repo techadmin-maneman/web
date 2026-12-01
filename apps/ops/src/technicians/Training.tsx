@@ -1,10 +1,12 @@
-// A technician's training: the day it is expected to end, given when they are added or on their details, and cleared
-// once ops mark it done. In training, they take no visit of any kind
+// A technician's training: the day it is expected to end, given when they are added or on their details. In training
+// through that day, they take no visit of any kind, and are out of it from the next, or once ops clear the date
 // (docs/decisions/0278-a-technician-in-training-takes-no-visits.md).
 
 import { EditableRow } from "@maneman/ui/EditableRow";
 import { DateInput, Field } from "@maneman/ui/Field";
-import { shortDate } from "@maneman/web-kit/dates";
+import { apiNow } from "@maneman/web-kit/clock";
+import { shortDate, todayInIndia } from "@maneman/web-kit/dates";
+import { inTraining } from "@rules/policy/training.ts";
 import { technicians } from "../content.ts";
 import { EDITING } from "../content/common.ts";
 
@@ -27,6 +29,12 @@ export function TrainingField({ value, onChange }: { value: string; onChange: (d
   );
 }
 
+/** What their training row reads: none, the day it ends, or the day it ended. */
+function trainingWords(endsOn: string | null): string {
+  if (endsOn === null) return copy.none;
+  return inTraining(endsOn, todayInIndia(apiNow())) ? shortDate(endsOn) : copy.ended(shortDate(endsOn));
+}
+
 /** Their training on their details: the day it is expected to end, changed, or cleared once it is done. */
 export function TrainingRow({
   endsOn,
@@ -42,7 +50,7 @@ export function TrainingRow({
       label={copy.until}
       words={EDITING}
       mayChange={mayChange}
-      value={endsOn === null ? copy.none : shortDate(endsOn)}
+      value={trainingWords(endsOn)}
       start={() => endsOn ?? ""}
       save={(typed) => save(typed === "" ? null : typed)}
     >

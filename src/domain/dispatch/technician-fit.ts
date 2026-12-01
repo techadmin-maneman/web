@@ -6,6 +6,7 @@
 import { isAFitting } from "../../config/visit-types.ts";
 import { bookingCity, type Technician } from "../booking/occupancy.ts";
 import type { LiveJob } from "./dispatch-landing.ts";
+import { inTraining, outOfTrainingSql } from "../../policy/training.ts";
 
 /**
  * Why a technician may not take the visit; null where they may. Its own technician always may. Another must be out
@@ -15,6 +16,7 @@ export async function whyNotThem(
   db: D1Database,
   job: LiveJob,
   technicianId: string,
+  today: string,
 ): Promise<"in_training" | "other_city" | "not_trained" | null> {
   if (technicianId === job.technician_id) return null;
   const row = await db
@@ -30,7 +32,7 @@ export async function whyNotThem(
       fits_trained: number;
       training_end_date: string | null;
     }>();
-  if (row !== null && row.training_end_date !== null) return "in_training";
+  if (row !== null && inTraining(row.training_end_date, today)) return "in_training";
   const where = row?.visit_city ?? null;
   if (where !== null && row?.technician_city !== where) return "other_city";
   return isAFitting(job.type) && row?.fits_trained !== 1 ? "not_trained" : null;
@@ -41,16 +43,16 @@ export async function whyNotThem(
  * where it is unknown; for a first fit, only those trained to fit. A test client's visit goes only to a test technician, and a client's to
  * none, as booking keeps them (src/domain/booking/occupancy.ts).
  */
-export function roomTechnicians(db: D1Database, job: LiveJob): Promise<Technician[]> {
+export function roomTechnicians(db: D1Database, job: LiveJob, today: string): Promise<Technician[]> {
   return db
     .prepare(
       `SELECT t.id, t.name, t.initials FROM technicians t
        WHERE t.active = 1 AND (t.id = ?1 OR ((${bookingCity("?2", "?3")} IS NULL OR t.city = ${bookingCity("?2", "?3")})
-         AND (?4 = 0 OR t.fits_trained = 1) AND t.training_end_date IS NULL
+         AND (?4 = 0 OR t.fits_trained = 1) AND ${outOfTrainingSql("t", "?5")}
          AND t.test_record = (SELECT COALESCE(MAX(p.test_record), 0) FROM people p WHERE p.id = ?3)))
        ORDER BY t.name`,
     )
-    .bind(job.technician_id, job.service_pincode, job.person_id, isAFitting(job.type) ? 1 : 0)
+    .bind(job.technician_id, job.service_pincode, job.person_id, isAFitting(job.type) ? 1 : 0, today)
     .all<Technician>()
     .then((all) => all.results);
 }

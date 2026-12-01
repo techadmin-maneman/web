@@ -42,14 +42,14 @@ export type Able = Awaited<ReturnType<typeof techniciansFor>>;
  * Who could take each draft, read once for each pincode and kind of client among the drafts that fit nothing, which
  * nothing else of the client's changes; and for each fit, by its client's piece.
  */
-export function ableOnce(db: D1Database): (row: DraftRow) => Promise<Able> {
+export function ableOnce(db: D1Database, today: string): (row: DraftRow) => Promise<Able> {
   const read = new Map<string, Promise<Able>>();
   return (row) => {
     const fitting = fittingOf(row.type, row.tier);
     const place = { pincode: row.service_pincode, personId: row.person_id };
-    if (fitting !== null) return techniciansFor(db, null, place, fitting);
+    if (fitting !== null) return techniciansFor(db, null, { ...place, today }, fitting);
     const key = `${row.service_pincode ?? ""}|${String(row.test_record)}`;
-    const known = read.get(key) ?? techniciansFor(db, null, place);
+    const known = read.get(key) ?? techniciansFor(db, null, { ...place, today });
     read.set(key, known);
     return known;
   };

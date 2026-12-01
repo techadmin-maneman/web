@@ -208,9 +208,9 @@ export function registerOpsWaitlist(app: App): void {
       return refuse(c, "launch_in_future", ["launch_on"]);
     }
     // Nobody could book there yet, and the waitlist would be told we come.
-    if ((await pincodesWithNoTechnician(db, [pin])).length > 0) return refuse(c, "no_technician");
+    if ((await pincodesWithNoTechnician(db, [pin], today)).length > 0) return refuse(c, "no_technician");
     // Nor where nobody can fit, or there is no stockroom: an Admin serves such a city from Served, saying why.
-    if ((await pincodesNotReady(db, [known])).length > 0) return refuse(c, "not_ready");
+    if ((await pincodesNotReady(db, [known], today)).length > 0) return refuse(c, "not_ready");
     const staff = actorOf(c);
     const { alerts } = await launchPincode(db, {
       pincode: launchedPincode(known),

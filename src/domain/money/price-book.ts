@@ -116,7 +116,12 @@ const isVisit = (item: PriceItem): item is VisitType => VISIT_TYPES.some((type) 
  * day the price applies from; a late fee is one figure a kind, its standard tier's.
  */
 export async function priceRefusal(db: D1Database, price: PriceChange, today: string): Promise<PriceRefusal | null> {
-  const figures = checkPrice(price, today);
+  // Priced before today: a client may have been quoted it today. A first price set today can still be put right today.
+  const priced = await db
+    .prepare("SELECT 1 FROM price_book WHERE item = ?1 AND tier = ?2 AND valid_from < ?3 LIMIT 1")
+    .bind(price.item, price.tier, today)
+    .first();
+  const figures = checkPrice(price, firstPriceDay(today, priced !== null));
   if (figures !== null) return figures;
   if (price.item === "first_fit") {
     return { field: "item", says: "A first fit costs its hair system and its service visit. Price those." };
@@ -149,7 +154,7 @@ async function hairSystemRefusal(db: D1Database, price: PriceChange): Promise<Pr
 
 function checkPrice(
   price: { readonly amount: number; readonly gst_percent: number; readonly valid_from: string },
-  today: string,
+  firstDay: string,
 ): PriceRefusal | null {
   const { minPaise, maxPaise, minGstPercent, maxGstPercent } = PRICE_BOUNDS;
   if (!Number.isInteger(price.amount) || price.amount < minPaise || price.amount > maxPaise) {
@@ -162,8 +167,8 @@ function checkPrice(
       says: `GST is a whole percentage from ${String(minGstPercent)} to ${String(maxGstPercent)}.`,
     };
   }
-  if (price.valid_from < firstPriceDay(today)) {
-    return { field: "valid_from", says: "A new price applies from tomorrow at the earliest." };
+  if (price.valid_from < firstDay) {
+    return { field: "valid_from", says: "A price applies from tomorrow at the earliest, as one applies today." };
   }
   return null;
 }

@@ -9,6 +9,7 @@ import { DrawerButton } from "@maneman/ui/DrawerButton";
 import { StatTile, StatTiles } from "@maneman/ui/StatTile";
 import { useLoad } from "@maneman/ui/useLoad";
 import { apiNow } from "@maneman/web-kit/clock";
+import { inTraining } from "@rules/policy/training.ts";
 import { longDate, shortDate, todayInIndia } from "@maneman/web-kit/dates";
 import { useCallback, useMemo, type ReactNode } from "react";
 import { api, type Technician, type TechnicianSummary } from "../api.ts";
@@ -52,8 +53,8 @@ function headOf(summary: TechnicianSummary, active: Technician | null, grade: st
   return {
     badges: [
       standingOf(active),
-      // In training, no visits of any kind till ops mark it done (ADR 0278).
-      ...(summary.training_end_date === null
+      // In training, no visits of any kind, through the day it ends (ADR 0278).
+      ...(summary.training_end_date === null || !inTraining(summary.training_end_date, todayInIndia(apiNow()))
         ? []
         : [{ words: copy.inTraining(shortDate(summary.training_end_date)), tone: "attention" as const }]),
     ],

@@ -7,6 +7,7 @@ import { bookedLength } from "../../policy/visit-length.ts";
 import { minutesBetween } from "../../lib/durations.ts";
 import { fitCode } from "../inventory/stock-gap.ts";
 import type { Piece } from "../../policy/allotment.ts";
+import { outOfTrainingSql } from "../../policy/training.ts";
 
 /** The days ops black out between two dates: nobody is offered a visit on them. */
 export async function loadBlackouts(
@@ -84,7 +85,7 @@ const TECHNICIANS_IN_THE_CITY = `SELECT t.id, t.name, t.initials,
       ELSE 'none' END AS piece
   FROM technicians t
   WHERE t.active = 1 AND (t.id = ?3 OR (t.city = ${bookingCity("?1", "?2")} AND (?4 = 0 OR t.fits_trained = 1)
-    AND t.training_end_date IS NULL
+    AND ${outOfTrainingSql("t", "?6")}
     AND (?2 IS NULL OR t.test_record = (SELECT COALESCE(MAX(p.test_record), 0) FROM people p WHERE p.id = ?2))))
   ORDER BY t.id = ?3 DESC, t.name`;
 
@@ -109,13 +110,13 @@ export const fittingOf = (type: VisitType | null, tier: string | null): Fitting 
 export async function techniciansFor(
   db: D1Database,
   moving: Moving | null,
-  place: VisitPlace,
+  place: VisitPlace & { readonly today: string },
   fitting: Fitting | null = null,
 ): Promise<{ technicians: Technician[]; pieces: ReadonlyMap<string, Piece> }> {
   const code = fitting === null || place.personId === null ? null : await fitCode(db, place.personId, fitting.product);
   const { results } = await db
     .prepare(TECHNICIANS_IN_THE_CITY)
-    .bind(place.pincode, place.personId, moving?.technicianId ?? null, fitting === null ? 0 : 1, code)
+    .bind(place.pincode, place.personId, moving?.technicianId ?? null, fitting === null ? 0 : 1, code, place.today)
     .all<Technician & { piece: Piece | null }>();
   const pieces = new Map<string, Piece>();
   for (const row of results) if (row.piece !== null) pieces.set(row.id, row.piece);

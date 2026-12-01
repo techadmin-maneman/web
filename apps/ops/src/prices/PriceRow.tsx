@@ -1,11 +1,11 @@
-// A price on a line of its own, changed where it reads (@maneman/ui/EditableRow): the price in force, and beneath it
-// each still to come with its day and a way to withdraw it. A new price asks its day in the same row, tomorrow to begin with, so
-// none starts today by accident, and its boxes open on the price in force, its GST included, so no change of rate
-// slips through unseen (docs/decisions/0071-what-ops-see-before-a-setting-changes.md).
+// A price on a line of its own, changed where it reads (@maneman/ui/EditableRow): the price in force, those to come
+// beneath it. A new one asks its figure, GST and day, each box named; it opens on the price in force, so no change of
+// rate slips through unseen (docs/decisions/0071-what-ops-see-before-a-setting-changes.md), and a first one at 18%
+// (docs/decisions/0274-gst-on.md). Its day: tomorrow where one applies already, today for a first (src/policy/prices.ts).
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { TextButton } from "@maneman/ui/TextLink";
-import { DateInput, NumberInput } from "@maneman/ui/Field";
+import { DateInput, Field, NumberInput, type FieldControl } from "@maneman/ui/Field";
 import { EditableRow } from "@maneman/ui/EditableRow";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { ChangeInDialog } from "@maneman/ui/change-in-dialog";
@@ -22,6 +22,9 @@ import styles from "./price-row.module.css";
 
 const copy = packagesCopy.price;
 const errors = packagesCopy.errors;
+
+/** The GST a first price opens on: every visit is taxed at 18%. */
+const FIRST_GST = "18";
 
 /** "Rs. 2,200", what the client pays, with the GST in it where it has some. */
 export const priceText = (price: { readonly amount: number; readonly gst_percent: number }): string =>
@@ -69,7 +72,8 @@ function PriceEditor(props: PriceRowProps & { readonly className?: string | unde
   const { prices, today } = props;
   const inForce = prices.find((price) => price.in_force);
   const toCome = prices.filter((price) => price.valid_from > today).reverse();
-  const tomorrow = addDays(today, 1);
+  // A price in force before today may be quoted already, so a new one waits for tomorrow; a first one may start today.
+  const firstDay = inForce !== undefined && inForce.valid_from < today ? addDays(today, 1) : today;
   const startFrom = toCome.at(-1) ?? inForce;
 
   const save = async (typed: Typed): Promise<string | null> => {
@@ -104,25 +108,45 @@ function PriceEditor(props: PriceRowProps & { readonly className?: string | unde
       }
       start={() => ({
         rupees: startFrom === undefined ? "" : rupeesTyped(startFrom.amount),
-        gst: startFrom === undefined ? "0" : String(startFrom.gst_percent),
-        from: tomorrow,
+        gst: startFrom === undefined ? FIRST_GST : String(startFrom.gst_percent),
+        from: firstDay,
       })}
       save={save}
     >
-      {(control, typed, type) => (
-        <>
+      {(control, typed, type) => <PriceBoxes control={control} typed={typed} type={type} firstDay={firstDay} />}
+    </EditableRow>
+  );
+}
+
+/** A new price's three boxes, each named over it: the figure, which the row's own name labels, its GST and its day. */
+function PriceBoxes(props: {
+  readonly control: FieldControl;
+  readonly typed: Typed;
+  readonly type: (next: Typed) => void;
+  readonly firstDay: string;
+}) {
+  const { control, typed, type } = props;
+  return (
+    <span className={styles.fields}>
+      <span className={styles.field}>
+        <span className={styles.caption} aria-hidden="true">
+          {copy.amount}
+        </span>
+        <NumberInput
+          {...control}
+          aria-label={copy.amount}
+          width="amount"
+          inputMode="numeric"
+          value={typed.rupees}
+          onChange={(event) => {
+            type({ ...typed, rupees: event.target.value });
+          }}
+        />
+      </span>
+      <Field label={copy.gst} className={styles.field}>
+        {(gst) => (
           <NumberInput
-            {...control}
-            aria-label={copy.amount}
-            width="amount"
-            inputMode="numeric"
-            value={typed.rupees}
-            onChange={(event) => {
-              type({ ...typed, rupees: event.target.value });
-            }}
-          />
-          <NumberInput
-            aria-label={copy.gst}
+            {...gst}
             width="figure"
             inputMode="numeric"
             value={typed.gst}
@@ -130,18 +154,21 @@ function PriceEditor(props: PriceRowProps & { readonly className?: string | unde
               type({ ...typed, gst: event.target.value });
             }}
           />
-          <span className={styles.from}>{copy.from}</span>
+        )}
+      </Field>
+      <Field label={copy.from} className={styles.field}>
+        {(from) => (
           <DateInput
-            aria-label={copy.from}
-            min={tomorrow}
+            {...from}
+            min={props.firstDay}
             value={typed.from}
             onChange={(event) => {
               type({ ...typed, from: event.target.value });
             }}
           />
-        </>
-      )}
-    </EditableRow>
+        )}
+      </Field>
+    </span>
   );
 }
 

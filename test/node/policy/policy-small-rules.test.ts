@@ -58,8 +58,12 @@ describe("a piece step", () => {
 });
 
 describe("a new price", () => {
-  it("starts tomorrow at the soonest, across a month's end", () => {
-    expect(firstPriceDay("2026-09-30")).toBe("2026-10-01");
+  it("starts tomorrow at the soonest where one applies already, across a month's end", () => {
+    expect(firstPriceDay("2026-09-30", true)).toBe("2026-10-01");
+  });
+
+  it("starts today where there is no price yet, which nobody can have been quoted", () => {
+    expect(firstPriceDay("2026-09-30", false)).toBe("2026-09-30");
   });
 });
 

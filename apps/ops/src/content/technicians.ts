@@ -298,6 +298,8 @@ export const technicians = {
     /** The box on Add a technician, which may be left blank. */
     optional: "In training until (optional)",
     none: "Not in training",
+    /** Their training's day has passed, so they take visits: "Ended 30 Nov". */
+    ended: (day: string) => `Ended ${day}`,
   },
   /** Their pay grade, which only Finance give (docs/decisions/0307-the-people-rulings.md). */
   payGrade: {

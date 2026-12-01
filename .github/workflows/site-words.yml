@@ -4,12 +4,15 @@
 # runs about every half hour, it asks staging for each of them, and builds and deploys mm-site only for a set no run
 # here has built yet. It builds the commit staging's mm-api runs, as
 # /api/health names it, never main's head, which may not have passed its checks; and it ships only while staging still
-# runs that commit, since a staging deploy that lands meanwhile builds with the published words itself. Production takes
-# them with a release.
+# runs that commit, since a staging deploy that lands meanwhile builds with the published words itself. Production's
+# site is rebuilt the same way, by the second job: for any new set, a publish or none, as a city served there must show
+# on the site without a release; never while a production release runs, which builds with them itself.
 #
 # Secrets, on the GitHub Environment "staging":
 #   CLOUDFLARE_API_TOKEN                            staging's deploy token (docs/runbook.md)
 #   CF_ACCESS_CLIENT_ID, CF_ACCESS_CLIENT_SECRET    Access service token, to read the publish past Access
+# On the GitHub Environment "production":
+#   CLOUDFLARE_API_TOKEN                            production's deploy token (docs/runbook.md)
 name: site-words
 
 on:
@@ -19,6 +22,8 @@ on:
 
 permissions:
   contents: read
+  # The production job asks whether a production release is running.
+  actions: read
 
 # A queue of its own: in the deploy's, a run waiting behind a deploy would cancel the next merge's waiting deploy.
 concurrency:
@@ -99,4 +104,76 @@ jobs:
             exit 0
           fi
           node scripts/release/release.ts ship --worker mm-site --env staging --tag "$SHA" --message "words $PUBLISH on $SHA"
+          echo "$PUBLISH" > .site-words-built
+
+  publish-production:
+    name: publish the site's words to production
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: production
+      url: https://maneman.in
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+    steps:
+      # Production's publish may be none: its served cities and Care's hours are built all the same.
+      - name: Production's latest publish, Care's hours and the cities served
+        id: latest
+        run: |
+          answer=$(curl -fsS --retry 3 https://maneman.in/api/site-words)
+          cities=$(curl -fsS --retry 3 https://maneman.in/api/served-cities | jq -c '.cities // []')
+          publish=$(echo "$answer" | jq -r '.id // "none"')
+          read_in=$(echo "$answer" | jq -c --argjson cities "$cities" '[.care_times // {}, $cities]')
+          echo "id=$publish-$(echo "$read_in" | sha256sum | cut -c1-12)" >> "$GITHUB_OUTPUT"
+
+      - name: The commit production runs, while no release is running
+        id: running
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          releasing=$(gh run list --repo "${{ github.repository }}" --workflow deploy-production.yml             --status in_progress --json databaseId --jq length)
+          if [ "$releasing" -gt 0 ]; then
+            echo "::notice::a production release is running; it builds the site with the words itself"
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          sha=$(curl -fsS --retry 3 https://maneman.in/api/health | jq -r '.commit // empty')
+          if [ -z "$sha" ]; then echo "::error::production's health names no commit"; exit 1; fi
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
+      - name: Built already?
+        id: built
+        if: steps.running.outputs.skip != 'true'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .site-words-built
+          key: site-words-production-${{ steps.latest.outputs.id }}
+          lookup-only: true
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.running.outputs.skip != 'true' && steps.built.outputs.cache-hit != 'true'
+        with:
+          ref: ${{ steps.running.outputs.sha }}
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        if: steps.running.outputs.skip != 'true' && steps.built.outputs.cache-hit != 'true'
+
+      - name: Build the site (production), with the words published for it
+        if: steps.running.outputs.skip != 'true' && steps.built.outputs.cache-hit != 'true'
+        run: npm run build:site -- --env production --words
+
+      - name: Deploy mm-site, while production still runs the commit built and no release has begun
+        if: steps.running.outputs.skip != 'true' && steps.built.outputs.cache-hit != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PUBLISH: ${{ steps.latest.outputs.id }}
+          SHA: ${{ steps.running.outputs.sha }}
+        run: |
+          now=$(curl -fsS --retry 3 https://maneman.in/api/health | jq -r '.commit // empty')
+          releasing=$(gh run list --repo "${{ github.repository }}" --workflow deploy-production.yml             --status in_progress --json databaseId --jq length)
+          if [ "$now" != "$SHA" ] || [ "$releasing" -gt 0 ]; then
+            echo "::notice::production moved on while this built $SHA: its release carries the words"
+            exit 0
+          fi
+          node scripts/release/release.ts ship --worker mm-site --env production --tag "$SHA" --message "words $PUBLISH on $SHA"
           echo "$PUBLISH" > .site-words-built

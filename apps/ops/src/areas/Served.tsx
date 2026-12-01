@@ -185,6 +185,12 @@ function AddInHead(props: { cities: readonly string[]; onAdded: (rows: readonly 
   );
 }
 
+/** Pincodes chosen from the reach beneath: what was chosen, and what can be done with it, stand at the list's head. */
+const choosingIn = (setChosen: (pincodes: ReadonlySet<string>) => void) => (pincodes: ReadonlySet<string>) => {
+  setChosen(pincodes);
+  document.getElementById("area")?.scrollIntoView({ block: "start" });
+};
+
 /** The list as it stands, as the file ops edit and upload back. */
 function DownloadCsv({ pincodes }: { pincodes: readonly ServedPincode[] }) {
   return (
@@ -293,7 +299,7 @@ function Area({ pincodes: loadedPincodes, cities }: { pincodes: readonly ServedP
           }}
         />
       )}
-      <Beneath city={city} cities={cities} onChoose={setChosen} onAdded={addRows} />
+      <Beneath city={city} cities={cities} onChoose={choosingIn(setChosen)} onAdded={addRows} />
     </>
   );
 }

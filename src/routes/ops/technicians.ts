@@ -130,8 +130,9 @@ const TrainingSchema = z.iso
   .optional()
   .openapi({
     description:
-      "The day their training is expected to end, which the console shows: in training, they are offered and given " +
-      "no visit of any kind until ops send null, marking it done (ADR 0278). Left out on adding: not in training.",
+      "The day their training is expected to end, which the console shows: in training through that day, they are " +
+      "offered and given no visit of any kind; out of it from the next day, or at once when ops send null (ADR 0278). " +
+      "Left out on adding: not in training.",
   });
 
 const StartedSchema = z.iso

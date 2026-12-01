@@ -34112,7 +34112,7 @@ export interface components {
             fits_trained?: boolean;
             /**
              * Format: date
-             * @description The day their training is expected to end, which the console shows: in training, they are offered and given no visit of any kind until ops send null, marking it done (ADR 0278). Left out on adding: not in training.
+             * @description The day their training is expected to end, which the console shows: in training through that day, they are offered and given no visit of any kind; out of it from the next day, or at once when ops send null (ADR 0278). Left out on adding: not in training.
              */
             training_end_date?: string | null;
             /**
@@ -34135,7 +34135,7 @@ export interface components {
             fits_trained?: boolean;
             /**
              * Format: date
-             * @description The day their training is expected to end, which the console shows: in training, they are offered and given no visit of any kind until ops send null, marking it done (ADR 0278). Left out on adding: not in training.
+             * @description The day their training is expected to end, which the console shows: in training through that day, they are offered and given no visit of any kind; out of it from the next day, or at once when ops send null (ADR 0278). Left out on adding: not in training.
              */
             training_end_date?: string | null;
             /**

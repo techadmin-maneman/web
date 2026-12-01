@@ -3,8 +3,8 @@
 // pincodes, which the bar above then serves, schedules or pauses.
 
 import { Split } from "@maneman/ui/Layout";
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { AreaSection } from "./AreaSection.tsx";
+import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
 
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
@@ -63,7 +63,7 @@ function Unreached({ reach, onChoose }: { reach: CityReach; onChoose: (pincodes:
       </ul>
       <div className={shared.actions}>
         <Button
-          icon={ACTION_ICONS.check}
+          icon={ACTION_ICONS.listPlus}
           variant="outline"
           size="small"
           narrow
@@ -71,7 +71,7 @@ function Unreached({ reach, onChoose }: { reach: CityReach; onChoose: (pincodes:
             onChoose(new Set(unreached.map((each) => each.pincode)));
           }}
         >
-          {copy.chooseUnreached}
+          {copy.chooseUnreached(unreached.length)}
         </Button>
       </div>
     </div>
@@ -92,17 +92,16 @@ function Within({ reach, onChoose }: { reach: CityReach; onChoose: (pincodes: Re
               {copy.within(technician.name, technician.radius_km, technician.ring_km, theirs.length)}
             </p>
             <Button
-              icon={ACTION_ICONS.check}
+              icon={ACTION_ICONS.listPlus}
               variant="outline"
               size="small"
               narrow
-              aria-label={copy.chooseWithin(technician.name)}
               disabled={theirs.length === 0}
               onClick={() => {
                 onChoose(new Set(theirs.map((each) => each.pincode)));
               }}
             >
-              {copy.choose}
+              {copy.chooseWithin(technician.name, theirs.length)}
             </Button>
           </li>
         );

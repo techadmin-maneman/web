@@ -9,6 +9,7 @@ import { launchReadiness, pausePincodes, READINESS_CHECKS, stopImpact } from "..
 import { actorOf } from "../../http/audit.ts";
 import type { App } from "../../http/context.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
+import { indiaDate } from "../../lib/india-time.ts";
 import { json } from "../../http/openapi.ts";
 import { opsRoute } from "../../http/session-routes.ts";
 import { routeReach } from "../../http/staff-access.ts";
@@ -173,7 +174,8 @@ export function registerPincodeLaunches(app: App): void {
 
   app.openapi(readinessRoute, async (c) => {
     const { city, pincode } = c.req.valid("query");
-    return c.json({ checks: await launchReadiness(c.env.DB, city, pincode ?? []) }, 200);
+    const today = indiaDate(c.var.deps.now());
+    return c.json({ checks: await launchReadiness(c.env.DB, { city, pincodes: pincode ?? [], today }) }, 200);
   });
 
   app.openapi(pauseRoute, async (c) => {

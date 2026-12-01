@@ -225,20 +225,20 @@ test("shows the day a technician's training ends, and marks it done on their det
   const inTraining = {
     ...TECHNICIANS,
     technicians: TECHNICIANS.technicians.map((each) =>
-      each.id === IMRAN ? { ...each, training_end_date: "2026-10-20" } : each,
+      each.id === IMRAN ? { ...each, training_end_date: "2027-10-20" } : each,
     ),
   };
   const { roster, reply } = rosterOf(inTraining);
   await openWith(page, { [CHANGE]: json({ id: IMRAN }) }, reply);
   await pageOf(page, "Imran Qureshi");
-  await expect(page.getByText(opsCopy.technicians.head.inTraining(shortDate("2026-10-20")))).toBeVisible();
+  await expect(page.getByText(opsCopy.technicians.head.inTraining(shortDate("2027-10-20")))).toBeVisible();
 
   await page.getByRole("button", { name: opsCopy.technicians.head.edit }).click();
   const main = page.getByRole("dialog", { name: "Imran Qureshi" });
   const training = opsCopy.technicians.training;
   await main.getByRole("button", { name: `${EDITING.change} ${training.until}` }).click();
   const day = main.getByLabel(training.until);
-  await expect(day).toHaveValue("2026-10-20");
+  await expect(day).toHaveValue("2027-10-20");
   await day.fill("");
   const sent = page.waitForRequest((request) => request.method() === "PATCH");
   roster.current = TECHNICIANS;

@@ -13,6 +13,7 @@ import { FREE_CHANGE_NOTICE_HOURS } from "../../policy/moving-a-visit.ts";
 import { type OneVisitState, paidAtTheVisit } from "../../policy/one-visit.ts";
 import { namesMoreThanItsKind } from "../../policy/services.ts";
 import { unitsFor } from "../../policy/visit-length.ts";
+import { outOfTrainingSql } from "../../policy/training.ts";
 import { bookedMinutes } from "../booking/occupancy.ts";
 import { loadSlotSchedule, type SlotSchedule } from "../booking/slot-times.ts";
 import { windowTimesOf, type WindowTimes } from "../../policy/slot-times.ts";
@@ -213,7 +214,7 @@ interface TechnicianRow {
 }
 
 /** The technicians on the board, each with whether staff access by place reaches them (1) or not (0). */
-const BOARD_TECHNICIANS = `SELECT id, name, initials, zone, training_end_date IS NOT NULL AS training,
+const BOARD_TECHNICIANS = `SELECT id, name, initials, zone, NOT ${outOfTrainingSql("t", "?2")} AS training,
     ${withinReach("technician", "t", "?1")} AS reached
   FROM technicians t WHERE active = 1 ORDER BY name`;
 const EVERYWHERE: PlacesReached = { kind: "everywhere" };
@@ -255,7 +256,7 @@ export async function dispatchBoard(
   // Read before the board, so a change made while it is read moves the version past this one.
   const version = await boardVersion(db);
   const [technicians, scheduled, untold, cities, schedule] = await Promise.all([
-    db.prepare(BOARD_TECHNICIANS).bind(reachBinding(reach)).all<TechnicianRow>(),
+    db.prepare(BOARD_TECHNICIANS).bind(reachBinding(reach), indiaDate(now)).all<TechnicianRow>(),
     db
       .prepare(BOARD_JOBS)
       .bind(fromAt, toAt, options.city, FREE_CHANGE_NOTICE_HOURS, reachBinding(reach))

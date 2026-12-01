@@ -22,6 +22,7 @@ const deps = {
     log: createLogger(),
   }),
   resolveAlert: createResolveAlert({ db: env.DB, now: () => NOW }),
+  now: () => NOW,
 };
 
 const openKeys = async () =>
@@ -62,6 +63,14 @@ describe("a city served with no active technician", () => {
     await env.DB.prepare("UPDATE technicians SET training_end_date = '2026-10-20' WHERE id = 't-gurgaon'").run();
     await tellOfUncoveredCities(env.DB, deps);
     expect(await openKeys()).toEqual(["city_uncovered:Gurgaon"]);
+  });
+
+  it("counts a technician whose training ended before today as working there", async () => {
+    await pincode("122018", "Sector 65", "Gurgaon", true);
+    await technician("t-gurgaon", "Gurgaon");
+    await env.DB.prepare("UPDATE technicians SET training_end_date = '2026-09-20' WHERE id = 't-gurgaon'").run();
+    await tellOfUncoveredCities(env.DB, deps);
+    expect(await openKeys()).toEqual([]);
   });
 });
 

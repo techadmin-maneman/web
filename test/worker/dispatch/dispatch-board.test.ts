@@ -282,8 +282,9 @@ describe("what the board carries of each visit", () => {
   });
 
   // The day draws a technician in training as not taking visits (docs/decisions/0332-the-rest-as-drawn.md).
-  it("says which technicians are in training, till ops mark it done", async () => {
-    await env.DB.prepare("UPDATE technicians SET training_end_date = '2026-09-01' WHERE id = ?1").bind(SAMEER).run();
+  it("says which technicians are in training, through the day it ends", async () => {
+    await env.DB.prepare("UPDATE technicians SET training_end_date = '2026-09-21' WHERE id = ?1").bind(SAMEER).run();
+    await env.DB.prepare("UPDATE technicians SET training_end_date = '2026-09-20' WHERE id = ?1").bind(IMRAN).run();
     const technicians = (await board("from=2026-09-22")).technicians;
     expect(technicians.find((each) => each.technician_id === IMRAN)?.in_training).toBe(false);
     expect(technicians.find((each) => each.technician_id === SAMEER)?.in_training).toBe(true);

@@ -83,6 +83,19 @@ describe("the price book", () => {
     expect(await lateFeeOn(env.DB, "late_fee_first_fit", "2026-09-22")).toMatchObject({ amount_ex_gst: 600_000 });
   });
 
+  // Nobody can have been quoted a price that did not exist, so a first one applies from today.
+  it("takes a first price from today, and corrects it the same day", async () => {
+    const { hairSystem } = await aPackage({ code: "lace", name: "Lace", firstFit: 3_000_000 });
+    await env.DB.prepare("DELETE FROM price_book WHERE item = 'hair_system' AND tier = ?1").bind(hairSystem).run();
+    const first = { item: "hair_system", tier: hairSystem, gst_percent: 18, valid_from: "2026-09-21" };
+    expect((await post("/api/prices", { ...first, amount: 3_200_000 })).status).toBe(200);
+    expect((await post("/api/prices", { ...first, amount: 3_100_000 })).status).toBe(200);
+    const row = await env.DB.prepare("SELECT amount_paise FROM price_book WHERE item = 'hair_system' AND tier = ?1")
+      .bind(hairSystem)
+      .all<{ amount_paise: number }>();
+    expect(row.results).toEqual([{ amount_paise: 3_100_000 }]);
+  });
+
   it("refuses part of a rupee, and a rate no GST slab reaches", async () => {
     const base = { item: "service", tier: "standard", gst_percent: 0, valid_from: "2026-09-22" };
     const partRupee = await post("/api/prices", { ...base, amount: 250_050 });

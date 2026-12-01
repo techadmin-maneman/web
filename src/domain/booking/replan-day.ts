@@ -7,7 +7,7 @@
 // which has no next pass, where a failed batch left it there (ADR 0297).
 
 import { ALERT_WORDS } from "../../config/alert-words.ts";
-import { addDays, indiaInstant } from "../../lib/india-time.ts";
+import { addDays, indiaDate, indiaInstant } from "../../lib/india-time.ts";
 import { timeOf, type PlanDay } from "../../policy/day-plan.ts";
 import { replan, strandedOn, type Draft } from "../../policy/replan.ts";
 import type { AlertOnce } from "../platform/alerts.ts";
@@ -141,7 +141,7 @@ export async function replanDay(
   if (read === null) return { moved: 0, stranded: [], unmoved: [] };
   const { rows, plans, days, radii } = read;
   const working = new Set(days.keys());
-  const able = ableOnce(db);
+  const able = ableOnce(db, indiaDate(now));
   const visitsOf = await visitsOfClients(
     db,
     rows.flatMap((row) => row.person_id ?? []),
