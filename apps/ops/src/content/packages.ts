@@ -92,7 +92,7 @@ export const packagesCopy = {
     cost: "Cost to us, Rs.",
     create: "Add",
     /** Add pressed with no price, or one that is not whole rupees. */
-    priceNeeded: "Enter a price in rupees.",
+    priceNeeded: "A whole number of rupees.",
     /** A hair system added, its price refused: why, and where it is set. */
     unpriced: (why: string) => `Added. Price not saved: ${why}`,
     open: (name: string) => `Open ${name}`,

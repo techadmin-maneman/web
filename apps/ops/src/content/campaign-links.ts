@@ -126,7 +126,7 @@ export const campaignLinks = {
     utm_campaign: "Use small letters, digits and single hyphens.",
     amount: "Type whole rupees, Rs. 1 or more.",
     invalid_request: "Check the fields marked.",
-    not_found: changed("Already gone."),
+    not_found: changed("Already retired or deleted."),
     in_use: changed("In use. Retire it instead."),
     not_permitted: NOT_PERMITTED,
     offline: OFFLINE,
