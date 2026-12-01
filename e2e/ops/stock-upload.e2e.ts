@@ -10,7 +10,9 @@ import { answer, IMRAN, json, STOCK, type Answers } from "./fixtures.ts";
 import { stock } from "../../apps/ops/src/content/stock.ts";
 
 const words = stock.upload;
-const HEAD = "movement,place_id,place,item_code,item,on_hand,quantity,to_place,lot_code,expires_on,note";
+/** The template's own headings, and the columns the files below fill, read by those words in any order. */
+const TEMPLATE_HEAD = Object.values(words.heads).join(",");
+const HEAD = "Movement,Place ID,Place,Item code,Item,On hand,Quantity,To place,Lot,Expires,Note";
 
 async function uploading(page: Page, extra: Answers = {}) {
   await answer(page, {
@@ -39,9 +41,9 @@ test("downloads a template of each place in use and each item, with what each ho
   ]);
   expect(download.suggestedFilename()).toBe(words.templateName);
   const lines = (await readFile(await download.path(), "utf8")).trimEnd().split("\n");
-  expect(lines[0]).toBe(HEAD);
-  expect(lines).toContain(",central,National warehouse,tape_strips,Tape strips,120,,,,,");
-  expect(lines).toContain(`,${IMRAN},Imran Qureshi,solvent,Solvent,150,,,,,`);
+  expect(lines[0]).toBe(TEMPLATE_HEAD);
+  expect(lines).toContain(",central,National warehouse,tape_strips,Tape strips,strip,120,,,,,");
+  expect(lines).toContain(`,${IMRAN},Imran Qureshi,solvent,Solvent,ml,150,,,,,`);
   // Sameer's kit is no longer in use, so it is left out.
   expect(lines.filter((line) => line.includes("Sameer"))).toEqual([]);
 });
@@ -55,8 +57,8 @@ test("says each row that cannot be recorded by its line, and records none", asyn
     `count,${IMRAN},,tape_strips,,,3,,,,`,
   );
   await expect(drawer.getByText(words.refused(2), { exact: true })).toBeVisible();
-  await expect(drawer.getByText(words.line(2, words.whys.held), { exact: true })).toBeVisible();
-  await expect(drawer.getByText(words.line(3, words.whys.item), { exact: true })).toBeVisible();
+  await expect(drawer.getByText(words.row(2, words.whys.held), { exact: true })).toBeVisible();
+  await expect(drawer.getByText(words.row(3, words.whys.item), { exact: true })).toBeVisible();
   await expect(drawer.getByRole("button", { name: words.submit(0) })).toBeDisabled();
   expect(await axeViolations(page)).toEqual([]);
 });
@@ -123,6 +125,24 @@ test("says what landed where a request fails partway through a long file", async
   await choose(drawer, ...Array.from({ length: 30 }, (_, at) => `count,${IMRAN},,tape_strips,,,${String(at)},,,,`));
   await drawer.getByRole("button", { name: words.submit(30) }).click();
 
-  await expect(drawer.getByRole("alert").filter({ hasText: words.partly(25, 26) })).toBeVisible();
+  // No answer for the second request: its rows may have landed, so it says so rather than a count.
+  await expect(drawer.getByRole("alert").filter({ hasText: words.unsure(26, 31) })).toBeVisible();
   expect(requests).toBe(2);
+});
+
+test("says exactly what landed where a later request is refused whole", async ({ page }) => {
+  const drawer = await uploading(page);
+  let requests = 0;
+  await page.route("**/api/stock/movements", (route) => {
+    requests += 1;
+    return requests === 1
+      ? route.fulfill({ json: { ...STOCK, recorded: 25, refused: null } })
+      : route.fulfill({ status: 404, json: { error: { code: "not_found", request_id: "e2e" } } });
+  });
+  await choose(drawer, ...Array.from({ length: 30 }, (_, at) => `count,${IMRAN},,tape_strips,,,${String(at)},,,,`));
+  await drawer.getByRole("button", { name: words.submit(30) }).click();
+
+  // A refused request wrote nothing, so the rows before it are the ones that landed.
+  await expect(drawer.getByRole("alert").filter({ hasText: words.partly(26) })).toBeVisible();
+  await expect(drawer.getByText(stock.errors.not_found)).toBeVisible();
 });

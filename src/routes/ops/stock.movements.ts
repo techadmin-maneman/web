@@ -4,7 +4,7 @@
 // Each row is a movement as Record a movement makes it, through the same domain calls and with the same audit entry.
 // The rows are checked together first: one naming a place outside the caller's cities, or a hair system, which moves
 // by its labels, writes nothing. They are then written in order, since a count reads what the place holds by then;
-// one refused as it is written stops the rest, and the answer says how many landed and why the next did not.
+// one refused or failing as it is written stops the rest, and the answer says how many landed and why the next did not.
 
 import { opsRoute } from "../../http/session-routes.ts";
 import { z } from "@hono/zod-openapi";
@@ -32,29 +32,31 @@ const Lot = {
 
 const MovementLine = z
   .discriminatedUnion("kind", [
-    z.object({ kind: z.literal("delivery"), consumable_code: Code, quantity: Quantity, note: Note.optional(), ...Lot }),
-    z.object({
-      kind: z.literal("transfer"),
-      consumable_code: Code,
-      quantity: Quantity,
-      from: PlaceId,
-      to: PlaceId,
-    }),
-    z.object({
-      kind: z.literal("count"),
-      consumable_code: Code,
-      place_id: PlaceId,
-      counted: z.number().int().min(0).max(CONSUMABLE_BOUNDS.maxQuantity),
-      note: Note.optional(),
-      ...Lot,
-    }),
-    z.object({
-      kind: z.literal("write_off"),
-      consumable_code: Code,
-      place_id: PlaceId,
-      quantity: Quantity,
-      note: Note,
-    }),
+    z
+      .object({ kind: z.literal("delivery"), consumable_code: Code, quantity: Quantity, note: Note.optional(), ...Lot })
+      .strict(),
+    z
+      .object({ kind: z.literal("transfer"), consumable_code: Code, quantity: Quantity, from: PlaceId, to: PlaceId })
+      .strict(),
+    z
+      .object({
+        kind: z.literal("count"),
+        consumable_code: Code,
+        place_id: PlaceId,
+        counted: z.number().int().min(0).max(CONSUMABLE_BOUNDS.maxQuantity),
+        note: Note.optional(),
+        ...Lot,
+      })
+      .strict(),
+    z
+      .object({
+        kind: z.literal("write_off"),
+        consumable_code: Code,
+        place_id: PlaceId,
+        quantity: Quantity,
+        note: Note,
+      })
+      .strict(),
   ])
   .openapi("StockMovementLine");
 type Line = z.infer<typeof MovementLine>;
@@ -135,6 +137,28 @@ function write(c: Context<AppEnv>, line: Line): Promise<Moved> {
   return writeOff(db, { ...lost, lotId: null, units: null }, written(c));
 }
 
+/**
+ * The rows written in order until one is refused, or fails as it is written, which stops the rest the same way: what
+ * landed before it is then said exactly, never lost in an error.
+ */
+async function writeInOrder(c: Context<AppEnv>, movements: readonly Line[]) {
+  const touched: Place[] = [];
+  const lowered: Place[] = [];
+  for (const [index, line] of movements.entries()) {
+    let moved: Moved;
+    try {
+      moved = await write(c, line);
+    } catch (error) {
+      c.var.log.error("stock_movement_failed", { index, error });
+      return { stopped: { index, fields: [] as string[] }, touched, lowered };
+    }
+    if (!moved.ok) return { stopped: { index, fields: [...(moved.fields ?? [])] }, touched, lowered };
+    touched.push(...placesOf(line));
+    lowered.push(...moved.lowered);
+  }
+  return { stopped: null, touched, lowered };
+}
+
 export function registerOpsStockMovements(app: App): void {
   app.openapi(movementsRoute, async (c) => {
     const { movements } = c.req.valid("json");
@@ -144,19 +168,13 @@ export function registerOpsStockMovements(app: App): void {
     }
     const refused = await refusedTogether(c, movements);
     if (refused.length > 0) return refuse(c, "invalid_request", refused);
-    const touched: Place[] = [];
-    const lowered: Place[] = [];
-    let stopped: { index: number; fields: string[] } | null = null;
-    for (const [index, line] of movements.entries()) {
-      const moved = await write(c, line);
-      if (!moved.ok) {
-        stopped = { index, fields: [...(moved.fields ?? [])] };
-        break;
-      }
-      touched.push(...placesOf(line));
-      lowered.push(...moved.lowered);
+    const { stopped, touched, lowered } = await writeInOrder(c, movements);
+    // The rows that landed are told of as their own routes tell of them, whatever stopped the rest.
+    try {
+      await tellOfLowStock(c.env.DB, c.var.deps, { touched, lowered });
+    } catch (error) {
+      c.var.log.error("low_stock_check_failed", { error });
     }
-    await tellOfLowStock(c.env.DB, c.var.deps, { touched, lowered });
     const recorded = stopped?.index ?? movements.length;
     return c.json({ ...(await stockAnswer(c)), recorded, refused: stopped }, 200);
   });

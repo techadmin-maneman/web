@@ -39,6 +39,9 @@ const ROWS_A_REQUEST = 25;
 /** The refused rows said at once; the rest are counted. */
 const SAID_AT_MOST = 20;
 
+/** A request refused for these wrote nothing: its checks come before any row is written. */
+const REFUSED_WHOLE: ReadonlySet<string> = new Set(["invalid_request", "not_found", "not_permitted"]);
+
 /** How the file went: every row recorded, or stopped, with what landed said and any refusal of the request. */
 type Outcome =
   | { readonly kind: "done"; readonly rows: number; readonly after: Stock | null }
@@ -59,6 +62,15 @@ function whyOf(fields: readonly string[]): string | null {
   return null;
 }
 
+/**
+ * What a failed request leaves said: refused whole, its rows were not written, so those before it landed; with no
+ * answer, any of its own may have been too.
+ */
+function afterFailure(code: string, sure: number | null, last: number): string | null {
+  if (!REFUSED_WHOLE.has(code)) return words.unsure(sure, last);
+  return sure === null ? null : words.partly(sure);
+}
+
 /** The rows recorded a request at a time, in order, until one is refused or every one has landed. */
 async function recordAll(rows: readonly FileRow[]): Promise<Outcome> {
   let recorded = 0;
@@ -67,7 +79,8 @@ async function recordAll(rows: readonly FileRow[]): Promise<Outcome> {
     const sent = rows.slice(start, start + ROWS_A_REQUEST);
     const answer = await stockApi.recordMovements(sent.map((row) => row.movement));
     if (!answer.ok) {
-      const said = recorded === 0 ? null : words.partly(recorded, rows[recorded - 1]?.line ?? 0);
+      const sure = recorded === 0 ? null : (rows[recorded - 1]?.line ?? null);
+      const said = afterFailure(answer.code, sure, sent.at(-1)?.line ?? 0);
       return { kind: "stopped", after, said, failure: { code: answer.code, fields: answer.fields } };
     }
     const { recorded: landed, refused, ...stock } = answer.body;
@@ -80,13 +93,13 @@ async function recordAll(rows: readonly FileRow[]): Promise<Outcome> {
   return { kind: "done", rows: recorded, after };
 }
 
-/** The rows that cannot be recorded, each by its line, the first few said and the rest counted. */
+/** The rows that cannot be recorded, each by its row, the first few said and the rest counted; said as it shows. */
 function RowsRefused({ refused }: { readonly refused: readonly RowRefused[] }) {
   return (
     <Notice tone="bad">
-      <p>{words.refused(refused.length)}</p>
+      <p role="alert">{words.refused(refused.length)}</p>
       {refused.slice(0, SAID_AT_MOST).map((row) => (
-        <p key={row.line}>{words.line(row.line, words.whys[row.why])}</p>
+        <p key={row.line}>{words.row(row.line, words.whys[row.why])}</p>
       ))}
       {refused.length > SAID_AT_MOST && <p>{words.more(refused.length - SAID_AT_MOST)}</p>}
     </Notice>
@@ -121,6 +134,10 @@ function TemplateAndFile(props: { stock: Stock; read: MovementsRead | null; onTe
             {...control}
             className={form.file}
             accept=".csv,text/csv"
+            // Emptied as it opens, so the same file, fixed, is read again.
+            onClick={(event) => {
+              event.currentTarget.value = "";
+            }}
             onChange={(event) => {
               const file = event.target.files?.[0];
               if (file !== undefined) void file.text().then(props.onText);
@@ -130,6 +147,12 @@ function TemplateAndFile(props: { stock: Stock; read: MovementsRead | null; onTe
       </Field>
     </>
   );
+}
+
+/** What recording waits for: a file, one that is the template, or its refused rows fixed; null once it is ready. */
+function waitsFor(read: MovementsRead | null): string | null {
+  if (!read?.ok) return words.missing;
+  return read.refused.length > 0 ? words.fixFirst : null;
 }
 
 function MovementsForm(props: {
@@ -176,10 +199,11 @@ function MovementsForm(props: {
           read={read}
           onText={(text) => {
             setStopped(null);
+            setFailure(null);
             setRead(readMovements(text, props.stock, props.deliveries));
           }}
         />
-        {rows !== null && <Note>{words.read(rows.length)}</Note>}
+        {rows !== null && <Note role="status">{words.read(rows.length)}</Note>}
         {read?.ok === true && read.refused.length > 0 && <RowsRefused refused={read.refused} />}
         {stopped !== null && (
           <Notice tone="warning">
@@ -193,13 +217,13 @@ function MovementsForm(props: {
           icon={ACTION_ICONS.upload}
           busy={busy}
           disabled={rows === null}
-          aria-describedby={describedBy("movements-missing", read === null)}
+          aria-describedby={describedBy("movements-missing", rows === null)}
         >
           {busy ? words.recording : words.submit(rows?.length ?? 0)}
         </SubmitButton>
         <CancelButton disabled={busy} onClick={props.onCancel} />
       </FormActions>
-      <Missing id="movements-missing" what={read === null ? words.missing : null} />
+      <Missing id="movements-missing" what={waitsFor(read)} />
     </form>
   );
 }

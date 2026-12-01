@@ -2,8 +2,9 @@
 // is Monday 21 September 2026, 12 noon in India.
 //
 // What these hold: the rows are written in order, each as its own route writes it and with its audit entry; one
-// refused as it is written stops the rest and keeps those before it; a hair system, a transfer to the place it leaves,
-// or a place outside the caller's cities writes nothing; and a request takes at most fifty rows.
+// refused or failing as it is written stops the rest and keeps those before it, which are told of if they leave a
+// place low; a hair system, a transfer to the place it leaves, or a place outside the caller's cities writes nothing;
+// and a request takes at most fifty rows.
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -102,9 +103,10 @@ describe("movements from a file", () => {
 
     const theirs = await post(head, "/api/stock/movements", { movements: [{ ...row, place_id: IMRAN }] });
     expect(theirs.status).toBe(200);
+    // A count to another figure, so a row of Imran's written beside Sameer's would show.
     for (const outside of [
       [
-        { ...row, place_id: IMRAN },
+        { ...row, place_id: IMRAN, counted: 9 },
         { ...row, place_id: SAMEER },
       ],
       [{ kind: "delivery", consumable_code: "tape_strips", quantity: 3 }],
@@ -113,6 +115,60 @@ describe("movements from a file", () => {
       expect(answer.status).toBe(404);
     }
     expect(await held(IMRAN)).toBe(4);
+    expect(await held("central")).toBe(0);
+  });
+
+  it("stops at a row that fails as it is written, saying exactly what landed before it", async () => {
+    // The database refuses one row, as a failure partway would.
+    await env.DB.prepare(
+      "CREATE TRIGGER boom BEFORE INSERT ON stock_movements WHEN NEW.note = 'boom' BEGIN SELECT RAISE(ABORT, 'boom'); END",
+    ).run();
+    try {
+      const answer = await send([
+        { kind: "delivery", consumable_code: "tape_strips", quantity: 10 },
+        { kind: "delivery", consumable_code: "tape_strips", quantity: 5, note: "boom" },
+        { kind: "delivery", consumable_code: "tape_strips", quantity: 1 },
+      ]);
+      expect(answer.status).toBe(200);
+      expect(await answer.json<Recorded>()).toMatchObject({ recorded: 1, refused: { index: 1, fields: [] } });
+      expect(await held("central")).toBe(10);
+    } finally {
+      await env.DB.prepare("DROP TRIGGER boom").run();
+    }
+  });
+
+  it("tells of a kit left below its level by the rows that landed, before a failure too", async () => {
+    await job.opsPost("/api/consumables", { name: "Sachets", unit: "sachet", unit_cost: 800, reorder_kit: 5 });
+    await env.DB.prepare(
+      "CREATE TRIGGER boom BEFORE INSERT ON stock_movements WHEN NEW.note = 'boom' BEGIN SELECT RAISE(ABORT, 'boom'); END",
+    ).run();
+    try {
+      const answer = await send([
+        { kind: "delivery", consumable_code: "sachets", quantity: 20 },
+        { kind: "transfer", consumable_code: "sachets", quantity: 6, from: "central", to: IMRAN },
+        { kind: "write_off", consumable_code: "sachets", place_id: IMRAN, quantity: 3, note: "Wet" },
+        { kind: "delivery", consumable_code: "sachets", quantity: 1, note: "boom" },
+      ]);
+      expect(await answer.json<Recorded>()).toMatchObject({ recorded: 3, refused: { index: 3 } });
+      expect(job.deps.alerts).toEqual([expect.stringContaining("Sachets")]);
+    } finally {
+      await env.DB.prepare("DROP TRIGGER boom").run();
+    }
+  });
+
+  it("refuses a row carrying what only its own route takes, and writes nothing", async () => {
+    const answer = await send([
+      { kind: "delivery", consumable_code: "tape_strips", quantity: 10 },
+      {
+        kind: "write_off",
+        consumable_code: "tape_strips",
+        place_id: "central",
+        quantity: 1,
+        note: "x",
+        lot_id: "lot-1",
+      },
+    ]);
+    expect(answer.status).toBe(400);
     expect(await held("central")).toBe(0);
   });
 

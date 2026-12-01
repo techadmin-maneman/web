@@ -66459,7 +66459,8 @@ Request body:
         "kind",
         "consumable_code",
         "quantity"
-      ]
+      ],
+      "additionalProperties": false
     },
     {
       "type": "object",
@@ -66499,7 +66500,8 @@ Request body:
         "quantity",
         "from",
         "to"
-      ]
+      ],
+      "additionalProperties": false
     },
     {
       "type": "object",
@@ -66555,7 +66557,8 @@ Request body:
         "consumable_code",
         "place_id",
         "counted"
-      ]
+      ],
+      "additionalProperties": false
     },
     {
       "type": "object",
@@ -66595,7 +66598,8 @@ Request body:
         "place_id",
         "quantity",
         "note"
-      ]
+      ],
+      "additionalProperties": false
     }
   ]
 }

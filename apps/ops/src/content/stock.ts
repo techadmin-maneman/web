@@ -131,8 +131,23 @@ export const stock = {
     title: "Upload movements",
     template: "Download template",
     templateName: "stock-movements.csv",
+    /** The template's columns, read back whatever their case or spacing. */
+    heads: {
+      movement: "Movement",
+      placeId: "Place ID",
+      place: "Place",
+      itemCode: "Item code",
+      item: "Item",
+      unit: "Unit",
+      onHand: "On hand",
+      quantity: "Quantity",
+      toPlace: "To place",
+      lot: "Lot",
+      expires: "Expires",
+      note: "Note",
+    },
     file: "File",
-    fileHint: "The template, with a movement and quantity on each row to record.",
+    fileHint: "Movement: delivery, transfer, count or write-off. A count’s quantity is the number counted.",
     header: "Not the template. Download it and fill that in.",
     empty: "Nothing to record. Add a movement and quantity to a row.",
     read: (rows: number) => (rows === 1 ? "1 movement to record." : `${String(rows)} movements to record.`),
@@ -140,31 +155,39 @@ export const stock = {
       rows === 1
         ? "1 row can’t be recorded. Fix it and upload again."
         : `${String(rows)} rows can’t be recorded. Fix them and upload again.`,
-    line: (line: number, why: string) => `Line ${String(line)}: ${why}`,
+    row: (row: number, why: string) => `Row ${String(row)}: ${why}`,
     more: (rows: number) => `And ${String(rows)} more.`,
     whys: {
       movement: "Movement must be delivery, transfer, count or write-off.",
       item: "Unknown item code.",
-      hairSystem: "Hair systems move by label. Record them one at a time.",
+      hairSystem: "Record hair systems one at a time.",
       place: "Unknown place.",
-      delivery: "Deliveries go into the warehouse, and need a national role.",
-      quantity: "Quantity must be a whole number, 1 or more; 0 is allowed for a count.",
+      delivery: "Deliveries go into the warehouse, with a national role.",
+      quantity: "Quantity must be a whole number, 1 or more (0 for a count).",
       to: "Unknown place to transfer to.",
       same: "Transfer to a different place.",
-      note: "A write-off needs a note. Notes are up to 200 characters.",
-      expires: "Write the expiry as 2027-03-31.",
-      held: "More than the place holds by then.",
+      note: "A write-off needs a note.",
+      noteLong: "Note over 200 characters.",
+      lot: "Lot over 40 characters.",
+      expires: "Expiry isn’t a date. Write it as 31-03-2027.",
+      held: "More than the place holds.",
     },
-    submit: (rows: number) => (rows === 1 ? "Record 1 movement" : `Record ${String(rows)} movements`),
+    submit: (rows: number) => {
+      if (rows === 0) return "Record movements";
+      return rows === 1 ? "Record 1 movement" : `Record ${String(rows)} movements`;
+    },
     recording: "Recording…",
     missing: "Choose the file first.",
+    fixFirst: "Fix the rows refused first.",
     done: (rows: number) => (rows === 1 ? "Recorded 1 movement." : `Recorded ${String(rows)} movements.`),
-    /** Rows written before one refused as it was written; none after it were, and those before are not to go again. */
-    stopped: (rows: number, line: number, why: string | null) =>
-      `Recorded ${String(rows)}, up to line ${String(line - 1)}. Line ${String(line)}: ${why ?? "Refused."} Remove the lines recorded, fix this one and upload again.`,
-    /** Rows written before a request failed outright. */
-    partly: (rows: number, line: number) =>
-      `Recorded ${String(rows)}, up to line ${String(line)}. Remove those lines before uploading again.`,
+    /** A row refused or failing as it was written: those before it landed, and are not to go again. */
+    stopped: (rows: number, row: number, why: string | null) =>
+      `${rows === 0 ? "" : `Rows up to ${String(row - 1)} recorded: delete them. `}Row ${String(row)} not recorded${why === null ? "." : `: ${why}`}`,
+    /** A request refused before it wrote anything, after the rows before it landed. */
+    partly: (row: number) => `Rows up to ${String(row)} recorded: delete them before uploading again.`,
+    /** A request whose answer never came: any of its rows may have landed. */
+    unsure: (sure: number | null, maybe: number) =>
+      `${sure === null ? "" : `Rows up to ${String(sure)} recorded. `}Rows up to ${String(maybe)} may be too: check Latest movements before uploading them again.`,
   },
   movements: {
     title: "Latest movements",

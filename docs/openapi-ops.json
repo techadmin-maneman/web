@@ -24025,7 +24025,8 @@
               "kind",
               "consumable_code",
               "quantity"
-            ]
+            ],
+            "additionalProperties": false
           },
           {
             "type": "object",
@@ -24065,7 +24066,8 @@
               "quantity",
               "from",
               "to"
-            ]
+            ],
+            "additionalProperties": false
           },
           {
             "type": "object",
@@ -24121,7 +24123,8 @@
               "consumable_code",
               "place_id",
               "counted"
-            ]
+            ],
+            "additionalProperties": false
           },
           {
             "type": "object",
@@ -24161,7 +24164,8 @@
               "place_id",
               "quantity",
               "note"
-            ]
+            ],
+            "additionalProperties": false
           }
         ]
       },
