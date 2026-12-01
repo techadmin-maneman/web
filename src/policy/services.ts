@@ -93,3 +93,36 @@ export function forPackage<T extends { readonly kind: VisitType; readonly tier: 
       (service.kind !== "service" || service === visit) && (service.kind !== "replacement" || service === replacement),
   );
 }
+
+/** The packages no longer sold on a day: those whose first fit is retired by then (src/routes/ops/packages.ts). */
+export const retiredPackagesOn = (
+  services: readonly { readonly kind: VisitType; readonly tier: string; readonly retired_date: string | null }[],
+  on: string,
+): ReadonlySet<string> =>
+  new Set(
+    services.filter((each) => each.kind === "first_fit" && !isOffered(each.retired_date, on)).map((each) => each.tier),
+  );
+
+/**
+ * The replacements a client may choose among (docs/decisions/0253 and 0348): each on sale whose package is still sold,
+ * and their own package's once it is not, since a package no longer sold stays its own clients' alone (owner,
+ * 1 December 2026).
+ */
+export function replacementChoices<T extends { readonly kind: VisitType; readonly tier: string }>(
+  offered: readonly T[],
+  retired: ReadonlySet<string>,
+  theirs: string | null,
+): T[] {
+  return offered.filter((each) => each.kind === "replacement" && (!retired.has(each.tier) || each.tier === theirs));
+}
+
+/** What a client is offered of these services: their package's service visit, every replacement they may choose. */
+export function offeredTo<T extends { readonly kind: VisitType; readonly tier: string }>(
+  offered: readonly T[],
+  retired: ReadonlySet<string>,
+  theirs: string | null,
+): T[] {
+  const choices = new Set(replacementChoices(offered, retired, theirs));
+  const visits = new Set(forPackage(offered, theirs));
+  return offered.filter((each) => (each.kind === "replacement" ? choices : visits).has(each));
+}

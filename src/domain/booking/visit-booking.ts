@@ -37,7 +37,8 @@ import { currentAddress } from "../clients/profile.ts";
 import { heldOnLink } from "./hold-stages.ts";
 import { holdSlot, type Hold } from "./hold-slot.ts";
 import { liveVisitOf, ONE_AT_A_TIME, replacementOpenOn } from "./availability.ts";
-import { bookableService, offeredProducts, type PricedService } from "./services.ts";
+import { bookableService } from "./bookable-service.ts";
+import { offeredProducts, type PricedService } from "./services.ts";
 import { loadSlotSchedule } from "./slot-times.ts";
 import { termsInForce } from "../visits/visit-changes.ts";
 import { REMAKE_TERMS, remakeBookedStatement, remakesOwed, type Remake } from "./remakes.ts";
@@ -243,7 +244,8 @@ export async function saleFor(
   if (!(await replacementOpenOn(db, { ...asked, now }))) return refused({ code: "not_bookable" });
 
   const [onPackage, city] = await Promise.all([packageWanted(db, asked), cityOfPerson(db, asked.personId)]);
-  const offered = await bookableService(db, { kind: asked.kind, tier: asked.tier, on: asked.date, onPackage, city });
+  const wanted = { kind: asked.kind, tier: asked.tier, on: asked.date, onPackage, city, personId: asked.personId };
+  const offered = await bookableService(db, wanted);
   if (offered === null) return refused({ code: await noServiceRefusal(db, asked) });
   const service = (await pricedFor(db, [offered], { personId: asked.personId, on: asked.date, city }))[0] ?? offered;
   if (asked.covers !== undefined) {

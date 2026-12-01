@@ -98,6 +98,37 @@ describe("choosing a service", () => {
     expect(await held.json()).toMatchObject({ service: { tier: "premium" }, price: { amount_ex_gst: 4_000_000 } });
   });
 
+  // Owner, 1 December 2026: a package no longer sold stays its own clients' to choose at their replacement.
+  it("offers a package no longer sold only to the clients on it, at their replacement", async () => {
+    const rohit = await client();
+    await wornPiece(rohit.id, "2026-09-30");
+    await aPackage({ code: "essential", name: "Essential", firstFit: 3_000_000 });
+    await aPackage({ code: "classic", name: "Classic", firstFit: 3_500_000, sort: 2 });
+    await env.DB.prepare(
+      "UPDATE services SET retired_date = '2026-09-22' WHERE kind = 'first_fit' AND tier = 'classic'",
+    ).run();
+    const replacements = async () =>
+      (
+        await (
+          await request(app, "/api/me", { headers: { Cookie: rohit.cookie } })
+        ).json<{
+          booking: { services: { type: string; tier: string }[] };
+        }>()
+      ).booking.services
+        .filter((each) => each.type === "replacement")
+        .map((each) => each.tier);
+    const asClassic = { type: "replacement", tier: "classic", date: "2026-09-22", window: "morning" };
+
+    expect(await replacements()).toEqual(["essential"]);
+    const refused = await hold(rohit, asClassic);
+    expect(refused.status).toBe(422);
+    expect(await refused.json()).toMatchObject({ error: { code: "not_bookable" } });
+
+    await env.DB.prepare("UPDATE people SET package = 'classic' WHERE id = ?1").bind(rohit.id).run();
+    expect(await replacements()).toEqual(["essential", "classic"]);
+    expect((await hold(rohit, asClassic)).status).toBe(201);
+  });
+
   it("leaves a first fit in a size no stock code is made to for ops to order and book", async () => {
     const lead = await client(true);
     await aPackage({ code: "premium", name: "Premium first fit", firstFit: 4_000_000 });

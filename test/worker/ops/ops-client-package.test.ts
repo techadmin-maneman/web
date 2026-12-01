@@ -133,6 +133,36 @@ describe("a client's replacement", () => {
   });
 });
 
+describe("a client's replacement in the console", () => {
+  // Owner, 1 December 2026: the choice the app offers, a package no longer sold for its own clients alone.
+  it("is offered among every one they may choose, their own package's first", async () => {
+    await rohit("fitted");
+    await env.DB.prepare(
+      `INSERT INTO pieces (id, fsm_id, person_id, piece_code, fitted_at, replacement_due_at, synced_at)
+       VALUES ('pc-worn', 'pc-worn', ?1, 'MM-STD-4417-B', '2026-08-01', '2026-09-30', '2026-08-01')`,
+    )
+      .bind(ROHIT)
+      .run();
+    await aPackage({ code: "essential", name: "Mane Man Essential", firstFit: 3_200_000 });
+    await aPackage({ code: "natural", name: "Mane Man Natural", firstFit: 4_000_000, sort: 2 });
+    await aPackage({ code: "classic", name: "Mane Man Classic", firstFit: 3_500_000, sort: 3 });
+    await env.DB.prepare(
+      "UPDATE services SET retired_date = '2026-09-01' WHERE kind = 'first_fit' AND tier = 'classic'",
+    ).run();
+    const choices = async () => {
+      const body = await (
+        await send("GET", `/api/visits/availability?client=${ROHIT}&kind=replacement`)
+      ).json<{ services: { tier: string }[]; service: { tier: string } }>();
+      return { offered: body.services.map((each) => each.tier), chosen: body.service.tier };
+    };
+
+    // On no package: every one still sold, not one picked for them.
+    expect(await choices()).toEqual({ offered: ["essential", "natural"], chosen: "essential" });
+    await env.DB.prepare("UPDATE people SET package = 'classic' WHERE id = ?1").bind(ROHIT).run();
+    expect(await choices()).toEqual({ offered: ["essential", "natural", "classic"], chosen: "classic" });
+  });
+});
+
 describe("a client's package, put on by ops", () => {
   beforeEach(async () => {
     await rohit("fitted");

@@ -11,9 +11,8 @@
 
 import { failedUniqueOn } from "../../lib/d1-errors.ts";
 import { VISIT_BLOCKS } from "../../config/scheduling.ts";
-import { hasStandardService, STANDARD_TIER, tierOf, VISIT_TYPES, type VisitType } from "../../config/visit-types.ts";
+import { tierOf, VISIT_TYPES, type VisitType } from "../../config/visit-types.ts";
 import {
-  forPackage,
   isOffered,
   isServiceDescription,
   retireRefusal,
@@ -130,33 +129,6 @@ export async function offeredServices(
   city: string | null = null,
 ): Promise<PricedService[]> {
   return offeredAmong(await servicesOnDay(db, on, city), on, kinds);
-}
-
-/**
- * The service a booking is for, offered and priced on the day: the one named, or, where a booking names only its
- * kind, the client's package's service visit or replacement, else the kind's standard service while it is offered,
- * else the first the kind offers. So the site's consultation, a lead's Request and an app from before services, which
- * sends no tier, each book what the kind offers. A first fit is booked only as the package named. Null when the kind
- * offers nothing that day, or not the one named.
- */
-export async function bookableService(
-  db: D1Database,
-  wanted: {
-    readonly kind: VisitType;
-    readonly tier: string | undefined;
-    readonly on: string;
-    /** The package the client is on, whose service visit or replacement a booking naming no tier is for. */
-    readonly onPackage?: string | null;
-    /** Where the visit is, whose own price comes first; null for the book's. */
-    readonly city?: string | null;
-  },
-): Promise<PricedService | null> {
-  const { kind, tier } = wanted;
-  const offered = await offeredServices(db, wanted.on, [kind], wanted.city ?? null);
-  if (tier !== undefined) return offered.find((service) => service.tier === tier) ?? null;
-  if (!hasStandardService(kind)) return null;
-  if (kind === "service" || kind === "replacement") return forPackage(offered, wanted.onPackage ?? null)[0] ?? null;
-  return offered.find((service) => service.tier === STANDARD_TIER) ?? offered[0] ?? null;
 }
 
 /** The packages a first fit is sold as on a day: the first-fit services offered and priced then, in ops' order. */

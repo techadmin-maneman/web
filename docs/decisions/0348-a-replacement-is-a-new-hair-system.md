@@ -25,6 +25,10 @@ a client may also move to a cheaper package.
    due, and its cost.
 4. A package that sells no hair system, as the standard one the migrations left, sells no replacement. A client on it,
    or on none, chooses another package's. No production client wore a hair system on 1 December 2026.
+5. A package no longer sold, its first fit retired, is its own clients' alone at replacement: they may keep it, and no
+   one else may move onto it (owner, 1 December 2026). The app, a booking naming it and the console's Book a visit,
+   which now offers every replacement the client may choose with their own first, all hold to it
+   (src/policy/services.ts `offeredTo`).
 
 ## Consequences
 

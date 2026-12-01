@@ -1,9 +1,10 @@
 // What a package is made of and what its visits cost (src/policy/packages.ts, docs/decisions/0211-packages.md), and
-// the service visit and replacement a client on one is offered (src/policy/services.ts).
+// the service visit and replacements a client on one is offered (src/policy/services.ts): every replacement still
+// sold, and a package no longer sold its own clients' alone (owner, 1 December 2026).
 
 import { describe, expect, it } from "vitest";
 import { lowestPrice, priceOfParts, serviceNameOf } from "../../../src/policy/packages.ts";
-import { forPackage } from "../../../src/policy/services.ts";
+import { forPackage, offeredTo, retiredPackagesOn } from "../../../src/policy/services.ts";
 
 const price = (amountExGst: number, gstPercent: number) => ({
   amount_ex_gst: amountExGst,
@@ -73,6 +74,50 @@ describe("a package's services", () => {
       "first_fit/essential",
       "service/standard",
       "replacement/standard",
+    ]);
+  });
+});
+
+describe("the replacements a client may choose", () => {
+  const service = (kind: "first_fit" | "service" | "replacement", tier: string, retired: string | null = null) => ({
+    kind,
+    tier,
+    retired_date: retired,
+  });
+  // Classic stopped selling on 1 November; Essential and Natural are sold.
+  const all = [
+    service("first_fit", "essential"),
+    service("first_fit", "classic", "2026-11-01"),
+    service("first_fit", "natural"),
+    service("service", "essential"),
+    service("service", "classic"),
+    service("replacement", "essential"),
+    service("replacement", "classic"),
+    service("replacement", "natural"),
+  ];
+  const offered = all.filter((each) => each.kind !== "first_fit");
+  const choices = (on: string, theirs: string | null) =>
+    offeredTo(offered, retiredPackagesOn(all, on), theirs).map((each) => `${each.kind}/${each.tier}`);
+
+  it("are every one still sold, and a package no longer sold only for those on it", () => {
+    expect([...retiredPackagesOn(all, "2026-11-01")]).toEqual(["classic"]);
+    expect(choices("2026-11-01", "essential")).toEqual([
+      "service/essential",
+      "replacement/essential",
+      "replacement/natural",
+    ]);
+    expect(choices("2026-11-01", "classic")).toEqual([
+      "service/classic",
+      "replacement/essential",
+      "replacement/classic",
+      "replacement/natural",
+    ]);
+    // Before it stopped selling, everyone may choose it.
+    expect(choices("2026-10-31", null)).toEqual([
+      "service/essential",
+      "replacement/essential",
+      "replacement/classic",
+      "replacement/natural",
     ]);
   });
 });

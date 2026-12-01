@@ -5,7 +5,8 @@ import type { SoldTerms } from "../../policy/moving-a-visit.ts";
 import { type Plan, ONE_VISIT_TERMS } from "../../policy/one-visit.ts";
 import type { Price } from "../money/price-book.ts";
 import type { HeldService } from "./hold-slot.ts";
-import { offeredProducts, bookableService } from "./services.ts";
+import { bookableService } from "./bookable-service.ts";
+import { offeredProducts } from "./services.ts";
 import { cityOfPincode } from "../cities/cities.ts";
 
 /** What the site holds a slot for: the service, what is paid for it now, and the terms it is sold under. */

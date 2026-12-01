@@ -8,7 +8,8 @@ import { bookableTypes } from "../domain/booking/availability.ts";
 import { startBooking } from "../domain/booking/bookings.ts";
 import { checkoutHold } from "../domain/booking/holds.ts";
 import type { Moving } from "../domain/booking/occupancy.ts";
-import { type PricedService, bookableService, offeredProducts, serviceOf } from "../domain/booking/services.ts";
+import { bookableService } from "../domain/booking/bookable-service.ts";
+import { type PricedService, offeredProducts, serviceOf } from "../domain/booking/services.ts";
 import { type Price, lateFeeOn } from "../domain/money/price-book.ts";
 import type { OpsInputs } from "../domain/platform/ops-settings.ts";
 import { bookableDays } from "../domain/visits/next-visit.ts";
@@ -126,7 +127,7 @@ export async function bookable(
   ]);
   const [types, service] = await Promise.all([
     bookableTypes(db, personId, c.var.deps.now()),
-    bookableService(db, { kind: wanted.type, tier: wanted.tier, on, onPackage, city }),
+    bookableService(db, { kind: wanted.type, tier: wanted.tier, on, onPackage, city, personId }),
   ]);
   if (!types.includes(wanted.type)) return "not_bookable";
   if (service !== null) {
