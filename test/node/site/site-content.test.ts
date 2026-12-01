@@ -17,7 +17,6 @@ import { headersFile, robotsFile } from "../../../site/src/lib/static-files.ts";
 import { fill } from "../../../site/src/lib/text.ts";
 import { PRESETS } from "../../../src/config/presets.ts";
 import { COPY_LONG_EDGE_PX, MAX_COPY_BYTES } from "../../../src/config/tryon.ts";
-import { VISIT_BLOCKS } from "../../../src/config/scheduling.ts";
 import { DELETION_DECIDED_WITHIN_DAYS } from "../../../src/policy/account-deletion.ts";
 import { FREE_CHANGE_NOTICE_HOURS } from "../../../src/policy/moving-a-visit.ts";
 import { NO_SHOW_WAIT_MIN } from "../../../src/policy/no-show.ts";
@@ -143,29 +142,25 @@ describe("content", () => {
     }
   });
 
-  // The design's lengths:
-  // "consultation 60 minutes, service 90, replacement 135, first fit 180".
-  it("says each visit is as long as the backend books it", () => {
-    expect(VISIT_BLOCKS.consultation.minutes).toBe(60);
-    expect(VISIT_BLOCKS.service.minutes).toBe(90);
-    expect(VISIT_BLOCKS.first_fit.minutes).toBe(180);
+  // The site's own lengths, whatever the console books (ADR 0346): a first fit 90 minutes, a service visit 60.
+  it("says a consultation is 60 minutes, a first fit 90 and a service visit 60", () => {
     const published = JSON.stringify({ ...site, ...BLOCKS }) + JSON.stringify(referral);
     expect(published).not.toMatch(/forty minutes|about an hour|one hour|ninety minutes · at your table/i);
-    expect(site.discretionBand.text).toMatch(/^3 hours at your own table/);
+    expect(site.discretionBand.text).toMatch(/^90 minutes at your own table/);
     expect(site.howItWorks.steps.map((step) => step.meta)).toEqual([
       "60 minutes · free",
-      "3 hours · at your home",
       "90 minutes · at your home",
+      "60 minutes · at your home",
     ]);
-    expect(site.faq.items[2]?.a).toMatch(/About 90 minutes, at your home\.$/);
+    expect(site.faq.items[2]?.a).toMatch(/About 60 minutes, at your home\.$/);
     expect(site.closing.title).toBe("The consultation takes 60 minutes and costs nothing.");
     expect(referral.consultation.body).toBe("60 minutes, and free. Or have your fit in the same visit.");
     expect(referral.howItWorks.steps.map((step) => step.lead)).toEqual([
       "60 minutes. Completely confidential.",
-      "3 hours. Real-time transformation. Be the Main Man, again!",
+      "90 minutes. Real-time transformation. Be the Main Man, again!",
       "No trips to the salon. We come to you.",
     ]);
-    expect(site.norwood.restored).toBe("From these to this in 3 hours.");
+    expect(site.norwood.restored).toBe("From these to this in 90 minutes.");
   });
 
   // The home page's copy (ADR 0103): "hair system, not hair patch", and "100% real human hair".
@@ -284,8 +279,10 @@ describe("the second copy round", () => {
   it("says how long each choice on the booking form takes", () => {
     expect(referral.consultation.plan.options.map((option) => option.label)).toEqual([
       "Consultation · 60 minutes",
-      "Consultation and fit · 3 hours",
+      "Consultation and fit · 2.5 hours",
     ]);
+    // The one visit holds the consultation and the fit, so it is said as long as both, never as the fit alone.
+    expect(referral.booked.ready.oneVisit).toMatch(/^2\.5 hours at home\./);
   });
 
   // The site promised a refit or a refund within 14 days; the app's pay step, that the technician stops. The FAQ says

@@ -184,7 +184,7 @@ test("draws full days and windows closed, and starts on the first open one", asy
   expect(requests[0]?.postDataJSON()).toMatchObject({ date: "2026-10-04", window: "afternoon" });
 });
 
-test("asks again for one visit, whose three hours may not fit where a consultation does", async ({ page }) => {
+test("asks again for one visit, whose longer block may not fit where a consultation does", async ({ page }) => {
   await page.clock.setFixedTime(NOON_2_OCTOBER);
   await mockApi(page);
   const asked = await answerOpen(page, (plan) =>
@@ -196,7 +196,7 @@ test("asks again for one visit, whose three hours may not fit where a consultati
 
   await page
     .getByRole("group", { name: referralCopy.referral.consultation.plan.legend })
-    .getByRole("radio", { name: "Consultation and fit · 3 hours" })
+    .getByRole("radio", { name: "Consultation and fit · 2.5 hours" })
     .check();
 
   await expect(days.nth(0)).toBeDisabled();

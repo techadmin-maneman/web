@@ -596,7 +596,7 @@
     "surface": "site",
     "group": "Home",
     "where": "norwood",
-    "text": "From these to this in 3 hours.",
+    "text": "From these to this in 90 minutes.",
     "reviewed": false
   },
   {
@@ -900,8 +900,8 @@
     "surface": "site",
     "group": "Home",
     "where": "discretionBand",
-    "text": "3 hours at your own table, and nobody else need ever know.",
-    "reviewed": true
+    "text": "90 minutes at your own table, and nobody else need ever know.",
+    "reviewed": false
   },
   {
     "key": "site:home/howItWorks.title",
@@ -956,8 +956,8 @@
     "surface": "site",
     "group": "Home",
     "where": "howItWorks",
-    "text": "3 hours · at your home",
-    "reviewed": true
+    "text": "90 minutes · at your home",
+    "reviewed": false
   },
   {
     "key": "site:home/howItWorks.steps.2.title",
@@ -980,7 +980,7 @@
     "surface": "site",
     "group": "Home",
     "where": "howItWorks",
-    "text": "90 minutes · at your home",
+    "text": "60 minutes · at your home",
     "reviewed": false
   },
   {
@@ -1396,8 +1396,8 @@
     "surface": "site",
     "group": "Home",
     "where": "faq",
-    "text": "The technician lifts the hair system, cleans the adhesive off the base and your scalp, checks the knots, re-bonds it and trims the hair to match your own growth. About 90 minutes, at your home.",
-    "reviewed": true
+    "text": "The technician lifts the hair system, cleans the adhesive off the base and your scalp, checks the knots, re-bonds it and trims the hair to match your own growth. About 60 minutes, at your home.",
+    "reviewed": false
   },
   {
     "key": "site:home/faq.items.3.q",
@@ -3852,7 +3852,7 @@
     "surface": "site",
     "group": "Guides",
     "where": "guides",
-    "text": "About once a month, your technician comes back to lift the hair system, clean the base and your scalp, bond it again and refresh the cut. It takes 90 minutes, and keeps it looking like the day it was fitted.",
+    "text": "About once a month, your technician comes back to lift the hair system, clean the base and your scalp, bond it again and refresh the cut. It takes 60 minutes, and keeps it looking like the day it was fitted.",
     "reviewed": false
   },
   {
@@ -4428,7 +4428,7 @@
     "surface": "site",
     "group": "Invite page",
     "where": "referral",
-    "text": "3 hours. Real-time transformation. Be the Main Man, again!",
+    "text": "90 minutes. Real-time transformation. Be the Main Man, again!",
     "reviewed": false
   },
   {
@@ -4692,8 +4692,8 @@
     "surface": "site",
     "group": "Invite page",
     "where": "referral",
-    "text": "Consultation and fit · 3 hours",
-    "reviewed": true
+    "text": "Consultation and fit · 2.5 hours",
+    "reviewed": false
   },
   {
     "key": "site:referral/referral.consultation.plan.note",
@@ -5228,7 +5228,7 @@
     "surface": "site",
     "group": "Invite page",
     "where": "referral",
-    "text": "3 hours at home. Paid through a Razorpay link once you’re fitted.",
+    "text": "2.5 hours at home. Paid through a Razorpay link once you’re fitted.",
     "reviewed": false
   },
   {
@@ -5692,16 +5692,24 @@
     "surface": "site",
     "group": "Every page",
     "where": "visitLength",
-    "text": "90 minutes",
-    "reviewed": true
+    "text": "60 minutes",
+    "reviewed": false
   },
   {
     "key": "site:service/visitLength.firstFit",
     "surface": "site",
     "group": "Every page",
     "where": "visitLength",
-    "text": "3 hours",
-    "reviewed": true
+    "text": "90 minutes",
+    "reviewed": false
+  },
+  {
+    "key": "site:service/visitLength.oneVisit",
+    "surface": "site",
+    "group": "Every page",
+    "where": "visitLength",
+    "text": "2.5 hours",
+    "reviewed": false
   },
   {
     "key": "message:tryon_result_v1",

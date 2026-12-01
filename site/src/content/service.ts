@@ -1,24 +1,21 @@
 // What the service is, in the words every page shares: where we come, and how long each visit takes.
 //
-// Each length is the backend's VISIT_BLOCKS here; a deploy's build lays over it the length ops gave each kind's service
-// in the console, which the API answers with the published words (scripts/lib/site-words.ts), so the site says what a
-// visit is booked for. The area is the client app's too (packages/web-kit/service-area.ts), until its wording is
-// settled.
+// Each length is the site's own, whatever the console books a kind of visit for
+// (docs/decisions/0346-the-sites-visit-lengths.md). The area is the client app's too
+// (packages/web-kit/service-area.ts), until its wording is settled.
 
 import { SERVICE_AREA } from "@maneman/web-kit/service-area";
 import { lengthWords } from "@maneman/web-kit/visit-length";
-import { VISIT_BLOCKS } from "@rules/config/scheduling.ts";
-import type { VisitType } from "@rules/config/visit-types.ts";
 
 export const serviceArea = SERVICE_AREA;
 
-const lengthOf = (type: VisitType): string => lengthWords(VISIT_BLOCKS[type].minutes);
-
-/** How long each visit takes: "1 hour". */
+/** How long each visit takes: "60 minutes". */
 export const visitLength = {
-  consultation: lengthOf("consultation"),
-  service: lengthOf("service"),
-  firstFit: lengthOf("first_fit"),
+  consultation: lengthWords(60),
+  service: lengthWords(60),
+  firstFit: lengthWords(90),
+  /** The consultation and the fit in one visit (docs/decisions/0105-a-consultation-and-fit-in-one-visit.md). */
+  oneVisit: "2.5 hours",
 };
 
 /** The same words opening a sentence: "An hour". */

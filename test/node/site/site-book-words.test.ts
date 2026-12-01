@@ -1,5 +1,5 @@
-// /book's words of how long a visit takes (ADR 0265): each is the console's, through visitLength, never typed into a
-// line; and the one visit is paid through a Razorpay link (ADR 0269, ADR 0272), never by UPI or in cash.
+// /book's words of how long a visit takes (ADR 0265): each is the site's own (ADR 0346), through visitLength, never
+// typed into a line; and the one visit is paid through a Razorpay link (ADR 0269, ADR 0272), never by UPI or in cash.
 
 import { describe, expect, it } from "vitest";
 import { referral } from "../../../site/src/content/referral.ts";
@@ -17,7 +17,7 @@ const strings = (value: unknown): string[] => {
   return [];
 };
 
-/** A line with the console's lengths taken out, so a length left in it was typed. */
+/** A line with the site's lengths taken out, so a length left in it was typed. */
 const typedIn = (line: string): string =>
   Object.values(visitLength).reduce(
     (rest, length) => rest.replaceAll(length, "").replaceAll(capitalised(length), ""),
@@ -25,11 +25,11 @@ const typedIn = (line: string): string =>
   );
 
 describe("/book's lengths", () => {
-  it("are the console's: the phone's short intro and the plan's choices say visitLength", () => {
+  it("are the site's: the phone's short intro and the plan's choices say visitLength", () => {
     expect(booking.introShort).toContain(capitalised(visitLength.consultation));
     expect(referral.consultation.plan.options.map((option) => option.label)).toEqual([
       expect.stringContaining(visitLength.consultation),
-      expect.stringContaining(visitLength.firstFit),
+      expect.stringContaining(visitLength.oneVisit),
     ]);
   });
 

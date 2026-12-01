@@ -53,7 +53,7 @@ export const gurgaonHeroFootage = {
 /** A film that plays when it is tapped; what is said in it is written into the picture. */
 export interface Film {
   readonly video: string;
-  /** A frame of it, or a still from the same shoot, 4:5. */
+  /** A frame of it, or a still of who it shows, 4:5. */
   readonly poster: string;
   /** What it shows, as the film is named to a screen reader. */
   readonly name: string;
@@ -122,8 +122,11 @@ export const resultPairs = {
   publish: true,
   pairs: [
     {
-      before: { file: "result-2-before.jpg", alt: "A man bald on top, in a barber’s cape, before the fit" },
-      after: { file: "result-2-after.jpg", alt: "The same man after the fit, hair swept back" },
+      before: {
+        file: "result-2-before.jpg",
+        alt: "A man with thin, wispy hair on top, facing the camera, before the fit",
+      },
+      after: { file: "result-2-after.jpg", alt: "The same man after the fit, hair swept up at the front, smiling" },
       caption: "Life-changing.",
     },
     {
@@ -181,10 +184,10 @@ export const stepPhotos = {
   publish: true,
   images: [
     { file: "step-consultation.jpg", alt: "A technician measuring a client’s head with a tape" },
-    { file: "step-first-fit.jpg", alt: "A client smiling after the first fit" },
+    { file: "step-first-fit.jpg", alt: "Rishabh, our co-founder, smiling after the fit" },
     {
       file: "step-service.jpg",
-      alt: "A technician’s tool roll laid open: scissors, comb, adhesive remover, cotton pads, brush and tweezers",
+      alt: "A technician’s kit laid out on a table: a paddle brush, two combs, scissors, thinning shears, a neck brush, a spray bottle and a roll of tape",
     },
   ] satisfies Picture[],
 };
