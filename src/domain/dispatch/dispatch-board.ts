@@ -189,7 +189,7 @@ const BOARD_JOBS = `
     (SELECT COALESCE(h.change_notice_hours, ?4) FROM slot_holds h
      WHERE h.appointment_id = a.id AND h.state = 'booked' ORDER BY h.updated_at DESC LIMIT 1) AS sold_notice_hours,
     COALESCE((SELECT b.amount_ex_gst = 0 FROM price_book b
-              WHERE b.item = a.type AND b.tier = ${tierOf("a.tier")}
+              WHERE b.item = a.type AND a.type NOT IN ('first_fit', 'replacement') AND b.tier = ${tierOf("a.tier")}
                 AND b.valid_from <= ${indiaDateSql("a.window_start")}
               ORDER BY b.valid_from DESC LIMIT 1), 0) AS free,
     ${landed("check_in")} AS checked_in, ${landed("start")} AS started, ${landed("outcome")} AS closed,

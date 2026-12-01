@@ -73,9 +73,8 @@ export function serviceOf(db: D1Database, kind: VisitType, tier: string): Promis
 }
 
 /**
- * A service's price on a day from its own and its package's: a first fit's is its package's cheapest hair system and
- * its service visit, the price it is offered from; a replacement's, the replacement and the service visit; every
- * other's, its own.
+ * A service's price on a day from its own and its package's: a first fit's and a replacement's is its package's
+ * cheapest hair system and its service visit, the price it is offered from; every other's, its own.
  */
 function visitPrice(service: ServiceOnDay, all: readonly ServiceOnDay[], hairSystems: readonly HairSystemPrice[]) {
   const visit = all.find((each) => each.kind === "service" && each.tier === service.tier)?.price ?? null;

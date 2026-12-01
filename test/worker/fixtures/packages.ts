@@ -1,6 +1,6 @@
 // A package ops sell (docs/decisions/0211-packages.md), as the console sets one up: its first fit, service visit and
-// replacement under its code, its figures, its service visit and replacement priced, and one hair system priced so
-// its first fit costs `firstFit` before GST, the service visit with it. Every name is made up.
+// replacement under its code, its figures, its service visit priced, and one hair system priced so its first fit and
+// its replacement (ADR 0348) cost `firstFit` before GST, the service visit with it. Every name is made up.
 
 import { env } from "cloudflare:workers";
 import { AT, writeRow } from "./rows.ts";
@@ -12,8 +12,6 @@ export interface PackageSold {
   readonly firstFit: number;
   /** Its service visit's price before GST. */
   readonly serviceVisit?: number;
-  /** What its replacement costs before GST, its service visit with it. */
-  readonly replacement?: number;
   readonly gstPercent?: number;
   readonly validFrom?: string;
   readonly sort?: number;
@@ -68,7 +66,7 @@ export async function aPackage(sold: PackageSold): Promise<{ readonly hairSystem
     env.DB.prepare(
       "INSERT INTO price_book (item, tier, amount_ex_gst, gst_percent, valid_from) VALUES (?1, ?2, ?3, ?4, ?5)",
     ).bind(item, sold.code, amount, sold.gstPercent ?? 0, sold.validFrom ?? "2026-01-01");
-  await env.DB.batch([price("service", visit), price("replacement", (sold.replacement ?? 1500000) - visit)]);
+  await price("service", visit).run();
   return aHairSystemOf(sold);
 }
 

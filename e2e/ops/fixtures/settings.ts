@@ -495,13 +495,7 @@ export const PACKAGES = {
           priceRow("service", "essential", 220_000, "2027-01-01", true),
         ],
       },
-      replacement: {
-        minutes: 135,
-        after_months: 6,
-        price: price(1_280_000),
-        total: price(1_500_000),
-        prices: [priceRow("replacement", "essential", 1_280_000, "2027-01-01", true)],
-      },
+      replacement: { minutes: 135, after_months: 6, total: price(3_200_000) },
       hair_systems: [
         {
           code: "hs_essential_8x10_1b",
@@ -533,7 +527,7 @@ export const PACKAGES = {
       deletable: true,
       first_fit: { minutes: 180, from: null },
       service: { minutes: 90, every_days: 30, price: null, prices: [] },
-      replacement: { minutes: 135, after_months: 6, price: null, total: null, prices: [] },
+      replacement: { minutes: 135, after_months: 6, total: null },
       hair_systems: [],
       updated_by: "ops@maneman.in",
       updated_at: "2027-09-01T06:00:00.000Z",

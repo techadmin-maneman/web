@@ -137,6 +137,9 @@ export async function priceRefusal(
   if (price.item === "first_fit") {
     return { field: "item", says: "A first fit costs its hair system and its service visit. Price those." };
   }
+  if (price.item === "replacement") {
+    return { field: "item", says: "A replacement costs a new hair system and its service visit. Price those." };
+  }
   if (price.item === "hair_system") return hairSystemRefusal(db, price);
   if (!isVisit(price.item)) {
     if (price.tier === STANDARD_TIER) return null;

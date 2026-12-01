@@ -65,7 +65,8 @@ describe("a consultation's options", () => {
       first_fit: { amount_ex_gst: 3_200_000 },
       service: { amount_ex_gst: 200_000 },
       service_every_days: 30,
-      replacement: { amount_ex_gst: 1_500_000 },
+      // A new hair system and its service visit, as a first fit is (ADR 0348).
+      replacement: { amount_ex_gst: 3_200_000 },
       replace_after_months: 6,
     });
     expect(options.looks).toEqual([

@@ -374,11 +374,13 @@ describe("a service's prices", () => {
     expect(await today.json()).toMatchObject({ error: { code: "invalid_request", fields: ["valid_from"] } });
   });
 
-  // A first fit costs its hair system and its service visit (docs/decisions/0211-packages.md).
-  it("refuses a price of a first fit's own, which costs its hair system and its service visit", async () => {
-    const answer = await price("first_fit", "standard", "2026-09-30");
-    expect(answer.status).toBe(400);
-    expect(await answer.json()).toMatchObject({ error: { code: "invalid_request", fields: ["item"] } });
+  // A first fit and a replacement each cost a hair system and its service visit (docs/decisions/0211-packages.md, 0348).
+  it("refuses a price of a first fit's or a replacement's own, each a hair system and its service visit", async () => {
+    for (const kind of ["first_fit", "replacement"]) {
+      const answer = await price(kind, "standard", "2026-09-30");
+      expect(answer.status).toBe(400);
+      expect(await answer.json()).toMatchObject({ error: { code: "invalid_request", fields: ["item"] } });
+    }
   });
 });
 

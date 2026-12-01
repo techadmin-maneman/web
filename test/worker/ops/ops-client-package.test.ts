@@ -1,13 +1,15 @@
 // The package a client is on (docs/decisions/0211-packages.md): the one they booked a first fit as, or ops put them
-// on; their first fit priced by the hair system made to their profile, and their service visits their package's, at
-// its price and on its cadence. NOW is Monday 21 September 2026, 12 noon in India. Every name here is made up.
+// on; their first fit and replacement priced by the hair system made to their profile (0348), and their service visits
+// their package's, at its price and on its cadence. NOW is Monday 21 September 2026, 12 noon in India. Every name
+// here is made up.
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
+import { visitPriceOf } from "../../../src/domain/booking/client-prices.ts";
 import { createLogger } from "../../../src/log.ts";
 import { createPaymentsProvider } from "../../../src/providers/payments/index.ts";
 import { appFor, captureLogs, fakeDependencies, markDatabase, request } from "../helpers.ts";
-import { aHairSystemOf, aPackage } from "../fixtures/index.ts";
+import { aHairProfile, aHairSystemOf, aPackage } from "../fixtures/index.ts";
 import { IMRAN, ROHIT, bindings, rohit, technician } from "./ops-visits-fixtures.ts";
 
 /** The console where no payment can be taken online, so a paid visit is booked at once. */
@@ -88,6 +90,46 @@ describe("a client's first fit", () => {
     expect(await packageOfRohit()).toBe("essential");
     const hold = await env.DB.prepare("SELECT tier, amount_ex_gst FROM slot_holds").first();
     expect(hold).toEqual({ tier: "essential", amount_ex_gst: 3_200_000 });
+  });
+});
+
+describe("a client's replacement", () => {
+  it("is priced by the hair system made to their profile, as a first fit is, and puts them on its package", async () => {
+    await rohit("fitted");
+    await aHairProfile(ROHIT);
+    // The hair system fitted on 1 August falls due this month, so its replacement may be booked.
+    await env.DB.prepare(
+      `INSERT INTO pieces (id, fsm_id, person_id, piece_code, fitted_at, replacement_due_at, synced_at)
+       VALUES ('pc-worn', 'pc-worn', ?1, 'MM-STD-4417-B', '2026-08-01', '2026-09-30', '2026-08-01')`,
+    )
+      .bind(ROHIT)
+      .run();
+    await aPackage({ code: "essential", name: "Mane Man Essential", firstFit: 3_200_000, spec: THEIRS });
+    await aHairSystemOf({ code: "essential", firstFit: 2_700_000, spec: SMALLER });
+
+    expect((await offered("replacement", "essential")).services).toEqual([
+      expect.objectContaining({
+        tier: "essential",
+        price: expect.objectContaining({ amount_ex_gst: 3_200_000 }) as unknown,
+      }),
+    ]);
+    const booked = await send("POST", "/api/visits", {
+      client: ROHIT,
+      kind: "replacement",
+      tier: "essential",
+      date: "2026-09-25",
+      window: "morning",
+    });
+    expect(booked.status).toBe(201);
+    expect(await packageOfRohit()).toBe("essential");
+    const hold = await env.DB.prepare("SELECT tier, amount_ex_gst FROM slot_holds").first();
+    expect(hold).toEqual({ tier: "essential", amount_ex_gst: 3_200_000 });
+
+    // An invoice, a move and a discount read the visit's price so: theirs, else the package's cheapest.
+    const priced = (personId: string | null) =>
+      visitPriceOf(env.DB, { type: "replacement", tier: "essential", on: "2026-09-25", city: null, personId });
+    expect(await priced(ROHIT)).toMatchObject({ amount_ex_gst: 3_200_000 });
+    expect(await priced(null)).toMatchObject({ amount_ex_gst: 2_700_000 });
   });
 });
 
