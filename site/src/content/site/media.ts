@@ -187,7 +187,7 @@ export const stepPhotos = {
     { file: "step-first-fit.jpg", alt: "Rishabh, our co-founder, smiling after the fit" },
     {
       file: "step-service.jpg",
-      alt: "A technician’s kit laid out on a table: a paddle brush, two combs, scissors, thinning shears, a neck brush, a spray bottle and a roll of tape",
+      alt: "A technician’s kit: adhesive, solvent, scalp protector, hairspray, trimmers, scissors and a neck brush",
     },
   ] satisfies Picture[],
 };
