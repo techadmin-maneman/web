@@ -103,6 +103,8 @@ describe("movements from a file", () => {
 
     const theirs = await post(head, "/api/stock/movements", { movements: [{ ...row, place_id: IMRAN }] });
     expect(theirs.status).toBe(200);
+    // The stock answer names where they may record, so the console's file keeps to it.
+    expect((await theirs.json<{ recordable_places: string[] | null }>()).recordable_places).toEqual([IMRAN]);
     // A count to another figure, so a row of Imran's written beside Sameer's would show.
     for (const outside of [
       [

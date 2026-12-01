@@ -55,11 +55,18 @@ export type MovementsRead =
 
 type Place = Stock["places"][number];
 
-/** The template: each place in use, the warehouse first, with each item not a hair system, its unit and what it holds. */
+/** Whether the caller may record a movement at a place: one they see, but whose city their role does not act in, not. */
+const mayRecordAt = (stock: Stock, place: string) =>
+  stock.recordable_places === null || stock.recordable_places.includes(place);
+
+/**
+ * The template: each place in use the caller may record at, the warehouse first, with each item not a hair system,
+ * its unit and what it holds.
+ */
 export function movementsTemplate(stock: Stock): string {
   const items = stock.consumables.filter((each) => !each.hair_system && !each.retired);
   const places = stock.places
-    .filter((each) => each.active)
+    .filter((each) => each.active && mayRecordAt(stock, each.id))
     .toSorted(
       (a, b) => Number(b.kind === "warehouse") - Number(a.kind === "warehouse") || a.name.localeCompare(b.name),
     );
@@ -179,10 +186,12 @@ function moved(
   }
   const place = placeOf(stock, cell("placeId"), cell("place"));
   if (place === null) return "place";
+  if (!mayRecordAt(stock, place.id)) return "notYours";
   if (heldNow(reading, code, place.id) < quantity) return "held";
   const to = placeOf(stock, cell("toPlace"));
   if (to === null) return "to";
   if (to.id === place.id) return "same";
+  if (!mayRecordAt(stock, to.id)) return "notYours";
   setHeld(reading, code, place.id, heldNow(reading, code, place.id) - quantity);
   // A kit takes it at once; any other place once it is received there.
   if (to.kind === "kit") setHeld(reading, code, to.id, heldNow(reading, code, to.id) + quantity);
@@ -210,6 +219,7 @@ function rowOf(reading: Reading, cell: (head: Head) => string): MovementLine | W
   if (kind === "transfer") return moved(reading, { kind, code, quantity }, cell);
   const place = placeOf(stock, cell("placeId"), cell("place"));
   if (place === null) return "place";
+  if (!mayRecordAt(stock, place.id)) return "notYours";
   if (kind === "count") {
     setHeld(reading, code, place.id, quantity);
     return { kind, consumable_code: code, place_id: place.id, counted: quantity, ...noted, ...lot };

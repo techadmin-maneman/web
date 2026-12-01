@@ -14,7 +14,8 @@ transfer, count and write-off, and leaves hair systems out, since they move by t
 ## Decision
 
 1. Stock's head has Upload movements beside Record a movement, for one who may record movements.
-2. Its template lists each place in use, the warehouse first, and each item that is neither a hair system nor retired,
+2. Its template lists each place in use that the caller may record at (GET /api/stock's `recordable_places`, of the
+   places they see), the warehouse first, and each item that is neither a hair system nor retired,
    with what the place holds now. Ops fill in a row's movement and quantity, and where it needs them the place to send
    to, a lot and expiry, or a note; a row with no movement is passed over.
 3. The file is read in the console in its order, and each row checked as Record a movement checks it, against what its

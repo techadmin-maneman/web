@@ -243,6 +243,7 @@ export const STOCK = {
   max_quantity: 100_000,
   in_transit: [],
   other_places: [],
+  recordable_places: null,
   zones: ["NCR"],
   cities: ["Gurgaon", "Delhi"],
 } satisfies OpsReply<"/api/stock">;

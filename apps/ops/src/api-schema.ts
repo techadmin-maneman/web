@@ -35431,6 +35431,8 @@ export interface components {
                 sent_at: string;
                 sent_by: string;
             }[];
+            /** @description The places the caller may record movements at, of those they see; null where they reach every place. */
+            recordable_places: string[] | null;
             /** @description The zones a hub may be for. */
             zones: string[];
             /** @description The active cities a stockroom may be in. */
@@ -35607,6 +35609,8 @@ export interface components {
                 sent_at: string;
                 sent_by: string;
             }[];
+            /** @description The places the caller may record movements at, of those they see; null where they reach every place. */
+            recordable_places: string[] | null;
             /** @description The zones a hub may be for. */
             zones: string[];
             /** @description The active cities a stockroom may be in. */

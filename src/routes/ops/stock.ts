@@ -172,6 +172,8 @@ const writeOffRoute = opsRoute({
 export async function stockAnswer(c: Context<AppEnv>) {
   const now = c.var.deps.now();
   const within = await placesWithin(c.env.DB, await reachOf(c, { level: "view", area: "supply_chain" }));
+  // One may see a place without the right to record there: a movement keeps to the places their Act reaches.
+  const acts = await placesWithin(c.env.DB, await reachOf(c, { level: "act", area: "supply_chain" }));
   const view = await stockView(c.env.DB, now, within);
   const areas = await placeAreas(c.env.DB);
   const hairSystems = await hairSystemSpecs(c.env.DB);
@@ -242,6 +244,7 @@ export async function stockAnswer(c: Context<AppEnv>) {
         sent_at: transfer.sentAt,
         sent_by: transfer.sentBy,
       })),
+    recordable_places: acts === null ? null : [...acts],
     ...areas,
   };
 }
