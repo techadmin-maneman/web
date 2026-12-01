@@ -66,14 +66,14 @@ function panelLook(answer: PincodeAnswer | null, past: boolean): string {
   return looks.filter(Boolean).join(" ");
 }
 
-/**
- * The pincode field, which the answer replaces in place, with no new page. `past`: the address step, where a phone
- * keeps to what it asks.
- */
 /** A name typed keeps its letters, for the neighbourhoods it matches; digits are a pincode's six. */
 const typedOf = (typed: string): string =>
   /[^\d\s]/.test(typed) ? typed.slice(0, 40) : typed.replace(/\D/g, "").slice(0, 6);
 
+/**
+ * The pincode field, which the answer replaces in place, with no new page. `past`: the address step, where a phone
+ * keeps to what it asks.
+ */
 export function PincodePanel(props: { check: PincodeCheck; past: boolean }) {
   const { answer, error } = props.check;
   const { suggestions, active, shown, searchAfterTyping, choose, onKeyDown } = props.check.placesFound;
