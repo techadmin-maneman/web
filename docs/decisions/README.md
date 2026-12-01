@@ -2,7 +2,7 @@
 
 Every decision this repository was built on, oldest first. A record says what was decided and why, and is not rewritten to say something else: a later record changes it, and says so in its own header (ADR 0001). **Changed by** gathers those later records, from either side, so an old record's reader knows to read on. How each part of the business works today, with the few records that still govern it, is on its page in [how it works](../how-it-works/README.md).
 
-This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0349. 0090 and 0091 were taken for records never written, and stay unused.
+This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0350. 0090 and 0091 were taken for records never written, and stay unused.
 
 ## By topic
 
@@ -179,6 +179,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 - [0298](0298-past-weeks-on-schedule.md) Schedule goes back to past weeks, and never past this one
 - [0311](0311-dated-technician-grades.md) Dated technician grades
 - [0339](0339-frappe-hr-sync.md) Frappe HR: people and leave kept in step with the console
+- [0349](0349-stock-movements-from-a-file.md) Stock movements from a file
 
 ### Money and Books
 
@@ -732,3 +733,4 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0346](0346-the-sites-visit-lengths.md) | The site's visit lengths are its own | 2026-12-01 | accepted, on the owner's ruling of 1 December 2026 |  |
 | [0347](0347-a-pincodes-neighbourhoods.md) | A pincode's neighbourhoods | 2026-12-01 | accepted, on the owner's ruling of 1 December 2026 |  |
 | [0348](0348-a-replacement-is-a-new-hair-system.md) | A replacement is priced as a new hair system | 2026-12-01 | accepted, on the owner's ruling of 1 December 2026 |  |
+| [0349](0349-stock-movements-from-a-file.md) | Stock movements from a file | 2026-12-01 | accepted, on the owner's ruling of 1 December 2026 |  |

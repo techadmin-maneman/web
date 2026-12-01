@@ -1,0 +1,128 @@
+// Upload movements, from Stock's head (docs/decisions/0349-stock-movements-from-a-file.md): the template of each place
+// in use and each item with what it holds, a file whose refused rows are each said by their line, and one recorded in
+// order, said once done, or where a row refused as it was written stopped it.
+
+import type { Page } from "@playwright/test";
+import { readFile } from "node:fs/promises";
+import { expect, test } from "../support.ts";
+import { axeViolations } from "../a11y.ts";
+import { answer, IMRAN, json, STOCK, type Answers } from "./fixtures.ts";
+import { stock } from "../../apps/ops/src/content/stock.ts";
+
+const words = stock.upload;
+const HEAD = "movement,place_id,place,item_code,item,on_hand,quantity,to_place,lot_code,expires_on,note";
+
+async function uploading(page: Page, extra: Answers = {}) {
+  await answer(page, {
+    "GET /api/stock": json(STOCK),
+    "GET /api/stock/demand": json({ days: 28, demand: [], at_risk: [], kits_short: [] }),
+    ...extra,
+  });
+  await page.goto("/stock");
+  await page.getByRole("button", { name: words.title }).click();
+  return page.getByRole("dialog", { name: words.title });
+}
+
+/** The file chosen, its rows after the template's head. */
+const choose = (drawer: ReturnType<Page["getByRole"]>, ...rows: string[]) =>
+  drawer.getByLabel(words.file).setInputFiles({
+    name: "stock-movements.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from([HEAD, ...rows].join("\n")),
+  });
+
+test("downloads a template of each place in use and each item, with what each holds", async ({ page }) => {
+  const drawer = await uploading(page);
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    drawer.getByRole("button", { name: words.template }).click(),
+  ]);
+  expect(download.suggestedFilename()).toBe(words.templateName);
+  const lines = (await readFile(await download.path(), "utf8")).trimEnd().split("\n");
+  expect(lines[0]).toBe(HEAD);
+  expect(lines).toContain(",central,National warehouse,tape_strips,Tape strips,120,,,,,");
+  expect(lines).toContain(`,${IMRAN},Imran Qureshi,solvent,Solvent,150,,,,,`);
+  // Sameer's kit is no longer in use, so it is left out.
+  expect(lines.filter((line) => line.includes("Sameer"))).toEqual([]);
+});
+
+test("says each row that cannot be recorded by its line, and records none", async ({ page }) => {
+  const drawer = await uploading(page);
+  await choose(
+    drawer,
+    `write_off,${IMRAN},,tape_strips,,,9,,,,Torn`,
+    "count,central,,glue,,,4,,,,",
+    `count,${IMRAN},,tape_strips,,,3,,,,`,
+  );
+  await expect(drawer.getByText(words.refused(2), { exact: true })).toBeVisible();
+  await expect(drawer.getByText(words.line(2, words.whys.held), { exact: true })).toBeVisible();
+  await expect(drawer.getByText(words.line(3, words.whys.item), { exact: true })).toBeVisible();
+  await expect(drawer.getByRole("button", { name: words.submit(0) })).toBeDisabled();
+  expect(await axeViolations(page)).toEqual([]);
+});
+
+test("records the file's movements in its order, and says how many", async ({ page }) => {
+  const drawer = await uploading(page);
+  // After the page's own answers, which a later route would otherwise stand in front of.
+  const sent: unknown[] = [];
+  await page.route("**/api/stock/movements", (route) => {
+    sent.push(route.request().postDataJSON());
+    return route.fulfill({ json: { ...STOCK, recorded: 2, refused: null } });
+  });
+  await choose(
+    drawer,
+    `transfer,central,,tape_strips,,,20,Imran Qureshi,,,`,
+    ",central,,solvent,,,,,,,",
+    `count,${IMRAN},,tape_strips,,,23,,,,`,
+  );
+  await expect(drawer.getByText(words.read(2), { exact: true })).toBeVisible();
+  await drawer.getByRole("button", { name: words.submit(2) }).click();
+
+  await expect(page.getByRole("status").getByText(words.done(2))).toBeVisible();
+  await expect(drawer).toBeHidden();
+  expect(sent).toEqual([
+    {
+      movements: [
+        { kind: "transfer", consumable_code: "tape_strips", quantity: 20, from: "central", to: IMRAN },
+        {
+          kind: "count",
+          consumable_code: "tape_strips",
+          place_id: IMRAN,
+          counted: 23,
+          lot_code: null,
+          expires_on: null,
+        },
+      ],
+    },
+  ]);
+});
+
+test("says the line a row refused as it was written stopped at, keeping what landed", async ({ page }) => {
+  const drawer = await uploading(page, {
+    "POST /api/stock/movements": json({ ...STOCK, recorded: 1, refused: { index: 1, fields: ["quantity.held"] } }),
+  });
+  await choose(drawer, `count,${IMRAN},,tape_strips,,,5,,,,`, `write_off,${IMRAN},,tape_strips,,,2,,,,Lost`);
+  await drawer.getByRole("button", { name: words.submit(2) }).click();
+
+  // The lines recorded are not to go again, and the box is emptied so the fixed file is read afresh.
+  await expect(drawer.getByRole("alert")).toHaveText(words.stopped(1, 3, words.whys.held));
+  await expect(drawer.getByRole("button", { name: words.submit(0) })).toBeDisabled();
+  expect(await drawer.getByLabel(words.file).inputValue()).toBe("");
+});
+
+test("says what landed where a request fails partway through a long file", async ({ page }) => {
+  const drawer = await uploading(page);
+  let requests = 0;
+  await page.route("**/api/stock/movements", (route) => {
+    requests += 1;
+    return requests === 1
+      ? route.fulfill({ json: { ...STOCK, recorded: 25, refused: null } })
+      : route.fulfill({ status: 503, json: { error: { code: "unavailable", request_id: "e2e" } } });
+  });
+  // Thirty counts of Imran's tape strips, 25 a request.
+  await choose(drawer, ...Array.from({ length: 30 }, (_, at) => `count,${IMRAN},,tape_strips,,,${String(at)},,,,`));
+  await drawer.getByRole("button", { name: words.submit(30) }).click();
+
+  await expect(drawer.getByRole("alert").filter({ hasText: words.partly(25, 26) })).toBeVisible();
+  expect(requests).toBe(2);
+});

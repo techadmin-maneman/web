@@ -23,7 +23,7 @@ import { Code, LotCode, Note, PlaceId, Quantity, StockSchema } from "./stock.sch
 import { stockAnswer } from "./stock.ts";
 
 /** How many rows one request takes: each is a few reads and a batch, and a request has its own budget of queries. */
-export const MOVEMENTS_PER_REQUEST = 50;
+const MOVEMENTS_PER_REQUEST = 50;
 
 const Lot = {
   lot_code: LotCode.nullable().optional(),

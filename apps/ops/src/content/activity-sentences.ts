@@ -178,6 +178,7 @@ export const CONSOLE_CALLS: Readonly<Record<string, string>> = {
   "POST /api/stock/counts": "recorded a stock count",
   "POST /api/stock/deliveries": "recorded a delivery",
   "POST /api/stock/lots/{id}/label": "labelled a lot",
+  "POST /api/stock/movements": "recorded stock movements from a file",
   "POST /api/stock/places": "added a stock place",
   "POST /api/stock/places/{id}": "changed a stock place",
   "POST /api/stock/transfers": "sent stock",

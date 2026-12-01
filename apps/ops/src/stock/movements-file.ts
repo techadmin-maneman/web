@@ -10,7 +10,7 @@ import type { Stock } from "../api.ts";
 import { csvFields, csvText } from "../lib/csv.ts";
 import { holdingOf } from "./holdings.ts";
 
-export type MovementLine = Sent<paths["/api/stock/movements"]["post"]>["movements"][number];
+type MovementLine = Sent<paths["/api/stock/movements"]["post"]>["movements"][number];
 
 /** The template's columns, in order; the file is read by their names, so a column moved or added does no harm. */
 const HEADS = [
@@ -29,7 +29,7 @@ const HEADS = [
 type Head = (typeof HEADS)[number];
 
 /** Why a row cannot be recorded, a word each in the console's copy. */
-export type Why =
+type Why =
   "movement" | "item" | "hairSystem" | "place" | "delivery" | "quantity" | "to" | "same" | "note" | "expires" | "held";
 
 export interface FileRow {

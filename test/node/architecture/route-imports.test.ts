@@ -1,5 +1,5 @@
 // What a route module may import of the other routes (docs/architecture.md): shared schemas from src/routes/schemas/,
-// and the parts of its own module (tech/jobs.ts and its jobs.*.ts, ops/stock.ts and its stock.places.ts, stock.transit.ts and stock.units.ts, the public
+// and the parts of its own module (tech/jobs.ts and its jobs.*.ts, ops/stock.ts and its stock.places.ts, stock.transit.ts, stock.units.ts and stock.movements.ts, the public
 // forms and public/forms.ts). One route reaching into another's file for a schema or a helper ties the two surfaces
 // together. The baseline is today's, and it only shrinks: a schema moves to schemas/, a helper to the domain or http/.
 
@@ -21,7 +21,7 @@ const BASELINE = [
 /** The module a file belongs to: tech/jobs.steps.ts is part of tech/jobs.ts. */
 const moduleOf = (file: string) =>
   file.replace(
-    /\.(claims|close-notes|fit-today|outcome|photos|piece|places|read|receipts|record|routes|schemas|scorecard|sign-off|steps|transit|units|updates|written|snooze)\.ts$/,
+    /\.(claims|close-notes|fit-today|movements|outcome|photos|piece|places|read|receipts|record|routes|schemas|scorecard|sign-off|steps|transit|units|updates|written|snooze)\.ts$/,
     ".ts",
   );
 

@@ -159,9 +159,12 @@ export const stock = {
     recording: "Recording…",
     missing: "Choose the file first.",
     done: (rows: number) => (rows === 1 ? "Recorded 1 movement." : `Recorded ${String(rows)} movements.`),
-    /** Rows written before one refused as it was written; none after it were. */
-    stopped: (rows: number, line: number) =>
-      `Recorded ${String(rows)}. Line ${String(line)} was refused and nothing after it was recorded.`,
+    /** Rows written before one refused as it was written; none after it were, and those before are not to go again. */
+    stopped: (rows: number, line: number, why: string | null) =>
+      `Recorded ${String(rows)}, up to line ${String(line - 1)}. Line ${String(line)}: ${why ?? "Refused."} Remove the lines recorded, fix this one and upload again.`,
+    /** Rows written before a request failed outright. */
+    partly: (rows: number, line: number) =>
+      `Recorded ${String(rows)}, up to line ${String(line)}. Remove those lines before uploading again.`,
   },
   movements: {
     title: "Latest movements",

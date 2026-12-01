@@ -39,10 +39,25 @@ const ROWS_A_REQUEST = 25;
 /** The refused rows said at once; the rest are counted. */
 const SAID_AT_MOST = 20;
 
+/** How the file went: every row recorded, or stopped, with what landed said and any refusal of the request. */
 type Outcome =
   | { readonly kind: "done"; readonly rows: number; readonly after: Stock | null }
-  | { readonly kind: "stopped"; readonly rows: number; readonly after: Stock | null; readonly line: number }
-  | { readonly kind: "failed"; readonly rows: number; readonly after: Stock | null; readonly failure: Failure };
+  | {
+      readonly kind: "stopped";
+      readonly after: Stock | null;
+      readonly said: string | null;
+      readonly failure: Failure | null;
+    };
+
+/** Why a row was refused as it was written, from the field the server names; null where it is none of these. */
+function whyOf(fields: readonly string[]): string | null {
+  const [field] = fields;
+  if (field === "quantity.held") return words.whys.held;
+  if (field === "consumable_code") return words.whys.item;
+  if (field === "place_id" || field === "from") return words.whys.place;
+  if (field === "to") return words.whys.to;
+  return null;
+}
 
 /** The rows recorded a request at a time, in order, until one is refused or every one has landed. */
 async function recordAll(rows: readonly FileRow[]): Promise<Outcome> {
@@ -51,12 +66,16 @@ async function recordAll(rows: readonly FileRow[]): Promise<Outcome> {
   for (let start = 0; start < rows.length; start += ROWS_A_REQUEST) {
     const sent = rows.slice(start, start + ROWS_A_REQUEST);
     const answer = await stockApi.recordMovements(sent.map((row) => row.movement));
-    if (!answer.ok)
-      return { kind: "failed", rows: recorded, after, failure: { code: answer.code, fields: answer.fields } };
+    if (!answer.ok) {
+      const said = recorded === 0 ? null : words.partly(recorded, rows[recorded - 1]?.line ?? 0);
+      return { kind: "stopped", after, said, failure: { code: answer.code, fields: answer.fields } };
+    }
     const { recorded: landed, refused, ...stock } = answer.body;
     after = stock;
     recorded += landed;
-    if (refused !== null) return { kind: "stopped", rows: recorded, after, line: sent[refused.index]?.line ?? 0 };
+    if (refused === null) continue;
+    const said = words.stopped(recorded, sent[refused.index]?.line ?? 0, whyOf(refused.fields));
+    return { kind: "stopped", after, said, failure: null };
   }
   return { kind: "done", rows: recorded, after };
 }
@@ -124,6 +143,8 @@ function MovementsForm(props: {
   const [stopped, setStopped] = useState<string | null>(null);
   const [failure, setFailure] = useState<Failure | null>(null);
   const [busy, once] = useOneAtATime();
+  /** A file chosen afresh each time one stops, so the same file, fixed, is read again. */
+  const [picks, setPicks] = useState(0);
   const rows = read?.ok === true && read.refused.length === 0 ? read.rows : null;
   const submit = () =>
     once(async () => {
@@ -137,8 +158,9 @@ function MovementsForm(props: {
       }
       // What landed stays; the file is read again once fixed, against the stock as it now stands.
       setRead(null);
-      if (outcome.kind === "stopped") setStopped(words.stopped(outcome.rows, outcome.line));
-      else setFailure(outcome.failure);
+      setPicks(picks + 1);
+      setStopped(outcome.said);
+      setFailure(outcome.failure);
     });
   return (
     <form
@@ -149,6 +171,7 @@ function MovementsForm(props: {
     >
       <div className={form.fields}>
         <TemplateAndFile
+          key={picks}
           stock={props.stock}
           read={read}
           onText={(text) => {
