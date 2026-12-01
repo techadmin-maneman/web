@@ -79,6 +79,23 @@ describe("the content security policy", () => {
     expect(metaOnly).not.toContain("google");
   });
 
+  it("lets GA4 alone send its hits, Google signals' among them", () => {
+    const policy = contentSecurityPolicy({ scripts: [], styles: [] }, { ...NO_TAGS, ga4: "G-TEST000000" });
+    const sources = (name: string) =>
+      (policy.split("; ").find((directive) => directive.startsWith(`${name} `)) ?? "").split(" ");
+    for (const host of [
+      "https://analytics.google.com",
+      "https://*.analytics.google.com",
+      "https://*.google-analytics.com",
+      "https://*.g.doubleclick.net",
+      "https://www.google.com",
+    ]) {
+      expect(sources("connect-src")).toContain(host);
+    }
+    expect(sources("img-src")).toContain("https://*.g.doubleclick.net");
+    expect(sources("script-src")).not.toContain("https://www.google.com");
+  });
+
   // Trusted Types' policies take a script's address from these hosts alone, so a tag the policy allows still loads.
   it("allows scripts from the hosts Trusted Types takes a script's address from, and no other", () => {
     const policy = contentSecurityPolicy({ scripts: [], styles: [] }, EVERY_TAG);

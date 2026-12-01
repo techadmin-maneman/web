@@ -45,12 +45,17 @@ export function inlineCode(html: string): { scripts: string[]; styles: string[] 
   return { scripts, styles };
 }
 
-/** The hosts each analytics tag loads from and reports to, from the vendors' CSP guides. */
+/**
+ * The hosts each analytics tag loads from and reports to, from the vendors' CSP guides. GA4's are the guide's for GA4
+ * with Google signals, which the property has on, and `analytics.google.com` itself, where GA4 also sends hits and
+ * which `*.analytics.google.com` does not cover.
+ */
 function analyticsSources(ids: AnalyticsIds) {
   const google = ids.ga4 !== null || ids.googleAds !== null;
   const ads = ids.googleAds !== null;
   const meta = ids.metaPixel !== null;
   const pick = (entries: [boolean, string[]][]) => entries.flatMap(([use, hosts]) => (use ? hosts : []));
+  const signals = ["https://*.g.doubleclick.net", "https://www.google.com", "https://www.google.co.in"];
   return {
     script: pick([
       [google, ["https://www.googletagmanager.com"]],
@@ -58,12 +63,21 @@ function analyticsSources(ids: AnalyticsIds) {
       [meta, ["https://connect.facebook.net"]],
     ]),
     connect: pick([
-      [google, ["https://*.google-analytics.com", "https://*.analytics.google.com", "https://*.googletagmanager.com"]],
+      [
+        google,
+        [
+          "https://*.google-analytics.com",
+          "https://analytics.google.com",
+          "https://*.analytics.google.com",
+          "https://*.googletagmanager.com",
+          ...signals,
+        ],
+      ],
       [ads, ["https://*.doubleclick.net", "https://www.google.com"]],
       [meta, ["https://www.facebook.com", "https://connect.facebook.net"]],
     ]),
     image: pick([
-      [google, ["https://*.google-analytics.com", "https://*.googletagmanager.com"]],
+      [google, ["https://*.google-analytics.com", "https://*.googletagmanager.com", ...signals]],
       [ads, ["https://googleads.g.doubleclick.net", "https://www.google.com", "https://www.google.co.in"]],
       [meta, ["https://www.facebook.com"]],
     ]),
