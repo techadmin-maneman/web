@@ -61,8 +61,10 @@ const COLUMNS: readonly Column<CityPrice>[] = [
 
 function PriceTable({ cities, onDone }: { cities: Cities; onDone: () => Promise<void> }) {
   const mayWithdraw = useAccess().mayCall("DELETE /api/cities/{name}/prices/{item}/{tier}/{valid_from}");
-  const view = useTableView(cities.prices, COLUMNS, { search: (price) => `${price.city} ${serviceOf(price)}` });
-  if (cities.prices.length === 0) return <EmptyState look="panel" line={copy.none} />;
+  // A first fit's or a replacement's own row, set before they were priced by parts, is read by nothing: not listed.
+  const prices = cities.prices.filter((price) => ITEMS.includes(price.item));
+  const view = useTableView(prices, COLUMNS, { search: (price) => `${price.city} ${serviceOf(price)}` });
+  if (prices.length === 0) return <EmptyState look="panel" line={copy.none} />;
   return (
     <>
       <Narrowing view={view} label={copy.find} />
