@@ -467,9 +467,8 @@
         "STAFF_BOOTSTRAP_ADMINS": "tech@maneman.in,adwate@gmail.com",
         "SERVICE_TOKEN_ACTS_AS": "",
         "BOOKS_SAC": "",
-        // Razorpay is switched on once it gives live keys, which it does only once the site is live: until then clients
-        // book only the free consultation themselves.
-        "PAYMENTS_PROVIDER": "none",
+        // Razorpay in live mode, switched on 1 December 2026 with its live keys: its key secret and webhook secret are set.
+        "PAYMENTS_PROVIDER": "razorpay",
         // Google, for the address search and, below, routes: the GOOGLE_MAPS_API_KEY secret, the same key as staging.
         "GEOCODE_PROVIDER": "google",
         // The nightly copy for Zoho Analytics, off until launch so the copy Zoho reads stays as it is; its client-key
@@ -485,13 +484,14 @@
         // The launch day: nothing that happened before it is sent.
         "CONVERSIONS_FROM": "2026-11-26",
         "ROUTES_PROVIDER": "google",
-        "SELF_SERVE_BOOKING": "false",
+        // Clients book and pay for visits themselves, as on staging.
+        "SELF_SERVE_BOOKING": "true",
         "CLIENT_SIGN_OFF": "true",
-        // A free consultation is booked outright with no payment taken; paid visits go through ops until online
-        // payment is on.
+        // A free consultation is booked outright with no payment taken.
         "SELF_SERVE_CONSULTATIONS": "true",
         "REFERRER_NAME_ON_INVITE": "true",
-        "RAZORPAY_KEY_ID": "",
+        // Razorpay's live account; staging's test one is its own (scripts/lib/wrangler-config-check.ts, TENANT_VARS).
+        "RAZORPAY_KEY_ID": "rzp_live_U6iXxdrFzIWtgM",
         // Daily ceilings; test/node/tooling/free-tier-budget.test.ts proves they fit the free tier.
         "RENDER_DAILY_CEILING": "40",
         "UPLOAD_DAILY_CEILING": "80",
