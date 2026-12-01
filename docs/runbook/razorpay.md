@@ -2,7 +2,7 @@
 
 Part of the [runbook](../runbook.md), whose opening says how its commands are written.
 
-Razorpay is the record of money. We learn of each payment and refund from its webhook (ADR 0044). Where the webhook misses a payment, the cron's `razorpay_catch_up` job reads it from Razorpay (below). Production has payments switched off today (`PAYMENTS_PROVIDER` is `none`).
+Razorpay is the record of money. We learn of each payment and refund from its webhook (ADR 0044). Where the webhook misses a payment, the cron's `razorpay_catch_up` job reads it from Razorpay (below). Production takes every payment through Razorpay's live account (ADR 0257). In an outage of booking, set `SELF_SERVE_BOOKING` to `"false"` and `OUTAGE_REQUESTS_ONLY` to `"true"` in production's vars: clients then ask for a time and ops confirm it, still paid by a Razorpay link; the Worker refuses self-serve booking off without it.
 
 ## Razorpay's webhook is not arriving
 

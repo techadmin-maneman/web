@@ -187,6 +187,21 @@ describe("validateStaticConfig: Razorpay", () => {
     ]);
   });
 
+  // Production ran with payments off and clients sent to ops, though every payment goes through Razorpay (ADR 0257).
+  it("refuses production without Razorpay, or with self-serve booking off but in an outage", () => {
+    expect(problemsOf(production)).toEqual([]);
+    expect(problemsOf({ ...production, PAYMENTS_PROVIDER: "none", SELF_SERVE_BOOKING: "false" })).toEqual([
+      "PAYMENTS_PROVIDER is not razorpay in production: every payment goes through Razorpay",
+      "SELF_SERVE_BOOKING is off in production without OUTAGE_REQUESTS_ONLY: clients cannot book",
+    ]);
+    const requests = { ...production, SELF_SERVE_BOOKING: "false" };
+    expect(problemsOf(requests)).toEqual([
+      "SELF_SERVE_BOOKING is off in production without OUTAGE_REQUESTS_ONLY: clients cannot book",
+    ]);
+    expect(problemsOf({ ...requests, OUTAGE_REQUESTS_ONLY: "true" })).toEqual([]);
+    expect(problemsOf({ ...stagingBase, SELF_SERVE_BOOKING: "false" })).toEqual([]);
+  });
+
   // Self-serve booking started without the webhook secret, and a short one was taken.
   it("requires a webhook secret of at least 32 characters for self-serve booking", () => {
     const selfServe = { ...stagingBase, ...RAZORPAY, RAZORPAY_KEY_ID: "rzp_test_abc", SELF_SERVE_BOOKING: "true" };

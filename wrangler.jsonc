@@ -467,7 +467,8 @@
         "STAFF_BOOTSTRAP_ADMINS": "tech@maneman.in,adwate@gmail.com",
         "SERVICE_TOKEN_ACTS_AS": "",
         "BOOKS_SAC": "",
-        // Razorpay in live mode, switched on 1 December 2026 with its live keys: its key secret and webhook secret are set.
+        // Razorpay in live mode, the only way production takes a payment (ADR 0257): its key secret and webhook secret
+        // are Worker secrets.
         "PAYMENTS_PROVIDER": "razorpay",
         // Google, for the address search and, below, routes: the GOOGLE_MAPS_API_KEY secret, the same key as staging.
         "GEOCODE_PROVIDER": "google",
