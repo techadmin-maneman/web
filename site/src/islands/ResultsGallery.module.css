@@ -37,10 +37,13 @@
 }
 
 /* The pair at its photographs' own 4:5, uncropped, not the teaser's band: two classes, so it wins over the band's
-   height. */
+   height. Each picture is cut to 4:5 from the top as it is built (../components/home/Results.astro), and held there. */
 .picture .compare {
   height: auto;
   aspect-ratio: 4 / 5;
+}
+.picture .compare :global(img) {
+  object-position: center top;
 }
 
 .words {

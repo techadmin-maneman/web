@@ -130,10 +130,10 @@ export const resultPairs = {
       caption: "Life-changing.",
     },
     {
-      // Nitin, framed alike from two clips of the shoot: facing the camera before, and in the technician's mirror
-      // after, turned back the right way round.
-      before: { file: "result-1-before.jpg", alt: "A man thinning on top, facing the camera, before the fit" },
-      after: { file: "result-1-after.jpg", alt: "The same man after the fit, a full head of hair, smiling" },
+      // Nitin, front-facing: the after matched in colour and exposure only, then set level with the before's eyes at
+      // the same size, with no reshaping, and both cut to the same 4:5 from the top.
+      before: { file: "result-1-before.jpg", alt: "Nitin before a hair system, front view" },
+      after: { file: "result-1-after.jpg", alt: "Nitin after the first fit, front view" },
       caption: "It looks very natural.",
     },
     {
