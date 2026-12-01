@@ -910,3 +910,23 @@ Staging shares the real Zoho org (open point 19), so the records below are real 
 In Books that leaves two more draft invoices, `4242595000000064041` (INV-000002) and `4242595000000063068` (INV-000003), ₹2,000 each, no tax.
 
 **Razorpay** holds the test-mode orders, payments and the refund. They are test data and need no clearing.
+
+## The launch release, 1 December 2026
+
+On the owner's go ("Push everything live to production"), before the first release:
+
+1. A D1 bookmark of `maneman-prod`, `00001ffd-00001b16-00005134-4f6405299d26ebeb0b5357938f45c315` (04:18 UTC), and a
+   backup by hand (140 tables, 516 rows).
+2. Migrations 0172 to 0246 applied first to that backup, decrypted and restored locally: all 75 applied.
+3. `check-zoho-setup.ts` passed on the Worker's own production token (`--use-worker-token`), and the Books setup check
+   passed.
+4. The 15 launch secrets set in one bulk, as a version not yet deployed.
+
+Release run 46576297453 (commit `1613754`) migrated production and passed every smoke, then failed the site's policy
+check: GA4, built into production's site alone, sent hits to `analytics.google.com`, `stats.g.doubleclick.net` and
+`www.google.com`, which the policy refused on `/`, `/book` and `/try`. The rollback restored the site and the three apps;
+`mm-api` stayed on `1613754`, since Cloudflare refuses to restore a version older than a change of secrets (10220).
+
+#1015 let GA4's hosts through (commit `30edd5e`), and release run 46581506886 passed with the policy check: `mm-api`
+`8d81f4ca`, `mm-site` `1cd89793`, `mm-app` `06b5ec7e`, `mm-ops` `3a6a0aed` and `mm-tech` `dd0cbb07`. After it,
+`apply-triggers`, `check-triggers --strict` and `check-buckets --strict` passed.
