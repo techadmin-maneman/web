@@ -324,6 +324,8 @@ describe("the console's own Frappe user", () => {
         onlyIfCreator: true,
       },
     ]);
+    // The hourly pass reads the bank entries that paid a payroll, which Accounts make: read alone, nothing to change.
+    expect(plan.consoleReads).toEqual([{ doctype: "Journal Entry" }]);
     expect(step("Role", CONSOLE_ROLE).doc).toMatchObject({ role_name: CONSOLE_ROLE, desk_access: 0 });
     expect(INTEGRATION_ROLES).toEqual(["HR Manager", "HR User", "Leave Approver", CONSOLE_ROLE]);
   });

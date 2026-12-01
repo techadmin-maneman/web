@@ -318,3 +318,9 @@
   margin-block: var(--sp-12);
   padding: 0;
 }
+
+/* A training's day when changed: its words over its box (./Training.tsx). */
+.trainingBox {
+  display: grid;
+  gap: var(--sp-4);
+}

@@ -93,7 +93,7 @@ export const words = {
     changed: (count: number) => `${String(count)} ${count === 1 ? "line" : "lines"} changed since the last publish.`,
     none: "Nothing changed since the last publish.",
     staging: "Live on staging within the hour.",
-    production: "Live with the next release.",
+    production: "Live on the site within the hour.",
     last: (day: string, by: string) => `Last published ${day} by ${by}.`,
     /** Published by a deploy or a token, which is nobody to name. */
     lastAutomatic: (day: string) => `Last published ${day}, automatically.`,

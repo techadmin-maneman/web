@@ -263,6 +263,22 @@ async function consoleGrants(): Promise<void> {
   }
 }
 
+/** What the console's own role reads whoever made it (the plan's consoleReads): read, and nothing more. */
+async function consoleReads(): Promise<void> {
+  const rule = { role: CONSOLE_ROLE, permlevel: 0, if_owner: 0 };
+  for (const { doctype } of plan.consoleReads) {
+    const held = (await rulesOf(doctype)).find((r) => r.role === CONSOLE_ROLE && r.permlevel === 0 && r.if_owner === 0);
+    if (held === undefined) {
+      await change(`${doctype} ${CONSOLE_ROLE}`, "create", "read only", async () => {
+        await site.method(`${PERMISSIONS}.add`, { parent: doctype, role: CONSOLE_ROLE, permlevel: 0 });
+        await setRule(doctype, rule, "read", 1);
+      });
+    } else if (Number(held.read) !== 1) {
+      await change(`${doctype} ${CONSOLE_ROLE}`, "update", "read", () => setRule(doctype, rule, "read", 1));
+    }
+  }
+}
+
 async function approverOnly(owner: string): Promise<void> {
   for (const { doctype, grant, takenFrom } of plan.approverOnly) {
     const rules = await rulesOf(doctype);
@@ -377,6 +393,7 @@ await settings();
 await expensesOff();
 await approverOnly(owner);
 await consoleGrants();
+await consoleReads();
 await assignLeave();
 const integration = options["integration-user"];
 if (integration !== undefined) {

@@ -108,7 +108,7 @@ test("draws each technician's initials, one in training as not taking visits, an
   page,
 }) => {
   const technicians = BOARD.technicians.map((each, at) =>
-    at === 3 ? { ...each, in_training: true, days: each.days.map((day) => ({ ...day, blocks: [] })) } : each,
+    at === 3 ? { ...each, training_until: "2027-12-31", days: each.days.map((day) => ({ ...day, blocks: [] })) } : each,
   );
   await page.clock.setFixedTime(TASKS_READ_ON);
   await answer(page, { [READ_BOARD]: json({ ...BOARD, technicians }), [READ_ROOM]: json(ROOM) });

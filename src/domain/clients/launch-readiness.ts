@@ -4,6 +4,7 @@
 // launch (setServiceArea); the rest are for ops to weigh.
 
 import { indiaDate } from "../../lib/india-time.ts";
+import { outOfTrainingSql } from "../../policy/training.ts";
 import { auditStatement, type AuditActor } from "../platform/audit.ts";
 
 export const READINESS_CHECKS = ["technicians", "fitters", "hours", "homes", "stockroom", "gst", "centres"] as const;
@@ -13,21 +14,25 @@ export interface Readiness {
   readonly check: ReadinessCheck;
   readonly ready: boolean;
   /**
-   * What the check counts: the technicians out of training (ADR 0278), those trained to fit, those missing hours or a
-   * home pin, and so on.
+   * What the check counts: the technicians out of training (ADR 0278), those trained to fit, those on the city's hours,
+   * those missing a home pin, and so on.
    */
   readonly count: number;
 }
 
 /** Each check for a city, and the pincodes about to be served in it, in the order the console lists them. */
-export async function launchReadiness(db: D1Database, city: string, pincodes: readonly string[]): Promise<Readiness[]> {
+export async function launchReadiness(
+  db: D1Database,
+  input: { readonly city: string; readonly pincodes: readonly string[]; readonly today: string },
+): Promise<Readiness[]> {
+  const { city, pincodes, today } = input;
   const row = await db
     .prepare(
       `SELECT
          (SELECT COUNT(*) FROM technicians t
-            WHERE t.active = 1 AND t.city = ?1 AND t.training_end_date IS NULL) AS technicians,
+            WHERE t.active = 1 AND t.city = ?1 AND ${outOfTrainingSql("t", "?3")}) AS technicians,
          (SELECT COUNT(*) FROM technicians t
-            WHERE t.active = 1 AND t.city = ?1 AND t.training_end_date IS NULL AND t.fits_trained = 1) AS fitters,
+            WHERE t.active = 1 AND t.city = ?1 AND ${outOfTrainingSql("t", "?3")} AND t.fits_trained = 1) AS fitters,
          (SELECT COUNT(*) FROM technicians t WHERE t.active = 1 AND t.city = ?1
             AND NOT EXISTS (SELECT 1 FROM technician_hours h WHERE h.technician_id = t.id)) AS without_hours,
          (SELECT COUNT(*) FROM technicians t WHERE t.active = 1 AND t.city = ?1 AND t.home_lat IS NULL) AS without_home,
@@ -36,7 +41,7 @@ export async function launchReadiness(db: D1Database, city: string, pincodes: re
          (SELECT COUNT(*) FROM serviceable_pincodes s
             WHERE s.pincode IN (SELECT value FROM json_each(?2)) AND s.centre_lat IS NULL) AS unplaced`,
     )
-    .bind(city, JSON.stringify(pincodes))
+    .bind(city, JSON.stringify(pincodes), today)
     .first<{
       technicians: number;
       fitters: number;
@@ -50,7 +55,8 @@ export async function launchReadiness(db: D1Database, city: string, pincodes: re
   return [
     { check: "technicians", ready: row.technicians > 0, count: row.technicians },
     { check: "fitters", ready: row.fitters > 0, count: row.fitters },
-    { check: "hours", ready: row.without_hours === 0, count: row.without_hours },
+    // One with no week of their own works the city's hours (src/domain/dispatch/technician-days.ts): counted, not missing.
+    { check: "hours", ready: true, count: row.without_hours },
     { check: "homes", ready: row.without_home === 0, count: row.without_home },
     { check: "stockroom", ready: row.stockrooms > 0, count: row.stockrooms },
     { check: "gst", ready: row.gst > 0, count: row.gst },

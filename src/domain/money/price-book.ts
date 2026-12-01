@@ -1,8 +1,9 @@
 // What things cost, from the price book (migrations/0016_booking.sql): the only
 // source of prices for the app. Amounts are in paise.
 //
-// Ops set every price from the console, each from the date it applies, tomorrow
-// at the earliest (docs/decisions/0061-ops-editable-inputs.md). A change from a
+// Ops set every price from the console, each from the date it applies: tomorrow
+// at the earliest where one applies today, today for a first (src/policy/prices.ts;
+// docs/decisions/0061-ops-editable-inputs.md). A change from a
 // new date is a new row; a second change for the same date corrects that date's
 // row while it is still to come. What a client was sold never moves with either:
 // a hold keeps its price and its late fee, and a payment the split before GST it
@@ -115,8 +116,23 @@ const isVisit = (item: PriceItem): item is VisitType => VISIT_TYPES.some((type) 
  * prices. A visit's price is its service's, so the service must be one the table holds and still offered on the
  * day the price applies from; a late fee is one figure a kind, its standard tier's.
  */
-export async function priceRefusal(db: D1Database, price: PriceChange, today: string): Promise<PriceRefusal | null> {
-  const figures = checkPrice(price, today);
+export async function priceRefusal(
+  db: D1Database,
+  price: PriceChange & { readonly city?: string },
+  today: string,
+): Promise<PriceRefusal | null> {
+  // Priced today, in the book or, for a city's own price, in that city: a client may have been quoted it already, so a
+  // new figure waits for tomorrow. Only something with no price yet takes one from today.
+  const priced = await db
+    .prepare(
+      `SELECT 1 FROM price_book WHERE item = ?1 AND tier = ?2 AND valid_from <= ?3
+       UNION ALL
+       SELECT 1 FROM city_prices WHERE item = ?1 AND tier = ?2 AND city = ?4 AND valid_from <= ?3
+       LIMIT 1`,
+    )
+    .bind(price.item, price.tier, today, price.city ?? null)
+    .first();
+  const figures = checkPrice(price, firstPriceDay(today, priced !== null));
   if (figures !== null) return figures;
   if (price.item === "first_fit") {
     return { field: "item", says: "A first fit costs its hair system and its service visit. Price those." };
@@ -149,7 +165,7 @@ async function hairSystemRefusal(db: D1Database, price: PriceChange): Promise<Pr
 
 function checkPrice(
   price: { readonly amount: number; readonly gst_percent: number; readonly valid_from: string },
-  today: string,
+  firstDay: string,
 ): PriceRefusal | null {
   const { minPaise, maxPaise, minGstPercent, maxGstPercent } = PRICE_BOUNDS;
   if (!Number.isInteger(price.amount) || price.amount < minPaise || price.amount > maxPaise) {
@@ -162,8 +178,8 @@ function checkPrice(
       says: `GST is a whole percentage from ${String(minGstPercent)} to ${String(maxGstPercent)}.`,
     };
   }
-  if (price.valid_from < firstPriceDay(today)) {
-    return { field: "valid_from", says: "A new price applies from tomorrow at the earliest." };
+  if (price.valid_from < firstDay) {
+    return { field: "valid_from", says: "A price applies from today where there is none yet, else from tomorrow." };
   }
   return null;
 }

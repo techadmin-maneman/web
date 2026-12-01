@@ -245,6 +245,39 @@ test.describe("the packages", () => {
     await expect(form.getByRole("alert")).toHaveText(packagesCopy.errors.hair_system);
   });
 
+  // Nobody can have been quoted a price that did not exist: it starts today, at the 18% every visit is taxed at.
+  test("opens a hair system's first price on today, at 18% GST", async ({ page }) => {
+    const unpriced = {
+      ...PACKAGES,
+      packages: PACKAGES.packages.map((each, place) =>
+        place === 0
+          ? {
+              ...each,
+              hair_systems: each.hair_systems.map((piece, at) =>
+                at === 0 ? { ...piece, price: null, prices: [] } : piece,
+              ),
+            }
+          : each,
+      ),
+    };
+    await open(page, "/settings/packages", { "GET /api/packages": json(unpriced) });
+    const record = await opened(page, "Mane Man Essential");
+    const spec = packagesCopy.hairSystems.spec({
+      base_width_in: 8,
+      base_length_in: 10,
+      colour: "1B",
+      grey_percent: 0,
+      density_percent: 100,
+    });
+    await record.getByRole("button", { name: packagesCopy.hairSystems.open(spec) }).click();
+    const piece = record.getByRole("group", { name: PACKAGES.packages[0]?.hair_systems[0]?.name ?? "" });
+    await change(piece, packagesCopy.rows.price).click();
+    await expect(dialogBox(page, packagesCopy.price.gst)).toHaveValue("18");
+    const from = dialogBox(page, packagesCopy.price.from);
+    await expect(from).toHaveValue("2027-09-21");
+    await expect(from).toHaveAttribute("min", "2027-09-21");
+  });
+
   test("lists a package's hair systems, and opens one's price and cost", async ({ page }) => {
     await open(page, "/settings/packages");
     const record = await opened(page, "Mane Man Essential");

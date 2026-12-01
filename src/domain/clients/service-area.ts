@@ -23,6 +23,7 @@ import { indiaDate, indiaInstant } from "../../lib/india-time.ts";
 import { isLaunchInFuture } from "../../policy/launch.ts";
 import { namedArea } from "./area-names.ts";
 import { launchReadiness } from "./launch-readiness.ts";
+import { outOfTrainingSql } from "../../policy/training.ts";
 import { auditStatement, type AuditActor, type AuditEntry } from "../platform/audit.ts";
 import { isActiveCity } from "../cities/cities.ts";
 import { ALERT_WORDS } from "../../config/alert-words.ts";
@@ -154,16 +155,20 @@ type AreaRefusal =
  * tell its waitlist and the site that we come, and offer nothing to book
  * (docs/decisions/0117-a-technician-takes-visits-in-their-own-city.md).
  */
-export async function pincodesWithNoTechnician(db: D1Database, pincodes: readonly string[]): Promise<string[]> {
+export async function pincodesWithNoTechnician(
+  db: D1Database,
+  pincodes: readonly string[],
+  today: string,
+): Promise<string[]> {
   if (pincodes.length === 0) return [];
   const { results } = await db
     .prepare(
       `SELECT p.pincode FROM serviceable_pincodes p
        WHERE p.pincode IN (SELECT value FROM json_each(?1))
          AND NOT EXISTS (SELECT 1 FROM technicians t
-                         WHERE t.active = 1 AND t.training_end_date IS NULL AND t.city = p.city)`,
+                         WHERE t.active = 1 AND ${outOfTrainingSql("t", "?2")} AND t.city = p.city)`,
     )
-    .bind(JSON.stringify(pincodes))
+    .bind(JSON.stringify(pincodes), today)
     .all<{ pincode: string }>();
   return results.map((row) => row.pincode);
 }
@@ -211,12 +216,14 @@ async function refusalOf(
   const unstaffed = await pincodesWithNoTechnician(
     db,
     launching.map((change) => change.pincode),
+    today,
   );
   if (unstaffed.length > 0) return { kind: "no_technician", pincodes: unstaffed };
   if (input.notReadyReason !== null) return null;
   const notReady = await pincodesNotReady(
     db,
     launching.map((change) => held.get(change.pincode)),
+    today,
   );
   return notReady.length > 0 ? { kind: "not_ready", pincodes: notReady } : null;
 }
@@ -229,11 +236,12 @@ async function refusalOf(
 export async function pincodesNotReady(
   db: D1Database,
   launching: readonly ({ readonly pincode: string; readonly city: string } | undefined)[],
+  today: string,
 ): Promise<string[]> {
   const cities = [...new Set(launching.flatMap((pincode) => (pincode?.city ? [pincode.city] : [])))];
   const unready = new Set<string>();
   for (const city of cities) {
-    const checks = await launchReadiness(db, city, []);
+    const checks = await launchReadiness(db, { city, pincodes: [], today });
     if (checks.some((check) => (check.check === "fitters" || check.check === "stockroom") && !check.ready)) {
       unready.add(city);
     }
@@ -435,15 +443,16 @@ const UNCOVERED = "city_uncovered:";
  */
 export async function tellOfUncoveredCities(
   db: D1Database,
-  deps: { readonly alertOnce: AlertOnce; readonly resolveAlert: ResolveAlert },
+  deps: { readonly alertOnce: AlertOnce; readonly resolveAlert: ResolveAlert; readonly now: () => Date },
 ): Promise<void> {
   const { results } = await db
     .prepare(
       `SELECT p.city, COUNT(*) AS pincodes FROM serviceable_pincodes p
-       WHERE p.served = 1 AND p.city NOT IN (SELECT city FROM technicians
-                                             WHERE active = 1 AND training_end_date IS NULL AND city IS NOT NULL)
+       WHERE p.served = 1 AND p.city NOT IN (SELECT t.city FROM technicians t
+                                             WHERE t.active = 1 AND ${outOfTrainingSql("t", "?1")} AND t.city IS NOT NULL)
        GROUP BY p.city`,
     )
+    .bind(indiaDate(deps.now()))
     .all<{ city: string; pincodes: number }>();
   for (const uncovered of results) {
     await deps.alertOnce({

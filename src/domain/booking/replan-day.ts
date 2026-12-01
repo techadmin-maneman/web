@@ -141,7 +141,7 @@ export async function replanDay(
   if (read === null) return { moved: 0, stranded: [], unmoved: [] };
   const { rows, plans, days, radii } = read;
   const working = new Set(days.keys());
-  const able = ableOnce(db);
+  const able = ableOnce(db, date);
   const visitsOf = await visitsOfClients(
     db,
     rows.flatMap((row) => row.person_id ?? []),

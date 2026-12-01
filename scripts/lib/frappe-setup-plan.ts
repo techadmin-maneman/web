@@ -41,6 +41,8 @@ export interface SetupPlan {
     readonly grant: readonly string[];
     readonly onlyIfCreator: true;
   }[];
+  /** What the console's role reads whoever made it, and may do nothing else with. */
+  readonly consoleReads: readonly { readonly doctype: string }[];
 }
 
 export interface PlanInput {
@@ -356,6 +358,9 @@ export function frappeSetupPlan(input: PlanInput): SetupPlan {
         onlyIfCreator: true,
       },
     ],
+    // The hourly pass finds the bank entries that paid a payroll, which Accounts make and none of HR's roles may read
+    // (src/providers/hr/frappe-payslips.ts): read alone.
+    consoleReads: [{ doctype: "Journal Entry" }],
   };
 }
 

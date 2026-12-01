@@ -12,6 +12,7 @@ import { technicians } from "../content.ts";
 import { useAccess, useAccessSettled } from "../lib/access.ts";
 import { stockApi } from "../stock/index.ts";
 import { technicianPayApi } from "../technician-pay/index.ts";
+import { inTraining } from "@rules/policy/training.ts";
 
 export type RosterState = "training" | "away" | "kit_short" | "working" | "unread";
 
@@ -19,12 +20,12 @@ export type RosterState = "training" | "away" | "kit_short" | "working" | "unrea
 type Row = TechnicianSummary & { readonly leave?: readonly Leave[] };
 
 /**
- * Their state today, the first that holds: in training (until ops mark it done, whatever its date says, as booking
- * reads it), away, kit short, else working. Unread where the kits couldn't be read (`short` null), since a kit short
+ * Their state today, the first that holds: in training (through the day it ends, as booking reads it), away, kit
+ * short, else working. Unread where the kits couldn't be read (`short` null), since a kit short
  * would not show.
  */
 export function stateOf(row: Row, today: string, short: ReadonlySet<string> | null): RosterState {
-  if (row.training_end_date !== null) return "training";
+  if (inTraining(row.training_end_date, today)) return "training";
   if ((row.leave ?? []).some((leave) => leave.from <= today && today <= leave.to)) return "away";
   if (short === null) return "unread";
   if (short.has(row.id)) return "kit_short";

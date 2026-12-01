@@ -108,6 +108,36 @@ describe("the production release", () => {
   });
 });
 
+// Production's site takes its words, Care's hours and cities served within the hour, but only into the code production
+// already runs, and never under a release (docs/decisions/0127-publishing-the-words.md).
+describe("site-words.yml's production job", () => {
+  const job = jobOf(workflow("site-words.yml"), "publish-production");
+  const running = stepOf(job, "The commit production runs, while no release is running");
+  const ship = stepOf(job, "Deploy mm-site, while production still runs the commit built and no release has begun");
+
+  it("builds only a full commit main holds, as the release would have", () => {
+    expect(running.run).toContain("^[0-9a-f]{40}$");
+    expect(running.run).toContain("/compare/$sha...main");
+  });
+
+  it("stands aside while a production release runs, before building and again before shipping", () => {
+    for (const step of [running, ship]) expect(step.run).toContain("--workflow deploy-production.yml");
+    expect(ship.run).toContain('[ "$now" != "$SHA" ]');
+  });
+
+  it("holds production's deploy token on the shipping step alone", () => {
+    const holders = (job.steps ?? []).filter((step) => step.env?.CLOUDFLARE_API_TOKEN !== undefined);
+    expect(holders).toEqual([ship]);
+  });
+
+  it("compares the set with the one it shipped last, so a set shipped before and changed back ships again", () => {
+    const last = (job.steps ?? []).find((step) => step.name === "The set shipped last");
+    expect(last?.uses).toMatch(/^actions\/cache\/restore@/);
+    expect(last?.with?.["restore-keys"]).toBe("site-words-production-shipped-");
+    expect(stepOf(job, "Remember the set shipped").if).toBe("steps.ship.outputs.shipped == 'true'");
+  });
+});
+
 describe("ci.yml on a pull request", () => {
   const CI = workflow("ci.yml");
   const on = CI.on as { pull_request?: { types?: string[] } };

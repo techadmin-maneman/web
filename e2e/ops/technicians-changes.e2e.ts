@@ -159,7 +159,7 @@ test("adds a technician in training till a day", async ({ page }) => {
   const form = page.getByRole("dialog", { name: opsCopy.technicians.add.open });
   await form.getByRole("textbox", { name: opsCopy.technicians.fields.name }).fill("Naveen Rao");
   await form.getByRole("textbox", { name: opsCopy.technicians.fields.mobile }).fill("9810000007");
-  await form.getByLabel(opsCopy.technicians.training.until).fill("2026-10-20");
+  await form.getByLabel(opsCopy.technicians.training.optional).fill("2026-10-20");
   const sent = page.waitForRequest((request) => request.method() === "POST" && request.url().endsWith("/technicians"));
   await form.getByRole("button", { name: opsCopy.technicians.add.save }).click();
 
@@ -221,31 +221,51 @@ test("says in a technician's head the day they started, and changes it on their 
   );
 });
 
+// Training ends with its day, nobody marking it done (docs/decisions/0278-a-technician-in-training-takes-no-visits.md).
+test("reads a training whose day has passed as ended, with no in-training mark", async ({ page }) => {
+  const ended = {
+    ...TECHNICIANS,
+    technicians: TECHNICIANS.technicians.map((each) =>
+      each.id === IMRAN ? { ...each, training_end_date: "2027-09-01" } : each,
+    ),
+  };
+  const { reply } = rosterOf(ended);
+  await openWith(page, {}, reply);
+  await pageOf(page, "Imran Qureshi");
+  await expect(page.getByText(opsCopy.technicians.head.inTraining(shortDate("2027-09-01")))).toHaveCount(0);
+  await page.getByRole("button", { name: opsCopy.technicians.head.edit }).click();
+  const main = page.getByRole("dialog", { name: "Imran Qureshi" });
+  const training = opsCopy.technicians.training;
+  await expect(main.getByRole("button", { name: `${EDITING.change} ${training.label}` }).locator("..")).toContainText(
+    training.ended(shortDate("2027-09-01")),
+  );
+});
+
 test("shows the day a technician's training ends, and marks it done on their details", async ({ page }) => {
   const inTraining = {
     ...TECHNICIANS,
     technicians: TECHNICIANS.technicians.map((each) =>
-      each.id === IMRAN ? { ...each, training_end_date: "2026-10-20" } : each,
+      each.id === IMRAN ? { ...each, training_end_date: "2027-10-20" } : each,
     ),
   };
   const { roster, reply } = rosterOf(inTraining);
   await openWith(page, { [CHANGE]: json({ id: IMRAN }) }, reply);
   await pageOf(page, "Imran Qureshi");
-  await expect(page.getByText(opsCopy.technicians.head.inTraining(shortDate("2026-10-20")))).toBeVisible();
+  await expect(page.getByText(opsCopy.technicians.head.inTraining(shortDate("2027-10-20")))).toBeVisible();
 
   await page.getByRole("button", { name: opsCopy.technicians.head.edit }).click();
   const main = page.getByRole("dialog", { name: "Imran Qureshi" });
   const training = opsCopy.technicians.training;
-  await main.getByRole("button", { name: `${EDITING.change} ${training.until}` }).click();
-  const day = main.getByLabel(training.until);
-  await expect(day).toHaveValue("2026-10-20");
+  await main.getByRole("button", { name: `${EDITING.change} ${training.label}` }).click();
+  const day = main.getByLabel(training.label);
+  await expect(day).toHaveValue("2027-10-20");
   await day.fill("");
   const sent = page.waitForRequest((request) => request.method() === "PATCH");
   roster.current = TECHNICIANS;
   await main.getByRole("button", { name: EDITING.save }).click();
 
   expect((await sent).postDataJSON()).toEqual({ training_end_date: null });
-  await expect(main.getByRole("button", { name: `${EDITING.change} ${training.until}` }).locator("..")).toContainText(
+  await expect(main.getByRole("button", { name: `${EDITING.change} ${training.label}` }).locator("..")).toContainText(
     training.none,
   );
 });

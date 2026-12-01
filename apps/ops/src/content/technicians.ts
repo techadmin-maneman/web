@@ -66,8 +66,8 @@ export const technicians = {
     off: "Switched off",
     trained: "Trained to fit",
     notTrained: "Not trained to fit",
-    /** "In training till 18 Dec": no visits till ops mark it done (ADR 0278). */
-    inTraining: (day: string) => `In training till ${day}`,
+    /** "In training until 18 Dec": no visits through that day (ADR 0278). */
+    inTraining: (day: string) => `In training until ${day}`,
     /** "Started 3 Mar 2026", where it was given. */
     started: (day: string) => `Started ${day}`,
     /** "Home: Sector 65", where their day starts from. */
@@ -292,12 +292,19 @@ export const technicians = {
     /** A first fit or a replacement goes only to a technician trained to fit (ADR 0119). */
     fitsTrained: "Trained to fit",
   },
-  /** A technician in training takes no visit of any kind till ops clear the day. */
+  /** A technician in training takes no visit of any kind, through the day it ends or till ops clear it. */
   training: {
+    /** Their details' row. */
+    label: "Training",
+    /** The day box, when the row is changed: the last day they are in training. */
     until: "In training until",
+    /** Their training to come: "Until 20 Oct". */
+    upTo: (day: string) => `Until ${day}`,
     /** The box on Add a technician, which may be left blank. */
     optional: "In training until (optional)",
     none: "Not in training",
+    /** Their training's day has passed, so they take visits: "Ended 30 Nov". */
+    ended: (day: string) => `Ended ${day}`,
   },
   /** Their pay grade, which only Finance give (docs/decisions/0307-the-people-rulings.md). */
   payGrade: {

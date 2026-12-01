@@ -100,6 +100,18 @@ describe("a day's drafts re-planned", () => {
     expect(plans.revision(IMRAN, TUESDAY)).toBe(1);
   });
 
+  // The evening lock plans tomorrow: training is judged on that day, so one whose training ends today takes its drafts.
+  it("gives a draft to a technician whose training ends before its day, and not one still in training on it", async () => {
+    const inputs = await readOpsInputs(env.DB, NOW);
+    await env.DB.prepare("UPDATE technicians SET training_end_date = ?2 WHERE id = ?1").bind(IMRAN, TUESDAY).run();
+    expect((await replanDay(env.DB, { city: "Gurgaon", date: TUESDAY, now: NOW, inputs })).moved).toBe(0);
+    expect(await visitRow()).toEqual({ technician_id: SANDEEP, technician_draft: 1 });
+
+    await env.DB.prepare("UPDATE technicians SET training_end_date = '2026-09-21' WHERE id = ?1").bind(IMRAN).run();
+    expect((await replanDay(env.DB, { city: "Gurgaon", date: TUESDAY, now: NOW, inputs })).moved).toBe(1);
+    expect(await visitRow()).toEqual({ technician_id: IMRAN, technician_draft: 1 });
+  });
+
   it("moves a draft off a technician since away all day, or on leave over it, to whoever else can take it", async () => {
     await withImran();
     await leave(IMRAN);

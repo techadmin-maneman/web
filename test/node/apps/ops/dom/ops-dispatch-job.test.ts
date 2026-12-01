@@ -58,7 +58,7 @@ const ROW = {
   name: "Imran Qureshi",
   initials: "IQ",
   zone: null,
-  in_training: false,
+  training_until: null,
   days: [],
 } satisfies BoardRow;
 

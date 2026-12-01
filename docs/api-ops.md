@@ -25321,7 +25321,7 @@ The price book: every price, past, present and scheduled
 
 ### POST /api/prices
 
-A price from the date it applies, tomorrow at the earliest. A change is a new row, so nothing sold moves
+A price from the date it applies: today for a first, else tomorrow at the earliest. Nothing sold moves
 
 Request body:
 
@@ -25351,7 +25351,7 @@ Request body:
 }
 ```
 
-**400**: invalid_request: fields names what was refused, valid_from when it is before tomorrow, tier where no service of the kind has it; service_retired: the service is retired by the day it would apply from
+**400**: invalid_request: fields names what was refused, valid_from when it is before today, or before tomorrow where a price applies today; tier where no service of the kind has it; service_retired: the service is retired by the day it would apply from
 
 ```json
 {
@@ -27050,7 +27050,7 @@ The national rule back in the city
 
 ### POST /api/cities/{name}/prices
 
-A price of the city's own from a day, tomorrow at the earliest, before the book's there
+A price of the city's own from a day, as the book's are dated, before the book's there
 
 Request body:
 
@@ -54860,9 +54860,13 @@ Request body:
               }
             ]
           },
-          "in_training": {
-            "type": "boolean",
-            "description": "In training: takes no visits till ops mark it done."
+          "training_until": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "The day their training ends, through which they take no visits; null when not in training."
           },
           "days": {
             "type": "array",
@@ -54893,7 +54897,7 @@ Request body:
           "name",
           "initials",
           "zone",
-          "in_training",
+          "training_until",
           "days"
         ],
         "additionalProperties": false
@@ -60105,7 +60109,7 @@ Request body:
         "null"
       ],
       "format": "date",
-      "description": "The day their training is expected to end, which the console shows: in training, they are offered and given no visit of any kind until ops send null, marking it done (ADR 0278). Left out on adding: not in training."
+      "description": "The day their training is expected to end, which the console shows: in training through that day, they are offered and given no visit of any kind; out of it from the next day, or at once when ops send null (ADR 0278). Left out on adding: not in training."
     },
     "start_date": {
       "type": [
@@ -60177,7 +60181,7 @@ Request body:
         "null"
       ],
       "format": "date",
-      "description": "The day their training is expected to end, which the console shows: in training, they are offered and given no visit of any kind until ops send null, marking it done (ADR 0278). Left out on adding: not in training."
+      "description": "The day their training is expected to end, which the console shows: in training through that day, they are offered and given no visit of any kind; out of it from the next day, or at once when ops send null (ADR 0278). Left out on adding: not in training."
     },
     "start_date": {
       "type": [

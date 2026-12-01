@@ -142,14 +142,14 @@ test("says the kits couldn't be read, and gives no state rather than working", a
   await expect(status).not.toContainText(copy.states.working);
 });
 
-test("gives each technician their state: in training till marked done, away today, kit short, else working", async ({
+test("gives each technician their state: in training through its day, away today, kit short, else working", async ({
   page,
 }) => {
   const roster = {
     ...TECHNICIANS,
     technicians: [
-      // The date passed, but training holds till ops mark it done, as booking reads it.
-      { ...imran, training_end_date: "2027-09-01" },
+      // Training holds through the day it ends, as booking reads it.
+      { ...imran, training_end_date: "2027-09-22" },
       // Away today and short too: away comes first.
       {
         ...sandeep,
@@ -164,7 +164,8 @@ test("gives each technician their state: in training till marked done, away toda
           },
         ],
       },
-      faizan,
+      // Its day passed: out of training, with nobody marking it done.
+      { ...faizan, training_end_date: "2027-09-21" },
     ],
   };
   const short = { ...SHORT, kits_short: [...SHORT.kits_short, { ...SHORT.kits_short[0], technician_id: SANDEEP }] };

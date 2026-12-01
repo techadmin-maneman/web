@@ -94,7 +94,7 @@ export async function roomOn(db: D1Database, day: RoomDay, booking: RoomFor): Pr
   if (day.drafts.length === 0) return found;
   let clientVisits: ReturnType<typeof visitsOfClients> | null = null;
   const read = {
-    able: ableOnce(db),
+    able: ableOnce(db, day.date),
     visits: () => {
       clientVisits ??= visitsOfClients(
         db,

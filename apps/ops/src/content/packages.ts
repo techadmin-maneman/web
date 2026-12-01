@@ -138,7 +138,7 @@ export const packagesCopy = {
     replace_after_months: "Between 1 and 36 months.",
     amount: "A whole number of rupees.",
     gst_percent: "A whole percentage.",
-    valid_from: "Tomorrow or later.",
+    valid_from: "From today for a first price, from tomorrow for a change.",
     hair_system: "Another hair system has that spec.",
     service_exists: "Another package or service has that name.",
     in_use: "Sold before, so it can be retired but not deleted.",

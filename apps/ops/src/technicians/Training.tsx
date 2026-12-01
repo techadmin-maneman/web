@@ -1,12 +1,15 @@
-// A technician's training: the day it is expected to end, given when they are added or on their details, and cleared
-// once ops mark it done. In training, they take no visit of any kind
+// A technician's training: the day it is expected to end, given when they are added or on their details. In training
+// through that day, they take no visit of any kind, and are out of it from the next, or once ops clear the date
 // (docs/decisions/0278-a-technician-in-training-takes-no-visits.md).
 
 import { EditableRow } from "@maneman/ui/EditableRow";
-import { DateInput, Field } from "@maneman/ui/Field";
-import { shortDate } from "@maneman/web-kit/dates";
+import { DateInput, Field, Label } from "@maneman/ui/Field";
+import { apiNow } from "@maneman/web-kit/clock";
+import { shortDate, todayInIndia } from "@maneman/web-kit/dates";
+import { inTraining } from "@rules/policy/training.ts";
 import { technicians } from "../content.ts";
 import { EDITING } from "../content/common.ts";
+import styles from "./technicians.module.css";
 
 const copy = technicians.training;
 
@@ -27,6 +30,12 @@ export function TrainingField({ value, onChange }: { value: string; onChange: (d
   );
 }
 
+/** What their training row reads: none, the day it ends, or the day it ended. */
+function trainingWords(endsOn: string | null): string {
+  if (endsOn === null) return copy.none;
+  return inTraining(endsOn, todayInIndia(apiNow())) ? copy.upTo(shortDate(endsOn)) : copy.ended(shortDate(endsOn));
+}
+
 /** Their training on their details: the day it is expected to end, changed, or cleared once it is done. */
 export function TrainingRow({
   endsOn,
@@ -39,21 +48,26 @@ export function TrainingRow({
 }) {
   return (
     <EditableRow<string>
-      label={copy.until}
+      label={copy.label}
       words={EDITING}
       mayChange={mayChange}
-      value={endsOn === null ? copy.none : shortDate(endsOn)}
+      value={trainingWords(endsOn)}
       start={() => endsOn ?? ""}
       save={(typed) => save(typed === "" ? null : typed)}
     >
       {(control, typed, type) => (
-        <DateInput
-          {...control}
-          value={typed}
-          onChange={(event) => {
-            type(event.target.value);
-          }}
-        />
+        // The row's name says Training; over the box, which day it asks for, as a price's boxes say theirs.
+        <span className={styles.trainingBox}>
+          <Label htmlFor={control.id}>{copy.until}</Label>
+          <DateInput
+            {...control}
+            aria-label={copy.until}
+            value={typed}
+            onChange={(event) => {
+              type(event.target.value);
+            }}
+          />
+        </span>
       )}
     </EditableRow>
   );

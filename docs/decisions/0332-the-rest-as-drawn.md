@@ -29,8 +29,8 @@ The 25 November design-vs-built audit's screen gaps (its item B) left these afte
    from, on what their page would offer. The board is then read again.
 3. **Dispatch's day:**
    - Each row has the technician's initials.
-   - A technician in training is said across their row, "Training, not taking visits", from the board's own
-     `in_training` ([0278](0278-a-technician-in-training-takes-no-visits.md)).
+   - A technician in training is said across their row, "Training, not taking visits", on each day their training
+     holds, from the board's `training_until` ([0278](0278-a-technician-in-training-takes-no-visits.md)).
    - The legend the week draws sits beneath the day too.
 4. **Chats:**
    - The chats page within Messages is "Chats": its heading, its tab and its trail. The entry stays "Messages".

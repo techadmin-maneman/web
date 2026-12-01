@@ -292,7 +292,8 @@ export async function startOffers(input: {
     : Promise.resolve([]);
   // The city's technicians' days are read beside who may take the visit, so the plans wait on no trip of their own.
   const [able, closed, clientVisits, pin, plans, inputs, radii, drafts] = await Promise.all([
-    techniciansFor(db, placing.moving ?? null, place, visit.fitting ?? null),
+    // Out of training by the first day offered (src/policy/training.ts).
+    techniciansFor(db, placing.moving ?? null, { ...place, on: from }, visit.fitting ?? null),
     loadBlackouts(db, from, to, place),
     visitsOfClient(db, placing.personId, placing.moving?.visitId ?? placing.replacing ?? null),
     pinOfVisit(db, placing),

@@ -149,7 +149,7 @@ export const cities = {
     },
     errors: {
       ...common,
-      valid_from: "Tomorrow at the earliest.",
+      valid_from: "From today for a first price, from tomorrow for a change.",
       tier: "That service has no such tier.",
       amount: "Whole rupees, within the price book’s bounds.",
       gst_percent: "0–28.",

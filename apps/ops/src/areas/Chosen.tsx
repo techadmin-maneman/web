@@ -21,6 +21,9 @@ import styles from "./served.module.css";
 
 const copy = areas.served.chosen;
 
+/** The chosen bar's count and Clear, which a choice from beneath the list takes the focus to. */
+export const CHOSEN_LINE = "area-chosen";
+
 /** The bar's buttons: Schedule for pincodes not served yet, Pause for those served, each where the person may. */
 function ChosenButtons(props: {
   readonly chosen: readonly ServedPincode[];
@@ -115,7 +118,7 @@ export function ChosenBar(props: {
   }
   return (
     <Toolbar label={copy.count(count)} className={styles.chosen}>
-      <span className={styles.countLine}>
+      <span className={styles.countLine} id={CHOSEN_LINE}>
         <span className={styles.count}>{copy.count(count)}</span>
         <TextButton icon={ACTION_ICONS.x} tone="muted" compact onClick={props.onClear}>
           {copy.clear}
