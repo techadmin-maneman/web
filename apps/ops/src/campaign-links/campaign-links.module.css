@@ -1,5 +1,10 @@
-/* What ./CampaignLinksScreen.tsx alone draws: the day a link was made, kept on one line. */
+/* What the links alone draw: the day a link was made, kept on one line (./CampaignLinksScreen.tsx); and a copy the
+   browser refused, on a line of its own beneath its record's foot (./LinkRecord.tsx). */
 
 .day {
   white-space: nowrap;
+}
+
+.notCopied {
+  margin-top: var(--sp-12);
 }

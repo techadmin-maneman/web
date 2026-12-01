@@ -4,6 +4,7 @@
 import type { AreaChange, ServedPincode } from "../api.ts";
 import { areas } from "../content.ts";
 import type { CsvRead, CsvRow } from "./csv.ts";
+import { neighbourhoodsAllowed } from "./rules.ts";
 
 /** What ops set for one pincode: the two columns that are theirs, its area's name and neighbourhoods as typed. */
 export interface Row {
@@ -30,10 +31,10 @@ export const rowOf = (pincode: ServedPincode): Row => ({
   neighbourhoods: pincode.neighbourhoods.join("; "),
 });
 
-/** The names typed, split by semicolons: a blank between two is nothing. */
+/** The names typed, split by semicolons or lines: a blank between two is nothing. */
 const namesOf = (typed: string): string[] =>
   typed
-    .split(";")
+    .split(/[;\n]/)
     .map((name) => name.trim())
     .filter((name) => name !== "");
 
@@ -155,6 +156,14 @@ export const readUpload = (
 /** The file's changes as one draft, which is saved whole. */
 export const fileDraft = (rows: readonly FileChange[]): Draft =>
   Object.fromEntries(rows.map((row) => [row.pincode.pincode, row.file]));
+
+/** A row's neighbourhoods as typed, by its pincode, which the API would refuse; null where they would go. */
+export const badNeighbourhoods = (pincode: string, typed: string | null): string | null =>
+  typed === null || neighbourhoodsAllowed(namesOf(typed)) ? null : areas.served.badNeighbourhoods(pincode);
+
+/** The first line of a file whose neighbourhoods the API would refuse, said by its pincode; null for none. */
+export const fileNeighbourhoodsRefused = (lines: readonly CsvRow[]): string | null =>
+  lines.map((line) => badNeighbourhoods(line.pincode, line.neighbourhoods)).find((said) => said !== null) ?? null;
 
 /** What a file read says, as the upload's line. */
 export function uploadRefusal(read: Extract<CsvRead, { ok: false }>): string {

@@ -118,6 +118,7 @@ export function DeleteAction<Body>({
   refusal,
   onDeleted,
   onCancel,
+  onAsking,
 }: {
   /** What is deleted, as the page names it. */
   readonly name: string;
@@ -137,8 +138,14 @@ export function DeleteAction<Body>({
   readonly onDeleted: (body: Body) => void | Promise<void>;
   /** Where a row's own Delete opened it: it opens asking, and Cancel closes it. */
   readonly onCancel?: () => void;
+  /** Told as its question opens and closes, so a row of buttons can step aside for it. */
+  readonly onAsking?: (asking: boolean) => void;
 }) {
-  const [asking, setAsking] = useState(onCancel !== undefined);
+  const [asking, setAskingOnly] = useState(onCancel !== undefined);
+  const setAsking = (next: boolean) => {
+    setAskingOnly(next);
+    onAsking?.(next);
+  };
   const [sending, once] = useOneAtATime();
   const [failed, setFailed] = useState<string | null>(null);
 

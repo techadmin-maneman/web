@@ -6,6 +6,7 @@
 import { EditableRow } from "@maneman/ui/EditableRow";
 import { NumberInput, TextInput } from "@maneman/ui/Field";
 
+import { Refusal } from "@maneman/ui/Refusal";
 import { RowGroupTitle } from "@maneman/ui/RowGroupTitle";
 import { errorText } from "@maneman/web-kit/refusal";
 import type { ReactNode } from "react";
@@ -254,6 +255,12 @@ export function PackageRecord(props: {
   /** What each product costs us; empty for a person who may not read it. */
   readonly costs: readonly ProductCost[];
   readonly onCosts: (costs: readonly ProductCost[]) => void;
+  /** Opens Add a hair system in the drawer's place (./AddHairSystem.tsx). */
+  readonly onAddHairSystem: () => void;
+  /** Why the hair system just added has no price; null for none. */
+  readonly unpriced: string | null;
+  /** Why the package, just added, is missing a setting; null for none. */
+  readonly said: string | null;
 }) {
   const { chosen, packages } = props;
   const access = useAccess();
@@ -273,6 +280,7 @@ export function PackageRecord(props: {
   };
   return (
     <>
+      {props.said !== null && <Refusal className={styles.unpricedSaid} said={props.said} />}
       <Section title={copy.sections.package}>
         <WordsRow
           label={copy.rows.name}
@@ -300,6 +308,8 @@ export function PackageRecord(props: {
           today={packages.today}
           refresh={props.refresh}
           labelledBy={`hair-systems-${chosen.code}`}
+          onAdd={props.onAddHairSystem}
+          unpriced={props.unpriced}
         />
       </Section>
       <PackageFoot

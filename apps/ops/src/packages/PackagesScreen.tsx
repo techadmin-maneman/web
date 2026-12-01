@@ -3,14 +3,12 @@
 // value changes in place (docs/decisions/0212-editing-in-place.md), and a new one is added in a drawer of its own.
 // Every write answers every package as it stands, so the page follows.
 
-import { AddForm } from "@maneman/ui/AddForm";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
 import { FormDrawer } from "@maneman/ui/FormDrawer";
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Notice } from "@maneman/ui/Notice";
 import { PageActions, useHeaderSub } from "../frame/PageHead.tsx";
 import { EmptyState } from "@maneman/ui/EmptyState";
-import { Field, TextInput } from "@maneman/ui/Field";
 import { Panel } from "@maneman/ui/Panel";
 import { FIGURE, Table, TableScroll } from "@maneman/ui/Table";
 import { TextButton } from "@maneman/ui/TextLink";
@@ -26,6 +24,8 @@ import { packagesCopy as copy } from "../content/packages.ts";
 import { useAccess } from "../lib/access.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import form from "@maneman/ui/forms.module.css";
+import { AddHairSystem } from "./AddHairSystem.tsx";
+import { AddPackage, type AddedPackage } from "./AddPackage.tsx";
 import { PackageRecord } from "./PackageRecord.tsx";
 import { packagesApi, type Package, type Packages, type ProductCost } from "./packages-api.ts";
 import { pricesApi } from "../prices/index.ts";
@@ -178,41 +178,87 @@ function PackageList(props: {
   );
 }
 
-/** A new package's name, added last, in its own drawer; its record opens once it is. */
-function AddPackage(props: {
-  readonly onAdded: (body: Packages, code: string) => void;
-  readonly onCancel: () => void;
-}) {
-  const [name, setName] = useState("");
+/** Add a package, from the page's head, in a drawer of its own; its record opens once it is added. */
+function NewPackage(props: { readonly today: string; readonly onAdded: (added: AddedPackage) => void }) {
   return (
-    <AddForm
-      title={copy.add}
-      words={{ add: copy.create }}
-      errors={copy.errors}
-      boxes={["name"]}
-      send={() => packagesApi.add(name.trim())}
-      onAdded={(body) => {
-        props.onAdded(body, body.packages.find((each) => each.name === name.trim())?.code ?? "");
+    <PageActions>
+      <DrawerButton icon={ACTION_ICONS.plus} primary label={copy.add}>
+        {(close) => (
+          <AddPackage
+            today={props.today}
+            onAdded={(added) => {
+              close();
+              props.onAdded(added);
+            }}
+            onCancel={close}
+          />
+        )}
+      </DrawerButton>
+    </PageActions>
+  );
+}
+
+/** A package's record, in the drawer beside the list. */
+function OpenPackage(props: {
+  readonly packages: Packages;
+  readonly chosen: Package;
+  readonly costs: { readonly shown: readonly ProductCost[]; readonly onCosts: (costs: readonly ProductCost[]) => void };
+  readonly onChanged: (body: Packages) => void;
+  readonly refresh: () => Promise<void>;
+  readonly onClose: () => void;
+  /** Why the package just added is missing a setting; null for none. */
+  readonly said: string | null;
+  readonly unpriced: string | null;
+  readonly onAddHairSystem: () => void;
+}) {
+  return (
+    <FormDrawer title={props.chosen.name} onClose={props.onClose}>
+      <PackageRecord
+        key={props.chosen.code}
+        packages={props.packages}
+        chosen={props.chosen}
+        onChanged={props.onChanged}
+        refresh={props.refresh}
+        onGone={props.onClose}
+        costs={props.costs.shown}
+        onCosts={props.costs.onCosts}
+        onAddHairSystem={props.onAddHairSystem}
+        said={props.said}
+        unpriced={props.unpriced}
+      />
+    </FormDrawer>
+  );
+}
+
+/**
+ * Add a hair system, in a drawer of its own in its package's place. Closed with why its price was refused, or null
+ * once it is added; with nothing once put aside.
+ */
+function AddingHairSystem(props: {
+  readonly product: string;
+  readonly today: string;
+  readonly onClose: (refused?: string | null) => void;
+}) {
+  return (
+    <FormDrawer
+      title={copy.hairSystems.addTitle}
+      onClose={() => {
+        props.onClose();
       }}
-      onCancel={props.onCancel}
     >
-      <div className={form.fields}>
-        <Field label={copy.name} className={form.field} box="name">
-          {(control) => (
-            <TextInput
-              {...control}
-              width="area"
-              maxLength={46}
-              value={name}
-              autoFocus
-              onChange={(event) => {
-                setName(event.target.value);
-              }}
-            />
-          )}
-        </Field>
-      </div>
-    </AddForm>
+      <AddHairSystem
+        product={props.product}
+        today={props.today}
+        mayPrice={useAccess().mayCall("POST /api/prices")}
+        onAdded={(refused) => {
+          props.onClose(refused);
+          return Promise.resolve();
+        }}
+        onCancel={() => {
+          props.onClose();
+        }}
+      />
+    </FormDrawer>
   );
 }
 
@@ -221,6 +267,12 @@ export function PackagesScreen() {
   const [shown, setShown] = useState<Packages | null>(null);
   const [view, setView] = useState<View>("current");
   const [open, setOpen] = useState<string | null>(null);
+  // The package a hair system is being added to, in a drawer of its own in the package's place.
+  const [addingTo, setAddingTo] = useState<string | null>(null);
+  // Why the hair system just added has no price, said beneath the package's list.
+  const [unpriced, setUnpriced] = useState<string | null>(null);
+  // Why a package just added is missing a setting, said at the top of its record.
+  const [addSaid, setAddSaid] = useState<string | null>(null);
   const access = useAccess();
   const mayAdd = access.mayCall("POST /api/packages");
   const current = shown ?? (loaded.state === "loaded" ? loaded.value : null);
@@ -239,46 +291,52 @@ export function PackagesScreen() {
   return (
     <div className={form.screen}>
       {mayAdd && (
-        <PageActions>
-          <DrawerButton icon={ACTION_ICONS.plus} primary label={copy.add}>
-            {(close) => (
-              <AddPackage
-                onAdded={(body, code) => {
-                  setShown(body);
-                  close();
-                  setOpen(code);
-                }}
-                onCancel={close}
-              />
-            )}
-          </DrawerButton>
-        </PageActions>
+        <NewPackage
+          today={current.today}
+          onAdded={(added) => {
+            setShown(added.packages);
+            setUnpriced(null);
+            setAddSaid(added.said);
+            setOpen(added.code);
+          }}
+        />
       )}
       <Panel titleId="packages-title" title={copy.title} count={inView(current, view).length}>
         {current.packages.length > 0 && <ViewChoice packages={current} view={view} onView={setView} />}
         <PackageList packages={current} view={view} costs={costsShown} onOpen={setOpen} />
       </Panel>
       <Unsellable packages={current} view={view} />
-      {opened !== undefined && (
-        <FormDrawer
-          title={opened.name}
+      {opened !== undefined && addingTo === null && (
+        <OpenPackage
+          packages={current}
+          chosen={opened}
+          costs={{ shown: costsShown, onCosts: setCosts }}
+          onChanged={setShown}
+          refresh={refresh}
           onClose={() => {
             setOpen(null);
+            setAddSaid(null);
           }}
-        >
-          <PackageRecord
-            key={opened.code}
-            packages={current}
-            chosen={opened}
-            onChanged={setShown}
-            refresh={refresh}
-            onGone={() => {
-              setOpen(null);
-            }}
-            costs={costsShown}
-            onCosts={setCosts}
-          />
-        </FormDrawer>
+          said={addSaid}
+          unpriced={unpriced}
+          onAddHairSystem={() => {
+            setUnpriced(null);
+            setAddingTo(opened.code);
+          }}
+        />
+      )}
+      {addingTo !== null && (
+        <AddingHairSystem
+          product={addingTo}
+          today={current.today}
+          onClose={(refused) => {
+            setAddingTo(null);
+            if (refused !== undefined) {
+              setUnpriced(refused);
+              void refresh();
+            }
+          }}
+        />
       )}
     </div>
   );

@@ -4504,6 +4504,14 @@
     "reviewed": false
   },
   {
+    "key": "site:referral/referral.pincode.noArea",
+    "surface": "site",
+    "group": "Invite page",
+    "where": "referral",
+    "text": "No area by that name. Type your pincode.",
+    "reviewed": false
+  },
+  {
     "key": "site:referral/referral.pincode.check",
     "surface": "site",
     "group": "Invite page",

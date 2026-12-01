@@ -9,6 +9,14 @@ export const packagesCopy = {
   name: "Name",
   code: "Code",
   create: "Add",
+  /** Add a package's boxes beyond its name, as the prototype asks them. */
+  newPackage: {
+    price: "Service visit, Rs.",
+    every: "Due every, days",
+    after: "Replacement due after, months",
+  },
+  /** A package added, a setting after its name refused: why, and where it is set. */
+  addedWithout: (why: string) => `Added, but ${why.charAt(0).toLowerCase()}${why.slice(1)} Set it below.`,
   none: "No packages yet.",
   /** The chips over the list: the packages sold or still to be, those retired, or every one. */
   views: { label: "Show", current: "Current", retired: "Retired", all: "All" },
@@ -83,6 +91,8 @@ export const packagesCopy = {
     price: "Price, Rs.",
     cost: "Cost to us, Rs.",
     create: "Add",
+    /** Add pressed with no price, or one that is not whole rupees. */
+    priceNeeded: "Type the price in whole rupees.",
     /** A hair system added, its price refused: why, and where it is set. */
     unpriced: (why: string) => `Added without its price: ${why} Set it in its row.`,
     open: (name: string) => `Open ${name}`,

@@ -76,7 +76,7 @@ const typedOf = (typed: string): string =>
  */
 export function PincodePanel(props: { check: PincodeCheck; past: boolean }) {
   const { answer, error } = props.check;
-  const { suggestions, active, shown, searchAfterTyping, choose, onKeyDown } = props.check.placesFound;
+  const { suggestions, active, shown, searchAfterTyping, choose, onKeyDown, close } = props.check.placesFound;
   return (
     <section ref={props.check.panel} class={panelLook(answer, props.past)}>
       {answer !== null ? (
@@ -109,6 +109,7 @@ export function PincodePanel(props: { check: PincodeCheck; past: boolean }) {
                 aria-invalid={error !== null}
                 aria-describedby={error === null ? undefined : "invite-pincode-error"}
                 onKeyDown={onKeyDown}
+                onBlur={close}
                 onInput={(event) => {
                   const typed = typedOf(event.currentTarget.value);
                   props.check.setPincode(typed);

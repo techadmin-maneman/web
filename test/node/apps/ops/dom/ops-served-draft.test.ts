@@ -5,10 +5,12 @@ import { describe, expect, it } from "vitest";
 import type { ServedPincode } from "../../../../../apps/ops/src/api.ts";
 import {
   afterSave,
+  badNeighbourhoods,
   changesIn,
   chosenServed,
   fileChanges,
   fileDraft,
+  fileNeighbourhoodsRefused,
   launchesIn,
   readUpload,
   rowOf,
@@ -47,6 +49,26 @@ describe("the Served tab", () => {
   });
 
   // The names typed, split by semicolons, go out only when they differ from those held (ADR 0347).
+  // Names the API refuses closed the drawer, lost what was typed, and said the pincode was unknown.
+  it("says a pincode's neighbourhoods the API would refuse before a save, by its pincode", () => {
+    expect(badNeighbourhoods("122018", "Sohna Road; Golf Course Extension Road\nMalibu Town")).toBeNull();
+    expect(badNeighbourhoods("122018", null)).toBeNull();
+    for (const typed of [
+      "S",
+      "Sector 45/46",
+      "Sohna Road; Sohna Road",
+      Array.from({ length: 13 }, (_, at) => `Sector ${String(at + 10)}`).join("; "),
+    ]) {
+      expect(badNeighbourhoods("122018", typed), typed).toContain("122018");
+    }
+    const file = [
+      { pincode: "122011", served: true, launch_on: null, city: "", area: "", neighbourhoods: "Golf Course Road" },
+      { pincode: "122018", served: true, launch_on: null, city: "", area: "", neighbourhoods: "Sector 45/46" },
+    ];
+    expect(fileNeighbourhoodsRefused(file)).toContain("122018");
+    expect(fileNeighbourhoodsRefused(file.slice(0, 1))).toBeNull();
+  });
+
   it("sends a pincode's neighbourhoods as names, once they differ from those it holds", () => {
     const named = pincode("400050", { neighbourhoods: ["Bandra West"] });
     const typed = { ...rowOf(named), neighbourhoods: " Bandra West ;  ; Carter Road " };

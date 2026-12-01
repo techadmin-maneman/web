@@ -286,7 +286,7 @@ export const areas = {
     /** The names people know a pincode by, which the site lists and /book matches (ADR 0347). */
     neighbourhoods: {
       label: "Neighbourhoods",
-      hint: "As people know it: Golf Course Road; Sohna Road. Split by a semicolon.",
+      hint: "As people know it: Golf Course Road; Sohna Road. A semicolon or a new line between names.",
     },
     narrow: "Filter pincodes",
     yes: "Yes",
@@ -306,6 +306,8 @@ export const areas = {
     },
     /** The name a row's box holds: a letter or a digit first, as the API takes it. */
     badName: (pincode: string) => `${pincode}: 2–40 characters, starting with a letter or digit.`,
+    badNeighbourhoods: (pincode: string) =>
+      `${pincode}: up to 12 neighbourhoods, each once, each 2–40 characters starting with a letter or digit.`,
     save: "Save",
     saving: "Saving…",
     saved: (changed: number, alerted: number) => {

@@ -127,7 +127,7 @@ export const campaignLinks = {
     amount: "Type whole rupees, Rs. 1 or more.",
     invalid_request: "Check the fields marked.",
     not_found: changed("Already retired or deleted."),
-    in_use: changed("Something came through it. Retire it instead."),
+    in_use: changed("It has visits, chats or spend. Retire it instead."),
     not_permitted: NOT_PERMITTED,
     offline: OFFLINE,
     unconfirmed: UNCONFIRMED,

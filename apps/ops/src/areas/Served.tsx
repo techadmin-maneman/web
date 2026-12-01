@@ -32,6 +32,8 @@ import {
   chosenServed,
   fileDraft,
   readUpload,
+  badNeighbourhoods,
+  fileNeighbourhoodsRefused,
   servesLater,
   uploadRefusal,
   type Row,
@@ -137,8 +139,9 @@ function FromFile(props: {
   const { pincodes, setUpload } = props;
   const readFile = async (file: File) => {
     const read = readServiceAreaCsv(await file.text());
-    if (read.ok) setUpload(readUpload(pincodes, read.rows));
-    else setUpload({ step: "failed", says: uploadRefusal(read) });
+    const refused = read.ok ? fileNeighbourhoodsRefused(read.rows) : uploadRefusal(read);
+    if (read.ok && refused === null) setUpload(readUpload(pincodes, read.rows));
+    else setUpload({ step: "failed", says: refused ?? "" });
   };
   return (
     <UploadFile
@@ -198,6 +201,15 @@ const choosingIn = (setChosen: (pincodes: ReadonlySet<string>) => void) => (pinc
   });
 };
 
+/** Why one row's settings from its drawer cannot go: its area's name, its neighbourhoods, or a launch to come. */
+function rowRefusal(pincodes: readonly ServedPincode[], change: AreaChange, next: Row): string | null {
+  const { pincode } = change;
+  if (change.area !== undefined && !AREA_NAME.test(change.area)) return copy.badName(pincode);
+  const named = badNeighbourhoods(pincode, change.neighbourhoods === undefined ? null : next.neighbourhoods);
+  if (named !== null) return named;
+  return servesLater(pincodes, change, todayInIndia(apiNow())) ? copy.later(pincode) : null;
+}
+
 /** The list as it stands, as the file ops edit and upload back. */
 function DownloadCsv({ pincodes }: { pincodes: readonly ServedPincode[] }) {
   return (
@@ -233,10 +245,9 @@ function Area({ pincodes: loadedPincodes, cities }: { pincodes: readonly ServedP
   const saveRow = (pincode: string, next: Row): string | null => {
     const [change] = changesIn(pincodes, { [pincode]: next });
     if (change === undefined) return null;
-    if (change.area !== undefined && !AREA_NAME.test(change.area)) return copy.badName(pincode);
-    if (servesLater(pincodes, change, todayInIndia(apiNow()))) return copy.later(pincode);
-    saves.commit([change]);
-    return null;
+    const refused = rowRefusal(pincodes, change, next);
+    if (refused === null) saves.commit([change]);
+    return refused;
   };
 
   const serveChosen = (served: boolean, note = "") => {

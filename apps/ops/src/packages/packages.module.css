@@ -26,18 +26,16 @@
   border: var(--hairline) solid var(--ui-line);
 }
 
-/* Its one column may shrink to the drawer's width, so the boxes' grid wraps rather than run past its edge. */
-.addHairSystem {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--sp-12);
-  margin: var(--sp-8) var(--sp-20) var(--sp-16);
-  padding: var(--sp-16);
-  border: var(--hairline) solid var(--ui-line);
-  background: var(--ui-raised);
+/* A new hair system's boxes, two to a row, as the prototype draws them: the shared grid's cell set to half its row. */
+.pairs {
+  --field-cell: calc(50% - var(--sp-16));
 }
 
-.addActions,
+/* Why a hair system just added has no price, beneath the list, set in as its rows are. */
+.unpricedSaid {
+  margin: var(--sp-8) var(--sp-20) 0;
+}
+
 .addRow {
   display: flex;
   gap: var(--sp-8);

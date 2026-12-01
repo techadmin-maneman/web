@@ -18,6 +18,7 @@ import { renderSVG } from "uqr";
 import { campaignLinks as copy } from "../content/campaign-links.ts";
 import { useAccess } from "../lib/access.ts";
 import { saveFile, saveSvgAsPng } from "../lib/save-file.ts";
+import styles from "./campaign-links.module.css";
 import { campaignLinksApi, type CampaignLink } from "./campaign-links-api.ts";
 
 /** A link's QR code: black on white with the quiet border the standard asks for, readable through a scuffed print. */
@@ -26,35 +27,27 @@ const qrOf = (link: CampaignLink) => renderSVG(link.short_link, { ecc: "M", bord
 /** The PNG's side, large enough for a standee. */
 const PNG_SIZE = 1200;
 
-/** Its link to share, copied; each copy says so afresh, and a browser that keeps the clipboard says where it is. */
-function CopyLink({ link }: { link: CampaignLink }) {
-  const [copied, setCopied] = useState<{ readonly count: number; readonly done: boolean } | null>(null);
-  const said = (done: boolean) => {
-    setCopied((last) => ({ count: (last?.count ?? 0) + 1, done }));
-  };
+/** Its link to share, copied; how each copy went is said by the record (./LinkRecord.tsx), beneath its foot. */
+function CopyLink({ link, onCopied }: { link: CampaignLink; onCopied: (done: boolean) => void }) {
   return (
-    <>
-      <Button
-        icon={ACTION_ICONS.copy}
-        variant="outline"
-        size="small"
-        aria-label={copy.copyLabel(link.name)}
-        onClick={() => {
-          navigator.clipboard.writeText(link.short_link).then(
-            () => {
-              said(true);
-            },
-            () => {
-              said(false);
-            },
-          );
-        }}
-      >
-        {copy.copy}
-      </Button>
-      {copied?.done === true && <Toast key={copied.count}>{copy.copied}</Toast>}
-      {copied?.done === false && <InlineMessage tone="error">{copy.notCopied}</InlineMessage>}
-    </>
+    <Button
+      icon={ACTION_ICONS.copy}
+      variant="outline"
+      size="small"
+      aria-label={copy.copyLabel(link.name)}
+      onClick={() => {
+        navigator.clipboard.writeText(link.short_link).then(
+          () => {
+            onCopied(true);
+          },
+          () => {
+            onCopied(false);
+          },
+        );
+      }}
+    >
+      {copy.copy}
+    </Button>
   );
 }
 
@@ -85,6 +78,39 @@ function rowsOf(link: CampaignLink, days: LinkDays): readonly (readonly [string,
   ];
 }
 
+/** Its link copied and its QR code saved, as SVG for a designer or PNG for print. */
+function ShareButtons({ link, onCopied }: { link: CampaignLink; onCopied: (done: boolean) => void }) {
+  return (
+    <>
+      <CopyLink link={link} onCopied={onCopied} />
+      <Button
+        icon={ACTION_ICONS.fileDown}
+        variant="outline"
+        size="small"
+        aria-label={copy.qrLabel(link.name, "SVG")}
+        onClick={() => {
+          saveFile(copy.qrName(link.slug, "svg"), qrOf(link), "image/svg+xml");
+        }}
+      >
+        {copy.qrSvg}
+      </Button>
+      <Button
+        icon={ACTION_ICONS.image}
+        variant="outline"
+        size="small"
+        aria-label={copy.qrLabel(link.name, "PNG")}
+        onClick={() => {
+          void saveSvgAsPng(copy.qrName(link.slug, "png"), qrOf(link), PNG_SIZE);
+        }}
+      >
+        {copy.qrPng}
+      </Button>
+    </>
+  );
+}
+
+type Asked = "retire" | "delete";
+
 export function LinkRecord(props: {
   readonly link: CampaignLink;
   readonly days: LinkDays;
@@ -92,39 +118,31 @@ export function LinkRecord(props: {
 }) {
   const { link } = props;
   const access = useAccess();
-  const rows = rowsOf(link, props.days);
+  // While Retire or Delete asks its question, the foot's other buttons step aside for it.
+  const [asking, setAsking] = useState<Asked | null>(null);
+  // Each copy says so afresh; one the browser refused says where the link is, beneath the foot.
+  const [copied, setCopied] = useState<{ readonly count: number; readonly done: boolean } | null>(null);
+  const askedBy = (which: Asked) => (open: boolean) => {
+    setAsking(open ? which : null);
+  };
+  const shown = (which: Asked) => asking === null || asking === which;
   return (
     <>
       <div className={form.record}>
-        {rows.map(([label, value]) => (
+        {rowsOf(link, props.days).map(([label, value]) => (
           <ReadRow key={label} label={label} value={value} />
         ))}
       </div>
       <div className={form.recordFoot}>
-        <CopyLink link={link} />
-        <Button
-          icon={ACTION_ICONS.fileDown}
-          variant="outline"
-          size="small"
-          aria-label={copy.qrLabel(link.name, "SVG")}
-          onClick={() => {
-            saveFile(copy.qrName(link.slug, "svg"), qrOf(link), "image/svg+xml");
-          }}
-        >
-          {copy.qrSvg}
-        </Button>
-        <Button
-          icon={ACTION_ICONS.image}
-          variant="outline"
-          size="small"
-          aria-label={copy.qrLabel(link.name, "PNG")}
-          onClick={() => {
-            void saveSvgAsPng(copy.qrName(link.slug, "png"), qrOf(link), PNG_SIZE);
-          }}
-        >
-          {copy.qrPng}
-        </Button>
-        {link.retired_at === null && access.mayCall("POST /api/campaign-links/{id}/retire") && (
+        {asking === null && (
+          <ShareButtons
+            link={link}
+            onCopied={(done) => {
+              setCopied((last) => ({ count: (last?.count ?? 0) + 1, done }));
+            }}
+          />
+        )}
+        {link.retired_at === null && access.mayCall("POST /api/campaign-links/{id}/retire") && shown("retire") && (
           <DeleteAction
             beside
             icon={ACTION_ICONS.archive}
@@ -133,23 +151,31 @@ export function LinkRecord(props: {
             words={copy.retiring}
             send={() => campaignLinksApi.retire(link.id)}
             refusal={(code) => errorText(copy.errors, { code })}
+            onAsking={askedBy("retire")}
             onDeleted={() => {
               props.onDone(copy.retiredSaid);
             }}
           />
         )}
-        {link.deletable && access.mayCall("DELETE /api/campaign-links/{id}") && (
+        {link.deletable && access.mayCall("DELETE /api/campaign-links/{id}") && shown("delete") && (
           <DeleteAction
             beside
             name={link.name}
             send={() => campaignLinksApi.remove(link.id)}
             refusal={(code) => errorText(copy.errors, { code })}
+            onAsking={askedBy("delete")}
             onDeleted={() => {
               props.onDone(copy.deletedSaid);
             }}
           />
         )}
       </div>
+      {copied?.done === true && <Toast key={copied.count}>{copy.copied}</Toast>}
+      {copied?.done === false && (
+        <InlineMessage tone="error" className={styles.notCopied}>
+          {copy.notCopied}
+        </InlineMessage>
+      )}
     </>
   );
 }

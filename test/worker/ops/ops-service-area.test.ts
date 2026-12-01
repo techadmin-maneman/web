@@ -404,11 +404,6 @@ describe("serving a pincode people are waiting for", () => {
   });
 });
 
-/**
- * An area's name, which a launch message, the waitlist and the dispatch board
- * all read. It starts as the shortest of the pincode's post offices, "until ops
- * give better ones" (docs/decisions/0048-referrals.md).
- */
 // The names people know a pincode by, which the site lists and /book matches (docs/decisions/0347-a-pincodes-neighbourhoods.md).
 describe("a pincode's neighbourhoods", () => {
   beforeEach(async () => {
@@ -467,6 +462,11 @@ describe("a pincode's neighbourhoods", () => {
   });
 });
 
+/**
+ * An area's name, which a launch message, the waitlist and the dispatch board
+ * all read. It starts as the shortest of the pincode's post offices, "until ops
+ * give better ones" (docs/decisions/0048-referrals.md).
+ */
 describe("the name ops give an area", () => {
   const PERSON = "44444444-4444-4444-8444-444444444441";
 

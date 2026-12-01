@@ -4,7 +4,7 @@
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { DeleteAction } from "@maneman/ui/DeleteAction";
-import { Field, Checkbox, DateInput, TextInput } from "@maneman/ui/Field";
+import { Field, Checkbox, DateInput, TextInput, TextArea } from "@maneman/ui/Field";
 import { errorText } from "@maneman/web-kit/refusal";
 import { Button } from "@maneman/ui/Button";
 import { useState } from "react";
@@ -36,10 +36,12 @@ function PincodeBoxes({ next, onChange }: { next: Row; onChange: (next: Row) => 
           />
         )}
       </Field>
-      <Field label={copy.neighbourhoods.label} hint={copy.neighbourhoods.hint}>
+      {/* Up to twelve names: a box the drawer's width, a few lines tall, so each stays in sight as it is typed. */}
+      <Field label={copy.neighbourhoods.label} hint={copy.neighbourhoods.hint} className={form.wide}>
         {(control) => (
-          <TextInput
+          <TextArea
             {...control}
+            rows={3}
             value={next.neighbourhoods}
             onChange={(event) => {
               onChange({ ...next, neighbourhoods: event.target.value });

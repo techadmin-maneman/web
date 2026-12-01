@@ -19,15 +19,20 @@ function pincodeProblem(pincode: string): string | null {
 
 /** The served neighbourhoods a name typed in the box matches (ADR 0347), those it starts first, and the choosing of one. */
 function usePlaces(onChosen: (pincode: string) => void) {
-  // Asked for once, at the first name typed.
-  const places = useRef<Promise<readonly ServedPlace[]> | null>(null);
+  // Asked for once, at the first name typed; asked again after a failure, at the next.
+  const places = useRef<Promise<readonly ServedPlace[] | null> | null>(null);
 
   async function searchPlaces(query: string): Promise<SearchAnswer> {
     // Digits are a pincode, checked as one.
     if (/^\d+$/.test(query)) return { ok: true, suggestions: [] };
-    places.current ??= servedPlaces().then((answer) => (answer.ok ? answer.body.places : []));
+    places.current ??= servedPlaces().then((answer) => (answer.ok ? answer.body.places : null));
+    const known = await places.current;
+    if (known === null) {
+      places.current = null;
+      return { ok: false };
+    }
     const wanted = query.toLowerCase();
-    const named = (await places.current).filter((place) => place.name.toLowerCase().includes(wanted));
+    const named = known.filter((place) => place.name.toLowerCase().includes(wanted));
     const first = (place: ServedPlace) => (place.name.toLowerCase().startsWith(wanted) ? 0 : 1);
     const found = [...named].sort((a, b) => first(a) - first(b) || a.name.localeCompare(b.name));
     return {
@@ -40,9 +45,15 @@ function usePlaces(onChosen: (pincode: string) => void) {
     };
   }
 
-  return useSuggestions(searchPlaces, (chosen: AddressSuggestion) => {
+  const found = useSuggestions(searchPlaces, (chosen: AddressSuggestion) => {
     onChosen(chosen.secondary);
   });
+  /** How many served areas a name matches, asked as Check is pressed, not from the list typing last drew. */
+  const matching = async (query: string): Promise<number> => {
+    const answer = await searchPlaces(query.trim());
+    return answer.ok ? answer.suggestions.length : 0;
+  };
+  return { ...found, matching };
 }
 
 /** A Check sent as a tap sends it: the form's submit, as an event, since Safari before 16 has no requestSubmit. */
@@ -54,8 +65,8 @@ function submitOf(field: HTMLInputElement | null): void {
  * What the box holds as the island wakes, which it does once the page is idle: digits typed before then are kept rather
  * than cleared, and with nothing typed a society's link brings its pincode (../../lib/brought-pincode.ts). A Check
  * tapped before then is answered once the field holds those digits; both run before the first paint, so the button the
- * page showed as checking never reads Check again in between. Answers a pincode to check once its field is drawn: the
- * link's, at /book's second step, and a neighbourhood's chosen from the list.
+ * page showed as checking never reads Check again in between. The link's pincode is checked once its field is drawn,
+ * at /book's second step; what it answers checks a neighbourhood's chosen from the list.
  */
 function useWaking(field: { readonly current: HTMLInputElement | null }, setPincode: (pincode: string) => void) {
   const [checkedEarly, setCheckedEarly] = useState(false);
@@ -82,9 +93,16 @@ function useWaking(field: { readonly current: HTMLInputElement | null }, setPinc
     if (checkedEarly) submitOf(field.current);
   }, [checkedEarly, field]);
 
+  // A neighbourhood chosen is checked once the box holds its pincode: by state, so a choice made within a frame of the
+  // last letter is never checked as the name.
+  const [chosen, setChosen] = useState(0);
+  useEffect(() => {
+    if (chosen > 0) submitOf(field.current);
+  }, [chosen, field]);
+
   return (pincode: string) => {
     setPincode(pincode);
-    brought.current = true;
+    setChosen((count) => count + 1);
   };
 }
 
@@ -117,7 +135,10 @@ export function usePincode() {
   async function check(event: Event) {
     event.preventDefault();
     if (checking) return;
-    const problem = pincodeProblem(pincode);
+    placesFound.close();
+    const typedName = pincodeProblem(pincode) === referral.pincode.pickArea;
+    const problem =
+      typedName && (await placesFound.matching(pincode)) === 0 ? referral.pincode.noArea : pincodeProblem(pincode);
     if (problem !== null) {
       setError(problem);
       setAnswer(null);

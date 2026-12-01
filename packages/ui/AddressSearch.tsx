@@ -120,7 +120,13 @@ export function useSuggestions(
     }
   };
 
-  return { suggestions, active, state, shown, searchAfterTyping, choose, onKeyDown };
+  /** The list put away, as Escape does: its box's form sent, or the box left. */
+  const close = () => {
+    setOpen(false);
+    setActive(-1);
+  };
+
+  return { suggestions, active, state, shown, searchAfterTyping, choose, onKeyDown, close };
 }
 
 /** The suggestions beneath a combobox's box, a name over where it is each; the box keeps the focus. */

@@ -183,19 +183,46 @@ test.describe("the packages", () => {
     await expect(record.getByRole("alert")).toHaveText(packagesCopy.errors.service_every_days);
   });
 
-  test("adds a package by its name, and opens its record", async ({ page }) => {
+  // Added by its name alone, a package then waited on its visit's price and days, set one by one in its record.
+  test("adds a package with its visit's price and days, as the prototype asks, and opens its record", async ({
+    page,
+  }) => {
     const added = {
       ...PACKAGES,
       packages: [...PACKAGES.packages, { ...PACKAGES.packages[1], code: "mane_man_active", name: "Mane Man Active" }],
     };
-    await open(page, "/settings/packages", { "POST /api/packages": json(added, 201) });
+    await open(page, "/settings/packages", {
+      "POST /api/packages": json(added, 201),
+      "PATCH /api/packages/mane_man_active": json(added),
+      "POST /api/prices": json({ prices: PRICE_ROWS }),
+    });
     // From the page's head, in a drawer of its own, as every other record is added.
     await page.getByRole("button", { name: packagesCopy.add }).click();
     const adding = page.getByRole("dialog", { name: packagesCopy.add });
     await adding.getByLabel(packagesCopy.name).fill("Mane Man Active");
+    await expect(adding.getByLabel(packagesCopy.newPackage.every)).toHaveValue("30");
+    await expect(adding.getByLabel(packagesCopy.newPackage.after)).toHaveValue("6");
+    // No price, nothing sent: its box says why.
+    await adding.getByRole("button", { name: packagesCopy.create, exact: true }).click();
+    await expect(adding.getByLabel(packagesCopy.newPackage.price)).toHaveAttribute("aria-invalid", "true");
+    await expect(adding.getByText(packagesCopy.errors.amount).first()).toBeVisible();
+
+    await adding.getByLabel(packagesCopy.newPackage.price).fill("2200");
     const request = posted(page, "/api/packages");
+    const changed = page.waitForRequest(
+      (asked) => asked.url().endsWith("/api/packages/mane_man_active") && asked.method() === "PATCH",
+    );
+    const priced = posted(page, "/api/prices");
     await adding.getByRole("button", { name: packagesCopy.create, exact: true }).click();
     expect((await request).postDataJSON()).toEqual({ name: "Mane Man Active" });
+    expect((await changed).postDataJSON()).toEqual({ service_every_days: 30, replace_after_months: 6 });
+    expect((await priced).postDataJSON()).toEqual({
+      item: "service",
+      tier: "mane_man_active",
+      amount: 220_000,
+      gst_percent: 18,
+      valid_from: "2027-09-21",
+    });
     await expect(page.getByRole("dialog", { name: "Mane Man Active" })).toBeVisible();
   });
 
@@ -222,7 +249,8 @@ test.describe("the packages", () => {
     const record = await opened(page, "Mane Man Natural");
     await expect(record).toContainText(packagesCopy.hairSystems.none);
     await record.getByRole("button", { name: packagesCopy.hairSystems.add }).click();
-    const form = record.getByRole("form", { name: packagesCopy.hairSystems.addTitle });
+    // In a drawer of its own, in the package's place, as the prototype draws it.
+    const form = page.getByRole("dialog", { name: packagesCopy.hairSystems.addTitle }).getByRole("form");
     await form.getByLabel(packagesCopy.hairSystems.width).fill("8");
     await form.getByLabel(packagesCopy.hairSystems.length).fill("10");
     await form.getByLabel(packagesCopy.hairSystems.grey).fill("20");
@@ -251,15 +279,50 @@ test.describe("the packages", () => {
     await reread;
   });
 
+  // A blank price went live as Rs. 0 from today, and a refused one closed the form unsaid.
+  test("asks the price before adding, and says beneath the list when a price was refused", async ({ page }) => {
+    await open(page, "/settings/packages", {
+      "POST /api/hair-systems": json({ code: "hs_natural_8x10_1b_g20_d100" }),
+      "POST /api/prices": fails(400, "invalid_request", ["valid_from"]),
+    });
+    const record = await opened(page, "Mane Man Natural");
+    await record.getByRole("button", { name: packagesCopy.hairSystems.add }).click();
+    // In a drawer of its own, in the package's place, as the prototype draws it.
+    const form = page.getByRole("dialog", { name: packagesCopy.hairSystems.addTitle }).getByRole("form");
+    await form.getByLabel(packagesCopy.hairSystems.width).fill("8");
+    await form.getByLabel(packagesCopy.hairSystems.length).fill("10");
+    await form.getByLabel(packagesCopy.hairSystems.cost).fill("12000");
+    let adds = 0;
+    page.on("request", (request) => {
+      if (request.method() === "POST" && request.url().endsWith("/api/hair-systems")) adds += 1;
+    });
+    await form.getByRole("button", { name: packagesCopy.hairSystems.create }).click();
+    await expect(form.getByRole("alert")).toHaveText(packagesCopy.hairSystems.priceNeeded);
+    expect(adds).toBe(0);
+
+    await form.getByLabel(packagesCopy.hairSystems.price).fill("29,800");
+    await form.getByRole("button", { name: packagesCopy.hairSystems.create }).click();
+    await expect(form.getByRole("alert")).toHaveText(packagesCopy.hairSystems.priceNeeded);
+
+    await form.getByLabel(packagesCopy.hairSystems.price).fill("29800");
+    await form.getByRole("button", { name: packagesCopy.hairSystems.create }).click();
+    // Back in the package's drawer, which says why the hair system has no price.
+    await expect(form).toHaveCount(0);
+    const back = page.getByRole("dialog", { name: "Mane Man Natural" });
+    await expect(back.getByRole("alert")).toContainText(packagesCopy.hairSystems.unpriced("").trim().slice(0, 20));
+  });
+
   test("says when the spec is in stock already", async ({ page }) => {
     await open(page, "/settings/packages", {
       "POST /api/hair-systems": fails(400, "invalid_request", ["hair_system"]),
     });
     const record = await opened(page, "Mane Man Natural");
     await record.getByRole("button", { name: packagesCopy.hairSystems.add }).click();
-    const form = record.getByRole("form", { name: packagesCopy.hairSystems.addTitle });
+    // In a drawer of its own, in the package's place, as the prototype draws it.
+    const form = page.getByRole("dialog", { name: packagesCopy.hairSystems.addTitle }).getByRole("form");
     await form.getByLabel(packagesCopy.hairSystems.width).fill("8");
     await form.getByLabel(packagesCopy.hairSystems.length).fill("10");
+    await form.getByLabel(packagesCopy.hairSystems.price).fill("29800");
     await form.getByLabel(packagesCopy.hairSystems.cost).fill("12000");
     await form.getByRole("button", { name: packagesCopy.hairSystems.create }).click();
     await expect(form.getByRole("alert")).toHaveText(packagesCopy.errors.hair_system);

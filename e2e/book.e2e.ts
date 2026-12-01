@@ -131,11 +131,38 @@ test("offers the served areas a typed name matches, and checks the pincode of th
   await areas.getByRole("option").nth(1).click();
   await expect(page.getByText("Step 3 · Your visit")).toBeVisible();
 
-  // Check on a name, not a pincode, says to choose.
+  // Check on a name, not a pincode, puts the list away and says to choose; on a name nothing matches, to type the pincode.
   await page.goBack();
-  await box.fill("nowhere at all");
+  await box.fill("golf");
+  await expect(areas).toBeVisible();
   await page.getByRole("button", { name: referralCopy.referral.pincode.check }).click();
+  await expect(areas).toHaveCount(0);
   await expect(page.getByText(referralCopy.referral.pincode.pickArea)).toBeVisible();
+  await box.fill("nowhere at all");
+  await expect(areas).toHaveCount(0);
+  await page.getByRole("button", { name: referralCopy.referral.pincode.check }).click();
+  await expect(page.getByText(referralCopy.referral.pincode.noArea)).toBeVisible();
+});
+
+// The areas could not be read at the first name typed: the next letters ask again, rather than finding none for good.
+test("asks again for the served areas after a failure", async ({ page }) => {
+  await mockApi(page);
+  let asked = 0;
+  await page.route("**/api/served-cities", (route) => {
+    asked += 1;
+    return asked === 1
+      ? route.fulfill({ status: 503, json: { error: { code: "unavailable", request_id: "r" } } })
+      : route.fulfill({
+          json: { cities: ["Gurgaon"], areas: {}, places: [{ name: "Sohna Road", pincode: "122018" }] },
+        });
+  });
+  await openAtPincode(page);
+  const box = page.getByRole("combobox", { name: referralCopy.referral.pincode.label });
+  await box.fill("sohn");
+  await expect.poll(() => asked).toBe(1);
+  await box.fill("sohna");
+  const areas = page.getByRole("listbox", { name: referralCopy.referral.pincode.places });
+  await expect(areas.getByRole("option")).toHaveCount(1);
 });
 
 test("Change returns to the name and number as typed, and the same again is not kept twice", async ({ page }) => {

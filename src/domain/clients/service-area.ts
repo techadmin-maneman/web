@@ -258,21 +258,6 @@ export async function pincodesNotReady(
   return launching.flatMap((pincode) => (pincode?.city && unready.has(pincode.city) ? [pincode.pincode] : []));
 }
 
-/**
- * Sets `served` and `launch_on` on the pincodes named, and the area's name
- * where ops gave one, and nothing else. Every pincode altered gets its own
- * audit entry naming what it was and what it is, and the whole change goes in
- * one batch with them: a change that is not recorded does not happen (ADR 0031).
- *
- * A pincode it begins serving is launched in the same batch, as the waitlist's
- * launch does, from the date the row gives or today: the alerts are queued and
- * counted in a launch's own audit entry, so nobody who asked to be told is left
- * waiting by the screen ops used.
- *
- * Three refusals: a pincode we do not hold; one served from a day still to come;
- * and a change that would leave no served pincode at all, which would put every
- * client on the waitlist.
- */
 type NamingAction = "pincode.rename" | "pincode.neighbourhoods";
 
 /** A pincode's area renamed, and its neighbourhoods changed, each audited with what it was. */
@@ -312,6 +297,21 @@ function namingStatements(
   return statements;
 }
 
+/**
+ * Sets `served` and `launch_on` on the pincodes named, and the area's name and
+ * neighbourhoods where ops gave them, and nothing else. Every pincode altered gets its own
+ * audit entry naming what it was and what it is, and the whole change goes in
+ * one batch with them: a change that is not recorded does not happen (ADR 0031).
+ *
+ * A pincode it begins serving is launched in the same batch, as the waitlist's
+ * launch does, from the date the row gives or today: the alerts are queued and
+ * counted in a launch's own audit entry, so nobody who asked to be told is left
+ * waiting by the screen ops used.
+ *
+ * Three refusals: a pincode we do not hold; one served from a day still to come;
+ * and a change that would leave no served pincode at all, which would put every
+ * client on the waitlist.
+ */
 export async function setServiceArea(
   db: D1Database,
   input: {

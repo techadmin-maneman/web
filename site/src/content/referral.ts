@@ -221,6 +221,8 @@ export const referral = {
     found: (count: number) => (count === 1 ? "1 area" : `${String(count)} areas`),
     /** Check pressed on a name, not a pincode. */
     pickArea: "Choose your area from the list, or type your pincode.",
+    /** Check pressed on a name no served area matches. */
+    noArea: "No area by that name. Type your pincode.",
     check: "Check",
     checking: "Checking…",
     empty: "Enter your pincode.",
