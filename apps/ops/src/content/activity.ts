@@ -56,6 +56,7 @@ const ACTIONS: Readonly<Record<ActivityAction, string>> = {
   "spend.import": "Ad spend imported",
   "campaign_link.add": "Campaign link made",
   "campaign_link.retire": "Campaign link retired",
+  "campaign_link.delete": "Campaign link deleted",
   "lead.call": "Lead taken on a call",
   "client.heard_from": "How they heard of us recorded",
   "client.lost": "Lead lost",

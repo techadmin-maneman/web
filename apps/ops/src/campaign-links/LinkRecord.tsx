@@ -1,0 +1,155 @@
+// A campaign link's record, in the drawer beside the list (./CampaignLinksScreen.tsx): where it sends people, with
+// which tags and code, and what it has come to. At its foot the link is copied and its QR code saved; it is retired,
+// asked once; and, made by mistake, it is deleted while nothing came through it and nothing was spent on it
+// (docs/decisions/0283-changed-and-deleted-while-unused.md).
+
+import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { Button } from "@maneman/ui/Button";
+import { DeleteAction } from "@maneman/ui/DeleteAction";
+import { InlineMessage } from "@maneman/ui/InlineMessage";
+import { ReadRow } from "@maneman/ui/RecordRows";
+import { Toast } from "@maneman/ui/Toast";
+import form from "@maneman/ui/forms.module.css";
+import { quantity } from "@maneman/web-kit/figures";
+import { rupees } from "@maneman/web-kit/money";
+import { errorText } from "@maneman/web-kit/refusal";
+import { useState } from "react";
+import { renderSVG } from "uqr";
+import { campaignLinks as copy } from "../content/campaign-links.ts";
+import { useAccess } from "../lib/access.ts";
+import { saveFile, saveSvgAsPng } from "../lib/save-file.ts";
+import { campaignLinksApi, type CampaignLink } from "./campaign-links-api.ts";
+
+/** A link's QR code: black on white with the quiet border the standard asks for, readable through a scuffed print. */
+const qrOf = (link: CampaignLink) => renderSVG(link.short_link, { ecc: "M", border: 4 });
+
+/** The PNG's side, large enough for a standee. */
+const PNG_SIZE = 1200;
+
+/** Its link to share, copied; each copy says so afresh, and a browser that keeps the clipboard says where it is. */
+function CopyLink({ link }: { link: CampaignLink }) {
+  const [copied, setCopied] = useState<{ readonly count: number; readonly done: boolean } | null>(null);
+  const said = (done: boolean) => {
+    setCopied((last) => ({ count: (last?.count ?? 0) + 1, done }));
+  };
+  return (
+    <>
+      <Button
+        icon={ACTION_ICONS.copy}
+        variant="outline"
+        size="small"
+        aria-label={copy.copyLabel(link.name)}
+        onClick={() => {
+          navigator.clipboard.writeText(link.short_link).then(
+            () => {
+              said(true);
+            },
+            () => {
+              said(false);
+            },
+          );
+        }}
+      >
+        {copy.copy}
+      </Button>
+      {copied?.done === true && <Toast key={copied.count}>{copy.copied}</Toast>}
+      {copied?.done === false && <InlineMessage tone="error">{copy.notCopied}</InlineMessage>}
+    </>
+  );
+}
+
+/** A link's days, as its row writes them: made, a society's activation, and retired. */
+interface LinkDays {
+  readonly made: string;
+  readonly held: string | null;
+  readonly retired: string | null;
+}
+
+/** What the record reads, a label and its value a row. */
+function rowsOf(link: CampaignLink, days: LinkDays): readonly (readonly [string, string])[] {
+  const words = copy.record;
+  return [
+    [copy.columns.kind, copy.kinds[link.kind]],
+    [copy.columns.link, link.short_link],
+    [copy.columns.code, link.code],
+    [words.tags, words.tagsOf(link.utm_source, link.utm_medium, link.utm_campaign)],
+    ...(link.kind === "society"
+      ? [[words.pincode, link.pincode ?? ""] as const, [words.day, days.held ?? ""] as const]
+      : [[words.city, link.city ?? copy.offer.national] as const]),
+    [copy.columns.discount, link.discount_code ?? copy.noDiscount],
+    [copy.columns.spent, rupees(link.spent)],
+    [copy.columns.touches, quantity(link.touches)],
+    [copy.columns.people, quantity(link.people)],
+    [copy.columns.made, words.madeBy(days.made, link.created_by)],
+    ...(days.retired === null ? [] : [[words.retiredOn, days.retired] as const]),
+  ];
+}
+
+export function LinkRecord(props: {
+  readonly link: CampaignLink;
+  readonly days: LinkDays;
+  readonly onDone: (said: string) => void;
+}) {
+  const { link } = props;
+  const access = useAccess();
+  const rows = rowsOf(link, props.days);
+  return (
+    <>
+      <div className={form.record}>
+        {rows.map(([label, value]) => (
+          <ReadRow key={label} label={label} value={value} />
+        ))}
+      </div>
+      <div className={form.recordFoot}>
+        <CopyLink link={link} />
+        <Button
+          icon={ACTION_ICONS.fileDown}
+          variant="outline"
+          size="small"
+          aria-label={copy.qrLabel(link.name, "SVG")}
+          onClick={() => {
+            saveFile(copy.qrName(link.slug, "svg"), qrOf(link), "image/svg+xml");
+          }}
+        >
+          {copy.qrSvg}
+        </Button>
+        <Button
+          icon={ACTION_ICONS.image}
+          variant="outline"
+          size="small"
+          aria-label={copy.qrLabel(link.name, "PNG")}
+          onClick={() => {
+            void saveSvgAsPng(copy.qrName(link.slug, "png"), qrOf(link), PNG_SIZE);
+          }}
+        >
+          {copy.qrPng}
+        </Button>
+        {link.retired_at === null && access.mayCall("POST /api/campaign-links/{id}/retire") && (
+          <DeleteAction
+            beside
+            icon={ACTION_ICONS.archive}
+            name={link.name}
+            tone="danger"
+            words={copy.retiring}
+            send={() => campaignLinksApi.retire(link.id)}
+            refusal={(code) => errorText(copy.errors, { code })}
+            onDeleted={() => {
+              props.onDone(copy.retiredSaid);
+            }}
+          />
+        )}
+        {link.deletable && access.mayCall("POST /api/campaign-links/{id}/delete") && (
+          <DeleteAction
+            beside
+            name={link.name}
+            send={() => campaignLinksApi.remove(link.id)}
+            refusal={(code) => errorText(copy.errors, { code })}
+            onDeleted={() => {
+              props.onDone(copy.deletedSaid);
+            }}
+          />
+        )}
+      </div>
+    </>
+  );
+}

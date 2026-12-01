@@ -1,6 +1,6 @@
 // Growth's campaign links, behind Access (Growth; docs/decisions/0288-attribution-and-conversions.md, docs/tracking.md):
 // a society activation or an offer link, made with its tags and code and any discount code for the first fit, listed
-// with what it brought, and retired.
+// with what it brought, and retired; or deleted, made by mistake, while nothing came through it (ADR 0283).
 
 import { opsRoute } from "../../http/session-routes.ts";
 import { z } from "@hono/zod-openapi";
@@ -9,6 +9,7 @@ import {
   addCampaignLink,
   campaignLinks,
   cityNames,
+  deleteCampaignLink,
   linkableCodes,
   retireCampaignLink,
   shortLinkOf,
@@ -43,6 +44,7 @@ const LinkSchema = z
     spent: z.number().int().openapi({ description: "Spend on it, in paise before GST." }),
     touches: z.number().int(),
     people: z.number().int(),
+    deletable: z.boolean().openapi({ description: "Nothing came through it and nothing was spent on it." }),
   })
   .strict()
   .openapi("CampaignLink");
@@ -143,6 +145,18 @@ const retireRoute = opsRoute({
   },
 });
 
+const deleteRoute = opsRoute({
+  method: "post",
+  path: "/api/campaign-links/{id}/delete",
+  summary: "Delete a link made by mistake, while nothing came through it and nothing was spent on it",
+  request: { params: z.object({ id: z.uuid() }) },
+  responses: {
+    204: { description: "Deleted" },
+    404: errorResponse("not_found"),
+    409: errorResponse("in_use: something came through it or was spent on it; retire it instead"),
+  },
+});
+
 const changeOf = (c: Context<AppEnv>) => ({ actor: actorOf(c), requestId: c.var.requestId, now: c.var.deps.now() });
 
 const shown = (c: Context<AppEnv>, link: CampaignLink) => ({
@@ -203,5 +217,12 @@ export function registerOpsCampaignLinks(app: App): void {
   app.openapi(retireRoute, async (c) => {
     const retired = await retireCampaignLink(c.env.DB, { ...changeOf(c), id: c.req.valid("param").id });
     return retired ? c.body(null, 204) : refuse(c, "not_found");
+  });
+
+  app.openapi(deleteRoute, async (c) => {
+    const deleted = await deleteCampaignLink(c.env.DB, { ...changeOf(c), id: c.req.valid("param").id });
+    if (deleted === "not_found") return refuse(c, "not_found");
+    if (deleted === "in_use") return refuse(c, "in_use");
+    return c.body(null, 204);
   });
 }

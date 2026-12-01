@@ -131,7 +131,8 @@ export function auditStatementIfDeleted(
   now: Date,
   deleted:
     | {
-        readonly table: "technicians" | "discount_codes" | "partner_payouts" | "slot_times" | "qc_points";
+        readonly table:
+          "technicians" | "discount_codes" | "partner_payouts" | "slot_times" | "qc_points" | "campaign_links";
         readonly column: "id";
         readonly value: string;
       }

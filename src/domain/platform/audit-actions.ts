@@ -66,6 +66,7 @@ export const AUDIT_ACTIONS = [
   "spend.import",
   "campaign_link.add",
   "campaign_link.retire",
+  "campaign_link.delete",
   "lead.call",
   "client.heard_from",
   "client.sharing_stop",

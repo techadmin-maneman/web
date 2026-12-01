@@ -1,19 +1,15 @@
-// Growth · Campaign links (docs/decisions/0288-attribution-and-conversions.md, docs/tracking.md): each society
-// activation's and offer's link, its code and discount, what was spent on it and what came through it; its link to
-// copy and its QR code to print, as SVG or PNG; a new one of either kind; and retiring one.
-
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
-import { DeleteAction } from "@maneman/ui/DeleteAction";
+import { Badge } from "@maneman/ui/Badge";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
-import { RowButton } from "@maneman/ui/Button";
 import { EmptyState } from "@maneman/ui/EmptyState";
+import { FormDrawer } from "@maneman/ui/FormDrawer";
 import { NoValue } from "@maneman/ui/NoValue";
 import { Panel } from "@maneman/ui/Panel";
 import { RowHead } from "@maneman/ui/RowHead";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
-import { ACTIONS, FIGURE, Table, TableScroll } from "@maneman/ui/Table";
+import { FIGURE, Table, TableScroll } from "@maneman/ui/Table";
 import { Narrowing, SortHeads, TableEnd } from "@maneman/ui/TableTools";
-import { InlineMessage } from "@maneman/ui/InlineMessage";
+import { TextButton } from "@maneman/ui/TextLink";
 import { Toast } from "@maneman/ui/Toast";
 import { useLoad } from "@maneman/ui/useLoad";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
@@ -21,28 +17,27 @@ import { indiaDate, listDate, yearInIndia } from "@maneman/web-kit/dates";
 import { apiNow } from "@maneman/web-kit/clock";
 import { quantity } from "@maneman/web-kit/figures";
 import { rupees } from "@maneman/web-kit/money";
-import { errorText } from "@maneman/web-kit/refusal";
 import { useState } from "react";
-import { renderSVG } from "uqr";
 import form from "@maneman/ui/forms.module.css";
 import { campaignLinks as copy } from "../content/campaign-links.ts";
 import { PageActions, useHeaderSub } from "../frame/PageHead.tsx";
 import { useAccess } from "../lib/access.ts";
-import { saveFile, saveSvgAsPng } from "../lib/save-file.ts";
 import { campaignLinksApi, type CampaignLink, type CampaignLinks } from "./campaign-links-api.ts";
 import { OfferForm, SocietyForm } from "./CampaignLinkForms.tsx";
+import { LinkRecord } from "./LinkRecord.tsx";
 import styles from "./campaign-links.module.css";
 
-/** A link's QR code: black on white with the quiet border the standard asks for, readable through a scuffed print. */
-const qrOf = (link: CampaignLink) => renderSVG(link.short_link, { ecc: "M", border: 4 });
+const dayOf = (at: string) => listDate(indiaDate(at), yearInIndia(apiNow()));
 
-/** The PNG's side, large enough for a standee. */
-const PNG_SIZE = 1200;
+const madeOn = (link: CampaignLink) => dayOf(link.created_at);
 
-const madeOn = (link: CampaignLink) => listDate(indiaDate(link.created_at), yearInIndia(apiNow()));
+const stateOf = (link: CampaignLink) => (link.retired_at === null ? "live" : "retired");
+
+const STATE_TONES = { live: "done", retired: "neutral" } as const;
 
 const COLUMNS: readonly Column<CampaignLink>[] = [
   { label: copy.columns.name, sort: (link) => link.name },
+  { label: copy.columns.state, choice: (link) => copy.states[stateOf(link)] },
   { label: copy.columns.kind, sort: (link) => link.kind, choice: (link) => copy.kinds[link.kind] },
   { label: copy.columns.link, sort: (link) => link.short_link },
   { label: copy.columns.code, sort: (link) => link.code },
@@ -53,95 +48,45 @@ const COLUMNS: readonly Column<CampaignLink>[] = [
   { label: copy.columns.made, sort: (link) => link.created_at },
 ];
 
-function LinkActions(props: {
-  link: CampaignLink;
-  mayRetire: boolean;
-  onRetired: () => void;
-  onCopied: (done: boolean) => void;
-}) {
-  const { link } = props;
+/** A link by its name, the way its record opens. */
+function LinkHead({ link, onOpen }: { link: CampaignLink; onOpen: (id: string) => void }) {
   return (
-    <td className={ACTIONS}>
-      <RowButton
-        icon={ACTION_ICONS.copy}
-        aria-label={copy.copyLabel(link.name)}
+    <RowHead>
+      <TextButton
+        compact
+        aria-label={copy.open(link.name)}
         onClick={() => {
-          navigator.clipboard.writeText(link.short_link).then(
-            () => {
-              props.onCopied(true);
-            },
-            () => {
-              props.onCopied(false);
-            },
-          );
+          onOpen(link.id);
         }}
       >
-        {copy.copy}
-      </RowButton>
-      <RowButton
-        icon={ACTION_ICONS.fileDown}
-        beside
-        aria-label={copy.qrLabel(link.name, "SVG")}
-        onClick={() => {
-          saveFile(copy.qrName(link.slug, "svg"), qrOf(link), "image/svg+xml");
-        }}
-      >
-        {copy.qrSvg}
-      </RowButton>
-      <RowButton
-        icon={ACTION_ICONS.image}
-        beside
-        aria-label={copy.qrLabel(link.name, "PNG")}
-        onClick={() => {
-          void saveSvgAsPng(copy.qrName(link.slug, "png"), qrOf(link), PNG_SIZE);
-        }}
-      >
-        {copy.qrPng}
-      </RowButton>
-      {props.mayRetire && link.retired_at === null && (
-        <DeleteAction
-          beside
-          icon={ACTION_ICONS.archive}
-          name={link.name}
-          tone="danger"
-          words={copy.retiring}
-          send={() => campaignLinksApi.retire(link.id)}
-          refusal={(code) => errorText(copy.errors, { code })}
-          onDeleted={props.onRetired}
-        />
-      )}
-    </td>
+        {link.name}
+      </TextButton>
+    </RowHead>
   );
 }
 
-function LinksTable(props: { links: readonly CampaignLink[]; mayRetire: boolean; onChanged: () => void }) {
-  // Each copy says so afresh; a page the browser keeps from the clipboard says where the link is instead.
-  const [copied, setCopied] = useState<{ readonly count: number; readonly done: boolean } | null>(null);
+function LinksTable(props: { links: readonly CampaignLink[]; onOpen: (id: string) => void }) {
   const view = useTableView(props.links, COLUMNS, {
     search: (link) => `${link.name} ${link.code} ${link.utm_campaign}`,
   });
   if (props.links.length === 0) return <EmptyState look="panel" line={copy.none} />;
   return (
     <>
-      {copied?.done === true && <Toast key={copied.count}>{copy.copied}</Toast>}
-      {copied?.done === false && (
-        <InlineMessage tone="error" className={styles.notCopied}>
-          {copy.notCopied}
-        </InlineMessage>
-      )}
       <Narrowing view={view} label={copy.find} />
       <TableScroll labelledBy="campaign-links">
         <Table>
           <thead>
             <tr>
               <SortHeads view={view} />
-              <th scope="col" className={ACTIONS} />
             </tr>
           </thead>
           <tbody>
             {view.shown.map((link) => (
               <tr key={link.id}>
-                <RowHead>{link.retired_at === null ? link.name : `${link.name} · ${copy.retired}`}</RowHead>
+                <LinkHead link={link} onOpen={props.onOpen} />
+                <td>
+                  <Badge tone={STATE_TONES[stateOf(link)]}>{copy.states[stateOf(link)]}</Badge>
+                </td>
                 <td>{copy.kinds[link.kind]}</td>
                 <td>{link.short_link}</td>
                 <td>{link.code}</td>
@@ -150,14 +95,6 @@ function LinksTable(props: { links: readonly CampaignLink[]; mayRetire: boolean;
                 <td className={FIGURE}>{quantity(link.touches)}</td>
                 <td className={FIGURE}>{quantity(link.people)}</td>
                 <td className={styles.day}>{madeOn(link)}</td>
-                <LinkActions
-                  link={link}
-                  mayRetire={props.mayRetire}
-                  onRetired={props.onChanged}
-                  onCopied={(done) => {
-                    setCopied((last) => ({ count: (last?.count ?? 0) + 1, done }));
-                  }}
-                />
               </tr>
             ))}
           </tbody>
@@ -165,6 +102,24 @@ function LinksTable(props: { links: readonly CampaignLink[]; mayRetire: boolean;
       </TableScroll>
       <TableEnd view={view} />
     </>
+  );
+}
+
+/** A link's record, beside the list. */
+function OpenLink(props: { link: CampaignLink; onClose: () => void; onDone: (said: string) => void }) {
+  const { link } = props;
+  return (
+    <FormDrawer title={link.name} onClose={props.onClose}>
+      <LinkRecord
+        link={link}
+        days={{
+          made: madeOn(link),
+          held: link.held_date === null ? null : listDate(link.held_date, yearInIndia(apiNow())),
+          retired: link.retired_at === null ? null : dayOf(link.retired_at),
+        }}
+        onDone={props.onDone}
+      />
+    </FormDrawer>
   );
 }
 
@@ -201,22 +156,42 @@ function Making({ list, onMade }: { list: CampaignLinks; onMade: () => void }) {
 
 export function CampaignLinksScreen() {
   const [loaded, retry] = useLoad(campaignLinksApi.list);
+  const [open, setOpen] = useState<string | null>(null);
+  const [said, setSaid] = useState<string | null>(null);
   const access = useAccess();
-  const live = loaded.state === "loaded" ? loaded.value.links.filter((link) => link.retired_at === null).length : 0;
+  const links = loaded.state === "loaded" ? loaded.value.links : [];
+  const live = links.filter((link) => link.retired_at === null).length;
   useHeaderSub(live === 0 ? undefined : copy.live(live));
+  const opened = links.find((link) => link.id === open);
   return (
     <div className={form.screen}>
       {loaded.state === "loaded" && access.mayCall("POST /api/campaign-links") && (
         <Making list={loaded.value} onMade={retry} />
       )}
       <Panel titleId="campaign-links" title={copy.title}>
+        {said !== null && <Toast>{said}</Toast>}
         {loaded.state === "loading" && <PanelLoading />}
         {loaded.state === "failed" && <PanelFailed onRetry={retry} requestId={loaded.requestId} />}
         {loaded.state === "loaded" && (
           <LinksTable
-            links={loaded.value.links}
-            mayRetire={access.mayCall("POST /api/campaign-links/{id}/retire")}
-            onChanged={retry}
+            links={links}
+            onOpen={(id) => {
+              setSaid(null);
+              setOpen(id);
+            }}
+          />
+        )}
+        {opened !== undefined && (
+          <OpenLink
+            link={opened}
+            onClose={() => {
+              setOpen(null);
+            }}
+            onDone={(words) => {
+              setOpen(null);
+              setSaid(words);
+              retry();
+            }}
           />
         )}
       </Panel>

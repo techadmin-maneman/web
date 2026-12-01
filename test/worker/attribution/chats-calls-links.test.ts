@@ -316,6 +316,66 @@ describe("a campaign link", () => {
     expect((await request(site(), `/api/links/s/${link.slug}`)).status).toBe(404);
   });
 
+  // A link made by mistake could only be retired, and stayed on the list for good (ADR 0283).
+  it("is deleted, audited, while nothing came through it and nothing was spent on it", async () => {
+    const made = await post(growth(), "/api/campaign-links", {
+      kind: "offer",
+      name: "test",
+      utm_source: "google",
+      utm_medium: "cpc",
+      utm_campaign: "gurgaon-test",
+    });
+    const link = await made.json<{ id: string; deletable: boolean }>();
+    expect(link.deletable).toBe(true);
+
+    expect((await post(growth(), `/api/campaign-links/${link.id}/delete`)).status).toBe(204);
+    expect((await post(growth(), `/api/campaign-links/${link.id}/delete`)).status).toBe(404);
+    expect(await rows("SELECT id FROM campaign_links")).toEqual([]);
+    expect(
+      await rows(`SELECT detail FROM audit_log WHERE action = 'campaign_link.delete' AND subject_id = '${link.id}'`),
+    ).toEqual([{ detail: JSON.stringify({ slug: "test", name: "test" }) }]);
+  });
+
+  it("is kept, and only retired, once a cost or a visit names it", async () => {
+    await env.DB.prepare(
+      "INSERT OR IGNORE INTO serviceable_pincodes (pincode, area, city, served) VALUES ('122002', 'DLF Phase 1', 'Gurgaon', 1)",
+    ).run();
+    const society = await (
+      await post(growth(), "/api/campaign-links", {
+        kind: "society",
+        name: "Palm Grove",
+        pincode: "122002",
+        held_date: "2026-09-26",
+        costs: [{ line: "stall", amount: 200_000 }],
+      })
+    ).json<{ id: string; deletable: boolean }>();
+    const offer = await (
+      await post(growth(), "/api/campaign-links", {
+        kind: "offer",
+        name: "Diwali",
+        utm_source: "google",
+        utm_medium: "cpc",
+        utm_campaign: "gurgaon-diwali",
+      })
+    ).json<{ id: string }>();
+    await env.DB.prepare(
+      `INSERT INTO touches (id, at, via, channel, campaign_signal, link_id)
+       VALUES ('touch-1', '2026-09-26T06:00:00.000Z', 'site', 'google_ads', 1, ?1)`,
+    )
+      .bind(offer.id)
+      .run();
+
+    expect(society.deletable).toBe(false);
+    for (const id of [society.id, offer.id]) {
+      const refused = await post(growth(), `/api/campaign-links/${id}/delete`);
+      expect(refused.status).toBe(409);
+      expect(await refused.json()).toMatchObject({ error: { code: "in_use" } });
+    }
+    const listed = await (await request(growth(), "/api/campaign-links")).json<{ links: { deletable: boolean }[] }>();
+    expect(listed.links.map((link) => link.deletable)).toEqual([false, false]);
+    expect(await rows("SELECT id FROM audit_log WHERE action = 'campaign_link.delete'")).toEqual([]);
+  });
+
   it("refuses a pincode we cannot place", async () => {
     const refused = await post(growth(), "/api/campaign-links", {
       kind: "society",

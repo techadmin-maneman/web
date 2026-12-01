@@ -9,7 +9,7 @@ import { Button } from "./Button.tsx";
 import { classes } from "./classes.ts";
 import { CancelButton } from "./CancelButton.tsx";
 import { Field, TextInput } from "./Field.tsx";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { deleting } from "./words.ts";
 import styles from "./delete-action.module.css";
 import { Refusal } from "./Refusal.tsx";
@@ -42,8 +42,13 @@ function Asking(props: {
 }) {
   const [word, setWord] = useState("");
   const waiting = props.typed !== undefined && word.trim().toLowerCase() !== props.typed.toLowerCase();
+  const question = useRef<HTMLDivElement>(null);
+  // Asked at the foot of a long record, its answer may open below the fold: it is brought into view.
+  useEffect(() => {
+    question.current?.scrollIntoView({ block: "nearest" });
+  }, []);
   return (
-    <div className={styles.asking}>
+    <div className={styles.asking} ref={question}>
       <p className={styles.warning}>{props.words.warning(props.name)}</p>
       {props.typed !== undefined && (
         <Field label={deleting.typeToConfirm(props.typed)} className={styles.typed}>
