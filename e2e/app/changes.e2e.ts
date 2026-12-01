@@ -116,6 +116,24 @@ test("C8 inside 24 hours shows the charge before anything is cancelled, and Keep
   await expect(page.getByRole("button", { name: appCopy.home.reschedule })).toBeVisible();
 });
 
+// A late move books the visit again at its price that day; with none there it is ops' to move, never a retry.
+test("C7 inside 24 hours, where the visit has no price that day: ops move it, rather than a try again", async ({
+  page,
+}) => {
+  await page.route("**/api/appointments/*/reschedule", (route) =>
+    route.request().method() === "GET"
+      ? route.fulfill({ status: 422, json: { error: { code: "not_bookable", request_id: "e2e" } } })
+      : route.fallback(),
+  );
+  // The sheet is then titled by the refusal itself, not the visit's day.
+  await logIn(page, changingClients().late.mobile);
+  await page.getByRole("button", { name: appCopy.home.reschedule }).click();
+  const refused = page.getByRole("alert").filter({ hasText: appCopy.change.notChangeable });
+  await expect(refused).toBeVisible();
+  await expect(refused.getByRole("link", { name: appCopy.change.message })).toBeVisible();
+  await scan(page);
+});
+
 test("C7 inside 24 hours: a service visit’s move is charged, and the new visit is paid separately", async ({
   page,
 }) => {

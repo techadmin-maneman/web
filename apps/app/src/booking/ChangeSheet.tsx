@@ -159,6 +159,11 @@ function CancelStep(props: {
   );
 }
 
+/** A refusal of the terms as a step: a visit that can no longer be moved or priced here goes to ops, not a retry. */
+const stepOfRefusal = (code: string): Step => ({
+  kind: code === "not_changeable" || code === "not_bookable" ? "unchangeable" : "broken",
+});
+
 export function ChangeSheet(props: {
   visit: ChangingVisit;
   start: "move" | "cancel";
@@ -177,7 +182,7 @@ export function ChangeSheet(props: {
     async (what: "move" | "cancel") => {
       setStep({ kind: "loading" });
       setProblem(null);
-      const failed = (code: string): Step => ({ kind: code === "not_changeable" ? "unchangeable" : "broken" });
+      const failed = stepOfRefusal;
       if (what === "move") {
         const answer = await api.moveTerms(visit.id);
         setStep(answer.ok ? { kind: "move", terms: answer.body } : failed(answer.code));

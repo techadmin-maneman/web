@@ -12,6 +12,8 @@ export const packagesCopy = {
   /** Add a package's boxes beyond its name, as the prototype asks them. */
   newPackage: {
     price: "Service visit, Rs.",
+    /** A new package's service visit is sold, so it is priced at Rs. 1 at least. */
+    priceNeeded: "Whole rupees, Rs. 1 or more.",
     every: "Due every, days",
     after: "Replacement due after, months",
   },

@@ -44,6 +44,16 @@ const BOOK = {
   prices: [
     {
       city: "Mumbai",
+      item: "replacement",
+      tier: "essential",
+      amount_ex_gst: 1_500_000,
+      amount: 1_770_000,
+      gst_percent: 18,
+      valid_from: "2027-01-01",
+      in_force: true,
+    },
+    {
+      city: "Mumbai",
       item: "service",
       tier: "standard",
       amount_ex_gst: 400_000,
@@ -259,6 +269,10 @@ test("says a city’s reminder time can’t go out after the address unlocks", a
 test("withdraws a city’s price still to come, asked first", async ({ page }) => {
   await open(page, { "DELETE /api/cities/{name}/prices/{item}/{tier}/{valid_from}": empty() });
   const prices = page.getByRole("region", { name: copy.prices.panel });
+  // A replacement's own row is priced by its hair system now (ADR 0348) and read by nothing, so it is not listed or
+  // counted: the head counts the one row the table lists.
+  await expect(prices.getByRole("row")).toHaveCount(2);
+  await expect(prices.getByText("1", { exact: true })).toBeVisible();
   await prices
     .getByRole("button", { name: copy.prices.withdrawing.label(copy.prices.items.service, "Mumbai") })
     .click();

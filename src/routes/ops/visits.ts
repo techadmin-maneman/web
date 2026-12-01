@@ -5,7 +5,7 @@
 
 import { clientPackage } from "../../domain/clients/client-package.ts";
 import { pricedFor } from "../../domain/booking/client-prices.ts";
-import { forPackage } from "../../policy/services.ts";
+import { offeredTo, retiredPackagesOn } from "../../policy/services.ts";
 import { opsRoute } from "../../http/session-routes.ts";
 import { FormStartSchema, startOnDate } from "../schemas/booking.ts";
 import { latestProfile, recommendedProduct } from "../../domain/clients/hair-profiles.ts";
@@ -20,7 +20,7 @@ import { holdDraft } from "../../domain/booking/allotment-lock.ts";
 import { visitOfHold } from "../../domain/booking/booked-hold.ts";
 import type { Hold } from "../../domain/booking/hold-slot.ts";
 import { remakesOwed, type Remake } from "../../domain/booking/remakes.ts";
-import { offeredServices, type PricedService } from "../../domain/booking/services.ts";
+import { offeredAmong, servicesOnDay, type PricedService } from "../../domain/booking/services.ts";
 import { loadSlotSchedule } from "../../domain/booking/slot-times.ts";
 import {
   atTheVisit,
@@ -185,8 +185,8 @@ const bookRoute = opsRoute({
 });
 
 /**
- * The service the windows are for: the one asked; else the one the client's profile recommends, which only a first fit
- * has; else the kind's standard one; else the first offered.
+ * The service the windows are for: the one asked; else the one recommended, a first fit's by the client's profile and a
+ * replacement's their own package; else the kind's standard one; else the first offered.
  */
 function serviceAsked(
   services: readonly PricedService[],
@@ -343,14 +343,16 @@ async function availability(c: Context<AppEnv>, query: AvailabilityQuery) {
   const range = bookableRange(now, await opsInputs(c));
   const start = stripStart(from, range, BOOKING_DAYS);
   const city = await cityOfPerson(db, client);
-  const [offered, recommended, onPackage] = await Promise.all([
-    offeredServices(db, start, [kind], city),
+  const [all, recommended, onPackage] = await Promise.all([
+    servicesOnDay(db, start, city),
     kind === "first_fit" ? recommendedProduct(db, client) : Promise.resolve(null),
     clientPackage(db, client),
   ]);
-  // Their package's service visit or replacement, and each first fit priced for the hair system made to them.
-  const services = await pricedFor(db, forPackage(offered, onPackage), { personId: client, on: start, city });
-  const service = serviceAsked(services, { tier, recommended });
+  // Their package's service visit, every replacement they may choose, each priced for the hair system made to them.
+  const offered = offeredAmong(all, start, [kind]);
+  const theirs = offeredTo(offered, retiredPackagesOn(all, start), onPackage);
+  const services = await pricedFor(db, theirs, { personId: client, on: start, city });
+  const service = serviceAsked(services, { tier, recommended: kind === "replacement" ? onPackage : recommended });
   if (service === undefined) {
     const refusal = kind === "first_fit" && services.length === 0 ? "no_product" : "not_bookable";
     return c.json(errorBody(refusal, c.var.requestId), 422);

@@ -146,3 +146,25 @@ test("says exactly what landed where a later request is refused whole", async ({
   await expect(drawer.getByRole("alert").filter({ hasText: words.partly(26) })).toBeVisible();
   await expect(drawer.getByText(stock.errors.not_found)).toBeVisible();
 });
+
+test("says what a file that is not the template waits for, and lets go of a file as the picker opens", async ({
+  page,
+}) => {
+  const drawer = await uploading(page);
+  await drawer.getByLabel(words.file).setInputFiles({
+    name: "other.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from("pincode,served\n122018,yes"),
+  });
+  await expect(drawer.getByText(words.header, { exact: true })).toBeVisible();
+  await expect(drawer.getByText(words.notTemplate, { exact: true })).toBeVisible();
+
+  await choose(drawer, `count,${IMRAN},,tape_strips,,,5,,,,`);
+  await expect(drawer.getByText(words.read(1), { exact: true })).toBeVisible();
+  // Opened again and cancelled: the box holds no file, so nothing is offered to record.
+  const picker = page.waitForEvent("filechooser");
+  await drawer.getByLabel(words.file).click();
+  await picker;
+  await expect(drawer.getByText(words.read(1), { exact: true })).toBeHidden();
+  await expect(drawer.getByText(words.missing, { exact: true })).toBeVisible();
+});

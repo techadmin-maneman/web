@@ -78,6 +78,16 @@ describe("GET /api/appointments/:id/reschedule: the terms", () => {
     expect(service).toMatchObject({ notice: "late", cost: "charged", price: { amount: 200000 } });
   });
 
+  // A late move books the visit again at its price that day; with none it is not sold, never sold for nothing.
+  it("refuses a late move that would book the visit again where it has no price that day", async () => {
+    await booked("service", TUESDAY_MORNING, 200000);
+    await env.DB.prepare("DELETE FROM price_book WHERE item = 'service'").run();
+
+    const answer = await get(client(), `/api/appointments/${VISIT}/reschedule`);
+    expect(answer.status).toBe(422);
+    expect(await answer.json()).toMatchObject({ error: { code: "not_bookable" } });
+  });
+
   // The notice counts back from the visit's own start, not from the start of the window it falls in: a 12:30 start
   // in the afternoon window (from 12:00) stays free until 12:30 the day before.
   it("is free until 24 hours before the visit's own start, to the minute", async () => {

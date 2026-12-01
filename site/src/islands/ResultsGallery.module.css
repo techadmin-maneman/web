@@ -37,10 +37,13 @@
 }
 
 /* The pair at its photographs' own 4:5, uncropped, not the teaser's band: two classes, so it wins over the band's
-   height. */
+   height. Each picture is held to the top of the frame, so a pair cut alike keeps its eyes level. */
 .picture .compare {
   height: auto;
   aspect-ratio: 4 / 5;
+}
+.picture .compare :global(img) {
+  object-position: center top;
 }
 
 .words {

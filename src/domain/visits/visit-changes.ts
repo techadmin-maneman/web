@@ -143,10 +143,16 @@ export async function visitPayment(db: D1Database, visitId: string): Promise<Vis
 
 const ZERO = (gstPercent: number): Price => ({ amount_ex_gst: 0, amount: 0, gst_percent: gstPercent });
 
-/** What a move is paid with: the late fee, or the visit again, or nothing. */
-function movePriceOf(cost: MoveCost, prices: { lateFee: Price | null; visit: Price | null; gst: number }): Price {
+/**
+ * What a move is paid with: the late fee, or the visit again, or nothing. Null for a visit again that has no price on
+ * the day: it is not sold then, never sold for nothing.
+ */
+function movePriceOf(
+  cost: MoveCost,
+  prices: { lateFee: Price | null; visit: Price | null; gst: number },
+): Price | null {
   if (cost === "late_fee") return prices.lateFee ?? ZERO(prices.gst);
-  if (cost === "charged") return prices.visit ?? ZERO(prices.gst);
+  if (cost === "charged") return prices.visit;
   return ZERO(prices.gst);
 }
 
@@ -173,8 +179,11 @@ export interface ChangeTerms {
   readonly lateFee: Price | null;
   readonly freeUntil: Date;
   readonly payment: VisitPayment | null;
-  /** What moving costs, and what is paid now to move: nothing, the late fee, or the new visit's price. */
-  readonly move: { readonly cost: MoveCost; readonly price: Price };
+  /**
+   * What moving costs, and what is paid now to move: nothing, the late fee, or the new visit's price; null where the
+   * move books the visit again and it has no price that day.
+   */
+  readonly move: { readonly cost: MoveCost; readonly price: Price | null };
   /** In paise: what cancelling gives back, and what it keeps. */
   readonly cancel: { readonly refund: number; readonly kept: number };
   /**

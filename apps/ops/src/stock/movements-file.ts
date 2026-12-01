@@ -123,8 +123,8 @@ export function dayOf(written: string): string | null {
   return date.toISOString().slice(0, 10);
 }
 
-/** A supplier's lot as Record a movement takes it: up to 40 characters, none a control character. */
-const isLot = (text: string) => text.length <= 40 && !/\p{Cc}/u.test(text);
+/** A supplier's lot as Record a movement takes it: up to 40 characters; a control character is refused apart. */
+const isLot = (text: string) => text.length <= 40;
 
 interface Reading {
   readonly stock: Stock;
@@ -150,9 +150,11 @@ function figuresOf(stock: Stock, kind: MovementLine["kind"], cell: (head: Head) 
   }
   const note = cell("note");
   if (note.length > MAX_NOTE) return "noteLong";
+  if (/\p{Cc}/u.test(note)) return "noteChars";
   if (kind === "write_off" && note === "") return "note";
   const lotCode = cell("lot");
   if (!isLot(lotCode)) return "lot";
+  if (/\p{Cc}/u.test(lotCode)) return "lotChars";
   const expiresOn = cell("expires") === "" ? null : dayOf(cell("expires"));
   if (cell("expires") !== "" && expiresOn === null) return "expires";
   return { quantity, note, lot: { lot_code: lotCode === "" ? null : lotCode, expires_on: expiresOn } };
@@ -170,7 +172,8 @@ function moved(
     const warehouse = stock.places.find((each) => each.kind === "warehouse");
     const blank = cell("placeId") === "" && cell("place") === "";
     const named = blank ? warehouse : placeOf(stock, cell("placeId"), cell("place"));
-    if (!reading.deliveries || warehouse === undefined || named?.id !== warehouse.id) return "delivery";
+    if (!reading.deliveries) return "deliveryRole";
+    if (warehouse === undefined || named?.id !== warehouse.id) return "delivery";
     setHeld(reading, code, warehouse.id, heldNow(reading, code, warehouse.id) + quantity);
     return { kind: "delivery", consumable_code: code, quantity };
   }

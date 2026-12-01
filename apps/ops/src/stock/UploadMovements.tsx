@@ -107,7 +107,13 @@ function RowsRefused({ refused }: { readonly refused: readonly RowRefused[] }) {
 }
 
 /** The template to download, and the file chosen, with why it is not a movements file where it is not. */
-function TemplateAndFile(props: { stock: Stock; read: MovementsRead | null; onText: (text: string) => void }) {
+function TemplateAndFile(props: {
+  stock: Stock;
+  read: MovementsRead | null;
+  onText: (text: string) => void;
+  /** As the picker opens: what was read is let go, so a cancelled pick shows no file and nothing to record. */
+  onPick: () => void;
+}) {
   const { read } = props;
   return (
     <>
@@ -137,6 +143,7 @@ function TemplateAndFile(props: { stock: Stock; read: MovementsRead | null; onTe
             // Emptied as it opens, so the same file, fixed, is read again.
             onClick={(event) => {
               event.currentTarget.value = "";
+              props.onPick();
             }}
             onChange={(event) => {
               const file = event.target.files?.[0];
@@ -151,7 +158,8 @@ function TemplateAndFile(props: { stock: Stock; read: MovementsRead | null; onTe
 
 /** What recording waits for: a file, one that is the template, or its refused rows fixed; null once it is ready. */
 function waitsFor(read: MovementsRead | null): string | null {
-  if (!read?.ok) return words.missing;
+  if (read === null) return words.missing;
+  if (!read.ok) return words.notTemplate;
   return read.refused.length > 0 ? words.fixFirst : null;
 }
 
@@ -197,6 +205,10 @@ function MovementsForm(props: {
           key={picks}
           stock={props.stock}
           read={read}
+          onPick={() => {
+            // What landed and what stopped stay said until a file is read, should the pick be cancelled.
+            setRead(null);
+          }}
           onText={(text) => {
             setStopped(null);
             setFailure(null);

@@ -208,7 +208,7 @@ test.describe("the packages", () => {
     // No price, nothing sent: its box says why.
     await adding.getByRole("button", { name: packagesCopy.create, exact: true }).click();
     await expect(adding.getByLabel(packagesCopy.newPackage.price)).toHaveAttribute("aria-invalid", "true");
-    await expect(adding.getByText(packagesCopy.errors.amount).first()).toBeVisible();
+    await expect(adding.getByText(packagesCopy.newPackage.priceNeeded).first()).toBeVisible();
 
     // Days past the list's bounds are refused on their box, before the package is made.
     await adding.getByLabel(packagesCopy.newPackage.price).fill("2200");

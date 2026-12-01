@@ -57,7 +57,7 @@ import { creditsBody } from "../schemas/credits.ts";
 import { clientPackage } from "../../domain/clients/client-package.ts";
 import { wornHairSystem } from "../../domain/clients/worn-hair-system.ts";
 import { pricedFor } from "../../domain/booking/client-prices.ts";
-import { forPackage } from "../../policy/services.ts";
+import { offeredTo, retiredPackagesOn } from "../../policy/services.ts";
 import { cityOfPerson } from "../../domain/cities/cities.ts";
 import { selfServeKinds } from "../../policy/self-serve.ts";
 import { unreadClientAlerts } from "../../domain/clients/app-alerts.ts";
@@ -171,8 +171,8 @@ function promisesOf(inputs: OpsInputs) {
 }
 
 /**
- * Their package's service visit, every replacement on sale, which the client chooses among as they book it
- * (docs/decisions/0253-replacement-when-due-and-change-of-hair-system.md), and each first fit priced for the hair
+ * Their package's service visit, every replacement they may choose among as they book it, a package no longer sold
+ * only their own (docs/decisions/0348-a-replacement-is-a-new-hair-system.md), and each first fit priced for the hair
  * system made to them.
  */
 async function offeredServices(
@@ -186,8 +186,8 @@ async function offeredServices(
   },
 ) {
   const onSale = offeredAmong(of.sold.services, of.tomorrow, of.types);
-  const theirs = new Set(forPackage(onSale, of.onPackage));
-  const services = onSale.filter((service) => service.kind === "replacement" || theirs.has(service));
+  // Every replacement they may choose: those still sold, and their own package's once it is not.
+  const services = offeredTo(onSale, retiredPackagesOn(of.sold.services, of.tomorrow), of.onPackage);
   const priced = await pricedFor(db, services, { personId: of.personId, on: of.tomorrow, city: of.sold.city });
   return priced.map((service) => ({
     type: service.kind,

@@ -20,7 +20,7 @@ Nothing here needs a release. The first two have dates.
 - [x] **Zoho Books Professional,** bought 8 October 2026 (item 4). FSM's trial lapses: no plan is bought (ADR 0110).
 - [x] **Workers Paid,** bought 6 October 2026 (ADR 0112). The zone stays on the Free website plan.
 - [x] **Zoho CRM Professional,** bought 6 October 2026: the sync writes 11 custom fields on a Lead, past Standard's 10.
-- [ ] **Start Razorpay's KYC** for live mode (item 6); it takes days and gates every live payment.
+- [x] **Razorpay's KYC** for live mode (item 6): live keys answered orders, payments and settlements on 1 December 2026.
 - [ ] **Start DLT registration** for SMS login codes (item 37): the entity, a sender ID and the login-code template.
 - [ ] **A dedicated WhatsApp number** on its own Evolution instance, its webhook to us (item 38; provisioning, step 12, and "The WhatsApp number is banned" for moving a number).
 - [ ] **Fix staging's Google key** (item 54; provisioning, step 13): in Google Cloud, on the key's project, enable the **Places API (New)** and the **Geocoding API**; link billing; restrict the key to those two APIs and give it **no application restriction by website**, since our server calls it; set the quotas provisioning, step 13 lists. Then save an address on app-staging with a building chosen from the list and check it carries a pin (provisioning, step 13, "If the address search misbehaves").
@@ -68,7 +68,8 @@ Nothing here needs a release. The first two have dates.
     - `META_WABA_ID`, `META_CHATS_DATASET_ID` and `META_CHATS_TOKEN` in the same bulk set as Meta's others.
   - **Check:** a ₹100 click-to-WhatsApp ad, tapped from a phone that never wrote to us, shows its click ID in MSG91's
     webhook log and on the chat's touch.
-- [ ] **Production's secrets** as staging's, at launch, with `CONVERSIONS_TEST_MODE` `"false"`, and
+- [x] **Production's secrets** as staging's, at launch (1 December 2026), with `CONVERSIONS_TEST_MODE` `"false"`
+      and `CONVERSIONS_FROM` 26 November 2026, before production served anyone; the item as written:
       `CONVERSIONS_FROM` in `wrangler.jsonc`'s production vars set to the launch day: nothing that happened before it
       is sent, and production will not start with a platform on and no day set. Set them all with one
       `W secret bulk --env production`, the JSON piped in, never typed or written to a file: a Worker with some of a
@@ -78,7 +79,7 @@ Nothing here needs a release. The first two have dates.
 
 **Ops, or a developer with the Cloudflare account**
 
-- [ ] **Production's resources** (item 86; provisioning, step 1):
+- [x] **Production's resources** (item 86; provisioning, step 1); `check-buckets.ts production --strict` passed after the launch release:
 
   ```sh
   W r2 bucket create mm-prod-client-photos --location apac
@@ -92,7 +93,7 @@ Nothing here needs a release. The first two have dates.
 - [ ] **Razorpay's settlements in Books:** the Worker's Books token made again with `ZohoBooks.banking.CREATE`, `ZohoBooks.expenses.READ` and `ZohoBooks.expenses.CREATE` added (provisioning, step 11b, point 1); `settlement.processed` on production's webhook (item 17).
 - [ ] **The weekly backup** (RB, "Restoring D1", "From a weekly backup"): the key pair made and its public key set as staging's and production's `BACKUP_PUBLIC_KEY`, and `mm-prod-backups` made, on 13 October 2026. Left: the private key in the owner's password manager, and its file deleted. Production's first backup is one by hand with `backup-now.ts` just before its first release.
 - [ ] **Old photographs to Infrequent Access, once production's pass the free 10 GB** (ADR 0194): R2's Infrequent Access class has no free allowance, so not before. Then a lifecycle rule on `mm-prod-client-photos` moving objects older than 90 days, and `scripts/lib/buckets.ts` taught to expect it.
-- [ ] **Error tracking** (RB, "The outside watchers", point 4): a Sentry project for staging and one for production, on the free plan, each DSN as that environment's `SENTRY_DSN`.
+- [x] **Error tracking** (RB, "The outside watchers", point 4): a Sentry project for staging and one for production, on the free plan, each DSN as that environment's `SENTRY_DSN` (17 November 2026).
 - [ ] **Staging's cron heartbeat** (RB, "The outside watchers", point 1): a healthchecks.io check, its ping URL as staging's `HEARTBEAT_URL`; and Account Analytics: Read on `mm-ci-staging`, so each staging deploy reports mm-api's CPU time (provisioning, step 6).
 
 ## Weekly releases before launch

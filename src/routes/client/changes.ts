@@ -96,6 +96,7 @@ const moveTermsRoute = selfServeRoute({
     200: { description: "The terms", content: { "application/json": { schema: MoveTermsSchema } } },
     401: errorResponse("session_required"),
     409: errorResponse("not_changeable"),
+    422: errorResponse("not_bookable: a late move books the visit again, and it has no price that day"),
   },
 });
 
@@ -182,7 +183,9 @@ export function registerClientChanges(app: App): void {
       type: null,
     });
     if (move === null) return refuse(c, "not_changeable");
-    return c.json({ ...termsOf(move.terms), cost: move.terms.move.cost, price: move.terms.move.price }, 200);
+    const { cost, price } = move.terms.move;
+    if (price === null) return refuse(c, "not_bookable");
+    return c.json({ ...termsOf(move.terms), cost, price }, 200);
   });
 
   app.openapi(rescheduleRoute, async (c) => {

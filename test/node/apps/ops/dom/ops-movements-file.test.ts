@@ -154,7 +154,9 @@ describe("a movements file read", () => {
           "transfer,central,,tape,,,,1,central,,,",
           "write_off,central,,tape,,,,1,,,,",
           `count,central,,tape,,,,5,,,,${"n".repeat(201)}`,
+          "count,central,,tape,,,,5,,,,Tab\there",
           `count,central,,tape,,,,5,,${"L".repeat(41)},,`,
+          "count,central,,tape,,,,5,,LOT\t7,,",
           "count,central,,tape,,,,5,,,30-02-2027,",
           // The rows above were refused, so the warehouse still holds 40; the transfer takes 30 and leaves 10.
           "transfer,central,,tape,,,,30,store-ggn,,,",
@@ -172,9 +174,11 @@ describe("a movements file read", () => {
       [9, "same"],
       [10, "note"],
       [11, "noteLong"],
-      [12, "lot"],
-      [13, "expires"],
-      [15, "held"],
+      [12, "noteChars"],
+      [13, "lot"],
+      [14, "lotChars"],
+      [15, "expires"],
+      [17, "held"],
     ]);
   });
 
@@ -209,7 +213,7 @@ describe("a movements file read", () => {
 
   it("refuses a delivery from one whose role cannot record one", () => {
     const read = readMovements(file("delivery,central,,tape,,,,1,,,,"), STOCK, false);
-    expect(read.ok && read.refused).toEqual([{ line: 2, why: "delivery" }]);
+    expect(read.ok && read.refused).toEqual([{ line: 2, why: "deliveryRole" }]);
   });
 
   it("is not a movements file without its movement, item code and quantity columns", () => {

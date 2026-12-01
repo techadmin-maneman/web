@@ -17,7 +17,7 @@ import { indiaDate } from "../../src/lib/india-time.ts";
 import { randomMobile } from "../support.ts";
 import { E2E_TECHNICIANS } from "../technicians.ts";
 import { wrangler } from "./fitted.ts";
-import { sqlRow } from "../../scripts/lib/sql-literal.ts";
+import { sqlLiteral, sqlRow } from "../../scripts/lib/sql-literal.ts";
 import { EVERY_VISIT_UPKEEP } from "../../scripts/lib/every-visit-upkeep.ts";
 
 export interface NextVisitClient {
@@ -83,6 +83,8 @@ export async function seedNextVisit(): Promise<void> {
   const due = client("service", `${done}T04:30:00.000Z`, `${done}T06:00:00.000Z`);
   // 5 pm in India, an evening, which a replacement cannot start in; the piece falls due in three days.
   const replacement = client("service", `${done}T11:30:00.000Z`, `${done}T13:00:00.000Z`);
+  // On the standard package, whose hair system they wear: no longer sold, so its replacement is theirs alone (ADR 0348).
+  sql.push(`UPDATE people SET package = 'standard' WHERE id = ${sqlLiteral(replacement.person)};`);
   sql.push(
     `INSERT INTO pieces (id, fsm_id, person_id, piece_code, base, fitted_at, replacement_due_at, synced_at) VALUES
        ${sqlRow(crypto.randomUUID(), `e2e-piece-${replacement.person}`, replacement.person, "MM-STD-4417-D", "Mono", indiaDay(-177), indiaDay(3), now)};`,
