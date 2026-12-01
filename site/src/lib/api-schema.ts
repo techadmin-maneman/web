@@ -3538,7 +3538,7 @@ export interface components {
              */
             tier: "standard";
             service: components["schemas"]["Price"];
-            replacement: components["schemas"]["Price"];
+            replacement: components["schemas"]["Price"] & (Record<string, never> | null);
             /** @description Every service offered and priced today, a kind at a time, in the console's order. A first fit's are the hair systems ops offer; none while ops offer none. */
             services: components["schemas"]["PublishedService"][];
         };

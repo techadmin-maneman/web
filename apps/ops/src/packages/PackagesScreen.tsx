@@ -106,9 +106,9 @@ function PackageFigures({ each, costs }: { readonly each: Package; readonly cost
       </td>
       <td className={FIGURE}>{priceOrNot(each.first_fit.from)}</td>
       <td className={FIGURE}>
-        {each.replacement.price === null
+        {each.replacement.total === null
           ? NOT_PRICED
-          : copy.replacementAfter(priceText(each.replacement.price), each.replacement.after_months)}
+          : copy.replacementAfter(priceText(each.replacement.total), each.replacement.after_months)}
       </td>
       <td className={FIGURE}>{cost === null ? copy.gap : rupees(cost)}</td>
       <td className={FIGURE}>{margin === null ? copy.gap : rupees(margin)}</td>

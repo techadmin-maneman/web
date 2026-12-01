@@ -2,7 +2,7 @@
 
 Every decision this repository was built on, oldest first. A record says what was decided and why, and is not rewritten to say something else: a later record changes it, and says so in its own header (ADR 0001). **Changed by** gathers those later records, from either side, so an old record's reader knows to read on. How each part of the business works today, with the few records that still govern it, is on its page in [how it works](../how-it-works/README.md).
 
-This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0348. 0090 and 0091 were taken for records never written, and stay unused.
+This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0349. 0090 and 0091 were taken for records never written, and stay unused.
 
 ## By topic
 
@@ -94,6 +94,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 - [0294](0294-learned-drive-times.md) Drive times are learned from our own drives
 - [0297](0297-drafts-off-a-day-that-no-longer-fits.md) A draft its day no longer fits is moved, and two cities are checked a run
 - [0299](0299-fit-today.md) Fit today: a consultation becomes the fit at the door
+- [0348](0348-a-replacement-is-a-new-hair-system.md) A replacement is priced as a new hair system
 
 ### Field work
 
@@ -593,7 +594,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0208](0208-the-console-redesigned.md) | The console redesigned: work first, Settings in one place, and two themes | 2026-10-15 | accepted | [0225](0225-the-console-on-a-desk-and-a-phone.md), [0301](0301-the-console-look-to-the-22-november-redesign.md), [0318](0318-care-team-beside-messages.md) |
 | [0209](0209-paid-at-the-visit-by-upi.md) | Paid at the visit by UPI, while online payment is off | 2026-10-15 | accepted | [0257](0257-razorpay-only.md) |
 | [0210](0210-booking-by-start-time.md) | Booking by start time | 2026-10-18 | accepted | [0223](0223-reach-from-home.md), [0287](0287-a-start-googles-drive-refused-is-not-offered.md), [0289](0289-who-takes-a-visit.md), [0290](0290-allotted-the-evening-before.md) |
-| [0211](0211-packages.md) | Packages | 2026-10-18 | accepted |  |
+| [0211](0211-packages.md) | Packages | 2026-10-18 | accepted | [0348](0348-a-replacement-is-a-new-hair-system.md) |
 | [0212](0212-editing-in-place.md) | Editing in place | 2026-10-18 | accepted | [0313](0313-the-settings-screens-to-the-22-november-redesign.md), [0314](0314-change-everywhere-and-forms-in-a-grid.md) |
 | [0213](0213-the-sites-second-copy-round.md) | The site's second copy round | 2026-10-19 | accepted | [0263](0263-the-home-pages-order-and-bands.md), [0279](0279-one-rule-for-paying-and-the-tagline-as-written.md), [0346](0346-the-sites-visit-lengths.md) |
 | [0214](0214-from-the-site-into-the-app.md) | From the site into the app, and the look on the page | 2026-10-19 | accepted | [0217](0217-the-try-ons-photo-taken-and-looked-at.md), [0285](0285-every-site-booking-is-a-sign-in.md) |
@@ -635,7 +636,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0250](0250-guides-and-alerts.md) | Guides and alerts | 2026-11-11 | accepted |  |
 | [0251](0251-hindi-and-the-sign-in.md) | Hindi on every screen, and the sign-in redrawn | 2026-11-11 | accepted | [0280](0280-the-technician-apps-hindi-corrected.md) |
 | [0252](0252-client-app-redesign.md) | The client app redrawn: four tabs, the profile, and the client's look | 2026-11-12 | accepted | [0295](0295-the-consoles-first-load.md) |
-| [0253](0253-replacement-when-due-and-change-of-hair-system.md) | Changing hair system at the replacement booking, and when a replacement is booked | 2026-11-12 | accepted |  |
+| [0253](0253-replacement-when-due-and-change-of-hair-system.md) | Changing hair system at the replacement booking, and when a replacement is booked | 2026-11-12 | accepted | [0348](0348-a-replacement-is-a-new-hair-system.md) |
 | [0254](0254-client-signs-off-the-fit.md) | The client signs off the fit | 2026-11-12 | accepted |  |
 | [0255](0255-client-alerts-and-push.md) | Client alerts and push, and the live visit | 2026-11-12 | accepted |  |
 | [0256](0256-fit-guarantee-setting.md) | The fit guarantee's days as a setting, and a claim as a Tasks row | 2026-11-12 | accepted |  |
@@ -730,3 +731,4 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0345](0345-click-to-whatsapp-conversions.md) | Click-to-WhatsApp ads' conversions | 2026-11-30 | accepted |  |
 | [0346](0346-the-sites-visit-lengths.md) | The site's visit lengths are its own | 2026-12-01 | accepted, on the owner's ruling of 1 December 2026 |  |
 | [0347](0347-a-pincodes-neighbourhoods.md) | A pincode's neighbourhoods | 2026-12-01 | accepted, on the owner's ruling of 1 December 2026 |  |
+| [0348](0348-a-replacement-is-a-new-hair-system.md) | A replacement is priced as a new hair system | 2026-12-01 | accepted, on the owner's ruling of 1 December 2026 |  |

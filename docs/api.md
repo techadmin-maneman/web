@@ -4829,7 +4829,18 @@ Frappe HR's webhook: employees and leave
       "$ref": "#/components/schemas/Price"
     },
     "replacement": {
-      "$ref": "#/components/schemas/Price"
+      "allOf": [
+        {
+          "$ref": "#/components/schemas/Price"
+        },
+        {
+          "type": [
+            "object",
+            "null"
+          ],
+          "description": "The standard package's replacement: a new hair system and its service visit, as a first fit is (ADR 0348); null where that package sells no hair system."
+        }
+      ]
     },
     "services": {
       "type": "array",

@@ -34960,11 +34960,8 @@ export interface components {
             replacement: {
                 minutes: number;
                 after_months: number;
-                /** @description The replacement alone, today. */
-                price: components["schemas"]["PriceNow"] | null;
-                /** @description The replacement and its service visit, as it is sold today. */
+                /** @description A new hair system and the service visit, as a first fit is sold today (ADR 0348). */
                 total: components["schemas"]["PriceNow"] | null;
-                prices: components["schemas"]["Price"][];
             };
             hair_systems: components["schemas"]["PackageHairSystem"][];
             updated_by: string;

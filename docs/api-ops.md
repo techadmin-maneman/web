@@ -63489,17 +63489,6 @@ Request body:
         "after_months": {
           "type": "integer"
         },
-        "price": {
-          "anyOf": [
-            {
-              "$ref": "#/components/schemas/PriceNow"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The replacement alone, today."
-        },
         "total": {
           "anyOf": [
             {
@@ -63509,21 +63498,13 @@ Request body:
               "type": "null"
             }
           ],
-          "description": "The replacement and its service visit, as it is sold today."
-        },
-        "prices": {
-          "type": "array",
-          "items": {
-            "$ref": "#/components/schemas/Price"
-          }
+          "description": "A new hair system and the service visit, as a first fit is sold today (ADR 0348)."
         }
       },
       "required": [
         "minutes",
         "after_months",
-        "price",
-        "total",
-        "prices"
+        "total"
       ],
       "additionalProperties": false
     },

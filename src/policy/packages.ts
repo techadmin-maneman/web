@@ -52,8 +52,9 @@ export function priceOfParts(parts: readonly (Price | null)[]): Price | null {
 }
 
 /**
- * A visit's price on a day from its package's parts: a first fit's, its cheapest hair system priced and its service
- * visit, the price it is offered from; a replacement's, itself and its service visit; any other visit's, its own.
+ * A visit's price on a day from its package's parts: a first fit's and a replacement's, its cheapest hair system
+ * priced and its service visit, the price it is offered from (a replacement is a new hair system, ADR 0348); any other
+ * visit's, its own.
  */
 export function priceByParts(
   kind: VisitType,
@@ -63,8 +64,7 @@ export function priceByParts(
     readonly hairSystems: readonly (Price | null)[];
   },
 ): Price | null {
-  if (kind === "replacement") return priceOfParts([parts.own, parts.serviceVisit]);
-  if (kind !== "first_fit") return parts.own;
+  if (kind !== "first_fit" && kind !== "replacement") return parts.own;
   const priced = parts.hairSystems.filter((price): price is Price => price !== null);
   return priceOfParts([lowestPrice(priced), parts.serviceVisit]);
 }

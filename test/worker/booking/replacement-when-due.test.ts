@@ -9,7 +9,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import type { App } from "../../../src/http/context.ts";
 import { appFor, fakeDependencies, markDatabase, NOW, request } from "../helpers.ts";
 import { IMRAN, SANA, client, technician, visit, wornPiece } from "./client-booking-fixtures.ts";
-import { aPackage } from "../fixtures/index.ts";
+import { aGenericFirstFit, aPackage } from "../fixtures/index.ts";
 import { visitUpkeep } from "../../../src/domain/visits/visit-upkeep.ts";
 
 let app: App;
@@ -100,6 +100,8 @@ describe("a replacement", () => {
   });
 
   it("is offered from the first day of that month, and not a day before", async () => {
+    // A replacement is a new hair system: the standard package sells one (ADR 0348).
+    await aGenericFirstFit();
     const rohit = await client();
     await wornPiece(rohit.id, "2026-10-20");
 
@@ -297,6 +299,7 @@ describe("a replacement", () => {
   });
 
   it("is offered from tomorrow once its month has begun", async () => {
+    await aGenericFirstFit();
     const rohit = await client();
     await wornPiece(rohit.id, "2026-09-28");
 

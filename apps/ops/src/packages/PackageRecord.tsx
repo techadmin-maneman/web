@@ -212,7 +212,8 @@ function ServiceVisit({ chosen, changing, today, mayPrice, refresh }: Parts) {
   );
 }
 
-function Replacement({ chosen, changing, today, mayPrice, refresh, costOf, onCosts }: Parts) {
+/** A replacement: its length and when it falls due; its price is a first fit's, a new hair system (ADR 0348). */
+function Replacement({ chosen, changing, costOf, onCosts }: Parts) {
   return (
     <Section title={copy.sections.replacement}>
       <FigureRow
@@ -230,16 +231,6 @@ function Replacement({ chosen, changing, today, mayPrice, refresh, costOf, onCos
         reads={copy.months}
         changing={changing}
         field="replace_after_months"
-      />
-      <PriceRow
-        label={copy.rows.price}
-        item="replacement"
-        tier={chosen.code}
-        prices={chosen.replacement.prices}
-        today={today}
-        mayChange={mayPrice}
-        onSaved={refresh}
-        unpriced={copy.unpriced}
       />
       <CostRow cost={costOf("replacement")} onCosts={onCosts} />
     </Section>

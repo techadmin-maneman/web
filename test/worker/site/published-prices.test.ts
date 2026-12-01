@@ -37,8 +37,8 @@ describe("GET /api/published-prices", () => {
     const free = { amount_ex_gst: 0, amount: 0, gst_percent: 0 };
     const firstFit = { amount_ex_gst: 3_000_000, amount: 3_000_000, gst_percent: 0 };
     const service = { amount_ex_gst: 200_000, amount: 200_000, gst_percent: 0 };
-    // A replacement costs the replacement and its service visit (docs/decisions/0211-packages.md).
-    const replacement = { amount_ex_gst: 1_700_000, amount: 1_700_000, gst_percent: 0 };
+    // A replacement is a new hair system and its service visit, as a first fit is (ADR 0348).
+    const replacement = firstFit;
     expect(await response.json()).toEqual({
       on: "2026-09-26",
       tier: "standard",
@@ -114,7 +114,7 @@ describe("GET /api/published-prices", () => {
     // what the client pays for it, its GST in it.
     const firstFit = body.services.find((each) => each.type === "first_fit");
     expect(firstFit?.price).toEqual({ amount_ex_gst: 3_095_000, amount: 3_095_000, gst_percent: 0 });
-    expect(body.replacement).toEqual({ amount_ex_gst: 1_795_000, amount: 1_795_000, gst_percent: 0 });
+    expect(body.replacement).toEqual(firstFit?.price);
   });
 
   it("reads the day in India", async () => {
@@ -127,12 +127,22 @@ describe("GET /api/published-prices", () => {
   });
 
   it("answers 503 when the book lacks a price the site publishes, so the site keeps its own", async () => {
-    await env.DB.prepare("DELETE FROM price_book WHERE item = 'replacement'").run();
+    await env.DB.prepare("DELETE FROM price_book WHERE item = 'service'").run();
 
     const response = await request(appFor("local", today()), "/api/published-prices");
 
     expect(response.status).toBe(503);
     expect(ErrorResponseSchema.parse(await response.json()).error.code).toBe("unavailable");
+  });
+
+  // The standard replacement's own row was required, though a replacement is now a new hair system (ADR 0348).
+  it("answers no standard replacement, rather than 503, where the standard package sells no hair system", async () => {
+    await env.DB.prepare("DELETE FROM price_book WHERE item = 'hair_system'").run();
+
+    const response = await request(appFor("local", today()), "/api/published-prices");
+
+    expect(response.status).toBe(200);
+    expect((await response.json<{ replacement: unknown }>()).replacement).toBeNull();
   });
 
   it("is the public host's alone", async () => {

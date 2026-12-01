@@ -1,6 +1,6 @@
-// What a first fit costs a client (docs/decisions/0211-packages.md): the hair system of the package chosen made to
-// their hair profile, and the package's service visit. Until their profile matches one, it is offered from the
-// package's cheapest hair system, as every service is priced for anyone (./services.ts).
+// What a first fit or a replacement costs a client (docs/decisions/0211-packages.md, 0348): the hair system of the
+// package chosen made to their hair profile, and the package's service visit. Until their profile matches one, it is
+// offered from the package's cheapest hair system, as every service is priced for anyone (./services.ts).
 
 import type { VisitType } from "../../config/visit-types.ts";
 import { lowestPrice, priceOfParts } from "../../policy/packages.ts";
@@ -12,13 +12,16 @@ import { hairSystemPricesOn } from "../money/hair-system-prices.ts";
 import { priceFrom, priceInForce, type Price } from "../money/price-lookup.ts";
 import type { PricedService } from "./services.ts";
 
-/** These services, each first fit priced for the client: the hair system made to them and the service visit. */
+/** Each fitting kind: a first fit or a replacement, each priced by the hair system made to the client. */
+const fitting = (kind: string) => kind === "first_fit" || kind === "replacement";
+
+/** These services, each first fit and replacement priced for the client: their hair system and the service visit. */
 export async function pricedFor<T extends PricedService>(
   db: D1Database,
   services: readonly T[],
   client: { readonly personId: string; readonly on: string; readonly city: string | null },
 ): Promise<T[]> {
-  if (!services.some((service) => service.kind === "first_fit")) return [...services];
+  if (!services.some((service) => fitting(service.kind))) return [...services];
   const [fit, specs, pieces, visits] = await Promise.all([
     latestFits(db, [client.personId]).then((fits) => fits.get(client.personId)),
     hairSystemSpecs(db),
@@ -32,7 +35,7 @@ export async function pricedFor<T extends PricedService>(
   ]);
   if (fit === undefined) return [...services];
   return services.map((service) => {
-    if (service.kind !== "first_fit") return service;
+    if (!fitting(service.kind)) return service;
     const code = matchingCode(specs, { ...fit, product: service.tier });
     const piece = pieces.find((each) => each.code === code)?.price ?? null;
     const visit = visits.results.find((each) => each.tier === service.tier)?.price ?? null;
@@ -52,14 +55,13 @@ interface PricedVisit {
 }
 
 /**
- * A visit's price on its day, as it is sold: a first fit's the hair system made to the client and the package's
- * service visit, a replacement's the replacement and the service visit, any other its own. Null where a part has none.
+ * A visit's price on its day, as it is sold: a first fit's and a replacement's the hair system made to the client and
+ * the package's service visit, any other its own. Null where a part has none.
  */
 export async function visitPriceOf(db: D1Database, visit: PricedVisit): Promise<Price | null> {
   const { on, tier, city } = visit;
   const own = (item: PriceItem, of: string = tier) => priceOf(db, item, { on, tier: of, city });
   if (visit.type === "consultation" || visit.type === "service") return own(visit.type);
-  if (visit.type === "replacement") return priceOfParts(await Promise.all([own("replacement"), own("service")]));
   const [code, pieces, serviceVisit] = await Promise.all([
     visit.personId === null ? null : fitCode(db, visit.personId, tier),
     hairSystemPricesOn(db, on, city),
