@@ -221,13 +221,15 @@ describe("a movements file read", () => {
         "count,kit-imran,,tape,,,,5,,,,",
         "count,central,,tape,,,,5,,,,",
         "transfer,kit-imran,,tape,,,,1,store-ggn,,,",
+        "transfer,central,,tape,,,,1,kit-imran,,,",
       ),
       theirs,
       false,
     );
     expect(read.ok && read.refused).toEqual([
       { line: 3, why: "notYours" },
-      { line: 4, why: "notYours" },
+      { line: 4, why: "toNotYours" },
+      { line: 5, why: "notYours" },
     ]);
   });
 

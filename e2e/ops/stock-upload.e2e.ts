@@ -168,3 +168,26 @@ test("says what a file that is not the template waits for, and lets go of a file
   await expect(drawer.getByText(words.read(1), { exact: true })).toBeHidden();
   await expect(drawer.getByText(words.missing, { exact: true })).toBeVisible();
 });
+
+test("keeps Record a movement to the places one's role records at, as the file is", async ({ page }) => {
+  await answer(page, {
+    "GET /api/stock": json({ ...STOCK, recordable_places: [IMRAN] }),
+    "GET /api/stock/demand": json({ days: 28, demand: [], at_risk: [], kits_short: [] }),
+  });
+  await page.goto("/stock");
+  await page.getByRole("button", { name: stock.record.title }).click();
+  const form = page.getByRole("dialog", { name: stock.record.title });
+  await form.getByLabel(stock.record.kinds.count).check();
+  await expect(form.getByLabel(stock.record.place).getByRole("option")).toHaveText(["Imran Qureshi"]);
+});
+
+test("offers neither drawer to one who may record at no place in use", async ({ page }) => {
+  await answer(page, {
+    "GET /api/stock": json({ ...STOCK, recordable_places: [] }),
+    "GET /api/stock/demand": json({ days: 28, demand: [], at_risk: [], kits_short: [] }),
+  });
+  await page.goto("/stock");
+  await expect(page.getByRole("region", { name: stock.onHand })).toBeVisible();
+  await expect(page.getByRole("button", { name: words.title })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: stock.record.title })).toHaveCount(0);
+});

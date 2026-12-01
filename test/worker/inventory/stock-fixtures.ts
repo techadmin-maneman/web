@@ -21,4 +21,6 @@ export interface Stock {
     counted_at: string | null;
   }[];
   movements: { consumable_code: string; place_id: string; quantity: number; reason: string; by: string }[];
+  /** The places one may record at; null where that is every place. */
+  recordable_places: string[] | null;
 }

@@ -160,6 +160,7 @@ export const stock = {
       hairSystem: "Record hair systems one at a time.",
       place: "Unknown place.",
       notYours: "Not a place you can record at.",
+      toNotYours: "Not a place you can transfer to.",
       delivery: "Deliveries go into the warehouse.",
       deliveryRole: "Deliveries need a national role.",
       quantity: "Quantity must be a whole number, 1 or more (0 for a count).",

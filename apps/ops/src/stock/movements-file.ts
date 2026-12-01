@@ -10,7 +10,7 @@ import type { Stock } from "../api.ts";
 import { stock as copy } from "../content/stock.ts";
 import { csvFields, csvText } from "../lib/csv.ts";
 import { holdingOf } from "./holdings.ts";
-import { placeName } from "./StockForm.tsx";
+import { mayRecordAt, placeName, recordablePlaces } from "./StockForm.tsx";
 
 type MovementLine = Sent<paths["/api/stock/movements"]["post"]>["movements"][number];
 
@@ -55,21 +55,15 @@ export type MovementsRead =
 
 type Place = Stock["places"][number];
 
-/** Whether the caller may record a movement at a place: one they see, but whose city their role does not act in, not. */
-const mayRecordAt = (stock: Stock, place: string) =>
-  stock.recordable_places === null || stock.recordable_places.includes(place);
-
 /**
  * The template: each place in use the caller may record at, the warehouse first, with each item not a hair system,
  * its unit and what it holds.
  */
 export function movementsTemplate(stock: Stock): string {
   const items = stock.consumables.filter((each) => !each.hair_system && !each.retired);
-  const places = stock.places
-    .filter((each) => each.active && mayRecordAt(stock, each.id))
-    .toSorted(
-      (a, b) => Number(b.kind === "warehouse") - Number(a.kind === "warehouse") || a.name.localeCompare(b.name),
-    );
+  const places = recordablePlaces(stock).toSorted(
+    (a, b) => Number(b.kind === "warehouse") - Number(a.kind === "warehouse") || a.name.localeCompare(b.name),
+  );
   const rows = places.flatMap((place) =>
     items.map((item) => {
       const filled: Partial<Record<Head, string>> = {
@@ -191,7 +185,7 @@ function moved(
   const to = placeOf(stock, cell("toPlace"));
   if (to === null) return "to";
   if (to.id === place.id) return "same";
-  if (!mayRecordAt(stock, to.id)) return "notYours";
+  if (!mayRecordAt(stock, to.id)) return "toNotYours";
   setHeld(reading, code, place.id, heldNow(reading, code, place.id) - quantity);
   // A kit takes it at once; any other place once it is received there.
   if (to.kind === "kit") setHeld(reading, code, to.id, heldNow(reading, code, to.id) + quantity);

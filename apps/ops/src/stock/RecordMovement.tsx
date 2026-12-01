@@ -6,7 +6,7 @@ import { DrawerButton } from "@maneman/ui/DrawerButton";
 import type { Stock } from "../api.ts";
 import { stock as copy } from "../content/stock.ts";
 import { useAccess, type OpsCall } from "../lib/access.ts";
-import { KINDS, StockForm, type Kind } from "./StockForm.tsx";
+import { KINDS, mayRecordAt, recordablePlaces, StockForm, type Kind } from "./StockForm.tsx";
 
 /** The call that records each movement. A delivery goes into the warehouse, which only national staff reach. */
 const RECORDING: Readonly<Record<Kind, OpsCall>> = {
@@ -26,7 +26,8 @@ export function RecordMovement(props: {
   const [firstKind, ...otherKinds] = KINDS.filter(
     (kind) => (props.at === undefined || kind !== "delivery") && access.mayCall(RECORDING[kind]),
   );
-  if (firstKind === undefined || props.stock.consumables.length === 0) return null;
+  const here = props.at === undefined ? recordablePlaces(props.stock).length > 0 : mayRecordAt(props.stock, props.at);
+  if (firstKind === undefined || props.stock.consumables.length === 0 || !here) return null;
   return (
     <DrawerButton icon={ACTION_ICONS.arrowRightLeft} primary label={copy.record.title}>
       {(close) => (
