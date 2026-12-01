@@ -125,9 +125,12 @@ test("C7 inside 24 hours, where the visit has no price that day: ops move it, ra
       ? route.fulfill({ status: 422, json: { error: { code: "not_bookable", request_id: "e2e" } } })
       : route.fallback(),
   );
-  const sheet = await reschedule(page, changingClients().late.mobile);
-  await expect(sheet.getByRole("alert")).toContainText(appCopy.change.notChangeable);
-  await expect(sheet.getByRole("link", { name: appCopy.change.message })).toBeVisible();
+  // The sheet is then titled by the refusal itself, not the visit's day.
+  await logIn(page, changingClients().late.mobile);
+  await page.getByRole("button", { name: appCopy.home.reschedule }).click();
+  const refused = page.getByRole("alert").filter({ hasText: appCopy.change.notChangeable });
+  await expect(refused).toBeVisible();
+  await expect(refused.getByRole("link", { name: appCopy.change.message })).toBeVisible();
   await scan(page);
 });
 

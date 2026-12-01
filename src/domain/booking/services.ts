@@ -27,7 +27,6 @@ import { auditStatement, type AuditActor } from "../platform/audit.ts";
 import { priceFrom, priceInForce, type Price } from "../money/price-lookup.ts";
 import { priceByParts } from "../../policy/packages.ts";
 import { hairSystemPricesOn, type HairSystemPrice } from "../money/hair-system-prices.ts";
-import { clientPackage } from "../clients/client-package.ts";
 
 /** A service, as the services table holds it. */
 interface Service {
@@ -153,7 +152,10 @@ export async function serviceToOffer(
 ): Promise<string | null> {
   const [all, theirs, last] = await Promise.all([
     servicesOnDay(db, on),
-    kind === "replacement" ? clientPackage(db, personId) : null,
+    // The package their hair system is of, set at their first fit; read here, as client-package.ts reads this module.
+    kind === "replacement"
+      ? db.prepare("SELECT package FROM people WHERE id = ?1").bind(personId).first<string | null>("package")
+      : null,
     db
       .prepare(
         `SELECT ${tierOf("tier")} AS tier FROM appointments

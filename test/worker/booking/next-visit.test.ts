@@ -73,6 +73,8 @@ async function pieceDue(day: string) {
   )
     .bind(crypto.randomUUID(), PERSON, day, NOW.toISOString())
     .run();
+  // On the standard package, whose hair system they wear, as their first fit put them (ADR 0348).
+  await env.DB.prepare("UPDATE people SET package = 'standard' WHERE id = ?1").bind(PERSON).run();
 }
 
 /** The figures ops set in Settings · Rules, written as the console's save writes them. */
