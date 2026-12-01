@@ -285,8 +285,8 @@ const TechnicianRow = memo(function TechnicianRow({ technician, dates, days, ...
     <tr>
       <th className={styles.tech} scope="row">
         <span>{technician.name}</span>
-        {inTraining(technician.training_until, dates[0] ?? "") ? (
-          <span className={styles.zone}>{dispatch.board.inTraining}</span>
+        {technician.training_until !== null && inTraining(technician.training_until, dates[0] ?? "") ? (
+          <span className={styles.zone}>{dispatch.board.inTraining(shortDate(technician.training_until))}</span>
         ) : (
           technician.zone !== null && <span className={styles.zone}>{technician.zone}</span>
         )}

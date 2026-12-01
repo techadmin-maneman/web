@@ -9,6 +9,7 @@ import { shortDate, todayInIndia } from "@maneman/web-kit/dates";
 import { inTraining } from "@rules/policy/training.ts";
 import { technicians } from "../content.ts";
 import { EDITING } from "../content/common.ts";
+import styles from "./technicians.module.css";
 
 const copy = technicians.training;
 
@@ -55,17 +56,18 @@ export function TrainingRow({
       save={(typed) => save(typed === "" ? null : typed)}
     >
       {(control, typed, type) => (
-        // The row's name says Training; beside the box, which day it asks for.
-        <>
+        // The row's name says Training; over the box, which day it asks for, as a price's boxes say theirs.
+        <span className={styles.trainingBox}>
           <Label htmlFor={control.id}>{copy.until}</Label>
           <DateInput
             {...control}
+            aria-label={copy.until}
             value={typed}
             onChange={(event) => {
               type(event.target.value);
             }}
           />
-        </>
+        </span>
       )}
     </EditableRow>
   );

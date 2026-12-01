@@ -132,7 +132,8 @@ export const dispatch = {
     /** The week's cell and the name's line for a technician in training. */
     trainingShort: "Training",
     trainingLabel: (technician: string) => `${technician} is in training, not taking visits`,
-    inTraining: "In training",
+    /** Beside a trainee's name on the week: "In training until Tue 23 Sep". */
+    inTraining: (day: string) => `In training until ${day}`,
     awayLabel: (technician: string, date: string) => `${technician} is away on ${date}`,
     /** Leave over part of a day: "Away 2–5 pm". */
     awayFor: (hours: string) => `Away ${hours}`,

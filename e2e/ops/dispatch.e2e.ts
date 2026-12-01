@@ -104,6 +104,17 @@ test("marks a trainee's day away as away, with the jobs left on it, not as train
   await expect(page.getByText(opsCopy.dispatch.board.trainingLabel("Faizan Ali"))).toHaveCount(5);
 });
 
+// Training is judged a day at a time, as booking judges it: the mark stops after its day, and the row says till when.
+test("marks a trainee's days in training only, and says till when beside their name", async ({ page }) => {
+  const trainee = BOARD.technicians.map((each) =>
+    each.name === "Faizan Ali" ? { ...each, training_until: "2025-09-23" } : each,
+  );
+  await open(page, { [READ_BOARD]: json({ ...BOARD, technicians: trainee }) });
+  // 19, 20 and 23 September; the 21st and 22nd he is away, and from the 24th he takes visits.
+  await expect(page.getByText(opsCopy.dispatch.board.trainingLabel("Faizan Ali"))).toHaveCount(3);
+  await expect(page.getByText(opsCopy.dispatch.board.inTraining("Tue 23 Sep"))).toBeVisible();
+});
+
 test("marks leave over part of a day with its hours, and not as a day away", async ({ page }) => {
   const sandeep = BOARD.technicians[1]?.technician_id ?? "";
   const part = { technician_id: sandeep, from: "2025-09-23", to: "2025-09-23", from_time: "14:00", to_time: "17:00" };

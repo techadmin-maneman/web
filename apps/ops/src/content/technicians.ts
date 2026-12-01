@@ -66,8 +66,8 @@ export const technicians = {
     off: "Switched off",
     trained: "Trained to fit",
     notTrained: "Not trained to fit",
-    /** "In training till 18 Dec": no visits through that day (ADR 0278). */
-    inTraining: (day: string) => `In training till ${day}`,
+    /** "In training until 18 Dec": no visits through that day (ADR 0278). */
+    inTraining: (day: string) => `In training until ${day}`,
     /** "Started 3 Mar 2026", where it was given. */
     started: (day: string) => `Started ${day}`,
     /** "Home: Sector 65", where their day starts from. */

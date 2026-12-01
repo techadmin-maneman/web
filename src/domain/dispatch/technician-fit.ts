@@ -39,21 +39,31 @@ export async function whyNotThem(
   return isAFitting(job.type) && row?.fits_trained !== 1 ? "not_trained" : null;
 }
 
+/** One who may take a job, with the day their training ends, for a caller judging more than one day. */
+export type RoomTechnician = Technician & { readonly training_until: string | null };
+
 /**
- * Who the board offers a job to: its own technician, and the others out of training who work in its city, or all
- * where it is unknown; for a first fit, only those trained to fit. A test client's visit goes only to a test technician, and a client's to
- * none, as booking keeps them (src/domain/booking/occupancy.ts).
+ * Whether they may take the job on `date`, of a week judged a day at a time (roomTechnicians asked for its last day):
+ * not on a day they are still in training, as a move there is refused; the job's own technician always may.
  */
-export function roomTechnicians(db: D1Database, job: LiveJob, day: string): Promise<Technician[]> {
+export const mayTakeOn = (technician: RoomTechnician, job: LiveJob, date: string): boolean =>
+  technician.id === job.technician_id || !inTraining(technician.training_until, date);
+
+/**
+ * Who the board offers a job to: its own technician, and the others out of training by `day` who work in its city, or
+ * all where it is unknown; for a first fit, only those trained to fit. A test client's visit goes only to a test
+ * technician, and a client's to none, as booking keeps them (src/domain/booking/occupancy.ts).
+ */
+export function roomTechnicians(db: D1Database, job: LiveJob, day: string): Promise<RoomTechnician[]> {
   return db
     .prepare(
-      `SELECT t.id, t.name, t.initials FROM technicians t
+      `SELECT t.id, t.name, t.initials, t.training_end_date AS training_until FROM technicians t
        WHERE t.active = 1 AND (t.id = ?1 OR ((${bookingCity("?2", "?3")} IS NULL OR t.city = ${bookingCity("?2", "?3")})
          AND (?4 = 0 OR t.fits_trained = 1) AND ${outOfTrainingSql("t", "?5")}
          AND t.test_record = (SELECT COALESCE(MAX(p.test_record), 0) FROM people p WHERE p.id = ?3)))
        ORDER BY t.name`,
     )
     .bind(job.technician_id, job.service_pincode, job.person_id, isAFitting(job.type) ? 1 : 0, day)
-    .all<Technician>()
+    .all<RoomTechnician>()
     .then((all) => all.results);
 }

@@ -57,7 +57,7 @@ import {
   moveDays,
   UNBARRED,
 } from "./dispatch-landing.ts";
-import { roomTechnicians, whyNotThem } from "./technician-fit.ts";
+import { mayTakeOn, roomTechnicians, whyNotThem, type RoomTechnician } from "./technician-fit.ts";
 import { visitUpkeep } from "../visits/visit-upkeep.ts";
 
 export interface MoveInput {
@@ -470,7 +470,7 @@ export async function dispatchRoomFor(
   const dates = weekFrom(input.from);
   const to = dates[dates.length - 1] ?? input.from;
   const [technicians, days, schedule, blackouts, clientVisits] = await Promise.all([
-    roomTechnicians(db, job, input.from),
+    roomTechnicians(db, job, to),
     moveDays(db, job, { from: input.from, to }, now),
     loadSlotSchedule(db),
     loadBlackouts(db, input.from, to, { pincode: job.service_pincode, personId: job.person_id }),
@@ -478,8 +478,8 @@ export async function dispatchRoomFor(
   ]);
   const from = { technicianId: job.technician_id, date: indiaDate(new Date(job.window_start)) };
   /** Each start a technician's day has room for the job at, rotation aside. */
-  const offersOf = (technicianId: string, date: string): Offer[] => {
-    const day = days.plans.day(technicianId, date);
+  const offersOf = (technician: RoomTechnician, date: string, technicianId = technician.id): Offer[] => {
+    const day = mayTakeOn(technician, job, date) ? days.plans.day(technicianId, date) : null;
     if (day === null) return [];
     return placements(day, days.visit, days.rules, 0).flatMap(({ start }): Offer[] => {
       const time = timeOf(start);
@@ -493,7 +493,7 @@ export async function dispatchRoomFor(
     });
   };
   const atEachStart = new Map<string, Offer[]>();
-  for (const offer of technicians.flatMap((technician) => dates.flatMap((date) => offersOf(technician.id, date)))) {
+  for (const offer of technicians.flatMap((technician) => dates.flatMap((date) => offersOf(technician, date)))) {
     const key = `${offer.date} ${offer.time}`;
     atEachStart.set(key, [...(atEachStart.get(key) ?? []), offer]);
   }
