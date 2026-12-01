@@ -159,12 +159,21 @@ describe("a city's own closed days, and first fits", () => {
   });
 
   // A technician added on a Monday could be given consultations at once, with no training at all.
-  it("offers and holds no visit of any kind with a technician in training, until ops mark it done", async () => {
+  it("offers and holds no visit of any kind with a technician in training, through the day it ends", async () => {
     await env.DB.prepare("UPDATE technicians SET training_end_date = '2026-10-20' WHERE id = 't1'").run();
     expect(await morningOpenAt(GURGAON)).toBe(false);
     expect(await holdAt(GURGAON)).toBeNull();
 
     await env.DB.prepare("UPDATE technicians SET training_end_date = NULL WHERE id = 't1'").run();
+    expect(await holdAt(GURGAON)).toBe("Imran Qureshi");
+  });
+
+  // Training is judged on the visit's day: ending today, they take Wednesday's visit; ending Wednesday, they don't.
+  it("books a technician for a day after their training ends, though it ends only today", async () => {
+    await env.DB.prepare("UPDATE technicians SET training_end_date = '2026-09-23' WHERE id = 't1'").run();
+    expect(await holdAt(GURGAON)).toBeNull();
+    await env.DB.prepare("UPDATE technicians SET training_end_date = '2026-09-21' WHERE id = 't1'").run();
+    expect(await morningOpenAt(GURGAON)).toBe(true);
     expect(await holdAt(GURGAON)).toBe("Imran Qureshi");
   });
 

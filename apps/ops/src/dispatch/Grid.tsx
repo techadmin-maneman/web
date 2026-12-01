@@ -3,6 +3,7 @@
 // (./MoveBar.tsx), not dragged. A search outlines what it found. A row, a day and a block draw again only when what they
 // show changes.
 
+import { inTraining } from "@rules/policy/training.ts";
 import { kindOfBlock } from "./kinds.ts";
 import { TextButton } from "@maneman/ui/TextLink";
 import { Table } from "@maneman/ui/Table";
@@ -247,12 +248,14 @@ function AwayHoursMark({ technician, date, hours }: { technician: BoardRow; date
  * was assigned must not hide that job.
  */
 const Cell = memo(function Cell({ technician, date, blocks, ghosts, away, awayHours, found, onOpen }: CellProps) {
+  // In training on this day, as booking judges it (ADR 0278).
+  const training = inTraining(technician.training_until, date);
   return (
-    <td className={away || technician.in_training ? `${styles.cell ?? ""} ${styles.away ?? ""}` : styles.cell}>
+    <td className={away || training ? `${styles.cell ?? ""} ${styles.away ?? ""}` : styles.cell}>
       {away ? (
         <AwayMark technician={technician} date={date} blocks={blocks} />
       ) : (
-        technician.in_training && <TrainingMark technician={technician} />
+        training && <TrainingMark technician={technician} />
       )}
       {awayHours !== null && <AwayHoursMark technician={technician} date={date} hours={awayHours} />}
       {blocks.map((block) => (
@@ -282,7 +285,7 @@ const TechnicianRow = memo(function TechnicianRow({ technician, dates, days, ...
     <tr>
       <th className={styles.tech} scope="row">
         <span>{technician.name}</span>
-        {technician.in_training ? (
+        {inTraining(technician.training_until, dates[0] ?? "") ? (
           <span className={styles.zone}>{dispatch.board.inTraining}</span>
         ) : (
           technician.zone !== null && <span className={styles.zone}>{technician.zone}</span>

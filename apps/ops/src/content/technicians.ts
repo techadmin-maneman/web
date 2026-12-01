@@ -296,6 +296,8 @@ export const technicians = {
   training: {
     /** Their details' row. */
     label: "Training",
+    /** The day box, when the row is changed: the last day they are in training. */
+    until: "In training until",
     /** Their training to come: "Until 20 Oct". */
     upTo: (day: string) => `Until ${day}`,
     /** The box on Add a technician, which may be left blank. */

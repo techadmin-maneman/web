@@ -3,7 +3,7 @@
 // (docs/decisions/0278-a-technician-in-training-takes-no-visits.md).
 
 import { EditableRow } from "@maneman/ui/EditableRow";
-import { DateInput, Field } from "@maneman/ui/Field";
+import { DateInput, Field, Label } from "@maneman/ui/Field";
 import { apiNow } from "@maneman/web-kit/clock";
 import { shortDate, todayInIndia } from "@maneman/web-kit/dates";
 import { inTraining } from "@rules/policy/training.ts";
@@ -55,13 +55,17 @@ export function TrainingRow({
       save={(typed) => save(typed === "" ? null : typed)}
     >
       {(control, typed, type) => (
-        <DateInput
-          {...control}
-          value={typed}
-          onChange={(event) => {
-            type(event.target.value);
-          }}
-        />
+        // The row's name says Training; beside the box, which day it asks for.
+        <>
+          <Label htmlFor={control.id}>{copy.until}</Label>
+          <DateInput
+            {...control}
+            value={typed}
+            onChange={(event) => {
+              type(event.target.value);
+            }}
+          />
+        </>
       )}
     </EditableRow>
   );

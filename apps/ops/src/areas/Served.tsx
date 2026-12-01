@@ -187,12 +187,13 @@ function AddInHead(props: { cities: readonly string[]; onAdded: (rows: readonly 
 
 /**
  * Pincodes chosen from the reach beneath: what was chosen, and what can be done with it, stand at the list's head, so
- * the list comes into view and, once the bar is drawn, its first action takes the focus, its count read as it enters.
+ * once the bar is drawn it comes to the middle of the screen, clear of the page's head, and its first action takes the
+ * focus, its count read as it enters.
  */
 const choosingIn = (setChosen: (pincodes: ReadonlySet<string>) => void) => (pincodes: ReadonlySet<string>) => {
   setChosen(pincodes);
   setTimeout(() => {
-    document.getElementById("area")?.scrollIntoView({ block: "start" });
+    document.getElementById(CHOSEN_LINE)?.scrollIntoView({ block: "center" });
     document.querySelector<HTMLElement>(`#${CHOSEN_LINE} button`)?.focus({ preventScroll: true });
   });
 };

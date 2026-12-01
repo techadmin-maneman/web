@@ -3,6 +3,7 @@
 // visits and hours booked and how full the day is, a day off as a band; the hour it is now marked down the day. A visit
 // opens its drawer. While a job is in hand, each start it could take is a button that places it (../lib/day-cells.ts).
 
+import { inTraining } from "@rules/policy/training.ts";
 import { kindOfBlock, ofKind, TIMELINE_KINDS, type BoardKind } from "./kinds.ts";
 import {
   DayTimeline,
@@ -77,7 +78,7 @@ interface Props {
 
 /** What a technician with nothing booked takes nothing for all day, said across their row: training, or leave. */
 function offDay(board: Board, row: BoardRow, date: string): string | null {
-  if (row.in_training) return dispatch.board.training;
+  if (inTraining(row.training_until, date)) return dispatch.board.training;
   const away = board.leave.some(
     (leave) =>
       leave.technician_id === row.technician_id && leave.from <= date && date <= leave.to && leave.from_time === null,

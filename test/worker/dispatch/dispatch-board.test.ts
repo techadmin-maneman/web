@@ -282,12 +282,12 @@ describe("what the board carries of each visit", () => {
   });
 
   // The day draws a technician in training as not taking visits (docs/decisions/0332-the-rest-as-drawn.md).
-  it("says which technicians are in training, through the day it ends", async () => {
-    await env.DB.prepare("UPDATE technicians SET training_end_date = '2026-09-21' WHERE id = ?1").bind(SAMEER).run();
-    await env.DB.prepare("UPDATE technicians SET training_end_date = '2026-09-20' WHERE id = ?1").bind(IMRAN).run();
+  // Each day is judged on its own, as booking judges it: the board says the day training ends, not one flag for the week.
+  it("gives the day each technician's training ends, and none for one not in training", async () => {
+    await env.DB.prepare("UPDATE technicians SET training_end_date = '2026-09-23' WHERE id = ?1").bind(SAMEER).run();
     const technicians = (await board("from=2026-09-22")).technicians;
-    expect(technicians.find((each) => each.technician_id === IMRAN)?.in_training).toBe(false);
-    expect(technicians.find((each) => each.technician_id === SAMEER)?.in_training).toBe(true);
+    expect(technicians.find((each) => each.technician_id === IMRAN)?.training_until).toBeNull();
+    expect(technicians.find((each) => each.technician_id === SAMEER)?.training_until).toBe("2026-09-23");
   });
 
   it("carries no client for one who has been erased", async () => {

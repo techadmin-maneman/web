@@ -101,7 +101,8 @@ payroll has to reach it. Technicians see their payslips in their app. Staging an
 - The Frappe link on a technician's page, which the design lists, follows in a PR of its own.
 - HR's roles may make and submit an Additional Salary but not cancel or delete one, so the console's Frappe user also
   holds "Console integration", a role of its own that may (scripts/lib/frappe-setup-plan.ts); found on the live site,
-  where a line could not be taken back.
+  where a line could not be taken back. The role also reads every Journal Entry, which the hourly pass needs for the
+  bank entries that paid a payroll and none of HR's roles may read (production answered 403, 1 December 2026).
 - If India Payroll counts the Expense reimbursement line in PF wages, reimbursements move to a line of their own in the
   bank file; staging's first payroll run on a Test employee settles it.
 - Tests: `test/worker/hr/` (attendance, payroll-inputs, payroll-route, reimbursements, payroll-books, payroll-post,

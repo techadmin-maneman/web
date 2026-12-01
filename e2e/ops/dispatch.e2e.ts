@@ -94,7 +94,9 @@ test("marks the days a technician is away, and still shows the jobs already on t
 });
 
 test("marks a trainee's day away as away, with the jobs left on it, not as training", async ({ page }) => {
-  const trainee = BOARD.technicians.map((each) => (each.name === "Faizan Ali" ? { ...each, in_training: true } : each));
+  const trainee = BOARD.technicians.map((each) =>
+    each.name === "Faizan Ali" ? { ...each, training_until: "2027-12-31" } : each,
+  );
   await open(page, { [READ_BOARD]: json({ ...BOARD, technicians: trainee }) });
   await expect(page.getByText("Faizan Ali is away on Sun 21 Sep")).toBeAttached();
   await expect(page.getByText("Faizan Ali is away on Mon 22 Sep")).toBeAttached();

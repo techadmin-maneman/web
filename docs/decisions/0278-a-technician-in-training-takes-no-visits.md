@@ -15,8 +15,11 @@ Training was one flag, `fits_trained`, which kept first fits and replacements fr
 1. **Training is a state.** `technicians.training_end_date` holds the day ops expect a technician's training to end;
    null for one never in training, or once ops clear it. Ops set it when they add a technician, or later. A technician
    is in training through that day and out of it from the next, with nobody marking it done; clearing the date ends it
-   at once (`src/policy/training.ts`). Until 1 December 2026 it ended only when ops cleared it, and a day passed still
-   held the first technician in production out of Gurgaon's launch.
+   at once (`src/policy/training.ts`). A visit is judged on its own day: booking on the first day offered, the evening
+   lock on the day it plans, a move on the day it lands, and the dispatch board each day it draws, so a technician whose
+   training ends today takes tomorrow's visits. Serving a city, its launch checks and the alert of a city with nobody
+   judge on today. Until 1 December 2026 training ended only when ops cleared it, and a day passed still held the first
+   technician in production out of Gurgaon's launch.
 2. **In training, no visit of any kind.** Booking offers no slot of theirs, the dispatch board offers them no job, and
    a move onto them is refused (`in_training`). A visit already theirs stays theirs, as a moved visit keeps its own
    technician.

@@ -2,6 +2,7 @@
 // on top, then one technician's visits at a time in the order they start, chips to change technician. Each visit opens
 // the drawer it opens on a desk.
 
+import { inTraining } from "@rules/policy/training.ts";
 import { kindOfBlock } from "./kinds.ts";
 import { capsLook } from "@maneman/ui/Caps";
 import { EmptyState } from "@maneman/ui/EmptyState";
@@ -55,7 +56,7 @@ function TechnicianVisits(props: {
         {dispatch.day.phoneHead(row.name, visits.length)}
       </h2>
       {visits.length === 0 ? (
-        <EmptyState look="panel" line={noneLine(row.in_training, narrowed)} />
+        <EmptyState look="panel" line={noneLine(inTraining(row.training_until, date), narrowed)} />
       ) : (
         <ListRows>
           {visits.map((block) => {

@@ -76,7 +76,7 @@ export interface BoardBody {
   from: string;
   technicians: {
     technician_id: string;
-    in_training: boolean;
+    training_until: string | null;
     days: { date: string; blocks: Record<string, unknown>[] }[];
   }[];
   unassigned: Record<string, unknown>[];

@@ -32821,8 +32821,11 @@ export interface components {
                 name: string;
                 initials: string;
                 zone: string | null;
-                /** @description In training today: takes no visits till it ends. */
-                in_training: boolean;
+                /**
+                 * Format: date
+                 * @description The day their training ends, through which they take no visits; null when not in training.
+                 */
+                training_until: string | null;
                 days: {
                     /** Format: date */
                     date: string;

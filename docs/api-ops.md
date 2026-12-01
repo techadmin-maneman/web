@@ -54860,9 +54860,13 @@ Request body:
               }
             ]
           },
-          "in_training": {
-            "type": "boolean",
-            "description": "In training today: takes no visits till it ends."
+          "training_until": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "The day their training ends, through which they take no visits; null when not in training."
           },
           "days": {
             "type": "array",
@@ -54893,7 +54897,7 @@ Request body:
           "name",
           "initials",
           "zone",
-          "in_training",
+          "training_until",
           "days"
         ],
         "additionalProperties": false

@@ -63,7 +63,7 @@ function Unreached({ reach, onChoose }: { reach: CityReach; onChoose: (pincodes:
       </ul>
       <div className={shared.actions}>
         <Button
-          icon={ACTION_ICONS.listChecks}
+          icon={ACTION_ICONS.squareCheck}
           variant="outline"
           size="small"
           narrow
@@ -92,7 +92,7 @@ function Within({ reach, onChoose }: { reach: CityReach; onChoose: (pincodes: Re
               {copy.within(technician.name, technician.radius_km, technician.ring_km, theirs.length)}
             </p>
             <Button
-              icon={ACTION_ICONS.listChecks}
+              icon={ACTION_ICONS.squareCheck}
               variant="outline"
               size="small"
               narrow
