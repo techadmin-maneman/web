@@ -85,19 +85,25 @@ export const ZOHO_BOOKS = {
   BOOKS_ITEM_PUSH: "false",
 };
 
-/** Every surface is on in production, the client's among them, so Books is connected there. */
-export const production = {
-  ENVIRONMENT: "production",
-  ...REAL,
-  ...SETTINGS,
-  ...ALERTS,
-  ...ZOHO,
-  ...IMAGE,
-  ...EVOLUTION,
-  ...ZOHO_BOOKS,
+const EVERYWHERE = { ...REAL, ...SETTINGS, ...ALERTS, ...ZOHO, ...IMAGE, ...EVOLUTION, ...ZOHO_BOOKS };
+
+/** Stand-ins for Razorpay's two secrets: any text, the webhook's at least 32 characters. */
+const KEY_PLACEHOLDER = "razorpay-key-placeholder";
+const WEBHOOK_PLACEHOLDER = "a-razorpay-webhook-placeholder-of-32-or-more";
+
+/** Production takes every payment through Razorpay's live account, and its clients book for themselves (ADR 0257). */
+export const LIVE_PAYMENTS = {
+  PAYMENTS_PROVIDER: "razorpay",
+  RAZORPAY_KEY_ID: "rzp_live_abc",
+  RAZORPAY_KEY_SECRET: KEY_PLACEHOLDER,
+  RAZORPAY_WEBHOOK_SECRET: WEBHOOK_PLACEHOLDER,
+  SELF_SERVE_BOOKING: "true",
 };
 
-export const stagingBase = { ...production, ENVIRONMENT: "staging" };
+/** Every surface is on in production, the client's among them, so Books is connected there. */
+export const production = { ENVIRONMENT: "production", ...EVERYWHERE, ...LIVE_PAYMENTS };
+
+export const stagingBase = { ENVIRONMENT: "staging", ...EVERYWHERE };
 
 export function problemsOf(env: Record<string, unknown>): readonly string[] {
   try {

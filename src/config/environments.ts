@@ -133,8 +133,8 @@ export const PROVIDER_VARS = {
   SMS_PROVIDER: ["none", "stub", "msg91"],
   // Zoho Books, for customers, invoices and receipts. "none" until the client surface is switched on where it runs.
   BOOKS_PROVIDER: ["zoho", "stub", "none"],
-  // Razorpay, for payments (docs/decisions/0044-payments-mirror.md): test keys on staging, none in production until
-  // the client surface is switched on there.
+  // Razorpay, for payments (docs/decisions/0044-payments-mirror.md): test keys on staging, live keys in production,
+  // where nothing else may take a payment (docs/decisions/0257-razorpay-only.md).
   PAYMENTS_PROVIDER: ["razorpay", "stub", "none"],
   // Google Maps Platform, for the address search and the coordinate the geofence measures against
   // (docs/decisions/0054-address-capture.md). "none" wherever a Google key is not yet in place: the address form

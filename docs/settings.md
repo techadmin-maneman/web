@@ -36,14 +36,14 @@ In `wrangler.jsonc`, read at startup and checked by the startup guard (`src/conf
 | `MESSAGING_ENABLED` | `true` | `true` | `true` |
 | `MESSAGING_PROVIDER` | `stub` | `msg91` | `msg91` |
 | `META_CAPI_PROVIDER` | `stub` | `meta` | `meta` |
-| `PAYMENTS_PROVIDER` | `stub` | `razorpay` | `none` |
-| `RAZORPAY_KEY_ID` | — | `rzp_test_Tz0U9jnWcW6ZYU` | — |
+| `PAYMENTS_PROVIDER` | `stub` | `razorpay` | `razorpay` |
+| `RAZORPAY_KEY_ID` | — | `rzp_test_Tz0U9jnWcW6ZYU` | `rzp_live_U6iXxdrFzIWtgM` |
 | `REFERRER_NAME_ON_INVITE` | `true` | `true` | `true` |
 | `RENDER_DAILY_CEILING` | `20` | `20` | `40` |
 | `RESULT_READ_DAILY_CEILING` | `400` | `400` | `800` |
 | `RESULT_RETENTION_DAYS` | `3` | `3` | `14` |
 | `ROUTES_PROVIDER` | `stub` | `google` | `google` |
-| `SELF_SERVE_BOOKING` | `true` | `true` | `false` |
+| `SELF_SERVE_BOOKING` | `true` | `true` | `true` |
 | `SELF_SERVE_CONSULTATIONS` | `true` | `true` | `true` |
 | `SERVICE_TOKEN_ACTS_AS` | — | `test-operator@maneman.in` | — |
 | `SMS_PROVIDER` | `stub` | `none` | `none` |

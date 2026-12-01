@@ -108,7 +108,7 @@ The release is refused while the API's copy holds a mark on a surface production
 
 ## 2. Proofs on staging
 
-Each is written up in `docs/verification.md` when it passes. The payment run is what item 8 waits on before self-serve booking goes on in production.
+Each is written up in `docs/verification.md` when it passes. The payment run was what item 8 waited on before self-serve booking went on in production; the owner switched it on on 1 December 2026 without it, the first real payment standing in for it.
 
 - [ ] **The whole payment path, once, in Razorpay's test mode** (item 91). The owner's number on staging's `MESSAGING_ALLOWLIST` (provisioning, step 7); the address typed by hand if item 54 is not fixed yet. Then, in order:
   1. Book a consultation on `/book` with a new number, giving the full address: the console's Tasks board lists the consultation asked for, and the CRM has a lead.
@@ -165,7 +165,7 @@ With self-serve booking off, a consultation booked on the site is a request: the
 
 - [ ] The payment run of section 2 passed (item 8): for the switch-on of payments after the launch, not the launch release itself.
 - [x] **The console's permissions in production** (ADRs 0109 and 0189): Access control switched on 25 October 2026, before the console had any staff or calls; `STAFF_BOOTSTRAP_ADMINS` keep you in while the list is empty. Add each person at Settings › Team › Staff with their first role as they join; roles decide what each may do (ADR 0340).
-- [ ] Razorpay live, for the switch-on of payments a couple of hours after the launch release: KYC, live keys, and the live webhook to `https://maneman.in/api/hooks/razorpay` with the ten events of "The dashboards" below, `settlement.processed` among them (items 5, 6 and 154; provisioning, step 11c).
+- [x] Razorpay live, for the switch-on of payments a couple of hours after the launch release: KYC, live keys, and the live webhook to `https://maneman.in/api/hooks/razorpay` with the ten events of "The dashboards" below, `settlement.processed` among them (items 5, 6 and 154; provisioning, step 11c). Done 1 December 2026: the live keys answered Razorpay's orders, payments, settlements and payment links; the owner confirmed the live webhook on that URL with the ten events; `RAZORPAY_KEY_SECRET` and `RAZORPAY_WEBHOOK_SECRET` set on production; `PAYMENTS_PROVIDER` `"razorpay"`, `SELF_SERVE_BOOKING` `"true"` and the live `RAZORPAY_KEY_ID` in `env.production.vars`. The first real payment and refund prove the webhook.
 - [ ] The Razorpay and Zoho tables of "The dashboards" below walked on staging and production, each result recorded.
 - [ ] The CA's answers, and GST on in Books with the real GSTIN, Books synced again (items 2, 3, 9, 14, 16, 17 and 26).
 - [ ] Counsel's answers (items 22, 23, 40, 41, 55, 63, 69 and 148).

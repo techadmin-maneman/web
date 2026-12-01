@@ -32,7 +32,10 @@ describe("validateStaticConfig: environment and providers", () => {
 
   it("refuses a production Worker holding any stub provider, naming each one", () => {
     expect(problemsOf({ ...production, IMAGE_PROVIDER: "stub" })).toEqual(["IMAGE_PROVIDER is a stub in production"]);
-    expect(problemsOf({ ...production, ...STUBS })).toHaveLength(Object.keys(STUBS).length);
+    const stubbed = problemsOf({ ...production, ...STUBS }).filter((problem) =>
+      problem.endsWith("a stub in production"),
+    );
+    expect(stubbed).toHaveLength(Object.keys(STUBS).length);
   });
 
   it("needs a long key secret for the reporting copy in Supabase, and none otherwise", () => {
@@ -112,7 +115,7 @@ describe("validateStaticConfig: settings and secrets", () => {
   });
 
   it("refuses self-serve booking without a way to take payment", () => {
-    expect(problemsOf({ ...production, SELF_SERVE_BOOKING: "true" })).toEqual([
+    expect(problemsOf({ ...stagingBase, SELF_SERVE_BOOKING: "true" })).toEqual([
       "SELF_SERVE_BOOKING needs a PAYMENTS_PROVIDER: clients would book without paying",
     ]);
   });

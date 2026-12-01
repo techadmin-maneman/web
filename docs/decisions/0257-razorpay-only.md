@@ -34,6 +34,5 @@ the only way to pay: no cash, no UPI to Mane Man's account, no pay-at-the-visit.
 
 ## In force
 
-Items 1, 2 and 4 take effect with the second PR of the redesign, which the owner merges once live KYC, the live key, its
-secrets, the live webhook and payment links on the live account are in place. Until then production runs as ADR 0209
-says, and staging runs on Razorpay's test keys.
+Items 1, 2 and 4 are in force in production since 1 December 2026, when live KYC, the live key, its secrets, the live
+webhook and payment links on the live account were in place. Staging runs on Razorpay's test keys.

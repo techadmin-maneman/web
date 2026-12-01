@@ -188,6 +188,7 @@ export function readRazorpay(
   environment: EnvironmentName | undefined,
   selfServeBooking: boolean,
 ): RazorpaySettings | null {
+  if (environment === "production") refuseProductionWithoutRazorpay(read, providers, selfServeBooking);
   if (providers.PAYMENTS_PROVIDER === "stub") {
     return { keyId: "", keySecret: "", webhookSecret: read.optionalText("RAZORPAY_WEBHOOK_SECRET") };
   }
@@ -205,6 +206,19 @@ export function readRazorpay(
     read.problems.push("RAZORPAY_KEY_ID is a live key outside production: it would take real money");
   }
   return razorpay;
+}
+
+/**
+ * Production takes every payment through Razorpay, and its clients book for themselves; only in an outage, with
+ * OUTAGE_REQUESTS_ONLY set, are bookings requests ops confirm, still paid by a Razorpay link (ADR 0257).
+ */
+function refuseProductionWithoutRazorpay(read: Reader, providers: ProvidersRead, selfServeBooking: boolean): void {
+  if (providers.PAYMENTS_PROVIDER !== "razorpay") {
+    read.problems.push("PAYMENTS_PROVIDER is not razorpay in production: every payment goes through Razorpay");
+  }
+  if (!selfServeBooking && !read.optionalFlag("OUTAGE_REQUESTS_ONLY")) {
+    read.problems.push("SELF_SERVE_BOOKING is off in production without OUTAGE_REQUESTS_ONLY: clients cannot book");
+  }
 }
 
 /**

@@ -35,7 +35,7 @@ Staging's column is as its deploy of 27 September 2026 found it: all five Worker
 | 11. Phase 2 surfaces switched on               | done (22 September 2026)                                | not yet: waits for the production go-ahead                                                |
 | 11. The apps' Workers: mm-app, mm-ops, mm-tech | done: each deploys with every merge                     | mm-app recorded as bootstrapped with no route (open point 83); mm-ops and mm-tech not yet |
 | 11b. Books                                     | done                                                    | not yet: `BOOKS_PROVIDER` is `none`                                                       |
-| 11c. Razorpay                                  | done, test keys                                         | not yet: `PAYMENTS_PROVIDER` is `none`                                                    |
+| 11c. Razorpay                                  | done, test keys                                         | done, live keys                                                                           |
 | 12. Evolution receipts: token, bypass          | done                                                    | not yet                                                                                   |
 | 12. Evolution receipts: the webhook            | open: the shared instance's webhook                     | not yet                                                                                   |
 | 13. The address search (Google)                | `google`, and Google refuses the key (open point 54)    | not yet: `none`                                                                           |

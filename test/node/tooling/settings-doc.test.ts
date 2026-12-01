@@ -21,6 +21,13 @@ describe("the settings page", () => {
     const page = settingsDoc();
     expect(page).toContain("- `RAZORPAY_KEY_SECRET`");
     expect(page).toContain("- `YOUCAM_API_KEY`");
-    expect(page).not.toMatch(/rzp_live_/);
+    // No secret has a row among the vars, where its value would show; Razorpay's live key ID, which Checkout hands
+    // every browser, is the one live value the page carries, on its own row.
+    const secrets = page.slice(page.indexOf("## Secrets"), page.indexOf("## Fixed limits"));
+    const names = [...secrets.matchAll(/^- `([A-Z0-9_]+)`/gm)].map(([, name]) => name ?? "");
+    expect(names).toContain("RAZORPAY_WEBHOOK_SECRET");
+    for (const name of names) expect(page, name).not.toContain(`| \`${name}\` |`);
+    const live = page.split("\n").filter((line) => line.includes("rzp_live_"));
+    expect(live.every((line) => line.startsWith("| `RAZORPAY_KEY_ID` |"))).toBe(true);
   });
 });
