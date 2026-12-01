@@ -22,13 +22,6 @@
   gap: var(--sp-4);
 }
 
-/* The price's own words, drawn as a field's label is (@maneman/ui/Field). */
-.caption {
-  font-size: var(--fs-14);
-  font-weight: var(--label-weight);
-  color: var(--label-text);
-}
-
 /* A price with prices to come draws no rule of its own: the rule stands under the last of them. */
 .followed {
   border-bottom: 0;

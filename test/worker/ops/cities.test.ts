@@ -269,6 +269,24 @@ describe("a city's own prices", () => {
     expect(today.status).toBe(400);
   });
 
+  // The book had none before today, but the city did: a client there may have been quoted it today.
+  it("are refused from today where the city had its own price before, though the book has none", async () => {
+    await send("POST", "/api/services", { kind: "consultation", name: "Premium" });
+    await env.DB.prepare(
+      `INSERT INTO city_prices (item, tier, city, amount_ex_gst, gst_percent, amount_paise, valid_from)
+       VALUES ('consultation', 'premium', 'Mumbai', 400000, 18, 472000, '2026-09-01')`,
+    ).run();
+    const today = await send("POST", "/api/cities/Mumbai/prices", {
+      item: "consultation",
+      tier: "premium",
+      amount: 500_000,
+      gst_percent: 18,
+      valid_from: "2026-09-21",
+    });
+    expect(today.status).toBe(400);
+    expect(await today.json()).toMatchObject({ error: { fields: ["valid_from"] } });
+  });
+
   it("price a visit in the city where it is", async () => {
     await send("POST", "/api/cities/Mumbai/prices", {
       item: "service",

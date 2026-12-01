@@ -83,17 +83,33 @@ describe("the price book", () => {
     expect(await lateFeeOn(env.DB, "late_fee_first_fit", "2026-09-22")).toMatchObject({ amount_ex_gst: 600_000 });
   });
 
-  // Nobody can have been quoted a price that did not exist, so a first one applies from today.
-  it("takes a first price from today, and corrects it the same day", async () => {
+  // Nobody can have been quoted a price that did not exist, so a first one applies from today; once one applies
+  // today, a client may have been quoted it, so the next waits for tomorrow.
+  it("takes a first price from today, and a second that day only from tomorrow", async () => {
     const { hairSystem } = await aPackage({ code: "lace", name: "Lace", firstFit: 3_000_000 });
     await env.DB.prepare("DELETE FROM price_book WHERE item = 'hair_system' AND tier = ?1").bind(hairSystem).run();
     const first = { item: "hair_system", tier: hairSystem, gst_percent: 18, valid_from: "2026-09-21" };
     expect((await post("/api/prices", { ...first, amount: 3_200_000 })).status).toBe(200);
-    expect((await post("/api/prices", { ...first, amount: 3_100_000 })).status).toBe(200);
-    const row = await env.DB.prepare("SELECT amount_paise FROM price_book WHERE item = 'hair_system' AND tier = ?1")
+    const again = await post("/api/prices", { ...first, amount: 3_100_000 });
+    expect(again.status).toBe(400);
+    expect(await again.json()).toMatchObject({ error: { fields: ["valid_from"] } });
+    expect((await post("/api/prices", { ...first, amount: 3_100_000, valid_from: "2026-09-22" })).status).toBe(200);
+  });
+
+  // A price written on an earlier day for today has been in force, and quoted, since midnight.
+  it("refuses a price from today where one written before applies from today", async () => {
+    const { hairSystem } = await aPackage({ code: "lace", name: "Lace", firstFit: 3_000_000 });
+    await env.DB.prepare("UPDATE price_book SET valid_from = '2026-09-21' WHERE item = 'hair_system' AND tier = ?1")
       .bind(hairSystem)
-      .all<{ amount_paise: number }>();
-    expect(row.results).toEqual([{ amount_paise: 3_100_000 }]);
+      .run();
+    const today = await post("/api/prices", {
+      item: "hair_system",
+      tier: hairSystem,
+      amount: 3_100_000,
+      gst_percent: 18,
+      valid_from: "2026-09-21",
+    });
+    expect(today.status).toBe(400);
   });
 
   it("refuses part of a rupee, and a rate no GST slab reaches", async () => {

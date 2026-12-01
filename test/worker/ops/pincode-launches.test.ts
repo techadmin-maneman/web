@@ -175,6 +175,35 @@ describe("a city's readiness", () => {
       centres: false,
     });
   });
+
+  // One with no week of their own works the city's hours every day (src/domain/dispatch/technician-days.ts).
+  it("counts a technician with no week of their own as on the city's hours, not as missing hours", async () => {
+    await env.DB.prepare(
+      "DELETE FROM technician_hours WHERE technician_id IN (SELECT id FROM technicians WHERE city = 'Mumbai')",
+    ).run();
+    const answer = await get("/api/pincode-launches/readiness?city=Mumbai&pincode=400050");
+    const { checks } = await answer.json<{ checks: { check: string; ready: boolean; count: number }[] }>();
+    const hours = checks.find((each) => each.check === "hours");
+    expect(hours?.ready).toBe(true);
+    expect(hours?.count).toBeGreaterThan(0);
+  });
+
+  it("counts a technician whose training ended before today, and not one whose training ends today", async () => {
+    await env.DB.prepare("UPDATE technicians SET training_end_date = '2026-09-20' WHERE city = 'Mumbai'").run();
+    const ended = await (
+      await get("/api/pincode-launches/readiness?city=Mumbai")
+    ).json<{
+      checks: { check: string; ready: boolean }[];
+    }>();
+    expect(ended.checks.find((each) => each.check === "technicians")?.ready).toBe(true);
+    await env.DB.prepare("UPDATE technicians SET training_end_date = '2026-09-21' WHERE city = 'Mumbai'").run();
+    const today = await (
+      await get("/api/pincode-launches/readiness?city=Mumbai")
+    ).json<{
+      checks: { check: string; ready: boolean }[];
+    }>();
+    expect(today.checks.find((each) => each.check === "technicians")?.ready).toBe(false);
+  });
 });
 
 describe("a pause", () => {

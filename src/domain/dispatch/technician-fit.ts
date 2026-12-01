@@ -16,7 +16,8 @@ export async function whyNotThem(
   db: D1Database,
   job: LiveJob,
   technicianId: string,
-  today: string,
+  /** The day the visit would be theirs, by which they must be out of training. */
+  day: string,
 ): Promise<"in_training" | "other_city" | "not_trained" | null> {
   if (technicianId === job.technician_id) return null;
   const row = await db
@@ -32,7 +33,7 @@ export async function whyNotThem(
       fits_trained: number;
       training_end_date: string | null;
     }>();
-  if (row !== null && inTraining(row.training_end_date, today)) return "in_training";
+  if (row !== null && inTraining(row.training_end_date, day)) return "in_training";
   const where = row?.visit_city ?? null;
   if (where !== null && row?.technician_city !== where) return "other_city";
   return isAFitting(job.type) && row?.fits_trained !== 1 ? "not_trained" : null;
@@ -43,7 +44,7 @@ export async function whyNotThem(
  * where it is unknown; for a first fit, only those trained to fit. A test client's visit goes only to a test technician, and a client's to
  * none, as booking keeps them (src/domain/booking/occupancy.ts).
  */
-export function roomTechnicians(db: D1Database, job: LiveJob, today: string): Promise<Technician[]> {
+export function roomTechnicians(db: D1Database, job: LiveJob, day: string): Promise<Technician[]> {
   return db
     .prepare(
       `SELECT t.id, t.name, t.initials FROM technicians t
@@ -52,7 +53,7 @@ export function roomTechnicians(db: D1Database, job: LiveJob, today: string): Pr
          AND t.test_record = (SELECT COALESCE(MAX(p.test_record), 0) FROM people p WHERE p.id = ?3)))
        ORDER BY t.name`,
     )
-    .bind(job.technician_id, job.service_pincode, job.person_id, isAFitting(job.type) ? 1 : 0, today)
+    .bind(job.technician_id, job.service_pincode, job.person_id, isAFitting(job.type) ? 1 : 0, day)
     .all<Technician>()
     .then((all) => all.results);
 }

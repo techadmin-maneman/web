@@ -38,7 +38,7 @@ import {
   type Upload,
 } from "./served-draft.ts";
 import { ActiveClients, CityTabs, PincodeRow, SaveNotes, UploadFile } from "./ServedParts.tsx";
-import { AskingCheck, ChosenBar } from "./Chosen.tsx";
+import { AskingCheck, ChosenBar, CHOSEN_LINE } from "./Chosen.tsx";
 import { OffCitiesKept } from "./off-cities.tsx";
 import { useAreaSaves } from "./useAreaSaves.ts";
 import { areasApi } from "./areas-api.ts";
@@ -185,10 +185,16 @@ function AddInHead(props: { cities: readonly string[]; onAdded: (rows: readonly 
   );
 }
 
-/** Pincodes chosen from the reach beneath: what was chosen, and what can be done with it, stand at the list's head. */
+/**
+ * Pincodes chosen from the reach beneath: what was chosen, and what can be done with it, stand at the list's head, so
+ * the list comes into view and, once the bar is drawn, its first action takes the focus, its count read as it enters.
+ */
 const choosingIn = (setChosen: (pincodes: ReadonlySet<string>) => void) => (pincodes: ReadonlySet<string>) => {
   setChosen(pincodes);
-  document.getElementById("area")?.scrollIntoView({ block: "start" });
+  setTimeout(() => {
+    document.getElementById("area")?.scrollIntoView({ block: "start" });
+    document.querySelector<HTMLElement>(`#${CHOSEN_LINE} button`)?.focus({ preventScroll: true });
+  });
 };
 
 /** The list as it stands, as the file ops edit and upload back. */

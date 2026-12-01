@@ -131,7 +131,7 @@ describe("a city's reach", () => {
     expect(page.textContent).toContain(copy.outOfReach(1));
     expect(page.textContent).toContain(copy.unreached("122099", "Sector 99", copy.nearest("Imran Qureshi", 30)));
     act(() => {
-      button(copy.chooseUnreached(1))?.click();
+      button(copy.chooseUnreached(["122099"]))?.click();
     });
     expect([...(chosen[0] ?? [])]).toEqual(["122099"]);
   });

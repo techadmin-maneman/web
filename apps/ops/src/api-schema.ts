@@ -18727,7 +18727,7 @@ export interface paths {
             };
         };
         put?: never;
-        /** A price from the date it applies, tomorrow at the earliest. A change is a new row, so nothing sold moves */
+        /** A price from the date it applies: today for a first, else tomorrow at the earliest. Nothing sold moves */
         post: {
             parameters: {
                 query?: never;
@@ -18752,7 +18752,7 @@ export interface paths {
                         };
                     };
                 };
-                /** @description invalid_request: fields names what was refused, valid_from when it is before tomorrow, tier where no service of the kind has it; service_retired: the service is retired by the day it would apply from */
+                /** @description invalid_request: fields names what was refused, valid_from when it is before today, or before tomorrow where a price applies today; tier where no service of the kind has it; service_retired: the service is retired by the day it would apply from */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -19886,7 +19886,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** A price of the city's own from a day, tomorrow at the earliest, before the book's there */
+        /** A price of the city's own from a day, as the book's are dated, before the book's there */
         post: {
             parameters: {
                 query?: never;
@@ -32821,7 +32821,7 @@ export interface components {
                 name: string;
                 initials: string;
                 zone: string | null;
-                /** @description In training: takes no visits till ops mark it done. */
+                /** @description In training today: takes no visits till it ends. */
                 in_training: boolean;
                 days: {
                     /** Format: date */

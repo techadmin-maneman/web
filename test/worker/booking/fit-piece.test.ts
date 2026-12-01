@@ -24,7 +24,7 @@ async function offered(fitting: { product: string | null } | null): Promise<Reco
   const { technicians, pieces } = await techniciansFor(
     env.DB,
     null,
-    { pincode: "122018", personId: CLIENT, today: "2026-09-21" },
+    { pincode: "122018", personId: CLIENT, on: "2026-09-21" },
     fitting,
   );
   return Object.fromEntries(technicians.map((each) => [each.id, pieces.get(each.id) ?? null]));

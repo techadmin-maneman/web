@@ -5,7 +5,7 @@
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { TextButton } from "@maneman/ui/TextLink";
-import { DateInput, Field, NumberInput, type FieldControl } from "@maneman/ui/Field";
+import { DateInput, Field, Label, NumberInput, type FieldControl } from "@maneman/ui/Field";
 import { EditableRow } from "@maneman/ui/EditableRow";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { ChangeInDialog } from "@maneman/ui/change-in-dialog";
@@ -72,8 +72,9 @@ function PriceEditor(props: PriceRowProps & { readonly className?: string | unde
   const { prices, today } = props;
   const inForce = prices.find((price) => price.in_force);
   const toCome = prices.filter((price) => price.valid_from > today).reverse();
-  // A price in force before today may be quoted already, so a new one waits for tomorrow; a first one may start today.
-  const firstDay = inForce !== undefined && inForce.valid_from < today ? addDays(today, 1) : today;
+  // A price on or before today may be quoted already, so a new one waits for tomorrow; a first may start today, as the
+  // API asks (src/policy/prices.ts).
+  const firstDay = prices.some((price) => price.valid_from <= today) ? addDays(today, 1) : today;
   const startFrom = toCome.at(-1) ?? inForce;
 
   const save = async (typed: Typed): Promise<string | null> => {
@@ -129,9 +130,7 @@ function PriceBoxes(props: {
   return (
     <span className={styles.fields}>
       <span className={styles.field}>
-        <span className={styles.caption} aria-hidden="true">
-          {copy.amount}
-        </span>
+        <Label htmlFor={control.id}>{copy.amount}</Label>
         <NumberInput
           {...control}
           aria-label={copy.amount}

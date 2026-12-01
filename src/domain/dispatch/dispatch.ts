@@ -198,8 +198,8 @@ export async function planMove(db: D1Database, input: MoveInput, now: Date): Pro
     moveDays(db, job, { from: date, to: date }, now),
     movesOntoBlackout(db, job, date),
     visitsOfClient(db, job.person_id, job.id),
-    whyNotThem(db, job, technicianId, indiaDate(now)),
-    roomTechnicians(db, job, indiaDate(now)),
+    whyNotThem(db, job, technicianId, date),
+    roomTechnicians(db, job, date),
   ]);
   if (notThem !== null) return { kind: "refused", reason: notThem };
   const blackoutReason = ontoBlackout ? (input.blackoutReason ?? null) : null;
@@ -470,7 +470,7 @@ export async function dispatchRoomFor(
   const dates = weekFrom(input.from);
   const to = dates[dates.length - 1] ?? input.from;
   const [technicians, days, schedule, blackouts, clientVisits] = await Promise.all([
-    roomTechnicians(db, job, indiaDate(now)),
+    roomTechnicians(db, job, input.from),
     moveDays(db, job, { from: input.from, to }, now),
     loadSlotSchedule(db),
     loadBlackouts(db, input.from, to, { pincode: job.service_pincode, personId: job.person_id }),

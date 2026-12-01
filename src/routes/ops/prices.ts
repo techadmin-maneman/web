@@ -73,14 +73,15 @@ const pricesRoute = opsRoute({
 const setPriceRoute = opsRoute({
   method: "post",
   path: "/api/prices",
-  summary: "A price from the date it applies, tomorrow at the earliest. A change is a new row, so nothing sold moves",
+  summary: "A price from the date it applies: today for a first, else tomorrow at the earliest. Nothing sold moves",
   request: {
     body: { required: true, ...json(z.object(PriceFields).strict().openapi("PriceChange")) },
   },
   responses: {
     200: bookAnswer,
     400: errorResponse(
-      "invalid_request: fields names what was refused, valid_from when it is before tomorrow, tier where no service " +
+      "invalid_request: fields names what was refused, valid_from when it is before today, or before tomorrow " +
+        "where a price applies today; tier where no service " +
         "of the kind has it; service_retired: the service is retired by the day it would apply from",
     ),
   },

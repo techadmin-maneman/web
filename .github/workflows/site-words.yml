@@ -1,8 +1,8 @@
 # Rebuilds staging's site once the Words page publishes new words (docs/decisions/0127-publishing-the-words.md), or ops
 # change Customer Care's hours, its opening hours, or the cities served, each with its page
 # (docs/decisions/0327-a-city-switched-off.md): on a ten-minute schedule, which GitHub
-# runs about every half hour, it asks staging for each of them, and builds and deploys mm-site only for a set no run
-# here has built yet. It builds the commit staging's mm-api runs, as
+# runs about every half hour, it asks staging for each of them, and builds and deploys mm-site only for a set other
+# than the one it shipped last. It builds the commit staging's mm-api runs, as
 # /api/health names it, never main's head, which may not have passed its checks; and it ships only while staging still
 # runs that commit, since a staging deploy that lands meanwhile builds with the published words itself. Production's
 # site is rebuilt the same way, by the second job: for any new set, a publish or none, as a city served there must show
@@ -22,8 +22,6 @@ on:
 
 permissions:
   contents: read
-  # The production job asks whether a production release is running.
-  actions: read
 
 # A queue of its own: in the deploy's, a run waiting behind a deploy would cancel the next merge's waiting deploy.
 concurrency:
@@ -67,15 +65,24 @@ jobs:
           if [ -z "$sha" ]; then echo "::error::staging's health names no commit"; exit 1; fi
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
 
-      # The key is the publish: a hit means a run here built it already. The key is saved only once this job passes.
-      - name: Built already?
+      # The set shipped last here, from the newest key under this prefix: a set, then another, then the first again,
+      # differs from the last and is shipped, where a key per set would have said it was built already.
+      - name: The set shipped last
+        if: steps.latest.outputs.id != 'none'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .site-words-shipped
+          key: site-words-staging-shipped-${{ github.run_id }}
+          restore-keys: site-words-staging-shipped-
+      - name: Shipped already?
         id: built
         if: steps.latest.outputs.id != 'none'
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: .site-words-built
-          key: site-words-staging-${{ steps.latest.outputs.id }}
-          lookup-only: true
+        env:
+          SET: ${{ steps.latest.outputs.id }}
+        run: |
+          if [ -f .site-words-shipped ] && [ "$(cat .site-words-shipped)" = "$SET" ]; then
+            echo "cache-hit=true" >> "$GITHUB_OUTPUT"
+          fi
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: steps.latest.outputs.id != 'none' && steps.built.outputs.cache-hit != 'true'
@@ -91,6 +98,7 @@ jobs:
 
       # A staging deploy that landed while this built carries the words already, and is newer than this build.
       - name: Deploy mm-site, while staging still runs the commit built
+        id: ship
         if: steps.latest.outputs.id != 'none' && steps.built.outputs.cache-hit != 'true'
         env:
           PUBLISH: ${{ steps.latest.outputs.id }}
@@ -104,17 +112,27 @@ jobs:
             exit 0
           fi
           node scripts/release/release.ts ship --worker mm-site --env staging --tag "$SHA" --message "words $PUBLISH on $SHA"
-          echo "$PUBLISH" > .site-words-built
+          echo "$PUBLISH" > .site-words-shipped
+          echo "shipped=true" >> "$GITHUB_OUTPUT"
+
+      - name: Remember the set shipped
+        if: steps.ship.outputs.shipped == 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .site-words-shipped
+          key: site-words-staging-shipped-${{ github.run_id }}
 
   publish-production:
     name: publish the site's words to production
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # It asks whether a production release is running, and whether main holds the commit production names.
+    permissions:
+      contents: read
+      actions: read
     environment:
       name: production
       url: https://maneman.in
-    env:
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
     steps:
       # Production's publish may be none: its served cities and Care's hours are built all the same.
       - name: Production's latest publish, Care's hours and the cities served
@@ -138,17 +156,33 @@ jobs:
             exit 0
           fi
           sha=$(curl -fsS --retry 3 https://maneman.in/api/health | jq -r '.commit // empty')
-          if [ -z "$sha" ]; then echo "::error::production's health names no commit"; exit 1; fi
+          # Built only where the release could have shipped it: a full SHA that main holds, as deploy-production asks.
+          if ! [[ "$sha" =~ ^[0-9a-f]{40}$ ]]; then echo "::error::production's health names no full commit"; exit 1; fi
+          status=$(gh api "repos/${{ github.repository }}/compare/$sha...main" --jq .status)
+          if [ "$status" != "ahead" ] && [ "$status" != "identical" ]; then
+            echo "::error::$sha is not on main (compare status: $status)"
+            exit 1
+          fi
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
 
-      - name: Built already?
+      # The set shipped last here, from the newest key under this prefix: a set, then another, then the first again,
+      # differs from the last and is shipped, where a key per set would have said it was built already.
+      - name: The set shipped last
+        if: steps.running.outputs.skip != 'true'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .site-words-shipped
+          key: site-words-production-shipped-${{ github.run_id }}
+          restore-keys: site-words-production-shipped-
+      - name: Shipped already?
         id: built
         if: steps.running.outputs.skip != 'true'
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: .site-words-built
-          key: site-words-production-${{ steps.latest.outputs.id }}
-          lookup-only: true
+        env:
+          SET: ${{ steps.latest.outputs.id }}
+        run: |
+          if [ -f .site-words-shipped ] && [ "$(cat .site-words-shipped)" = "$SET" ]; then
+            echo "cache-hit=true" >> "$GITHUB_OUTPUT"
+          fi
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: steps.running.outputs.skip != 'true' && steps.built.outputs.cache-hit != 'true'
@@ -163,8 +197,10 @@ jobs:
         run: npm run build:site -- --env production --words
 
       - name: Deploy mm-site, while production still runs the commit built and no release has begun
+        id: ship
         if: steps.running.outputs.skip != 'true' && steps.built.outputs.cache-hit != 'true'
         env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           GH_TOKEN: ${{ github.token }}
           PUBLISH: ${{ steps.latest.outputs.id }}
           SHA: ${{ steps.running.outputs.sha }}
@@ -176,4 +212,12 @@ jobs:
             exit 0
           fi
           node scripts/release/release.ts ship --worker mm-site --env production --tag "$SHA" --message "words $PUBLISH on $SHA"
-          echo "$PUBLISH" > .site-words-built
+          echo "$PUBLISH" > .site-words-shipped
+          echo "shipped=true" >> "$GITHUB_OUTPUT"
+
+      - name: Remember the set shipped
+        if: steps.ship.outputs.shipped == 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .site-words-shipped
+          key: site-words-production-shipped-${{ github.run_id }}

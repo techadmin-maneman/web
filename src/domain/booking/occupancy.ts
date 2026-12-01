@@ -110,13 +110,13 @@ export const fittingOf = (type: VisitType | null, tier: string | null): Fitting 
 export async function techniciansFor(
   db: D1Database,
   moving: Moving | null,
-  place: VisitPlace & { readonly today: string },
+  place: VisitPlace & { readonly on: string },
   fitting: Fitting | null = null,
 ): Promise<{ technicians: Technician[]; pieces: ReadonlyMap<string, Piece> }> {
   const code = fitting === null || place.personId === null ? null : await fitCode(db, place.personId, fitting.product);
   const { results } = await db
     .prepare(TECHNICIANS_IN_THE_CITY)
-    .bind(place.pincode, place.personId, moving?.technicianId ?? null, fitting === null ? 0 : 1, code, place.today)
+    .bind(place.pincode, place.personId, moving?.technicianId ?? null, fitting === null ? 0 : 1, code, place.on)
     .all<Technician & { piece: Piece | null }>();
   const pieces = new Map<string, Piece>();
   for (const row of results) if (row.piece !== null) pieces.set(row.id, row.piece);

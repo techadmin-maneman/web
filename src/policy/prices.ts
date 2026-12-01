@@ -7,6 +7,6 @@ import { addDays } from "../lib/india-time.ts";
 
 /**
  * The first day a new price can apply from: tomorrow, so a price a client was quoted today never moves under them; but
- * today for something with no price yet, which nobody can have been quoted.
+ * today for something with no price on or before today, which nobody can have been quoted.
  */
 export const firstPriceDay = (today: string, pricedToday: boolean): string => (pricedToday ? addDays(today, 1) : today);

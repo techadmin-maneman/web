@@ -136,7 +136,7 @@ const BoardSchema = z
           name: z.string(),
           initials: z.string(),
           zone: z.union([z.string(), z.null()]),
-          in_training: z.boolean().openapi({ description: "In training: takes no visits till ops mark it done." }),
+          in_training: z.boolean().openapi({ description: "In training today: takes no visits till it ends." }),
           days: z.array(z.object({ date: z.iso.date(), blocks: z.array(BlockSchema) }).strict()),
         })
         .strict(),

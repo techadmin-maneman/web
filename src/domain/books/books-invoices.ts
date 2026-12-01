@@ -247,7 +247,7 @@ async function raiseInvoice(pass: Pass, visit: Visit): Promise<BooksInvoice | nu
 
 /**
  * The GST the visit is charged once GST is on: its price's on the day, else, where that had none, its service's price's
- * now, which ops set with its GST from tomorrow at the earliest; 0 while neither has any.
+ * now, which ops set with its GST (src/policy/prices.ts); 0 while neither has any.
  */
 async function gstOf(pass: Pass, visit: Visit, price: Price): Promise<number> {
   if (price.gst_percent > 0) return price.gst_percent;

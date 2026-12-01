@@ -131,6 +131,42 @@ test.describe("the service area", () => {
   });
 
   // "Serve all of Bengaluru" and "Stop serving Bengaluru" were the page's first buttons, and acted at a press.
+  // The choice landed in the list above, out of sight, and nothing seemed to happen.
+  test("chooses from the reach the pincodes beyond every ring, and takes the focus to what was chosen", async ({
+    page,
+  }) => {
+    await open(page, "/settings/areas", {
+      "GET /api/service-area/reach": json({
+        technicians: [
+          {
+            id: "t1",
+            name: "Imran Qureshi",
+            initials: "IQ",
+            home: { lat: 28.53, lng: 77.21 },
+            radius_km: 10,
+            ring_km: 15,
+          },
+        ],
+        pincodes: [
+          {
+            pincode: "110017",
+            area: "Saket",
+            served: true,
+            paused_until: null,
+            centre: { lat: 28.75, lng: 77.24 },
+            nearest: { technician_id: "t1", km: 24.5 },
+            reached: false,
+            reached_by: [],
+          },
+        ],
+      }),
+    });
+    await page.getByRole("button", { name: opsCopy.areas.reach.chooseUnreached(["110017"]) }).click();
+    await expect(page.getByRole("button", { name: served.chosen.clear })).toBeFocused();
+    await expect(page.getByRole("button", { name: served.chosen.clear })).toBeInViewport();
+    await expect(page.getByText(served.chosen.count(1), { exact: true })).toBeVisible();
+  });
+
   test("serves or stops the pincodes chosen, once asked", async ({ page }) => {
     await open(page, "/settings/areas", {
       "POST /api/service-area": json({ changed: 1, served: 0, alerted: 0 }),

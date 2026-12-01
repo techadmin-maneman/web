@@ -192,7 +192,7 @@ const clearRuleRoute = opsRoute({
 const setPriceRoute = opsRoute({
   method: "post",
   path: "/api/cities/{name}/prices",
-  summary: "A price of the city's own from a day, tomorrow at the earliest, before the book's there",
+  summary: "A price of the city's own from a day, as the book's are dated, before the book's there",
   request: {
     params: NameParam,
     body: {

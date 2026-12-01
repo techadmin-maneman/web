@@ -221,7 +221,7 @@ function AwayMark({ technician, date, blocks }: { technician: BoardRow; date: st
   );
 }
 
-/** A day of a technician in training, who takes no visits till ops mark it done. */
+/** A day of a technician in training, who takes no visits till it ends. */
 function TrainingMark({ technician }: { technician: BoardRow }) {
   return (
     <span className={classes(styles.awayMark, capsLook(label.caps))}>

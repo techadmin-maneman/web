@@ -127,7 +127,7 @@ export const dispatch = {
     empty: "No technicians on this board.",
     /** A day ops recorded leave on: no job can be dropped there, and none is offered (ADR 0062). */
     away: "Away",
-    /** A technician in training, the whole day: they take no visits till ops mark it done. */
+    /** A technician in training, the whole day: they take no visits till it ends. */
     training: "Training, not taking visits",
     /** The week's cell and the name's line for a technician in training. */
     trainingShort: "Training",

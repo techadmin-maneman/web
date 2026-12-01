@@ -93,7 +93,7 @@ interface BoardRow {
   readonly name: string;
   readonly initials: string;
   readonly zone: string | null;
-  /** In training, who takes no visits till ops mark it done (docs/decisions/0278-a-technician-in-training-takes-no-visits.md). */
+  /** In training on the day, who takes no visits (docs/decisions/0278-a-technician-in-training-takes-no-visits.md). */
   readonly in_training: boolean;
   readonly days: BoardDay[];
 }

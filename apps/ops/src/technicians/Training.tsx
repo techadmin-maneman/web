@@ -32,7 +32,7 @@ export function TrainingField({ value, onChange }: { value: string; onChange: (d
 /** What their training row reads: none, the day it ends, or the day it ended. */
 function trainingWords(endsOn: string | null): string {
   if (endsOn === null) return copy.none;
-  return inTraining(endsOn, todayInIndia(apiNow())) ? shortDate(endsOn) : copy.ended(shortDate(endsOn));
+  return inTraining(endsOn, todayInIndia(apiNow())) ? copy.upTo(shortDate(endsOn)) : copy.ended(shortDate(endsOn));
 }
 
 /** Their training on their details: the day it is expected to end, changed, or cleared once it is done. */
@@ -47,7 +47,7 @@ export function TrainingRow({
 }) {
   return (
     <EditableRow<string>
-      label={copy.until}
+      label={copy.label}
       words={EDITING}
       mayChange={mayChange}
       value={trainingWords(endsOn)}

@@ -199,7 +199,8 @@ export const areas = {
     nearest: (name: string, km: number) => `${name}, ${String(km)}\u00a0km`,
     allReached: "Every served pincode is within someone’s ring.",
     unmeasured: "Set your technicians’ homes to see their reach.",
-    chooseUnreached: (count: number) => `Choose ${count === 1 ? "it" : `these ${String(count)}`} in the list`,
+    chooseUnreached: (pincodes: readonly string[]) =>
+      `Choose ${pincodes.length === 1 ? (pincodes[0] ?? "") : `these ${String(pincodes.length)}`} in the list`,
     within: (name: string, km: number, ring: number, count: number) =>
       // No dot between its parts, which a narrow screen left hanging at a line's end.
       `${name}: ${String(km)}\u00a0km, ring\u00a0${String(ring)}\u00a0km, ${count === 1 ? "1\u00a0pincode" : `${String(count)}\u00a0pincodes`} within the radius`,

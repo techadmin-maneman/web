@@ -432,6 +432,18 @@ describe("a technician in another city, or in none", () => {
     expect(rooms.filter((room) => room.technician_id === SAMEER)).toEqual([]);
   });
 
+  // Training is judged on the visit's day: over by Tuesday, they may take Tuesday's visit.
+  it("takes a visit on a day after their training ended", async () => {
+    await env.DB.prepare("UPDATE technicians SET city = 'Gurgaon', training_end_date = '2026-09-21' WHERE id = ?1")
+      .bind(SAMEER)
+      .run();
+
+    const answer = await move({ appointment_id: A, technician_id: SAMEER, reason: "zone_rebalance" });
+    expect(await answer.json()).not.toMatchObject({ error: { code: "in_training" } });
+    const { rooms } = await (await roomFor(A, "2026-09-22")).json<RoomBody>();
+    expect(rooms.some((room) => room.technician_id === SAMEER)).toBe(true);
+  });
+
   it("is refused one with no city, while the visit's own technician still moves it within its day", async () => {
     const answer = await move({ appointment_id: A, technician_id: SAMEER, reason: "zone_rebalance" });
     expect(await answer.json()).toMatchObject({ error: { code: "other_city" } });
