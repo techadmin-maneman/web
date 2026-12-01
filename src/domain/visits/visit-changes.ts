@@ -179,8 +179,10 @@ export interface ChangeTerms {
   readonly lateFee: Price | null;
   readonly freeUntil: Date;
   readonly payment: VisitPayment | null;
-  /** What moving costs, and what is paid now to move: nothing, the late fee, or the new visit's price. */
-  /** Its price null where the move books the visit again and it has no price that day. */
+  /**
+   * What moving costs, and what is paid now to move: nothing, the late fee, or the new visit's price; null where the
+   * move books the visit again and it has no price that day.
+   */
   readonly move: { readonly cost: MoveCost; readonly price: Price | null };
   /** In paise: what cancelling gives back, and what it keeps. */
   readonly cancel: { readonly refund: number; readonly kept: number };
