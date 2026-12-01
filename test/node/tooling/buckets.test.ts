@@ -94,6 +94,16 @@ describe("the live buckets", () => {
     ]);
   });
 
+  it("read a rule Cloudflare gives no prefix as one that covers the whole bucket", async () => {
+    const noPrefix = { ...expireAfter(30), conditions: {} };
+    const rules = {
+      ...RIGHT,
+      "mm-staging-tryon-uploads": [noPrefix],
+      "mm-staging-client-photos": [{ ...abortOnly, conditions: {} }],
+    };
+    expect(await differences(account(rules))).toEqual([]);
+  });
+
   it("do not count a rule that covers only part of the bucket, or is switched off", async () => {
     const partial = { ...RIGHT, "mm-staging-tryon-uploads": [expireAfter(30, "uploads/")] };
     expect(await differences(account(partial))).toEqual(["mm-staging-tryon-uploads"]);

@@ -52,7 +52,8 @@ const Lifecycle = z.object({
       .array(
         z.object({
           enabled: z.boolean(),
-          conditions: z.object({ prefix: z.string() }).optional(),
+          // Cloudflare leaves out the prefix of a rule that covers the whole bucket.
+          conditions: z.object({ prefix: z.string().optional() }).optional(),
           deleteObjectsTransition: z
             .object({ condition: z.object({ type: z.string(), maxAge: z.number().optional() }) })
             .optional(),
