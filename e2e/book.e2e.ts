@@ -92,6 +92,20 @@ test("keeps the name and number first, then asks for the area, the visit and the
   await expect(page.getByText(referralCopy.referral.booked.appHint)).toBeVisible({ visible: wide });
 });
 
+// A resident came from their society's poster and had to type the pincode the poster was for.
+test("checks the pincode a society's link brings, once the name and number are kept", async ({ page }) => {
+  await mockApi(page);
+  await visit(page, `/book?utm_source=society&utm_medium=offline&soc=GV2345&pincode=${SERVED.pincode}`);
+  // The tags never read it: the address keeps only the campaign's.
+  expect(new URL(page.url()).searchParams.has("pincode")).toBe(false);
+  await page.getByLabel(siteCopy.tryOn.gate.name).fill("Test Visitor");
+  await page.getByLabel(siteCopy.tryOn.gate.mobile).fill("9810000000");
+  await page.getByRole("checkbox", { name: AGREE_TERMS }).check();
+  await page.getByRole("button", { name: siteCopy.booking.start }).click();
+  await expect(page.getByText("Step 3 · Your visit")).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: new RegExp(SERVED.area) })).toBeVisible();
+});
+
 test("Change returns to the name and number as typed, and the same again is not kept twice", async ({ page }) => {
   await mockApi(page);
   const leads = await leadCalls(page);

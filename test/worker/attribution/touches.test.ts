@@ -339,7 +339,8 @@ describe("our codes", () => {
     const landing = await request(site(), `/api/links/s/${made.slug}`);
     const { landing: path } = await landing.json<{ landing: string }>();
     expect(path).toBe(
-      `/book?utm_source=society&utm_medium=offline&utm_campaign=green-valley-towers-20260926&soc=${made.code}`,
+      `/book?utm_source=society&utm_medium=offline&utm_campaign=green-valley-towers-20260926&soc=${made.code}` +
+        "&pincode=122002",
     );
     await visit({ landing_path: "/book", utm_source: "society", utm_medium: "offline", soc: made.code });
 

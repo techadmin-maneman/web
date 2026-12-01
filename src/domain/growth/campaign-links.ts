@@ -301,11 +301,18 @@ export async function deleteCampaignLink(
 export async function landingOfLink(db: D1Database, kind: "s" | "o", slug: string): Promise<string | null> {
   const row = await db
     .prepare(
-      `SELECT kind, code, utm_source, utm_medium, utm_campaign FROM campaign_links
+      `SELECT kind, code, utm_source, utm_medium, utm_campaign, pincode FROM campaign_links
        WHERE slug = ?1 AND kind = ?2 AND retired_at IS NULL`,
     )
     .bind(slug, kind === "s" ? "society" : "offer")
-    .first<{ kind: LinkKind; code: string; utm_source: string; utm_medium: string; utm_campaign: string }>();
+    .first<{
+      kind: LinkKind;
+      code: string;
+      utm_source: string;
+      utm_medium: string;
+      utm_campaign: string;
+      pincode: string | null;
+    }>();
   if (row === null) return null;
   return landingOf({
     kind: row.kind,
@@ -313,6 +320,7 @@ export async function landingOfLink(db: D1Database, kind: "s" | "o", slug: strin
     utmSource: row.utm_source,
     utmMedium: row.utm_medium,
     utmCampaign: row.utm_campaign,
+    pincode: row.pincode,
   });
 }
 
