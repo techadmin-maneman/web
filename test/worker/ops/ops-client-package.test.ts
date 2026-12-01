@@ -134,7 +134,7 @@ describe("a client's replacement", () => {
 });
 
 describe("a client's replacement in the console", () => {
-  // Owner, 1 December 2026: the choice the app offers, a package no longer sold for its own clients alone.
+  // The choice the app offers, a package no longer sold for its own clients alone (ADR 0348).
   it("is offered among every one they may choose, their own package's first", async () => {
     await rohit("fitted");
     await env.DB.prepare(
@@ -156,10 +156,14 @@ describe("a client's replacement in the console", () => {
       return { offered: body.services.map((each) => each.tier), chosen: body.service.tier };
     };
 
-    // On no package: every one still sold, not one picked for them.
+    const asClassic = { client: ROHIT, kind: "replacement", tier: "classic", date: "2026-09-25", window: "morning" };
+
+    // On no package: every one still sold, not one picked for them; ops cannot book them onto Classic.
     expect(await choices()).toEqual({ offered: ["essential", "natural"], chosen: "essential" });
+    expect((await send("POST", "/api/visits", asClassic)).status).toBe(422);
     await env.DB.prepare("UPDATE people SET package = 'classic' WHERE id = ?1").bind(ROHIT).run();
     expect(await choices()).toEqual({ offered: ["essential", "natural", "classic"], chosen: "classic" });
+    expect((await send("POST", "/api/visits", asClassic)).status).toBe(201);
   });
 });
 

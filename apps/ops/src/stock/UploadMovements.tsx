@@ -206,9 +206,8 @@ function MovementsForm(props: {
           stock={props.stock}
           read={read}
           onPick={() => {
+            // What landed and what stopped stay said until a file is read, should the pick be cancelled.
             setRead(null);
-            setStopped(null);
-            setFailure(null);
           }}
           onText={(text) => {
             setStopped(null);

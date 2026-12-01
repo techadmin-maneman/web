@@ -1,6 +1,6 @@
 // What a package is made of and what its visits cost (src/policy/packages.ts, docs/decisions/0211-packages.md), and
 // the service visit and replacements a client on one is offered (src/policy/services.ts): every replacement still
-// sold, and a package no longer sold its own clients' alone (owner, 1 December 2026).
+// sold, and a package no longer sold its own clients' alone.
 
 import { describe, expect, it } from "vitest";
 import { lowestPrice, priceOfParts, serviceNameOf } from "../../../src/policy/packages.ts";

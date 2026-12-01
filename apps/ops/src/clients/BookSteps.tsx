@@ -10,6 +10,7 @@ import { InlineMessage } from "@maneman/ui/InlineMessage";
 import { TimeChoice, type TimePeriod } from "@maneman/ui/TimeChoice";
 import { typeLook } from "@maneman/ui/type";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
+import { isAFitting } from "@rules/config/visit-types.ts";
 import { type Reading } from "./book-availability.ts";
 import { addDays, dayClock, shortDate, weekdayDate } from "@maneman/web-kit/dates";
 import { type VisitAvailability } from "../api.ts";
@@ -102,7 +103,7 @@ export function WhatIsBooked(props: {
       {offered.services.length > 1 && (
         <div inert={otherKind} className={otherKind && reading.slow ? styles.finding : undefined}>
           <Choose
-            label={reading.drawnKind === "first_fit" ? copy.hairSystem : copy.service}
+            label={isAFitting(reading.drawnKind) ? copy.hairSystem : copy.service}
             value={reading.tier ?? offered.service.tier}
             options={offered.services.map((service) => ({ value: service.tier, label: service.name }))}
             busy={busy}

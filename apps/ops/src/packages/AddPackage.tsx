@@ -16,6 +16,9 @@ import styles from "./packages.module.css";
 
 /** Whole rupees, one or more. */
 const WHOLE_RUPEES = /^[1-9]\d*$/;
+
+/** The packages' refusals, a new package's price said with its own floor. */
+const ERRORS = { ...copy.errors, amount: copy.newPackage.priceNeeded };
 const WHOLE = /^\d+$/;
 
 /** The GST a first price carries, as every price in the book does. */
@@ -72,7 +75,7 @@ async function addPackage(draft: Draft, today: string) {
     valid_from: today,
   });
   // Each write refused is said, in turn; every package is read again, so its record shows the price just set.
-  const said = [changed, priced].flatMap((answer) => (answer.ok ? [] : [errorText(copy.errors, answer)]));
+  const said = [changed, priced].flatMap((answer) => (answer.ok ? [] : [errorText(ERRORS, answer)]));
   const now = await packagesApi.packages();
   const body: AddedPackage = {
     packages: now.ok ? now.body : added.body,
@@ -97,7 +100,7 @@ export function AddPackage(props: {
     <AddForm
       title={copy.add}
       words={{ add: copy.create }}
-      errors={copy.errors}
+      errors={ERRORS}
       boxes={["name", "amount", "service_every_days", "replace_after_months"]}
       send={() => {
         const refused = refusedBoxes(draft, props.bounds);

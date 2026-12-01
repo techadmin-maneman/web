@@ -59,10 +59,12 @@ const COLUMNS: readonly Column<CityPrice>[] = [
   { label: copy.columns.from, sort: (price) => price.valid_from },
 ];
 
+/** The city prices listed: a first fit's or a replacement's own row, set before they were priced by parts, is read by nothing. */
+const listed = (cities: Cities) => cities.prices.filter((price) => (ITEMS as readonly Item[]).includes(price.item));
+
 function PriceTable({ cities, onDone }: { cities: Cities; onDone: () => Promise<void> }) {
   const mayWithdraw = useAccess().mayCall("DELETE /api/cities/{name}/prices/{item}/{tier}/{valid_from}");
-  // A first fit's or a replacement's own row, set before they were priced by parts, is read by nothing: not listed.
-  const prices = cities.prices.filter((price) => (ITEMS as readonly Item[]).includes(price.item));
+  const prices = listed(cities);
   const view = useTableView(prices, COLUMNS, { search: (price) => `${price.city} ${serviceOf(price)}` });
   if (prices.length === 0) return <EmptyState look="panel" line={copy.none} />;
   return (
@@ -252,7 +254,7 @@ export function CityPrices({ cities, reread }: { cities: Cities; reread: () => P
     <Panel
       titleId="city-prices"
       title={copy.panel}
-      count={cities.prices.length}
+      count={listed(cities).length}
       actions={
         mayAdd && (
           <DrawerButton icon={ACTION_ICONS.plus} label={copy.add}>

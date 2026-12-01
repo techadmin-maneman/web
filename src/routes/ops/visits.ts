@@ -185,8 +185,8 @@ const bookRoute = opsRoute({
 });
 
 /**
- * The service the windows are for: the one asked; else the one the client's profile recommends, which only a first fit
- * has; else the kind's standard one; else the first offered.
+ * The service the windows are for: the one asked; else the one recommended, a first fit's by the client's profile and a
+ * replacement's their own package; else the kind's standard one; else the first offered.
  */
 function serviceAsked(
   services: readonly PricedService[],

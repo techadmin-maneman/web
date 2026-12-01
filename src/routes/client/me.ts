@@ -171,8 +171,8 @@ function promisesOf(inputs: OpsInputs) {
 }
 
 /**
- * Their package's service visit, every replacement on sale, which the client chooses among as they book it
- * (docs/decisions/0253-replacement-when-due-and-change-of-hair-system.md), and each first fit priced for the hair
+ * Their package's service visit, every replacement they may choose among as they book it, a package no longer sold
+ * only their own (docs/decisions/0348-a-replacement-is-a-new-hair-system.md), and each first fit priced for the hair
  * system made to them.
  */
 async function offeredServices(

@@ -15,6 +15,8 @@ import { tierOf, VISIT_TYPES, type VisitType } from "../../config/visit-types.ts
 import {
   isOffered,
   isServiceDescription,
+  replacementChoices,
+  retiredPackagesOn,
   retireRefusal,
   SERVICE_NAME,
   tierCodeOf,
@@ -25,6 +27,7 @@ import { auditStatement, type AuditActor } from "../platform/audit.ts";
 import { priceFrom, priceInForce, type Price } from "../money/price-lookup.ts";
 import { priceByParts } from "../../policy/packages.ts";
 import { hairSystemPricesOn, type HairSystemPrice } from "../money/hair-system-prices.ts";
+import { clientPackage } from "../clients/client-package.ts";
 
 /** A service, as the services table holds it. */
 interface Service {
@@ -138,17 +141,19 @@ export function offeredProducts(db: D1Database, on: string, city: string | null 
 
 /**
  * The service a visit of this kind is offered to a client as (docs/decisions/0086-the-next-visit-is-offered.md): the
- * one `preferred` names, as the hair system a consultation recommended, then the one their last visit of the kind
- * was, each while it is offered and priced on the day, else the kind's first offered in the console's order. A visit
- * that names no service was the standard one. Null where the kind offers nothing that day.
+ * one `preferred` names, as the hair system a consultation recommended, then a replacement of their own package, then
+ * the one their last visit of the kind was, each while it is offered and priced on the day, else the kind's first
+ * offered in the console's order; a replacement only among those they may choose. A visit that names no service was
+ * the standard one. Null where the kind offers nothing that day.
  */
 export async function serviceToOffer(
   db: D1Database,
   personId: string,
   { kind, on, preferred = null }: { kind: VisitType; on: string; preferred?: string | null },
 ): Promise<string | null> {
-  const [offered, last] = await Promise.all([
-    offeredServices(db, on, [kind]),
+  const [all, theirs, last] = await Promise.all([
+    servicesOnDay(db, on),
+    kind === "replacement" ? clientPackage(db, personId) : null,
     db
       .prepare(
         `SELECT ${tierOf("tier")} AS tier FROM appointments
@@ -158,8 +163,11 @@ export async function serviceToOffer(
       .bind(personId, kind)
       .first<{ tier: string }>(),
   ]);
+  // A replacement among those the client may choose, their own package's first.
+  const onSale = offeredAmong(all, on, [kind]);
+  const offered = kind === "replacement" ? replacementChoices(onSale, retiredPackagesOn(all, on), theirs) : onSale;
   const among = (tier: string | null | undefined) => offered.find((service) => service.tier === tier)?.tier;
-  return among(preferred) ?? among(last?.tier) ?? offered[0]?.tier ?? null;
+  return among(preferred) ?? among(theirs) ?? among(last?.tier) ?? offered[0]?.tier ?? null;
 }
 
 /** Why a change to a service was refused: the box it names, where there is one. */

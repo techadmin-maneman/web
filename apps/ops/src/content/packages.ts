@@ -12,6 +12,8 @@ export const packagesCopy = {
   /** Add a package's boxes beyond its name, as the prototype asks them. */
   newPackage: {
     price: "Service visit, Rs.",
+    /** A new package's service visit is sold, so it is priced at Rs. 1 at least. */
+    priceNeeded: "Whole rupees, Rs. 1 or more.",
     every: "Due every, days",
     after: "Replacement due after, months",
   },
@@ -151,7 +153,7 @@ export const packagesCopy = {
     replacement_minutes: "Between 30 minutes and the length of a day.",
     service_every_days: "Between 7 days and how far ahead clients can book.",
     replace_after_months: "Between 1 and 36 months.",
-    amount: "Whole rupees, Rs. 1 or more.",
+    amount: "A whole number of rupees.",
     gst_percent: "A whole percentage.",
     valid_from: "Too early. Pick a later day.",
     hair_system: "Another hair system has that spec.",

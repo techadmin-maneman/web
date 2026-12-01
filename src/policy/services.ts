@@ -104,9 +104,9 @@ export const retiredPackagesOn = (
   );
 
 /**
- * The replacements a client may choose among (docs/decisions/0253 and 0348): each on sale whose package is still sold,
- * and their own package's once it is not, since a package no longer sold stays its own clients' alone (owner,
- * 1 December 2026).
+ * The replacements a client may choose among (docs/decisions/0348-a-replacement-is-a-new-hair-system.md): each on sale
+ * whose package is still sold, and their own package's once it is not, since a package no longer sold stays its own
+ * clients' alone.
  */
 export function replacementChoices<T extends { readonly kind: VisitType; readonly tier: string }>(
   offered: readonly T[],

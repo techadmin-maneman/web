@@ -68,7 +68,8 @@ Nothing here needs a release. The first two have dates.
     - `META_WABA_ID`, `META_CHATS_DATASET_ID` and `META_CHATS_TOKEN` in the same bulk set as Meta's others.
   - **Check:** a ₹100 click-to-WhatsApp ad, tapped from a phone that never wrote to us, shows its click ID in MSG91's
     webhook log and on the chat's touch.
-- [x] **Production's secrets** as staging's, at launch (1 December 2026), with `CONVERSIONS_TEST_MODE` `"false"`, and
+- [x] **Production's secrets** as staging's, at launch (1 December 2026), with `CONVERSIONS_TEST_MODE` `"false"`
+      and `CONVERSIONS_FROM` 26 November 2026, before production served anyone; the item as written:
       `CONVERSIONS_FROM` in `wrangler.jsonc`'s production vars set to the launch day: nothing that happened before it
       is sent, and production will not start with a platform on and no day set. Set them all with one
       `W secret bulk --env production`, the JSON piped in, never typed or written to a file: a Worker with some of a

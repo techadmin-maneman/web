@@ -1,5 +1,6 @@
 // The service a booking is for (src/domain/booking/services.ts): the one named, else the client's package's, a
-// replacement among the client's choices (docs/decisions/0253, 0348), each offered and priced on the day.
+// replacement among the client's choices (docs/decisions/0348-a-replacement-is-a-new-hair-system.md), each offered
+// and priced on the day.
 
 import { hasStandardService, STANDARD_TIER, type VisitType } from "../../config/visit-types.ts";
 import { forPackage, replacementChoices, retiredPackagesOn } from "../../policy/services.ts";

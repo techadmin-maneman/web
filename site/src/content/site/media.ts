@@ -132,8 +132,8 @@ export const resultPairs = {
     {
       // Nitin, front-facing: the after matched in colour and exposure only, then set level with the before's eyes at
       // the same size, with no reshaping, and both cut to the same 4:5 from the top.
-      before: { file: "result-1-before.jpg", alt: "Nitin before a hair system, front view" },
-      after: { file: "result-1-after.jpg", alt: "Nitin after the first fit, front view" },
+      before: { file: "result-1-before.jpg", alt: "Nitin before a hair system, thinning on top" },
+      after: { file: "result-1-after.jpg", alt: "Nitin after the first fit, a full head of hair" },
       caption: "It looks very natural.",
     },
     {

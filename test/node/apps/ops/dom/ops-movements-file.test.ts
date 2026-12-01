@@ -156,6 +156,7 @@ describe("a movements file read", () => {
           `count,central,,tape,,,,5,,,,${"n".repeat(201)}`,
           "count,central,,tape,,,,5,,,,Tab\there",
           `count,central,,tape,,,,5,,${"L".repeat(41)},,`,
+          "count,central,,tape,,,,5,,LOT\t7,,",
           "count,central,,tape,,,,5,,,30-02-2027,",
           // The rows above were refused, so the warehouse still holds 40; the transfer takes 30 and leaves 10.
           "transfer,central,,tape,,,,30,store-ggn,,,",
@@ -175,8 +176,9 @@ describe("a movements file read", () => {
       [11, "noteLong"],
       [12, "noteChars"],
       [13, "lot"],
-      [14, "expires"],
-      [16, "held"],
+      [14, "lotChars"],
+      [15, "expires"],
+      [17, "held"],
     ]);
   });
 
