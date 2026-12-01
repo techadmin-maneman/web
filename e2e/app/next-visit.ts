@@ -91,9 +91,11 @@ export async function seedNextVisit(): Promise<void> {
   const consulted = indiaDay(-2);
   const firstFit = client("consultation", `${consulted}T08:00:00.000Z`, `${consulted}T09:00:00.000Z`);
   // A first fit is sold only as a package set up in the console (docs/decisions/0211-packages.md): its first fit,
-  // service visit and replacement, and a hair system priced, which with the service visit is Rs. 25,000. Its
-  // replacement is priced too, so a replacement may be changed to it (docs/decisions/0253-replacement-when-due-and-change-of-hair-system.md).
+  // service visit and replacement, and a hair system priced, which with the service visit is Rs. 25,000. A replacement
+  // is a new hair system priced so (0348), so a replacement may be changed to it (0253). The standard package, which
+  // the migrations leave with none, sells one at Rs. 28,000, so the client on it is offered its replacement too.
   const hairSystem = "hs_essential_8x10_1b";
+  const standardHairSystem = "hs_standard_8x10_1b";
   sql.push(
     `INSERT OR IGNORE INTO services (kind, tier, name, minutes, sort, updated_by, updated_at) VALUES
        ${sqlRow("first_fit", "essential", "Mane Man Essential", 180, 1, "e2e", now)},
@@ -102,14 +104,16 @@ export async function seedNextVisit(): Promise<void> {
     `INSERT OR IGNORE INTO packages (code, service_every_days, replace_after_months, updated_by, updated_at) VALUES
        ${sqlRow("essential", 30, 6, "e2e", now)};`,
     `INSERT OR IGNORE INTO consumables (code, name, unit, unit_cost, created_at, updated_at) VALUES
-       ${sqlRow(hairSystem, "Mane Man Essential · 8 × 10 in, #1B", "piece", 800_000, now, now)};`,
+       ${sqlRow(hairSystem, "Mane Man Essential · 8 × 10 in, #1B", "piece", 800_000, now, now)},
+       ${sqlRow(standardHairSystem, "First fit · 8 × 10 in, #1B", "piece", 800_000, now, now)};`,
     `INSERT OR IGNORE INTO hair_systems
        (code, product, base_width_in, base_length_in, colour, grey_percent, density_percent) VALUES
-       ${sqlRow(hairSystem, "essential", 8, 10, "1B", 0, 100)};`,
+       ${sqlRow(hairSystem, "essential", 8, 10, "1B", 0, 100)},
+       ${sqlRow(standardHairSystem, "standard", 8, 10, "1B", 0, 100)};`,
     `INSERT OR IGNORE INTO price_book (item, tier, amount_ex_gst, gst_percent, valid_from) VALUES
        ${sqlRow("service", "essential", 200_000, 0, "2026-01-01")},
-       ${sqlRow("replacement", "essential", 1_300_000, 0, "2026-01-01")},
-       ${sqlRow("hair_system", hairSystem, 2_300_000, 0, "2026-01-01")};`,
+       ${sqlRow("hair_system", hairSystem, 2_300_000, 0, "2026-01-01")},
+       ${sqlRow("hair_system", standardHairSystem, 2_800_000, 0, "2026-01-01")};`,
     `INSERT INTO hair_profiles (id, person_id, appointment_id, event_id, technician_id, created_at, product) VALUES
        ${sqlRow(crypto.randomUUID(), firstFit.person, firstFit.visit, "e2e-profile", technician, now, "essential")};`,
   );
