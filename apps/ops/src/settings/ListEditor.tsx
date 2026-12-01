@@ -13,7 +13,7 @@ import { IconButton } from "@maneman/ui/IconButton";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { longDate } from "@maneman/web-kit/dates";
 import { errorText } from "@maneman/web-kit/refusal";
-import { useId, useRef, useState, type Ref } from "react";
+import { useEffect, useId, useRef, useState, type Ref } from "react";
 import { Panel } from "@maneman/ui/Panel";
 import type { Answer, JobSheet, JobSheetItemSent, JobSheetList } from "../api.ts";
 import { AddForm } from "@maneman/ui/AddForm";
@@ -312,6 +312,26 @@ function AddButton(props: { editor: Props; adding: boolean; onAdd: () => void; r
   );
 }
 
+/**
+ * Added or put aside, the keyboard goes back to the head's add, where it came from; to the list's heading where that
+ * add has filled the list, and Add waits. Judged once the list has drawn without the box, not on the next frame, which
+ * a slow phone can reach while Add is still held.
+ */
+function useHandBack(adding: boolean) {
+  const add = useRef<HTMLButtonElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const wasAdding = useRef(false);
+  useEffect(() => {
+    if (!adding && wasAdding.current) {
+      const button = add.current;
+      const waits = button === null || button.disabled || button.getAttribute("aria-disabled") === "true";
+      (waits ? heading.current : button)?.focus();
+    }
+    wasAdding.current = adding;
+  }, [adding]);
+  return { add, heading };
+}
+
 /** The list with one line moved from one place to another. */
 function moved(lines: readonly Line[], from: number, to: number): Line[] {
   const next = [...lines];
@@ -327,8 +347,7 @@ export function ListEditor(props: Props) {
   const lines: readonly Line[] = list.items;
   const off = list.retired;
   const [adding, setAdding] = useState(false);
-  const add = useRef<HTMLButtonElement>(null);
-  const heading = useRef<HTMLHeadingElement>(null);
+  const { add, heading } = useHandBack(adding);
   const addButton = (
     <AddButton
       ref={add}
@@ -383,13 +402,6 @@ export function ListEditor(props: Props) {
             add={(words) => send([...lines, { code: null, label: words.label, client: words.client }])}
             onDone={() => {
               setAdding(false);
-              // Added or put aside, the keyboard goes back to the head's add, where it came from; to the list's
-              // heading where that add has filled the list, and Add waits.
-              requestAnimationFrame(() => {
-                const button = add.current;
-                const waits = button === null || button.disabled || button.getAttribute("aria-disabled") === "true";
-                (waits ? heading.current : button)?.focus();
-              });
             }}
           />
         )}

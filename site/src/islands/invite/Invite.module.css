@@ -192,8 +192,17 @@
 
 /* The field takes the row, with the button beside it, as the board draws them. */
 .pincodeField {
+  position: relative;
   flex: 1 1 auto;
   min-width: 0;
+}
+
+/* The areas a typed name matches drop over the page beneath the box, so Check stays beside it. */
+.places {
+  position: absolute;
+  top: 100%;
+  inset-inline: 0;
+  z-index: var(--z-raised);
 }
 
 .check {

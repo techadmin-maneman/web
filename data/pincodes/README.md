@@ -29,6 +29,8 @@ Leave a pincode you have not decided on blank in both columns. Blank is "not ser
 
 **An area's name** starts as the shortest of its post offices. Ops can give it a better one in the console, and the import leaves a name ops gave alone (docs/decisions/0071-what-ops-see-before-a-setting-changes.md).
 
+**A pincode's neighbourhoods** (docs/decisions/0347-a-pincodes-neighbourhoods.md) are the names people know it by, "Golf Course Road; Sohna Road", which the site lists and /book matches. The list the console downloads writes them in a `neighbourhoods` column, split by semicolons. Uploading a file with that column sets them as written, so a blank cell clears that pincode's names; a file without the column leaves every pincode's names as they are. Each pincode takes up to 12, each once, each 2 to 40 characters starting with a letter or digit, and a file breaking that stops with its pincode before anything is shown. The import script leaves them alone.
+
 ## India Post's directory
 
 `india-pincodes.csv` lists every pincode in India, about 19,600, with the same `pincode`, `district`, `state`, `office_names`, `latitude` and `longitude` columns as above, built the same way for every district. `india-pincodes.date` holds the day data.gov.in last updated it. Neither file is edited by hand.

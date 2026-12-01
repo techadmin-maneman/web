@@ -43,6 +43,7 @@ const GREEN_VALLEY = {
   spent: 500_000,
   touches: 12,
   people: 3,
+  deletable: false,
 };
 
 const LINKS = {
@@ -248,15 +249,17 @@ describe("Copying a campaign link", () => {
     Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
     answers.set("GET /api/campaign-links", () => Response.json(LINKS));
     await show(createElement(CampaignLinksScreen));
+    // The link is copied from its record, which its name opens.
+    await click(linksCopy.open("Green Valley Towers"));
 
     await click(linksCopy.copyLabel("Green Valley Towers"));
     expect(writeText).toHaveBeenCalledWith(GREEN_VALLEY.short_link);
     expect(document.body.textContent).toContain(linksCopy.copied);
-    expect(page.textContent).not.toContain(linksCopy.notCopied);
+    expect(document.body.textContent).not.toContain(linksCopy.notCopied);
 
     writeText.mockRejectedValue(new DOMException("Refused", "NotAllowedError"));
     await click(linksCopy.copyLabel("Green Valley Towers"));
-    expect(page.textContent).toContain(linksCopy.notCopied);
+    expect(document.body.textContent).toContain(linksCopy.notCopied);
   });
 });
 

@@ -420,6 +420,7 @@ export const SERVICE_AREA = {
     {
       pincode: "110017",
       area: "Saket",
+      neighbourhoods: [],
       city: "Delhi",
       served: true,
       launch_on: "2026-09-01",
@@ -431,6 +432,7 @@ export const SERVICE_AREA = {
     {
       pincode: "110024",
       area: "Lajpat Nagar",
+      neighbourhoods: [],
       city: "Delhi",
       served: false,
       launch_on: null,
@@ -442,6 +444,7 @@ export const SERVICE_AREA = {
     {
       pincode: "122018",
       area: "Sec65",
+      neighbourhoods: [],
       city: "Gurgaon",
       served: false,
       launch_on: null,

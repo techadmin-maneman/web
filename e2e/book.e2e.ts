@@ -92,6 +92,114 @@ test("keeps the name and number first, then asks for the area, the visit and the
   await expect(page.getByText(referralCopy.referral.booked.appHint)).toBeVisible({ visible: wide });
 });
 
+// A resident came from their society's poster and had to type the pincode the poster was for.
+test("checks the pincode a society's link brings, once the name and number are kept", async ({ page }) => {
+  await mockApi(page);
+  await visit(page, `/book?utm_source=society&utm_medium=offline&soc=GV2345&pincode=${SERVED.pincode}`);
+  // The tags never read it: the address keeps only the campaign's.
+  expect(new URL(page.url()).searchParams.has("pincode")).toBe(false);
+  await page.getByLabel(siteCopy.tryOn.gate.name).fill("Test Visitor");
+  await page.getByLabel(siteCopy.tryOn.gate.mobile).fill("9810000000");
+  await page.getByRole("checkbox", { name: AGREE_TERMS }).check();
+  await page.getByRole("button", { name: siteCopy.booking.start }).click();
+  await expect(page.getByText("Step 3 · Your visit")).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: new RegExp(SERVED.area) })).toBeVisible();
+});
+
+// A visitor who knows their area by its name, not its pincode, could go no further (ADR 0347).
+test("offers the served areas a typed name matches, and checks the pincode of the one chosen", async ({ page }) => {
+  await mockApi(page);
+  await page.route("**/api/served-cities", (route) =>
+    route.fulfill({
+      json: {
+        cities: ["Gurgaon"],
+        areas: { Gurgaon: ["Golf Course Extension Road", "Sohna Road"] },
+        places: [
+          { name: "Golf Course Extension Road", pincode: "122011" },
+          { name: "Golf Course Extension Road", pincode: SERVED.pincode },
+          { name: "Sohna Road", pincode: "122018" },
+        ],
+      },
+    }),
+  );
+  await openAtPincode(page);
+  const box = page.getByRole("combobox", { name: referralCopy.referral.pincode.label });
+  await box.fill("golf");
+  const areas = page.getByRole("listbox", { name: referralCopy.referral.pincode.places });
+  await expect(areas.getByRole("option")).toHaveCount(2);
+  await expect(areas.getByRole("option").nth(1)).toContainText(SERVED.pincode);
+  await areas.getByRole("option").nth(1).click();
+  await expect(page.getByText("Step 3 · Your visit")).toBeVisible();
+
+  // Check on a name in several pincodes opens their list again, with nothing said over it; on a name too short to
+  // search, more of it is asked for; on a name nothing matches, the pincode.
+  await page.goBack();
+  await box.fill("golf");
+  await expect(areas).toBeVisible();
+  await page.getByRole("button", { name: referralCopy.referral.pincode.check }).click();
+  await expect(areas.getByRole("option")).toHaveCount(2);
+  await expect(page.getByText(referralCopy.referral.pincode.pickArea)).toHaveCount(0);
+  await box.fill("go");
+  await page.getByRole("button", { name: referralCopy.referral.pincode.check }).click();
+  await expect(page.getByText(referralCopy.referral.pincode.pickArea)).toBeVisible();
+  await box.fill("nowhere at all");
+  await page.getByRole("button", { name: referralCopy.referral.pincode.check }).click();
+  await expect(page.getByText(referralCopy.referral.pincode.noArea)).toBeVisible();
+
+  // A name in one pincode alone is checked as that pincode, as if typed.
+  await box.fill("sohna");
+  await page.getByRole("button", { name: referralCopy.referral.pincode.check }).click();
+  await expect(page.getByText("Step 3 · Your visit")).toBeVisible();
+});
+
+// Check judged a name by the eight areas its list shows: past them, a ninth in another pincode was never seen, and
+// the first eight's pincode was checked for a resident who lived in the ninth's.
+test("opens the list for a name whose areas are in two pincodes, though only the first eight are shown", async ({
+  page,
+}) => {
+  await mockApi(page);
+  const shown = ["Arcade", "Avenue", "City Court", "Cyber Hub", "Galleria", "Mega Mall", "Park Place", "Plaza"];
+  await page.route("**/api/served-cities", (route) =>
+    route.fulfill({
+      json: {
+        cities: ["Gurgaon"],
+        areas: {},
+        places: [
+          ...shown.map((name) => ({ name: `DLF ${name}`, pincode: "122002" })),
+          { name: "Phase 5, DLF", pincode: "122009" },
+        ],
+      },
+    }),
+  );
+  await openAtPincode(page);
+  const box = page.getByRole("combobox", { name: referralCopy.referral.pincode.label });
+  await box.fill("dlf");
+  await page.getByRole("button", { name: referralCopy.referral.pincode.check }).click();
+  await expect(page.getByRole("listbox", { name: referralCopy.referral.pincode.places })).toBeVisible();
+  await expect(page.getByText("Step 3 · Your visit")).toHaveCount(0);
+});
+
+// The areas could not be read at the first name typed: the next letters ask again, rather than finding none for good.
+test("asks again for the served areas after a failure", async ({ page }) => {
+  await mockApi(page);
+  let asked = 0;
+  await page.route("**/api/served-cities", (route) => {
+    asked += 1;
+    return asked === 1
+      ? route.fulfill({ status: 503, json: { error: { code: "unavailable", request_id: "r" } } })
+      : route.fulfill({
+          json: { cities: ["Gurgaon"], areas: {}, places: [{ name: "Sohna Road", pincode: "122018" }] },
+        });
+  });
+  await openAtPincode(page);
+  const box = page.getByRole("combobox", { name: referralCopy.referral.pincode.label });
+  await box.fill("sohn");
+  await expect.poll(() => asked).toBe(1);
+  await box.fill("sohna");
+  const areas = page.getByRole("listbox", { name: referralCopy.referral.pincode.places });
+  await expect(areas.getByRole("option")).toHaveCount(1);
+});
+
 test("Change returns to the name and number as typed, and the same again is not kept twice", async ({ page }) => {
   await mockApi(page);
   const leads = await leadCalls(page);

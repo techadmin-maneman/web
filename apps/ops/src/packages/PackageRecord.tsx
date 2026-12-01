@@ -1,20 +1,20 @@
-// A package's record (docs/decisions/0211-packages.md), opened beneath the list: the package itself, its first fit,
-// its service visit, its replacement and its hair systems, each value changed where it reads
+// A package's record (docs/decisions/0211-packages.md), in the drawer beside the list: the package itself, its first
+// fit, its service visit, its replacement and its hair systems, each value changed where it reads
 // (docs/decisions/0212-editing-in-place.md); retiring, selling again, its place in the order and deleting at its foot.
+// It holds only what ops set: what a first fit or a replacement comes to is the list's.
 
 import { EditableRow } from "@maneman/ui/EditableRow";
 import { NumberInput, TextInput } from "@maneman/ui/Field";
-import { Panel } from "@maneman/ui/Panel";
-import { ReadRow } from "@maneman/ui/RecordRows";
+
+import { Refusal } from "@maneman/ui/Refusal";
 import { RowGroupTitle } from "@maneman/ui/RowGroupTitle";
 import { errorText } from "@maneman/web-kit/refusal";
 import type { ReactNode } from "react";
-import { PriceRow, priceText } from "../prices/index.ts";
+import { PriceRow } from "../prices/index.ts";
 import { EDITING } from "../content/common.ts";
 import { packagesCopy as copy } from "../content/packages.ts";
 import { useAccess } from "../lib/access.ts";
 import { HairSystems } from "./HairSystems.tsx";
-import { cheapestHairSystem } from "./package-figures.ts";
 import { PackageFoot } from "./PackageFoot.tsx";
 import { packagesApi, type Package, type PackageChange, type Packages, type ProductCost } from "./packages-api.ts";
 import { pricesApi } from "../prices/index.ts";
@@ -102,10 +102,10 @@ function WordsRow(props: {
   );
 }
 
-function Section(props: { readonly title: string; readonly children: ReactNode }) {
+function Section(props: { readonly title: string; readonly id?: string; readonly children: ReactNode }) {
   return (
     <section className={styles.section}>
-      <RowGroupTitle>{props.title}</RowGroupTitle>
+      <RowGroupTitle id={props.id}>{props.title}</RowGroupTitle>
       {props.children}
     </section>
   );
@@ -164,8 +164,6 @@ interface Parts {
 }
 
 function FirstFit({ chosen, changing, costOf, onCosts }: Parts) {
-  const from = chosen.first_fit.from;
-  const hairSystem = cheapestHairSystem(chosen)?.price ?? null;
   return (
     <Section title={copy.sections.firstFit}>
       <FigureRow
@@ -176,8 +174,6 @@ function FirstFit({ chosen, changing, costOf, onCosts }: Parts) {
         changing={changing}
         field="first_fit_minutes"
       />
-      <ReadRow label={copy.rows.hairSystemFrom} value={hairSystem === null ? copy.unpriced : priceText(hairSystem)} />
-      <ReadRow label={copy.rows.firstFitTotal} value={from === null ? copy.unpriced : priceText(from)} />
       <CostRow cost={costOf("first_fit")} onCosts={onCosts} />
     </Section>
   );
@@ -217,7 +213,6 @@ function ServiceVisit({ chosen, changing, today, mayPrice, refresh }: Parts) {
 }
 
 function Replacement({ chosen, changing, today, mayPrice, refresh, costOf, onCosts }: Parts) {
-  const total = chosen.replacement.total;
   return (
     <Section title={copy.sections.replacement}>
       <FigureRow
@@ -246,14 +241,12 @@ function Replacement({ chosen, changing, today, mayPrice, refresh, costOf, onCos
         onSaved={refresh}
         unpriced={copy.unpriced}
       />
-      <ReadRow label={copy.rows.total} value={total === null ? copy.unpriced : priceText(total)} />
       <CostRow cost={costOf("replacement")} onCosts={onCosts} />
     </Section>
   );
 }
 
 export function PackageRecord(props: {
-  readonly panelId: string;
   readonly packages: Packages;
   readonly chosen: Package;
   readonly onChanged: (body: Packages) => void;
@@ -262,6 +255,12 @@ export function PackageRecord(props: {
   /** What each product costs us; empty for a person who may not read it. */
   readonly costs: readonly ProductCost[];
   readonly onCosts: (costs: readonly ProductCost[]) => void;
+  /** Opens Add a hair system in the drawer's place (./AddHairSystem.tsx). */
+  readonly onAddHairSystem: () => void;
+  /** Why the hair system just added has no price; null for none. */
+  readonly unpriced: string | null;
+  /** Why the package, just added, is missing a setting; null for none. */
+  readonly said: string | null;
 }) {
   const { chosen, packages } = props;
   const access = useAccess();
@@ -280,7 +279,8 @@ export function PackageRecord(props: {
     onCosts: props.onCosts,
   };
   return (
-    <Panel id={props.panelId} titleId={`package-${chosen.code}`} title={chosen.name} opened>
+    <>
+      {props.said !== null && <Refusal className={styles.unpricedSaid} said={props.said} />}
       <Section title={copy.sections.package}>
         <WordsRow
           label={copy.rows.name}
@@ -302,8 +302,15 @@ export function PackageRecord(props: {
       <FirstFit {...parts} />
       <ServiceVisit {...parts} />
       <Replacement {...parts} />
-      <Section title={copy.sections.hairSystems}>
-        <HairSystems chosen={chosen} today={packages.today} refresh={props.refresh} />
+      <Section title={copy.sections.hairSystems} id={`hair-systems-${chosen.code}`}>
+        <HairSystems
+          chosen={chosen}
+          today={packages.today}
+          refresh={props.refresh}
+          labelledBy={`hair-systems-${chosen.code}`}
+          onAdd={props.onAddHairSystem}
+          unpriced={props.unpriced}
+        />
       </Section>
       <PackageFoot
         chosen={chosen}
@@ -312,6 +319,6 @@ export function PackageRecord(props: {
         refresh={props.refresh}
         onGone={props.onGone}
       />
-    </Panel>
+    </>
   );
 }

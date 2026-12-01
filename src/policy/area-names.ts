@@ -5,6 +5,9 @@
 /** A name ops may give an area: a letter or a figure first, then words, up to 40 characters. */
 export const AREA_NAME = /^[\p{L}\p{N}][\p{L}\p{N} .,'()&-]{1,39}$/u;
 
+/** How many neighbourhoods a pincode carries at most, each written as an area name is (ADR 0347). */
+export const NEIGHBOURHOODS_MAX = 12;
+
 /** The shortest recognisable name among a pincode's sub and head offices. */
 export function areaOf(officeNames: string, city: string): string {
   const names = officeNames

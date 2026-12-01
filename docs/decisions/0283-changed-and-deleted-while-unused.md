@@ -32,7 +32,10 @@ retire their own.
    code held are its first rows, each on or off as the old setting had it, and that setting goes. A receipt names the
    points by their IDs. A claim keeps their names as they read when it was drafted, so a rename later leaves it as it
    was. Claims drafted before keep the five names, which the migration copies onto them.
-7. Each change and delete is audited in its own batch, and only when it lands. A refused one writes nothing.
+7. **A campaign link** (ADR 0288) is deleted while no visit, chat or call came through it and no spend entry names it,
+   one taken off included; otherwise it is retired. Its record opens from its name beside the list, and its foot holds
+   Copy, the QR codes, Retire and Delete (the owner, 1 December 2026, after a test link could only be retired).
+8. Each change and delete is audited in its own batch, and only when it lands. A refused one writes nothing.
 
 ## Consequences
 

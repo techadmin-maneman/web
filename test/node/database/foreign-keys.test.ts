@@ -176,6 +176,10 @@ const HANDLED: Readonly<Record<string, string>> = {
     "src/domain/money/discount-codes.ts refuses to delete a code a partner names",
   "campaign_links.discount_code_id -> discount_codes":
     "src/domain/money/discount-codes.ts refuses to delete a code a campaign link names",
+  // A campaign link made by mistake, and never once anything came through it or was spent on it.
+  "touches.link_id -> campaign_links": "src/domain/growth/campaign-links.ts refuses to delete a link a touch names",
+  "spend_entries.link_id -> campaign_links":
+    "src/domain/growth/campaign-links.ts refuses to delete a link a spend entry names",
   // A member of staff taken off the list.
   "staff_push_subscriptions.email -> staff": "src/domain/ops/staff.ts deletes their phones first",
   "staff_roles.email -> staff": "src/domain/ops/staff.ts deletes their roles first",

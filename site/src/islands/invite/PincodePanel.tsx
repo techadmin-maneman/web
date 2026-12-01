@@ -7,6 +7,8 @@ import { referral } from "../../content/referral.ts";
 import type { PincodeAnswer } from "../../lib/api.ts";
 import { fill } from "../../lib/text.ts";
 import { Icon } from "@maneman/ui/Icon";
+import { SuggestionList } from "@maneman/ui/AddressSearch";
+import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { TextButton } from "@maneman/ui/TextLink";
 import styles from "./Invite.module.css";
 import type { PincodeCheck } from "./usePincode.ts";
@@ -64,12 +66,17 @@ function panelLook(answer: PincodeAnswer | null, past: boolean): string {
   return looks.filter(Boolean).join(" ");
 }
 
+/** A name typed keeps its letters, for the neighbourhoods it matches; digits are a pincode's six. */
+const typedOf = (typed: string): string =>
+  /[^\d\s]/.test(typed) ? typed.slice(0, 40) : typed.replace(/\D/g, "").slice(0, 6);
+
 /**
  * The pincode field, which the answer replaces in place, with no new page. `past`: the address step, where a phone
  * keeps to what it asks.
  */
 export function PincodePanel(props: { check: PincodeCheck; past: boolean }) {
   const { answer, error } = props.check;
+  const { suggestions, active, shown, searchAfterTyping, choose, onKeyDown, close } = props.check.placesFound;
   return (
     <section ref={props.check.panel} class={panelLook(answer, props.past)}>
       {answer !== null ? (
@@ -90,17 +97,39 @@ export function PincodePanel(props: { check: PincodeCheck; past: boolean }) {
               <TextInput
                 ref={props.check.field}
                 id="invite-pincode"
+                role="combobox"
+                aria-expanded={shown}
+                aria-controls="invite-pincode-places"
+                aria-autocomplete="list"
+                aria-activedescendant={shown && active >= 0 ? `invite-pincode-place-${String(active)}` : undefined}
                 value={props.check.pincode}
                 placeholder={referral.pincode.placeholder}
-                inputMode="numeric"
                 autocomplete="postal-code"
                 aria-required="true"
                 aria-invalid={error !== null}
                 aria-describedby={error === null ? undefined : "invite-pincode-error"}
+                onKeyDown={onKeyDown}
+                onBlur={close}
                 onInput={(event) => {
-                  props.check.setPincode(event.currentTarget.value.replace(/\D/g, "").slice(0, 6));
+                  const typed = typedOf(event.currentTarget.value);
+                  props.check.setPincode(typed);
+                  searchAfterTyping(typed);
                 }}
               />
+              {shown && (
+                <SuggestionList
+                  className={styles.places}
+                  listId="invite-pincode-places"
+                  optionId="invite-pincode-place"
+                  label={referral.pincode.places}
+                  suggestions={suggestions}
+                  active={active}
+                  onChoose={choose}
+                />
+              )}
+              <VisuallyHidden as="p" role="status">
+                {shown ? referral.pincode.found(suggestions.length) : ""}
+              </VisuallyHidden>
             </div>
             <Button
               variant="primary"

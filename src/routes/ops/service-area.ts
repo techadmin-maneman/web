@@ -16,7 +16,7 @@ import { json } from "../../http/openapi.ts";
 import { queuePacedMessages } from "../../http/queue-message.ts";
 import { permits, routeReach } from "../../http/staff-access.ts";
 import { reachesCity } from "../../policy/access.ts";
-import { AREA_NAME } from "../../policy/area-names.ts";
+import { AREA_NAME, NEIGHBOURHOODS_MAX } from "../../policy/area-names.ts";
 import { AreaSchema } from "../schemas/service-area.ts";
 
 const serviceAreaRoute = opsRoute({
@@ -104,6 +104,16 @@ const setServiceAreaRoute = opsRoute({
                     area: z.string().trim().regex(AREA_NAME).optional().openapi({
                       description: "A better name for the area than its post office's. Left out, the name stays.",
                     }),
+                    neighbourhoods: z
+                      .array(z.string().trim().regex(AREA_NAME))
+                      .max(NEIGHBOURHOODS_MAX)
+                      .refine((names) => new Set(names).size === names.length, "each name once")
+                      .optional()
+                      .openapi({
+                        description:
+                          "The names people know it by, which the site lists and /book matches (ADR 0347). " +
+                          "Left out, they stay; an empty list clears them.",
+                      }),
                   })
                   .strict(),
               )

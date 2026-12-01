@@ -39,13 +39,17 @@ export function slugFrom(words: string): string {
 /** A society activation's campaign: its slug and its day, green-valley-towers-20261122. */
 export const societyCampaign = (slug: string, heldDate: string): string => `${slug}-${heldDate.replaceAll("-", "")}`;
 
-/** Where a link sends the visitor: /book with the link's tags and code. */
+/**
+ * Where a link sends the visitor: /book with the link's tags and code, and a society's pincode, which /book fills in
+ * and checks, so a resident goes straight to a time.
+ */
 export function landingOf(link: {
   readonly kind: LinkKind;
   readonly code: string;
   readonly utmSource: string;
   readonly utmMedium: string;
   readonly utmCampaign: string;
+  readonly pincode: string | null;
 }): string {
   const query = new URLSearchParams({
     utm_source: link.utmSource,
@@ -53,5 +57,6 @@ export function landingOf(link: {
     utm_campaign: link.utmCampaign,
     [link.kind === "society" ? "soc" : "offer"]: link.code,
   });
+  if (link.kind === "society" && link.pincode !== null) query.set("pincode", link.pincode);
   return `/book?${query.toString()}`;
 }

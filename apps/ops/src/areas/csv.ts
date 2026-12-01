@@ -1,7 +1,7 @@
-// The service-area CSV, read and written in the browser (data/pincodes/README.md,
-// docs/decisions/0061-ops-editable-inputs.md). Pincode, served and launch_on must be there: a file without served
-// would switch every pincode off. A row's city and area add a pincode we do not hold (ADR 0220). The splitter is
-// scripts/lib/pincodes.ts's, copied because the console cannot import a node script.
+// The service-area CSV, read and written in the browser (data/pincodes/README.md, ADR 0061). Pincode, served and
+// launch_on must be there: a file without served would switch every pincode off. A row's city and area add a pincode
+// we do not hold (ADR 0220); its neighbourhoods, split by semicolons, are set where the file has the column (ADR 0347).
+// The splitter is scripts/lib/pincodes.ts's, copied because the console cannot import a node script.
 
 import { csvCell } from "../lib/csv.ts";
 
@@ -28,10 +28,12 @@ export interface CsvRow {
   /** Blank where the file has no such column. */
   readonly city: string;
   readonly area: string;
+  /** As the file writes them, split by semicolons; null where the file has no such column, so they stay. */
+  readonly neighbourhoods: string | null;
 }
 
 const COLUMNS = ["pincode", "served", "launch_on"] as const;
-type Column = (typeof COLUMNS)[number] | "city" | "area";
+type Column = (typeof COLUMNS)[number] | "city" | "area" | "neighbourhoods";
 
 /** Only the ISO form. Excel likes to save 01-10-2026, and guessing the month is how a launch date goes wrong. */
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -77,6 +79,7 @@ export function readServiceAreaCsv(text: string): CsvRead {
       launch_on: launch === "" ? null : launch,
       city: at(row, "city"),
       area: at(row, "area"),
+      neighbourhoods: columns.includes("neighbourhoods") ? at(row, "neighbourhoods") : null,
     });
   }
   return { ok: true, rows };
@@ -84,10 +87,26 @@ export function readServiceAreaCsv(text: string): CsvRead {
 
 /** The list as it stands, in the shape the file uses, so it can be edited and uploaded back. */
 export function serviceAreaCsv(
-  pincodes: readonly { pincode: string; area: string; city: string; served: boolean; launch_on: string | null }[],
+  pincodes: readonly {
+    pincode: string;
+    area: string;
+    neighbourhoods: readonly string[];
+    city: string;
+    served: boolean;
+    launch_on: string | null;
+  }[],
 ): string {
   const lines = pincodes.map((each) =>
-    [each.pincode, each.city, each.area, each.served ? "yes" : "no", each.launch_on ?? ""].map(csvCell).join(","),
+    [
+      each.pincode,
+      each.city,
+      each.area,
+      each.neighbourhoods.join("; "),
+      each.served ? "yes" : "no",
+      each.launch_on ?? "",
+    ]
+      .map(csvCell)
+      .join(","),
   );
-  return [["pincode", "city", "area", "served", "launch_on"].join(","), ...lines].join("\n");
+  return [["pincode", "city", "area", "neighbourhoods", "served", "launch_on"].join(","), ...lines].join("\n");
 }

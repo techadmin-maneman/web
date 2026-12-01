@@ -91,6 +91,8 @@ export const launchedPincode = (held: Pincode): LaunchedPincode => ({
 export interface AreaPincode {
   readonly pincode: string;
   readonly area: string;
+  /** The names people know it by, beside its one area name (docs/decisions/0347-a-pincodes-neighbourhoods.md). */
+  readonly neighbourhoods: string[];
   readonly city: string;
   readonly served: boolean;
   /** India's date it started or starts, or null where nobody has said. */
@@ -104,17 +106,19 @@ export interface AreaPincode {
   readonly deletable: boolean;
 }
 
-/** One pincode's two columns, as ops send them, and a new name for its area if they gave one. */
+/** One pincode's two columns, as ops send them, and a new name for its area, or its neighbourhoods, if they gave them. */
 interface AreaChange {
   readonly pincode: string;
   readonly served: boolean;
   readonly launch_on: string | null;
   readonly area?: string | undefined;
+  readonly neighbourhoods?: readonly string[] | undefined;
 }
 
 type Row = {
   pincode: string;
   area: string;
+  neighbourhoods: string;
   city: string;
   served: number;
   launched_at: string | null;
@@ -125,13 +129,15 @@ type Row = {
 export async function serviceArea(db: D1Database): Promise<AreaPincode[]> {
   const { results } = await db
     .prepare(
-      "SELECT pincode, area, city, served, launched_at, paused_until FROM serviceable_pincodes ORDER BY city, pincode",
+      `SELECT pincode, area, neighbourhoods, city, served, launched_at, paused_until FROM serviceable_pincodes
+       ORDER BY city, pincode`,
     )
     .all<Row>();
   const [waiting, deletable] = await Promise.all([waitingByPincode(db), deletablePincodes(db)]);
   return results.map((row) => ({
     pincode: row.pincode,
     area: row.area,
+    neighbourhoods: JSON.parse(row.neighbourhoods) as string[],
     city: row.city,
     served: row.served === 1,
     launch_on: launchDateOf(row.launched_at),
@@ -185,6 +191,9 @@ const servingChanged = (was: AreaPincode, change: AreaChange) =>
   was.served !== change.served || was.launch_on !== change.launch_on;
 
 const renamed = (was: AreaPincode, change: AreaChange) => change.area !== undefined && change.area !== was.area;
+
+const renamedNeighbourhoods = (was: AreaPincode, change: AreaChange) =>
+  change.neighbourhoods !== undefined && JSON.stringify(change.neighbourhoods) !== JSON.stringify(was.neighbourhoods);
 
 /** A change that would serve a pincode from a day still to come, which /book would take bookings for at once. */
 function servesLater(was: AreaPincode, change: AreaChange, today: string): boolean {
@@ -249,9 +258,48 @@ export async function pincodesNotReady(
   return launching.flatMap((pincode) => (pincode?.city && unready.has(pincode.city) ? [pincode.pincode] : []));
 }
 
+type NamingAction = "pincode.rename" | "pincode.neighbourhoods";
+
+/** A pincode's area renamed, and its neighbourhoods changed, each audited with what it was. */
+function namingStatements(
+  db: D1Database,
+  input: {
+    readonly was: AreaPincode;
+    readonly change: AreaChange;
+    readonly entry: (action: NamingAction, pincode: string) => AuditEntry;
+    readonly actorId: string;
+    readonly now: Date;
+  },
+): D1PreparedStatement[] {
+  const { was, change, entry, now } = input;
+  const statements: D1PreparedStatement[] = [];
+  if (change.area !== undefined && renamed(was, change)) {
+    statements.push(
+      auditStatement(
+        db,
+        { ...entry("pincode.rename", change.pincode), detail: { from: was.area, to: change.area } },
+        now,
+      ),
+      db
+        .prepare("UPDATE serviceable_pincodes SET area = ?2, area_named_by = ?3 WHERE pincode = ?1")
+        .bind(change.pincode, change.area, input.actorId),
+    );
+  }
+  if (change.neighbourhoods !== undefined && renamedNeighbourhoods(was, change)) {
+    const detail = { from: was.neighbourhoods.join("; "), to: change.neighbourhoods.join("; ") };
+    statements.push(
+      auditStatement(db, { ...entry("pincode.neighbourhoods", change.pincode), detail }, now),
+      db
+        .prepare("UPDATE serviceable_pincodes SET neighbourhoods = ?2 WHERE pincode = ?1")
+        .bind(change.pincode, JSON.stringify(change.neighbourhoods)),
+    );
+  }
+  return statements;
+}
+
 /**
- * Sets `served` and `launch_on` on the pincodes named, and the area's name
- * where ops gave one, and nothing else. Every pincode altered gets its own
+ * Sets `served` and `launch_on` on the pincodes named, and the area's name and
+ * neighbourhoods where ops gave them, and nothing else. Every pincode altered gets its own
  * audit entry naming what it was and what it is, and the whole change goes in
  * one batch with them: a change that is not recorded does not happen (ADR 0031).
  *
@@ -297,7 +345,10 @@ export async function setServiceArea(
   const statements: D1PreparedStatement[] = [];
   const changed: AreaChange[] = [];
   const alerts: LaunchAlert[] = [];
-  const entry = (action: "pincode.set" | "pincode.rename" | "pincode.launch", pincode: string) => ({
+  const entry = (
+    action: "pincode.set" | "pincode.rename" | "pincode.neighbourhoods" | "pincode.launch",
+    pincode: string,
+  ) => ({
     surface: "ops" as const,
     actor,
     action,
@@ -307,7 +358,12 @@ export async function setServiceArea(
 
   for (const change of changes) {
     const was = held.get(change.pincode);
-    if (was === undefined || (!servingChanged(was, change) && !renamed(was, change))) continue;
+    if (
+      was === undefined ||
+      (!servingChanged(was, change) && !renamed(was, change) && !renamedNeighbourhoods(was, change))
+    ) {
+      continue;
+    }
     changed.push(change);
 
     if (!was.served && change.served) {
@@ -333,18 +389,7 @@ export async function setServiceArea(
       );
     }
 
-    if (change.area !== undefined && renamed(was, change)) {
-      statements.push(
-        auditStatement(
-          db,
-          { ...entry("pincode.rename", change.pincode), detail: { from: was.area, to: change.area } },
-          now,
-        ),
-        db
-          .prepare("UPDATE serviceable_pincodes SET area = ?2, area_named_by = ?3 WHERE pincode = ?1")
-          .bind(change.pincode, change.area, actor.id),
-      );
-    }
+    statements.push(...namingStatements(db, { was, change, entry, actorId: actor.id, now }));
   }
 
   if (statements.length > 0) await db.batch(statements);
@@ -425,6 +470,7 @@ export async function addPincode(
   const waiting = await launchPreview(db, pincode.pincode);
   return {
     ...pincode,
+    neighbourhoods: [],
     served: false,
     launch_on: null,
     waiting: waiting.waiting,

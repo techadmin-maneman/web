@@ -66,6 +66,7 @@ export const AUDIT_ACTIONS = [
   "spend.import",
   "campaign_link.add",
   "campaign_link.retire",
+  "campaign_link.delete",
   "lead.call",
   "client.heard_from",
   "client.sharing_stop",
@@ -124,6 +125,7 @@ export const AUDIT_ACTIONS = [
   "slot_times.withdraw",
   "pincode.set",
   "pincode.rename",
+  "pincode.neighbourhoods",
   // A pincode ops add to the service area, unserved, in one of our cities.
   "pincode.add",
   "pincode.delete",

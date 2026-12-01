@@ -16,6 +16,7 @@ const KEEPS_WORDS: Readonly<Record<string, number>> = {
   "activity/Entries.tsx": 2,
   // A record's name, or its number, that opens it.
   "areas/Waiting.tsx": 1,
+  "campaign-links/CampaignLinksScreen.tsx": 1,
   "care/CareTeam.tsx": 1,
   "cities/CityList.tsx": 1,
   "deletion-requests/DeletionsScreen.tsx": 1,

@@ -283,6 +283,11 @@ export const areas = {
      */
     city: (city: string, served: number, all: number) => `${city} · ${String(served)} of ${String(all)}`,
     columns: ["Pincode", "Area name", "Served", "Launch date", "Active clients", "Waiting"],
+    /** The names people know a pincode by, which the site lists and /book matches (ADR 0347). */
+    neighbourhoods: {
+      label: "Neighbourhoods",
+      hint: "Golf Course Road; Sohna Road",
+    },
     narrow: "Filter pincodes",
     yes: "Yes",
     no: "No",
@@ -301,6 +306,8 @@ export const areas = {
     },
     /** The name a row's box holds: a letter or a digit first, as the API takes it. */
     badName: (pincode: string) => `${pincode}: 2–40 characters, starting with a letter or digit.`,
+    badNeighbourhoods: (pincode: string) =>
+      `${pincode}: up to 12 names, no repeats, each 2–40 letters, digits, spaces or . , ' ( ) & -, a letter or digit first.`,
     save: "Save",
     saving: "Saving…",
     saved: (changed: number, alerted: number) => {
@@ -336,9 +343,10 @@ export const areas = {
       /** What the file would change, pincode by pincode, before any of it is taken. */
       read: (changed: number) => (changed === 1 ? "1 pincode changes:" : `${String(changed)} pincodes change:`),
       columns: ["Pincode", "Area", "Now", "In the file"],
-      state: (served: boolean, launch: string | null) => {
+      state: (served: boolean, launch: string | null, neighbourhoods: string) => {
         const serving = served ? "Served" : "Not served";
-        return launch === null ? serving : `${serving}, launch ${launch}`;
+        const line = launch === null ? serving : `${serving}, launch ${launch}`;
+        return neighbourhoods.trim() === "" ? line : `${line}; ${neighbourhoods}`;
       },
       none: "No changes in the file.",
       /** Pincodes the file names that we do not hold yet, added from India Post's list before anything else. */

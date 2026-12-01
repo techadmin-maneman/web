@@ -3561,10 +3561,15 @@ export interface components {
         ServedCities: {
             /** @description Each city with a pincode ops serve, in the console's order. */
             cities: string[];
-            /** @description Each of those cities' areas, as a client would recognise them, from its served pincodes, A to Z. */
+            /** @description Each of those cities' areas, as a client would recognise them: its served pincodes' neighbourhoods, or a pincode's area name where it has none, each once, A to Z (ADR 0347). */
             areas: {
                 [key: string]: string[];
             };
+            /** @description Each of those names with its served pincode, which /book matches a typed name to. */
+            places: {
+                name: string;
+                pincode: string;
+            }[];
         };
         SiteWords: {
             /** @description The publish; null before any. */

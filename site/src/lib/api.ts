@@ -196,6 +196,17 @@ export function checkPincode(pincode: string): Promise<Answer<PincodeAnswer>> {
   return call<PincodeAnswer>(`/api/pincodes/${pincode}`);
 }
 
+/** A served neighbourhood and its pincode, which /book's pincode box matches a typed name to (ADR 0347). */
+export interface ServedPlace {
+  readonly name: string;
+  readonly pincode: string;
+}
+
+/** Every served neighbourhood, each with its pincode; a name under two pincodes is there twice. */
+export function servedPlaces(): Promise<Answer<{ readonly places: readonly ServedPlace[] }>> {
+  return call<{ readonly places: readonly ServedPlace[] }>("/api/served-cities");
+}
+
 /** The form's days and windows, open or full. `fresh` passes over the minute the browser may keep the last answer. */
 export function fetchOpenWindows(
   pincode: string,

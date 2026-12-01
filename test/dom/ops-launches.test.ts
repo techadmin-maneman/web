@@ -16,6 +16,7 @@ import { contractChecked } from "./contract-fetch.ts";
 const row = (pincode: string, served: boolean, pausedUntil: string | null = null): ServedPincode => ({
   pincode,
   area: "Bandra West",
+  neighbourhoods: [],
   city: "Mumbai",
   served,
   launch_on: null,

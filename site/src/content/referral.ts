@@ -213,8 +213,16 @@ export const referral = {
   /** The pincode check, which decides whether the page books or takes a number (C1, C2, C3). */
   pincode: {
     title: "Do we come to you?",
-    label: "Pincode",
-    placeholder: "122018",
+    label: "Pincode or area",
+    placeholder: "122018 or Sohna Road",
+    /** The neighbourhoods a typed name matches, beneath the box. */
+    places: "Areas we cover",
+    /** "3 areas", read out as the list changes. */
+    found: (count: number) => (count === 1 ? "1 area" : `${String(count)} areas`),
+    /** Check pressed on a name too short to search. */
+    pickArea: "Keep typing, or enter your pincode.",
+    /** Check pressed on a name no served area matches. */
+    noArea: "No match. Try your pincode.",
     check: "Check",
     checking: "Checking…",
     empty: "Enter your pincode.",

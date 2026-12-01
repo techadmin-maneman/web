@@ -2,7 +2,7 @@
 
 Every decision this repository was built on, oldest first. A record says what was decided and why, and is not rewritten to say something else: a later record changes it, and says so in its own header (ADR 0001). **Changed by** gathers those later records, from either side, so an old record's reader knows to read on. How each part of the business works today, with the few records that still govern it, is on its page in [how it works](../how-it-works/README.md).
 
-This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0347. 0090 and 0091 were taken for records never written, and stay unused.
+This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0348. 0090 and 0091 were taken for records never written, and stay unused.
 
 ## By topic
 
@@ -379,6 +379,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 - [0340](0340-grants-dropped.md) Grants dropped: roles decide alone
 - [0342](0342-grants-dropped-before-launch.md) Grants dropped before launch
 - [0343](0343-each-route-names-its-area.md) Each route names its area alone
+- [0347](0347-a-pincodes-neighbourhoods.md) A pincode's neighbourhoods
 
 ## Every decision, oldest first
 
@@ -601,7 +602,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0217](0217-the-try-ons-photo-taken-and-looked-at.md) | The try-on's photo, taken and looked at; no question of where the hair loss is | 2026-10-19 | accepted | [0219](0219-one-line-consents.md) |
 | [0218](0218-refer-opens-at-the-first-consultation.md) | Refer opens at the first consultation | 2026-10-19 | accepted |  |
 | [0219](0219-one-line-consents.md) | One-line consents, with the full notice a link away | 2026-10-19 | accepted |  |
-| [0220](0220-opening-a-city-from-india-posts-pincodes.md) | Opening a city from India Post's pincodes | 2026-10-25 | accepted | [0221](0221-launches-scheduled-paused-and-checked.md) |
+| [0220](0220-opening-a-city-from-india-posts-pincodes.md) | Opening a city from India Post's pincodes | 2026-10-25 | accepted | [0221](0221-launches-scheduled-paused-and-checked.md), [0347](0347-a-pincodes-neighbourhoods.md) |
 | [0221](0221-launches-scheduled-paused-and-checked.md) | Launches scheduled, paused and checked first | 2026-10-25 | accepted | [0224](0224-demand-and-the-next-to-open.md) |
 | [0222](0222-consumables-short-of-expected.md) | Consumables short of what a visit expects are said why, and checked | 2026-10-25 | accepted |  |
 | [0223](0223-reach-from-home.md) | Reach from home, drawn on the city's map and checked at the address | 2026-10-26 | accepted | [0289](0289-who-takes-a-visit.md) |
@@ -728,3 +729,4 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0344](0344-call-beside-whatsapp-and-careers.md) | Call beside WhatsApp, and Careers in the footer | 2026-11-30 | accepted |  |
 | [0345](0345-click-to-whatsapp-conversions.md) | Click-to-WhatsApp ads' conversions | 2026-11-30 | accepted |  |
 | [0346](0346-the-sites-visit-lengths.md) | The site's visit lengths are its own | 2026-12-01 | accepted, on the owner's ruling of 1 December 2026 |  |
+| [0347](0347-a-pincodes-neighbourhoods.md) | A pincode's neighbourhoods | 2026-12-01 | accepted, on the owner's ruling of 1 December 2026 |  |

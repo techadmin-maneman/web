@@ -38,6 +38,11 @@ describe("the cities ops serve", () => {
     expect(await answer.json()).toEqual({
       cities: ["Gurgaon", "Mumbai"],
       areas: { Gurgaon: ["DLF Phase 2", "Sector 65"], Mumbai: ["Bandra"] },
+      places: [
+        { name: "DLF Phase 2", pincode: "122002" },
+        { name: "Sector 65", pincode: "122018" },
+        { name: "Bandra", pincode: "400050" },
+      ],
     });
   });
 

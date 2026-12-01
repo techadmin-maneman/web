@@ -98,6 +98,7 @@ describe("adding from the directory", () => {
         {
           pincode: "400050",
           area: "Bandra West",
+          neighbourhoods: [],
           city: "Mumbai",
           served: false,
           launch_on: null,
@@ -109,6 +110,7 @@ describe("adding from the directory", () => {
         {
           pincode: "400051",
           area: "Bandra East",
+          neighbourhoods: [],
           city: "Mumbai",
           served: false,
           launch_on: null,

@@ -50,6 +50,23 @@ test.describe("the service area", () => {
     await expect(row(page, "122018")).toContainText("Sec65");
   });
 
+  // Names the API refuses closed the drawer, lost what was typed, and said the pincode was unknown (ADR 0347).
+  test("keeps a pincode's drawer open, as typed, on neighbourhoods the API would refuse", async ({ page }) => {
+    await open(page, "/settings/areas");
+    await page.getByRole("button", { name: served.editLabel("110017") }).click();
+    const drawer = page.getByRole("dialog");
+    const box = drawer.getByLabel(served.neighbourhoods.label);
+    await box.fill("Saket; Sector 45/46");
+    let sent = 0;
+    page.on("request", (request) => {
+      if (request.method() === "POST" && request.url().endsWith("/api/service-area")) sent += 1;
+    });
+    await drawer.getByRole("button", { name: served.save }).click();
+    await expect(drawer).toContainText(served.badNeighbourhoods("110017"));
+    await expect(box).toHaveValue("Saket; Sector 45/46");
+    expect(sent).toBe(0);
+  });
+
   // A pincode added by mistake could only be left unserved.
   test("deletes a pincode we do not go to that nothing names, from its drawer", async ({ page }) => {
     await open(page, "/settings/areas", { "DELETE /api/pincodes/122018": empty() });
@@ -379,6 +396,7 @@ test.describe("the service area", () => {
     const added = {
       pincode: "400050",
       area: "Bandra West",
+      neighbourhoods: [],
       city: "Mumbai",
       served: false,
       launch_on: null,

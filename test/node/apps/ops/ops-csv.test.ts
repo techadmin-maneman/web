@@ -41,7 +41,7 @@ describe("reading the file ops upload", () => {
   it("reads a row's city and area where the file has them, for a pincode it would add", () => {
     const read = readServiceAreaCsv("pincode,city,area,served,launch_on\n400050,Mumbai,Bandra West,no,");
     expect(read.ok && read.rows).toEqual([
-      { pincode: "400050", served: false, launch_on: null, city: "Mumbai", area: "Bandra West" },
+      { pincode: "400050", served: false, launch_on: null, city: "Mumbai", area: "Bandra West", neighbourhoods: null },
     ]);
   });
 
@@ -56,8 +56,8 @@ describe("reading the file ops upload", () => {
   it("takes a launch date only as 2026-10-01, and a blank as none", () => {
     const read = readServiceAreaCsv("launch_on,pincode,served\n2026-10-01,110001,yes\n,110002,no");
     expect(read.ok && read.rows).toEqual([
-      { pincode: "110001", served: true, launch_on: "2026-10-01", city: "", area: "" },
-      { pincode: "110002", served: false, launch_on: null, city: "", area: "" },
+      { pincode: "110001", served: true, launch_on: "2026-10-01", city: "", area: "", neighbourhoods: null },
+      { pincode: "110002", served: false, launch_on: null, city: "", area: "", neighbourhoods: null },
     ]);
     expect(readServiceAreaCsv("pincode,served,launch_on\n110001,yes,01-10-2026")).toEqual({
       ok: false,
@@ -71,28 +71,59 @@ describe("reading the file ops upload", () => {
       'pincode,city,office_names,served,launch_on\r\n110017,Delhi,"Saket SO, Malviya Nagar SO",yes,2026-09-01',
     );
     expect(read.ok && read.rows).toEqual([
-      { pincode: "110017", served: true, launch_on: "2026-09-01", city: "Delhi", area: "" },
+      { pincode: "110017", served: true, launch_on: "2026-09-01", city: "Delhi", area: "", neighbourhoods: null },
     ]);
   });
 });
 
 describe("the list ops download", () => {
-  const SAKET = { pincode: "110017", area: "Saket, South", city: "Delhi", served: true, launch_on: "2026-09-01" };
-  const SECTOR_65 = { pincode: "122018", area: "Sector 65", city: "Gurgaon", served: false, launch_on: null };
+  const SAKET = {
+    pincode: "110017",
+    area: "Saket, South",
+    neighbourhoods: [],
+    city: "Delhi",
+    served: true,
+    launch_on: "2026-09-01",
+  };
+  const SECTOR_65 = {
+    pincode: "122018",
+    area: "Sector 65",
+    neighbourhoods: [],
+    city: "Gurgaon",
+    served: false,
+    launch_on: null,
+  };
   const PINCODES = [SAKET, SECTOR_65];
 
   it("reads back as it went out", () => {
     const read = readServiceAreaCsv(serviceAreaCsv(PINCODES));
     expect(read.ok && read.rows).toEqual([
-      { pincode: "110017", served: true, launch_on: "2026-09-01", city: "Delhi", area: "Saket, South" },
-      { pincode: "122018", served: false, launch_on: null, city: "Gurgaon", area: "Sector 65" },
+      {
+        pincode: "110017",
+        served: true,
+        launch_on: "2026-09-01",
+        city: "Delhi",
+        area: "Saket, South",
+        neighbourhoods: "",
+      },
+      { pincode: "122018", served: false, launch_on: null, city: "Gurgaon", area: "Sector 65", neighbourhoods: "" },
     ]);
+  });
+
+  // A pincode's neighbourhoods go out split by semicolons and come back as written (ADR 0347).
+  it("writes a pincode's neighbourhoods in their own column, and reads them back", () => {
+    const named = { ...SECTOR_65, neighbourhoods: ["Golf Course Extension Road", "Sohna Road"] };
+    expect(serviceAreaCsv([named]).split("\n")[1]).toBe(
+      "122018,Gurgaon,Sector 65,Golf Course Extension Road; Sohna Road,no,",
+    );
+    const read = readServiceAreaCsv(serviceAreaCsv([named]));
+    expect(read.ok && read.rows[0]?.neighbourhoods).toBe("Golf Course Extension Road; Sohna Road");
   });
 
   it("writes served as yes or no", () => {
     expect(serviceAreaCsv(PINCODES).split("\n").slice(1)).toEqual([
-      '110017,Delhi,"Saket, South",yes,2026-09-01',
-      "122018,Gurgaon,Sector 65,no,",
+      '110017,Delhi,"Saket, South",,yes,2026-09-01',
+      "122018,Gurgaon,Sector 65,,no,",
     ]);
   });
 
@@ -106,11 +137,11 @@ describe("the list ops download", () => {
 
   it("leaves a plain negative number as the number it is, which no spreadsheet runs", () => {
     const line = serviceAreaCsv([{ ...SECTOR_65, area: "-1500.00" }]).split("\n")[1];
-    expect(line).toBe("122018,Gurgaon,-1500.00,no,");
+    expect(line).toBe("122018,Gurgaon,-1500.00,,no,");
   });
 
   it("doubles a quote inside a quoted cell", () => {
     const line = serviceAreaCsv([{ ...SECTOR_65, area: 'Ram "Nagar", East' }]).split("\n")[1];
-    expect(line).toBe('122018,Gurgaon,"Ram ""Nagar"", East",no,');
+    expect(line).toBe('122018,Gurgaon,"Ram ""Nagar"", East",,no,');
   });
 });

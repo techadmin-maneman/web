@@ -9,6 +9,14 @@ export const packagesCopy = {
   name: "Name",
   code: "Code",
   create: "Add",
+  /** Add a package's boxes beyond its name, as the prototype asks them. */
+  newPackage: {
+    price: "Service visit, Rs.",
+    every: "Due every, days",
+    after: "Replacement due after, months",
+  },
+  /** A package added, a setting after its name not saved: why, said as the API said it; it is set below. */
+  addedWithout: (why: string) => `Added. Not saved: ${why}`,
   none: "No packages yet.",
   /** The chips over the list: the packages sold or still to be, those retired, or every one. */
   views: { label: "Show", current: "Current", retired: "Retired", all: "All" },
@@ -66,9 +74,6 @@ export const packagesCopy = {
     price: "Price",
     every: "Due every",
     after: "Due after",
-    total: "With its service visit",
-    hairSystemFrom: "Hair system from",
-    firstFitTotal: "With its service visit, from",
     cost: "Cost to us",
     notSet: "Not set",
   },
@@ -83,8 +88,13 @@ export const packagesCopy = {
     colour: "Colour",
     grey: "Grey, %",
     density: "Density, %",
+    price: "Price, Rs.",
     cost: "Cost to us, Rs.",
     create: "Add",
+    /** Add pressed with no price, or one that is not whole rupees. */
+    priceNeeded: "Whole rupees, Rs. 1 or more.",
+    /** A hair system added, its price refused: why, and where it is set. */
+    unpriced: (why: string) => `Added. Price not saved: ${why}`,
     open: (name: string) => `Open ${name}`,
     spec: (spec: {
       readonly base_width_in: number;
@@ -94,6 +104,11 @@ export const packagesCopy = {
       readonly density_percent: number;
     }) =>
       `${String(spec.base_width_in)} × ${String(spec.base_length_in)} in · #${spec.colour} · ` +
+      `${String(spec.grey_percent)}% grey · ${String(spec.density_percent)}% density`,
+    /** Its row's name, "8 × 10 in · #1B", with its blend beneath. */
+    size: (spec: { readonly base_width_in: number; readonly base_length_in: number; readonly colour: string }) =>
+      `${String(spec.base_width_in)} × ${String(spec.base_length_in)} in · #${spec.colour}`,
+    blend: (spec: { readonly grey_percent: number; readonly density_percent: number }) =>
       `${String(spec.grey_percent)}% grey · ${String(spec.density_percent)}% density`,
     offered: "On sale",
     retired: "Retired",
@@ -138,7 +153,7 @@ export const packagesCopy = {
     replace_after_months: "Between 1 and 36 months.",
     amount: "A whole number of rupees.",
     gst_percent: "A whole percentage.",
-    valid_from: "From today for a first price, from tomorrow for a change.",
+    valid_from: "Too early. Pick a later day.",
     hair_system: "Another hair system has that spec.",
     service_exists: "Another package or service has that name.",
     in_use: "Sold before, so it can be retired but not deleted.",

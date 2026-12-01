@@ -162,7 +162,7 @@ function FilePreview({
   onApply: () => void;
   onCancel: () => void;
 }) {
-  const describe = (row: Row) => copy.upload.state(row.served, row.launch_on);
+  const describe = (row: Row) => copy.upload.state(row.served, row.launch_on, row.neighbourhoods);
   if (rows.length === 0) {
     return (
       <InlineMessage tone="saved" className={form.saved}>

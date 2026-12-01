@@ -1,8 +1,8 @@
 // Growth's campaign links (docs/decisions/0288-attribution-and-conversions.md, docs/tracking.md): a society activation,
 // with its society, pincode, day and costs, at /s/<slug>; or an offer for an ad, a post or a newsletter at /o/<slug>.
 // Each sends the visitor to /book with its tags and its code, and may carry one of Finance's discount codes for the
-// first fit. A society's costs are spend entries on its link. A link is retired rather than deleted: its touches and
-// spend keep pointing at it.
+// first fit. A society's costs are spend entries on its link. A link is retired once anything came through it or was
+// spent on it, as its touches and spend keep pointing at it; until then, made by mistake, it is deleted (ADR 0283).
 
 import { PUBLIC_ORIGIN, type EnvironmentName } from "../../config/environments.ts";
 import { REF_ALPHABET } from "../../config/ref-tokens.ts";
@@ -17,7 +17,7 @@ import {
   type LinkKind,
 } from "../../policy/campaign-links.ts";
 import { cityHeld, spendStatement, type CostLine } from "../money/spend.ts";
-import { auditStatement, type AuditActor } from "../platform/audit.ts";
+import { auditStatement, auditStatementIfDeleted, type AuditActor } from "../platform/audit.ts";
 
 export interface CampaignLink {
   readonly id: string;
@@ -40,6 +40,8 @@ export interface CampaignLink {
   /** The visits, chats and calls that came through it, and the people they were. */
   readonly touches: number;
   readonly people: number;
+  /** Nothing came through it and nothing was spent on it, a cost taken off included: it may be deleted. */
+  readonly deletable: boolean;
 }
 
 interface Change {
@@ -100,13 +102,24 @@ const LISTED = `SELECT l.id, l.kind, l.slug, l.code, l.name, l.utm_source, l.utm
     l.held_date, d.code AS discount_code, l.created_by, l.created_at, l.retired_at,
     COALESCE((SELECT SUM(s.amount) FROM spend_entries s WHERE s.link_id = l.id AND s.removed_at IS NULL), 0) AS spent,
     (SELECT COUNT(*) FROM touches t WHERE t.link_id = l.id) AS touches,
-    (SELECT COUNT(DISTINCT t.person_id) FROM touches t WHERE t.link_id = l.id AND t.person_id IS NOT NULL) AS people
+    (SELECT COUNT(DISTINCT t.person_id) FROM touches t WHERE t.link_id = l.id AND t.person_id IS NOT NULL) AS people,
+    ${unused("l.id")} AS deletable
   FROM campaign_links l LEFT JOIN discount_codes d ON d.id = l.discount_code_id`;
+
+/** No touch came through the link and no spend entry names it, `id` the SQL for its ID. */
+function unused(id: string): string {
+  return `(NOT EXISTS (SELECT 1 FROM touches WHERE link_id = ${id})
+    AND NOT EXISTS (SELECT 1 FROM spend_entries WHERE link_id = ${id}))`;
+}
+
+type ListedRow = Omit<CampaignLink, "deletable"> & { readonly deletable: number };
+
+const listed = (row: ListedRow): CampaignLink => ({ ...row, deletable: row.deletable === 1 });
 
 /** Every link, the newest first. */
 export async function campaignLinks(db: D1Database): Promise<CampaignLink[]> {
-  const { results } = await db.prepare(`${LISTED} ORDER BY l.created_at DESC`).all<CampaignLink>();
-  return results;
+  const { results } = await db.prepare(`${LISTED} ORDER BY l.created_at DESC`).all<ListedRow>();
+  return results.map(listed);
 }
 
 /** Why a link cannot be made as asked. */
@@ -227,9 +240,9 @@ export async function addCampaignLink(
       if (!failedUniqueOn(error, "campaign_links") || tried === 3) throw error;
     }
   }
-  const made = await db.prepare(`${LISTED} WHERE l.id = ?1`).bind(id).first<CampaignLink>();
+  const made = await db.prepare(`${LISTED} WHERE l.id = ?1`).bind(id).first<ListedRow>();
   if (made === null) throw new Error("campaign_link_missing");
-  return made;
+  return listed(made);
 }
 
 /** Retires a link; false for one already retired or not ours. */
@@ -254,15 +267,52 @@ export async function retireCampaignLink(db: D1Database, change: Change & { read
   return true;
 }
 
+/** Deletes a link made by mistake, while nothing came through it and nothing was spent on it. */
+export async function deleteCampaignLink(
+  db: D1Database,
+  change: Change & { readonly id: string },
+): Promise<"deleted" | "in_use" | "not_found"> {
+  const link = await db
+    .prepare("SELECT slug, name FROM campaign_links WHERE id = ?1")
+    .bind(change.id)
+    .first<{ slug: string; name: string }>();
+  if (link === null) return "not_found";
+  await db.batch([
+    db.prepare(`DELETE FROM campaign_links WHERE id = ?1 AND ${unused("?1")}`).bind(change.id),
+    auditStatementIfDeleted(
+      db,
+      {
+        surface: "ops",
+        actor: change.actor,
+        action: "campaign_link.delete",
+        subject: { kind: "campaign_link", id: change.id },
+        requestId: change.requestId,
+        detail: { slug: link.slug, name: link.name },
+      },
+      change.now,
+      { table: "campaign_links", column: "id", value: change.id },
+    ),
+  ]);
+  const kept = await db.prepare("SELECT 1 FROM campaign_links WHERE id = ?1").bind(change.id).first();
+  return kept === null ? "deleted" : "in_use";
+}
+
 /** Where a live link sends the visitor, by its kind's path and slug; null for one retired or not ours. */
 export async function landingOfLink(db: D1Database, kind: "s" | "o", slug: string): Promise<string | null> {
   const row = await db
     .prepare(
-      `SELECT kind, code, utm_source, utm_medium, utm_campaign FROM campaign_links
+      `SELECT kind, code, utm_source, utm_medium, utm_campaign, pincode FROM campaign_links
        WHERE slug = ?1 AND kind = ?2 AND retired_at IS NULL`,
     )
     .bind(slug, kind === "s" ? "society" : "offer")
-    .first<{ kind: LinkKind; code: string; utm_source: string; utm_medium: string; utm_campaign: string }>();
+    .first<{
+      kind: LinkKind;
+      code: string;
+      utm_source: string;
+      utm_medium: string;
+      utm_campaign: string;
+      pincode: string | null;
+    }>();
   if (row === null) return null;
   return landingOf({
     kind: row.kind,
@@ -270,6 +320,7 @@ export async function landingOfLink(db: D1Database, kind: "s" | "o", slug: strin
     utmSource: row.utm_source,
     utmMedium: row.utm_medium,
     utmCampaign: row.utm_campaign,
+    pincode: row.pincode,
   });
 }
 

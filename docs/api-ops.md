@@ -14286,6 +14286,157 @@ Retire a link: it sends visitors to /book with nothing, and keeps what it brough
 }
 ```
 
+### DELETE /api/campaign-links/{id}
+
+Delete a link made by mistake, while nothing came through it and nothing was spent on it
+
+**204**: Deleted
+
+**400**: invalid_request
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**409**: in_use: something came through it or was spent on it; retire it instead
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "in_use"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
 ### GET /api/standard-costs
 
 Each first fit and replacement product still sold, with what it costs us today
@@ -46826,6 +46977,13 @@ Request body:
     "area": {
       "type": "string"
     },
+    "neighbourhoods": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The names people know it by, beside its area name; empty until ops give some."
+    },
     "city": {
       "type": "string"
     },
@@ -46871,6 +47029,7 @@ Request body:
   "required": [
     "pincode",
     "area",
+    "neighbourhoods",
     "city",
     "served",
     "launch_on",
@@ -52537,6 +52696,10 @@ Request body:
     },
     "people": {
       "type": "integer"
+    },
+    "deletable": {
+      "type": "boolean",
+      "description": "Nothing came through it and nothing was spent on it."
     }
   },
   "required": [
@@ -52558,7 +52721,8 @@ Request body:
     "retired_at",
     "spent",
     "touches",
-    "people"
+    "people",
+    "deletable"
   ],
   "additionalProperties": false
 }
@@ -54375,6 +54539,7 @@ Request body:
         "spend.import",
         "campaign_link.add",
         "campaign_link.retire",
+        "campaign_link.delete",
         "lead.call",
         "client.heard_from",
         "client.sharing_stop",
@@ -54416,6 +54581,7 @@ Request body:
         "slot_times.withdraw",
         "pincode.set",
         "pincode.rename",
+        "pincode.neighbourhoods",
         "pincode.add",
         "pincode.delete",
         "pincode.pause",
@@ -61679,6 +61845,15 @@ Request body:
             "type": "string",
             "pattern": "^[\\p{L}\\p{N}][\\p{L}\\p{N} .,'()&-]{1,39}$/u",
             "description": "A better name for the area than its post office's. Left out, the name stays."
+          },
+          "neighbourhoods": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[\\p{L}\\p{N}][\\p{L}\\p{N} .,'()&-]{1,39}$/u"
+            },
+            "maxItems": 12,
+            "description": "The names people know it by, which the site lists and /book matches (ADR 0347). Left out, they stay; an empty list clears them."
           }
         },
         "required": [
