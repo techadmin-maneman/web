@@ -31,6 +31,12 @@
   --field-cell: calc(50% - var(--sp-16));
 }
 
+/* A select's width is a choice's, at least an area's, wider than half a phone's row: in a pair it fills its cell. */
+.pairs select {
+  width: 100%;
+  min-width: 0;
+}
+
 /* Why a hair system just added has no price, beneath the list, set in as its rows are. */
 .unpricedSaid {
   margin: var(--sp-8) var(--sp-20) 0;

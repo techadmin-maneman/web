@@ -33,13 +33,24 @@ export interface AddedPackage {
   readonly said: string | null;
 }
 
-/** The boxes a draft refuses before anything is sent, each by the name the API refuses it by. */
-function refusedBoxes(draft: Draft): string[] {
+/** The bounds the list carries, which a new package's boxes keep to before anything is made. */
+export type PackageBounds = Pick<
+  Packages,
+  "min_every_days" | "max_every_days" | "min_after_months" | "max_after_months" | "max_amount"
+>;
+
+/** Whether typed is a whole number from low to high. */
+const within = (typed: string, low: number, high: number) =>
+  WHOLE.test(typed.trim()) && Number(typed) >= low && Number(typed) <= high;
+
+/** The boxes a draft refuses before anything is made, each by the name the API refuses it by. */
+function refusedBoxes(draft: Draft, bounds: PackageBounds): string[] {
+  const priced = WHOLE_RUPEES.test(draft.price.trim()) && paiseFromRupees(draft.price.trim()) <= bounds.max_amount;
   return [
     ...(draft.name.trim() === "" ? ["name"] : []),
-    ...(WHOLE_RUPEES.test(draft.price.trim()) ? [] : ["amount"]),
-    ...(WHOLE.test(draft.every.trim()) ? [] : ["service_every_days"]),
-    ...(WHOLE.test(draft.after.trim()) ? [] : ["replace_after_months"]),
+    ...(priced ? [] : ["amount"]),
+    ...(within(draft.every, bounds.min_every_days, bounds.max_every_days) ? [] : ["service_every_days"]),
+    ...(within(draft.after, bounds.min_after_months, bounds.max_after_months) ? [] : ["replace_after_months"]),
   ];
 }
 
@@ -60,13 +71,13 @@ async function addPackage(draft: Draft, today: string) {
     gst_percent: FIRST_GST,
     valid_from: today,
   });
-  let refused: Parameters<typeof errorText>[1] | null = null;
-  if (!changed.ok) refused = changed;
-  else if (!priced.ok) refused = priced;
+  // Each write refused is said, in turn; every package is read again, so its record shows the price just set.
+  const said = [changed, priced].flatMap((answer) => (answer.ok ? [] : [errorText(copy.errors, answer)]));
+  const now = await packagesApi.packages();
   const body: AddedPackage = {
-    packages: changed.ok ? changed.body : added.body,
+    packages: now.ok ? now.body : added.body,
     code,
-    said: refused === null ? null : copy.addedWithout(errorText(copy.errors, refused)),
+    said: said.length === 0 ? null : copy.addedWithout(said.join(" ")),
   };
   return { ok: true as const, body };
 }
@@ -74,6 +85,7 @@ async function addPackage(draft: Draft, today: string) {
 export function AddPackage(props: {
   /** India's date today, from which its visit's price is charged. */
   readonly today: string;
+  readonly bounds: PackageBounds;
   readonly onAdded: (added: AddedPackage) => void;
   readonly onCancel: () => void;
 }) {
@@ -88,7 +100,7 @@ export function AddPackage(props: {
       errors={copy.errors}
       boxes={["name", "amount", "service_every_days", "replace_after_months"]}
       send={() => {
-        const refused = refusedBoxes(draft);
+        const refused = refusedBoxes(draft, props.bounds);
         if (refused.length > 0)
           return Promise.resolve({ ok: false as const, code: "invalid_request", fields: refused });
         return addPackage(draft, props.today);

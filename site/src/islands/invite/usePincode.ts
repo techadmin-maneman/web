@@ -6,6 +6,34 @@ import { currentStep, pushStep } from "./history.ts";
 import { takeBroughtPincode } from "../../lib/brought-pincode.ts";
 import { takeEarlyCheck } from "./page.ts";
 
+/** What Check does with what is typed: say why not, check a pincode, or open the list of areas a name matches. */
+type OnCheck =
+  | { readonly kind: "say"; readonly words: string }
+  | { readonly kind: "pincode"; readonly pincode: string }
+  | { readonly kind: "list" };
+
+/** Below this, a name opens no list (the shared search's shortest query). */
+const SHORTEST_NAME = 3;
+
+/**
+ * Check on a name: the one pincode its areas are in, checked as if typed; the list again where they are in several, or
+ * for a name too short to search, more of it asked for; and, where none matches or the areas could not be read, so.
+ */
+async function onCheckOf(
+  typed: string,
+  matching: (query: string) => Promise<readonly string[] | null>,
+): Promise<OnCheck | null> {
+  const problem = pincodeProblem(typed);
+  if (problem === null) return null;
+  if (problem !== referral.pincode.pickArea) return { kind: "say", words: problem };
+  const pincodes = await matching(typed);
+  if (pincodes === null) return { kind: "say", words: referral.pincode.failed };
+  if (pincodes.length === 0) return { kind: "say", words: referral.pincode.noArea };
+  const [only] = pincodes;
+  if (pincodes.length === 1 && only !== undefined) return { kind: "pincode", pincode: only };
+  return typed.trim().length < SHORTEST_NAME ? { kind: "say", words: referral.pincode.pickArea } : { kind: "list" };
+}
+
 /** How many neighbourhoods a typed name offers at most. */
 const PLACES_SHOWN = 8;
 
@@ -48,10 +76,13 @@ function usePlaces(onChosen: (pincode: string) => void) {
   const found = useSuggestions(searchPlaces, (chosen: AddressSuggestion) => {
     onChosen(chosen.secondary);
   });
-  /** How many served areas a name matches, asked as Check is pressed, not from the list typing last drew. */
-  const matching = async (query: string): Promise<number> => {
+  /**
+   * How many served areas a name matches, asked as Check is pressed, not from the list typing last drew; null where the
+   * areas could not be read.
+   */
+  const matching = async (query: string): Promise<readonly string[] | null> => {
     const answer = await searchPlaces(query.trim());
-    return answer.ok ? answer.suggestions.length : 0;
+    return answer.ok ? [...new Set(answer.suggestions.map((place) => place.secondary))] : null;
   };
   return { ...found, matching };
 }
@@ -136,12 +167,15 @@ export function usePincode() {
     event.preventDefault();
     if (checking) return;
     placesFound.close();
-    const typedName = pincodeProblem(pincode) === referral.pincode.pickArea;
-    const problem =
-      typedName && (await placesFound.matching(pincode)) === 0 ? referral.pincode.noArea : pincodeProblem(pincode);
-    if (problem !== null) {
-      setError(problem);
+    const onCheck = await onCheckOf(pincode, placesFound.matching);
+    if (onCheck?.kind === "pincode") {
+      toCheck(onCheck.pincode);
+      return;
+    }
+    if (onCheck !== null) {
+      setError(onCheck.kind === "say" ? onCheck.words : null);
       setAnswer(null);
+      if (onCheck.kind === "list") placesFound.searchAfterTyping(pincode);
       field.current?.focus();
       return;
     }

@@ -15,8 +15,8 @@ export const packagesCopy = {
     every: "Due every, days",
     after: "Replacement due after, months",
   },
-  /** A package added, a setting after its name refused: why, and where it is set. */
-  addedWithout: (why: string) => `Added, but ${why.charAt(0).toLowerCase()}${why.slice(1)} Set it below.`,
+  /** A package added, a setting after its name not saved: why, said as the API said it; it is set below. */
+  addedWithout: (why: string) => `Package added. Not saved: ${why}`,
   none: "No packages yet.",
   /** The chips over the list: the packages sold or still to be, those retired, or every one. */
   views: { label: "Show", current: "Current", retired: "Retired", all: "All" },

@@ -191,7 +191,9 @@ test.describe("the packages", () => {
       ...PACKAGES,
       packages: [...PACKAGES.packages, { ...PACKAGES.packages[1], code: "mane_man_active", name: "Mane Man Active" }],
     };
+    // Every package is read again once the three writes are done, so the record shows the price just set.
     await open(page, "/settings/packages", {
+      "GET /api/packages": json(added),
       "POST /api/packages": json(added, 201),
       "PATCH /api/packages/mane_man_active": json(added),
       "POST /api/prices": json({ prices: PRICE_ROWS }),
@@ -207,7 +209,12 @@ test.describe("the packages", () => {
     await expect(adding.getByLabel(packagesCopy.newPackage.price)).toHaveAttribute("aria-invalid", "true");
     await expect(adding.getByText(packagesCopy.errors.amount).first()).toBeVisible();
 
+    // Days past the list's bounds are refused on their box, before the package is made.
     await adding.getByLabel(packagesCopy.newPackage.price).fill("2200");
+    await adding.getByLabel(packagesCopy.newPackage.every).fill("3");
+    await adding.getByRole("button", { name: packagesCopy.create, exact: true }).click();
+    await expect(adding.getByLabel(packagesCopy.newPackage.every)).toHaveAttribute("aria-invalid", "true");
+    await adding.getByLabel(packagesCopy.newPackage.every).fill("30");
     const request = posted(page, "/api/packages");
     const changed = page.waitForRequest(
       (asked) => asked.url().endsWith("/api/packages/mane_man_active") && asked.method() === "PATCH",
@@ -250,7 +257,7 @@ test.describe("the packages", () => {
     await expect(record).toContainText(packagesCopy.hairSystems.none);
     await record.getByRole("button", { name: packagesCopy.hairSystems.add }).click();
     // In a drawer of its own, in the package's place, as the prototype draws it.
-    const form = page.getByRole("dialog", { name: packagesCopy.hairSystems.addTitle }).getByRole("form");
+    const form = page.getByRole("dialog", { name: packagesCopy.hairSystems.addTitle });
     await form.getByLabel(packagesCopy.hairSystems.width).fill("8");
     await form.getByLabel(packagesCopy.hairSystems.length).fill("10");
     await form.getByLabel(packagesCopy.hairSystems.grey).fill("20");
@@ -288,7 +295,7 @@ test.describe("the packages", () => {
     const record = await opened(page, "Mane Man Natural");
     await record.getByRole("button", { name: packagesCopy.hairSystems.add }).click();
     // In a drawer of its own, in the package's place, as the prototype draws it.
-    const form = page.getByRole("dialog", { name: packagesCopy.hairSystems.addTitle }).getByRole("form");
+    const form = page.getByRole("dialog", { name: packagesCopy.hairSystems.addTitle });
     await form.getByLabel(packagesCopy.hairSystems.width).fill("8");
     await form.getByLabel(packagesCopy.hairSystems.length).fill("10");
     await form.getByLabel(packagesCopy.hairSystems.cost).fill("12000");
@@ -319,7 +326,7 @@ test.describe("the packages", () => {
     const record = await opened(page, "Mane Man Natural");
     await record.getByRole("button", { name: packagesCopy.hairSystems.add }).click();
     // In a drawer of its own, in the package's place, as the prototype draws it.
-    const form = page.getByRole("dialog", { name: packagesCopy.hairSystems.addTitle }).getByRole("form");
+    const form = page.getByRole("dialog", { name: packagesCopy.hairSystems.addTitle });
     await form.getByLabel(packagesCopy.hairSystems.width).fill("8");
     await form.getByLabel(packagesCopy.hairSystems.length).fill("10");
     await form.getByLabel(packagesCopy.hairSystems.price).fill("29800");

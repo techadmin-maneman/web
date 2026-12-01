@@ -25,7 +25,7 @@ import { useAccess } from "../lib/access.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import form from "@maneman/ui/forms.module.css";
 import { AddHairSystem } from "./AddHairSystem.tsx";
-import { AddPackage, type AddedPackage } from "./AddPackage.tsx";
+import { AddPackage, type AddedPackage, type PackageBounds } from "./AddPackage.tsx";
 import { PackageRecord } from "./PackageRecord.tsx";
 import { packagesApi, type Package, type Packages, type ProductCost } from "./packages-api.ts";
 import { pricesApi } from "../prices/index.ts";
@@ -179,13 +179,18 @@ function PackageList(props: {
 }
 
 /** Add a package, from the page's head, in a drawer of its own; its record opens once it is added. */
-function NewPackage(props: { readonly today: string; readonly onAdded: (added: AddedPackage) => void }) {
+function NewPackage(props: {
+  readonly today: string;
+  readonly bounds: PackageBounds;
+  readonly onAdded: (added: AddedPackage) => void;
+}) {
   return (
     <PageActions>
       <DrawerButton icon={ACTION_ICONS.plus} primary label={copy.add}>
         {(close) => (
           <AddPackage
             today={props.today}
+            bounds={props.bounds}
             onAdded={(added) => {
               close();
               props.onAdded(added);
@@ -273,6 +278,12 @@ export function PackagesScreen() {
   const [unpriced, setUnpriced] = useState<string | null>(null);
   // Why a package just added is missing a setting, said at the top of its record.
   const [addSaid, setAddSaid] = useState<string | null>(null);
+  /** A package's drawer opened, or none: what the last one said goes with it. */
+  const show = (code: string | null) => {
+    setUnpriced(null);
+    setAddSaid(null);
+    setOpen(code);
+  };
   const access = useAccess();
   const mayAdd = access.mayCall("POST /api/packages");
   const current = shown ?? (loaded.state === "loaded" ? loaded.value : null);
@@ -293,17 +304,17 @@ export function PackagesScreen() {
       {mayAdd && (
         <NewPackage
           today={current.today}
+          bounds={current}
           onAdded={(added) => {
             setShown(added.packages);
-            setUnpriced(null);
+            show(added.code);
             setAddSaid(added.said);
-            setOpen(added.code);
           }}
         />
       )}
       <Panel titleId="packages-title" title={copy.title} count={inView(current, view).length}>
         {current.packages.length > 0 && <ViewChoice packages={current} view={view} onView={setView} />}
-        <PackageList packages={current} view={view} costs={costsShown} onOpen={setOpen} />
+        <PackageList packages={current} view={view} costs={costsShown} onOpen={show} />
       </Panel>
       <Unsellable packages={current} view={view} />
       {opened !== undefined && addingTo === null && (
@@ -314,8 +325,7 @@ export function PackagesScreen() {
           onChanged={setShown}
           refresh={refresh}
           onClose={() => {
-            setOpen(null);
-            setAddSaid(null);
+            show(null);
           }}
           said={addSaid}
           unpriced={unpriced}
