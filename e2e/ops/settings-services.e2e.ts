@@ -155,7 +155,7 @@ test.describe("the packages", () => {
   test("opens a package's record in the drawer, only what ops set, each changed from its row", async ({ page }) => {
     await open(page, "/settings/packages", { "PATCH /api/packages/essential": json(PACKAGES) });
     const record = await opened(page, "Mane Man Essential");
-    await expect(record).not.toContainText("Hair system from");
+    await expect(record).not.toContainText(packagesCopy.columns.hairSystem);
     await expect(record).not.toContainText("With its service visit");
     await expect(record).toContainText("Rs. 2,500 from Fri 1 Oct");
 

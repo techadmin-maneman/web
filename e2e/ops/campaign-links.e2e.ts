@@ -7,6 +7,7 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { answer, empty, json, type Answers, type OpsReply } from "./fixtures.ts";
 import { campaignLinks as copy } from "../../apps/ops/src/content/campaign-links.ts";
+import { deleting } from "../../packages/ui/words.ts";
 
 const GREEN_VALLEY = {
   id: "33333333-3333-4333-8333-333333333333",
@@ -114,7 +115,7 @@ for (const size of [
       await expect(record(page).getByRole("button", { name })).toBeVisible();
     }
     // Something came through it, so it is retired, never deleted.
-    await expect(record(page).getByRole("button", { name: "Delete Green Valley Towers" })).toHaveCount(0);
+    await expect(record(page).getByRole("button", { name: deleting.label("Green Valley Towers") })).toHaveCount(0);
   });
 }
 
@@ -149,11 +150,13 @@ test("retires a link asked once, at its record's foot, and says so", async ({ pa
 test("deletes a link nothing came through, asked once, and says so", async ({ page }) => {
   await open(page, { width: 1440, height: 900 }, { "DELETE /api/campaign-links/{id}": empty() });
   await openRecord(page, "test");
-  await record(page).getByRole("button", { name: "Delete test" }).click();
+  await record(page)
+    .getByRole("button", { name: deleting.label("test") })
+    .click();
   const sent = page.waitForRequest(
     (request) => request.url().endsWith(`/api/campaign-links/${MISTAKE.id}`) && request.method() === "DELETE",
   );
-  await record(page).getByRole("button", { name: "Delete", exact: true }).click();
+  await record(page).getByRole("button", { name: deleting.confirm, exact: true }).click();
   await sent;
   await expect(record(page)).toHaveCount(0);
   await expect(page.getByRole("status").filter({ hasText: copy.deletedSaid })).toHaveText(copy.deletedSaid);
