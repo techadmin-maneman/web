@@ -10,8 +10,13 @@ const ServedCitiesSchema = z
   .object({
     cities: z.array(z.string()).openapi({ description: "Each city with a pincode ops serve, in the console's order." }),
     areas: z.record(z.string(), z.array(z.string())).openapi({
-      description: "Each of those cities' areas, as a client would recognise them, from its served pincodes, A to Z.",
+      description:
+        "Each of those cities' areas, as a client would recognise them: its served pincodes' neighbourhoods, or a " +
+        "pincode's area name where it has none, each once, A to Z (ADR 0347).",
     }),
+    places: z
+      .array(z.object({ name: z.string(), pincode: z.string() }).strict())
+      .openapi({ description: "Each of those names with its served pincode, which /book matches a typed name to." }),
   })
   .strict()
   .openapi("ServedCities");

@@ -46826,6 +46826,13 @@ Request body:
     "area": {
       "type": "string"
     },
+    "neighbourhoods": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The names people know it by, beside its area name; empty until ops give some."
+    },
     "city": {
       "type": "string"
     },
@@ -46871,6 +46878,7 @@ Request body:
   "required": [
     "pincode",
     "area",
+    "neighbourhoods",
     "city",
     "served",
     "launch_on",
@@ -54416,6 +54424,7 @@ Request body:
         "slot_times.withdraw",
         "pincode.set",
         "pincode.rename",
+        "pincode.neighbourhoods",
         "pincode.add",
         "pincode.delete",
         "pincode.pause",
@@ -61679,6 +61688,15 @@ Request body:
             "type": "string",
             "pattern": "^[\\p{L}\\p{N}][\\p{L}\\p{N} .,'()&-]{1,39}$/u",
             "description": "A better name for the area than its post office's. Left out, the name stays."
+          },
+          "neighbourhoods": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[\\p{L}\\p{N}][\\p{L}\\p{N} .,'()&-]{1,39}$/u"
+            },
+            "maxItems": 12,
+            "description": "The names people know it by, which the site lists and /book matches (ADR 0347). Left out, they stay; an empty list clears them."
           }
         },
         "required": [

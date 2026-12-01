@@ -3200,7 +3200,7 @@ Indexes:
 
 Every NCR pincode, its area and city, and whether and since when we serve it (ADR 0048, ADR 0061).
 
-Made by `0021_referrals.sql`; changed by `0043_area_names.sql`, `0167_cities_as_data.sql`, `0187_technician_days.sql`, `0197_pincode_launches.sql`.
+Made by `0021_referrals.sql`; changed by `0043_area_names.sql`, `0167_cities_as_data.sql`, `0187_technician_days.sql`, `0197_pincode_launches.sql`, `0247_pincode_neighbourhoods.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -3214,6 +3214,7 @@ Made by `0021_referrals.sql`; changed by `0043_area_names.sql`, `0167_cities_as_
 | `centre_lng` | REAL | yes |  |  |  |
 | `centre_asked_at` | TEXT | yes |  |  |  |
 | `paused_until` | TEXT | yes |  |  | A pincode served but taking no new clients until this India date: the site and the app offer no consultation there, and clients we already come to book as before. Null when it is not paused. |
+| `neighbourhoods` | TEXT | no | `'[]'` |  |  |
 
 Indexes:
 

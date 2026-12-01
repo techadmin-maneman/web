@@ -124,6 +124,7 @@ export const AUDIT_ACTIONS = [
   "slot_times.withdraw",
   "pincode.set",
   "pincode.rename",
+  "pincode.neighbourhoods",
   // A pincode ops add to the service area, unserved, in one of our cities.
   "pincode.add",
   "pincode.delete",

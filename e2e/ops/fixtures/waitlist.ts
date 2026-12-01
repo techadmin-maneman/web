@@ -59,6 +59,7 @@ export const UNHELD = {
 export const ADDED = {
   pincode: "560001",
   area: "MG Road",
+  neighbourhoods: [],
   city: "Bengaluru",
   served: false,
   launch_on: null,

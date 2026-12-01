@@ -97,6 +97,7 @@ const ACTIONS: Readonly<Record<ActivityAction, string>> = {
   "slot_times.withdraw": "Day times change withdrawn",
   "pincode.set": "Pincode served or stopped",
   "pincode.rename": "Area renamed",
+  "pincode.neighbourhoods": "Neighbourhoods changed",
   "pincode.add": "Pincode added",
   "pincode.delete": "Pincode deleted",
   "pincode.pause": "Pincode paused",

@@ -264,6 +264,7 @@ describe("adding a pincode", () => {
     expect(await answer.json()).toEqual({
       pincode: "400050",
       area: "Bandra West",
+      neighbourhoods: [],
       city: "Mumbai",
       served: false,
       launch_on: null,
@@ -408,6 +409,64 @@ describe("serving a pincode people are waiting for", () => {
  * all read. It starts as the shortest of the pincode's post offices, "until ops
  * give better ones" (docs/decisions/0048-referrals.md).
  */
+// The names people know a pincode by, which the site lists and /book matches (docs/decisions/0347-a-pincodes-neighbourhoods.md).
+describe("a pincode's neighbourhoods", () => {
+  beforeEach(async () => {
+    await pincode("122011", "Gurgaon", "Gurgaon Sector 56", 1, null);
+    await pincode("122018", "Gurgaon", "Gurgaon South City II", 1, null);
+  });
+
+  const name = (pincode: string, neighbourhoods: string[]) =>
+    post("/api/service-area", { changes: [{ pincode, served: true, launch_on: null, neighbourhoods }] });
+
+  it("keeps them, lists them, audits them, and an empty list clears them", async () => {
+    const names = ["Golf Course Road (Sectors 53-54)", "Golf Course Extension Road"];
+    expect(await (await name("122011", names)).json()).toMatchObject({ changed: 1 });
+    const listed = await (
+      await request(ops, "/api/service-area")
+    ).json<{ pincodes: { pincode: string; neighbourhoods: string[] }[] }>();
+    expect(listed.pincodes.find((each) => each.pincode === "122011")?.neighbourhoods).toEqual(names);
+    const { results } = await auditFor("pincode.neighbourhoods");
+    expect(JSON.parse(results[0]?.detail ?? "{}")).toEqual({ from: "", to: names.join("; ") });
+
+    // The same names again change nothing.
+    expect(await (await name("122011", names)).json()).toMatchObject({ changed: 0 });
+    expect(await (await name("122011", [])).json()).toMatchObject({ changed: 1 });
+    const cleared = await env.DB.prepare(
+      "SELECT neighbourhoods FROM serviceable_pincodes WHERE pincode = '122011'",
+    ).first();
+    expect(cleared).toEqual({ neighbourhoods: "[]" });
+  });
+
+  it("refuses a name an area could not have, one given twice, and more than twelve", async () => {
+    for (const neighbourhoods of [
+      ["=HYPERLINK(1)"],
+      ["Sohna Road", "Sohna Road"],
+      Array.from({ length: 13 }, (_, at) => `Sector ${String(at + 1)}`),
+    ]) {
+      expect((await name("122018", neighbourhoods)).status).toBe(400);
+    }
+    expect((await auditFor("pincode.neighbourhoods")).results).toHaveLength(0);
+  });
+
+  it("gives the site each served name once, A to Z, a pincode's area name where it has none, and each with its pincode", async () => {
+    await name("122011", ["Golf Course Extension Road", "Sector 56"]);
+    const site = await (
+      await request(appFor(), "/api/served-cities")
+    ).json<{
+      areas: Record<string, string[]>;
+      places: { name: string; pincode: string }[];
+    }>();
+    expect(site.areas.Gurgaon).toEqual(["Golf Course Extension Road", "Gurgaon South City II", "Sector 56"]);
+    expect(site.places).toEqual(
+      expect.arrayContaining([
+        { name: "Golf Course Extension Road", pincode: "122011" },
+        { name: "Gurgaon South City II", pincode: "122018" },
+      ]),
+    );
+  });
+});
+
 describe("the name ops give an area", () => {
   const PERSON = "44444444-4444-4444-8444-444444444441";
 

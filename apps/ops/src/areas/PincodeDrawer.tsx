@@ -1,5 +1,5 @@
-// One pincode's drawer at Settings › Areas (./ServedParts.tsx): its area's name, whether we go there and from when,
-// and, while we do not and nothing names it, the way to delete it (docs/decisions/0283-changed-and-deleted-while-unused.md).
+// One pincode's drawer at Settings › Areas (./ServedParts.tsx): its area's name and neighbourhoods (ADR 0347), whether
+// we go there and from when, and, while we do not and nothing names it, the way to delete it (ADR 0283).
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { CancelButton } from "@maneman/ui/CancelButton";
@@ -20,7 +20,7 @@ import { FormDrawer } from "@maneman/ui/FormDrawer";
 
 const copy = areas.served;
 
-/** One pincode's three settings, a box each, in a drawer beside the table; Save sends them. */
+/** One pincode's settings, a box each, in a drawer beside the table; Save sends them. */
 export function PincodeDrawer({
   pincode,
   row,
@@ -49,6 +49,17 @@ export function PincodeDrawer({
               value={next.area}
               onChange={(event) => {
                 setNext({ ...next, area: event.target.value });
+              }}
+            />
+          )}
+        </Field>
+        <Field label={copy.neighbourhoods.label} hint={copy.neighbourhoods.hint}>
+          {(control) => (
+            <TextInput
+              {...control}
+              value={next.neighbourhoods}
+              onChange={(event) => {
+                setNext({ ...next, neighbourhoods: event.target.value });
               }}
             />
           )}

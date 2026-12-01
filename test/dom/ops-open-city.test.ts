@@ -28,6 +28,7 @@ const listed = (pincode: string, area: string, held: DirectoryPincode["held"] = 
 const servedRow = (pincode: string, area: string, city: string): ServedPincode => ({
   pincode,
   area,
+  neighbourhoods: [],
   city,
   served: false,
   launch_on: null,
@@ -151,6 +152,7 @@ describe("a file's new pincodes", () => {
     pincode,
     city,
     area,
+    neighbourhoods: null,
     served,
     launch_on: "2026-09-01",
   });

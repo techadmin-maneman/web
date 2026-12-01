@@ -1493,6 +1493,7 @@ export interface Rows {
     readonly centre_lng: number | null;
     readonly centre_asked_at: string | null;
     readonly paused_until: string | null;
+    readonly neighbourhoods: string;
   };
   readonly services: {
     readonly kind: string;

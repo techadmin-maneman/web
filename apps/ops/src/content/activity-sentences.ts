@@ -398,6 +398,7 @@ export const DONE: Readonly<Record<ActivityAction, string>> = {
   "slot_times.withdraw": "withdrew a change of visit times",
   "pincode.set": "served or stopped pincode {name}",
   "pincode.rename": "renamed the area of pincode {name}",
+  "pincode.neighbourhoods": "changed the neighbourhoods of pincode {name}",
   "pincode.add": "added pincode {name}",
   "pincode.delete": "deleted pincode {name}",
   "pincode.pause": "paused pincode {name}",

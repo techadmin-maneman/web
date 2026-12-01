@@ -7,6 +7,9 @@ export const AreaSchema = z
   .object({
     pincode: z.string(),
     area: z.string(),
+    neighbourhoods: z
+      .array(z.string())
+      .openapi({ description: "The names people know it by, beside its area name; empty until ops give some." }),
     city: z.string(),
     served: z.boolean(),
     launch_on: z.union([z.iso.date(), z.null()]),
