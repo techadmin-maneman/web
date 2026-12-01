@@ -1,5 +1,5 @@
-// The console's CSV files, each cell written so a spreadsheet shows it as the text it is. ./save-file.ts hands one
-// to the browser.
+// The console's CSV files, each cell written so a spreadsheet shows it as the text it is, and a file's line read back
+// into its cells. ./save-file.ts hands one to the browser.
 
 /**
  * A cell as a file writes it. One a spreadsheet would run as a formula -- it opens with = + - @, a tab or a carriage
@@ -14,3 +14,23 @@ export function csvCell(value: string): string {
 /** Rows of cells as a file's text, a line each. */
 export const csvText = (rows: readonly (readonly string[])[]): string =>
   rows.map((row) => row.map(csvCell).join(",")).join("\n");
+
+/** A line of a CSV as its cells, trimmed: commas between them, a cell in double quotes may hold commas and doubled quotes. */
+export function csvFields(line: string): string[] {
+  const out: string[] = [];
+  let field = "";
+  let quoted = false;
+  for (let index = 0; index < line.length; index += 1) {
+    const char = line[index];
+    if (char === '"' && quoted && line[index + 1] === '"') {
+      field += '"';
+      index += 1;
+    } else if (char === '"') quoted = !quoted;
+    else if (char === "," && !quoted) {
+      out.push(field.trim());
+      field = "";
+    } else field += char ?? "";
+  }
+  out.push(field.trim());
+  return out;
+}

@@ -126,6 +126,69 @@ export const stock = {
     same: "Matches what’s held. Records the count only.",
   },
   recorded: "Recorded.",
+  /** Movements from a file (docs/decisions/0349-stock-movements-from-a-file.md). */
+  upload: {
+    title: "Upload movements",
+    template: "Download template",
+    templateName: "stock-movements.csv",
+    /** The template's columns, read back whatever their case or spacing. */
+    heads: {
+      movement: "Movement",
+      placeId: "Place ID",
+      place: "Place",
+      itemCode: "Item code",
+      item: "Item",
+      unit: "Unit",
+      onHand: "On hand",
+      quantity: "Quantity",
+      toPlace: "To place",
+      lot: "Lot",
+      expires: "Expires",
+      note: "Note",
+    },
+    file: "File",
+    fileHint: "Movement: delivery, transfer, count or write-off. A count’s quantity is the number counted.",
+    header: "Not the template. Download it and fill that in.",
+    empty: "Nothing to record. Add a movement and quantity to a row.",
+    read: (rows: number) => (rows === 1 ? "1 movement to record." : `${String(rows)} movements to record.`),
+    refused: (rows: number) =>
+      rows === 1
+        ? "1 row can’t be recorded. Fix it and upload again."
+        : `${String(rows)} rows can’t be recorded. Fix them and upload again.`,
+    row: (row: number, why: string) => `Row ${String(row)}: ${why}`,
+    more: (rows: number) => `And ${String(rows)} more.`,
+    whys: {
+      movement: "Movement must be delivery, transfer, count or write-off.",
+      item: "Unknown item code.",
+      hairSystem: "Record hair systems one at a time.",
+      place: "Unknown place.",
+      delivery: "Deliveries go into the warehouse, with a national role.",
+      quantity: "Quantity must be a whole number, 1 or more (0 for a count).",
+      to: "Unknown place to transfer to.",
+      same: "Transfer to a different place.",
+      note: "A write-off needs a note.",
+      noteLong: "Note over 200 characters.",
+      lot: "Lot over 40 characters.",
+      expires: "Expiry isn’t a date. Write it as 31-03-2027.",
+      held: "More than the place holds.",
+    },
+    submit: (rows: number) => {
+      if (rows === 0) return "Record movements";
+      return rows === 1 ? "Record 1 movement" : `Record ${String(rows)} movements`;
+    },
+    recording: "Recording…",
+    missing: "Choose the file first.",
+    fixFirst: "Fix the rows refused first.",
+    done: (rows: number) => (rows === 1 ? "Recorded 1 movement." : `Recorded ${String(rows)} movements.`),
+    /** A row refused or failing as it was written: those before it landed, and are not to go again. */
+    stopped: (rows: number, row: number, why: string | null) =>
+      `${rows === 0 ? "" : `Rows up to ${String(row - 1)} recorded: delete them. `}Row ${String(row)} not recorded${why === null ? "." : `: ${why}`}`,
+    /** A request refused before it wrote anything, after the rows before it landed. */
+    partly: (row: number) => `Rows up to ${String(row)} recorded: delete them before uploading again.`,
+    /** A request whose answer never came: any of its rows may have landed. */
+    unsure: (sure: number | null, maybe: number) =>
+      `${sure === null ? "" : `Rows up to ${String(sure)} recorded. `}Rows up to ${String(maybe)} may be too: check Latest movements before uploading them again.`,
+  },
   movements: {
     title: "Latest movements",
     narrow: "Filter movements",
@@ -143,6 +206,7 @@ export const stock = {
   /** A refusal, said of the box it names (src/routes/ops/stock.ts). */
   errors: {
     not_permitted: NOT_PERMITTED,
+    not_found: "A place in the file is outside your cities.",
     consumable_code: changed("That consumable is no longer listed."),
     from: changed("Unknown place."),
     to: "From and to must be different places.",

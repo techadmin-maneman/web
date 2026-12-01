@@ -21,6 +21,7 @@ import { Narrowing, SortHeads, TableEnd } from "@maneman/ui/TableTools";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
 import { placeName } from "./StockForm.tsx";
 import { RecordMovement } from "./RecordMovement.tsx";
+import { UploadMovements } from "./UploadMovements.tsx";
 import type { LabelsFor } from "./Labels.tsx";
 import { firstShowing, Grouping, NarrowChips, OnHand, type Narrowed, type Showing } from "./OnHand.tsx";
 import { StockFigures } from "./StockFigures.tsx";
@@ -182,10 +183,19 @@ function OnHandView({ stock, onChanged }: { stock: Stock; onChanged: (next: Stoc
   );
 }
 
-/** Recording a movement, from the page's head: a hair system's delivery answers where its labels are. */
+/**
+ * Recording a movement, or a file of them, from the page's head: a hair system's delivery answers where its labels
+ * are; a file holds no hair system.
+ */
 function RecordFromHead(props: { stock: Stock; onRecorded: (after: Stock, labels: LabelsFor | null) => void }) {
   return (
     <PageActions>
+      <UploadMovements
+        stock={props.stock}
+        onRecorded={(after) => {
+          props.onRecorded(after, null);
+        }}
+      />
       <RecordMovement
         stock={props.stock}
         onRecorded={(after, recorded, close) => {
