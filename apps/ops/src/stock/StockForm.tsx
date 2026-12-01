@@ -70,6 +70,9 @@ export const recordablePlaces = (stock: Stock): Place[] =>
 /** The places a movement may name: those the caller may record at, by name, as `placeChoices` gives them. */
 const recordableChoices = (stock: Stock): Choice[] => placeChoices(stock).filter(([id]) => mayRecordAt(stock, id));
 
+/** Whether a transfer has two places to name, one to send from and another to send to. */
+export const mayTransfer = (stock: Stock) => recordableChoices(stock).length > 1;
+
 /** A place's name, with its city where another place has the same name: two technicians can share one. */
 function named(stock: Stock, place: Place): string {
   const same = [...stock.places, ...stock.other_places].filter((each) => each.name === place.name);
