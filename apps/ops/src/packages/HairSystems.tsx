@@ -1,6 +1,7 @@
 // A package's hair systems (docs/decisions/0211-packages.md): each its own stock code, made to a spec and sold at a
 // price of its own. A row opens its record beneath the list, where its price and its cost change in place; one never
-// stocked may be deleted, any other retired. A new one is added to the package with its spec and its cost.
+// stocked may be deleted, any other retired. A new one is added to the package with its spec, its price, from today,
+// and its cost.
 
 import { SubmitButton } from "@maneman/ui/SubmitButton";
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
@@ -9,7 +10,8 @@ import { CancelButton } from "@maneman/ui/CancelButton";
 import { Button } from "@maneman/ui/Button";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Field, NumberInput, Select } from "@maneman/ui/Field";
-import { Table } from "@maneman/ui/Table";
+import { FIGURE, Table, TableScroll } from "@maneman/ui/Table";
+import form from "@maneman/ui/forms.module.css";
 import { TextButton } from "@maneman/ui/TextLink";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { DENSITIES } from "@maneman/web-kit/hair-profile";
@@ -17,7 +19,7 @@ import { paiseFromRupees, rupees } from "@maneman/web-kit/money";
 import { errorText } from "@maneman/web-kit/refusal";
 import { useState } from "react";
 import { DeleteAction } from "@maneman/ui/DeleteAction";
-import { PriceRow, priceText } from "../prices/index.ts";
+import { PriceRow, priceText, pricesApi } from "../prices/index.ts";
 import { MoneyRow } from "@maneman/ui/RecordRows";
 import { Refusal } from "@maneman/ui/Refusal";
 import { RowHead } from "@maneman/ui/RowHead";
@@ -41,18 +43,28 @@ interface Draft {
   readonly colour: string;
   readonly grey: string;
   readonly density: string;
+  readonly price: string;
   readonly cost: string;
 }
 
-const BLANK: Draft = { width: "", length: "", colour: "1B", grey: "0", density: "100", cost: "" };
+const BLANK: Draft = { width: "", length: "", colour: "1B", grey: "0", density: "100", price: "", cost: "" };
 
-function Figure(props: { readonly label: string; readonly value: string; readonly onChange: (value: string) => void }) {
+/** The GST a first price carries, as every price in the book does. */
+const FIRST_GST = 18;
+
+function Figure(props: {
+  readonly label: string;
+  readonly value: string;
+  readonly onChange: (value: string) => void;
+  /** Rupees take an amount's box; inches and percentages a figure's. */
+  readonly amount?: boolean;
+}) {
   return (
-    <Field label={props.label} className={styles.addField}>
+    <Field label={props.label} className={form.field}>
       {(control) => (
         <NumberInput
           {...control}
-          width="figure"
+          width={props.amount === true ? "amount" : "figure"}
           type="text"
           inputMode="decimal"
           maxLength={10}
@@ -73,7 +85,7 @@ function Choice(props: {
   readonly onChange: (value: string) => void;
 }) {
   return (
-    <Field label={props.label} className={styles.addField}>
+    <Field label={props.label} className={form.field}>
       {(control) => (
         <Select
           {...control}
@@ -97,6 +109,8 @@ function Choice(props: {
 /** A new hair system in this package: its spec and what one costs us. */
 function AddHairSystem(props: {
   readonly product: string;
+  /** India's date today, from which its price is charged. */
+  readonly today: string;
   readonly onAdded: () => Promise<void>;
   readonly onCancel: () => void;
 }) {
@@ -121,6 +135,15 @@ function AddHairSystem(props: {
         setRefused(errorText(errors, answer));
         return;
       }
+      const priced = await pricesApi.setPrice({
+        item: "hair_system",
+        tier: answer.body.code,
+        amount: paiseFromRupees(draft.price),
+        gst_percent: FIRST_GST,
+        valid_from: props.today,
+      });
+      // Added, it stays added: a price refused is said, and set again from its row.
+      if (!priced.ok) setRefused(copy.unpriced(errorText(packagesCopy.errors, priced)));
       await props.onAdded();
     });
   return (
@@ -133,7 +156,7 @@ function AddHairSystem(props: {
         void add();
       }}
     >
-      <div className={styles.addFields}>
+      <div className={form.fields}>
         <Figure label={copy.width} value={draft.width} onChange={edit("width")} />
         <Figure label={copy.length} value={draft.length} onChange={edit("length")} />
         <Choice
@@ -149,7 +172,8 @@ function AddHairSystem(props: {
           options={DENSITIES.map((each) => [String(each), `${String(each)}%`] as const)}
           onChange={edit("density")}
         />
-        <Figure label={copy.cost} value={draft.cost} onChange={edit("cost")} />
+        <Figure label={copy.price} value={draft.price} onChange={edit("price")} amount />
+        <Figure label={copy.cost} value={draft.cost} onChange={edit("cost")} amount />
       </div>
       <div className={styles.addActions}>
         <SubmitButton icon={ACTION_ICONS.plus} busy={busy}>
@@ -280,46 +304,50 @@ function HairSystemRecord(props: {
 /** The package's hair systems, a row each, its spec the way its record opens. */
 function HairSystemTable(props: {
   readonly chosen: Package;
+  /** Its section's title, which names the table's own scroll, so its head stays in the drawer's flow. */
+  readonly labelledBy: string;
   readonly open: string | null;
   readonly onOpen: (code: string | null) => void;
 }) {
   const { chosen, open } = props;
   if (chosen.hair_systems.length === 0) return <EmptyState look="panel" line={copy.none} />;
   return (
-    <Table>
-      <thead>
-        <tr>
-          {Object.values(copy.columns).map((column) => (
-            <th key={column} scope="col">
-              {column}
-            </th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>
-        {chosen.hair_systems.map((piece) => (
-          <tr key={piece.code}>
-            <RowHead>
-              <TextButton
-                compact
-                aria-expanded={open === piece.code}
-                aria-label={copy.open(specOf(piece))}
-                onClick={() => {
-                  props.onOpen(open === piece.code ? null : piece.code);
-                }}
-              >
-                {specOf(piece)}
-              </TextButton>
-            </RowHead>
-            <td>{piece.price === null ? packagesCopy.unpriced : priceText(piece.price)}</td>
-            <td>{rupees(piece.unit_cost)}</td>
-            <td>
-              <Badge tone={piece.offered ? "done" : "neutral"}>{piece.offered ? copy.offered : copy.retired}</Badge>
-            </td>
+    <TableScroll labelledBy={props.labelledBy}>
+      <Table>
+        <thead>
+          <tr>
+            {Object.values(copy.columns).map((column) => (
+              <th key={column} scope="col">
+                {column}
+              </th>
+            ))}
           </tr>
-        ))}
-      </tbody>
-    </Table>
+        </thead>
+        <tbody>
+          {chosen.hair_systems.map((piece) => (
+            <tr key={piece.code}>
+              <RowHead meta={copy.blend(piece)}>
+                <TextButton
+                  compact
+                  aria-expanded={open === piece.code}
+                  aria-label={copy.open(specOf(piece))}
+                  onClick={() => {
+                    props.onOpen(open === piece.code ? null : piece.code);
+                  }}
+                >
+                  {copy.size(piece)}
+                </TextButton>
+              </RowHead>
+              <td className={FIGURE}>{piece.price === null ? packagesCopy.unpriced : priceText(piece.price)}</td>
+              <td className={FIGURE}>{rupees(piece.unit_cost)}</td>
+              <td>
+                <Badge tone={piece.offered ? "done" : "neutral"}>{piece.offered ? copy.offered : copy.retired}</Badge>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </Table>
+    </TableScroll>
   );
 }
 
@@ -327,6 +355,7 @@ export function HairSystems(props: {
   readonly chosen: Package;
   readonly today: string;
   readonly refresh: () => Promise<void>;
+  readonly labelledBy: string;
 }) {
   const { chosen, today, refresh } = props;
   const access = useAccess();
@@ -335,7 +364,7 @@ export function HairSystems(props: {
   const opened = chosen.hair_systems.find((piece) => piece.code === open);
   return (
     <>
-      <HairSystemTable chosen={chosen} open={open} onOpen={setOpen} />
+      <HairSystemTable chosen={chosen} labelledBy={props.labelledBy} open={open} onOpen={setOpen} />
       {opened !== undefined && (
         <HairSystemRecord
           key={opened.code}
@@ -351,6 +380,7 @@ export function HairSystems(props: {
         (adding ? (
           <AddHairSystem
             product={chosen.code}
+            today={today}
             onAdded={async () => {
               setAdding(false);
               await refresh();

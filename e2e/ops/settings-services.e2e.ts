@@ -90,9 +90,12 @@ test.describe("the consultation and the late fees", () => {
 });
 
 test.describe("the packages", () => {
+  // A package's record opens in the drawer beside the list, as every other record's does; it was a panel beneath it.
   const opened = async (page: Page, name: string) => {
     await page.getByRole("button", { name: packagesCopy.open(name), exact: true }).click();
-    return panel(page, name);
+    const record = page.getByRole("dialog", { name });
+    await expect(record).toBeVisible();
+    return record;
   };
 
   // Prices were text ("From Rs. 32,000, with its service visit") that hid their parts, and nothing showed a margin.
@@ -148,11 +151,12 @@ test.describe("the packages", () => {
     expect(await axeViolations(page)).toEqual([]);
   });
 
-  test("opens a package's record beneath the list, each part's figures changed from its row", async ({ page }) => {
+  // The record read out what a first fit and a replacement come to, rows no one could set; the list says it.
+  test("opens a package's record in the drawer, only what ops set, each changed from its row", async ({ page }) => {
     await open(page, "/settings/packages", { "PATCH /api/packages/essential": json(PACKAGES) });
     const record = await opened(page, "Mane Man Essential");
-    await expect(record).toContainText(`${packagesCopy.rows.hairSystemFrom}Rs. 29,800`);
-    await expect(record).toContainText(`${packagesCopy.rows.firstFitTotal}Rs. 32,000`);
+    await expect(record).not.toContainText("Hair system from");
+    await expect(record).not.toContainText("With its service visit");
     await expect(record).toContainText("Rs. 2,500 from Fri 1 Oct");
 
     const every = record.getByRole("button", { name: `${EDITING.change} ${packagesCopy.rows.every}` });
@@ -185,12 +189,14 @@ test.describe("the packages", () => {
       packages: [...PACKAGES.packages, { ...PACKAGES.packages[1], code: "mane_man_active", name: "Mane Man Active" }],
     };
     await open(page, "/settings/packages", { "POST /api/packages": json(added, 201) });
+    // From the page's head, in a drawer of its own, as every other record is added.
     await page.getByRole("button", { name: packagesCopy.add }).click();
-    await page.getByLabel(packagesCopy.name).fill("Mane Man Active");
+    const adding = page.getByRole("dialog", { name: packagesCopy.add });
+    await adding.getByLabel(packagesCopy.name).fill("Mane Man Active");
     const request = posted(page, "/api/packages");
-    await page.getByRole("button", { name: packagesCopy.create, exact: true }).click();
+    await adding.getByRole("button", { name: packagesCopy.create, exact: true }).click();
     expect((await request).postDataJSON()).toEqual({ name: "Mane Man Active" });
-    await expect(panel(page, "Mane Man Active")).toBeVisible();
+    await expect(page.getByRole("dialog", { name: "Mane Man Active" })).toBeVisible();
   });
 
   test("deletes a package never sold, once asked, and keeps one sold to retire", async ({ page }) => {
@@ -199,14 +205,19 @@ test.describe("the packages", () => {
     await expect(sold.getByRole("button", { name: `${packagesCopy.foot.delete} Mane Man Essential` })).toHaveCount(0);
     await expect(sold.getByRole("button", { name: `${packagesCopy.foot.retire} Mane Man Essential` })).toBeVisible();
 
+    await page.keyboard.press("Escape");
     const fresh = await opened(page, "Mane Man Natural");
     await fresh.getByRole("button", { name: `${packagesCopy.foot.delete} Mane Man Natural` }).click();
     await expect(fresh).toContainText(packagesCopy.foot.deleteAsk("Mane Man Natural"));
   });
 
-  test("adds a hair system to a package by its spec and its cost, and reads the package again", async ({ page }) => {
+  // A hair system was added with no price, and priced only once its row was found again.
+  test("adds a hair system by its spec, its price from today and its cost, and reads the package again", async ({
+    page,
+  }) => {
     await open(page, "/settings/packages", {
       "POST /api/hair-systems": json({ code: "hs_natural_8x10_1b_g20_d100" }),
+      "POST /api/prices": json({ prices: PRICE_ROWS }),
     });
     const record = await opened(page, "Mane Man Natural");
     await expect(record).toContainText(packagesCopy.hairSystems.none);
@@ -215,8 +226,10 @@ test.describe("the packages", () => {
     await form.getByLabel(packagesCopy.hairSystems.width).fill("8");
     await form.getByLabel(packagesCopy.hairSystems.length).fill("10");
     await form.getByLabel(packagesCopy.hairSystems.grey).fill("20");
+    await form.getByLabel(packagesCopy.hairSystems.price).fill("29800");
     await form.getByLabel(packagesCopy.hairSystems.cost).fill("12000");
     const sent = posted(page, "/api/hair-systems");
+    const priced = posted(page, "/api/prices");
     const reread = page.waitForRequest((request) => request.url().endsWith("/api/packages"));
     await form.getByRole("button", { name: packagesCopy.hairSystems.create }).click();
     expect((await sent).postDataJSON()).toEqual({
@@ -227,6 +240,13 @@ test.describe("the packages", () => {
       grey_percent: 20,
       density_percent: 100,
       unit_cost: 1_200_000,
+    });
+    expect((await priced).postDataJSON()).toEqual({
+      item: "hair_system",
+      tier: "hs_natural_8x10_1b_g20_d100",
+      amount: 2_980_000,
+      gst_percent: 18,
+      valid_from: "2027-09-21",
     });
     await reread;
   });
@@ -288,7 +308,10 @@ test.describe("the packages", () => {
       grey_percent: 0,
       density_percent: 100,
     });
-    await expect(record.getByRole("row").filter({ hasText: spec })).toContainText("Rs. 29,800");
+    // Its size names the row, its blend on a line beneath.
+    const size = packagesCopy.hairSystems.size({ base_width_in: 8, base_length_in: 10, colour: "1B" });
+    await expect(record.getByRole("row").filter({ hasText: size })).toContainText("Rs. 29,800");
+    await expect(record.getByRole("row").filter({ hasText: size })).toContainText("0% grey · 100% density");
     await record.getByRole("button", { name: packagesCopy.hairSystems.open(spec) }).click();
     const piece = record.getByRole("group", { name: PACKAGES.packages[0]?.hair_systems[0]?.name ?? "" });
     await expect(shown(piece, packagesCopy.hairSystems.columns.cost)).toContainText("Rs. 8,000");

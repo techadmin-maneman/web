@@ -55,11 +55,11 @@
     outline: none;
   }
 
-  /* The head stays in view as the body scrolls, and its cross with it. */
+  /* The head stays in view as the body scrolls, and its cross with it, over a table's held head scrolling under it. */
   .head {
     position: sticky;
     top: 0;
-    z-index: var(--z-raised);
+    z-index: calc(var(--z-sticky-corner) + 1);
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -111,7 +111,7 @@
   .foot {
     position: sticky;
     bottom: 0;
-    z-index: var(--z-raised);
+    z-index: calc(var(--z-sticky-corner) + 1);
     display: flex;
     flex-wrap: wrap;
     align-items: center;

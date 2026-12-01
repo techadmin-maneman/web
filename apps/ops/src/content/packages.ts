@@ -66,9 +66,6 @@ export const packagesCopy = {
     price: "Price",
     every: "Due every",
     after: "Due after",
-    total: "With its service visit",
-    hairSystemFrom: "Hair system from",
-    firstFitTotal: "With its service visit, from",
     cost: "Cost to us",
     notSet: "Not set",
   },
@@ -83,8 +80,11 @@ export const packagesCopy = {
     colour: "Colour",
     grey: "Grey, %",
     density: "Density, %",
+    price: "Price, Rs.",
     cost: "Cost to us, Rs.",
     create: "Add",
+    /** A hair system added, its price refused: why, and where it is set. */
+    unpriced: (why: string) => `Added without its price: ${why} Set it in its row.`,
     open: (name: string) => `Open ${name}`,
     spec: (spec: {
       readonly base_width_in: number;
@@ -94,6 +94,11 @@ export const packagesCopy = {
       readonly density_percent: number;
     }) =>
       `${String(spec.base_width_in)} × ${String(spec.base_length_in)} in · #${spec.colour} · ` +
+      `${String(spec.grey_percent)}% grey · ${String(spec.density_percent)}% density`,
+    /** Its row's name, "8 × 10 in · #1B", with its blend beneath. */
+    size: (spec: { readonly base_width_in: number; readonly base_length_in: number; readonly colour: string }) =>
+      `${String(spec.base_width_in)} × ${String(spec.base_length_in)} in · #${spec.colour}`,
+    blend: (spec: { readonly grey_percent: number; readonly density_percent: number }) =>
       `${String(spec.grey_percent)}% grey · ${String(spec.density_percent)}% density`,
     offered: "On sale",
     retired: "Retired",

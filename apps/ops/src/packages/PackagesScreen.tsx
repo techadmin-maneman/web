@@ -1,29 +1,26 @@
 // Settings · Packages (docs/decisions/0211-packages.md): every package as a row, each part's price a column of its own,
-// what a first fit comes to and what it leaves us; a row opens its record beneath the list, where each value changes in
-// place (docs/decisions/0212-editing-in-place.md). Every write answers every package as it stands, so the page follows.
+// what a first fit comes to and what it leaves us; a row opens its record in the drawer beside the list, where each
+// value changes in place (docs/decisions/0212-editing-in-place.md), and a new one is added in a drawer of its own.
+// Every write answers every package as it stands, so the page follows.
 
-import { SubmitButton } from "@maneman/ui/SubmitButton";
+import { AddForm } from "@maneman/ui/AddForm";
+import { DrawerButton } from "@maneman/ui/DrawerButton";
+import { FormDrawer } from "@maneman/ui/FormDrawer";
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Notice } from "@maneman/ui/Notice";
 import { PageActions, useHeaderSub } from "../frame/PageHead.tsx";
-import { Button } from "@maneman/ui/Button";
-import { CancelButton } from "@maneman/ui/CancelButton";
 import { EmptyState } from "@maneman/ui/EmptyState";
-import { Label, TextInput } from "@maneman/ui/Field";
+import { Field, TextInput } from "@maneman/ui/Field";
 import { Panel } from "@maneman/ui/Panel";
 import { FIGURE, Table, TableScroll } from "@maneman/ui/Table";
 import { TextButton } from "@maneman/ui/TextLink";
 import { ToggleButton } from "@maneman/ui/ToggleButton";
 import { useLoad } from "@maneman/ui/useLoad";
-import { useOneAtATime } from "@maneman/ui/useOneAtATime";
-import { useRowPanel, type RowOpener } from "@maneman/ui/useRowPanel";
 import { shortDate } from "@maneman/web-kit/dates";
-import { errorText } from "@maneman/web-kit/refusal";
 import { quantity } from "@maneman/web-kit/figures";
 import { useState } from "react";
 import { Badge } from "@maneman/ui/Badge";
 import { RowHead } from "@maneman/ui/RowHead";
-import { Refusal } from "@maneman/ui/Refusal";
 import { priceText } from "../prices/index.ts";
 import { packagesCopy as copy } from "../content/packages.ts";
 import { useAccess } from "../lib/access.ts";
@@ -134,7 +131,7 @@ function PackageList(props: {
   readonly packages: Packages;
   readonly view: View;
   readonly costs: readonly ProductCost[];
-  readonly opener: RowOpener;
+  readonly onOpen: (code: string) => void;
 }) {
   const { today } = props.packages;
   const packages = inView(props.packages, props.view);
@@ -160,7 +157,13 @@ function PackageList(props: {
           {packages.map((each) => (
             <tr key={each.code}>
               <RowHead>
-                <TextButton compact aria-label={copy.open(each.name)} {...props.opener(each.code)}>
+                <TextButton
+                  compact
+                  aria-label={copy.open(each.name)}
+                  onClick={() => {
+                    props.onOpen(each.code);
+                  }}
+                >
                   {each.name}
                 </TextButton>
               </RowHead>
@@ -175,61 +178,49 @@ function PackageList(props: {
   );
 }
 
-/** A new package's name, added last; its record opens once it is. */
+/** A new package's name, added last, in its own drawer; its record opens once it is. */
 function AddPackage(props: {
   readonly onAdded: (body: Packages, code: string) => void;
   readonly onCancel: () => void;
 }) {
   const [name, setName] = useState("");
-  const [refused, setRefused] = useState<string | null>(null);
-  const [busy, once] = useOneAtATime();
-  const add = () =>
-    once(async () => {
-      const answer = await packagesApi.add(name.trim());
-      if (!answer.ok) {
-        setRefused(errorText(copy.errors, answer));
-        return;
-      }
-      const added = answer.body.packages.find((each) => each.name === name.trim());
-      props.onAdded(answer.body, added?.code ?? "");
-    });
   return (
-    <form
-      noValidate
-      className={styles.add}
-      onSubmit={(event) => {
-        event.preventDefault();
-        void add();
+    <AddForm
+      title={copy.add}
+      words={{ add: copy.create }}
+      errors={copy.errors}
+      boxes={["name"]}
+      send={() => packagesApi.add(name.trim())}
+      onAdded={(body) => {
+        props.onAdded(body, body.packages.find((each) => each.name === name.trim())?.code ?? "");
       }}
+      onCancel={props.onCancel}
     >
-      <Label htmlFor="new-package" className={styles.addLabel}>
-        {copy.name}
-      </Label>
-      <TextInput
-        id="new-package"
-        width="area"
-        maxLength={46}
-        value={name}
-        autoFocus
-        onChange={(event) => {
-          setName(event.target.value);
-        }}
-      />
-      <SubmitButton icon={ACTION_ICONS.plus} busy={busy}>
-        {copy.create}
-      </SubmitButton>
-      <CancelButton onClick={props.onCancel} />
-      {refused !== null && <Refusal className={styles.addRefusal} said={refused} />}
-    </form>
+      <div className={form.fields}>
+        <Field label={copy.name} className={form.field} box="name">
+          {(control) => (
+            <TextInput
+              {...control}
+              width="area"
+              maxLength={46}
+              value={name}
+              autoFocus
+              onChange={(event) => {
+                setName(event.target.value);
+              }}
+            />
+          )}
+        </Field>
+      </div>
+    </AddForm>
   );
 }
 
 export function PackagesScreen() {
   const [loaded, retry] = useLoad(loadPackages);
   const [shown, setShown] = useState<Packages | null>(null);
-  const [adding, setAdding] = useState(false);
   const [view, setView] = useState<View>("current");
-  const { open, setOpen, panelId, opener } = useRowPanel();
+  const [open, setOpen] = useState<string | null>(null);
   const access = useAccess();
   const mayAdd = access.mayCall("POST /api/packages");
   const current = shown ?? (loaded.state === "loaded" ? loaded.value : null);
@@ -247,51 +238,47 @@ export function PackagesScreen() {
   const opened = current.packages.find((each) => each.code === open);
   return (
     <div className={form.screen}>
-      {mayAdd && !adding && (
+      {mayAdd && (
         <PageActions>
-          <Button
-            icon={ACTION_ICONS.plus}
-            variant="primary"
-            size="small"
-            onClick={() => {
-              setAdding(true);
-            }}
-          >
-            {copy.add}
-          </Button>
+          <DrawerButton icon={ACTION_ICONS.plus} primary label={copy.add}>
+            {(close) => (
+              <AddPackage
+                onAdded={(body, code) => {
+                  setShown(body);
+                  close();
+                  setOpen(code);
+                }}
+                onCancel={close}
+              />
+            )}
+          </DrawerButton>
         </PageActions>
       )}
       <Panel titleId="packages-title" title={copy.title} count={inView(current, view).length}>
         {current.packages.length > 0 && <ViewChoice packages={current} view={view} onView={setView} />}
-        {adding && (
-          <AddPackage
-            onAdded={(body, code) => {
-              setShown(body);
-              setAdding(false);
-              setOpen(code);
-            }}
-            onCancel={() => {
-              setAdding(false);
-            }}
-          />
-        )}
-        <PackageList packages={current} view={view} costs={costsShown} opener={opener} />
+        <PackageList packages={current} view={view} costs={costsShown} onOpen={setOpen} />
       </Panel>
       <Unsellable packages={current} view={view} />
       {opened !== undefined && (
-        <PackageRecord
-          key={opened.code}
-          panelId={panelId}
-          packages={current}
-          chosen={opened}
-          onChanged={setShown}
-          refresh={refresh}
-          onGone={() => {
+        <FormDrawer
+          title={opened.name}
+          onClose={() => {
             setOpen(null);
           }}
-          costs={costsShown}
-          onCosts={setCosts}
-        />
+        >
+          <PackageRecord
+            key={opened.code}
+            packages={current}
+            chosen={opened}
+            onChanged={setShown}
+            refresh={refresh}
+            onGone={() => {
+              setOpen(null);
+            }}
+            costs={costsShown}
+            onCosts={setCosts}
+          />
+        </FormDrawer>
       )}
     </div>
   );

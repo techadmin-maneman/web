@@ -17,26 +17,6 @@
   color: var(--status-attention);
 }
 
-.add {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--sp-8) var(--sp-12);
-  padding: var(--sp-12) var(--sp-20);
-  border-bottom: var(--hairline) solid var(--ui-line);
-  background: var(--ui-raised);
-}
-
-.addLabel {
-  font-size: var(--fs-14);
-  color: var(--ui-text);
-}
-
-.addRefusal {
-  flex-basis: 100%;
-  margin: 0;
-}
-
 .section {
   border-top: var(--hairline) solid var(--ui-line);
 }
@@ -46,23 +26,15 @@
   border: var(--hairline) solid var(--ui-line);
 }
 
+/* Its one column may shrink to the drawer's width, so the boxes' grid wraps rather than run past its edge. */
 .addHairSystem {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--sp-12);
   margin: var(--sp-8) var(--sp-20) var(--sp-16);
   padding: var(--sp-16);
   border: var(--hairline) solid var(--ui-line);
   background: var(--ui-raised);
-}
-
-.addFields {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--sp-12) var(--sp-16);
-}
-
-.addField {
-  margin: 0;
 }
 
 .addActions,
