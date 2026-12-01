@@ -152,6 +152,33 @@ test("offers the served areas a typed name matches, and checks the pincode of th
   await expect(page.getByText("Step 3 · Your visit")).toBeVisible();
 });
 
+// Check judged a name by the eight areas its list shows: past them, a ninth in another pincode was never seen, and
+// the first eight's pincode was checked for a resident who lived in the ninth's.
+test("opens the list for a name whose areas are in two pincodes, though only the first eight are shown", async ({
+  page,
+}) => {
+  await mockApi(page);
+  const shown = ["Arcade", "Avenue", "City Court", "Cyber Hub", "Galleria", "Mega Mall", "Park Place", "Plaza"];
+  await page.route("**/api/served-cities", (route) =>
+    route.fulfill({
+      json: {
+        cities: ["Gurgaon"],
+        areas: {},
+        places: [
+          ...shown.map((name) => ({ name: `DLF ${name}`, pincode: "122002" })),
+          { name: "Phase 5, DLF", pincode: "122009" },
+        ],
+      },
+    }),
+  );
+  await openAtPincode(page);
+  const box = page.getByRole("combobox", { name: referralCopy.referral.pincode.label });
+  await box.fill("dlf");
+  await page.getByRole("button", { name: referralCopy.referral.pincode.check }).click();
+  await expect(page.getByRole("listbox", { name: referralCopy.referral.pincode.places })).toBeVisible();
+  await expect(page.getByText("Step 3 · Your visit")).toHaveCount(0);
+});
+
 // The areas could not be read at the first name typed: the next letters ask again, rather than finding none for good.
 test("asks again for the served areas after a failure", async ({ page }) => {
   await mockApi(page);

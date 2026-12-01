@@ -26,12 +26,13 @@ async function onCheckOf(
   const problem = pincodeProblem(typed);
   if (problem === null) return null;
   if (problem !== referral.pincode.pickArea) return { kind: "say", words: problem };
+  // A name too short to search could be anywhere: more of it is asked for before any pincode is taken from it.
+  if (typed.trim().length < SHORTEST_NAME) return { kind: "say", words: referral.pincode.pickArea };
   const pincodes = await matching(typed);
   if (pincodes === null) return { kind: "say", words: referral.pincode.failed };
   if (pincodes.length === 0) return { kind: "say", words: referral.pincode.noArea };
   const [only] = pincodes;
-  if (pincodes.length === 1 && only !== undefined) return { kind: "pincode", pincode: only };
-  return typed.trim().length < SHORTEST_NAME ? { kind: "say", words: referral.pincode.pickArea } : { kind: "list" };
+  return pincodes.length === 1 && only !== undefined ? { kind: "pincode", pincode: only } : { kind: "list" };
 }
 
 /** How many neighbourhoods a typed name offers at most. */
@@ -50,19 +51,25 @@ function usePlaces(onChosen: (pincode: string) => void) {
   // Asked for once, at the first name typed; asked again after a failure, at the next.
   const places = useRef<Promise<readonly ServedPlace[] | null> | null>(null);
 
-  async function searchPlaces(query: string): Promise<SearchAnswer> {
-    // Digits are a pincode, checked as one.
-    if (/^\d+$/.test(query)) return { ok: true, suggestions: [] };
+  /** Every served area a name matches, those it starts first; null where the areas could not be read. */
+  async function placesNamed(query: string): Promise<readonly ServedPlace[] | null> {
     places.current ??= servedPlaces().then((answer) => (answer.ok ? answer.body.places : null));
     const known = await places.current;
     if (known === null) {
       places.current = null;
-      return { ok: false };
+      return null;
     }
     const wanted = query.toLowerCase();
     const named = known.filter((place) => place.name.toLowerCase().includes(wanted));
     const first = (place: ServedPlace) => (place.name.toLowerCase().startsWith(wanted) ? 0 : 1);
-    const found = [...named].sort((a, b) => first(a) - first(b) || a.name.localeCompare(b.name));
+    return [...named].sort((a, b) => first(a) - first(b) || a.name.localeCompare(b.name));
+  }
+
+  async function searchPlaces(query: string): Promise<SearchAnswer> {
+    // Digits are a pincode, checked as one.
+    if (/^\d+$/.test(query)) return { ok: true, suggestions: [] };
+    const found = await placesNamed(query);
+    if (found === null) return { ok: false };
     return {
       ok: true,
       suggestions: found.slice(0, PLACES_SHOWN).map((place) => ({
@@ -77,12 +84,12 @@ function usePlaces(onChosen: (pincode: string) => void) {
     onChosen(chosen.secondary);
   });
   /**
-   * How many served areas a name matches, asked as Check is pressed, not from the list typing last drew; null where the
-   * areas could not be read.
+   * The pincodes every served area a name matches is in, those beyond the list's eight too, asked as Check is pressed;
+   * null where the areas could not be read.
    */
   const matching = async (query: string): Promise<readonly string[] | null> => {
-    const answer = await searchPlaces(query.trim());
-    return answer.ok ? [...new Set(answer.suggestions.map((place) => place.secondary))] : null;
+    const named = await placesNamed(query.trim());
+    return named === null ? null : [...new Set(named.map((place) => place.pincode))];
   };
   return { ...found, matching };
 }
