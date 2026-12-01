@@ -4476,8 +4476,32 @@
     "surface": "site",
     "group": "Invite page",
     "where": "referral",
-    "text": "Pincode",
-    "reviewed": true
+    "text": "Pincode or area",
+    "reviewed": false
+  },
+  {
+    "key": "site:referral/referral.pincode.placeholder",
+    "surface": "site",
+    "group": "Invite page",
+    "where": "referral",
+    "text": "122018 or Sohna Road",
+    "reviewed": false
+  },
+  {
+    "key": "site:referral/referral.pincode.places",
+    "surface": "site",
+    "group": "Invite page",
+    "where": "referral",
+    "text": "Areas we cover",
+    "reviewed": false
+  },
+  {
+    "key": "site:referral/referral.pincode.pickArea",
+    "surface": "site",
+    "group": "Invite page",
+    "where": "referral",
+    "text": "Choose your area from the list, or type your pincode.",
+    "reviewed": false
   },
   {
     "key": "site:referral/referral.pincode.check",
