@@ -16,7 +16,7 @@ export const packagesCopy = {
     after: "Replacement due after, months",
   },
   /** A package added, a setting after its name not saved: why, said as the API said it; it is set below. */
-  addedWithout: (why: string) => `Package added. Not saved: ${why}`,
+  addedWithout: (why: string) => `Added. Not saved: ${why}`,
   none: "No packages yet.",
   /** The chips over the list: the packages sold or still to be, those retired, or every one. */
   views: { label: "Show", current: "Current", retired: "Retired", all: "All" },
@@ -92,9 +92,9 @@ export const packagesCopy = {
     cost: "Cost to us, Rs.",
     create: "Add",
     /** Add pressed with no price, or one that is not whole rupees. */
-    priceNeeded: "Type the price in whole rupees.",
+    priceNeeded: "Enter a price in rupees.",
     /** A hair system added, its price refused: why, and where it is set. */
-    unpriced: (why: string) => `Added without its price: ${why} Set it in its row.`,
+    unpriced: (why: string) => `Added. Price not saved: ${why}`,
     open: (name: string) => `Open ${name}`,
     spec: (spec: {
       readonly base_width_in: number;
@@ -153,7 +153,7 @@ export const packagesCopy = {
     replace_after_months: "Between 1 and 36 months.",
     amount: "A whole number of rupees.",
     gst_percent: "A whole percentage.",
-    valid_from: "From today for a first price, from tomorrow for a change.",
+    valid_from: "Too early. Pick a later day.",
     hair_system: "Another hair system has that spec.",
     service_exists: "Another package or service has that name.",
     in_use: "Sold before, so it can be retired but not deleted.",

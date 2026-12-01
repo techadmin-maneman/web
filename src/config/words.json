@@ -4500,7 +4500,7 @@
     "surface": "site",
     "group": "Invite page",
     "where": "referral",
-    "text": "Type a little more of your area’s name, or your pincode.",
+    "text": "Keep typing, or enter your pincode.",
     "reviewed": false
   },
   {
@@ -4508,7 +4508,7 @@
     "surface": "site",
     "group": "Invite page",
     "where": "referral",
-    "text": "No area by that name. Type your pincode.",
+    "text": "No match. Try your pincode.",
     "reviewed": false
   },
   {
