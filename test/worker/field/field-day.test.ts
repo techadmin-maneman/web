@@ -131,6 +131,22 @@ describe("the day's jobs", () => {
     expect(body).not.toMatch(/amount|price|rupee|"paise"/i);
   });
 
+  // ADR 0348: a replacement is a new hair system, so an old row of its own at Rs. 0 never makes it free.
+  it("never marks a replacement free by its own old row, which is not read", async () => {
+    await env.DB.batch([
+      env.DB.prepare("DELETE FROM price_book WHERE item = 'replacement'"),
+      env.DB.prepare(
+        "INSERT INTO price_book (item, tier, amount_ex_gst, gst_percent, valid_from) VALUES ('replacement', 'standard', 0, 0, '2026-09-01')",
+      ),
+    ]);
+    await insertJob(OTHER_JOB, { start: "2026-09-21T10:30:00.000Z", type: "replacement" });
+
+    const { jobs } = await (
+      await get("/api/tech/jobs?date=2026-09-21")
+    ).json<{ jobs: { id: string; badge: string }[] }>();
+    expect(jobs.find((job) => job.id === OTHER_JOB)?.badge).toBe("prepaid");
+  });
+
   // docs/decisions/0085-services-ops-can-edit.md: the badge is the visit's own service's, not the standard tier's.
   it("reads the badge from the visit's own service's price on its day", async () => {
     await env.DB.batch([

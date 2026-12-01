@@ -49,7 +49,7 @@ The prices the site publishes, from the price book, in force today. Cacheable fo
 }
 ```
 
-**503**: unavailable: the book lacks the standard service visit or replacement, so the site shows its own
+**503**: unavailable: the book lacks the standard service visit, so the site shows its own
 
 ```json
 {
@@ -4829,7 +4829,15 @@ Frappe HR's webhook: employees and leave
       "$ref": "#/components/schemas/Price"
     },
     "replacement": {
-      "$ref": "#/components/schemas/Price"
+      "anyOf": [
+        {
+          "$ref": "#/components/schemas/Price"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The standard package's replacement: a new hair system and its service visit, as a first fit is (ADR 0348); null where that package sells no hair system."
     },
     "services": {
       "type": "array",

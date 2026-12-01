@@ -6,6 +6,7 @@ import type { App } from "../../../src/http/context.ts";
 import { appFor, d1TripsOf, fakeDependencies, markDatabase, NOW, phaseOneLead, request } from "../helpers.ts";
 import { syntheticJpeg } from "../tryon-fixtures.ts";
 import { MOBILE, NAMES, type Visit, booked, done, PHOTOS, utc, cookie, signIn } from "./client-visits-fixtures.ts";
+import { aGenericFirstFit } from "../fixtures/index.ts";
 
 /** The most round trips to D1 Home may wait on in turn. It waited on 17 when each read waited for the one before. */
 const ME_TRIPS = 6;
@@ -172,6 +173,8 @@ describe("GET /api/me's prompt and invoice line", () => {
 
   it("offers to book the replacement once its month is within reach, and never while one is booked", async () => {
     await seed([done("ap-done", "2026-09-10"), booked("ap-next")]);
+    // A replacement is a new hair system: the standard package sells one (ADR 0348).
+    await aGenericFirstFit();
     await signIn();
     await giveAddress();
     await fitPiece("2026-10-05");

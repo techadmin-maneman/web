@@ -212,6 +212,21 @@ describe("what the board carries of each visit", () => {
     expect(blocks?.map((block) => block.badge)).toEqual(["credit", "free"]);
   });
 
+  // ADR 0348: a replacement is a new hair system, so an old row of its own at Rs. 0 never makes it free.
+  it("never marks a replacement free by its own old row, which is not read", async () => {
+    await env.DB.batch([
+      env.DB.prepare("DELETE FROM price_book WHERE item = 'replacement'"),
+      env.DB.prepare(
+        "INSERT INTO price_book (item, tier, amount_ex_gst, gst_percent, valid_from) VALUES ('replacement', 'standard', 0, 0, '2026-09-01')",
+      ),
+    ]);
+    await insertJob(A, { type: "replacement", start: TUESDAY["09:00"], technician: IMRAN });
+
+    const [block] = (await board("from=2026-09-22")).technicians[0]?.days[0]?.blocks ?? [];
+    expect(block?.appointment_id).toBe(A);
+    expect(block?.badge).not.toBe("free");
+  });
+
   // docs/decisions/0085-services-ops-can-edit.md: a visit is its own service, priced and timed as that.
   it("reads a visit's badge from its own service's price on its day, and sizes it by its own length", async () => {
     await env.DB.batch([

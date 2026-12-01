@@ -3,8 +3,8 @@
 //
 // What these hold: a package is added with its first fit, service visit and replacement under its code, changed a box
 // at a time with its audit entry, put in order, retired from a day and sold again, and deleted only while nothing was
-// sold under it; a first fit costs its hair system and its service visit, a replacement itself and its service visit;
-// and a service visit falls due no further on than clients may book.
+// sold under it; a first fit and a replacement each cost a hair system and the service visit (ADR 0348); and a
+// service visit falls due no further on than clients may book.
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -36,7 +36,7 @@ interface Package {
   deletable: boolean;
   first_fit: { minutes: number; from: Price | null };
   service: { minutes: number; every_days: number; price: Price | null };
-  replacement: { minutes: number; after_months: number; price: Price | null; total: Price | null };
+  replacement: { minutes: number; after_months: number; total: Price | null };
   hair_systems: { code: string; price: Price | null; offered: boolean }[];
 }
 
@@ -73,11 +73,11 @@ describe("the packages, before anybody adds one", () => {
       offered: false,
       first_fit: { minutes: 180, from: null },
       service: { minutes: 90, every_days: 30, price: { amount_ex_gst: 200_000 } },
-      replacement: { minutes: 135, after_months: 6, price: { amount_ex_gst: 1_500_000 } },
+      replacement: { minutes: 135, after_months: 6, total: null },
       hair_systems: [],
     });
-    // A replacement costs itself and its service visit.
-    expect(standard?.replacement.total).toMatchObject({ amount_ex_gst: 1_700_000 });
+    // Its replacement row is history: a replacement is a new hair system, and this package has none.
+    expect(standard).not.toHaveProperty("replacement.price");
   });
 });
 
@@ -92,7 +92,7 @@ describe("adding a package", () => {
       deletable: true,
       first_fit: { minutes: 180, from: null },
       service: { minutes: 90, every_days: 30, price: null },
-      replacement: { minutes: 135, after_months: 6, price: null },
+      replacement: { minutes: 135, after_months: 6, total: null },
     });
     expect((await servicesUnder("mane_man_active")).results).toEqual([
       { kind: "first_fit", name: "Mane Man Active", minutes: 180 },
@@ -119,12 +119,15 @@ describe("adding a package", () => {
       offered: true,
       first_fit: { from: { amount_ex_gst: 4_500_000 } },
       service: { price: { amount_ex_gst: 220_000 } },
-      replacement: { total: { amount_ex_gst: 1_500_000 } },
+      replacement: { total: { amount_ex_gst: 4_500_000 } },
     });
-    // A second hair system at a lower price is where the first fit is sold from.
+    // A second hair system at a lower price is where the first fit and the replacement are sold from.
     const smaller = { baseWidthIn: 7, baseLengthIn: 9, colour: "2", greyPercent: 10, densityPercent: 100 };
     await aHairSystemOf({ code: "natural", firstFit: 3_220_000, serviceVisit: 220_000, spec: smaller });
-    expect((await packageCoded("natural")).first_fit.from).toMatchObject({ amount_ex_gst: 3_220_000 });
+    expect(await packageCoded("natural")).toMatchObject({
+      first_fit: { from: { amount_ex_gst: 3_220_000 } },
+      replacement: { total: { amount_ex_gst: 3_220_000 } },
+    });
   });
 });
 

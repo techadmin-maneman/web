@@ -22,7 +22,6 @@ beforeEach(async () => {
     code: "natural",
     name: "Mane Man Natural",
     firstFit: 4000000,
-    replacement: 2500000,
     sort: 2,
     everyDays: 45,
     afterMonths: 9,
@@ -36,6 +35,7 @@ const ofCode = async (code: string) => (await offered()).find((each) => each.cod
 const rupees = (paise: number) => ({ amount_ex_gst: paise, amount: paise, gst_percent: 0 });
 
 describe("the packages a client compares", () => {
+  // A replacement had a price of its own; it is a new hair system and the service visit, as a first fit is (ADR 0348).
   it("lists each on sale in ops' order, with its prices and how often it is serviced and replaced", async () => {
     const packages = (await offered()).filter((each) => each.code === "essential" || each.code === "natural");
     expect(packages).toEqual([
@@ -44,14 +44,14 @@ describe("the packages a client compares", () => {
         name: "Mane Man Essential",
         first_fit: rupees(3000000),
         service: rupees(200000),
-        replacement: rupees(1500000),
+        replacement: rupees(3000000),
         service_every_days: 30,
         replace_after_months: 6,
       }),
       expect.objectContaining({
         code: "natural",
         first_fit: rupees(4000000),
-        replacement: rupees(2500000),
+        replacement: rupees(4000000),
         service_every_days: 45,
         replace_after_months: 9,
       }),

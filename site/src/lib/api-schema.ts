@@ -75,7 +75,7 @@ export interface paths {
                         "application/json": components["schemas"]["PublishedPrices"];
                     };
                 };
-                /** @description unavailable: the book lacks the standard service visit or replacement, so the site shows its own */
+                /** @description unavailable: the book lacks the standard service visit, so the site shows its own */
                 503: {
                     headers: {
                         [name: string]: unknown;
@@ -3538,7 +3538,8 @@ export interface components {
              */
             tier: "standard";
             service: components["schemas"]["Price"];
-            replacement: components["schemas"]["Price"];
+            /** @description The standard package's replacement: a new hair system and its service visit, as a first fit is (ADR 0348); null where that package sells no hair system. */
+            replacement: components["schemas"]["Price"] | null;
             /** @description Every service offered and priced today, a kind at a time, in the console's order. A first fit's are the hair systems ops offer; none while ops offer none. */
             services: components["schemas"]["PublishedService"][];
         };

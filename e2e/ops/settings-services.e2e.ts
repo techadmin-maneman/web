@@ -98,7 +98,8 @@ test.describe("the packages", () => {
     return record;
   };
 
-  // Prices were text ("From Rs. 32,000, with its service visit") that hid their parts, and nothing showed a margin.
+  // Prices were text ("From Rs. 32,000, with its service visit") that hid their parts, and nothing showed a margin. A
+  // replacement is a new hair system, priced as a first fit, so its column says only when it falls due (ADR 0348).
   test("lists each part of a package in a column of its own, what a first fit comes to, its cost and margin", async ({
     page,
   }) => {
@@ -110,7 +111,7 @@ test.describe("the packages", () => {
       "Rs. 29,800",
       "Rs. 2,200 every 30 days",
       "Rs. 32,000",
-      "Rs. 12,800 after 6 months",
+      "After 6 months",
       "Rs. 8,000",
       "Rs. 24,000",
       packagesCopy.status.sold,

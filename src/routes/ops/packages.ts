@@ -2,9 +2,9 @@
 // service visit and its replacement, every figure and every price each has had, is to have and has now.
 //
 // A package is added, changed a box at a time, put in order, retired from a day, offered again, and deleted while
-// nothing was sold under it. Its prices are set as every price is (./prices.ts): its service visit's and its
-// replacement's under their kinds, each hair system's under hair_system. Every write answers the whole of GET's
-// answer, so the screen follows it without reading again.
+// nothing was sold under it. Its prices are set as every price is (./prices.ts): its service visit's under its kind,
+// each hair system's under hair_system; a replacement is priced as a first fit (0348). Every write answers the whole
+// of GET's answer, so the screen follows it without reading again.
 
 import { opsInputs, stageDays } from "../../http/ops-inputs.ts";
 import { activeClientsBy } from "../../domain/clients/active-clients.ts";
@@ -103,9 +103,9 @@ const PackageSchema = z
       .object({
         minutes: z.number().int(),
         after_months: z.number().int(),
-        price: PriceToday.openapi({ description: "The replacement alone, today." }),
-        total: PriceToday.openapi({ description: "The replacement and its service visit, as it is sold today." }),
-        prices: z.array(PriceRowSchema),
+        total: PriceToday.openapi({
+          description: "A new hair system and the service visit, as a first fit is sold today (ADR 0348).",
+        }),
       })
       .strict(),
     hair_systems: z.array(HairSystemSchema),
@@ -294,11 +294,6 @@ async function packagesBody(c: Context<AppEnv>) {
   ]);
   const pricesOf = (item: string, tier: string): PriceRow[] =>
     book.filter((row) => row.item === item && row.tier === tier);
-  const ownPrice = (item: string, tier: string): Price | null => {
-    const row = pricesOf(item, tier).find((each) => each.in_force);
-    if (row === undefined) return null;
-    return { amount_ex_gst: row.amount_ex_gst, amount: row.amount, gst_percent: row.gst_percent };
-  };
   const sold = (kind: string, code: string) =>
     services.find((service) => service.kind === kind && service.tier === code)?.price ?? null;
   return {
@@ -322,9 +317,7 @@ async function packagesBody(c: Context<AppEnv>) {
       replacement: {
         minutes: each.replacement_minutes,
         after_months: each.replace_after_months,
-        price: priceNow(ownPrice("replacement", each.code)),
         total: priceNow(sold("replacement", each.code)),
-        prices: pricesOf("replacement", each.code),
       },
       hair_systems: pieces
         .filter((piece) => piece.product === each.code)

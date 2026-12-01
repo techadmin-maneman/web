@@ -6803,7 +6803,7 @@ export interface components {
                 first_fit: components["schemas"]["Price"];
                 service: components["schemas"]["Price"] | null;
                 service_every_days: number;
-                /** @description The replacement and its service visit, as the visit is sold. */
+                /** @description A new hair system and the service visit, as a first fit is (ADR 0348). */
                 replacement: components["schemas"]["Price"] | null;
                 replace_after_months: number;
             }[];

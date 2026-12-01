@@ -13493,7 +13493,7 @@ One of the client's try-on looks, under the card's own unlock, never cached
                 "type": "null"
               }
             ],
-            "description": "The replacement and its service visit, as the visit is sold."
+            "description": "A new hair system and the service visit, as a first fit is (ADR 0348)."
           },
           "replace_after_months": {
             "type": "integer"

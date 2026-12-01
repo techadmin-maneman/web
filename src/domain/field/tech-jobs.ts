@@ -187,7 +187,7 @@ export const SELECT_JOB = `
     d.line1, d.line2, d.building, d.tower, d.floor, d.flat, d.landmark, d.locality, d.city, d.pincode,
     d.access_notes, d.lat, d.lng, ${creditSpentOn("a.id")} AS on_credit, EXISTS (SELECT 1 FROM slot_holds h WHERE h.appointment_id = a.id AND h.pay_at_visit = 1 AND h.state = 'booked') AS pay_at_visit,
     COALESCE((SELECT b.amount_ex_gst = 0 FROM price_book b
-              WHERE b.item = a.type AND b.tier = ${tierOf("a.tier")}
+              WHERE b.item = a.type AND a.type NOT IN ('first_fit', 'replacement') AND b.tier = ${tierOf("a.tier")}
                 AND b.valid_from <= ${indiaDateSql("a.window_start")}
               ORDER BY b.valid_from DESC LIMIT 1), 0) AS free,
     s.minutes AS service_minutes, s.name AS service_name

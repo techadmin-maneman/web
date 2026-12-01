@@ -33,7 +33,7 @@ const OptionsSchema = z
           service_every_days: z.number().int(),
           replacement: z
             .union([PriceSchema, z.null()])
-            .openapi({ description: "The replacement and its service visit, as the visit is sold." }),
+            .openapi({ description: "A new hair system and the service visit, as a first fit is (ADR 0348)." }),
           replace_after_months: z.number().int(),
         })
         .strict(),

@@ -51,7 +51,7 @@ describe("choosing a service", () => {
     const rohit = await client();
     // Their hair system falls due this month, so its replacement may be booked from tomorrow.
     await wornPiece(rohit.id, "2026-09-30");
-    await aPackage({ code: "premium", name: "Premium", firstFit: 4_000_000, replacement: 3_000_000 });
+    await aPackage({ code: "premium", name: "Premium", firstFit: 4_000_000 });
 
     const me = await (
       await request(app, "/api/me", { headers: { Cookie: rohit.cookie } })
@@ -61,17 +61,16 @@ describe("choosing a service", () => {
 
     // A fitted client books service visits and replacements, not the first fit, which is not theirs to book. They are
     // on no package, so they are offered the standard service visit; a replacement is every one on sale, which they
-    // choose among as they book it (ADR 0253).
+    // choose among as they book it (ADR 0253). The standard package sells no hair system, so no replacement (0348).
     expect(me.booking.types).toEqual(["service", "replacement"]);
     expect(me.booking.services).toEqual([
       expect.objectContaining({ type: "service", tier: "standard", name: "Service visit", minutes: 90 }),
-      expect.objectContaining({ type: "replacement", tier: "standard", name: "Replacement", minutes: 135 }),
-      expect.objectContaining({ type: "replacement", tier: "premium" }),
+      expect.objectContaining({ type: "replacement", tier: "premium", minutes: 135 }),
     ]);
   });
 
-  // Every replacement on sale is offered; one booked naming none is their package's, with its service visit, once ops
-  // sell the package their consultation recommended; before then it is the standard one.
+  // Every replacement on sale is offered; one booked naming none is their package's, the hair system made to them and
+  // its service visit, once ops sell the package their consultation recommended (ADR 0348).
   it("offers every replacement on sale, and holds the client's package's where the booking names none", async () => {
     const rohit = await client();
     await wornPiece(rohit.id, "2026-09-30");
@@ -91,15 +90,12 @@ describe("choosing a service", () => {
           booking: { services: { type: string; tier: string }[] };
         }>()
       ).booking.services.filter((each) => each.type === "replacement");
-    expect(await homeReplacements()).toEqual([expect.objectContaining({ tier: "standard" })]);
+    expect(await homeReplacements()).toEqual([]);
 
-    await aPackage({ code: "premium", name: "Premium", firstFit: 4_000_000, replacement: 3_000_000 });
-    expect(await homeReplacements()).toEqual([
-      expect.objectContaining({ tier: "standard" }),
-      expect.objectContaining({ tier: "premium" }),
-    ]);
+    await aPackage({ code: "premium", name: "Premium", firstFit: 4_000_000 });
+    expect(await homeReplacements()).toEqual([expect.objectContaining({ tier: "premium" })]);
     const held = await hold(rohit, { type: "replacement", date: "2026-09-22", window: "morning" });
-    expect(await held.json()).toMatchObject({ service: { tier: "premium" }, price: { amount_ex_gst: 3_000_000 } });
+    expect(await held.json()).toMatchObject({ service: { tier: "premium" }, price: { amount_ex_gst: 4_000_000 } });
   });
 
   it("leaves a first fit in a size no stock code is made to for ops to order and book", async () => {
