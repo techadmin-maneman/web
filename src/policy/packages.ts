@@ -1,7 +1,8 @@
 // Packages (docs/decisions/0211-packages.md). A package is what a client chooses and stays on: its hair systems,
 // each with a price of its own, its service visit, and its replacement. Its first fit is the hair system made to the
 // client with a service visit; every visit after is its service visit; and when the hair system falls due, its
-// replacement with a service visit. Each part's time, price and how often it falls due are ops' to set.
+// replacement is a new one with a service visit, priced as a first fit (0348). Each part's time and how often it
+// falls due are ops' to set, and the hair systems' and service visit's prices.
 
 import type { VisitType } from "../config/visit-types.ts";
 import { exGst } from "../config/gst.ts";
@@ -41,8 +42,7 @@ export function serviceNameOf(packageName: string, kind: PackageKind): string {
 
 /**
  * A visit's price from its parts: what the client pays for each, added up, at the GST of the first, which is what the
- * visit is chiefly for (the hair system, or the replacement). Null where a part has no price: nothing is sold at no
- * price.
+ * visit is chiefly for (the hair system). Null where a part has no price: nothing is sold at no price.
  */
 export function priceOfParts(parts: readonly (Price | null)[]): Price | null {
   const [principal] = parts;

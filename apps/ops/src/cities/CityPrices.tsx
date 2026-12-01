@@ -26,8 +26,8 @@ import { citiesApi } from "./cities-api.ts";
 
 const copy = cities.prices;
 type Item = CityPrice["item"];
-// A first fit is priced by its hair system and its service visit, so a city prices those instead.
-const ITEMS = (Object.keys(copy.items) as Item[]).filter((item) => item !== "first_fit");
+// A first fit and a replacement are priced by a hair system and its service visit, so a city prices those instead.
+const ITEMS = (Object.keys(copy.items) as Item[]).filter((item) => item !== "first_fit" && item !== "replacement");
 
 function Withdraw({ price, onDone }: { price: CityPrice; onDone: () => Promise<void> }) {
   const item = copy.items[price.item];

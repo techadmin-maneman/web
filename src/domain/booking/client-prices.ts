@@ -50,7 +50,7 @@ interface PricedVisit {
   readonly tier: string;
   readonly on: string;
   readonly city: string | null;
-  /** The client, whose hair system a first fit is priced by; null to price it from the package's cheapest. */
+  /** The client, whose hair system a first fit or a replacement is priced by; null for the package's cheapest. */
   readonly personId: string | null;
 }
 

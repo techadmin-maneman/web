@@ -105,11 +105,7 @@ function PackageFigures({ each, costs }: { readonly each: Package; readonly cost
           : copy.serviceEvery(priceText(each.service.price), each.service.every_days)}
       </td>
       <td className={FIGURE}>{priceOrNot(each.first_fit.from)}</td>
-      <td className={FIGURE}>
-        {each.replacement.total === null
-          ? NOT_PRICED
-          : copy.replacementAfter(priceText(each.replacement.total), each.replacement.after_months)}
-      </td>
+      <td className={FIGURE}>{copy.replacementAfter(each.replacement.after_months)}</td>
       <td className={FIGURE}>{cost === null ? copy.gap : rupees(cost)}</td>
       <td className={FIGURE}>{margin === null ? copy.gap : rupees(margin)}</td>
     </>

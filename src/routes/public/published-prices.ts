@@ -21,7 +21,7 @@ const PublishedPricesSchema = z
     on: z.iso.date().openapi({ description: "The day in India these are in force." }),
     tier: z.literal("standard").openapi({ description: "The tier of the two figures below: each kind's standard." }),
     service: PriceSchema,
-    replacement: PriceSchema.nullable().openapi({
+    replacement: z.union([PriceSchema, z.null()]).openapi({
       description:
         "The standard package's replacement: a new hair system and its service visit, as a first fit is (ADR 0348); " +
         "null where that package sells no hair system.",
@@ -54,9 +54,7 @@ const publishedPricesRoute = createRoute({
   summary: "The prices the site publishes, from the price book, in force today. Cacheable for a minute.",
   responses: {
     200: { description: "The prices", content: { "application/json": { schema: PublishedPricesSchema } } },
-    503: errorResponse(
-      "unavailable: the book lacks the standard service visit or replacement, so the site shows its own",
-    ),
+    503: errorResponse("unavailable: the book lacks the standard service visit, so the site shows its own"),
   },
 });
 
