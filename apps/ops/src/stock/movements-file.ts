@@ -10,7 +10,7 @@ import type { Stock } from "../api.ts";
 import { stock as copy } from "../content/stock.ts";
 import { csvFields, csvText } from "../lib/csv.ts";
 import { holdingOf } from "./holdings.ts";
-import { placeName } from "./StockForm.tsx";
+import { mayRecordAt, placeName, recordablePlaces } from "./StockForm.tsx";
 
 type MovementLine = Sent<paths["/api/stock/movements"]["post"]>["movements"][number];
 
@@ -55,14 +55,15 @@ export type MovementsRead =
 
 type Place = Stock["places"][number];
 
-/** The template: each place in use, the warehouse first, with each item not a hair system, its unit and what it holds. */
+/**
+ * The template: each place in use the caller may record at, the warehouse first, with each item not a hair system,
+ * its unit and what it holds.
+ */
 export function movementsTemplate(stock: Stock): string {
   const items = stock.consumables.filter((each) => !each.hair_system && !each.retired);
-  const places = stock.places
-    .filter((each) => each.active)
-    .toSorted(
-      (a, b) => Number(b.kind === "warehouse") - Number(a.kind === "warehouse") || a.name.localeCompare(b.name),
-    );
+  const places = recordablePlaces(stock).toSorted(
+    (a, b) => Number(b.kind === "warehouse") - Number(a.kind === "warehouse") || a.name.localeCompare(b.name),
+  );
   const rows = places.flatMap((place) =>
     items.map((item) => {
       const filled: Partial<Record<Head, string>> = {
@@ -179,10 +180,12 @@ function moved(
   }
   const place = placeOf(stock, cell("placeId"), cell("place"));
   if (place === null) return "place";
+  if (!mayRecordAt(stock, place.id)) return "notYours";
   if (heldNow(reading, code, place.id) < quantity) return "held";
   const to = placeOf(stock, cell("toPlace"));
   if (to === null) return "to";
   if (to.id === place.id) return "same";
+  if (!mayRecordAt(stock, to.id)) return "toNotYours";
   setHeld(reading, code, place.id, heldNow(reading, code, place.id) - quantity);
   // A kit takes it at once; any other place once it is received there.
   if (to.kind === "kit") setHeld(reading, code, to.id, heldNow(reading, code, to.id) + quantity);
@@ -210,6 +213,7 @@ function rowOf(reading: Reading, cell: (head: Head) => string): MovementLine | W
   if (kind === "transfer") return moved(reading, { kind, code, quantity }, cell);
   const place = placeOf(stock, cell("placeId"), cell("place"));
   if (place === null) return "place";
+  if (!mayRecordAt(stock, place.id)) return "notYours";
   if (kind === "count") {
     setHeld(reading, code, place.id, quantity);
     return { kind, consumable_code: code, place_id: place.id, counted: quantity, ...noted, ...lot };

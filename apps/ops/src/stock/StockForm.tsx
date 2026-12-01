@@ -59,6 +59,20 @@ export const placeChoices = (stock: Stock): Choice[] =>
 
 type Place = Stock["places"][number];
 
+/** Whether the caller may record a movement at a place: one they see, but whose city their role does not act in, not. */
+export const mayRecordAt = (stock: Stock, place: string) =>
+  stock.recordable_places === null || stock.recordable_places.includes(place);
+
+/** The places in use the caller may record a movement at. */
+export const recordablePlaces = (stock: Stock): Place[] =>
+  stock.places.filter((place) => place.active && mayRecordAt(stock, place.id));
+
+/** The places a movement may name: those the caller may record at, by name, as `placeChoices` gives them. */
+const recordableChoices = (stock: Stock): Choice[] => placeChoices(stock).filter(([id]) => mayRecordAt(stock, id));
+
+/** Whether a transfer has two places to name, one to send from and another to send to. */
+export const mayTransfer = (stock: Stock) => recordableChoices(stock).length > 1;
+
 /** A place's name, with its city where another place has the same name: two technicians can share one. */
 function named(stock: Stock, place: Place): string {
   const same = [...stock.places, ...stock.other_places].filter((each) => each.name === place.name);
@@ -303,7 +317,7 @@ const drawnBoxes = (stock: Stock, draft: Draft) =>
 /** The form as it opens: the first item still offered, at the place named, else the warehouse first where the
  * caller's roles reach it, else their first place. */
 function startOf(stock: Stock, kind: Kind, at: string | undefined): Draft {
-  const [first = "", second] = placeChoices(stock).map(([value]) => value);
+  const [first = "", second] = recordableChoices(stock).map(([value]) => value);
   return {
     ...EMPTY,
     kind,
@@ -327,7 +341,7 @@ export function StockForm({
   kinds: readonly [Kind, ...Kind[]];
   onRecorded: (stock: Stock, recorded: { readonly kind: Kind; readonly code: string }) => void;
 }) {
-  const places = placeChoices(stock);
+  const places = recordableChoices(stock);
   const [draft, setDraft] = useState<Draft>(() => startOf(stock, kinds[0], at));
   const [step, setStep] = useState<Step>({ step: "editing" });
   const edit = (field: Exclude<keyof Draft, "units" | "waitForScan">) => (value: string) => {

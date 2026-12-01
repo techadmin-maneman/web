@@ -73,6 +73,13 @@ test("lists what their kit holds, marking what is low, with the way to Stock", a
   await expect(page.getByRole("button", { name: stock.record.title })).toBeVisible();
 });
 
+test("offers no movement on a kit the role sees but does not record at", async ({ page }) => {
+  await open(page, { [READ_STOCK]: json({ ...STOCK, holdings: [], recordable_places: ["central"] }) });
+  const main = await pageOf(page, "Imran Qureshi", "Kit");
+  await expect(main.getByText(opsCopy.technicians.kit.none)).toBeVisible();
+  await expect(page.getByRole("button", { name: stock.record.title })).toHaveCount(0);
+});
+
 test("says so when their kit holds nothing on record", async ({ page }) => {
   await open(page, { [READ_STOCK]: json({ ...STOCK, holdings: [] }) });
   const main = await pageOf(page, "Faizan Ali", "Kit");

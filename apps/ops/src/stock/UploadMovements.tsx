@@ -30,6 +30,7 @@ import {
   type Refused as RowRefused,
 } from "./movements-file.ts";
 import { stockApi } from "./stock-api.ts";
+import { recordablePlaces } from "./StockForm.tsx";
 
 const words = copy.upload;
 
@@ -240,11 +241,11 @@ function MovementsForm(props: {
   );
 }
 
-/** The drawer, for one who may record movements; what was recorded said once it closes. */
+/** The drawer, for one who may record movements at a place in use; what was recorded said once it closes. */
 export function UploadMovements(props: { stock: Stock; onRecorded: (after: Stock) => void }) {
   const access = useAccess();
   const [done, setDone] = useState<{ readonly rows: number; readonly time: number } | null>(null);
-  if (!access.mayCall("POST /api/stock/movements")) return null;
+  if (!access.mayCall("POST /api/stock/movements") || recordablePlaces(props.stock).length === 0) return null;
   return (
     <>
       <DrawerButton icon={ACTION_ICONS.upload} label={words.title}>

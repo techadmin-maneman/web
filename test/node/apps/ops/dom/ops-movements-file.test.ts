@@ -58,6 +58,7 @@ const STOCK = {
   expiry_warning_days: 30,
   max_quantity: 100_000,
   in_transit: [],
+  recordable_places: null,
   zones: [],
   cities: ["Gurgaon"],
 } as unknown as Stock;
@@ -208,6 +209,27 @@ describe("a movements file read", () => {
     expect(read.ok && read.rows.map((row) => row.movement)).toEqual([
       expect.objectContaining({ place_id: "kit-imran", counted: 7, expires_on: "2027-03-31" }),
       expect.objectContaining({ place_id: "store-ggn", counted: 2, expires_on: "2027-03-31" }),
+    ]);
+  });
+
+  it("lists and takes only the places one's role records at, of those one sees", () => {
+    const theirs = { ...STOCK, recordable_places: ["kit-imran"] } as Stock;
+    const lines = movementsTemplate(theirs).trimEnd().split("\n").slice(1);
+    expect(lines.map((line) => line.split(",")[1])).toEqual(["kit-imran", "kit-imran"]);
+    const read = readMovements(
+      file(
+        "count,kit-imran,,tape,,,,5,,,,",
+        "count,central,,tape,,,,5,,,,",
+        "transfer,kit-imran,,tape,,,,1,store-ggn,,,",
+        "transfer,central,,tape,,,,1,kit-imran,,,",
+      ),
+      theirs,
+      false,
+    );
+    expect(read.ok && read.refused).toEqual([
+      { line: 3, why: "notYours" },
+      { line: 4, why: "toNotYours" },
+      { line: 5, why: "notYours" },
     ]);
   });
 

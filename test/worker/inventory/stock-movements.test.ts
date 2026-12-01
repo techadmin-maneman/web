@@ -103,6 +103,8 @@ describe("movements from a file", () => {
 
     const theirs = await post(head, "/api/stock/movements", { movements: [{ ...row, place_id: IMRAN }] });
     expect(theirs.status).toBe(200);
+    // The stock answer names where they may record, so the console's file keeps to it.
+    expect((await theirs.json<Stock>()).recordable_places).toEqual([IMRAN]);
     // A count to another figure, so a row of Imran's written beside Sameer's would show.
     for (const outside of [
       [
@@ -116,6 +118,19 @@ describe("movements from a file", () => {
     }
     expect(await held(IMRAN)).toBe(4);
     expect(await held("central")).toBe(0);
+  });
+
+  it("names the places one may record at, not every place one sees", async () => {
+    await env.DB.prepare("UPDATE technicians SET city = CASE id WHEN ?1 THEN 'Gurgaon' ELSE 'Delhi' END")
+      .bind(IMRAN)
+      .run();
+    await listStaff("head@maneman.in", ["supply_chain:view:national", "supply_chain:act:city:Gurgaon"]);
+    await enforce();
+
+    const theirs = await (await request(opsAs(person("head@maneman.in")), "/api/stock")).json<Stock>();
+    expect(theirs.places.map((place) => place.id)).toEqual(expect.arrayContaining(["central", IMRAN, SAMEER]));
+    expect(theirs.recordable_places).toEqual([IMRAN]);
+    expect((await (await request(job.ops, "/api/stock")).json<Stock>()).recordable_places).toBeNull();
   });
 
   it("stops at a row that fails as it is written, saying exactly what landed before it", async () => {

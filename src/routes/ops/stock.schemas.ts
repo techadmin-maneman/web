@@ -141,6 +141,10 @@ export const StockSchema = z
           .strict(),
       )
       .openapi({ description: "Transfers on their way, the oldest first: those either end of which is within reach." }),
+    recordable_places: z.array(PlaceId).nullable().openapi({
+      description:
+        "The places the caller may record movements at, of those they see; null where they reach every place.",
+    }),
     zones: z.array(z.string()).openapi({ description: "The zones a hub may be for." }),
     cities: z.array(z.string()).openapi({ description: "The active cities a stockroom may be in." }),
   })

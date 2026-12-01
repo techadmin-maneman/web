@@ -65524,6 +65524,19 @@ Request body:
       },
       "description": "Transfers on their way, the oldest first: those either end of which is within reach."
     },
+    "recordable_places": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64,
+        "description": "A place by its ID: central for the warehouse, a kit by its technician's ID."
+      },
+      "description": "The places the caller may record movements at, of those they see; null where they reach every place."
+    },
     "zones": {
       "type": "array",
       "items": {
@@ -65549,6 +65562,7 @@ Request body:
     "expiry_warning_days",
     "max_quantity",
     "in_transit",
+    "recordable_places",
     "zones",
     "cities"
   ],
@@ -66346,6 +66360,19 @@ Request body:
       },
       "description": "Transfers on their way, the oldest first: those either end of which is within reach."
     },
+    "recordable_places": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64,
+        "description": "A place by its ID: central for the warehouse, a kit by its technician's ID."
+      },
+      "description": "The places the caller may record movements at, of those they see; null where they reach every place."
+    },
     "zones": {
       "type": "array",
       "items": {
@@ -66398,6 +66425,7 @@ Request body:
     "expiry_warning_days",
     "max_quantity",
     "in_transit",
+    "recordable_places",
     "zones",
     "cities",
     "recorded",
