@@ -33,17 +33,19 @@ const MSG91: NonNullable<Settings["messaging"]["msg91"]> = {
   webhookToken: TOKEN,
 };
 
-const post = (app: App, path: string, body?: unknown) =>
+const send = (method: "POST" | "DELETE") => (app: App, path: string, body?: unknown) =>
   request(
     app,
     path,
     {
-      method: "POST",
+      method,
       headers: { Origin: "https://maneman.test", "Content-Type": "application/json" },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     },
     { CRM_QUEUE: fakeQueue(), MESSAGE_QUEUE: fakeQueue() },
   );
+const post = send("POST");
+const remove = send("DELETE");
 
 const rows = async (sql: string) => (await env.DB.prepare(sql).all()).results;
 
@@ -328,8 +330,8 @@ describe("a campaign link", () => {
     const link = await made.json<{ id: string; deletable: boolean }>();
     expect(link.deletable).toBe(true);
 
-    expect((await post(growth(), `/api/campaign-links/${link.id}/delete`)).status).toBe(204);
-    expect((await post(growth(), `/api/campaign-links/${link.id}/delete`)).status).toBe(404);
+    expect((await remove(growth(), `/api/campaign-links/${link.id}`)).status).toBe(204);
+    expect((await remove(growth(), `/api/campaign-links/${link.id}`)).status).toBe(404);
     expect(await rows("SELECT id FROM campaign_links")).toEqual([]);
     expect(
       await rows(`SELECT detail FROM audit_log WHERE action = 'campaign_link.delete' AND subject_id = '${link.id}'`),
@@ -367,7 +369,7 @@ describe("a campaign link", () => {
 
     expect(society.deletable).toBe(false);
     for (const id of [society.id, offer.id]) {
-      const refused = await post(growth(), `/api/campaign-links/${id}/delete`);
+      const refused = await remove(growth(), `/api/campaign-links/${id}`);
       expect(refused.status).toBe(409);
       expect(await refused.json()).toMatchObject({ error: { code: "in_use" } });
     }

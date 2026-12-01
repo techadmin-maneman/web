@@ -379,6 +379,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 - [0340](0340-grants-dropped.md) Grants dropped: roles decide alone
 - [0342](0342-grants-dropped-before-launch.md) Grants dropped before launch
 - [0343](0343-each-route-names-its-area.md) Each route names its area alone
+- [0347](0347-a-pincodes-neighbourhoods.md) A pincode's neighbourhoods
 
 ## Every decision, oldest first
 

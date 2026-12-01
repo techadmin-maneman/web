@@ -14286,7 +14286,7 @@ Retire a link: it sends visitors to /book with nothing, and keeps what it brough
 }
 ```
 
-### POST /api/campaign-links/{id}/delete
+### DELETE /api/campaign-links/{id}
 
 Delete a link made by mistake, while nothing came through it and nothing was spent on it
 

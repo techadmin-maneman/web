@@ -2,7 +2,7 @@
 
 - Status: accepted, on the owner's ruling of 1 December 2026
 - Date: 2026-12-01
-- Topic: Service area
+- Topic: The ops console
 - Amends [0220](0220-opening-a-city-from-india-posts-pincodes.md)
 
 ## Context

@@ -10593,7 +10593,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/campaign-links/{id}/delete": {
+    "/api/campaign-links/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -10602,8 +10602,9 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        post?: never;
         /** Delete a link made by mistake, while nothing came through it and nothing was spent on it */
-        post: {
+        delete: {
             parameters: {
                 query?: never;
                 header?: never;
@@ -10695,7 +10696,6 @@ export interface paths {
                 };
             };
         };
-        delete?: never;
         options?: never;
         head?: never;
         patch?: never;

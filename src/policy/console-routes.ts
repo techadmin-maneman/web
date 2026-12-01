@@ -262,7 +262,7 @@ export const ROUTE_NEEDS: Readonly<Record<string, RouteNeed | typeof SIGNED_IN>>
   "GET /api/campaign-links": need("growth", "view"),
   "POST /api/campaign-links": need("growth", "manage"),
   "POST /api/campaign-links/{id}/retire": need("growth", "manage"),
-  "POST /api/campaign-links/{id}/delete": need("growth", "manage"),
+  "DELETE /api/campaign-links/{id}": need("growth", "manage"),
   "POST /api/leads/call": need("clients_care", "act"),
   "GET /api/clients/{id}/attribution": inOwnPlaces("clients_care", "view"),
   "POST /api/clients/{id}/heard-from": inOwnPlaces("clients_care", "act"),

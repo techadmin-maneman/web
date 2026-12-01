@@ -43577,8 +43577,8 @@
         }
       }
     },
-    "/api/campaign-links/{id}/delete": {
-      "post": {
+    "/api/campaign-links/{id}": {
+      "delete": {
         "summary": "Delete a link made by mistake, while nothing came through it and nothing was spent on it",
         "parameters": [
           {

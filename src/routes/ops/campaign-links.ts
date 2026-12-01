@@ -146,8 +146,8 @@ const retireRoute = opsRoute({
 });
 
 const deleteRoute = opsRoute({
-  method: "post",
-  path: "/api/campaign-links/{id}/delete",
+  method: "delete",
+  path: "/api/campaign-links/{id}",
   summary: "Delete a link made by mistake, while nothing came through it and nothing was spent on it",
   request: { params: z.object({ id: z.uuid() }) },
   responses: {

@@ -34,7 +34,7 @@ export const CONSOLE_CALLS: Readonly<Record<string, string>> = {
   "POST /api/blackouts/remove": "reopened a day",
   "POST /api/campaign-links": "made a campaign link",
   "POST /api/campaign-links/{id}/retire": "retired a campaign link",
-  "POST /api/campaign-links/{id}/delete": "deleted a campaign link",
+  "DELETE /api/campaign-links/{id}": "deleted a campaign link",
   "POST /api/care-team/days-off": "set Care’s days off",
   "POST /api/care-team/leave": "added Care leave",
   "POST /api/care-team/leave/{id}/delete": "took back Care leave",

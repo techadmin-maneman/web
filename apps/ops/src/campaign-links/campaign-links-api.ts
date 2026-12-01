@@ -13,5 +13,5 @@ export const campaignLinksApi = {
   list: () => client.get("/api/campaign-links"),
   add: (link: NewCampaignLink) => client.post("/api/campaign-links", { body: link }),
   retire: (id: string) => client.post("/api/campaign-links/{id}/retire", { path: { id } }),
-  remove: (id: string) => client.post("/api/campaign-links/{id}/delete", { path: { id } }),
+  remove: (id: string) => client.delete("/api/campaign-links/{id}", { path: { id } }),
 };

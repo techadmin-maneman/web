@@ -147,10 +147,12 @@ test("retires a link asked once, at its record's foot, and says so", async ({ pa
 });
 
 test("deletes a link nothing came through, asked once, and says so", async ({ page }) => {
-  await open(page, { width: 1440, height: 900 }, { "POST /api/campaign-links/{id}/delete": empty() });
+  await open(page, { width: 1440, height: 900 }, { "DELETE /api/campaign-links/{id}": empty() });
   await openRecord(page, "test");
   await record(page).getByRole("button", { name: "Delete test" }).click();
-  const sent = page.waitForRequest((request) => request.url().endsWith(`/api/campaign-links/${MISTAKE.id}/delete`));
+  const sent = page.waitForRequest(
+    (request) => request.url().endsWith(`/api/campaign-links/${MISTAKE.id}`) && request.method() === "DELETE",
+  );
   await record(page).getByRole("button", { name: "Delete", exact: true }).click();
   await sent;
   await expect(record(page)).toHaveCount(0);

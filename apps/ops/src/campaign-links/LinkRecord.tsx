@@ -138,7 +138,7 @@ export function LinkRecord(props: {
             }}
           />
         )}
-        {link.deletable && access.mayCall("POST /api/campaign-links/{id}/delete") && (
+        {link.deletable && access.mayCall("DELETE /api/campaign-links/{id}") && (
           <DeleteAction
             beside
             name={link.name}
