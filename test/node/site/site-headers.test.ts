@@ -89,10 +89,13 @@ describe("the content security policy", () => {
       "https://*.google-analytics.com",
       "https://*.g.doubleclick.net",
       "https://www.google.com",
+      // Google signals sends from the visitor's own Google domain, India's for nearly every one of ours.
+      "https://www.google.co.in",
     ]) {
       expect(sources("connect-src")).toContain(host);
     }
     expect(sources("img-src")).toContain("https://*.g.doubleclick.net");
+    expect(sources("img-src")).toContain("https://www.google.co.in");
     expect(sources("script-src")).not.toContain("https://www.google.com");
   });
 

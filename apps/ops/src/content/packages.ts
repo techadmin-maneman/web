@@ -151,7 +151,7 @@ export const packagesCopy = {
     replacement_minutes: "Between 30 minutes and the length of a day.",
     service_every_days: "Between 7 days and how far ahead clients can book.",
     replace_after_months: "Between 1 and 36 months.",
-    amount: "A whole number of rupees.",
+    amount: "Whole rupees, Rs. 1 or more.",
     gst_percent: "A whole percentage.",
     valid_from: "Too early. Pick a later day.",
     hair_system: "Another hair system has that spec.",
