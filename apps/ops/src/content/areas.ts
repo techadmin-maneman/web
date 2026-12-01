@@ -307,7 +307,7 @@ export const areas = {
     /** The name a row's box holds: a letter or a digit first, as the API takes it. */
     badName: (pincode: string) => `${pincode}: 2–40 characters, starting with a letter or digit.`,
     badNeighbourhoods: (pincode: string) =>
-      `${pincode}: up to 12 names, no repeats. Letters, digits, spaces and . , ' ( ) & - only, a letter or digit first.`,
+      `${pincode}: up to 12 names, no repeats, each 2–40 letters, digits, spaces or . , ' ( ) & -, a letter or digit first.`,
     save: "Save",
     saving: "Saving…",
     saved: (changed: number, alerted: number) => {
