@@ -25158,6 +25158,102 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/stock/movements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Movements from a file, written in order: a delivery, transfer, count or write-off each */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        movements: components["schemas"]["StockMovementLine"][];
+                    };
+                };
+            };
+            responses: {
+                /** @description The stock as it now stands, and how many rows landed */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StockMovementsRecorded"];
+                    };
+                };
+                /** @description invalid_request: fields names movements.N.consumable_code for a hair system, which moves by its labels, or movements.N.to for a transfer to the place it leaves; nothing is written */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_request";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "access_required" | "not_permitted";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description not_found: a place outside the caller's cities, the warehouse for all but a national role */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "not_found";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/stock/demand": {
         parameters: {
             query?: never;
@@ -35416,6 +35512,155 @@ export interface components {
             note?: string | null;
             /** @description A hair system's pieces that arrived, by their labels; those not named went missing. */
             units?: string[];
+        };
+        StockMovementsRecorded: {
+            consumables: {
+                code: string;
+                name: string;
+                unit: string;
+                /** @description No longer offered, and still held somewhere. */
+                retired: boolean;
+                /** @description A hair system, whose pieces are each labelled. */
+                hair_system: boolean;
+                reorder_kit: number | null;
+                reorder_central: number | null;
+                reorder_store: number | null;
+            }[];
+            /** @description Every open place down the tree, the warehouse first, and any closed one still holding stock: those in the caller's cities, a hub with every city of its zone, and the warehouse only with a role given nationally. */
+            places: {
+                /** @description A place by its ID: central for the warehouse, a kit by its technician's ID. */
+                id: string;
+                /** @enum {string} */
+                kind: "warehouse" | "hub" | "stockroom" | "kit";
+                /** @description A kit's is its technician's name. */
+                name: string;
+                /** @description The place it hangs from; null for the warehouse. */
+                parent_id: string | null;
+                zone: string | null;
+                city: string | null;
+                /** @description Open; a kit is open while its technician is. */
+                active: boolean;
+            }[];
+            /** @description The places the latest movements name that places does not hold: a kit of a technician who left, or a closed room, so each movement says where it was. */
+            other_places: {
+                /** @description A place by its ID: central for the warehouse, a kit by its technician's ID. */
+                id: string;
+                /** @enum {string} */
+                kind: "warehouse" | "hub" | "stockroom" | "kit";
+                /** @description A kit's is its technician's name. */
+                name: string;
+                /** @description The place it hangs from; null for the warehouse. */
+                parent_id: string | null;
+                zone: string | null;
+                city: string | null;
+                /** @description Open; a kit is open while its technician is. */
+                active: boolean;
+            }[];
+            holdings: {
+                consumable_code: string;
+                /** @description A place by its ID: central for the warehouse, a kit by its technician's ID. */
+                place_id: string;
+                /** @description The sum of the place's rows; below nought is a gap. */
+                quantity: number;
+                /** @description At or below the level for its kind of place. */
+                low: boolean;
+                /** @description When it was last counted there. */
+                counted_at: string | null;
+                /** @description Of its pieces there, those reserved to a client's custom order. */
+                reserved: number;
+                /** @description The lots the place holds some of, soonest to expire first. */
+                lots: {
+                    id: string;
+                    /** @description The supplier's lot, or R- and the day it was received. */
+                    lot_code: string;
+                    expires_on: string | null;
+                    quantity: number;
+                }[];
+            }[];
+            /** @description The latest movements, newest first. */
+            movements: {
+                /** Format: date-time */
+                at: string;
+                consumable_code: string;
+                /** @description A place by its ID: central for the warehouse, a kit by its technician's ID. */
+                place_id: string;
+                /** @description Into the place, positive; out of it, negative. */
+                quantity: number;
+                /** @enum {string} */
+                reason: "received" | "transferred" | "used" | "counted" | "written_off";
+                /** @description Who: ops' Access identity, a service token by its label on the Staff list, or the technician's ID for a job's use. */
+                by: string;
+                note: string | null;
+            }[];
+            /** Format: date */
+            today: string;
+            /** @description How many days before it expires a lot is listed as expiring, as ops set it. */
+            expiry_warning_days: number;
+            max_quantity: number;
+            /** @description Transfers on their way, the oldest first: those either end of which is within reach. */
+            in_transit: {
+                id: string;
+                consumable_code: string;
+                quantity: number;
+                /** @description A place by its ID: central for the warehouse, a kit by its technician's ID. */
+                from: string;
+                /** @description A place by its ID: central for the warehouse, a kit by its technician's ID. */
+                to: string;
+                /** Format: date-time */
+                sent_at: string;
+                sent_by: string;
+            }[];
+            /** @description The zones a hub may be for. */
+            zones: string[];
+            /** @description The active cities a stockroom may be in. */
+            cities: string[];
+            /** @description How many of the rows sent were written, from the first. */
+            recorded: number;
+            refused: {
+                /** @description The row refused as it was written; none after it were. */
+                index: number;
+                fields: string[];
+            } | null;
+        };
+        StockMovementLine: {
+            /** @enum {string} */
+            kind: "delivery";
+            consumable_code: string;
+            quantity: number;
+            note?: string;
+            /** @description The supplier's lot, as printed on the stock. */
+            lot_code?: string | null;
+            /** Format: date */
+            expires_on?: string | null;
+        } | {
+            /** @enum {string} */
+            kind: "transfer";
+            consumable_code: string;
+            quantity: number;
+            /** @description A place by its ID: central for the warehouse, a kit by its technician's ID. */
+            from: string;
+            /** @description A place by its ID: central for the warehouse, a kit by its technician's ID. */
+            to: string;
+        } | {
+            /** @enum {string} */
+            kind: "count";
+            consumable_code: string;
+            /** @description A place by its ID: central for the warehouse, a kit by its technician's ID. */
+            place_id: string;
+            counted: number;
+            note?: string;
+            /** @description The supplier's lot, as printed on the stock. */
+            lot_code?: string | null;
+            /** Format: date */
+            expires_on?: string | null;
+        } | {
+            /** @enum {string} */
+            kind: "write_off";
+            consumable_code: string;
+            /** @description A place by its ID: central for the warehouse, a kit by its technician's ID. */
+            place_id: string;
+            quantity: number;
+            note: string;
         };
         StockDemand: {
             /** @description How far ahead the visits booked are read. */

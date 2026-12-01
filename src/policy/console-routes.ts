@@ -110,6 +110,8 @@ export const ROUTE_NEEDS: Readonly<Record<string, RouteNeed | typeof SIGNED_IN>>
   "POST /api/stock/deliveries": need("supply_chain", "act"),
   "POST /api/stock/transfers": inOwnPlaces("supply_chain", "act"),
   "POST /api/stock/counts": inOwnPlaces("supply_chain", "act"),
+  // Each row keeps to the caller's places as its own route does; a delivery's, the warehouse, needs a national role.
+  "POST /api/stock/movements": inOwnPlaces("supply_chain", "act"),
   "GET /api/count-tasks": inOwnPlaces("supply_chain", "view"),
   "POST /api/count-tasks": inOwnPlaces("supply_chain", "act"),
   "GET /api/stock/usage": inOwnPlaces("supply_chain", "manage"),

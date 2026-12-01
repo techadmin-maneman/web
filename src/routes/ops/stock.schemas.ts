@@ -16,7 +16,7 @@ export const PlaceId = z
   .max(64)
   .openapi({ description: "A place by its ID: central for the warehouse, a kit by its technician's ID." });
 
-const StockSchema = z
+export const StockSchema = z
   .object({
     consumables: z.array(
       z

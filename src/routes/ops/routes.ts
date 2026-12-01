@@ -86,6 +86,7 @@ import { registerOpsStockMatch } from "./stock-match.ts";
 import { registerOpsHeldBookings } from "./held-bookings.ts";
 import { registerOpsStockQuality } from "./stock-quality.ts";
 import { registerOpsStockUsage } from "./stock-usage.ts";
+import { registerOpsStockMovements } from "./stock.movements.ts";
 import { registerOpsStockPlaces } from "./stock.places.ts";
 import { registerOpsStockDemand } from "./stock.read.ts";
 import { registerOpsStockTransit } from "./stock.transit.ts";
@@ -243,6 +244,8 @@ export const OPS_ROUTES: readonly ((app: App) => void)[] = [
   registerOpsStockPlaces,
   // Transfers in transit (docs/decisions/0158-transfers-in-transit.md).
   registerOpsStockTransit,
+  // Movements from a file (docs/decisions/0349-stock-movements-from-a-file.md).
+  registerOpsStockMovements,
   // What the weeks ahead will use (docs/decisions/0160-demand-and-opening-counts.md).
   registerOpsStockDemand,
   // Pieces as units, and labels (docs/decisions/0161-pieces-as-units.md).

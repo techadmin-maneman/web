@@ -3,6 +3,8 @@
 // title lines and totals passed over. A day is read only as written unmistakably, 2026-11-20 or Nov 20, 2026, never
 // 20/11/2026, whose month a spreadsheet may have swapped.
 
+import { csvFields } from "../lib/csv.ts";
+
 interface SpendRow {
   readonly day: string;
   readonly campaign: string;
@@ -14,26 +16,6 @@ export type SpendRead =
   | { readonly ok: true; readonly rows: readonly SpendRow[] }
   | { readonly ok: false; readonly reason: "header" | "empty" }
   | { readonly ok: false; readonly reason: "day"; readonly line: number };
-
-/** A row of a CSV: commas between fields, a field in double quotes may hold commas and doubled quotes. */
-function fields(line: string): string[] {
-  const out: string[] = [];
-  let field = "";
-  let quoted = false;
-  for (let index = 0; index < line.length; index += 1) {
-    const char = line[index];
-    if (char === '"' && quoted && line[index + 1] === '"') {
-      field += '"';
-      index += 1;
-    } else if (char === '"') quoted = !quoted;
-    else if (char === "," && !quoted) {
-      out.push(field.trim());
-      field = "";
-    } else field += char ?? "";
-  }
-  out.push(field.trim());
-  return out;
-}
 
 const DAY_HEADS = ["day", "date", "reporting starts"];
 const CAMPAIGN_HEADS = ["campaign", "campaign name"];
@@ -68,16 +50,16 @@ const columnOf = (head: readonly string[], names: readonly string[]) =>
 export function readSpendCsv(text: string): SpendRead {
   const lines = (text.charCodeAt(0) === 0xfeff ? text.slice(1) : text).split(LINE_BREAK);
   const headAt = lines.findIndex((line) => {
-    const head = fields(line);
+    const head = csvFields(line);
     return [DAY_HEADS, CAMPAIGN_HEADS, COST_HEADS].every((names) => columnOf(head, names) >= 0);
   });
   if (headAt < 0) return { ok: false, reason: "header" };
-  const head = fields(lines[headAt] ?? "");
+  const head = csvFields(lines[headAt] ?? "");
   const [day, campaign, cost] = [DAY_HEADS, CAMPAIGN_HEADS, COST_HEADS].map((names) => columnOf(head, names));
   const rows: SpendRow[] = [];
   for (const [index, line] of lines.entries()) {
     if (index <= headAt || line.trim() === "") continue;
-    const cells = fields(line);
+    const cells = csvFields(line);
     const name = cells[campaign ?? -1] ?? "";
     const amount = paiseOf(cells[cost ?? -1] ?? "");
     // Google's totals, at the foot, name no campaign or call themselves one.
