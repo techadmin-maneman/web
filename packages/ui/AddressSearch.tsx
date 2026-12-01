@@ -132,9 +132,16 @@ export function SuggestionList(props: {
   readonly suggestions: readonly AddressSuggestion[];
   readonly active: number;
   readonly onChoose: (index: number) => void;
+  /** Its place where its box sets it over the page, as /book's pincode box does. */
+  readonly className?: string | undefined;
 }) {
   return (
-    <ul className={styles.suggestions} id={props.listId} role="listbox" aria-label={props.label}>
+    <ul
+      className={classes(styles.suggestions, props.className)}
+      id={props.listId}
+      role="listbox"
+      aria-label={props.label}
+    >
       {props.suggestions.map((suggestion, index) => (
         <li
           key={suggestion.place_id}

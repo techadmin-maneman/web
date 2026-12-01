@@ -117,6 +117,7 @@ export function PincodePanel(props: { check: PincodeCheck; past: boolean }) {
               />
               {shown && (
                 <SuggestionList
+                  className={styles.places}
                   listId="invite-pincode-places"
                   optionId="invite-pincode-place"
                   label={referral.pincode.places}
