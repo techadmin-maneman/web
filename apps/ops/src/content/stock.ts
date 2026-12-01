@@ -151,10 +151,7 @@ export const stock = {
     header: "Not the template. Download it and fill that in.",
     empty: "Nothing to record. Add a movement and quantity to a row.",
     read: (rows: number) => (rows === 1 ? "1 movement to record." : `${String(rows)} movements to record.`),
-    refused: (rows: number) =>
-      rows === 1
-        ? "1 row can’t be recorded. Fix it and upload again."
-        : `${String(rows)} rows can’t be recorded. Fix them and upload again.`,
+    refused: (rows: number) => (rows === 1 ? "1 row can’t be recorded." : `${String(rows)} rows can’t be recorded.`),
     row: (row: number, why: string) => `Row ${String(row)}: ${why}`,
     more: (rows: number) => `And ${String(rows)} more.`,
     whys: {
@@ -162,12 +159,14 @@ export const stock = {
       item: "Unknown item code.",
       hairSystem: "Record hair systems one at a time.",
       place: "Unknown place.",
-      delivery: "Deliveries go into the warehouse, with a national role.",
+      delivery: "Deliveries go into the warehouse.",
+      deliveryRole: "Deliveries need a national role.",
       quantity: "Quantity must be a whole number, 1 or more (0 for a count).",
       to: "Unknown place to transfer to.",
       same: "Transfer to a different place.",
       note: "A write-off needs a note.",
       noteLong: "Note over 200 characters.",
+      noteChars: "Note has a tab or another hidden character.",
       lot: "Lot over 40 characters.",
       expires: "Expiry isn’t a date. Write it as 31-03-2027.",
       held: "More than the place holds.",
@@ -178,6 +177,7 @@ export const stock = {
     },
     recording: "Recording…",
     missing: "Choose the file first.",
+    notTemplate: "Choose the filled-in template.",
     fixFirst: "Fix the rows refused first.",
     done: (rows: number) => (rows === 1 ? "Recorded 1 movement." : `Recorded ${String(rows)} movements.`),
     /** A row refused or failing as it was written: those before it landed, and are not to go again. */

@@ -150,6 +150,7 @@ function figuresOf(stock: Stock, kind: MovementLine["kind"], cell: (head: Head) 
   }
   const note = cell("note");
   if (note.length > MAX_NOTE) return "noteLong";
+  if (/\p{Cc}/u.test(note)) return "noteChars";
   if (kind === "write_off" && note === "") return "note";
   const lotCode = cell("lot");
   if (!isLot(lotCode)) return "lot";
@@ -170,7 +171,8 @@ function moved(
     const warehouse = stock.places.find((each) => each.kind === "warehouse");
     const blank = cell("placeId") === "" && cell("place") === "";
     const named = blank ? warehouse : placeOf(stock, cell("placeId"), cell("place"));
-    if (!reading.deliveries || warehouse === undefined || named?.id !== warehouse.id) return "delivery";
+    if (!reading.deliveries) return "deliveryRole";
+    if (warehouse === undefined || named?.id !== warehouse.id) return "delivery";
     setHeld(reading, code, warehouse.id, heldNow(reading, code, warehouse.id) + quantity);
     return { kind: "delivery", consumable_code: code, quantity };
   }
