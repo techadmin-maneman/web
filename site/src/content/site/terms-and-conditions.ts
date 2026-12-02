@@ -129,7 +129,7 @@ export const termsAndConditions: LegalPage = {
               text: "Once your booking is made, we will provide confirmation of the booking via WhatsApp or SMS. Thereafter, once a Technician has been identified for the requested Services, you shall receive further intimation through WhatsApp or SMS.",
             },
             {
-              text: "In case during a Free Visit, if you choose to order the Services during the Free Visit, then the payment will be made once the fit has been completed by the Technician.",
+              text: "In case during a Free Visit, if you choose to order the Services during the Free Visit, then the payment will be made through the Platform once you approve the hair system selected with the Technician, and before the fit begins.",
             },
           ],
         },
