@@ -95,6 +95,41 @@ describe("useLiveLoad", () => {
   });
 });
 
+describe("useLiveLoad with a key", () => {
+  // A view changed in place, as Messages' are, shows that view's own last rows while it reads, never the view before's.
+  it("shows a view gone back to its own last rows, never the view before's", async () => {
+    answers = [
+      { ok: true, body: "open chats" },
+      { ok: true, body: "closed chats" },
+    ];
+    function Live({ view }: { view: string }) {
+      const { loaded } = useLiveLoad(
+        useCallback(() => load(), [view]),
+        20_000,
+        `chats ${view}`,
+      );
+      return createElement("p", null, loaded.state === "loaded" ? loaded.value : loaded.state);
+    }
+    act(() => {
+      root.render(createElement(Live, { view: "open" }));
+    });
+    await settle();
+    act(() => {
+      root.render(createElement(Live, { view: "closed" }));
+    });
+    expect(page.textContent).toBe("loading");
+    await settle();
+    expect(page.textContent).toBe("closed chats");
+    answers = [{ ok: true, body: "open chats, read again" }];
+    act(() => {
+      root.render(createElement(Live, { view: "open" }));
+    });
+    expect(page.textContent).toBe("open chats");
+    await settle();
+    expect(page.textContent).toBe("open chats, read again");
+  });
+});
+
 describe("useLoad", () => {
   function Page() {
     const [loaded] = useLoad(load);
@@ -166,6 +201,35 @@ describe("useLoad", () => {
     expect(page.textContent).toBe("loading");
     await settle();
     expect(page.textContent).toBe("Delhi's chats");
+  });
+
+  // A key changed in place, as a city chosen is, keeps nothing of the last key's answer under the new one.
+  it("keeps no answer under a key changed in place until that key's own read answers", async () => {
+    let answer: (value: Answer) => void = () => undefined;
+    answers = [{ ok: true, body: "Gurgaon's chats" }];
+    function Keyed({ city }: { city: string }) {
+      const [loaded] = useLoad(
+        useCallback(() => (city === "gurgaon" ? load() : new Promise<Answer>((resolve) => (answer = resolve))), [city]),
+        `chats ${city}`,
+      );
+      return createElement("p", null, loaded.state === "loaded" ? loaded.value : loaded.state);
+    }
+    act(() => {
+      root.render(createElement(Keyed, { city: "gurgaon" }));
+    });
+    await settle();
+    act(() => {
+      root.render(createElement(Keyed, { city: "delhi" }));
+    });
+    await settle();
+    act(() => {
+      root.render(createElement("p"));
+    });
+    answer({ ok: true, body: "Delhi's chats" });
+    act(() => {
+      root.render(createElement(Keyed, { city: "delhi" }));
+    });
+    expect(page.textContent).not.toBe("Gurgaon's chats");
   });
 
   it("waits for an open sheet to close before it reads again, so what is being done there is not redrawn", async () => {

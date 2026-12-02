@@ -5,11 +5,12 @@
 
 import { useScreenTitle } from "@maneman/ui/useScreenTitle";
 import { lazyScreen, preloadScreens } from "@maneman/ui/lazyScreen";
+import { forgetKept } from "@maneman/ui/useLoad";
 import { Fragment, Suspense, useCallback, useEffect, useState, type ComponentType } from "react";
 import { ClosedScreen } from "./frame/ClosedScreen.tsx";
 import { MoreScreen } from "./frame/More.tsx";
 import { Shell } from "./frame/Shell.tsx";
-import { useMayCall } from "./lib/access.ts";
+import { useAccessSettled, useMayCall } from "./lib/access.ts";
 import { PageRefresh } from "@maneman/ui/refresh";
 import { loadAfreshOnNextMove } from "@maneman/ui/router";
 import { watchBuild } from "@maneman/web-kit/new-build";
@@ -125,8 +126,8 @@ const SCREENS: Readonly<Record<PlainPage, ComponentType>> = {
   driving: DrivingScreen,
 };
 
-/** How long after the console opens its other pages' code is fetched, so the first page's own reads go first. */
-const PRELOAD_AFTER_MS = 2000;
+/** How long after who is signed in is known the other pages' code is fetched, so the first page's own reads go first. */
+const PRELOAD_AFTER_MS = 3000;
 
 /** The dispatch board fills the frame beneath its head to its edges, where every other page is padded. */
 const flushOf = (route: Route): boolean => route.page === "dispatch";
@@ -159,19 +160,22 @@ export function App() {
   const shown = read.path === path ? read : { path, round: 0, note: null };
   const refresh = useCallback(
     (note: string) => {
+      // Read afresh, not from what was kept: a write was refused because what is kept has changed.
+      forgetKept();
       setRead((was) => ({ path, round: (was.path === path ? was.round : 0) + 1, note }));
     },
     [path],
   );
+  const settled = useAccessSettled();
   useEffect(() => {
+    if (!settled) return undefined;
     const timer = window.setTimeout(() => void preloadScreens(), PRELOAD_AFTER_MS);
-    // A release out under the open console loads it afresh at the next page, on the release's own files.
-    const stopWatching = watchBuild(loadAfreshOnNextMove);
     return () => {
       window.clearTimeout(timer);
-      stopWatching();
     };
-  }, []);
+  }, [settled]);
+  // A release out under the open console loads it afresh at the next page, on the release's own files.
+  useEffect(() => watchBuild(loadAfreshOnNextMove), []);
   useEffect(() => {
     // The hash names a row to land on, as "/no-shows#case-…" from an older task, or a rule, as "/settings/moves#…".
     const to = redirectOf(path, mayCall, window.location.hash);

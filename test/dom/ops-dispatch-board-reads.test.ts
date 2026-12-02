@@ -7,6 +7,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FULL_READ_MS, LOOK_GAP_MS, POLL_MS, useBoard } from "../../apps/ops/src/dispatch/useBoard.ts";
 import { answered } from "./render-hook.ts";
+import { forgetKept } from "@maneman/ui/useLoad";
 import { contractChecked } from "./contract-fetch.ts";
 
 const BOARD_PATH = "/api/dispatch";
@@ -21,6 +22,10 @@ let serverVersion: number;
 /** Every state the board drew, in order. */
 let drawn: string[];
 let visibility: DocumentVisibilityState;
+/** Whether each board drawn was read since it opened. */
+const shownFresh: boolean[] = [];
+/** Whether the server refuses the board, as it does offline or while it is unavailable. */
+let boardRefused = false;
 
 const EMPTY_BOARD = {
   from: "2026-09-21",
@@ -34,8 +39,9 @@ const EMPTY_BOARD = {
 };
 
 function Board({ paused }: { readonly paused: boolean }) {
-  const { loaded } = useBoard({ from: null, city: null }, paused);
+  const { loaded, fresh } = useBoard({ from: null, city: null }, paused);
   const state = loaded.state === "loaded" ? `version ${String(loaded.value.version)}` : loaded.state;
+  shownFresh.push(fresh);
   drawn.push(state);
   return createElement("p", null, state);
 }
@@ -46,6 +52,7 @@ beforeEach(() => {
   asked = [];
   drawn = [];
   serverVersion = 7;
+  boardRefused = false;
   visibility = "visible";
   vi.spyOn(document, "visibilityState", "get").mockImplementation(() => visibility);
   vi.stubGlobal(
@@ -54,6 +61,9 @@ beforeEach(() => {
       const path = new URL(url, "https://ops.maneman.test").pathname;
       asked.push(path);
       if (path === VERSION_PATH) return Promise.resolve(Response.json({ version: serverVersion }));
+      if (path === BOARD_PATH && boardRefused) {
+        return Promise.resolve(Response.json({ error: { code: "unavailable", request_id: "r-1" } }, { status: 503 }));
+      }
       if (path === BOARD_PATH) return Promise.resolve(Response.json({ ...EMPTY_BOARD, version: serverVersion }));
       throw new Error(`Nothing answers ${path}`);
     }),
@@ -113,9 +123,39 @@ describe("the open dispatch board", () => {
       root.render(createElement(Board, { paused: false }));
     });
     expect(drawn[0]).toBe("version 7");
+    // The board kept is not the board as read now, which a visit asked for waits on.
+    expect(shownFresh.at(-drawn.length)).toBe(false);
     await settle();
     expect(page.textContent).toBe("version 9");
     expect(drawn).not.toContain("loading");
+    expect(shownFresh.at(-1)).toBe(true);
+  });
+
+  // A session that ends forgets what its screens showed, the boards among it: a board holds clients' names and numbers.
+  it("shows a board kept from before as failed when its read again is refused, never as the board now", async () => {
+    await open();
+    act(() => {
+      root.render(createElement("p"));
+    });
+    boardRefused = true;
+    act(() => {
+      root.render(createElement(Board, { paused: false }));
+    });
+    await settle();
+    expect(page.textContent).toBe("failed");
+  });
+
+  it("forgets the boards it kept once the session ends", async () => {
+    await open();
+    act(() => {
+      root.render(createElement("p"));
+    });
+    forgetKept();
+    drawn = [];
+    act(() => {
+      root.render(createElement(Board, { paused: false }));
+    });
+    expect(drawn[0]).toBe("loading");
   });
 
   it("asks only for the version each minute, and reads no more while it has not moved", async () => {

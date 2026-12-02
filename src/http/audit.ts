@@ -194,8 +194,9 @@ async function recordRefusal(c: Context<AppEnv>, call: AuditEntry): Promise<void
 }
 
 /**
- * Records each call to an Access-protected surface under the identity that made it, and whose record it opens,
- * before the handler runs. Follows requireAccess. A GET repeated within ten minutes is not recorded again.
+ * Records each call to an Access-protected surface under the identity that made it, and whose record it opens: a
+ * change before the handler runs, a look beside it, its answer waiting for the entry. Follows requireAccess. A GET
+ * repeated within ten minutes is not recorded again.
  */
 export const auditCall = createMiddleware<AppEnv>(async (c, next) => {
   const identity = c.var.accessIdentity;
@@ -217,8 +218,9 @@ function sessionCallerOf(c: Context<AppEnv>): { readonly actor: AuditActor; read
 }
 
 /**
- * Records a signed-in client's or technician's call as auditCall does an ops call, before the handler runs: every
- * change either makes, and each job a technician opens, which shows them a client's address and number. No other look
+ * Records a signed-in client's or technician's call as auditCall does an ops call, a change before the handler runs and
+ * a look beside it: every change either makes, and each job a technician opens, which shows them a client's address
+ * and number. No other look
  * is written: the apps ask for Home and the day's list all day. Follows the session's guard (./session-routes.ts).
  */
 export const auditSessionCall = createMiddleware<AppEnv>(async (c, next) => {

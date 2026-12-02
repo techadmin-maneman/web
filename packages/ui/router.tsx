@@ -44,7 +44,9 @@ export function go(path: string): void {
   afterSheets(() => {
     if (window.location.pathname === path) return;
     if (loadAfresh) {
-      window.location.assign(path);
+      // A sheet's entry gives way to the page here too, so Back returns to the page the sheet was over.
+      if (atSheetEntry()) window.location.replace(path);
+      else window.location.assign(path);
       return;
     }
     redirected = false;

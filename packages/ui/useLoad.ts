@@ -59,6 +59,20 @@ function tellOnceSettled(): void {
   for (const hear of [...showing]) hear();
 }
 
+/**
+ * The last answer a page that reads by itself kept under `key`, as the dispatch board does; kept here, a session's end
+ * forgets it with the rest.
+ */
+export function keptBody(key: string): unknown {
+  const answer = keptByKey.get(key);
+  return answer?.ok === true ? answer.body : undefined;
+}
+
+/** Keeps a page's own last answer under `key`, for keptBody. */
+export function keepBody(key: string, body: unknown): void {
+  keptByKey.set(key, { ok: true, body });
+}
+
 /** Forgets every read's last answer, as a session ends, so whoever signs in next on the device is shown none of it. */
 export function forgetKept(): void {
   kept = new WeakMap();
@@ -85,14 +99,20 @@ const useChanges = () => useSyncExternalStore(hearChanges, () => changes);
  */
 export function useLoad<T>(load: () => Promise<Answered<T>>, key?: string): readonly [Loaded<T>, () => void] {
   const last = keptOf(load, key) as Answered<T> | undefined;
+  // Each answer is kept under the read and key it was asked for, never under a later key while that one's is out.
+  const read = useMemo(
+    () => () =>
+      load().then((answer) => {
+        if (answer.ok) keep(load, key, answer);
+        return answer;
+      }),
+    [load, key],
+  );
   const [settled, retry] = useAsync(
-    load,
+    read,
     useChanges(),
     last === undefined ? undefined : { state: "done", value: last },
   );
-  useEffect(() => {
-    if (settled.state === "done" && settled.value.ok) keep(load, key, settled.value);
-  }, [load, key, settled]);
   const loaded = useMemo(() => loadedOf(settled), [settled]);
   return [loaded, retry] as const;
 }
@@ -134,7 +154,10 @@ export function useLiveLoad<T>(load: () => Promise<Answered<T>>, everyMs: number
     [load, key],
   );
   useEffect(() => {
-    void read(keptOf(load, key) !== undefined);
+    // Another key's rows are never shown under this one: its own last answer while it reads, or loading.
+    const last = keptOf(load, key) as Answered<T> | undefined;
+    if (last !== undefined) setLoaded(loadedFrom(last));
+    void read(last !== undefined);
   }, [read, load, key]);
   // A write that changed the app's data is read again, as it would be on the next tick.
   const changed = useChanges();

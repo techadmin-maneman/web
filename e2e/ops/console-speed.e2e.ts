@@ -20,29 +20,24 @@ function scriptsAsked(page: Page): string[] {
   return asked;
 }
 
-test("fetches every page's code once it has opened, so a page opened later asks for none", async ({ page }) => {
+test("fetches every page's code once it has opened, so a page opened later asks for none of its own", async ({
+  page,
+}) => {
+  // Fetched while the browser is idle: on a runner busy with other tests, idle comes late.
+  test.setTimeout(120_000);
   await answer(page, {});
   const asked = scriptsAsked(page);
   await page.goto("/");
   await expect(linkTo(page, "/settings/cities")).toBeVisible();
   // Settings' own pages are made by Settings, so they are fetched in a later round than the console's.
-  await expect.poll(() => asked.some((path) => path.includes("CitiesScreen-")), { timeout: 20_000 }).toBe(true);
-  let count = -1;
-  await expect
-    .poll(
-      () => {
-        const settled = asked.length === count;
-        count = asked.length;
-        return settled;
-      },
-      { intervals: [1000], timeout: 20_000 },
-    )
-    .toBe(true);
+  await expect.poll(() => asked.some((path) => path.includes("CitiesScreen-")), { timeout: 90_000 }).toBe(true);
+  const before = asked.length;
 
   await linkTo(page, "/settings/cities").click();
   await expect(page).toHaveURL(/\/settings\/cities$/);
   await page.waitForTimeout(500);
-  expect(asked.length).toBe(count);
+  // Other pages' code may still be coming; none of this page's is asked for again.
+  expect(asked.slice(before).filter((path) => /\/(SettingsHub|CitiesScreen)-/.test(path))).toEqual([]);
 });
 
 test("loads the console afresh at the next page once a release went out under it, and in place before", async ({

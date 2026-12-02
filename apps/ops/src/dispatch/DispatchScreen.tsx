@@ -256,7 +256,7 @@ export function DispatchScreen() {
   const [over, set] = useOver();
   const { opened, changing, notice } = over;
   const [move, setMove] = useState<Move | null>(null);
-  const { loaded, refresh, retry } = useBoard(query, move !== null || opened !== null || changing !== null);
+  const { loaded, fresh, refresh, retry } = useBoard(query, move !== null || opened !== null || changing !== null);
   const board = loaded.state === "loaded" ? loaded.value : null;
   const access = useAccess();
   /** What the drawer or the move was opened from, so the keyboard comes back to it. */
@@ -264,7 +264,7 @@ export function DispatchScreen() {
   const area = useRef<HTMLDivElement>(null);
 
   useAddressKeeps(query, find, opened === null ? null : idOf(opened));
-  useAskedVisit({ board, visit: asked.visit, area, opener, setOpened: set.opened, setNotice: set.notice });
+  useAskedVisit({ board, fresh, visit: asked.visit, area, opener, setOpened: set.opened, setNotice: set.notice });
   const { told, withdraw } = useClientCalls(refresh, set.notice);
 
   const restore = useRestore(opener, area);

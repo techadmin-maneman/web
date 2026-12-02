@@ -22,7 +22,10 @@ const AT_ONCE = 4;
 /** Rounds of fetching: a part fetched can make parts of its own, as Settings' pages are made by Settings. */
 const ROUNDS = 3;
 
-/** The browser idle, or a moment on where it cannot say. */
+/** How long a browser that cannot say when it is idle, as Safari, waits between groups. */
+const GAP_MS = 400;
+
+/** The browser idle, or a pause where it cannot say. */
 const idle = (): Promise<void> =>
   new Promise((resolve) => {
     if (typeof requestIdleCallback === "function")
@@ -32,8 +35,11 @@ const idle = (): Promise<void> =>
         },
         { timeout: 2000 },
       );
-    else setTimeout(resolve, 50);
+    else setTimeout(resolve, GAP_MS);
   });
+
+/** Whether the parts are being fetched already, so a second call fetches nothing more. */
+let preloading = false;
 
 /**
  * Fetches every lazy part's code, a few at a time while the browser is idle; none where the browser asks to save data.
@@ -41,7 +47,8 @@ const idle = (): Promise<void> =>
  */
 export async function preloadScreens(): Promise<void> {
   const connection = (navigator as { connection?: { saveData?: boolean } }).connection;
-  if (connection?.saveData === true) return;
+  if (connection?.saveData === true || preloading) return;
+  preloading = true;
   const fetched = new Set<() => Promise<unknown>>();
   for (let round = 0; round < ROUNDS; round++) {
     const next = [...made].filter((load) => !fetched.has(load));
