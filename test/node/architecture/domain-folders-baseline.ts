@@ -106,6 +106,7 @@ export const FOLDER_EDGES: readonly string[] = [
   "ops -> money",
   "ops -> platform",
   "platform -> sign-in",
+  "privacy -> attribution",
   "privacy -> booking",
   "privacy -> care",
   "privacy -> clients",
