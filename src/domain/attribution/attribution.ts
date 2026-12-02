@@ -2,6 +2,7 @@
 // moved; their last, the latest a campaign put something in; their channel, the first touch's unless a code of ours
 // reached us before their first consultation was booked; and, kept apart, what they told ops when asked.
 
+import { audienceLeaveStatement } from "./audiences.ts";
 import { clientChannel, type ChannelCode, type TouchCode, type TouchVia } from "../../policy/channels.ts";
 import type { HeardFrom } from "../../policy/heard-from.ts";
 import { auditStatement, type AuditActor } from "../platform/audit.ts";
@@ -141,6 +142,7 @@ export async function stopSharing(
       .bind(change.personId, at, change.actor.id),
     letGo("meta"),
     letGo("google"),
+    audienceLeaveStatement(db, change.personId, "sharing_stopped"),
     auditStatement(
       db,
       {

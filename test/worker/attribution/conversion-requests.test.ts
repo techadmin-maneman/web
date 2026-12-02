@@ -34,7 +34,13 @@ const PAID: ConversionToSend = {
 
 describe("Meta's request for a client a click-to-WhatsApp ad brought", () => {
   const chats = { wabaId: "1801500000000000", datasetId: "1611700000000000", token: "meta-chats-token" };
-  const settings: MetaSettings = { datasetId: "1234567890", token: "meta-test-token", testEventCode: "TEST123", chats };
+  const settings: MetaSettings = {
+    datasetId: "1234567890",
+    token: "meta-test-token",
+    testEventCode: "TEST123",
+    chats,
+    audience: null,
+  };
   const fromAd = { ...PAID, chatClick: "ctwa_test_click" };
   const CHATS_URL = "https://graph.facebook.com/v26.0/1611700000000000/events";
   const MAIN_URL = "https://graph.facebook.com/v26.0/1234567890/events";
@@ -114,7 +120,13 @@ describe("Meta's request for a client a click-to-WhatsApp ad brought", () => {
 });
 
 describe("Meta's request", () => {
-  const settings = { datasetId: "1234567890", token: "meta-test-token", testEventCode: "TEST123", chats: null };
+  const settings = {
+    datasetId: "1234567890",
+    token: "meta-test-token",
+    testEventCode: "TEST123",
+    chats: null,
+    audience: null,
+  };
 
   it("is a home visit's purchase, to the dataset's Test Events in test mode", async () => {
     const { fetch, calls } = fakeFetch({ "https://graph.facebook.com/": () => json({ events_received: 1 }) });
@@ -252,6 +264,7 @@ describe("Google's request", () => {
         loginCustomerId: null,
         actions: ACTIONS,
         serviceAccount: { clientEmail: "conversions@test.iam.gserviceaccount.com", privateKey: await throwawayKey() },
+        audienceListId: null,
       },
       true,
       { fetch, log, now: () => NOW },
@@ -312,6 +325,7 @@ describe("Google's request", () => {
         loginCustomerId: null,
         actions: ACTIONS,
         serviceAccount: { clientEmail: "conversions@test.iam.gserviceaccount.com", privateKey: await throwawayKey() },
+        audienceListId: null,
       },
       true,
       { fetch, log, now: () => NOW },
@@ -337,6 +351,7 @@ describe("Google's request", () => {
         loginCustomerId: null,
         actions: ACTIONS,
         serviceAccount: { clientEmail: "conversions@test.iam.gserviceaccount.com", privateKey: await throwawayKey() },
+        audienceListId: null,
       },
       true,
       { fetch, log, now: () => NOW },
@@ -359,6 +374,7 @@ describe("Google's request", () => {
         loginCustomerId: null,
         actions: ACTIONS,
         serviceAccount: { clientEmail: "conversions@test.iam.gserviceaccount.com", privateKey: await throwawayKey() },
+        audienceListId: null,
       },
       true,
       { fetch, log, now: () => NOW },
@@ -375,6 +391,7 @@ describe("Google's request", () => {
         loginCustomerId: null,
         actions: ACTIONS,
         serviceAccount: { clientEmail: "x", privateKey: "x" },
+        audienceListId: null,
       },
       true,
       { fetch, log, now: () => NOW },

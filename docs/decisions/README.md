@@ -2,7 +2,7 @@
 
 Every decision this repository was built on, oldest first. A record says what was decided and why, and is not rewritten to say something else: a later record changes it, and says so in its own header (ADR 0001). **Changed by** gathers those later records, from either side, so an old record's reader knows to read on. How each part of the business works today, with the few records that still govern it, is on its page in [how it works](../how-it-works/README.md).
 
-This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0359. 0090 and 0091 and 0355 and 0356 were taken for records never written, and stay unused.
+This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0360. 0090 and 0091 and 0356 were taken for records never written, and stay unused.
 
 ## By topic
 
@@ -57,6 +57,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 - [0351](0351-a-campaign-links-landing.md) A campaign link's landing
 - [0352](0352-metas-cookies-as-sent.md) Meta's cookies when sent, and what Google Ads imports
 - [0354](0354-deleting-links-that-converted-no-one.md) Deleting a campaign link that converted no one
+- [0355](0355-converted-clients-audiences.md) Converted clients lists on Google and Meta
 
 ### Booking and visits
 
@@ -263,6 +264,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 - [0315](0315-a-remedy-past-the-limit-given-by-one-who-may-approve-it.md) A remedy past the limit, given by one who may approve it
 - [0322](0322-care-times.md) Customer Care's times, to the minute
 - [0323](0323-the-unanswered-lead-alert.md) The unanswered-lead alert
+- [0359](0359-reminder-and-nudges.md) A reminder before a consultation, and the nudges
 
 ### Referrals
 
@@ -679,7 +681,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0285](0285-every-site-booking-is-a-sign-in.md) | Every booking on the site asks the WhatsApp code, and signs the client in | 2026-11-19 | accepted, on the owner's rulings of 19 November 2026 |  |
 | [0286](0286-the-icons-are-the-mark.md) | The browser's and the home screen's icons are the mark | 2026-11-19 | accepted, on the owner's ruling of 19 November 2026 | [0312](0312-the-consoles-favicon-everywhere.md) |
 | [0287](0287-a-start-googles-drive-refused-is-not-offered.md) | A start Google's drive leaves no room for is not offered again | 2026-11-19 | accepted, on the owner's go-ahead of 19 November 2026 | [0294](0294-learned-drive-times.md) |
-| [0288](0288-attribution-and-conversions.md) | Attribution and conversions | 2026-11-20 | accepted, on the owner's brief and rulings of 20 November 2026 | [0324](0324-the-weekly-dashboard.md), [0345](0345-click-to-whatsapp-conversions.md), [0351](0351-a-campaign-links-landing.md), [0352](0352-metas-cookies-as-sent.md) |
+| [0288](0288-attribution-and-conversions.md) | Attribution and conversions | 2026-11-20 | accepted, on the owner's brief and rulings of 20 November 2026 | [0324](0324-the-weekly-dashboard.md), [0345](0345-click-to-whatsapp-conversions.md), [0351](0351-a-campaign-links-landing.md), [0352](0352-metas-cookies-as-sent.md), [0355](0355-converted-clients-audiences.md) |
 | [0289](0289-who-takes-a-visit.md) | Who takes a visit: a radius in km, an overflow ring, and the least cost | 2026-11-22 | accepted | [0290](0290-allotted-the-evening-before.md), [0293](0293-steering-booking-times.md) |
 | [0290](0290-allotted-the-evening-before.md) | A visit's technician is fixed the evening before | 2026-11-22 | accepted | [0292](0292-room-made-at-booking.md), [0297](0297-drafts-off-a-day-that-no-longer-fits.md) |
 | [0291](0291-pieces-without-labels.md) | A piece without a label never stops the fit | 2026-11-22 | accepted |  |
@@ -691,7 +693,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0297](0297-drafts-off-a-day-that-no-longer-fits.md) | A draft its day no longer fits is moved, and two cities are checked a run | 2026-11-23 | accepted |  |
 | [0298](0298-past-weeks-on-schedule.md) | Schedule goes back to past weeks, and never past this one | 2026-11-23 | accepted |  |
 | [0299](0299-fit-today.md) | Fit today: a consultation becomes the fit at the door | 2026-11-23 | accepted |  |
-| [0300](0300-payment-links-on-whatsapp.md) | Payment links on WhatsApp, through our own address | 2026-11-23 | accepted | [0344](0344-call-beside-whatsapp-and-careers.md) |
+| [0300](0300-payment-links-on-whatsapp.md) | Payment links on WhatsApp, through our own address | 2026-11-23 | accepted | [0344](0344-call-beside-whatsapp-and-careers.md), [0359](0359-reminder-and-nudges.md) |
 | [0301](0301-the-console-look-to-the-22-november-redesign.md) | The console's look, to the 22 November redesign | 2026-11-23 | accepted | [0304](0304-the-work-screens-to-the-22-november-redesign.md) |
 | [0302](0302-tasks-written-by-hand.md) | Tasks written by hand | 2026-11-23 | accepted |  |
 | [0303](0303-snoozing-a-task.md) | Snoozing a task | 2026-11-23 | accepted | [0307](0307-the-people-rulings.md) |
@@ -746,5 +748,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0352](0352-metas-cookies-as-sent.md) | Meta's cookies when sent, and what Google Ads imports | 2026-12-02 | accepted, on the owner's ruling of 2 December 2026 |  |
 | [0353](0353-the-gurgaon-heros-wide-cut.md) | The Gurgaon hero's wide cut, and "See your new look" | 2026-12-02 | accepted, on the owner's feedback of 2 December 2026 |  |
 | [0354](0354-deleting-links-that-converted-no-one.md) | Deleting a campaign link that converted no one | 2026-12-02 | accepted, on the owner's ruling of 2 December 2026 |  |
+| [0355](0355-converted-clients-audiences.md) | Converted clients lists on Google and Meta | 2026-12-02 | accepted, on the owner's brief of 2 December 2026 |  |
 | [0357](0357-whole-rupees-after-a-code.md) | What the client pays after a code is a whole rupee | 2026-12-02 | accepted, on the owner's rulings of 2 December 2026 |  |
 | [0358](0358-the-fit-is-paid-before-it-starts.md) | The fit is paid before it starts | 2026-12-02 | accepted, on the owner's rulings of 2 December 2026 |  |
+| [0359](0359-reminder-and-nudges.md) | A reminder before a consultation, and the nudges | 2026-12-02 | accepted, on the owner's brief of 2 December 2026 |  |

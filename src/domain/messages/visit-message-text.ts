@@ -44,6 +44,7 @@ const STILL_TRUE_WHILE: Readonly<Record<VisitMessageKind, readonly AppointmentSt
   arrival_notice: ["scheduled", "dispatched", "in_progress"],
   no_show_decided: "any",
   no_show_dispute_ruled: "any",
+  consultation_soon: ["scheduled", "dispatched"],
 };
 
 /**
@@ -181,6 +182,7 @@ async function composeVisitText(
   }
   if (kind === "nothing_to_pay") return { template: "visit_fitted_code_v3", params };
   if (kind === "visit_reminder") return { template: "visit_reminder_v1", params };
+  if (kind === "consultation_soon") return { template: "consultation_soon_v1", params };
   const arrivedAt = { id: appointmentId, technicianId: visit.technician_id, start };
   if (kind === "arrival_notice") return arrivalMessage(db, arrivedAt, params);
   if (kind === "no_show_decided") return noShowRuling(db, arrivedAt, params);

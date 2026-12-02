@@ -17,6 +17,7 @@ import {
 } from "../../src/config/approved-templates.ts";
 import { CLIENT_ORIGIN } from "../../src/config/environments.ts";
 import { MSG91_TEMPLATE_LANGUAGE } from "../../src/config/msg91.ts";
+import { GOOGLE_REVIEW_LINK } from "../../src/config/reviews.ts";
 import { samplesOf } from "./whatsapp-template-samples.ts";
 
 const { values } = parseArgs({
@@ -38,6 +39,8 @@ const SAMPLE_LOOK = `${origin}/images/invite-house.jpg`;
 function describe(button: ApprovedButton): string {
   if (button.kind === "copy_code") return "Copy code (WhatsApp's own)";
   if (button.kind === "app") return `URL "${button.label}": ${CLIENT_ORIGIN.production} (static)`;
+  if (button.kind === "review")
+    return `URL "${button.label}": ${GOOGLE_REVIEW_LINK ?? "our review link, not set yet"} (static)`;
   return `URL "${button.label}": ${origin}/{{1}}`;
 }
 
@@ -45,6 +48,7 @@ function describe(button: ApprovedButton): string {
 function buttonOf(button: ApprovedButton, samples: readonly string[]) {
   if (button.kind === "copy_code") return { type: "OTP", otp_type: "COPY_CODE", text: "Copy code" };
   if (button.kind === "app") return { type: "URL", text: button.label, url: CLIENT_ORIGIN.production };
+  if (button.kind === "review") return { type: "URL", text: button.label, url: GOOGLE_REVIEW_LINK ?? origin };
   const sample = button.kind === "stop" ? `${origin}/stop` : (samples[button.param - 1] ?? origin);
   return { type: "URL", text: button.label, url: `${origin}/{{1}}`, example: [sample] };
 }
@@ -76,7 +80,7 @@ function payloadOf(template: ApprovedTemplate, integratedNumber: string) {
   if (template.buttons.length > 0) {
     components.push({ type: "BUTTONS", buttons: template.buttons.map((button) => buttonOf(button, samples)) });
   }
-  return { ...head, category: "UTILITY", button_url: false, components };
+  return { ...head, category: template.category.toUpperCase(), button_url: false, components };
 }
 
 function msg91Settings(): { authKey: string; integratedNumber: string } {
@@ -110,6 +114,11 @@ async function submit(): Promise<void> {
   for (const template of APPROVED_TEMPLATES) {
     if (held.has(template.name)) {
       console.log(`${template.name}: held, ${held.get(template.name) ?? ""}`);
+      continue;
+    }
+    // Its button's address is the review link itself, which WhatsApp approves as it is submitted.
+    if (GOOGLE_REVIEW_LINK === null && template.buttons.some((button) => button.kind === "review")) {
+      console.log(`${template.name}: not submitted, GOOGLE_REVIEW_LINK (src/config/reviews.ts) is not set`);
       continue;
     }
     const answer = await fetch(`${MSG91}/client-panel-template/`, {

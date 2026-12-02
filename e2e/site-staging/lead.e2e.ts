@@ -2,8 +2,8 @@
 // sent once, and what each side recorded of it under one event ID. GA4 is told `generate_lead` with the event ID, after
 // the hashed number for Google's enhanced conversions; the Pixel `Lead` with the same eventID (staging loads no Pixel,
 // so a recorder stands where it would be and is handed what it would be); and mm-api keeps the lead's `lead_submit`
-// conversion under that ID, its touch carrying the landing's tags and click ID and Meta's cookies as the browser held
-// them when /book was sent, though the Pixel set them after the page was read. The lead is a test record ("Staging
+// conversion under that ID, the lead and its touch carrying every campaign tag and click ID the landing had, and its touch
+// Meta's cookies as the browser held them when /book was sent, though the Pixel set them after the page was read. The lead is a test record ("Staging
 // test …"), so nothing is sent to its made-up number and its conversion is never sent on.
 
 import { execFile } from "node:child_process";
@@ -58,6 +58,17 @@ test("a campaign's lead reaches GA4, the Pixel and the server under one event ID
   const mobile = `98100${String(randomInt(0, 100_000)).padStart(5, "0")}`;
   const name = "Staging test lead proof";
   const gclid = `TEST-${String(Date.now())}`;
+  const tags = {
+    utm_source: "google",
+    utm_medium: "cpc",
+    utm_campaign: "gurgaon-lead-proof",
+    utm_content: "hero-a",
+    utm_term: "hair system gurgaon",
+    gclid,
+    gbraid: `GB-${gclid}`,
+    wbraid: `WB-${gclid}`,
+    fbclid: "IwAR_proof",
+  };
   const hash = createHash("sha256").update(`+91${mobile}`).digest("hex");
 
   await throughAccess(page);
@@ -67,7 +78,7 @@ test("a campaign's lead reaches GA4, the Pixel and the server under one event ID
     Object.assign(window, { pixelCalls: calls, fbq: (...args: unknown[]) => calls.push(args) });
   });
 
-  await page.goto(`/book?utm_source=google&utm_medium=cpc&utm_campaign=gurgaon-lead-proof&gclid=${gclid}`);
+  await page.goto(`/book?${new URLSearchParams(tags).toString()}`);
   await page.waitForFunction(() => document.querySelectorAll("astro-island[ssr]").length === 0);
   // Meta's cookies as the Pixel would set them, once the page has been read.
   const pixelCookies = {
@@ -100,8 +111,11 @@ test("a campaign's lead reaches GA4, the Pixel and the server under one event ID
   await hit;
 
   const rows = await stagingRows(
-    `SELECT c.event, c.meta_state, c.meta_error, c.google_state, c.google_error, c.source_url,
-            t.utm_source, t.utm_medium, t.utm_campaign, t.gclid, t.fbp, t.fbc, p.test_record
+    `SELECT l.id AS lead_id, l.created_at AS lead_at, c.created_at AS conversion_at, c.event, c.meta_state,
+            c.meta_error, c.google_state, c.google_error, c.source_url, l.utm_source AS lead_utm_source,
+            l.utm_campaign AS lead_utm_campaign, l.gclid AS lead_gclid, l.fbclid AS lead_fbclid, t.utm_source,
+            t.utm_medium, t.utm_campaign, t.utm_content, t.utm_term, t.gclid, t.gbraid, t.wbraid, t.fbclid, t.fbp,
+            t.fbc, p.test_record
      FROM conversions c JOIN leads l ON l.id = c.subject_id JOIN touches t ON t.id = l.touch_id
      JOIN people p ON p.id = c.person_id WHERE c.event_id = '${eventId}'`,
   );
@@ -114,10 +128,11 @@ test("a campaign's lead reaches GA4, the Pixel and the server under one event ID
       meta_error: "test_record",
       google_state: "skipped",
       google_error: "browser_only",
-      utm_source: "google",
-      utm_medium: "cpc",
-      utm_campaign: "gurgaon-lead-proof",
-      gclid,
+      ...tags,
+      lead_utm_source: "google",
+      lead_utm_campaign: "gurgaon-lead-proof",
+      lead_gclid: gclid,
+      lead_fbclid: "IwAR_proof",
       fbp: pixelCookies.fbp,
       fbc: pixelCookies.fbc,
       test_record: 1,

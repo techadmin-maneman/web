@@ -30,6 +30,45 @@ A client whose latest Meta ad was a click-to-WhatsApp ad has their booking, cons
 Meta as the chat's (ADR 0345): to the dataset linked to our WhatsApp account, under the ad's click ID, as
 `LeadSubmitted`, `QualifiedLead` and `Purchase`, while a week old at most. Each goes one way or the other, never both.
 
+## Click-to-WhatsApp ads
+
+Meta's Page `1414059831782940` is linked to our WhatsApp number, +91 90345 72990 (WhatsApp account
+`1801537914505774`, in Business Manager `1093720667002018`), and the ad set `120262136366100370`, paused, optimises
+for conversations. A client it brings is put down to it this way:
+
+1. A tap on the ad opens a chat with us. Its first message reaches MSG91's webhook (`/api/hooks/msg91`) with Meta's
+   referral: the click ID `ctwa_clid`, the ad `source_id` and its `source_url`.
+2. The message is a touch on the number at once, channel Meta ads, holding all three. It becomes the person's when
+   Care save the chat as a lead or the number books, and is then their first touch.
+3. Their consultation booked, consultation done and first fit paid go to Meta as the chat's, under `ctwa_clid`, as
+   above; a service paid, or anything more than a week old, goes the main way.
+
+Until `META_WABA_ID`, `META_CHATS_DATASET_ID` and `META_CHATS_TOKEN` are set ([go-live](go-live.md)), these clients'
+events go the main way, matched by their hashed number alone.
+
+## GA4 audiences
+
+Remarketing audiences made in GA4 for Google Ads, each leaving out anyone who sent `generate_lead`:
+
+| Audience                                 | ID            |
+| ---------------------------------------- | ------------- |
+| `RT - Site visitors 30d, no lead`        | `16463281106` |
+| `RT - Try or book starters 30d, no lead` | `16463172182` |
+
+GA4's "All Users" is on the Google Search campaign in observation mode: it reports on them and changes no bid or reach.
+
+## Converted clients lists
+
+A client whose first fit is paid is added, by their hashed number, to Google's Customer Match list and Meta's
+customer-list audience "Converted clients", which the acquisition campaigns exclude
+([ADR 0355](decisions/0355-converted-clients-audiences.md)). The cron's `audiences` job adds them within five minutes,
+and takes them off again if they are erased, ask us to stop, or their first fit's payment is refunded in full. Each environment writes only to its own lists:
+
+| List                        | Production           | Staging              |
+| --------------------------- | -------------------- | -------------------- |
+| Google Customer Match       | `9514232387`         | `9514232390`         |
+| Meta customer-list audience | `120262129444360370` | `120262129444580370` |
+
 ## Campaign tags
 
 Every link we pay for or put out carries `utm_source`, `utm_medium` and `utm_campaign`, written in small letters with

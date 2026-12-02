@@ -1,6 +1,7 @@
 // The statements an erasure's one batch runs (./erasure.ts): the person blanked, and what they left in every table
 // that holds rows about them, ops' own words about them among it.
 
+import { audienceLeaveStatement } from "../attribution/audiences.ts";
 import type { NoticePurpose } from "../../config/notices.ts";
 import { blankProfiles } from "../clients/hair-profiles.ts";
 import { recordConsent } from "./consents.ts";
@@ -196,6 +197,8 @@ function appPersonalData(db: D1Database, personId: string): D1PreparedStatement[
     db
       .prepare("UPDATE person_attribution SET heard_from_other = NULL, lost_objection = NULL WHERE person_id = ?1")
       .bind(personId),
+    // Off Google's and Meta's lists of our clients: the hash each holds stays until it is taken off, then goes.
+    audienceLeaveStatement(db, personId, "erased"),
   ];
 }
 

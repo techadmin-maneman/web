@@ -50,5 +50,12 @@ export const MESSAGE_KINDS = [
   "first_check_in",
   "second_check_in",
   "messages_stopped", // the answer to a STOP reply (src/domain/messages/stop-messages.ts)
+  "consultation_soon", // two hours before a consultation (src/domain/messages/visit-messages.ts)
+  // The nudges (src/domain/visits/nudges.ts): to book the fit two days and a week after a consultation, a Google review
+  // a week after a first fit, and an invite for a friend after the second service visit.
+  "fit_nudge",
+  "fit_last_nudge",
+  "review_request",
+  "referral_nudge",
 ] as const;
 export type MessageKind = (typeof MESSAGE_KINDS)[number];

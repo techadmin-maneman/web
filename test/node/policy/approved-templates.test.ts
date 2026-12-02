@@ -1,12 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { APPROVED_TEMPLATES, approvedParams, approvedTemplate } from "../../../src/config/approved-templates.ts";
+import {
+  APPROVED_TEMPLATES,
+  approvedParams,
+  approvedTemplate,
+  AWAITING_APPROVAL,
+} from "../../../src/config/approved-templates.ts";
 import { sendsToApp, TEMPLATES } from "../../../src/config/message-templates.ts";
 
 const VARIABLES = /\{\{(\d+)\}\}/g;
 
 describe("the templates submitted to WhatsApp", () => {
   it("number their variables from 1 in the order the text uses them, each once", () => {
-    for (const template of APPROVED_TEMPLATES.filter((each) => each.category === "utility")) {
+    for (const template of APPROVED_TEMPLATES.filter((each) => each.category !== "authentication")) {
       const order = [...template.body.matchAll(VARIABLES)].map((match) => Number(match[1]));
       const firsts = order.filter((value, index) => order.indexOf(value) === index);
       expect(firsts, template.name).toEqual(firsts.map((_value, index) => index + 1));
@@ -15,7 +20,7 @@ describe("the templates submitted to WhatsApp", () => {
   });
 
   it("neither start nor end on a variable, which WhatsApp refuses", () => {
-    for (const template of APPROVED_TEMPLATES.filter((each) => each.category === "utility")) {
+    for (const template of APPROVED_TEMPLATES.filter((each) => each.category !== "authentication")) {
       expect(template.body, template.name).not.toMatch(/^\{\{\d+\}\}/);
       expect(template.body, template.name).not.toMatch(/\{\{\d+\}\}$/);
     }
@@ -57,12 +62,37 @@ describe("the templates submitted to WhatsApp", () => {
     }
   });
 
-  it("give every reminder sent with a stop link a button to stop it", () => {
-    for (const name of ["visit_reminder_v1", "next_visit_due_v1", "credits_expiring_v2", "launch_alert_v1"] as const) {
+  it("give every reminder and nudge sent with a stop link a button to stop it", () => {
+    const stopped = [
+      "visit_reminder_v1",
+      "next_visit_due_v1",
+      "credits_expiring_v2",
+      "launch_alert_v1",
+      "consultation_soon_v1",
+      "fit_nudge_v1",
+      "fit_last_nudge_v1",
+      "review_request_v1",
+      "referral_nudge_v1",
+    ] as const;
+    for (const name of stopped) {
       expect(
         approvedTemplate(name)?.buttons.some((button) => button.kind === "stop"),
         name,
       ).toBe(true);
     }
+  });
+
+  it("submit the nudges as marketing, the review's link as its button, and hold each until WhatsApp approves it", () => {
+    for (const name of ["fit_nudge_v1", "fit_last_nudge_v1", "review_request_v1", "referral_nudge_v1"] as const) {
+      expect(approvedTemplate(name)?.category, name).toBe("marketing");
+      expect(AWAITING_APPROVAL.has(name), name).toBe(true);
+    }
+    expect(approvedTemplate("consultation_soon_v1")?.category).toBe("utility");
+    expect(approvedTemplate("review_request_v1")).toMatchObject({
+      takes: [1],
+      buttons: [{ kind: "review", label: "Leave a review" }, { kind: "stop" }],
+    });
+    expect(approvedTemplate("fit_nudge_v1")?.buttons.map((button) => button.kind)).toEqual(["app", "stop"]);
+    expect(approvedTemplate("consultation_soon_v1")?.buttons.map((button) => button.kind)).toEqual(["stop"]);
   });
 });

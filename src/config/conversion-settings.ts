@@ -3,6 +3,7 @@
 // some set and others missing, or set to something it cannot be. Staging may only send in test mode.
 
 import {
+  AUDIENCE_IDS,
   GOOGLE_ACTION_SECRETS,
   type ConversionSettings,
   type GoogleEvent,
@@ -18,6 +19,8 @@ import type { ProvidersRead } from "./settings-sections.ts";
 const META_SECRETS = ["META_DATASET_ID", "META_CAPI_TOKEN"] as const;
 /** A click-to-WhatsApp ad's conversions: on beside Meta's own, once each is set. */
 const META_CHAT_SECRETS = ["META_WABA_ID", "META_CHATS_DATASET_ID", "META_CHATS_TOKEN"] as const;
+/** The Converted clients customer list: on beside Meta's own, once both are set. */
+const META_AUDIENCE_SECRETS = ["META_AUDIENCE_ID", "META_AUDIENCE_TOKEN"] as const;
 const GOOGLE_SECRETS = [
   "GOOGLE_ADS_CUSTOMER_ID",
   "GOOGLE_SERVICE_ACCOUNT_KEY",
@@ -33,7 +36,34 @@ function setOf(read: Reader, names: readonly string[]): "all" | "none" {
   return "none";
 }
 
-function readMeta(read: Reader, testMode: boolean): MetaSettings | null {
+/** A list of another environment's, which this one may never write to; a problem where it is. */
+function ownList(
+  read: Reader,
+  list: { name: string; id: string; platform: "google" | "meta" },
+  environment?: EnvironmentName,
+) {
+  const others = Object.entries(AUDIENCE_IDS).filter(([owner]) => owner !== (environment ?? "local"));
+  if (others.some(([, ids]) => ids[list.platform] === list.id))
+    read.problems.push(`${list.name} is another environment's list`);
+}
+
+function readMetaAudience(read: Reader, environment?: EnvironmentName): MetaSettings["audience"] {
+  if (setOf(read, META_AUDIENCE_SECRETS) === "none") return null;
+  const id = read.text("META_AUDIENCE_ID");
+  if (!/^\d{10,20}$/.test(id)) read.problems.push("META_AUDIENCE_ID must be the custom audience's number");
+  ownList(read, { name: "META_AUDIENCE_ID", id, platform: "meta" }, environment);
+  return { id, token: read.text("META_AUDIENCE_TOKEN") };
+}
+
+function readGoogleAudience(read: Reader, environment?: EnvironmentName): string | null {
+  const id = read.optionalText("GOOGLE_ADS_AUDIENCE_LIST_ID");
+  if (id === null) return null;
+  if (!/^\d{5,20}$/.test(id)) read.problems.push("GOOGLE_ADS_AUDIENCE_LIST_ID must be the user list's ID, its digits");
+  ownList(read, { name: "GOOGLE_ADS_AUDIENCE_LIST_ID", id, platform: "google" }, environment);
+  return id;
+}
+
+function readMeta(read: Reader, testMode: boolean, environment?: EnvironmentName): MetaSettings | null {
   if (setOf(read, META_SECRETS) === "none") return null;
   const datasetId = read.text("META_DATASET_ID");
   if (!/^\d{10,20}$/.test(datasetId)) read.problems.push("META_DATASET_ID must be the dataset's (Pixel's) number");
@@ -41,7 +71,13 @@ function readMeta(read: Reader, testMode: boolean): MetaSettings | null {
   if (testMode && testEventCode === null) {
     read.problems.push("META_TEST_EVENT_CODE is not set: in test mode Meta's events go to its Test Events alone");
   }
-  return { datasetId, token: read.text("META_CAPI_TOKEN"), testEventCode, chats: readMetaChats(read) };
+  return {
+    datasetId,
+    token: read.text("META_CAPI_TOKEN"),
+    testEventCode,
+    chats: readMetaChats(read),
+    audience: readMetaAudience(read, environment),
+  };
 }
 
 function readMetaChats(read: Reader): MetaChatSettings | null {
@@ -81,7 +117,7 @@ function serviceAccountOf(read: Reader): GoogleSettings["serviceAccount"] {
   return { clientEmail: "", privateKey: "" };
 }
 
-function readGoogle(read: Reader): GoogleSettings | null {
+function readGoogle(read: Reader, environment?: EnvironmentName): GoogleSettings | null {
   if (setOf(read, GOOGLE_SECRETS) === "none") return null;
   const actions = Object.fromEntries(
     Object.entries(GOOGLE_ACTION_SECRETS).map(([event, name]) => {
@@ -95,6 +131,7 @@ function readGoogle(read: Reader): GoogleSettings | null {
     loginCustomerId: accountId(read, "GOOGLE_ADS_LOGIN_CUSTOMER_ID"),
     actions,
     serviceAccount: serviceAccountOf(read),
+    audienceListId: readGoogleAudience(read, environment),
   };
 }
 
@@ -114,8 +151,8 @@ export function readConversions(
   environment: EnvironmentName | undefined,
 ): ConversionSettings {
   const testMode = read.optionalFlag("CONVERSIONS_TEST_MODE");
-  const meta = providers.META_CAPI_PROVIDER === "meta" ? readMeta(read, testMode) : null;
-  const google = providers.GOOGLE_ADS_PROVIDER === "google" ? readGoogle(read) : null;
+  const meta = providers.META_CAPI_PROVIDER === "meta" ? readMeta(read, testMode, environment) : null;
+  const google = providers.GOOGLE_ADS_PROVIDER === "google" ? readGoogle(read, environment) : null;
   if (environment === "staging" && !testMode && (meta !== null || google !== null)) {
     read.problems.push('CONVERSIONS_TEST_MODE must be "true" on staging: its leads and payments are not real');
   }

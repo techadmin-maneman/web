@@ -1,0 +1,91 @@
+# WhatsApp templates awaiting approval
+
+The five templates of [ADR 0359](decisions/0359-reminder-and-nudges.md) (the reminder and four nudges), drafted for
+submission to WhatsApp through MSG91. Each is built and held back: while its name is in `AWAITING_APPROVAL` (`src/config/approved-templates.ts`), none
+of its messages is written. Every other template we send is approved already; `scripts/ops/whatsapp-templates.ts`
+prints them all.
+
+## Submitting them
+
+1. **The review link.** `GOOGLE_REVIEW_LINK` in `src/config/reviews.ts` holds the link Google Business Profile's Ask
+   for reviews gives. `review_request_v1`'s button is that address; were it unset, the template would not be
+   submitted.
+2. **Submit:** `node --env-file=.env.msg91 scripts/ops/whatsapp-templates.ts --submit --origin https://maneman.in`
+   sends each template MSG91 does not hold yet, with its category, buttons and the sample values below
+   ([provisioning](provisioning.md), step 12a). Or submit them by hand in MSG91 (WhatsApp → Templates), as written
+   below, language English (`en`).
+3. **Check:** `--status` lists each one's state. Once one is `APPROVED`, a pull request takes it out of
+   `AWAITING_APPROVAL`; its messages start from the next pass. The four nudges too: the launch alert's consent covers
+   them ([ADR 0359](decisions/0359-reminder-and-nudges.md)).
+
+Each body's `{{n}}` is WhatsApp's own numbering. "Stop these messages" is a URL button to
+`https://maneman.in/{{1}}`, sample `https://maneman.in/stop`; "Open the Mane Man app" a static URL button to
+`https://app.maneman.in`. The reminder goes to clients who agreed to WhatsApp about their visits, and its stop button
+withdraws that. The four nudges go only to clients who agreed to hear of our launches (the waitlist's "Tell me when you
+launch in my area"), and their stop button withdraws that alone, never a visit's messages.
+
+## `consultation_soon_v1`: two hours before a consultation
+
+- **Category:** Utility. It is about a visit the client booked.
+- **Body:**
+
+  ```
+  Hi {{1}}, see you soon.
+  Your {{2}} with {{3}} is today, {{4}}, at home.
+  ```
+
+- **Variables and samples:** `{{1}}` first name, Rohit; `{{2}}` the visit, consultation (or "consultation and fit");
+  `{{3}}` the technician, Imran (or "our technician"); `{{4}}` the arrival window, 4–4:30 pm.
+- **Buttons:** Stop these messages.
+
+## `fit_nudge_v1`: two days after a consultation, no fit booked
+
+- **Category:** Marketing. It asks the client to buy.
+- **Body:**
+
+  ```
+  Hi {{1}}, ready for your new look?
+  Book your first fit in the Mane Man app when it suits you.
+  ```
+
+- **Variables and samples:** `{{1}}` first name, Rohit.
+- **Buttons:** Open the Mane Man app; Stop these messages.
+
+## `fit_last_nudge_v1`: a week after a consultation, no fit booked
+
+- **Category:** Marketing.
+- **Body:**
+
+  ```
+  Hi {{1}}, your recommendation is still waiting.
+  It's in the Mane Man app. Any question before you book your first fit, reply here.
+  ```
+
+- **Variables and samples:** `{{1}}` first name, Rohit.
+- **Buttons:** Open the Mane Man app; Stop these messages.
+
+## `review_request_v1`: a week after a first fit
+
+- **Category:** Marketing. WhatsApp files a request for a review as marketing.
+- **Body:**
+
+  ```
+  Hi {{1}}, thank you for choosing Mane Man.
+  If we've earned it, a short Google review helps others find us.
+  ```
+
+- **Variables and samples:** `{{1}}` first name, Rohit.
+- **Buttons:** "Leave a review", a static URL button to `GOOGLE_REVIEW_LINK`; Stop these messages.
+
+## `referral_nudge_v1`: after the second service visit
+
+- **Category:** Marketing.
+- **Body:**
+
+  ```
+  Hi {{1}}, thank you for staying with us.
+  Know someone who'd like the same? Invite them from the Mane Man app.
+  ```
+
+- **Variables and samples:** `{{1}}` first name, Rohit.
+- **Buttons:** Open the Mane Man app; Stop these messages.

@@ -37,7 +37,7 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 | Hair profiles | `hair_profiles` | A profile recorded since is lost, and one an erasure blanked since is whole again | Adding the rows since `<T>`: they are only ever added. Erasing again blanks the rest |
 | Purchase orders | `purchase_orders`, `po_lines`, `receipts`, `receipt_lines`, `supplier_claims`, `custom_orders` | An order drafted since is gone, one approved, sent, received or cancelled since goes back to where it stood, a receipt since is lost with the stock it brought, and a claim or custom order since is gone or back at its earlier step | Adding the rows since `<T>`, and each order's, claim's and custom order's state from the audit log and Razorpay |
 | Stock | `stock_movements`, `stock_places`, `stock_lots`, `stock_lot_moves`, `stock_transfers`, `stock_units`, `stock_unit_events`, `piece_returns` | A delivery, transfer, count or loss recorded since, or a job's use, is lost, so what each place holds is wrong; a hub or stockroom added or changed since goes back, and each piece is where it was | Adding the rows since `<T>`, and setting each unit where its latest line of history puts it |
-| Where clients came from, and what Google and Meta were told | `visitors`, `touches`, `person_attribution`, `conversions` | A visit, chat or call since is not put down to its channel, what a client told ops is gone, and a conversion recorded since is never sent | Adding the touches and conversions since `<T>` from the copy, then bringing each person's attribution up to date from their touches |
+| Where clients came from, and what Google and Meta were told | `visitors`, `touches`, `person_attribution`, `conversions`, `audience_members` | A visit, chat or call since is not put down to its channel, what a client told ops is gone, a conversion recorded since is never sent, and a client fitted since joins no list of our clients | Adding the touches, conversions and list members since `<T>` from the copy, then bringing each person's attribution up to date from their touches |
 | Referrals and credits | `referral_codes`, `referral_attributions`, `credit_ledger`, `waitlist_entries`, `referral_channels`, `channel_attributions`, `partner_payouts`, `spend_entries`, `campaign_links` | A credit, a grant, a partner, a partner's payment, an entry of spend, a campaign link or a place on a waitlist disappears | The rows since `<T>`. `credit_ledger` is only ever added to |
 | Ops' settings and what we sell | `ops_settings`, `price_book`, `po_letterhead`, `standard_costs`, `targets`, `services`, `packages`, `slot_times`, `serviceable_pincodes`, `technician_leave`, `leave_requests`, `technician_hours`, `visit_blackouts`, `city_blackouts`, `cities`, `city_prices`, `city_settings`, `gst_registrations`, `zones`, `consumables`, `hair_systems`, `consumable_usage`, `suppliers`, `supplier_items`, `qc_points`, `checklist_items`, `partial_reasons`, `lost_reasons`, `not_fitted_reasons`, `failure_reasons`, `pay_grades`, `visit_pay_rates`, `word_versions`, `site_word_publishes` | A price, package, service, rule, area, day's times, day off, consumable, supplier, job-sheet list, pay rate or wording set since goes back | Setting it again in the console, which audits it |
 | Staff and access | `staff`, `staff_service_tokens`, `staff_access_mode`, `roles`, `role_levels`, `staff_roles` | Someone taken off the Staff list since, or a role taken back, is let in again | Setting it again on the Staff page, before anything else |
@@ -64,6 +64,7 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 - [addresses](#addresses): Each address a client has given, in the app or to ops on the phone, who then saved it for them (`given_to_staff`). The current one has `replaced_at` empty; earlier ones stay for the visits booked to them (ADR 0042, ADR 0054, ADR 0092).
 - [alerts](#alerts): One row per alert while it is open, kept once it is resolved; raising it again counts it (ADR 0067).
 - [appointments](#appointments): Each visit, mirrored from FSM or booked without it: when, with whom, of what type and in what state, and what we have learnt of each since, such as the window asked for and its invoice. `fsm_id` is FSM's ID for a visit FSM holds, otherwise the row's own (ADR 0032, ADR 0110).
+- [audience_members](#audience_members): Each client whose first fit was paid, once a list: added to Google's and Meta's lists of our clients, so our ads for a first fitting skip them, and taken off when they are erased, ask us to stop, or their first fit's payment is refunded in full (ADR 0355).
 - [audit_log](#audit_log): Every ops action that reads or changes a client's data, and who took it. An entry is never changed (ADR 0031).
 - [board_version](#board_version): One row: a number that triggers raise whenever a visit, a move, leave, a technician or the day's slot times change, so the open dispatch board reads itself again only then (ADR 0069).
 - [campaign_links](#campaign_links): Growth's campaign links: a society activation's or an offer's short link, its tags, code and discount for the first fit, and when it was retired (ADR 0288).
@@ -375,6 +376,29 @@ Indexes:
 - A `UNIQUE` constraint: unique on (`fsm_id`)
 
 Triggers: `appointments_kept_whole`, `appointments_whole`, `made_to_order_asks_settled`, `reschedule_requests_settled`, `tech_alerts_job_cancelled`, `tech_alerts_job_moved`, `tech_alerts_job_reassigned`, `visit_positions_end`.
+
+## audience_members
+
+Each client whose first fit was paid, once a list: added to Google's and Meta's lists of our clients, so our ads for a first fitting skip them, and taken off when they are erased, ask us to stop, or their first fit's payment is refunded in full (ADR 0355).
+
+Made by `0251_audience_members.sql`.
+
+| Column | Type | May be empty | Default | Key | What it holds |
+| --- | --- | --- | --- | --- | --- |
+| `person_id` | TEXT | no |  | primary key; → `people.id` |  |
+| `platform` | TEXT | no |  | primary key | google: the Customer Match list; meta: the customer-list custom audience. |
+| `state` | TEXT | no |  |  | pending: to be added; added: on the list; removing: to be taken off; removed: taken off; skipped: never to be added (a test record, one erased, one who asked us to stop, one with no number, a first fit from before sending began or refunded in full); failed: an add refused, or given up after its tries. |
+| `member_hash` | TEXT | yes |  |  | The number, hashed as this platform takes it, while the platform may hold it: kept from the first try to add, a failed one's too, until it is taken off, so a client who leaves is taken off wherever a try may have reached. |
+| `tries` | INTEGER | no | `0` |  |  |
+| `next_at` | TEXT | yes |  |  |  |
+| `error` | TEXT | yes |  |  |  |
+| `added_at` | TEXT | yes |  |  |  |
+| `removed_at` | TEXT | yes |  |  |  |
+| `created_at` | TEXT | no |  |  |  |
+
+Indexes:
+
+- `audience_members_due`: on (`next_at`), where `state IN ('pending', 'removing')`
 
 ## audit_log
 
@@ -2273,7 +2297,7 @@ Indexes:
 
 Each WhatsApp message, from queued to sent, delivered and read (ADR 0041).
 
-Made by `0003_tryon.sql`; changed by `0006_outbound_messages_v2.sql`, `0044_hand_offs_and_messages.sql`, `0093_outbound_message_due_at.sql`, `0172_retention_reaches_every_table.sql`, `0211_client_app_alerts.sql`, `0221_refused_messages.sql`, `0233_pay_links.sql`.
+Made by `0003_tryon.sql`; changed by `0006_outbound_messages_v2.sql`, `0044_hand_offs_and_messages.sql`, `0093_outbound_message_due_at.sql`, `0172_retention_reaches_every_table.sql`, `0211_client_app_alerts.sql`, `0221_refused_messages.sql`, `0233_pay_links.sql`, `0252_whatsapp_only_nudges.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |

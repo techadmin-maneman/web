@@ -46,7 +46,12 @@ Nothing here needs a release. The first two have dates.
       `wrangler.jsonc`): Google checks each event and counts none.
 - [x] **GA4** (owner, 2 December 2026): `generate_lead` and `call_click` are key events in staging's and production's
       properties, and production's are imported into Google Ads: the lead as action 7926042669 (secondary), a call
-      click as 7926045252 (primary). The site carries no Ads tag of its own.
+      click as 7926045252 (primary). The site carries no Ads tag of its own. `e2e/site-staging/lead.e2e.ts` showed
+      the site sending `generate_lead` with its event ID and the hashed number (2 December 2026); the import itself is
+      Google Ads' setting.
+- [x] **GA4 audiences** (owner, 2 December 2026): "RT - Site visitors 30d, no lead" (`16463281106`) and "RT - Try
+      or book starters 30d, no lead" (`16463172182`), each leaving out `generate_lead`; and "All Users" on the Google
+      Search campaign in observation mode ([tracking](tracking.md), "GA4 audiences").
 - [x] **Meta's dataset** `4633949850213113` ("Mane Man", the Mane Man portfolio's), its Conversions API token and the
       Test Events codes, in the git-ignored `.env.meta-conversions`; a Lead, a Purchase and a ConsultationDone sent
       through our own code showed in Test Events (owner, 20 November 2026). The site's production Pixel is the same
@@ -54,6 +59,9 @@ Nothing here needs a release. The first two have dates.
 - [x] **Staging's Meta secrets** (22 November 2026): `META_DATASET_ID`, `META_CAPI_TOKEN`, and the **Offline** view's
       test code as `META_TEST_EVENT_CODE` (four of the five events are offline ones).
 - [ ] **Click-to-WhatsApp ads' conversions** (ADR 0345):
+  - **Meta's side, done** (owner, 2 December 2026): Page `1414059831782940` linked to +91 90345 72990, and the
+    click-to-WhatsApp ad set `120262136366100370`, paused, optimising for conversations ([tracking](tracking.md),
+    "Click-to-WhatsApp ads").
   - **Owner:**
     - a Meta app of type Business in the Mane Man portfolio, asking for `whatsapp_business_management` and
       `whatsapp_business_manage_events`;
@@ -64,17 +72,34 @@ Nothing here needs a release. The first two have dates.
       Worker, so a leak of the Worker's cannot change our WhatsApp account;
     - Meta's own reading of events from our chats turned off, or each sale counts twice.
   - **Developer:**
-    - `GET`, then if needed `POST`, `/{waba}/dataset` for the dataset linked to the account;
+    - `GET`, then if needed `POST`, `/{waba}/dataset` for the dataset linked to the account, `4633949850213113`
+      unless the lookup says otherwise;
     - a test event through our own code;
     - `META_WABA_ID`, `META_CHATS_DATASET_ID` and `META_CHATS_TOKEN` in the same bulk set as Meta's others.
   - **Check:** a ₹100 click-to-WhatsApp ad, tapped from a phone that never wrote to us, shows its click ID in MSG91's
     webhook log and on the chat's touch.
+- [ ] **Converted clients lists** ([ADR 0355](decisions/0355-converted-clients-audiences.md)):
+  - **Owner:**
+    - a system user in the Mane Man portfolio given ad account `29024836017144602` (Manage campaigns), and an app with
+      `ads_management`; one token from it with `ads_management` alone, never expiring, in `.env.meta-conversions` as
+      `META_AUDIENCE_TOKEN`, for staging and production both;
+    - Meta's Custom Audience terms accepted for the ad account, and Customer Match's in Google Ads.
+  - **Developer:** each environment's three in one `W secret bulk`, beside its Meta and Google secrets, the JSON piped
+    in: staging `GOOGLE_ADS_AUDIENCE_LIST_ID` `9514232390`, `META_AUDIENCE_ID` `120262129444580370` and the token;
+    production `9514232387`, `120262129444360370` and the same token, on the owner's go. `META_AUDIENCE_ID` without its
+    token stops the Worker; another environment's list is refused at start.
+  - **Check:** Google took our own validate-only add and removal of a made-up number for both lists (2 December 2026).
+    On staging, a first fit paid by a client who is not a test record shows both `audience_members` rows `added`
+    within five minutes.
 - [x] **Production's secrets** as staging's, at launch (1 December 2026), with `CONVERSIONS_TEST_MODE` `"false"`
       and `CONVERSIONS_FROM` 26 November 2026, before production served anyone; the item as written:
       `CONVERSIONS_FROM` in `wrangler.jsonc`'s production vars set to the launch day: nothing that happened before it
       is sent, and production will not start with a platform on and no day set. Set them all with one
       `W secret bulk --env production`, the JSON piped in, never typed or written to a file: a Worker with some of a
       platform's secrets and not the others refuses to start, so one `secret put` at a time stops the API between them.
+      Checked 2 December 2026 with calls that record nothing: Meta's events edge took the token (400, code 100, for an
+      empty batch, where a bad token gets code 190), and Google gave the service account its token (200) and took a
+      validate-only ingest (200); production's cron had sent a consultation booked to both at 09:56 UTC.
 - [ ] **Spend:** Google's and Meta's from their CSVs on the Spend page; never Zoho Analytics' ad connectors, or spend
       counts twice.
 

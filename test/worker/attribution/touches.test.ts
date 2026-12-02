@@ -7,12 +7,17 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { AD_NOTICE } from "../../../src/config/notices.ts";
 import { REF_PATTERN } from "../../../src/config/ref-tokens.ts";
+import { sendConversions } from "../../../src/domain/attribution/conversion-sends.ts";
 import { declineVisitor } from "../../../src/domain/attribution/page-visit.ts";
 import { NO_CODES, NOTHING_CARRIED, recordTouch, resolveCodes } from "../../../src/domain/attribution/touches.ts";
 import { seeVisitor } from "../../../src/domain/attribution/visitors.ts";
 import { addCampaignLink } from "../../../src/domain/growth/campaign-links.ts";
+import { createCallBudget } from "../../../src/lib/call-budget.ts";
+import { createLogger } from "../../../src/log.ts";
+import type { ConversionToSend } from "../../../src/providers/conversions/index.ts";
+import { metaEvent } from "../../../src/providers/conversions/meta.ts";
 import { aPerson } from "../fixtures/index.ts";
-import { fakeQueue, markDatabase, request } from "../helpers.ts";
+import { fakeQueue, markDatabase, NOW, request } from "../helpers.ts";
 import { site } from "../site/consultations-fixtures.ts";
 
 const VISITOR = "0f8c2b1e-1111-4111-8111-111111111111";
@@ -255,6 +260,36 @@ describe("/book's first step", () => {
     expect(await rows("SELECT ad_consent, fbc, fbp, user_agent, client_ip, fbclid FROM touches")).toEqual([
       { ad_consent: "denied", fbc: null, fbp: null, user_agent: null, client_ip: null, fbclid: "IwAR_test" },
     ]);
+  });
+
+  it("keeps the Pixel's browser cookie on the lead's touch, and Meta's Lead carries it as fbp", async () => {
+    const fbp = "fb.1.1790000000000.123456789";
+    await leave({ attribution: { landing_path: "/book", fbclid: "IwAR_test", fbp }, event_id: EVENT_ID });
+    expect(await rows("SELECT t.fbp FROM leads l JOIN touches t ON t.id = l.touch_id")).toEqual([{ fbp }]);
+
+    const sent: ConversionToSend[] = [];
+    const meta = {
+      send: (conversion: ConversionToSend) => {
+        sent.push(conversion);
+        return Promise.resolve({ kind: "sent" as const });
+      },
+    };
+    await sendConversions(
+      env.DB,
+      { meta, google: null },
+      {
+        now: NOW,
+        budget: createCallBudget(10),
+        log: createLogger(),
+        bookingPage: "https://maneman.test/book",
+        sendsFrom: null,
+        alerts: { alertOnce: () => Promise.resolve(), resolveAlert: () => Promise.resolve() },
+      },
+    );
+
+    expect(sent.map((conversion) => [conversion.eventId, conversion.event])).toEqual([[EVENT_ID, "lead_submit"]]);
+    const [lead] = sent;
+    expect(lead && metaEvent(lead)).toMatchObject({ event_name: "Lead", user_data: { fbp } });
   });
 
   it("dates the Meta click cookie it builds by the visitor's landing from that click, not by the form", async () => {

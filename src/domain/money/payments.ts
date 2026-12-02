@@ -6,6 +6,7 @@
 // No card data is kept. A UPI handle is kept only as a keyed hash, which the
 // fraud rules compare; it is never shown.
 
+import { audienceRefundStatement } from "../attribution/audiences.ts";
 import { conversionUpkeep } from "../attribution/conversion-upkeep.ts";
 import { saltedHash } from "../../lib/hash.ts";
 import { indiaDate } from "../../lib/india-time.ts";
@@ -308,6 +309,8 @@ export async function recordRefund(db: D1Database, refund: RazorpayRefund, now: 
          WHERE id = ?1`,
       )
       .bind(payment.id, payment.amount, at),
+    // A first fit's payment refunded in full: its client leaves the Converted clients lists.
+    audienceRefundStatement(db, payment.id),
   ]);
   return true;
 }

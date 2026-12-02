@@ -175,6 +175,14 @@ export const PERSONAL_COLUMNS: Readonly<Record<string, PersonalTable>> = {
       why: "Kept, as the record of what Google and Meta were told, which named them only hashed; nothing more is sent of an erased client.",
     },
   },
+  audience_members: {
+    leftOut: ["person_id", "member_hash", "tries", "next_at", "error"],
+    whyLeftOut:
+      "Our key; their number as each list was given it, hashed, which reads as nothing; and how each call went.",
+    erasure: {
+      why: "Kept, as the record of which lists they were on: the next run takes them off both, and then blanks the hash each was given.",
+    },
+  },
   consultation_requests: {
     leftOut: ["id", "person_id"],
     whyLeftOut: OUR_KEYS,

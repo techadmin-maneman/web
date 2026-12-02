@@ -313,6 +313,12 @@ export const ALERT_WORDS = {
   conversions_held: (a: { readonly platform: string; readonly error: string }) =>
     `Check ${a.platform}'s conversion secrets and our access to its account (go-live, "Attribution and conversions"): ` +
     `it refuses them (${a.error}). They wait, and go on by themselves once it takes them.`,
+  audiences_held: (a: { readonly platform: string; readonly error: string }) =>
+    `Check ${a.platform}'s Converted clients list, its secrets and our access to it (go-live, "Converted clients ` +
+    `lists"): it refuses them (${a.error}). Adds and removals wait, and go on by themselves once it takes them.`,
+  audiences_refused: (a: { readonly platform: string; readonly error: string }) =>
+    `Check what ${a.platform} refuses of the Converted clients list (go-live, "Converted clients lists"): ` +
+    `${a.error}. A client it refuses to add is not added; one it refuses to take off is tried again every 12 hours.`,
   conversions_chats_held: (a: { readonly error: string }) =>
     `Check Meta's click-to-WhatsApp conversion secrets and their WhatsApp permissions (go-live, ` +
     `"Click-to-WhatsApp ads' conversions"): Meta refuses them (${a.error}). Those clients' conversions go as any ` +
