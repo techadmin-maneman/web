@@ -1,8 +1,9 @@
 // Growth's campaign links (docs/decisions/0288-attribution-and-conversions.md, docs/tracking.md): a society activation,
 // with its society, pincode, day and costs, at /s/<slug>; or an offer for an ad, a post or a newsletter at /o/<slug>.
 // Each sends the visitor to the page chosen as it was made with its tags and its code
-// (docs/decisions/0351-a-campaign-links-landing.md), and may carry one of Finance's discount codes for the first fit. A society's costs are spend entries on its link. A link is retired once anything came through it or was
-// spent on it, as its touches and spend keep pointing at it; until then, made by mistake, it is deleted (ADR 0283).
+// (docs/decisions/0351-a-campaign-links-landing.md), and may carry one of Finance's discount codes for the first fit. A
+// society's costs are spend entries on its link. A link is retired once it has brought someone or has a cost on it;
+// until then it may be deleted (./campaign-link-delete.ts).
 
 import { PUBLIC_ORIGIN, type EnvironmentName } from "../../config/environments.ts";
 import { REF_ALPHABET } from "../../config/ref-tokens.ts";
@@ -19,8 +20,9 @@ import {
   type LinkKind,
 } from "../../policy/campaign-links.ts";
 import { servedCities } from "../cities/served-cities.ts";
+import { convertedNoOne } from "./campaign-link-delete.ts";
 import { cityHeld, spendStatement, type CostLine } from "../money/spend.ts";
-import { auditStatement, auditStatementIfDeleted, type AuditActor } from "../platform/audit.ts";
+import { auditStatement, type AuditActor } from "../platform/audit.ts";
 
 export interface CampaignLink {
   readonly id: string;
@@ -111,14 +113,8 @@ const LISTED = `SELECT l.id, l.kind, l.slug, l.code, l.name, l.utm_source, l.utm
     COALESCE((SELECT SUM(s.amount) FROM spend_entries s WHERE s.link_id = l.id AND s.removed_at IS NULL), 0) AS spent,
     (SELECT COUNT(*) FROM touches t WHERE t.link_id = l.id) AS touches,
     (SELECT COUNT(DISTINCT t.person_id) FROM touches t WHERE t.link_id = l.id AND t.person_id IS NOT NULL) AS people,
-    ${unused("l.id")} AS deletable
+    ${convertedNoOne("l.id")} AS deletable
   FROM campaign_links l LEFT JOIN discount_codes d ON d.id = l.discount_code_id`;
-
-/** No touch came through the link and no spend entry names it, `id` the SQL for its ID. */
-function unused(id: string): string {
-  return `(NOT EXISTS (SELECT 1 FROM touches WHERE link_id = ${id})
-    AND NOT EXISTS (SELECT 1 FROM spend_entries WHERE link_id = ${id}))`;
-}
 
 type ListedRow = Omit<CampaignLink, "deletable"> & { readonly deletable: number };
 
@@ -277,36 +273,6 @@ export async function retireCampaignLink(db: D1Database, change: Change & { read
     change.now,
   ).run();
   return true;
-}
-
-/** Deletes a link made by mistake, while nothing came through it and nothing was spent on it. */
-export async function deleteCampaignLink(
-  db: D1Database,
-  change: Change & { readonly id: string },
-): Promise<"deleted" | "in_use" | "not_found"> {
-  const link = await db
-    .prepare("SELECT slug, name FROM campaign_links WHERE id = ?1")
-    .bind(change.id)
-    .first<{ slug: string; name: string }>();
-  if (link === null) return "not_found";
-  await db.batch([
-    db.prepare(`DELETE FROM campaign_links WHERE id = ?1 AND ${unused("?1")}`).bind(change.id),
-    auditStatementIfDeleted(
-      db,
-      {
-        surface: "ops",
-        actor: change.actor,
-        action: "campaign_link.delete",
-        subject: { kind: "campaign_link", id: change.id },
-        requestId: change.requestId,
-        detail: { slug: link.slug, name: link.name },
-      },
-      change.now,
-      { table: "campaign_links", column: "id", value: change.id },
-    ),
-  ]);
-  const kept = await db.prepare("SELECT 1 FROM campaign_links WHERE id = ?1").bind(change.id).first();
-  return kept === null ? "deleted" : "in_use";
 }
 
 /**

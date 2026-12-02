@@ -9,12 +9,12 @@ import {
   addCampaignLink,
   campaignLinks,
   cityNames,
-  deleteCampaignLink,
   linkableCodes,
   retireCampaignLink,
   shortLinkOf,
   type CampaignLink,
 } from "../../domain/growth/campaign-links.ts";
+import { deleteCampaignLink } from "../../domain/growth/campaign-link-delete.ts";
 import { actorOf } from "../../http/audit.ts";
 import type { App, AppEnv } from "../../http/context.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
@@ -156,12 +156,15 @@ const retireRoute = opsRoute({
 const deleteRoute = opsRoute({
   method: "delete",
   path: "/api/campaign-links/{id}",
-  summary: "Delete a link made by mistake, while nothing came through it and nothing was spent on it",
+  summary:
+    "Delete a link that has converted no one: nobody who came through it left their details, and no cost stands on it",
   request: { params: z.object({ id: z.uuid() }) },
   responses: {
     204: { description: "Deleted" },
     404: errorResponse("not_found"),
-    409: errorResponse("in_use: something came through it or was spent on it; retire it instead"),
+    409: errorResponse(
+      "in_use: someone who came through it left their details, or a cost stands on it; retire it instead",
+    ),
   },
 });
 

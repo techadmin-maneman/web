@@ -298,7 +298,7 @@ docs/tracking.md).
   `conversion-sends` (each sent to Meta and Google, tried again on failure), `backfill` (old leads' touches, and what
   retention lets go), `heard-from-task` (the Tasks board's How they heard of us)
 - **Database work** (`src/domain/growth/`): `campaign-links` (society activations and offer links, their costs, and the
-  discount they carry)
+  discount they carry), `campaign-link-delete` (a link deleted while it has converted no one)
 - **Rules** (`src/policy/`): `channels`, `heard-from` (what a client may say), `campaign-links` (the tags and the links)
 - **Data** (`src/config/`): `ref-tokens`, `visitor-cookie`, `conversions`, `conversion-settings`
 - **Vendor** (`src/providers/`): `conversions/` (Meta's Conversions API, Google's Data Manager API, or the stub)
