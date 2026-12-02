@@ -130,8 +130,13 @@ function callEntry(
   };
 }
 
-/** Writes the call's entry before the handler runs, or refuses the call when it cannot. */
+/**
+ * Writes the call's entry before the handler runs, or refuses the call when it cannot. A look's entry is written while
+ * its handler reads, and its answer waits for the entry: nothing is answered whose entry was not written, and the look
+ * costs no round trip of its own (docs/decisions/0350-the-consoles-speed.md).
+ */
 async function writtenFirst(c: Context<AppEnv>, entry: AuditEntry, next: Next) {
+  if (c.req.method === "GET") return writtenAlongside(c, entry, next);
   // Never write to a database not proven to be this environment's.
   const database = await c.var.checkIdentity(c.env.DB, c.var.config.environment);
   if (database.state !== "ok") return next();
@@ -144,6 +149,28 @@ async function writtenFirst(c: Context<AppEnv>, entry: AuditEntry, next: Next) {
   }
   await next();
   if (c.req.method !== "GET" && c.res.status >= 400) await recordRefusal(c, entry);
+}
+
+/** A look's entry written beside its handler; the answer is refused when the entry could not be written. */
+async function writtenAlongside(c: Context<AppEnv>, entry: AuditEntry, next: Next) {
+  const writing = lookWritten(c, entry);
+  await next();
+  if (await writing) return;
+  c.res = undefined;
+  c.res = refuse(c, "unavailable");
+}
+
+/** Whether the look's entry stands written, or need not be: a database not proven this environment's is never written. */
+async function lookWritten(c: Context<AppEnv>, entry: AuditEntry): Promise<boolean> {
+  try {
+    const database = await c.var.checkIdentity(c.env.DB, c.var.config.environment);
+    if (database.state !== "ok") return true;
+    await recordCall(c.env.DB, entry, c.req.method, c.var.deps.now());
+    return true;
+  } catch (error) {
+    c.var.log.error("audit_write_failed", { action: entry.action, error });
+    return false;
+  }
 }
 
 /** That a change was refused, so the log does not read the call written before it ran as done. */
