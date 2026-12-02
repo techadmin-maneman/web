@@ -63,3 +63,5 @@ of the attribution plan agreed on 20 November.
   is for the one-off dataset lookup, on a developer's machine.
 - Staging sends only test records, which are never sent, so the live check is a ₹100 ad on production's number. See
   go-live.
+- Tests: `test/worker/attribution/chat-ad-conversions.test.ts` (from MSG91's webhook to Meta's request),
+  `test/worker/attribution/conversions.test.ts`, `test/worker/attribution/conversion-requests.test.ts`.
