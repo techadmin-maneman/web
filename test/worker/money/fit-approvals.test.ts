@@ -454,6 +454,28 @@ describe("a visit that fitted nothing", () => {
     );
   });
 
+  it("tells the client of a refund Razorpay made before under the same receipt, which it answers without an ID", async () => {
+    const { job, client, payments } = await visit();
+    await job.workTo("piece");
+    await ask(job, NATURAL.tier);
+    const { checkout } = await (
+      await client(`/api/visits/${JOB}/fit-approval/pay`)
+    ).json<{
+      checkout: { order_id: string; amount: number };
+    }>();
+    await paid(checkout.order_id, checkout.amount);
+    // A close asked before, whose refund Razorpay made without saying so.
+    await payments.refund("pay_fit_1", { amount: NATURAL.amount, receipt: `nf-${JOB}`, notes: {} });
+    await toThePiece(job, { declined: true });
+    expect((await closeAsDone(job)).status).toBe(202);
+    const told = await env.DB.prepare("SELECT kind FROM outbound_messages WHERE kind = 'fit_refunded'").all();
+    expect(told.results).toHaveLength(1);
+    const composed = await composeFitRefunded(env.DB, JOB, PERSON);
+    expect("template" in composed && renderMessage(composed.template, composed.params)).toContain(
+      "We've refunded Rs. 45,000 for your Mane Man Natural hair system",
+    );
+  });
+
   it("leaves a payment for a fit booked for later to ops, on the Tasks board", async () => {
     const { job, client, payments } = await visit();
     await job.workTo("piece");
