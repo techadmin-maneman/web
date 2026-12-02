@@ -11,8 +11,9 @@ interface Amount {
 }
 
 /**
- * An amount's two figures: what is charged, and how that splits once GST applies ("Rs. 1,000 + Rs. 180 GST").
- * The split is null while GST is nothing, and where no rate was recorded.
+ * An amount's two figures: what is charged, and how that splits once GST applies ("Rs. 1,000 + Rs. 180 GST"), the
+ * figure before GST to the nearest rupee and GST the rest. The split is null while GST is nothing, and where no rate
+ * was recorded.
  */
 export function priceFigures(price: Amount): { amount: string; split: string | null } {
   return { amount: rupees(price.amount), split: splitOf(price) };
@@ -20,7 +21,8 @@ export function priceFigures(price: Amount): { amount: string; split: string | n
 
 function splitOf(price: Amount): string | null {
   if (price.amount_ex_gst === null || price.amount_ex_gst === price.amount) return null;
-  return gstSplit(rupees(price.amount_ex_gst), rupees(price.amount - price.amount_ex_gst));
+  const beforeGst = Math.round(price.amount_ex_gst / 100) * 100;
+  return gstSplit(rupees(beforeGst), rupees(price.amount - beforeGst));
 }
 
 /** What a discount code takes off the price shown, GST included: the price before it less the price after. */

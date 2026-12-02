@@ -148,7 +148,10 @@ test("names the discount code a payment was made with, and what it took off", as
   const [paid] = RECORD.payments;
   const withCode = {
     ...RECORD,
-    payments: paid === undefined ? [] : [{ ...paid, discount_code: { code: "AUDTEST", amount_off: 100_000 } }],
+    payments:
+      paid === undefined
+        ? []
+        : [{ ...paid, discount_code: { code: "AUDTEST", amount_off: 100_000, took_off: 118_000 } }],
   } satisfies OpsReply<"/api/clients/{id}">;
   await openClient(page, `/clients/${CLIENT.id}/payments`, { [READ_RECORD]: json(withCode) });
   const payment = page.getByRole("region", { name: opsCopy.clients.payments.title }).getByRole("row").nth(1);

@@ -745,4 +745,4 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0352](0352-metas-cookies-as-sent.md) | Meta's cookies when sent, and what Google Ads imports | 2026-12-02 | accepted, on the owner's ruling of 2 December 2026 |  |
 | [0353](0353-the-gurgaon-heros-wide-cut.md) | The Gurgaon hero's wide cut, and "See your new look" | 2026-12-02 | accepted, on the owner's feedback of 2 December 2026 |  |
 | [0354](0354-deleting-links-that-converted-no-one.md) | Deleting a campaign link that converted no one | 2026-12-02 | accepted, on the owner's ruling of 2 December 2026 |  |
-| [0357](0357-whole-rupees-after-a-code.md) | What the client pays after a code is a whole rupee | 2026-12-02 | accepted, on the owner's ruling of 2 December 2026 |  |
+| [0357](0357-whole-rupees-after-a-code.md) | What the client pays after a code is a whole rupee | 2026-12-02 | accepted, on the owner's rulings of 2 December 2026 |  |

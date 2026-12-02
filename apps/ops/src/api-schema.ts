@@ -30517,6 +30517,8 @@ export interface components {
                 code: string;
                 /** @description In paise before GST; null where the visit's price was not yet known. */
                 amount_off: number | null;
+                /** @description In paise, off the price the client was shown, GST included, as the pay step showed it; null where the visit's price was not yet known. */
+                took_off: number | null;
             } | null;
         };
         NoShowNote: {

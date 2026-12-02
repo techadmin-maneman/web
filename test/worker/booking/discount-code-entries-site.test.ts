@@ -105,14 +105,33 @@ describe("the site's form, for a consultation and fit in one visit", () => {
     return { visitId: visit?.id ?? "", personId: hold?.person_id ?? "" };
   }
 
-  /** A captured payment of the visit's: its price, or a late fee. */
-  const paid = (id: string, booked: { visitId: string; personId: string }, kind: "visit" | "late_fee") =>
+  /** A captured payment of the visit's: its price, or a late fee; Rs. 27,000 with no rate recorded unless told. */
+  const paid = (
+    id: string,
+    booked: { visitId: string; personId: string },
+    kind: "visit" | "late_fee",
+    price: { amount: number; amount_ex_gst: number | null; gst_percent: number | null } = {
+      amount: 2_700_000,
+      amount_ex_gst: null,
+      gst_percent: null,
+    },
+  ) =>
     env.DB.prepare(
-      `INSERT INTO payments (id, person_id, appointment_id, razorpay_payment_id, amount, currency, status, kind,
-         captured_at, created_at, updated_at)
-       VALUES (?1, ?2, ?3, ?4, 2700000, 'INR', 'captured', ?5, ?6, ?6, ?6)`,
+      `INSERT INTO payments (id, person_id, appointment_id, razorpay_payment_id, amount, amount_ex_gst, gst_percent,
+         currency, status, kind, captured_at, created_at, updated_at)
+       VALUES (?1, ?2, ?3, ?4, ?7, ?8, ?9, 'INR', 'captured', ?5, ?6, ?6, ?6)`,
     )
-      .bind(id, booked.personId, booked.visitId, `pay_${id}`, kind, NOW.toISOString())
+      .bind(
+        id,
+        booked.personId,
+        booked.visitId,
+        `pay_${id}`,
+        kind,
+        NOW.toISOString(),
+        price.amount,
+        price.amount_ex_gst,
+        price.gst_percent,
+      )
       .run();
 
   // The confirmation said nothing of a code the booking took.
@@ -139,6 +158,19 @@ describe("the site's form, for a consultation and fit in one visit", () => {
     expect(codeOf("pay-fee")).toMatchObject({ discount_code: null });
     expect(await paymentEntry(env.DB, booked.personId, "pay-fit", NOW)).toMatchObject({
       discount_code: { code: "TENPC", amount_off: 300_000 },
+    });
+  });
+
+  it("says what the code took off the price the client was shown, GST included, as their pay step did", async () => {
+    await make({ code: "NINETY9", value: 99, covers: ["first_fit"] });
+    const booked = await bookedWithCode("NINETY9");
+    // 99% off Rs. 21,000 with its 18% in it: Rs. 17,619 before GST, and Rs. 210 paid of Rs. 21,000.
+    const listed = { amount_ex_gst: 1_779_661, amount: 2_100_000, gst_percent: 18 };
+    await env.DB.batch((await priceAfterCode(env.DB, booked.visitId, listed)).fix);
+    await paid("pay-99", booked, "visit", { amount: 21_000, amount_ex_gst: 17_797, gst_percent: 18 });
+
+    expect(await paymentEntry(env.DB, booked.personId, "pay-99", NOW)).toMatchObject({
+      discount_code: { code: "NINETY9", amount_off: 1_761_900, took_off: 2_079_000 },
     });
   });
 

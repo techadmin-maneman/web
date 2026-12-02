@@ -227,19 +227,19 @@ test("Payments: one list of payments and refunds, an entry’s documents, and a 
 
 // After paying, the entry did not say the code the visit was booked with. No route puts a code on the seeded
 // payment, so its entry is answered with one, held to the API's contract.
-test("a payment made with a discount code names the code, and what it took off", async ({ page }) => {
+test("a payment made with a discount code names the code, and what it took off with its GST", async ({ page }) => {
   const client = fittedClient();
   await logIn(page, client.mobile);
   await expect(page.getByRole("heading", { level: 2, name: appCopy.home.next.label })).toBeVisible();
   const path = `/api/payments/${client.servicePayment}`;
   // Read by the page, whose app.localhost only the browser resolves.
   const entry = await page.evaluate(async (url) => (await fetch(url)).json() as Promise<object>, path);
-  const body = { ...entry, discount_code: { code: "AUDTEST", amount_off: 100_000 } };
+  const body = { ...entry, discount_code: { code: "AUDTEST", amount_off: 100_000, took_off: 118_000 } };
   assertInContract("client", "GET", path, 200, body);
   await page.route(`**${path}`, (route) => route.fulfill({ json: body }));
   await page.goto(`/payments/${client.servicePayment}`);
   await expect(page.getByRole("heading", { level: 1, name: appCopy.VISIT_TYPES.service })).toBeVisible();
-  await expect(page.getByText("AUDTEST: Rs. 1,000 off")).toBeVisible();
+  await expect(page.getByText("AUDTEST: Rs. 1,180 off")).toBeVisible();
 });
 
 // A payment carrying GST says GST is in it, with the split beneath; one carrying none says nothing of GST (above).

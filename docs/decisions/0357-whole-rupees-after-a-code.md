@@ -1,6 +1,6 @@
 # 0357. What the client pays after a code is a whole rupee
 
-- Status: accepted, on the owner's ruling of 2 December 2026
+- Status: accepted, on the owner's rulings of 2 December 2026
 - Amends [0274](0274-gst-on.md) on what a code leaves of a price (point 2), and [0108](0108-discount-codes.md)
 - Date: 2026-12-02
 - Topic: Money and Books
@@ -25,6 +25,11 @@ should only see whole numbers".
 3. **The invoice names the code's figure as its discount only where Books' own sum comes to what was paid**
    (`invoiceLine`, `src/policy/invoice-line.ts`): the price less the code's figure with its GST, as Books takes it.
    Where the rupee was rounded, the line is what was paid with no discount, which Books keeps to the paisa (0274).
+4. **The app's GST split is in whole rupees** (`priceFigures`, `apps/app/src/lib/money.ts`): the figure before GST to
+   the nearest rupee, and GST the rest, so "Rs. 210" splits "Rs. 178 + Rs. 32 GST". The invoice keeps its paise.
+5. **Payments names what a code took off as the pay step did**, GST included: the price before the code, worked out
+   as `undiscounted` does, less what was paid (`took_off`, `src/domain/money/client-payments.ts`). "Rs. 20,790 off"
+   on both, where Payments said "Rs. 17,619 off", the figure before GST. The console keeps the figure before GST.
 
 ## Consequences
 
@@ -33,4 +38,6 @@ should only see whole numbers".
   invoiced at what was paid, without its discount line; the console's record of the code and its use is unchanged.
 - Tests: `test/node/policy/policy-discount-codes.test.ts` ("comes to a whole rupee", "gives back the price as set"),
   `test/worker/vendors/books-invoices.test.ts` ("came to the client's rupee"),
-  `test/worker/booking/discount-code-entries.test.ts`.
+  `test/worker/booking/discount-code-entries.test.ts`, `test/worker/booking/discount-code-entries-site.test.ts`
+  ("as their pay step did"), `test/node/front-ends/app-money.test.ts` ("splits in whole rupees"),
+  `e2e/app/fitted-records.e2e.ts`.

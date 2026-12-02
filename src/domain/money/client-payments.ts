@@ -6,6 +6,7 @@ import { exGst } from "../../config/gst.ts";
 import type { VISIT_TYPES } from "../../config/visit-types.ts";
 import { indiaDate } from "../../lib/india-time.ts";
 import { noShowNotes, type NoShowNote } from "../visits/no-show-notes.ts";
+import { undiscounted } from "../../policy/discount-codes.ts";
 import { paidOutsideRazorpay, UPI_MARK } from "../../policy/upi.ts";
 
 export const CREDIT_EVENTS = ["added", "used", "lost", "returned", "expired", "withdrawn", "corrected"] as const;
@@ -83,7 +84,7 @@ const REFUND_QUERY = `SELECT r.id, r.payment_id, r.created_at, r.amount, r.statu
 
 // The code a visit's payment was made with: one entered on the visit, or on the hold that booked it or that
 // Checkout's order was made for. A late fee takes none.
-const CODE_QUERY = `SELECT p.id AS payment_id, d.code, u.amount_off
+const CODE_QUERY = `SELECT p.id AS payment_id, d.code, u.amount_off, p.amount, p.amount_ex_gst, p.gst_percent
   FROM payments p
   JOIN discount_code_uses u ON u.person_id = p.person_id AND u.removed_at IS NULL
   JOIN discount_codes d ON d.id = u.code_id
@@ -93,16 +94,23 @@ const CODE_QUERY = `SELECT p.id AS payment_id, d.code, u.amount_off
       OR (h.state = 'booked' AND h.appointment_id = p.appointment_id)
       OR h.razorpay_order_id = p.razorpay_order_id)`;
 
-/** A payment's discount code, and what it took off in paise before GST; null where the price was not known. */
+/**
+ * A payment's discount code, and what it took off in paise: before GST, and off the price the client was shown, GST
+ * included, as the pay step showed it; each null where the price was not known.
+ */
 interface PaymentCode {
   readonly code: string;
   readonly amount_off: number | null;
+  readonly took_off: number | null;
 }
 
 interface CodeRow {
   payment_id: string;
   code: string;
   amount_off: number | null;
+  amount: number;
+  amount_ex_gst: number | null;
+  gst_percent: number | null;
 }
 
 /** What a payment's own row does not hold: the no-show note of its visit, and the code it was made with. */
@@ -119,8 +127,20 @@ async function codesOf(db: D1Database, personId: string, paymentId: string | nul
       : db.prepare(`${CODE_QUERY} AND p.id = ?2`).bind(personId, paymentId);
   const { results } = await statement.all<CodeRow>();
   return new Map<string, PaymentCode>(
-    results.map((row) => [row.payment_id, { code: row.code, amount_off: row.amount_off }]),
+    results.map((row) => [row.payment_id, { code: row.code, amount_off: row.amount_off, took_off: tookOff(row) }]),
   );
+}
+
+/** What a code took off the price the client was shown, GST included: that price, as the pay step had it, less paid. */
+function tookOff(row: CodeRow): number | null {
+  if (row.amount_off === null) return null;
+  if (row.gst_percent === null) return row.amount_off;
+  const paid = {
+    amount: row.amount,
+    amount_ex_gst: row.amount_ex_gst ?? exGst(row.amount, row.gst_percent),
+    gst_percent: row.gst_percent,
+  };
+  return undiscounted(paid, row.amount_off).amount - row.amount;
 }
 
 /** The visit an entry was for, when we know it. */
