@@ -110,7 +110,17 @@ test("takes the client's own code off the price, and just approves once it cover
   await answerAgain(page, { ...visit, fit_approval: { ...ASKED, code: "FITFREE", price: { ...PRICE, amount: 0 } } });
   await page.reload();
   await expect(page.getByRole("button", { name: copy.approve, exact: true })).toBeVisible();
+  // Nothing paid, nothing to refund.
+  await expect(page.getByText(copy.refund)).toHaveCount(0);
   expect(await axeViolations(page)).toEqual([]);
+});
+
+test("says a hair system with no price today can't be paid for, and still sends it back", async ({ page }) => {
+  await onTheDay(page, asked({ ...ASKED, price: null, list_price: null }));
+  await expect(page.getByText(copy.unpriced)).toBeVisible();
+  await expect(page.getByRole("button", { name: copy.approve, exact: true })).toHaveCount(0);
+  await expect(page.getByText(copy.refund)).toHaveCount(0);
+  await expect(page.getByRole("button", { name: copy.notThisOne })).toBeEnabled();
 });
 
 test("sends the hair system back to the technician when it is not the one, to choose again together", async ({

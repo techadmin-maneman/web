@@ -66,6 +66,8 @@ export const live = {
     pay: (amount: string) => `Approve and pay ${amount}`,
     /** Where a code leaves nothing to pay. */
     approve: "Approve",
+    /** Where the hair system has no price that day. */
+    unpriced: "Not available today.",
     refund: "Not fitted today? Full refund.",
     notThisOne: "Not this one",
     sent: (technician: string) => `Sent to ${technician}. Choose again together.`,

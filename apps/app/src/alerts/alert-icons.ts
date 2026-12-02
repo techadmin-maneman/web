@@ -22,6 +22,7 @@ const BY_KIND: Readonly<Partial<Record<ClientAlert["kind"], string>>> = {
   link_paid: CLIENT_ICONS.receipt,
   upi_received: CLIENT_ICONS.receipt,
   booking_refunded: CLIENT_ICONS.receipt,
+  fit_refunded: CLIENT_ICONS.receipt,
   no_show_decided: CLIENT_ICONS.alert,
   no_show_dispute_ruled: CLIENT_ICONS.alert,
   concern_received: CLIENT_ICONS.flag,

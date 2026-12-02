@@ -90,7 +90,12 @@ function Asked({ visit, approval, technician }: { visit: VisitSummary; approval:
   const [paid, setPaid] = useState(false);
   const [shown, show] = useShown(approval);
   useReadWhilePaying(paid);
-  if (paid) return <p className={styles.line}>{copy.paid(technician)}</p>;
+  if (paid)
+    return (
+      <p className={styles.line} role="status">
+        {copy.paid(technician)}
+      </p>
+    );
   const price = shown.price;
   const approve = () =>
     once(async () => {
@@ -122,10 +127,14 @@ function Asked({ visit, approval, technician }: { visit: VisitSummary; approval:
           onSending={setCodeSending}
         />
       )}
-      <Button variant="primary" size="action" disabled={held} onClick={() => void approve()}>
-        {price === null || price.amount === 0 ? copy.approve : copy.pay(rupees(price.amount))}
-      </Button>
-      <p className={styles.panelNote}>{copy.refund}</p>
+      {price === null ? (
+        <p className={styles.panelLine}>{copy.unpriced}</p>
+      ) : (
+        <Button variant="primary" size="action" disabled={held} busy={busy} onClick={() => void approve()}>
+          {price.amount === 0 ? copy.approve : copy.pay(rupees(price.amount))}
+        </Button>
+      )}
+      {price !== null && price.amount > 0 && <p className={styles.panelNote}>{copy.refund}</p>}
       <Button variant="quiet" size="control" disabled={held} onClick={() => void notThisOne()}>
         {copy.notThisOne}
       </Button>
@@ -144,7 +153,9 @@ export function FitApprovalPanel({ visit, technician }: { visit: VisitSummary; t
   if (approval?.state !== "not_this_one") return null;
   return (
     <div className={styles.panel}>
-      <p className={styles.panelLine}>{copy.sent(technician)}</p>
+      <p className={styles.panelLine} role="status">
+        {copy.sent(technician)}
+      </p>
     </div>
   );
 }
