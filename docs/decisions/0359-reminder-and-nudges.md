@@ -35,9 +35,8 @@ which the owner submits.
 4. **Held until approved.** While a template is in `AWAITING_APPROVAL`, its messages are not even written, the
    reminder's included. Once
    WhatsApp approves one, a pull request takes it out of the list, and they start from the next pass. The four nudges
-   are submitted as marketing templates, the reminder as utility. The four nudges stay in the list, approved or not,
-   until the words a client sees about the launch alert's consent are settled with counsel: a purpose of their own
-   with its Profile switch and stop confirmation, or the launches words naming them.
+   are submitted as marketing templates, the reminder as utility. The four nudges leave the list as the reminder does:
+   the owner ruled on 2 December 2026 that the launch alert's consent covers them.
 5. **Words.** Each text follows the others' voice; the first line names no hair system, as a lock screen shows it.
    The words and their variables are in [the template list](../whatsapp-templates.md).
 
@@ -46,8 +45,8 @@ which the owner submits.
 - Marketing templates cost more a message than utility ones, and WhatsApp may hold back marketing messages to a
   number that has had many.
 - Few clients hold the launch alert's consent today, which only the waitlist asks for, so the nudges reach few until a
-  consent to such messages is asked at booking. Whether that consent's words cover a nudge to book, a review request
-  and an invite, and what a new one should say, is counsel's question, and it stands.
+  consent to such messages is asked at booking. The owner ruled that the launch alert's consent covers a nudge to
+  book, a review request and an invite; what a consent asked at booking should say is a follow-up.
 - The timings are fixed in code: `NUDGE_DAYS`, the reminder's two hours and the invite's second service visit. Making
   them settings ops set is a follow-up.
 - Tests: `test/worker/messages/nudges.test.ts`, `test/node/policy/approved-templates.test.ts`,

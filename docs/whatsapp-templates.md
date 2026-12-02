@@ -7,16 +7,16 @@ prints them all.
 
 ## Submitting them
 
-1. **The review link first.** In Google Business Profile, Ask for reviews, copy the link (`https://g.page/r/…/review`)
-   and set it as `GOOGLE_REVIEW_LINK` in `src/config/reviews.ts`, in a pull request. `review_request_v1`'s button is
-   that address, so it is not submitted until it is set.
+1. **The review link.** `GOOGLE_REVIEW_LINK` in `src/config/reviews.ts` holds the link Google Business Profile's Ask
+   for reviews gives. `review_request_v1`'s button is that address; were it unset, the template would not be
+   submitted.
 2. **Submit:** `node --env-file=.env.msg91 scripts/ops/whatsapp-templates.ts --submit --origin https://maneman.in`
    sends each template MSG91 does not hold yet, with its category, buttons and the sample values below
    ([provisioning](provisioning.md), step 12a). Or submit them by hand in MSG91 (WhatsApp → Templates), as written
    below, language English (`en`).
 3. **Check:** `--status` lists each one's state. Once one is `APPROVED`, a pull request takes it out of
-   `AWAITING_APPROVAL`; its messages start from the next pass. Not the four nudges: they stay held until the words a
-   client sees about their consent are settled with counsel ([ADR 0359](decisions/0359-reminder-and-nudges.md)).
+   `AWAITING_APPROVAL`; its messages start from the next pass. The four nudges too: the launch alert's consent covers
+   them ([ADR 0359](decisions/0359-reminder-and-nudges.md)).
 
 Each body's `{{n}}` is WhatsApp's own numbering. "Stop these messages" is a URL button to
 `https://maneman.in/{{1}}`, sample `https://maneman.in/stop`; "Open the Mane Man app" a static URL button to

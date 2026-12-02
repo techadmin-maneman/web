@@ -74,7 +74,7 @@ const DIFFERS: Partial<Record<TemplateName, { readonly text?: string; readonly b
  * Submitted and not yet approved: MSG91 is not asked to send them, and their messages are skipped rather than failed
  * (docs/decisions/0300-payment-links-on-whatsapp.md); the reminder and the nudges of
  * docs/decisions/0359-reminder-and-nudges.md are not even written while theirs are here. A template leaves the list
- * once WhatsApp approves it; the four nudges only once their consent's words are settled with counsel.
+ * once WhatsApp approves it.
  */
 export const AWAITING_APPROVAL: ReadonlySet<TemplateName> = new Set<TemplateName>([
   "consultation_soon_v1",
