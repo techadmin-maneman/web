@@ -38,7 +38,7 @@ Where to read, by what you are here to do. The repository's own `README.md` says
 | [tech-field-test.md](tech-field-test.md), [technician-test-setup.md](technician-test-setup.md) | The technician app's field test, and signing in to it on your own phone                 |
 | [env-files.md](env-files.md)                                                                   | The git-ignored files the scripts read their secrets from, and their templates          |
 | [turnstile.md](turnstile.md)                                                                   | The Turnstile widgets, their site keys and hostnames                                    |
-| [whatsapp-templates.md](whatsapp-templates.md)                                                 | The WhatsApp templates still to submit for approval: their words, category and samples  |
+| [whatsapp-templates.md](whatsapp-templates.md)                                                 | The reminder's and the nudges' WhatsApp templates: their words, category and samples    |
 
 ## Reference
 

@@ -107,7 +107,7 @@ describe("a consultation's reminder", () => {
 
   it("is not written while its template awaits WhatsApp's approval", async () => {
     await visit("consultation", inMinutes(100), { status: "scheduled" });
-    expect(await queueConsultationsSoon(env.DB, NOW)).toEqual([]);
+    expect(await queueConsultationsSoon(env.DB, NOW, new Set(["consultation_soon_v1"]))).toEqual([]);
     expect(await queued()).toEqual([]);
   });
 });
@@ -249,7 +249,8 @@ describe("while WhatsApp has not approved their templates", () => {
   it("nothing is written, nor a review while no link is set", async () => {
     await visit("consultation", "2026-09-19T04:30:00.000Z");
     await visit("first_fit", "2026-09-14T05:30:00.000Z");
-    expect(await queueNudges(env.DB, EVENING, HOUR)).toEqual([]);
+    const awaiting = new Set(["fit_nudge_v1", "fit_last_nudge_v1", "review_request_v1", "referral_nudge_v1"] as const);
+    expect(await queueNudges(env.DB, EVENING, HOUR, { awaiting, reviewLink: REVIEW })).toEqual([]);
     expect(await queueNudges(env.DB, EVENING, HOUR, { awaiting: new Set(), reviewLink: null })).toHaveLength(1);
     expect(await queued()).toEqual([{ kind: "fit_nudge", subject_id: expect.any(String) as string }]);
   });

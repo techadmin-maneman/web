@@ -82,10 +82,10 @@ describe("the templates submitted to WhatsApp", () => {
     }
   });
 
-  it("submit the nudges as marketing, the review's link as its button, and hold each until WhatsApp approves it", () => {
+  it("submit the nudges as marketing, the review's link as its button, and send each once WhatsApp approved it", () => {
     for (const name of ["fit_nudge_v1", "fit_last_nudge_v1", "review_request_v1", "referral_nudge_v1"] as const) {
       expect(approvedTemplate(name)?.category, name).toBe("marketing");
-      expect(AWAITING_APPROVAL.has(name), name).toBe(true);
+      expect(AWAITING_APPROVAL.has(name), name).toBe(false);
     }
     expect(approvedTemplate("consultation_soon_v1")?.category).toBe("utility");
     expect(approvedTemplate("review_request_v1")).toMatchObject({
