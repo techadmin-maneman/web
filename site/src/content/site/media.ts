@@ -43,7 +43,7 @@ export const heroFootage = {
  * ffmpeg -i gurgaon-hero-phone.mp4 -filter_complex "[0:v]split=2[a][b];[a]scale=1280:-2,crop=1280:720,scale=160:90,
  *   gblur=sigma=12,scale=1280:720,eq=brightness=-0.06:saturation=0.8[bg];[b]scale=304:540,format=yuva420p,
  *   geq=lum='p(X,Y)':cb='p(X,Y)':cr='p(X,Y)':a='255*clip(min(min(X,W-1-X),min(Y,H-1-Y))/32,0,1)'[fg];
- *   [bg][fg]overlay=107:90,format=yuv420p,setsar=1" -an -c:v libx264 -preset slow -crf 28 -movflags +faststart
+ *   [bg][fg]overlay=67:90,format=yuv420p,setsar=1" -an -c:v libx264 -preset slow -crf 28 -movflags +faststart
  *   gurgaon-hero.mp4
  * and its poster: ffmpeg -i gurgaon-hero.mp4 -frames:v 1 -q:v 4 gurgaon-hero-poster.jpg
  */

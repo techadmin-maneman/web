@@ -44,11 +44,11 @@ test("keeps the wide cut's people in view as the screen turns upright after the 
   await expect(hero).toHaveAttribute("data-cut", "wide");
   const framing = (selector: string) =>
     page.locator(selector).evaluate((element) => getComputedStyle(element).objectPosition);
-  expect(await framing("[data-hero-video]")).toBe("20% 30%");
+  expect(await framing("[data-hero-video]")).toBe("17% 30%");
 
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(hero).toHaveAttribute("data-cut", "wide");
-  expect(await framing("[data-hero-video]")).toBe("20% 30%");
+  expect(await framing("[data-hero-video]")).toBe("17% 30%");
   expect(await framing("[data-section=hero] .poster")).toBe("50% 50%");
 });
 
