@@ -15,6 +15,8 @@ export interface Booking {
   readonly mobile: string;
   /** As it was sent; null for none. */
   readonly code: string | null;
+  /** A one visit's fit is paid for in the client's app before it starts (ADR 0358), as the form was told. */
+  readonly paysInApp: boolean;
 }
 
 /**

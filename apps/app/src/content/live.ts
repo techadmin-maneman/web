@@ -1,6 +1,6 @@
 // The visit day on Home's card (design/client-redesign, the live card): where the visit stands, from the technician's
-// word to the step under way, and the client's sign-off of a fit, in their own app only
-// (docs/decisions/0254-client-signs-off-the-fit.md).
+// word to the step under way, the hair system to approve and pay for, and the client's sign-off of a fit, in their own
+// app only (docs/decisions/0254-client-signs-off-the-fit.md).
 
 export const live = {
   today: "Today",
@@ -54,6 +54,24 @@ export const live = {
   done: "Visit done",
   doneLine: "Your photos are in.",
   seePhotos: "See photos and the visit",
+  /**
+   * The hair system the technician sent, for the client to approve and pay for in their own app before the fit
+   * (docs/decisions/0358-the-fit-is-paid-before-it-starts.md).
+   */
+  fitApproval: {
+    title: "Your hair system",
+    /** "Mane Man Natural, chosen with Imran". */
+    line: (product: string, technician: string) => `${product}, chosen with ${technician}`,
+    /** "Approve and pay Rs. 26,200". */
+    pay: (amount: string) => `Approve and pay ${amount}`,
+    /** Where a code leaves nothing to pay. */
+    approve: "Approve",
+    refund: "Not fitted today? Full refund.",
+    notThisOne: "Not this one",
+    sent: (technician: string) => `Sent to ${technician}. Choose again together.`,
+    paid: (technician: string) => `Paid. ${technician} starts your fit.`,
+    failed: "That didn’t go through. Try again.",
+  },
   /** The client's sign-off of a fit. */
   signOff: {
     title: "Your sign-off",

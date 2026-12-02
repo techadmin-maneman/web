@@ -6,7 +6,7 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { renderMessage } from "../../../src/config/message-templates.ts";
 import { queueReminders } from "../../../src/domain/messages/visit-messages.ts";
-import { composeVisitMessage } from "../../../src/domain/messages/visit-message-text.ts";
+import { composeVisitMessage, paidInApp } from "../../../src/domain/messages/visit-message-text.ts";
 import { CRON_JOBS } from "../../../src/scheduled/cron.ts";
 import { runCronJobs } from "../../../src/scheduled/cron-runner.ts";
 import { captureLogs, fakeDependencies, fakeQueue, LOCAL_CONFIG, markDatabase, NOW } from "../helpers.ts";
@@ -63,6 +63,26 @@ describe("what a visit message says", () => {
     );
     expect(await text("reschedule_confirmation")).toBe(
       "Hi Rohit, your booking has moved.\nYour consultation is now Thu 24 Sep, 9–9:30 am, with Imran. See it in the Mane Man app.",
+    );
+  });
+
+  it("confirms a consultation and fit in one visit, paid once fitted or in the app before the fit", async () => {
+    await consent(true);
+    await visit("first_fit", "2026-09-24T03:30:00.000Z");
+    await env.DB.prepare("UPDATE appointments SET one_visit = 'booked' WHERE id = ?1").bind(VISIT).run();
+    const confirmed = async (paysInApp: boolean) => {
+      const composed = paidInApp(
+        await composeVisitMessage(env.DB, "consultation_confirmation", VISIT, PERSON),
+        paysInApp,
+      );
+      return "skip" in composed ? composed : renderMessage(composed.template, composed.params);
+    };
+    const booked = "Hi Rohit, you're booked.\nYour consultation and fit is Thu 24 Sep, 9–9:30 am, at home. ";
+    expect(await confirmed(false)).toBe(
+      `${booked}Choose your hair system with your technician, and pay only once you're fitted.`,
+    );
+    expect(await confirmed(true)).toBe(
+      `${booked}Choose your hair system with your technician, then approve and pay in the Mane Man app before it's fitted.`,
     );
   });
 

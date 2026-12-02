@@ -70,6 +70,9 @@ export const SENSITIVE_PATHS = [
   "src/routes/tech/jobs.piece",
   "src/routes/tech/jobs.read",
   "src/routes/client/fit-approvals",
+  "src/routes/client/me",
+  "src/routes/public/consultations",
+  "src/routes/tech/discount-codes",
   // Consent, erasure, deletion, retention and a client's export of their data; clients' chats; the reporting copy
   "src/domain/privacy/",
   "src/domain/care/",

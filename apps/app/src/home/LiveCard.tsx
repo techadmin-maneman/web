@@ -1,7 +1,7 @@
 // The visit day on Home's card (design/client-redesign, the live card): from the morning of the visit to its end, where
 // it stands, as the technician's app moves it on: a move ops asked for; their word on the way, running late or at the
-// gate; at the door and how long they wait; the step under way; the client's sign-off of a fit; done, being closed, or
-// missed. Home is read again every 30 seconds while it is live, and its title is announced as it changes.
+// gate; at the door and how long they wait; the step under way; the hair system to approve and pay for; the client's
+// sign-off of a fit; done, being closed, or missed. Home is read again every 30 seconds while it is live, and its title is announced as it changes.
 
 import { CLIENT_ICONS, GLYPHS } from "@maneman/brand/icons";
 import { ButtonLink, buttonLook } from "@maneman/ui/Button";
@@ -19,6 +19,7 @@ import { useSession } from "../session.ts";
 import { liveStateOf, MOVING, SETTLED, TRACK_AT, type LiveState } from "./live-state.ts";
 import { ProposedMove } from "./ProposedMove.tsx";
 import { SignOffPanel, signedLine } from "./SignOffPanel.tsx";
+import { chosenLine, FitApprovalPanel } from "./FitApprovalPanel.tsx";
 import {
   Actions,
   AddNote,
@@ -73,6 +74,8 @@ function headOf(visit: VisitSummary, state: LiveState, technician: string): { ti
         line: step === null ? null : live.step(step.index, step.of, live.steps[step.name]),
       };
     }
+    case "fit_approval":
+      return { title: live.fitApproval.title, line: chosenLine(visit, technician) };
     case "sign_off":
       return { title: live.signOff.title, line: null };
     case "done":
@@ -164,6 +167,12 @@ function Kept({ visit, clientNote }: { visit: VisitSummary; clientNote: string |
   );
 }
 
+/** Paid in the app, and the technician still at the hair system: the fit starts next. */
+const fitStarting = (visit: VisitSummary): boolean =>
+  visit.fit_approval?.state === "paid" &&
+  !visit.fit_approval.refunded &&
+  (visit.step === null || visit.step.name === "hair_system");
+
 function Body({ visit, state, technician }: { visit: VisitSummary; state: LiveState; technician: string }): ReactNode {
   switch (state) {
     case "today":
@@ -184,7 +193,13 @@ function Body({ visit, state, technician }: { visit: VisitSummary; state: LiveSt
         <p className={styles.line}>{live.waits(indiaClock(visit.waits_until))}</p>
       );
     case "in_progress":
-      return <p className={styles.quiet}>{live.updates(technician)}</p>;
+      return fitStarting(visit) ? (
+        <p className={styles.line}>{live.fitApproval.paid(technician)}</p>
+      ) : (
+        <p className={styles.quiet}>{live.updates(technician)}</p>
+      );
+    case "fit_approval":
+      return <FitApprovalPanel key={visit.fit_approval?.asks ?? 0} visit={visit} technician={technician} />;
     case "sign_off":
       return <SignOffPanel key={visit.sign_off?.asks ?? 0} visit={visit} technician={technician} />;
     case "done":

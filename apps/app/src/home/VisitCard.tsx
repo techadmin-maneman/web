@@ -209,7 +209,8 @@ export function Actions(props: {
 
 /** What a one visit costs once fitted, and how it is paid. */
 export function OneVisitTerms({ price }: { price: OneVisitPrice }) {
-  const [first, ...rest] = oneVisitLines(price);
+  const { me } = useSession();
+  const [first, ...rest] = oneVisitLines(price, me.booking.pay_before_fit);
   return (
     <div className={styles.terms}>
       <p>{first}</p>

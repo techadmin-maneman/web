@@ -37,6 +37,15 @@ describe("where a visit stands on its day", () => {
     expect(liveStateOf(at({ stage: "in_progress", sign_off: signOff("signed") }))).toBe("in_progress");
   });
 
+  it("waits on the client to approve and pay for the hair system sent, or to choose again, then goes on", () => {
+    const approval = (state: string) => ({ state }) as unknown as Visit["fit_approval"];
+    expect(liveStateOf(at({ stage: "in_progress", fit_approval: approval("asked") }))).toBe("fit_approval");
+    expect(liveStateOf(at({ stage: "in_progress", fit_approval: approval("not_this_one") }))).toBe("fit_approval");
+    expect(liveStateOf(at({ stage: "in_progress", fit_approval: approval("paid") }))).toBe("in_progress");
+    expect(liveStateOf(at({ stage: "in_progress", fit_approval: approval("withdrawn") }))).toBe("in_progress");
+    expect(liveStateOf(at({ stage: "closing", fit_approval: approval("asked") }))).toBe("closing");
+  });
+
   it("is a move ops asked for until the client answers it, unless the technician has said something since", () => {
     const proposed = at({ proposed_move: {} as Visit["proposed_move"] });
     expect(liveStateOf(proposed)).toBe("proposal");

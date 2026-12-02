@@ -14,7 +14,7 @@ import { fitMayStart } from "../../domain/money/fit-approvals.ts";
 import { takesPaymentsOnline } from "../../providers/payments/index.ts";
 import { fitsToday } from "../../policy/one-visit.ts";
 import { offeredProducts } from "../../domain/booking/services.ts";
-import { isHairSystem } from "../../domain/inventory/hair-systems.ts";
+import { isHairSystem, productOf } from "../../domain/inventory/hair-systems.ts";
 import { madeLabel, noLabelTake } from "../../domain/inventory/made-labels.ts";
 import { takenFor } from "../../domain/field/job-use.ts";
 import { kitUnit } from "../../domain/inventory/stock-units.ts";
@@ -92,7 +92,19 @@ async function oneVisitPiece(c: Ctx, job: WorkableJob, body: PieceBody): Promise
   const fitted = pieceRecorded(body);
   if ("invalid" in fitted) return fitted;
   if (!(await paidForTheFit(c, job, body.product))) return { refused: "not_paid" };
+  if (await anotherProduct(c, body.product, fitted.stock_code)) return { invalid: ["stock_code"] };
   return { ...fitted, product: body.product };
+}
+
+/**
+ * Whether the hair system read is another product than the one the client approved and paid for, which the fit may
+ * not be; never while the fit is paid once fitted, or for a piece whose hair system is not known.
+ */
+async function anotherProduct(c: Ctx, product: string, stockCode: string | null): Promise<boolean> {
+  if (!c.var.config.settings.payBeforeFit || !takesPaymentsOnline(c.var.deps.payments) || stockCode === null) {
+    return false;
+  }
+  return (await productOf(c.env.DB, stockCode)) !== product;
 }
 
 /**

@@ -78,6 +78,16 @@ describe("the technician, before a one visit's payment link", () => {
     expect(await prepaid.json()).toMatchObject({ error: { code: "price_settled" } });
   });
 
+  it("is refused where the client enters their own code before paying for the fit in their app", async () => {
+    await make();
+    const job = await working("first_fit", { payments: createStubPayments() }, { payBeforeFit: true });
+    await env.DB.prepare("UPDATE appointments SET one_visit = 'booked' WHERE id = ?1").bind(JOB).run();
+    const entered = await job.post(`/api/tech/jobs/${JOB}/discount-code`, { code: "TENPC" }, "unused");
+    expect(entered.status).toBe(409);
+    expect(await entered.json()).toMatchObject({ error: { code: "price_settled" } });
+    expect((await uses()).results).toEqual([]);
+  });
+
   it("still takes a code on a first fit while the client holds credits, which pay only service visits", async () => {
     await make();
     const job = await oneVisit();

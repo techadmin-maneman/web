@@ -5049,7 +5049,7 @@ Request body:
 }
 ```
 
-**409**: already_discounted: the visit carries a code; price_settled: its payment link is made, or it is not a one visit, whose client paid ahead
+**409**: already_discounted: the visit carries a code; price_settled: its payment link is made, or it is not a one visit, whose client paid ahead, or its client pays in their app before the fit (PAY_BEFORE_FIT)
 
 ```json
 {

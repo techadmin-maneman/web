@@ -59,14 +59,21 @@ export function openDays(given: Record<string, Windows> = {}, otherwise: Windows
   });
 }
 
-/** Answers the form's question with the days for the plan asked about; returns the questions asked. */
-export async function answerOpen(page: Page, daysFor: (plan: string) => ReturnType<typeof openDays>): Promise<URL[]> {
+/**
+ * Answers the form's question with the days for the plan asked about, and whether the one visit's fit is paid for in
+ * the app before it starts; returns the questions asked.
+ */
+export async function answerOpen(
+  page: Page,
+  daysFor: (plan: string) => ReturnType<typeof openDays>,
+  paysInApp = false,
+): Promise<URL[]> {
   const asked: URL[] = [];
   await page.route(OPEN_WINDOWS, (route) => {
     const url = new URL(route.request().url());
     asked.push(url);
     const plan = url.searchParams.get("plan") ?? "";
-    return route.fulfill({ json: { plan, days: daysFor(plan) } });
+    return route.fulfill({ json: { plan, days: daysFor(plan), pays_in_app: paysInApp } });
   });
   return asked;
 }

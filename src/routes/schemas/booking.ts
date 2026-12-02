@@ -149,6 +149,11 @@ export const BookingSchema = z
 export const BookingOfferSchema = z
   .object({
     self_serve: z.boolean().openapi({ description: "Booking every kind of visit in the app is on." }),
+    pay_before_fit: z.boolean().openapi({
+      description:
+        "A consultation and fit in one visit is approved and paid for in the app before the fit, not by a link once " +
+        "fitted (docs/decisions/0358-the-fit-is-paid-before-it-starts.md).",
+    }),
     self_serve_kinds: z.array(z.enum(VISIT_TYPES)).openapi({
       description:
         "The kinds of visit the client books, moves and cancels in the app; for any other the app opens WhatsApp.",

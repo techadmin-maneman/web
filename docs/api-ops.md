@@ -42738,6 +42738,17 @@ Request body:
       "type": "boolean",
       "description": "Paid, and given back in full since: the fit waits until it is asked again and paid."
     },
+    "product_name": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The hair system's name, as the console names it; null for one no longer named."
+    },
     "price": {
       "anyOf": [
         {
@@ -42780,6 +42791,7 @@ Request body:
     "answered_at",
     "paid_at",
     "refunded",
+    "product_name",
     "price",
     "list_price",
     "code"
@@ -53796,13 +53808,108 @@ Request body:
         }
       ],
       "description": "A fit's sign-off (ADR 0254): asked, flagged with the client's words, signed and when and where, or declined with why. Null before it is asked, and for a visit that takes none."
+    },
+    "fit_approval": {
+      "anyOf": [
+        {
+          "$ref": "#/components/schemas/NamedFitApproval"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "A one visit's hair system, sent to the client to approve and pay for in their app before the fit (docs/decisions/0358-the-fit-is-paid-before-it-starts.md); null while none was sent."
     }
   },
   "required": [
     "steps",
     "sent_back",
     "may_send_back",
-    "sign_off"
+    "sign_off",
+    "fit_approval"
+  ],
+  "additionalProperties": false
+}
+```
+
+### NamedFitApproval
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "state": {
+      "type": "string",
+      "enum": [
+        "asked",
+        "not_this_one",
+        "paid",
+        "free",
+        "withdrawn"
+      ],
+      "description": "asked: waiting for the client to approve and pay; not_this_one: the client asked for another hair system; paid: paid in the app, so the fit may start; free: a code left nothing to pay; withdrawn: nothing was fitted that day before it was paid."
+    },
+    "product": {
+      "type": "string",
+      "description": "The first fit's service chosen, by its tier."
+    },
+    "asks": {
+      "type": "integer",
+      "description": "How many times it was asked: again for each hair system chosen again."
+    },
+    "asked_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "answered_at": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "date-time"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "When the client last answered."
+    },
+    "paid_at": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "date-time"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "When it was paid; null till then."
+    },
+    "refunded": {
+      "type": "boolean",
+      "description": "Paid, and given back in full since: the fit waits until it is asked again and paid."
+    },
+    "product_name": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The hair system's name, as the console names it; null for one no longer named."
+    }
+  },
+  "required": [
+    "state",
+    "product",
+    "asks",
+    "asked_at",
+    "answered_at",
+    "paid_at",
+    "refunded",
+    "product_name"
   ],
   "additionalProperties": false
 }

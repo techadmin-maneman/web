@@ -21,6 +21,7 @@ const BOOKING: Booking = {
   },
   mobile: "98100 00002",
   code: null,
+  paysInApp: false,
 };
 const LISTING: Listing = { area: "Bandra", credits: false, invite: "valid", pincode: "400050", alerted: true };
 

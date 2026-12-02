@@ -6672,6 +6672,8 @@ export interface components {
             booking: {
                 /** @description Booking every kind of visit in the app is on. */
                 self_serve: boolean;
+                /** @description A consultation and fit in one visit is approved and paid for in the app before the fit, not by a link once fitted (docs/decisions/0358-the-fit-is-paid-before-it-starts.md). */
+                pay_before_fit: boolean;
                 /** @description The kinds of visit the client books, moves and cancels in the app; for any other the app opens WhatsApp. */
                 self_serve_kinds: ("consultation" | "first_fit" | "service" | "replacement")[];
                 /** @description What the client may book now. */
@@ -6914,6 +6916,8 @@ export interface components {
             paid_at: string | null;
             /** @description Paid, and given back in full since: the fit waits until it is asked again and paid. */
             refunded: boolean;
+            /** @description The hair system's name, as the console names it; null for one no longer named. */
+            product_name: string | null;
             /** @description What the client pays, GST included, their code taken off; null while it has no price that day. */
             price: components["schemas"]["FitPrice"] | null;
             /** @description The price before the code. */
@@ -7482,7 +7486,7 @@ export interface components {
              * @description The message it stands beside, by its kind; sign_off_asked: the technician asks for a sign-off; fit_approval_asked: the technician asks the client to approve and pay for the hair system chosen.
              * @enum {string}
              */
-            kind: "tryon_result" | "consultation_confirmation" | "visit_reminder" | "payment_receipt" | "nothing_to_pay" | "link_paid" | "upi_received" | "reschedule_confirmation" | "cancel_confirmation" | "visit_cancelled" | "visit_moved" | "move_proposed" | "arrival_notice" | "technician_update" | "no_show_decided" | "no_show_dispute_ruled" | "booking_refunded" | "next_service_reminder" | "friend_fitted" | "friend_credited" | "referral_rejected" | "credits_expiring" | "launch_alert" | "deletion_rejected" | "concern_received" | "concern_answered" | "recall_notice" | "consultation_follow_up" | "fit_aftercare" | "first_check_in" | "second_check_in" | "sign_off_asked" | "fit_approval_asked";
+            kind: "tryon_result" | "consultation_confirmation" | "visit_reminder" | "payment_receipt" | "nothing_to_pay" | "link_paid" | "fit_refunded" | "upi_received" | "reschedule_confirmation" | "cancel_confirmation" | "visit_cancelled" | "visit_moved" | "move_proposed" | "arrival_notice" | "technician_update" | "no_show_decided" | "no_show_dispute_ruled" | "booking_refunded" | "next_service_reminder" | "friend_fitted" | "friend_credited" | "referral_rejected" | "credits_expiring" | "launch_alert" | "deletion_rejected" | "concern_received" | "concern_answered" | "recall_notice" | "consultation_follow_up" | "fit_aftercare" | "first_check_in" | "second_check_in" | "sign_off_asked" | "fit_approval_asked";
             /** @description The visit it is about, where it is about one. */
             visit_id: string | null;
             /** @description A technician's word: on the way, running late or at the gate, with their minutes. */

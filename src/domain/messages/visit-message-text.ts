@@ -136,6 +136,15 @@ export async function composeVisitMessage(
   return underVisitsConsent(db, personId, await composeVisitText(db, kind, appointmentId, personId));
 }
 
+/**
+ * A one visit's booking confirmation where its client approves and pays for the fit in the app before it starts
+ * (docs/decisions/0358-the-fit-is-paid-before-it-starts.md); any other message as it is.
+ */
+export const paidInApp = (composed: Composed, paysInApp: boolean): Composed =>
+  paysInApp && "template" in composed && composed.template === "one_visit_booked_v1"
+    ? { ...composed, template: "one_visit_booked_v2" }
+    : composed;
+
 async function composeVisitText(
   db: D1Database,
   kind: VisitMessageKind,
@@ -177,6 +186,7 @@ async function composeVisitText(
   ];
 
   if (kind === "consultation_confirmation") {
+    // A one visit's paid in the app instead where PAY_BEFORE_FIT is on: paidInApp.
     return { template: visit.one_visit === null ? "consultation_booked_v1" : "one_visit_booked_v1", params };
   }
   if (kind === "nothing_to_pay") return { template: "visit_fitted_code_v3", params };

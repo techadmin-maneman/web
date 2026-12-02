@@ -270,6 +270,8 @@ export const referral = {
       note: "Starts in the morning or the afternoon. Choose your hair system with your technician and have it fitted there and then.",
       /** How the one visit is paid: through a Razorpay link once fitted (ADR 0257), in words ADR 0269 settles. */
       oneVisitNote: "Paid through a Razorpay link once you’re fitted. Decide against it and you pay nothing.",
+      /** The same, where the client approves and pays for the fit in the app before it starts (ADR 0358). */
+      oneVisitInAppNote: "Pay in the app before your fit. Decide against it and pay nothing.",
     },
     /**
      * A discount code for the consultation and fit in one visit, on /book only
@@ -386,6 +388,7 @@ export const referral = {
     ready: {
       consultation: `${capitalised(visitLength.consultation)} at home, and free. Fitted the same day if your hair system is in the technician’s kit.`,
       oneVisit: `${capitalised(visitLength.oneVisit)} at home. Paid through a Razorpay link once you’re fitted.`,
+      oneVisitInApp: `${capitalised(visitLength.oneVisit)} at home. Pay in the app before your fit.`,
     },
     calendar: {
       label: "Add to your calendar",

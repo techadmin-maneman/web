@@ -8,6 +8,8 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { outstandingTasks } from "../../../src/domain/ops/tasks.ts";
 import { TASK_SLA_HOURS } from "../../../src/policy/tasks.ts";
 import { alertUnpaidFits } from "../../../src/domain/money/fit-approvals.ts";
+import { composeFitRefunded } from "../../../src/domain/money/payment-links-paid.ts";
+import { renderMessage } from "../../../src/config/message-templates.ts";
 import { createStubPayments } from "../../../src/providers/payments/stub.ts";
 import { make } from "../booking/discount-code-entries-fixtures.ts";
 import { aHold, anOutcome, aPackage, aVisit } from "../fixtures/index.ts";
@@ -185,6 +187,21 @@ describe("the fit waits for the client to pay", () => {
     expect(dearer.status).toBe(409);
     const cheaper = await job.post(path("piece"), { ...A_PIECE, product: "standard" }, "event-piece-01");
     expect(cheaper.status).toBe(409);
+  });
+
+  it("refuses a piece whose hair system is another product than the one paid for", async () => {
+    const { job, client } = await visit();
+    await job.workTo("piece");
+    await ask(job, NATURAL.tier);
+    const checkout = await payNow(client);
+    await paid(checkout.order_id, checkout.amount);
+    const codeOf = (product: string) =>
+      env.DB.prepare("SELECT code FROM hair_systems WHERE product = ?1").bind(product).first<string>("code");
+    const piece = async (product: string) => ({ ...A_PIECE, product: NATURAL.tier, stock_code: await codeOf(product) });
+    const other = await job.post(path("piece"), await piece("standard"), "event-piece-00");
+    expect(other.status).toBe(400);
+    expect(await other.json()).toMatchObject({ error: { code: "invalid_request", fields: ["stock_code"] } });
+    expect((await job.post(path("piece"), await piece(NATURAL.tier), "event-piece-01")).status).toBe(202);
   });
 
   it("asks again once ops give the payment back in full, and not before", async () => {
@@ -429,6 +446,12 @@ describe("a visit that fitted nothing", () => {
     await toThePiece(job, { declined: true });
     expect((await closeAsDone(job)).status).toBe(202);
     expect(payments.made.refunds).toEqual([{ paymentId: "pay_fit_1", amount: NATURAL.amount }]);
+    const told = await env.DB.prepare("SELECT kind FROM outbound_messages WHERE kind = 'fit_refunded'").all();
+    expect(told.results).toHaveLength(1);
+    const composed = await composeFitRefunded(env.DB, JOB, PERSON);
+    expect("template" in composed && renderMessage(composed.template, composed.params)).toBe(
+      "Hi Rohit, your refund is on its way.\nWe've refunded Rs. 45,000 for your Mane Man Natural hair system to your UPI (5 to 7 working days).",
+    );
   });
 
   it("leaves a payment for a fit booked for later to ops, on the Tasks board", async () => {
@@ -460,6 +483,18 @@ describe("a visit that fitted nothing", () => {
 });
 
 describe("ops", () => {
+  it("read in the visit's story the hair system sent, by its name, and where its payment stands", async () => {
+    const { job, client } = await visit();
+    await job.workTo("piece");
+    await ask(job, NATURAL.tier);
+    const story = async () =>
+      (await (await request(job.ops, `/api/visits/${JOB}/story`)).json<{ fit_approval: unknown }>()).fit_approval;
+    expect(await story()).toMatchObject({ state: "asked", product_name: NATURAL.name, paid_at: null });
+    const checkout = await payNow(client);
+    await paid(checkout.order_id, checkout.amount);
+    expect(await story()).toMatchObject({ state: "paid", product_name: NATURAL.name, refunded: false });
+  });
+
   it("are told once of an ask still unpaid a quarter of an hour on", async () => {
     const { job } = await visit();
     await job.workTo("piece");

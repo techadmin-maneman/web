@@ -1,0 +1,156 @@
+// The hair system the technician chose with the client, on Home's card while it waits for them
+// (docs/decisions/0358-the-fit-is-paid-before-it-starts.md): their own discount code, then Approve and pay, which opens
+// Checkout, or Not this one, which sends it back to the technician to choose again together. Only ever in the client's
+// own app. Once Checkout says paid, the fit starts as soon as Razorpay's word lands, so Home is read every 3 seconds for
+// a minute until it has. Each ask starts afresh: Home keys the panel by the ask.
+
+import { Button } from "@maneman/ui/Button";
+import { useOneAtATime } from "@maneman/ui/useOneAtATime";
+import { rupees } from "@maneman/web-kit/money";
+import { useEffect, useRef, useState } from "react";
+import { api, type VisitSummary } from "../api.ts";
+import { CodeBox, type CodeCalls, loadCheckout, pay, type Paid } from "../booking/index.ts";
+import { live } from "../content.ts";
+import { useSession } from "../session.ts";
+import styles from "./live-card.module.css";
+
+type Approval = NonNullable<VisitSummary["fit_approval"]>;
+
+const copy = live.fitApproval;
+const READ_EVERY_MS = 3_000;
+const READS = 20;
+
+/** Home read every 3 seconds, for a minute, while a payment Checkout took waits for Razorpay's word. */
+function useReadWhilePaying(paying: boolean): void {
+  const { refresh } = useSession();
+  const readAgain = useRef(refresh);
+  readAgain.current = refresh;
+  useEffect(() => {
+    if (!paying) return;
+    let reads = 0;
+    const timer = window.setInterval(() => {
+      reads += 1;
+      readAgain.current();
+      if (reads === READS) window.clearInterval(timer);
+    }, READ_EVERY_MS);
+    return () => {
+      window.clearInterval(timer);
+    };
+  }, [paying]);
+}
+
+/**
+ * The approval as the panel shows it: as a code call just left it, until Home is read again and the approval read, a
+ * newer object, takes over.
+ */
+function useShown(approval: Approval): [Approval, (changed: Approval) => void] {
+  const [changed, setChanged] = useState<{ readonly over: Approval; readonly to: Approval } | null>(null);
+  const shown = changed !== null && changed.over === approval ? changed.to : approval;
+  const show = (to: Approval) => {
+    setChanged({ over: approval, to });
+  };
+  return [shown, show];
+}
+
+/** Checkout on the hair system's order: paid, failed, or closed by the client. */
+async function throughCheckout(checkout: Parameters<typeof pay>[0]): Promise<Paid> {
+  const ready = await loadCheckout().then(
+    () => true,
+    () => false,
+  );
+  if (!ready) return "failed";
+  return pay(checkout, null).catch(() => "failed" as const);
+}
+
+/** The client's own code on the hair system: Home is read again after each, the panel showing the answer meanwhile. */
+function codeCalls(visitId: string, shown: Approval, show: (changed: Approval) => void, refresh: () => void) {
+  const calls: CodeCalls = {
+    enter: async (code) => {
+      const answer = await api.enterFitCode(visitId, code);
+      if (answer.ok) show(answer.body);
+      refresh();
+      return answer;
+    },
+    remove: async () => {
+      const answer = await api.removeFitCode(visitId);
+      if (answer.ok) show({ ...shown, code: null, price: shown.list_price ?? shown.price });
+      refresh();
+      return answer;
+    },
+  };
+  return calls;
+}
+
+/** Asked: the code, Approve and pay, and Not this one; then, once Checkout says paid, that the fit starts. */
+function Asked({ visit, approval, technician }: { visit: VisitSummary; approval: Approval; technician: string }) {
+  const { refresh } = useSession();
+  const [busy, once] = useOneAtATime();
+  const [codeSending, setCodeSending] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [paid, setPaid] = useState(false);
+  const [shown, show] = useShown(approval);
+  useReadWhilePaying(paid);
+  if (paid) return <p className={styles.line}>{copy.paid(technician)}</p>;
+  const price = shown.price;
+  const approve = () =>
+    once(async () => {
+      setFailed(false);
+      const answer = await api.payForFit(visit.id);
+      if (!answer.ok || answer.body.kind !== "pay") {
+        setFailed(!answer.ok);
+        refresh();
+        return;
+      }
+      const outcome = await throughCheckout(answer.body.checkout);
+      setPaid(outcome === "paid");
+      setFailed(outcome === "failed");
+    });
+  const notThisOne = () =>
+    once(async () => {
+      const answer = await api.fitNotThisOne(visit.id);
+      setFailed(!answer.ok);
+      if (answer.ok) refresh();
+    });
+  const held = busy || codeSending;
+  return (
+    <div className={styles.panel}>
+      {price !== null && (
+        <CodeBox
+          coded={{ price, code: shown.code, listPrice: shown.list_price }}
+          calls={codeCalls(visit.id, shown, show, refresh)}
+          busy={busy}
+          onSending={setCodeSending}
+        />
+      )}
+      <Button variant="primary" size="action" disabled={held} onClick={() => void approve()}>
+        {price === null || price.amount === 0 ? copy.approve : copy.pay(rupees(price.amount))}
+      </Button>
+      <p className={styles.panelNote}>{copy.refund}</p>
+      <Button variant="quiet" size="control" disabled={held} onClick={() => void notThisOne()}>
+        {copy.notThisOne}
+      </Button>
+      {failed && (
+        <p className={styles.problem} role="alert">
+          {copy.failed}
+        </p>
+      )}
+    </div>
+  );
+}
+
+export function FitApprovalPanel({ visit, technician }: { visit: VisitSummary; technician: string }) {
+  const approval = visit.fit_approval;
+  if (approval?.state === "asked") return <Asked visit={visit} approval={approval} technician={technician} />;
+  if (approval?.state !== "not_this_one") return null;
+  return (
+    <div className={styles.panel}>
+      <p className={styles.panelLine}>{copy.sent(technician)}</p>
+    </div>
+  );
+}
+
+/** "Mane Man Natural, chosen with Imran": the card's line beneath its title while the hair system waits. */
+export const chosenLine = (visit: VisitSummary, technician: string): string | null => {
+  const approval = visit.fit_approval;
+  return approval === null ? null : copy.line(approval.product_name ?? approval.product, technician);
+};

@@ -94,6 +94,11 @@ export async function isHairSystem(db: D1Database, code: string): Promise<boolea
   return (await db.prepare("SELECT 1 FROM hair_systems WHERE code = ?1").bind(code).first()) !== null;
 }
 
+/** The product (a first fit's tier) a hair system is sold as; null for a code that is not one of ours. */
+export async function productOf(db: D1Database, code: string): Promise<string | null> {
+  return db.prepare("SELECT product FROM hair_systems WHERE code = ?1").bind(code).first<string>("product");
+}
+
 const inches = (value: number) => String(Math.round(value * 10) / 10);
 
 /** "Mane Man Essential · 8 × 10 in · #1B · 20% grey · 100% density": the product as it is sold, then the spec. */

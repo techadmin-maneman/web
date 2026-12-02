@@ -1,0 +1,127 @@
+// The hair system the technician sent, on Home's card for the client to approve and pay for in their own app before
+// the fit (apps/app/src/home/FitApprovalPanel.tsx; docs/decisions/0358-the-fit-is-paid-before-it-starts.md): their
+// own code, Approve and pay through Checkout, or Not this one. The visit is answered as on its day (./on-the-day.ts),
+// and each call the panel makes is answered as the API records it.
+
+import type { Page } from "@playwright/test";
+import { expect, test } from "../support.ts";
+import { axeViolations } from "../a11y.ts";
+import { fakeCheckout } from "./checkout-fakes.ts";
+import { answerAgain, onTheDay, type Visit } from "./on-the-day.ts";
+import * as appCopy from "../../apps/app/src/content.ts";
+
+const copy = appCopy.live.fitApproval;
+const code = appCopy.booking.pay.code;
+
+const PRICE = { amount_ex_gst: 2_620_000, amount: 2_620_000, gst_percent: 0 };
+const ASKED = {
+  state: "asked",
+  product: "natural",
+  product_name: "Mane Man Natural",
+  asks: 1,
+  asked_at: new Date().toISOString(),
+  answered_at: null,
+  paid_at: null,
+  refunded: false,
+  price: PRICE,
+  list_price: PRICE,
+  code: null,
+};
+const CHECKOUT = {
+  key_id: "rzp_test_fake",
+  order_id: "order_fit_1",
+  amount: PRICE.amount,
+  currency: "INR",
+  name: "Mane Man",
+  description: "Mane Man Natural",
+  prefill: { name: "Rohit Malhotra", contact: "+919810000001" },
+};
+
+/** The one visit under way, its hair system sent to the client to approve and pay for. */
+function asked(approval: Record<string, unknown> = ASKED) {
+  return (each: Visit): Visit => ({
+    ...each,
+    type: "first_fit",
+    one_visit: { amount: PRICE.amount, from: false, code: null },
+    status: "in_progress",
+    stage: "in_progress",
+    latest_update: null,
+    step: { index: 4, of: 7, name: "hair_system" },
+    sign_off: null,
+    fit_approval: approval,
+  });
+}
+
+/** Answers the panel's call to `path` with `body`, and keeps what it sent. */
+async function answer(page: Page, visit: Visit, path: string, body: unknown): Promise<() => number> {
+  let calls = 0;
+  await page.route(`**/api/visits/${visit.id}/fit-approval/${path}`, async (route) => {
+    calls += 1;
+    await route.fulfill({ json: body });
+  });
+  return () => calls;
+}
+
+test("asks the client to approve and pay for the hair system chosen with the technician, through Checkout", async ({
+  page,
+}) => {
+  const visit = await onTheDay(page, asked());
+  await expect(page.getByText(copy.title, { exact: true })).toBeVisible();
+  await expect(page.getByText(copy.line("Mane Man Natural", "Imran"))).toBeVisible();
+  await expect(page.getByText(copy.refund)).toBeVisible();
+  expect(await axeViolations(page)).toEqual([]);
+
+  const paid = await answer(page, visit, "pay", { kind: "pay", checkout: CHECKOUT });
+  await fakeCheckout(page, "paid");
+  await page.getByRole("button", { name: copy.pay("Rs. 26,200") }).click();
+  await expect(page.getByText(copy.paid("Imran"))).toBeVisible();
+  expect(paid()).toBe(1);
+
+  // Razorpay's word lands, and the card goes on to the fit.
+  await answerAgain(page, { ...visit, fit_approval: { ...ASKED, state: "paid", paid_at: new Date().toISOString() } });
+  await expect(page.getByText(appCopy.live.inProgress)).toBeVisible();
+  await expect(page.getByText(copy.paid("Imran"))).toBeVisible();
+  await expect(page.getByRole("button", { name: copy.pay("Rs. 26,200") })).toHaveCount(0);
+});
+
+test("says a payment that didn't go through, and offers it again", async ({ page }) => {
+  const visit = await onTheDay(page, asked());
+  await answer(page, visit, "pay", { kind: "pay", checkout: CHECKOUT });
+  await fakeCheckout(page, "failed");
+  const pay = page.getByRole("button", { name: copy.pay("Rs. 26,200") });
+  await pay.click();
+  await expect(page.getByRole("alert")).toHaveText(copy.failed);
+  await expect(pay).toBeEnabled();
+});
+
+test("takes the client's own code off the price, and just approves once it covers it all", async ({ page }) => {
+  const visit = await onTheDay(page, asked());
+  const coded = { ...ASKED, code: "TENPC", price: { ...PRICE, amount_ex_gst: 2_358_000, amount: 2_358_000 } };
+  await answer(page, visit, "discount-code", coded);
+  // Home, read again once the code is on, has the price the code left.
+  await answerAgain(page, { ...visit, fit_approval: coded });
+  await page.getByRole("button", { name: code.open }).click();
+  await page.getByRole("textbox", { name: code.label }).fill("tenpc");
+  await page.getByRole("button", { name: code.apply }).click();
+  await expect(page.getByText(code.applied("TENPC", "Rs. 2,620"))).toBeVisible();
+  await expect(page.getByRole("button", { name: copy.pay("Rs. 23,580") })).toBeVisible();
+
+  await page.unroute(`**/api/visits/${visit.id}/fit-approval/discount-code`);
+  await answerAgain(page, { ...visit, fit_approval: { ...ASKED, code: "FITFREE", price: { ...PRICE, amount: 0 } } });
+  await page.reload();
+  await expect(page.getByRole("button", { name: copy.approve, exact: true })).toBeVisible();
+  expect(await axeViolations(page)).toEqual([]);
+});
+
+test("sends the hair system back to the technician when it is not the one, to choose again together", async ({
+  page,
+}) => {
+  const visit = await onTheDay(page, asked());
+  const back = { ...ASKED, state: "not_this_one", answered_at: new Date().toISOString() };
+  const sent = await answer(page, visit, "not-this-one", back);
+  await answerAgain(page, { ...visit, fit_approval: back });
+  await page.getByRole("button", { name: copy.notThisOne }).click();
+  await expect(page.getByText(copy.sent("Imran"))).toBeVisible();
+  expect(sent()).toBe(1);
+  await expect(page.getByRole("button", { name: copy.notThisOne })).toHaveCount(0);
+});

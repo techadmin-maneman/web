@@ -187,6 +187,11 @@ export const empty = {
     title: "Payments",
     lines: ["Nothing to pay yet.", "Paid through a Razorpay link once you’re fitted."],
   },
+  // The same, where the client approves and pays for the fit in the app before it starts (ADR 0358).
+  paymentsOneVisitInApp: {
+    title: "Payments",
+    lines: ["Nothing to pay yet.", "Paid in the app before your fit."],
+  },
   paymentsFitted: {
     title: "Payments",
     lines: ["No payments yet.", "Payments and invoices will appear here."],

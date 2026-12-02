@@ -88,6 +88,11 @@
   color: var(--ink-900);
 }
 
+/* The code box, first in the hair system's panel, sits on the panel's own padding. */
+.panel > :first-child {
+  margin-top: 0;
+}
+
 .panelTitle {
   margin: 0;
   color: var(--navy-900);

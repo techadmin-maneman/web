@@ -40,7 +40,7 @@ function sampleBooking(state: "booked" | "requested" | "expired"): Booking {
     invite: state === "expired" ? "expired" : "valid",
     one_visit: false,
   };
-  return { result, mobile: SAMPLE.mobile, code: null };
+  return { result, mobile: SAMPLE.mobile, code: null, paysInApp: false };
 }
 
 /** What a preview opens the page on: a pincode's answer, or a confirmation. */

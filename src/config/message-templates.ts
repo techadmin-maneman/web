@@ -18,6 +18,9 @@ export const TEMPLATES = {
   // The consultation and fit in one visit, booked from the site with nothing paid.
   one_visit_booked_v1:
     "Hi {{1}}, you're booked.\nYour consultation and fit is {{3}}, {{4}}, at home. Choose your hair system with your technician, and pay only once you're fitted.",
+  // The same, where the client approves and pays for the fit in the app before it starts (ADR 0358).
+  one_visit_booked_v2:
+    "Hi {{1}}, you're booked.\nYour consultation and fit is {{3}}, {{4}}, at home. Choose your hair system with your technician, then approve and pay in the Mane Man app before it's fitted.",
   visit_booked_v1:
     "Hi {{1}}, you're booked.\nYour {{2}} is {{3}}, {{4}}, with {{5}}. We've received {{6}} (ref {{7}}). Your receipt will be in the app shortly.",
   visit_booked_credit_v1:
@@ -34,6 +37,9 @@ export const TEMPLATES = {
   // The receipt for a one visit paid by its link once the client is fitted: {{2}} the hair system.
   link_paid_v1:
     "Hi {{1}}, thank you: payment received.\n{{6}} for your {{2}} (ref {{7}}). Welcome to Mane Man. Your receipt will be in the app shortly.",
+  // A fit paid for in the app and not fitted, given back: {{6}} for the hair system {{2}}, to {{8}}.
+  fit_refunded_v1:
+    "Hi {{1}}, your refund is on its way.\nWe've refunded {{6}} for your {{2}} to your {{8}} (5 to 7 working days).",
   // A visit a discount code made free: booked with nothing to pay.
   visit_booked_code_v1:
     "Hi {{1}}, you're booked.\nYour {{2}} is {{3}}, {{4}}, with {{5}}. Your discount code covers it: nothing to pay.",
@@ -286,6 +292,7 @@ export const MESSAGE_CLASSES: Readonly<Record<MessageKind, MessageClass>> = {
   payment_receipt: "answering",
   nothing_to_pay: "automatic", // the technician's close of a one visit, not the client's own action
   link_paid: "answering", // the client's own payment
+  fit_refunded: "automatic", // the technician's close of a visit that fitted nothing
   upi_received: "automatic", // ops recorded the client's UPI payment, in the console
   payment_link: "automatic", // a link ops made, in the console or at the visit's close
   reschedule_confirmation: "answering", // the client's own move

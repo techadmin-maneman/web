@@ -13,6 +13,8 @@ import { JOB_EVENT_KINDS, SENT_BACK_KINDS } from "../../policy/in-job-steps.ts";
 import { sendBacksOf } from "../../domain/field/step-send-backs.ts";
 import { signOffOf } from "../../domain/field/sign-offs.ts";
 import { SignOffSchema } from "../schemas/sign-off.ts";
+import { NamedFitApprovalSchema } from "../schemas/fit-approval.ts";
+import { namedFitApproval } from "../../domain/money/fit-approvals.ts";
 
 const StorySchema = z
   .object({
@@ -49,6 +51,11 @@ const StorySchema = z
         "A fit's sign-off (ADR 0254): asked, flagged with the client's words, signed and when and where, or declined " +
         "with why. Null before it is asked, and for a visit that takes none.",
     }),
+    fit_approval: z.union([NamedFitApprovalSchema, z.null()]).openapi({
+      description:
+        "A one visit's hair system, sent to the client to approve and pay for in their app before the fit " +
+        "(docs/decisions/0358-the-fit-is-paid-before-it-starts.md); null while none was sent.",
+    }),
   })
   .strict()
   .openapi("VisitStory");
@@ -70,10 +77,14 @@ export function registerOpsVisitStory(app: App): void {
     if (!(await withinRouteReach(c, "visit", visitId))) return refuse(c, "not_found");
     const steps = await visitStory(c.env.DB, visitId);
     if (steps === null) return refuse(c, "not_found");
-    const [sendBacks, signOff] = await Promise.all([
+    const [sendBacks, signOff, fitApproval] = await Promise.all([
       sendBacksOf(c.env.DB, visitId, new Set(steps.map((step) => step.kind))),
       signOffOf(c.env.DB, visitId),
+      namedFitApproval(c.env.DB, visitId),
     ]);
-    return c.json({ steps, sent_back: sendBacks.open, may_send_back: sendBacks.may, sign_off: signOff }, 200);
+    return c.json(
+      { steps, sent_back: sendBacks.open, may_send_back: sendBacks.may, sign_off: signOff, fit_approval: fitApproval },
+      200,
+    );
   });
 }

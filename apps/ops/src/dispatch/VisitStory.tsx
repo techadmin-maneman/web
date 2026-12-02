@@ -112,6 +112,22 @@ function signOffLine(signOff: SignOff): string {
   }
 }
 
+type Approval = NonNullable<components["schemas"]["VisitStory"]["fit_approval"]>;
+
+/** The hair system sent to the client to approve and pay for, and where it stands: "…: Mane Man Natural · Paid 1:42 pm". */
+function approvalLine(approval: Approval): string {
+  const words = copy.fitApproval;
+  const parts = [words.sent(approval.product_name ?? approval.product)];
+  if (approval.state === "not_this_one") parts.push(words.notThisOne);
+  if (approval.state === "free") parts.push(words.free);
+  if (approval.state === "paid") {
+    parts.push(
+      approval.refunded ? words.refunded : words.paid(approval.paid_at === null ? null : indiaClock(approval.paid_at)),
+    );
+  }
+  return parts.join(" · ");
+}
+
 export function VisitStory({ visitId, clientId }: { visitId: string; clientId: string | null }) {
   const read = useCallback(() => dispatchApi.story(visitId), [visitId]);
   const [loaded, retry] = useLoad(read);
@@ -120,7 +136,13 @@ export function VisitStory({ visitId, clientId }: { visitId: string; clientId: s
   const maySendBack = access.mayCall("POST /api/visits/{id}/send-back");
   if (!mayRead || loaded.state === "loading") return null;
   if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
-  const { steps, sent_back: sentBack, may_send_back: mayBack, sign_off: signOff } = loaded.value;
+  const {
+    steps,
+    sent_back: sentBack,
+    may_send_back: mayBack,
+    sign_off: signOff,
+    fit_approval: approval,
+  } = loaded.value;
   const lastOf = (kind: string) => steps.findLastIndex((one) => one.kind === kind);
   return (
     <section className={styles.story} aria-labelledby={`story-${visitId}`}>
@@ -144,6 +166,7 @@ export function VisitStory({ visitId, clientId }: { visitId: string; clientId: s
           ))}
         </ol>
       )}
+      {approval !== null && <InlineMessage tone="note">{approvalLine(approval)}</InlineMessage>}
       {signOff !== null && (
         <InlineMessage tone={needsALook(signOff) ? "error" : "note"}>{signOffLine(signOff)}</InlineMessage>
       )}

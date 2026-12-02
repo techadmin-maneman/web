@@ -165,6 +165,42 @@ test("Home and Visits name a consultation and fit, what it costs once fitted, an
   await expect(row).toContainText(/day · 12–12:30\spm/);
 });
 
+// Paid before the fit (docs/decisions/0358-the-fit-is-paid-before-it-starts.md): the card, what to expect and Payments
+// say it is paid in the app before the fit, never by a link once fitted.
+test("Home and Payments say a consultation and fit is paid in the app before the fit", async ({ page }) => {
+  await logIn(page, fittedClient().mobile);
+  await expect(page.getByRole("heading", { level: 2, name: appCopy.home.next.label })).toBeVisible();
+  const me = await page.evaluate(async () => (await fetch("/api/me")).json() as Promise<Record<string, unknown>>);
+  const oneVisit = {
+    ...(me.next_visit as Record<string, unknown>),
+    type: "first_fit",
+    length_minutes: 180,
+    one_visit: { amount: 2_700_000, from: false, code: null },
+  };
+  const booking = { ...(me.booking as Record<string, unknown>), pay_before_fit: true };
+  await page.route("**/api/me", (route) =>
+    route.fulfill({ json: { ...me, state: "lead", next_visit: oneVisit, prompt: null, booking } }),
+  );
+  await page.reload();
+
+  const card = page.getByRole("region", { name: appCopy.home.oneVisit.label });
+  await expect(card).toContainText(appCopy.home.oneVisit.paidInApp);
+  await expect(card).not.toContainText(appCopy.home.oneVisit.paidBy);
+  await expect(page.getByRole("region", { name: appCopy.home.expect.labelOneVisit })).toContainText(
+    appCopy.home.oneVisit.expectInApp[2],
+  );
+  expect(await axeViolations(page)).toEqual([]);
+
+  const paid = await page.evaluate(
+    async () => (await fetch("/api/payments")).json() as Promise<Record<string, unknown>>,
+  );
+  await page.route("**/api/payments", (route) =>
+    route.fulfill({ json: { ...paid, entries: [], credits: [], owed: [] } }),
+  );
+  await page.goto("/profile/payments");
+  for (const line of appCopy.empty.paymentsOneVisitInApp.lines) await expect(page.getByText(line)).toBeVisible();
+});
+
 // Once fitted, the link to pay by lived only in Razorpay's SMS.
 test("Home and Payments show a payment owed once fitted, with the link to pay by", async ({ page }) => {
   const client = fittedClient();

@@ -7,31 +7,10 @@ import type { Page } from "@playwright/test";
 import { addDays, indiaClock, indiaDate } from "../../packages/web-kit/dates.ts";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
-import { fittedClient } from "./fitted.ts";
-import { logIn } from "./signed-in.ts";
+import { answerAgain, onTheDay, type Visit } from "./on-the-day.ts";
 import * as appCopy from "../../apps/app/src/content.ts";
 
-type Visit = Record<string, unknown> & { id: string };
-
-/** Home, with the next visit answered as `change` makes it, on today. */
-async function onTheDay(page: Page, change: (visit: Visit) => Visit): Promise<Visit> {
-  await logIn(page, fittedClient().mobile);
-  await expect(page.getByRole("heading", { level: 2, name: appCopy.home.next.label })).toBeVisible();
-  const me = await page.evaluate(async () => (await fetch("/api/me")).json() as Promise<{ next_visit: Visit }>);
-  const visit = change({ ...me.next_visit, date: indiaDate(new Date().toISOString()) });
-  await page.route("**/api/me", (route) => route.fulfill({ json: { ...me, next_visit: visit } }));
-  await page.reload();
-  return visit;
-}
-
 const live = appCopy.live;
-
-/** Home answered again with `visit` as the next one, as the API would read it now. */
-async function answerAgain(page: Page, visit: Visit): Promise<void> {
-  await page.unroute("**/api/me");
-  const me = await page.evaluate(async () => (await fetch("/api/me")).json() as Promise<Record<string, unknown>>);
-  await page.route("**/api/me", (route) => route.fulfill({ json: { ...me, next_visit: visit } }));
-}
 
 const MINUTE_MS = 60_000;
 

@@ -151,7 +151,8 @@ function oneVisitBooked(me: Me): boolean {
 /** The documents' lines for a lead, a one visit's while one is booked, or a fitted client's. */
 function emptyLines(me: Me): readonly [string, string] {
   if (me.state === "fitted") return empty.paymentsFitted.lines;
-  if (oneVisitBooked(me)) return empty.paymentsOneVisit.lines;
+  if (oneVisitBooked(me))
+    return me.booking.pay_before_fit ? empty.paymentsOneVisitInApp.lines : empty.paymentsOneVisit.lines;
   return empty.payments.lines;
 }
 

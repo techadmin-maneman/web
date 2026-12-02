@@ -172,6 +172,7 @@ function Consultation(props: {
   /** A move to another day ops asked the client to confirm, still open. */
   proposal?: { readonly visitId: string; readonly move: NonNullable<VisitSummary["proposed_move"]> } | null;
 }) {
+  const { me } = useSession();
   const copy = home.consultation;
   const date = shortDate(props.date);
   const begun = props.begun === true;
@@ -220,21 +221,26 @@ function Consultation(props: {
       {!begun && (
         <WhatToExpect
           label={oneVisit ? home.expect.labelOneVisit : home.expect.label}
-          steps={oneVisit ? home.oneVisit.expect : home.expect.steps}
+          steps={oneVisit ? oneVisitExpected(me) : home.expect.steps}
         />
       )}
     </>
   );
 }
 
+/** What to expect at a one visit: paid by a link once fitted, or in the app before the fit (ADR 0358). */
+const oneVisitExpected = (me: Me): readonly string[] =>
+  me.booking.pay_before_fit ? home.oneVisit.expectInApp : home.oneVisit.expect;
+
 /** A consultation and fit in one visit on record: its card, with what it costs once fitted, and what to expect. */
 function OneVisit({ visit }: { visit: NonNullable<Me["next_visit"]> }) {
+  const { me } = useSession();
   return (
     <>
       <section aria-labelledby="next">
         <VisitCard visit={visit} label={{ id: "next", text: home.oneVisit.label }} />
       </section>
-      {!hasBegun(visit) && <WhatToExpect label={home.expect.labelOneVisit} steps={home.oneVisit.expect} />}
+      {!hasBegun(visit) && <WhatToExpect label={home.expect.labelOneVisit} steps={oneVisitExpected(me)} />}
     </>
   );
 }
