@@ -49,11 +49,11 @@ The owner's answers to the plan's questions, the same day:
    asks of an order made and unpaid from a quarter of an hour on, for three days. A payment on an order let go since,
    or after the visit closed, paid for nothing, and ops refund it in full (`fit_paid_off_order`).
 4. **The fit waits for it.** With `PAY_BEFORE_FIT` on and payments online, a one visit's piece step that fits today is
-   refused (`not_paid`, 409) until the approval is paid or free, for the same hair system, or, once paid, for one whose
-   price after the code is no more than the payment less what was given back of it.
-5. **A hair system changed after paying** (the owner's D3): a cheaper one is fitted on the same payment, and ops give
-   the difference back, which the invoice, held as a draft where it does not total what was paid, tells them of; a dearer
-   one waits until ops give the payment back in full, after which the technician asks again and the client pays it.
+   refused (`not_paid`, 409) until the approval is paid or free, for the same hair system.
+5. **A hair system changed after paying** waits until ops give the payment back in full; the technician then asks
+   again and the client pays the new one, with its own receipt. The owner's D3 had a cheaper one fitted on the same
+   payment and the difference given back; that waits until a visit's invoice follows a part refund (it is raised at
+   what was paid, which would bill the dearer price for the cheaper hair system).
 6. **The close.** A fit paid before it started sends no link and owes nothing; a free one is settled as before. A visit
    that fitted nothing lets an unpaid ask go (`withdrawn`); one decided against after paying is refunded in full (receipt
    `nf-<visit>`, ADR 0100), and ops told if Razorpay will not (`fit_refund`); one booked for another day after paying

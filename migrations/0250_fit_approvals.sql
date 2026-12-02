@@ -24,6 +24,9 @@ CREATE TABLE fit_approvals (
   order_amount INTEGER,
   order_amount_ex_gst INTEGER,
   order_gst_percent INTEGER,
+  -- The discount code's use the order was priced under; NULL for none. A payment pays the approval only while the visit
+  -- still has that code, and no other.
+  order_use_id TEXT,
   razorpay_payment_id TEXT,
   paid_at TEXT,
   -- When ops were told the client had not paid a quarter of an hour after the ask; NULL until then.
@@ -58,20 +61,23 @@ BEGIN
     FROM appointments a WHERE a.id = NEW.appointment_id;
 END;
 
--- A discount code put on the visit, or taken off, by anyone: the order made for the price before it is let go, so the
--- next pay makes one for the price as it now stands, and a payment on the old one pays nothing.
+-- A discount code put on the visit, or taken off, by anyone, on the visit or on the hold that booked it: the order made
+-- for the price before it is let go, so the next pay makes one for the price as it now stands.
 CREATE TRIGGER fit_approvals_code_entered AFTER INSERT ON discount_code_uses
-WHEN NEW.appointment_id IS NOT NULL
+WHEN NEW.appointment_id IS NOT NULL OR NEW.hold_id IS NOT NULL
 BEGIN
   UPDATE fit_approvals SET razorpay_order_id = NULL, order_amount = NULL, order_amount_ex_gst = NULL,
-    order_gst_percent = NULL, updated_at = NEW.created_at
-  WHERE appointment_id = NEW.appointment_id AND state = 'asked';
+    order_gst_percent = NULL, order_use_id = NULL, updated_at = NEW.created_at
+  WHERE state = 'asked' AND appointment_id =
+    COALESCE(NEW.appointment_id, (SELECT h.appointment_id FROM slot_holds h WHERE h.id = NEW.hold_id));
 END;
 
 CREATE TRIGGER fit_approvals_code_removed AFTER UPDATE OF removed_at ON discount_code_uses
-WHEN NEW.appointment_id IS NOT NULL AND NEW.removed_at IS NOT NULL AND OLD.removed_at IS NULL
+WHEN (NEW.appointment_id IS NOT NULL OR NEW.hold_id IS NOT NULL) AND NEW.removed_at IS NOT NULL
+  AND OLD.removed_at IS NULL
 BEGIN
   UPDATE fit_approvals SET razorpay_order_id = NULL, order_amount = NULL, order_amount_ex_gst = NULL,
-    order_gst_percent = NULL, updated_at = NEW.removed_at
-  WHERE appointment_id = NEW.appointment_id AND state = 'asked';
+    order_gst_percent = NULL, order_use_id = NULL, updated_at = NEW.removed_at
+  WHERE state = 'asked' AND appointment_id =
+    COALESCE(NEW.appointment_id, (SELECT h.appointment_id FROM slot_holds h WHERE h.id = NEW.hold_id));
 END;

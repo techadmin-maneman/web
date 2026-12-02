@@ -10,7 +10,8 @@ import { TASK_SLA_HOURS } from "../../../src/policy/tasks.ts";
 import { alertUnpaidFits } from "../../../src/domain/money/fit-approvals.ts";
 import { createStubPayments } from "../../../src/providers/payments/stub.ts";
 import { make } from "../booking/discount-code-entries-fixtures.ts";
-import { aPackage } from "../fixtures/index.ts";
+import { aHold, anOutcome, aPackage, aVisit } from "../fixtures/index.ts";
+import { useOnNewHold } from "../../../src/domain/money/discount-code-holds.ts";
 import { catchUpWithRazorpay } from "../../../src/domain/money/razorpay-catch-up.ts";
 import { createCallBudget } from "../../../src/lib/call-budget.ts";
 import { createLogger } from "../../../src/log.ts";
@@ -25,7 +26,7 @@ import {
   NOW,
   request,
 } from "../helpers.ts";
-import { JOB, PERSON, type Working } from "../job-fixtures.ts";
+import { IMRAN, JOB, PERSON, type Working } from "../job-fixtures.ts";
 import { A_PIECE, closeAsDone, NATURAL, oneVisit, path, toThePiece } from "../booking/one-visit-fixtures.ts";
 
 const PAYS_FIRST = { payBeforeFit: true };
@@ -172,9 +173,8 @@ describe("the fit waits for the client to pay", () => {
     });
   });
 
-  // A cheaper hair system after paying is fitted, and ops give the difference back; a dearer one is a refund in full
-  // and a new ask (ADR 0358, decision 5).
-  it("takes the fit of the hair system paid for, or a cheaper one, and not a dearer one", async () => {
+  // Another hair system after paying is a refund in full and a new ask (ADR 0358, decision 5).
+  it("takes the fit of the hair system paid for, and no other", async () => {
     const { job, client } = await visit();
     await aPackage({ code: "celebrity", name: "Mane Man Celebrity", firstFit: 6_000_000, validFrom: "2026-09-01" });
     await job.workTo("piece");
@@ -184,7 +184,7 @@ describe("the fit waits for the client to pay", () => {
     const dearer = await job.post(path("piece"), { ...A_PIECE, product: "celebrity" }, "event-piece-00");
     expect(dearer.status).toBe(409);
     const cheaper = await job.post(path("piece"), { ...A_PIECE, product: "standard" }, "event-piece-01");
-    expect(cheaper.status).toBe(202);
+    expect(cheaper.status).toBe(409);
   });
 
   it("asks again once ops give the payment back in full, and not before", async () => {
@@ -196,8 +196,18 @@ describe("the fit waits for the client to pay", () => {
     await ask(job, "standard", "event-ask-02");
     expect(await approval()).toMatchObject({ state: "paid", tier: NATURAL.tier });
     await env.DB.prepare("UPDATE payments SET refunded_amount = amount WHERE razorpay_payment_id = 'pay_fit_1'").run();
+    // The first payment's receipt went before the new ask, as it would, the clock here standing still.
+    await env.DB.prepare(
+      "UPDATE outbound_messages SET created_at = '2026-09-21T06:00:00.000Z' WHERE kind = 'link_paid'",
+    ).run();
     await ask(job, "standard", "event-ask-03");
     expect(await approval()).toMatchObject({ state: "asked", tier: "standard", asks: 2 });
+    // The new hair system paid, with a receipt of its own.
+    const again = await payNow(client);
+    await paid(again.order_id, again.amount, "pay_fit_2");
+    expect(await approval()).toMatchObject({ state: "paid", tier: "standard" });
+    const receipts = await env.DB.prepare("SELECT id FROM outbound_messages WHERE kind = 'link_paid'").all();
+    expect(receipts.results).toHaveLength(2);
   });
 
   it("approves free a hair system the client's code leaves nothing to pay for", async () => {
@@ -296,6 +306,30 @@ describe("what may never pay the fit", () => {
     expect(await approval()).toMatchObject({ state: "asked" });
     expect(told.alerts.join(" ")).toContain("Refund payment pay_cheap in full");
     expect((await job.post(path("piece"), { ...A_PIECE, product: NATURAL.tier }, "event-piece-00")).status).toBe(409);
+  });
+
+  // A code the client typed as they booked stays on the hold that booked the visit, not on the visit itself.
+  it("pays nothing on the cheaper order once a code from the booking comes off", async () => {
+    const { job, client } = await visit();
+    await make({ code: "TENOFF", value: 10, covers: ["first_fit"], oncePerClient: false });
+    const code = await env.DB.prepare("SELECT id FROM discount_codes WHERE code = 'TENOFF'").first<{ id: string }>();
+    const hold = await aHold({
+      person_id: PERSON,
+      technician_id: IMRAN,
+      type: "first_fit",
+      state: "booked",
+      appointment_id: JOB,
+    });
+    await useOnNewHold(env.DB, { codeId: code?.id ?? "", personId: PERSON, holdId: hold.id ?? "" }, NOW).run();
+    await job.workTo("piece");
+    await ask(job, NATURAL.tier);
+    const discounted = await payNow(client);
+    expect(discounted.amount).toBe(4_050_000);
+    expect((await client(`/api/visits/${JOB}/fit-approval/discount-code`, "DELETE")).status).toBe(204);
+    const told = fakeDependencies();
+    await paid(discounted.order_id, discounted.amount, "pay_booked_code", told);
+    expect(await approval()).toMatchObject({ state: "asked" });
+    expect(told.alerts.join(" ")).toContain("Refund payment pay_booked_code in full");
   });
 
   it("makes one order the client pays however many pays arrive at once", async () => {
@@ -422,6 +456,9 @@ describe("ops", () => {
       raised.push(alert.key);
       return Promise.resolve();
     };
+    // Another visit closed elsewhere leaves this one's alert alone.
+    const other = await aVisit({ person_id: PERSON, technician_id: IMRAN });
+    await anOutcome({ id: other.id ?? "", technicianId: IMRAN }, NOW.toISOString());
     expect(await alertUnpaidFits(env.DB, alertOnce, new Date(NOW.getTime() + 10 * 60_000))).toBe(0);
     expect(await alertUnpaidFits(env.DB, alertOnce, new Date(NOW.getTime() + 16 * 60_000))).toBe(1);
     expect(await alertUnpaidFits(env.DB, alertOnce, new Date(NOW.getTime() + 30 * 60_000))).toBe(0);

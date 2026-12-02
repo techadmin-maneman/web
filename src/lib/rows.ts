@@ -628,6 +628,7 @@ export interface Rows {
     readonly order_amount: number | null;
     readonly order_amount_ex_gst: number | null;
     readonly order_gst_percent: number | null;
+    readonly order_use_id: string | null;
     readonly razorpay_payment_id: string | null;
     readonly paid_at: string | null;
     readonly unpaid_alerted_at: string | null;

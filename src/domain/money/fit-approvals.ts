@@ -41,11 +41,12 @@ interface ApprovalRow {
   readonly paid_at: string | null;
   readonly razorpay_order_id: string | null;
   readonly order_amount: number | null;
+  readonly order_use_id: string | null;
   readonly razorpay_payment_id: string | null;
 }
 
 const COLUMNS = `appointment_id, tier, state, asks, asked_at, answered_at, paid_at, razorpay_order_id, order_amount,
-  razorpay_payment_id`;
+  order_use_id, razorpay_payment_id`;
 
 /** Paid, or free: the fit may start, and nothing asks again. */
 const SETTLED = "('paid', 'free')";
@@ -65,7 +66,8 @@ const STILL_OPEN = (visit: string) =>
    AND NOT EXISTS (SELECT 1 FROM visit_outcomes o WHERE o.appointment_id = ${visit} AND o.closed_by IS NOT NULL)`;
 
 /** Checkout's order let go, so the next pay makes one for the price as it then stands. */
-const NO_ORDER = `razorpay_order_id = NULL, order_amount = NULL, order_amount_ex_gst = NULL, order_gst_percent = NULL`;
+const NO_ORDER = `razorpay_order_id = NULL, order_amount = NULL, order_amount_ex_gst = NULL, order_gst_percent = NULL,
+  order_use_id = NULL`;
 
 const approvalOfRow = (row: ApprovalRow): FitApproval => ({
   state: row.state,
@@ -86,20 +88,12 @@ export async function fitApprovalOf(db: D1Database, appointmentId: string): Prom
 }
 
 /**
- * Whether the fit of this hair system may start: the one approved, paid for or free; or, once paid, another whose
- * price the payment still covers, after what was given back of it: a cheaper hair system is fitted, and ops give the
- * difference back, which the invoice held as a draft tells them of (ADR 0358, decision 5).
+ * Whether the fit of this hair system may start: the one approved, paid for or free. Another hair system after paying
+ * waits until ops give the payment back in full and the technician asks again (ADR 0358, decision 5).
  */
 export async function fitMayStart(db: D1Database, appointmentId: string, product: string): Promise<boolean> {
   const row = await rowOf(db, appointmentId);
-  if (row === null || (row.state !== "paid" && row.state !== "free")) return false;
-  if (row.tier === product) return true;
-  if (row.state !== "paid" || row.razorpay_payment_id === null) return false;
-  const visit = await visitOf(db, appointmentId, null);
-  const listed = visit === null ? null : await fittedPrice(db, { ...visit, tier: product });
-  if (listed === null) return false;
-  const after = await priceAfterCode(db, appointmentId, listed);
-  return after.price.amount <= (await leftOf(db, row.razorpay_payment_id));
+  return row !== null && (row.state === "paid" || row.state === "free") && row.tier === product;
 }
 
 /** What is left of a payment once refunds are taken off; 0 for one not captured. */
@@ -228,7 +222,8 @@ export async function payForFit(
     ]);
     return written.at(-1)?.meta.changes === 1 ? { kind: "free" } : "code_changing";
   }
-  if (row.razorpay_order_id !== null && row.order_amount === after.price.amount) {
+  const sameOrder = row.order_amount === after.price.amount && row.order_use_id === after.useId;
+  if (row.razorpay_order_id !== null && sameOrder) {
     return { kind: "pay", orderId: row.razorpay_order_id, amount: after.price.amount };
   }
   const order = await payments.createOrder({
@@ -241,7 +236,7 @@ export async function payForFit(
     db
       .prepare(
         `UPDATE fit_approvals SET razorpay_order_id = ?4, order_amount = ?5, order_amount_ex_gst = ?6,
-           order_gst_percent = ?7, updated_at = ?8
+           order_gst_percent = ?7, order_use_id = ?3, updated_at = ?8
          WHERE ${asRead} AND razorpay_order_id IS ?9`,
       )
       .bind(
@@ -260,7 +255,8 @@ export async function payForFit(
   // Another pay of the same ask at the same moment claimed first, or a code went on or came off meanwhile: Checkout
   // pays only the order the row names.
   const now = await rowOf(db, given.appointmentId);
-  if (now?.state === "asked" && now.razorpay_order_id !== null && now.order_amount === after.price.amount) {
+  const theirs = now?.order_amount === after.price.amount && now.order_use_id === after.useId;
+  if (now?.state === "asked" && now.razorpay_order_id !== null && theirs) {
     return { kind: "pay", orderId: now.razorpay_order_id, amount: now.order_amount };
   }
   return "code_changing";
@@ -336,7 +332,8 @@ export interface FitPayment {
 }
 
 /**
- * The approval paid, once, by a payment on the order it names while the visit is open: the payment takes the order's
+ * The approval paid, once, by a payment on the order it names while the visit is open and has the code the order was
+ * priced under, however that code came to it, and no other: the payment takes the order's
  * split before GST where the amounts agree, and the client's receipt is queued, once, as a link's is. A payment on an
  * order let go since, or after the visit closed, is "off_its_order": kept as the visit's, for ops to give back.
  */
@@ -347,7 +344,8 @@ export async function fitPaid(db: D1Database, paid: FitPayment, now: Date): Prom
       .prepare(
         `UPDATE fit_approvals SET state = 'paid', razorpay_payment_id = ?3, paid_at = ?4,
            answered_at = COALESCE(answered_at, ?4), updated_at = ?5
-         WHERE appointment_id = ?1 AND razorpay_order_id = ?2 AND state = 'asked' AND ${STILL_OPEN("?1")}`,
+         WHERE appointment_id = ?1 AND razorpay_order_id = ?2 AND state = 'asked' AND ${STILL_OPEN("?1")}
+           AND ${codeAsRead("?1", "fit_approvals.order_use_id")}`,
       )
       .bind(paid.appointmentId, paid.orderId, paid.razorpayPaymentId, paid.paidAt, at),
     db
@@ -367,7 +365,7 @@ export async function fitPaid(db: D1Database, paid: FitPayment, now: Date): Prom
   if (visit !== null) {
     const subject = { kind: "appointment", id: paid.appointmentId };
     const receipt = { id: crypto.randomUUID(), personId: visit.personId, kind: "link_paid", subject, at } as const;
-    await queueMessageOnce(db, receipt).run();
+    await queueMessageOnce(db, receipt, row.asked_at).run();
   }
   return "paid";
 }
@@ -453,7 +451,8 @@ export async function alertUnpaidFits(db: D1Database, alertOnce: AlertOnce, now:
   const { results } = await db
     .prepare(
       `SELECT appointment_id, tier, asks FROM fit_approvals
-       WHERE state = 'asked' AND asked_at <= ?1 AND unpaid_alerted_at IS NULL AND ${STILL_OPEN("appointment_id")}`,
+       WHERE state = 'asked' AND asked_at <= ?1 AND unpaid_alerted_at IS NULL
+         AND ${STILL_OPEN("fit_approvals.appointment_id")}`,
     )
     .bind(since)
     .all<{ appointment_id: string; tier: string; asks: number }>();

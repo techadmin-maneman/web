@@ -26,17 +26,23 @@ export function queueMessage(db: D1Database, message: QueuedMessage): D1Prepared
 }
 
 /**
- * queueMessage, written only while its record has no message of its kind, in one statement, so two writers at once,
- * or one asked again after a write that failed, write it once.
+ * queueMessage, written only while its record has no message of its kind, written since `since` where given, in one
+ * statement, so two writers at once, or one asked again after a write that failed, write it once.
  */
-export function queueMessageOnce(db: D1Database, message: QueuedMessage): D1PreparedStatement {
+export function queueMessageOnce(
+  db: D1Database,
+  message: QueuedMessage,
+  since: string | null = null,
+): D1PreparedStatement {
   return db
     .prepare(
       `INSERT INTO outbound_messages (id, created_at, person_id, kind, subject_kind, subject_id, state, queued_at)
        SELECT ?1, ?2, ?3, ?4, ?5, ?6, 'queued', ?2
-       WHERE NOT EXISTS (SELECT 1 FROM outbound_messages WHERE subject_id = ?6 AND kind = ?4)`,
+       WHERE NOT EXISTS (
+         SELECT 1 FROM outbound_messages WHERE subject_id = ?6 AND kind = ?4 AND (?7 IS NULL OR created_at >= ?7)
+       )`,
     )
-    .bind(message.id, message.at, message.personId, message.kind, message.subject.kind, message.subject.id);
+    .bind(message.id, message.at, message.personId, message.kind, message.subject.kind, message.subject.id, since);
 }
 
 /**

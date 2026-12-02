@@ -1481,6 +1481,7 @@ Made by `0250_fit_approvals.sql`.
 | `order_amount` | INTEGER | yes |  |  |  |
 | `order_amount_ex_gst` | INTEGER | yes |  |  |  |
 | `order_gst_percent` | INTEGER | yes |  |  |  |
+| `order_use_id` | TEXT | yes |  |  | The discount code's use the order was priced under; NULL for none. A payment pays the approval only while the visit still has that code, and no other. |
 | `razorpay_payment_id` | TEXT | yes |  |  |  |
 | `paid_at` | TEXT | yes |  |  |  |
 | `unpaid_alerted_at` | TEXT | yes |  |  | When ops were told the client had not paid a quarter of an hour after the ask; NULL until then. |
