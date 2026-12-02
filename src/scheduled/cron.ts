@@ -12,7 +12,7 @@
 
 import { alertRefusalRates } from "../domain/messages/refusal-rates.ts";
 import { createAlert } from "../providers/alerts.ts";
-import { alertVisitsNotBegun } from "../domain/dispatch/not-begun.ts";
+import { fitsUnpaidJob, visitsNotBegunJob } from "./visit-alert-jobs.ts";
 import { YOUCAM_UNIT_FLOOR } from "../config/tryon.ts";
 import { tellOfBooksCalls } from "../domain/books/books-calls.ts";
 import { OPS_ORIGIN } from "../config/environments.ts";
@@ -65,7 +65,7 @@ import {
   requeueTryons,
 } from "./sweeper.ts";
 import { missedAfterMs, type Slot, type Timing } from "./schedule.ts";
-import { indiaDate, indiaInstant } from "../lib/india-time.ts";
+import { indiaDate } from "../lib/india-time.ts";
 import { checkWhatsAppBridge } from "./whatsapp-bridge.ts";
 import { startOrFollow } from "../workflows/steps.ts";
 import { type MessagingMessage } from "../config/pipeline.ts";
@@ -411,13 +411,6 @@ async function refusalRatesJob({ env, deps, inputs, log }: CronContext): Promise
   if (past > 0) log.info("messages_refused", { kinds: past });
 }
 
-async function visitsNotBegunJob({ env, deps, inputs, log }: CronContext): Promise<void> {
-  const now = deps.now();
-  const { bookingRules } = await inputs();
-  const todayStarts = indiaInstant(indiaDate(now), "00:00").toISOString();
-  const open = await alertVisitsNotBegun(env.DB, deps.alertOnce, { now, todayStarts, arrival: bookingRules.arrival });
-  if (open > 0) log.info("visits_not_begun", { open });
-}
 const booksCallsJob = ({ env, deps }: CronContext) => tellOfBooksCalls(env.DB, deps, deps.now());
 
 /**
@@ -436,6 +429,7 @@ export const CRON_JOBS: readonly CronJob[] = [
   { name: "unbooked_holds", needs: "nothing", every: 5, at: 3, run: unbookedHoldsJob },
   // A visit its technician has not begun past its arrival window (docs/decisions/0277-alerts-that-come-sooner.md).
   { name: "visits_not_begun", needs: "nothing", every: 5, at: 3, run: visitsNotBegunJob },
+  { name: "fits_unpaid", needs: "nothing", every: 5, at: 3, run: fitsUnpaidJob },
   { name: "requeue_messages", needs: "nothing", every: 5, at: 4, run: requeueMessages },
   // Leave recorded or taken back in the console, still to reach Frappe HR (src/domain/hr/leave-push.ts).
   { name: "hr_pending", needs: "hr", every: 5, at: 3, run: hrPendingJob },

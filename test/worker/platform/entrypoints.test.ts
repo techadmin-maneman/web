@@ -194,6 +194,7 @@ describe("scheduled handler", () => {
       "lead_alerts",
       "unbooked_holds",
       "visits_not_begun",
+      "fits_unpaid",
       "hr_pending",
       "books_sync",
     ]);

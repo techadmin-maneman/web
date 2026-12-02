@@ -22,6 +22,7 @@ import { recordHoldLinkPaid } from "../booking/visit-booking.ts";
 import { paymentsTab, type AlertOnce } from "../platform/alerts.ts";
 import { recordBookingConsents } from "../privacy/booking-consents.ts";
 import { customOrderOfLink, customOrderPaid } from "./custom-order-links.ts";
+import { fitOfNotes, fitPaid } from "./fit-approvals.ts";
 import { cancelLinkPaidElsewhere, linkPaid } from "./payment-links-paid.ts";
 import {
   keptRefund,
@@ -198,12 +199,30 @@ function holdOfNotes(notes: RazorpayPayment["notes"]): string | null {
   return typeof holdId === "string" && /^[0-9a-f-]{36}$/.test(holdId) ? holdId : null;
 }
 
+/**
+ * A capture on a fit's order pays its approval, and the fit may start
+ * (docs/decisions/0358-the-fit-is-paid-before-it-starts.md); one on an order let go since, as the hair system or the
+ * code changed, is for ops to give back.
+ */
+async function paidForFit(basis: EventBasis, payment: RazorpayPayment): Promise<void> {
+  const appointmentId = fitOfNotes(payment.notes);
+  if (appointmentId === null || typeof payment.order_id !== "string") return;
+  const paidAt = new Date(payment.created_at * 1000).toISOString();
+  const paid = { appointmentId, orderId: payment.order_id, razorpayPaymentId: payment.id, paidAt };
+  if ((await fitPaid(basis.db, paid, basis.now)) === "paid") return;
+  await basis.alertOnce({
+    key: `fit_paid_off_order:${payment.id}`,
+    message: ALERT_WORDS.fit_paid_off_order({ visit: appointmentId, payment: payment.id }),
+  });
+}
+
 /** A payment's event: the payment kept, and a capture for a hold books it and records its consents. */
 async function paymentEvent(basis: EventBasis, event: string, payment: RazorpayPayment): Promise<void> {
   const { db, hashSalt, now, requestId } = basis;
   const status = paymentStatusOf(event, payment);
   if (status !== null) await recordPayment({ db, payment, status, hashSalt, now });
   if (status === "captured") await tellIfPaidTwice(basis, payment);
+  if (status === "captured") await paidForFit(basis, payment);
   const holdId = holdOfNotes(payment.notes);
   if (holdId === null) return;
   // Only the capture books it: order.paid says the same of the same payment, and the cron books a paid hold that is

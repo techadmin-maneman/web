@@ -3304,7 +3304,7 @@ Request body:
 }
 ```
 
-**409**: superseded: the job changed under the phone; out_of_order: send the step before this one first; already_closed: the job has closed; only its checklist and consumables may be corrected, for an hour; piece_code: a label already on record, as another client's piece or this client's from an earlier visit, or a piece that came off that is another client's. error.fields names piece_code or old_piece, to correct and send again
+**409**: superseded: the job changed under the phone; out_of_order: send the step before this one first; already_closed: the job has closed; only its checklist and consumables may be corrected, for an hour; piece_code: a label already on record, as another client's piece or this client's from an earlier visit, or a piece that came off that is another client's. error.fields names piece_code or old_piece, to correct and send again; not_paid: a one visit's fit today, before the client has approved and paid for the hair system chosen in their app (PAY_BEFORE_FIT)
 
 ```json
 {
@@ -3321,6 +3321,7 @@ Request body:
             "code": {
               "type": "string",
               "enum": [
+                "not_paid",
                 "superseded",
                 "out_of_order",
                 "piece_code",
@@ -4080,6 +4081,332 @@ Request body:
 ```
 
 **404**: not_found: no such job, or never this technician's
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**409**: superseded: the job was given to another technician or called off under the phone; already_closed: the visit has closed
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "superseded",
+                "already_closed"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### POST /api/tech/jobs/{id}/fit-approval
+
+Send the hair system chosen to the client to approve and pay in their app, or another in its place
+
+Request body:
+
+```json
+{
+  "$ref": "#/components/schemas/FitApprovalRequest"
+}
+```
+
+**200**: The approval as it now stands, never an amount
+
+```json
+{
+  "$ref": "#/components/schemas/FitApproval"
+}
+```
+
+**400**: invalid_request: visit, for a visit that is no one visit, or where clients do not pay for the fit in the app yet (PAY_BEFORE_FIT); product, for one not offered on the visit's day
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**401**: session_required; device_revoked: ops revoked this phone; technician_inactive: ops switched the technician off
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "session_required",
+                "device_revoked",
+                "technician_inactive"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: no such job, or never this technician's
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**409**: superseded: the job was given to another technician or called off under the phone; already_closed: the visit has closed
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "superseded",
+                "already_closed"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### POST /api/tech/jobs/{id}/fit-approval/check
+
+Ask Razorpay whether the client has paid, where its word has not come
+
+**200**: The approval as it now stands, never an amount
+
+```json
+{
+  "$ref": "#/components/schemas/FitApproval"
+}
+```
+
+**400**: invalid_request: visit, for a visit that is no one visit, or where clients do not pay for the fit in the app yet (PAY_BEFORE_FIT); product, for one not offered on the visit's day
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**401**: session_required; device_revoked: ops revoked this phone; technician_inactive: ops switched the technician off
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "session_required",
+                "device_revoked",
+                "technician_inactive"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: no such job, or never this technician's, or nothing asked of the client yet
 
 ```json
 {
@@ -7375,6 +7702,9 @@ One of the client's try-on looks, under the card's own unlock, never cached
             "sign_off_not_asked",
             "sign_off_closed",
             "sign_off_checks_open",
+            "fit_not_asked",
+            "fit_unpriced",
+            "fit_price_changing",
             "already_rated",
             "visit_not_done",
             "rating_closed",
@@ -9262,6 +9592,21 @@ One of the client's try-on looks, under the card's own unlock, never cached
       ],
       "description": "Where the visit was booked: the client's app, the site, or ops in the console. Null until the day before the visit, and for one booked before this was kept."
     },
+    "pay_before_fit": {
+      "type": "boolean",
+      "description": "A one visit whose client pays in the app before the fit (ADR 0358)."
+    },
+    "fit_approval": {
+      "anyOf": [
+        {
+          "$ref": "#/components/schemas/FitApproval"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "That approval; null before it is asked."
+    },
     "sign_off": {
       "anyOf": [
         {
@@ -9354,6 +9699,8 @@ One of the client's try-on looks, under the card's own unlock, never cached
     "client_visits",
     "reschedule_asked",
     "booked_via",
+    "pay_before_fit",
+    "fit_approval",
     "sign_off",
     "sent_back"
   ],
@@ -10513,6 +10860,72 @@ One of the client's try-on looks, under the card's own unlock, never cached
   "required": [
     "asked_at",
     "reason"
+  ],
+  "additionalProperties": false
+}
+```
+
+### FitApproval
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "state": {
+      "type": "string",
+      "enum": [
+        "asked",
+        "not_this_one",
+        "paid",
+        "free",
+        "withdrawn"
+      ],
+      "description": "asked: waiting for the client to approve and pay; not_this_one: the client asked for another hair system; paid: paid in the app, so the fit may start; free: a code left nothing to pay; withdrawn: nothing was fitted that day before it was paid."
+    },
+    "product": {
+      "type": "string",
+      "description": "The first fit's service chosen, by its tier."
+    },
+    "asks": {
+      "type": "integer",
+      "description": "How many times it was asked: again for each hair system chosen again."
+    },
+    "asked_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "answered_at": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "date-time"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "When the client last answered."
+    },
+    "paid_at": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "date-time"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "When it was paid; null till then."
+    }
+  },
+  "required": [
+    "state",
+    "product",
+    "asks",
+    "asked_at",
+    "answered_at",
+    "paid_at"
   ],
   "additionalProperties": false
 }
@@ -11990,6 +12403,25 @@ One of the client's try-on looks, under the card's own unlock, never cached
   },
   "required": [
     "reason"
+  ],
+  "additionalProperties": false
+}
+```
+
+### FitApprovalRequest
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "product": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The first fit's service, by its tier."
+    }
+  },
+  "required": [
+    "product"
   ],
   "additionalProperties": false
 }

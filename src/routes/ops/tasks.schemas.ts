@@ -177,7 +177,7 @@ export const TaskFactsSchema = z
     }),
     facts("no_show_dispute", { kept: paise.nullable().openapi({ description: "What the charge kept, in paise." }) }),
     facts("payment_to_refund", {
-      why: z.enum(["let_go", "refund_failed"]),
+      why: z.enum(["let_go", "refund_failed", "not_fitted"]),
       amount: paise.openapi({ description: "Owed back, in paise." }),
       payment: z.string().openapi({ description: "The Razorpay payment to refund it from." }),
     }),

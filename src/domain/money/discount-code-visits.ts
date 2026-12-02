@@ -130,10 +130,17 @@ function visitAudit(
   };
 }
 
-/** Ops take the code off a visit not yet paid for, linked or invoiced: its use is marked removed, and audited. */
+/**
+ * Ops take the code off a visit not yet paid for, linked or invoiced, audited; or the client, off a one visit whose
+ * hair system they are approving before it is paid (./fit-approvals.ts). Its use is marked removed.
+ */
 export async function removeFromVisit(
   db: D1Database,
-  entry: { readonly visitId: string; readonly by: ByOps; readonly requestId: string },
+  entry: {
+    readonly visitId: string;
+    readonly by: ByOps | { readonly kind: "client"; readonly id: string };
+    readonly requestId: string;
+  },
   now: Date,
 ): Promise<Exclude<Removed, "expired">> {
   const visit = await visitOf(db, entry.visitId);
@@ -141,15 +148,25 @@ export async function removeFromVisit(
   if (visit.open !== 1) return "price_settled";
   const code = await codeOnVisit(db, visit.id);
   if (code === null) return "none";
-  const removal = visitAudit("discount_code.remove", entry.by, entry, code.code);
+  const { by } = entry;
+  const audit =
+    by.kind === "ops"
+      ? [
+          auditStatementIfStamped(db, visitAudit("discount_code.remove", by, entry, code.code), now, {
+            table: "discount_code_uses",
+            column: "removed_at",
+            id: code.useId,
+          }),
+        ]
+      : [];
   await db.batch([
     db
       .prepare(
-        `UPDATE discount_code_uses SET removed_at = ?2, removed_by = 'ops', removed_by_id = ?3
+        `UPDATE discount_code_uses SET removed_at = ?2, removed_by = ?5, removed_by_id = ?3
          WHERE id = ?1 AND removed_at IS NULL AND ${openVisit("?4")}`,
       )
-      .bind(code.useId, now.toISOString(), entry.by.actor.id, visit.id),
-    auditStatementIfStamped(db, removal, now, { table: "discount_code_uses", column: "removed_at", id: code.useId }),
+      .bind(code.useId, now.toISOString(), by.kind === "ops" ? by.actor.id : by.id, visit.id, by.kind),
+    ...audit,
   ]);
   return "removed";
 }

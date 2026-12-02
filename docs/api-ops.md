@@ -40930,6 +40930,9 @@ Request body:
             "sign_off_not_asked",
             "sign_off_closed",
             "sign_off_checks_open",
+            "fit_not_asked",
+            "fit_unpriced",
+            "fit_price_changing",
             "already_rated",
             "visit_not_done",
             "rating_closed",
@@ -42192,6 +42195,17 @@ Request body:
       ],
       "description": "A fit's sign-off (ADR 0254): while the visit is under way, so the app can ask the client, and on the visit's own page once it is done. Null before the technician asks, and for a visit that takes none."
     },
+    "fit_approval": {
+      "anyOf": [
+        {
+          "$ref": "#/components/schemas/ClientFitApproval"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "A one visit's hair system, chosen with the technician, for the client to approve and pay for in the app before the fit starts (ADR 0358); null before the technician asks, and for any other visit."
+    },
     "lost_reason": {
       "anyOf": [
         {
@@ -42388,6 +42402,7 @@ Request body:
     "step",
     "waits_until",
     "sign_off",
+    "fit_approval",
     "lost_reason",
     "not_fitted_reason",
     "going_ahead",
@@ -42663,6 +42678,135 @@ Request body:
   ],
   "additionalProperties": false,
   "description": "The hairline, the colour and blend, and that it is secure and comfortable: each ticked or not."
+}
+```
+
+### ClientFitApproval
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "state": {
+      "type": "string",
+      "enum": [
+        "asked",
+        "not_this_one",
+        "paid",
+        "free",
+        "withdrawn"
+      ],
+      "description": "asked: waiting for the client to approve and pay; not_this_one: the client asked for another hair system; paid: paid in the app, so the fit may start; free: a code left nothing to pay; withdrawn: nothing was fitted that day before it was paid."
+    },
+    "product": {
+      "type": "string",
+      "description": "The first fit's service chosen, by its tier."
+    },
+    "asks": {
+      "type": "integer",
+      "description": "How many times it was asked: again for each hair system chosen again."
+    },
+    "asked_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "answered_at": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "date-time"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "When the client last answered."
+    },
+    "paid_at": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "date-time"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "When it was paid; null till then."
+    },
+    "price": {
+      "anyOf": [
+        {
+          "$ref": "#/components/schemas/FitPrice"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "What the client pays, GST included, their code taken off; null while it has no price that day."
+    },
+    "list_price": {
+      "anyOf": [
+        {
+          "$ref": "#/components/schemas/FitPrice"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The price before the code."
+    },
+    "code": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The discount code on the visit; null for none."
+    }
+  },
+  "required": [
+    "state",
+    "product",
+    "asks",
+    "asked_at",
+    "answered_at",
+    "paid_at",
+    "price",
+    "list_price",
+    "code"
+  ],
+  "additionalProperties": false
+}
+```
+
+### FitPrice
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "amount_ex_gst": {
+      "type": "integer",
+      "description": "In paise, before GST."
+    },
+    "amount": {
+      "type": "integer",
+      "description": "In paise, GST included: what the client pays."
+    },
+    "gst_percent": {
+      "type": "number"
+    }
+  },
+  "required": [
+    "amount_ex_gst",
+    "amount",
+    "gst_percent"
+  ],
+  "additionalProperties": false
 }
 ```
 
@@ -42942,6 +43086,17 @@ Request body:
         }
       ],
       "description": "A fit's sign-off (ADR 0254): while the visit is under way, so the app can ask the client, and on the visit's own page once it is done. Null before the technician asks, and for a visit that takes none."
+    },
+    "fit_approval": {
+      "anyOf": [
+        {
+          "$ref": "#/components/schemas/ClientFitApproval"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "A one visit's hair system, chosen with the technician, for the client to approve and pay for in the app before the fit starts (ADR 0358); null before the technician asks, and for any other visit."
     }
   },
   "required": [
@@ -42969,7 +43124,8 @@ Request body:
     "latest_update",
     "step",
     "waits_until",
-    "sign_off"
+    "sign_off",
+    "fit_approval"
   ],
   "additionalProperties": false
 }
@@ -45415,6 +45571,9 @@ Request body:
             "sign_off_not_asked",
             "sign_off_closed",
             "sign_off_checks_open",
+            "fit_not_asked",
+            "fit_unpriced",
+            "fit_price_changing",
             "already_rated",
             "visit_not_done",
             "rating_closed",
@@ -59628,7 +59787,8 @@ Request body:
           "type": "string",
           "enum": [
             "let_go",
-            "refund_failed"
+            "refund_failed",
+            "not_fitted"
           ]
         },
         "amount": {

@@ -273,6 +273,9 @@ const HISTORY = [
   // Fits signed off long ago, which the Tasks board's queue of fits closed without one must not read.
   `INSERT INTO fit_sign_offs (appointment_id, state, checks, asked_at, asks, signed_at, technician_id, updated_at)
    SELECT 'a-' || i, 'signed', '{}', '${AGO}', 1, '${AGO}', 't-history', '${AGO}' FROM n`,
+  // Fits paid for in the app long ago, which the quarter-hourly look for asks unpaid and the Tasks board must not read.
+  `INSERT INTO fit_approvals (appointment_id, tier, state, asks, asked_at, paid_at, razorpay_payment_id, updated_at)
+   SELECT 'a-' || i, 'mane_classic', 'paid', 1, '${AGO}', '${AGO}', 'pay_fa_' || i, '${AGO}' FROM n`,
   `INSERT INTO consumables_used (id, appointment_id, job_event_id, name, quantity, created_at)
    SELECT 'cu-' || i, 'a-' || i, 'je-' || i, 'Bond strip', 2, '${AGO}' FROM n`,
   `INSERT INTO hair_profiles (id, person_id, appointment_id, event_id, technician_id, created_at)

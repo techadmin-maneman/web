@@ -24,7 +24,9 @@ type RefundFor =
   /** Part of a payment refunded by ops, under the key the console's drawer made once, when it opened. */
   | { readonly kind: "payment_part"; readonly key: string }
   /** A custom order refunded in full (./custom-order-refunds.ts). */
-  | { readonly kind: "custom_order"; readonly orderId: string };
+  | { readonly kind: "custom_order"; readonly orderId: string }
+  /** A one visit's fit paid for before it started, then decided against (./fit-approvals.ts). */
+  | { readonly kind: "not_fitted"; readonly appointmentId: string };
 
 const NO_SHOW_RECEIPTS = { waived: "nw", charged: "nc", "refunded on dispute": "nd" } as const;
 
@@ -43,6 +45,8 @@ export function refundReceipt(refund: RefundFor): string {
       return `pp-${refund.key}`;
     case "custom_order":
       return `co-${refund.orderId}`;
+    case "not_fitted":
+      return `nf-${refund.appointmentId}`;
   }
 }
 

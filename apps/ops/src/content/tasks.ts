@@ -9,6 +9,9 @@ import { DEPARTMENT_NAMES } from "./shell.ts";
 /** A task group as the API names it, from the generated schema, which the Worker-typed tests can read too. */
 type Group = components["schemas"]["Tasks"]["groups"][number]["group"];
 
+/** Why a payment is to be refunded, beside its amount. */
+const REFUND_WHY: Readonly<Record<string, string>> = { refund_failed: "refund failed", not_fitted: "not fitted" };
+
 /** Where a payment link still owed stands, as the Tasks board says it. */
 const PAYMENT_LINK_STATES: Readonly<Record<LinkState, string>> = {
   sent: "link sent",
@@ -462,9 +465,12 @@ export const tasks = {
       `${product}, ${amount} · ${PAYMENT_LINK_STATES[link]}`,
     /** "Service visit, Wed 23 Sep · Rs. 2,200 by UPI": record it once it is in the account. */
     upi_due: (visit: string, when: string, amount: string) => `${visit}, ${when} · ${amount} by UPI`,
-    /** "Rs. 1,234 owed back on pay_Q1x; Razorpay refused the refund": refunded from Razorpay's dashboard. */
+    /**
+     * "Rs. 1,234 to refund on pay_Q1x · refund failed": refunded from Razorpay's dashboard; or a fit paid for before
+     * it started and booked for later, refunded or kept against that fit.
+     */
     payment_to_refund: (amount: string, payment: string, why: string) =>
-      `${amount} to refund on ${payment} · ${why === "refund_failed" ? "refund failed" : "refund refused"}`,
+      `${amount} to refund on ${payment} · ${REFUND_WHY[why] ?? "refund refused"}`,
     // A held grant whose fraud signals were not recorded.
     unknown: "Held for review",
   },

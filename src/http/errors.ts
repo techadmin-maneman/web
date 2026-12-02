@@ -164,6 +164,12 @@ export const ERROR_CODES = [
   "sign_off_not_asked",
   "sign_off_closed",
   "sign_off_checks_open",
+  // The client's approval of a one visit's hair system (docs/decisions/0358-the-fit-is-paid-before-it-starts.md): the
+  // technician has not asked, or asked for another since; the hair system has no price that day; or a code went on or
+  // came off as the order was made, so pay again.
+  "fit_not_asked",
+  "fit_unpriced",
+  "fit_price_changing",
   // A client's rating (docs/decisions/0260-ratings.md): the visit has its rating already, is not one done, or is past
   // the days to rate it.
   "already_rated",
@@ -350,6 +356,9 @@ export const ERROR_STATUS = {
   not_disputable: 409,
   dispute_window_closed: 409,
   sign_off_not_asked: 409,
+  fit_not_asked: 409,
+  fit_unpriced: 409,
+  fit_price_changing: 409,
   already_rated: 409,
   visit_not_done: 409,
   rating_closed: 409,

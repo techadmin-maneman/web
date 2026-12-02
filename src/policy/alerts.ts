@@ -45,6 +45,8 @@ const URGENT_KINDS = [
   "unbooked_hold",
   "second_capture",
   "paid_off_its_order",
+  "fit_paid_off_order",
+  "fit_refund",
   "refund_failed",
   "hold_refund_failed",
   "cancel_refund_failed",
@@ -111,11 +113,14 @@ const FINANCE_KINDS = [
   "refund_failed",
   "second_capture",
   "paid_off_its_order",
+  "fit_paid_off_order",
+  "fit_refund",
   "razorpay_event_failing",
 ];
 
 const OPERATIONS_KINDS = [
   "visit_not_begun",
+  "fit_unpaid",
   "booked_unassigned",
   "city_uncovered",
   "fully_booked",

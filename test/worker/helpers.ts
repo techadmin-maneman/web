@@ -47,6 +47,7 @@ export const LOCAL_SETTINGS: Settings = {
   selfServeBooking: true,
   selfServeConsultations: true,
   clientSignOff: true,
+  payBeforeFit: false,
   referrerNameOnInvite: true,
   ipHashSalt: "test-salt-that-is-long-enough-000000",
   alertWebhookUrl: null,

@@ -1,0 +1,420 @@
+// The client's approval of the hair system the technician chose at a one visit, and its payment, before the fit starts
+// (docs/decisions/0358-the-fit-is-paid-before-it-starts.md): one row a visit. The technician asks, and asks again with
+// another hair system until it is paid; the client approves and pays in their own app, by Checkout on an order made for
+// the price as it then stands, or asks for another; a discount code that leaves nothing to pay approves it free. The
+// fit's piece step waits until it is paid or free (src/routes/tech/jobs.piece.ts).
+
+import { recordPayment } from "./payments.ts";
+import { fittedPrice } from "./payment-links.ts";
+import { codeAsRead, codeOnVisit, priceAfterCode, type Entered, type Removed } from "./discount-code-uses.ts";
+import { enterOnVisit, removeFromVisit } from "./discount-code-visits.ts";
+import type { Price } from "./price-book.ts";
+import { askRefund, refundLeftToOps, refundReceipt, type RefundRecord } from "./refunds.ts";
+import { ALERT_WORDS } from "../../config/alert-words.ts";
+import { queueMessage } from "../messages/queued-messages.ts";
+import { indiaDate } from "../../lib/india-time.ts";
+import type { PaymentsProvider } from "../../providers/payments/index.ts";
+import type { AlertOnce } from "../platform/alerts.ts";
+
+export const FIT_APPROVAL_STATES = ["asked", "not_this_one", "paid", "free", "withdrawn"] as const;
+type FitApprovalState = (typeof FIT_APPROVAL_STATES)[number];
+
+/** The approval as the technician's card shows it: never an amount. */
+export interface FitApproval {
+  readonly state: FitApprovalState;
+  /** The first fit's service the technician chose, by its tier. */
+  readonly product: string;
+  readonly asks: number;
+  readonly asked_at: string;
+  readonly answered_at: string | null;
+  readonly paid_at: string | null;
+}
+
+interface ApprovalRow {
+  readonly appointment_id: string;
+  readonly tier: string;
+  readonly state: FitApprovalState;
+  readonly asks: number;
+  readonly asked_at: string;
+  readonly answered_at: string | null;
+  readonly paid_at: string | null;
+  readonly razorpay_order_id: string | null;
+  readonly order_amount: number | null;
+  readonly razorpay_payment_id: string | null;
+}
+
+const COLUMNS = `appointment_id, tier, state, asks, asked_at, answered_at, paid_at, razorpay_order_id, order_amount,
+  razorpay_payment_id`;
+
+/** Paid, or free: the fit may start, and nothing asks again. */
+const SETTLED = "('paid', 'free')";
+
+/** Checkout's order let go, so the next pay makes one for the price as it then stands. */
+const NO_ORDER = `razorpay_order_id = NULL, order_amount = NULL, order_amount_ex_gst = NULL, order_gst_percent = NULL`;
+
+const approvalOfRow = (row: ApprovalRow): FitApproval => ({
+  state: row.state,
+  product: row.tier,
+  asks: row.asks,
+  asked_at: row.asked_at,
+  answered_at: row.answered_at,
+  paid_at: row.paid_at,
+});
+
+const rowOf = (db: D1Database, appointmentId: string): Promise<ApprovalRow | null> =>
+  db.prepare(`SELECT ${COLUMNS} FROM fit_approvals WHERE appointment_id = ?1`).bind(appointmentId).first<ApprovalRow>();
+
+/** The visit's approval as it stands; null while none was asked for. */
+export async function fitApprovalOf(db: D1Database, appointmentId: string): Promise<FitApproval | null> {
+  const row = await rowOf(db, appointmentId);
+  return row === null ? null : approvalOfRow(row);
+}
+
+/** Whether the fit of this hair system may start: approved and paid for, or free. */
+export const approvedFor = (approval: FitApproval | null, product: string): boolean =>
+  approval !== null && (approval.state === "paid" || approval.state === "free") && approval.product === product;
+
+/** The technician's ask: whose, which visit, which hair system, under which of their phone's events, and when. */
+export interface FitAsk {
+  readonly appointmentId: string;
+  readonly technicianId: string;
+  readonly eventId: string;
+  readonly product: string;
+  readonly now: Date;
+}
+
+/**
+ * Asks the client to approve the hair system chosen, first or again: another hair system, or the same one asked
+ * again, which the client is told of afresh. Nothing changes one paid or free, and an event sent again lands once.
+ * Answers the approval as it then stands.
+ */
+export async function askFitApproval(db: D1Database, ask: FitAsk): Promise<FitApproval | null> {
+  await db
+    .prepare(
+      `INSERT INTO fit_approvals (appointment_id, tier, state, asks, ask_event_id, technician_id, asked_at, updated_at)
+       VALUES (?1, ?2, 'asked', 1, ?3, ?4, ?5, ?5)
+       ON CONFLICT (appointment_id) DO UPDATE SET tier = excluded.tier, state = 'asked', asks = asks + 1,
+         ask_event_id = excluded.ask_event_id, technician_id = excluded.technician_id, asked_at = excluded.asked_at,
+         answered_at = NULL, unpaid_alerted_at = NULL, ${NO_ORDER}, updated_at = excluded.updated_at
+       WHERE state NOT IN ${SETTLED} AND ask_event_id IS NOT excluded.ask_event_id`,
+    )
+    .bind(ask.appointmentId, ask.product, ask.eventId, ask.technicianId, ask.now.toISOString())
+    .run();
+  return fitApprovalOf(db, ask.appointmentId);
+}
+
+/** The visit as its price needs it: whose, and its day; null for none of this client's. */
+async function visitOf(db: D1Database, appointmentId: string, personId: string | null) {
+  const row = await db
+    .prepare("SELECT person_id, window_start FROM appointments WHERE id = ?1 AND deleted_at IS NULL")
+    .bind(appointmentId)
+    .first<{ person_id: string; window_start: string }>();
+  if (row === null || (personId !== null && row.person_id !== personId)) return null;
+  return { appointmentId, personId: row.person_id, day: indiaDate(new Date(row.window_start)) };
+}
+
+/** The approval as the client's app shows it: the hair system, its price, and what is left once their code is off. */
+export interface ClientFitApproval extends FitApproval {
+  /** What the client pays, GST included, their code taken off; null while the hair system has no price that day. */
+  readonly price: Price | null;
+  readonly list_price: Price | null;
+  readonly code: string | null;
+}
+
+/** The client's view of the visit's approval; null while none was asked for. */
+export async function clientFitApproval(db: D1Database, appointmentId: string): Promise<ClientFitApproval | null> {
+  const row = await rowOf(db, appointmentId);
+  if (row === null) return null;
+  const approval = approvalOfRow(row);
+  const visit = await visitOf(db, appointmentId, null);
+  const listed = visit === null ? null : await fittedPrice(db, { ...visit, tier: row.tier });
+  const code = (await codeOnVisit(db, appointmentId))?.code ?? null;
+  if (listed === null) return { ...approval, price: null, list_price: null, code };
+  const after = await priceAfterCode(db, appointmentId, listed);
+  return { ...approval, price: after.price, list_price: listed, code };
+}
+
+/** Whom Checkout's window is for: the client's name and number, and the hair system asked, by its tier. */
+export const whoPaysForFit = (db: D1Database, appointmentId: string) =>
+  db
+    .prepare(
+      `SELECT p.name, p.mobile_e164, f.tier FROM appointments a JOIN people p ON p.id = a.person_id
+       JOIN fit_approvals f ON f.appointment_id = a.id WHERE a.id = ?1`,
+    )
+    .bind(appointmentId)
+    .first<{ name: string; mobile_e164: string; tier: string }>();
+
+/** What paying for the fit asks of the app: Checkout on this order, or nothing, as it is free or paid already. */
+export type FitPay =
+  | { readonly kind: "pay"; readonly orderId: string; readonly amount: number }
+  | { readonly kind: "free" }
+  | { readonly kind: "paid" };
+
+export type FitPayRefusal = "not_found" | "not_asked" | "unpriced" | "code_changing";
+
+/**
+ * The client approves the hair system asked and pays: Checkout's order for the price as it stands, the one made before
+ * while the price is the same, else a new one; a price a code leaves at nothing approves it free. Only while it is
+ * asked: another hair system asked since, or one the client asked to change, takes a new ask first.
+ */
+export async function payForFit(
+  db: D1Database,
+  payments: PaymentsProvider,
+  given: { readonly appointmentId: string; readonly personId: string; readonly now: Date },
+): Promise<FitPay | FitPayRefusal> {
+  const visit = await visitOf(db, given.appointmentId, given.personId);
+  if (visit === null) return "not_found";
+  const row = await rowOf(db, given.appointmentId);
+  if (row === null) return "not_asked";
+  if (row.state === "paid" || row.state === "free") return { kind: row.state };
+  if (row.state !== "asked") return "not_asked";
+  const listed = await fittedPrice(db, { ...visit, tier: row.tier });
+  if (listed === null) return "unpriced";
+  const after = await priceAfterCode(db, given.appointmentId, listed);
+  const at = given.now.toISOString();
+  const asRead = `appointment_id = ?1 AND state = 'asked' AND asks = ?2 AND ${codeAsRead("?1", "?3")}`;
+  if (after.price.amount === 0) {
+    const written = await db.batch([
+      ...after.fix,
+      db
+        .prepare(
+          `UPDATE fit_approvals SET state = 'free', answered_at = ?4, ${NO_ORDER}, updated_at = ?4 WHERE ${asRead}`,
+        )
+        .bind(given.appointmentId, row.asks, after.useId, at),
+    ]);
+    return written.at(-1)?.meta.changes === 1 ? { kind: "free" } : "code_changing";
+  }
+  if (row.razorpay_order_id !== null && row.order_amount === after.price.amount) {
+    return { kind: "pay", orderId: row.razorpay_order_id, amount: after.price.amount };
+  }
+  const order = await payments.createOrder({
+    amount: after.price.amount,
+    receipt: given.appointmentId,
+    notes: { fit_approval: given.appointmentId, appointment_id: given.appointmentId, person_id: given.personId },
+  });
+  const claimed = await db.batch([
+    ...after.fix,
+    db
+      .prepare(
+        `UPDATE fit_approvals SET razorpay_order_id = ?4, order_amount = ?5, order_amount_ex_gst = ?6,
+           order_gst_percent = ?7, updated_at = ?8
+         WHERE ${asRead}`,
+      )
+      .bind(
+        given.appointmentId,
+        row.asks,
+        after.useId,
+        order.id,
+        after.price.amount,
+        after.price.amount_ex_gst,
+        after.price.gst_percent,
+        at,
+      ),
+  ]);
+  if (claimed.at(-1)?.meta.changes === 1) return { kind: "pay", orderId: order.id, amount: after.price.amount };
+  // Another pay of the same ask at the same moment, or a code put on or taken off meanwhile: Checkout pays only the
+  // order the row names.
+  const now = await rowOf(db, given.appointmentId);
+  if (now?.state === "asked" && now.razorpay_order_id !== null && now.order_amount === after.price.amount) {
+    return { kind: "pay", orderId: now.razorpay_order_id, amount: now.order_amount };
+  }
+  return "code_changing";
+}
+
+/** The client asks for another hair system: the technician chooses again and asks afresh. */
+export async function notThisOne(
+  db: D1Database,
+  given: { readonly appointmentId: string; readonly personId: string; readonly now: Date },
+): Promise<FitApproval | "not_found" | "not_asked"> {
+  if ((await visitOf(db, given.appointmentId, given.personId)) === null) return "not_found";
+  const at = given.now.toISOString();
+  const written = await db
+    .prepare(
+      `UPDATE fit_approvals SET state = 'not_this_one', answered_at = ?2, ${NO_ORDER}, updated_at = ?2
+       WHERE appointment_id = ?1 AND state = 'asked'`,
+    )
+    .bind(given.appointmentId, at)
+    .run();
+  if (written.meta.changes !== 1) return "not_asked";
+  return (await fitApprovalOf(db, given.appointmentId)) ?? "not_asked";
+}
+
+/**
+ * The client enters their discount code on the visit as they approve its hair system, before paying. The next pay
+ * makes an order for the price it leaves, as the order made before no longer matches it.
+ */
+export async function enterCodeForFit(
+  db: D1Database,
+  given: { readonly appointmentId: string; readonly personId: string; readonly text: string; readonly now: Date },
+): Promise<Entered | "not_asked"> {
+  if ((await visitOf(db, given.appointmentId, given.personId)) === null) return { kind: "not_found" };
+  if ((await rowOf(db, given.appointmentId))?.state !== "asked") return "not_asked";
+  const by = { kind: "client", id: given.personId } as const;
+  return enterOnVisit(db, { visitId: given.appointmentId, text: given.text, by }, given.now);
+}
+
+/** The client takes their code off the visit before paying. */
+export async function removeCodeForFit(
+  db: D1Database,
+  given: { readonly appointmentId: string; readonly personId: string; readonly requestId: string; readonly now: Date },
+): Promise<Exclude<Removed, "expired"> | "not_asked"> {
+  if ((await visitOf(db, given.appointmentId, given.personId)) === null) return "not_found";
+  if ((await rowOf(db, given.appointmentId))?.state !== "asked") return "not_asked";
+  const by = { kind: "client", id: given.personId } as const;
+  return removeFromVisit(db, { visitId: given.appointmentId, by, requestId: given.requestId }, given.now);
+}
+
+/** The approval a payment was for, from the notes our order gave it. */
+export function fitOfNotes(notes: unknown): string | null {
+  if (notes === null || typeof notes !== "object" || Array.isArray(notes)) return null;
+  const visit = (notes as Record<string, unknown>).fit_approval;
+  return typeof visit === "string" && /^[0-9a-f-]{36}$/.test(visit) ? visit : null;
+}
+
+/** A payment captured on a fit's order: which visit, the order and the payment, and when it was made. */
+export interface FitPayment {
+  readonly appointmentId: string;
+  readonly orderId: string;
+  readonly razorpayPaymentId: string;
+  readonly paidAt: string;
+}
+
+/**
+ * The approval paid, once, by a payment on the order it names: the payment takes the order's split before GST where
+ * the amounts agree, and the client's receipt is queued, once, as a link's is. A payment on an order let go since is "off_its_order",
+ * kept as the visit's, for ops to give back.
+ */
+export async function fitPaid(db: D1Database, paid: FitPayment, now: Date): Promise<"paid" | "off_its_order"> {
+  const at = now.toISOString();
+  const [marked] = await db.batch([
+    db
+      .prepare(
+        `UPDATE fit_approvals SET state = 'paid', razorpay_payment_id = ?3, paid_at = ?4,
+           answered_at = COALESCE(answered_at, ?4), updated_at = ?5
+         WHERE appointment_id = ?1 AND razorpay_order_id = ?2 AND state = 'asked'`,
+      )
+      .bind(paid.appointmentId, paid.orderId, paid.razorpayPaymentId, paid.paidAt, at),
+    db
+      .prepare(
+        `UPDATE payments SET
+           amount_ex_gst = COALESCE(amount_ex_gst, (SELECT order_amount_ex_gst FROM fit_approvals WHERE razorpay_order_id = ?2)),
+           gst_percent = COALESCE(gst_percent, (SELECT order_gst_percent FROM fit_approvals WHERE razorpay_order_id = ?2))
+         WHERE razorpay_payment_id = ?1
+           AND amount = (SELECT order_amount FROM fit_approvals WHERE razorpay_order_id = ?2)`,
+      )
+      .bind(paid.razorpayPaymentId, paid.orderId),
+  ]);
+  const row = await rowOf(db, paid.appointmentId);
+  if (row?.state !== "paid" || row.razorpay_payment_id !== paid.razorpayPaymentId) return "off_its_order";
+  // Only the word that paid it queues the receipt, so it goes once however often Razorpay says so.
+  const visit = await visitOf(db, paid.appointmentId, null);
+  if (marked?.meta.changes === 1 && visit !== null) {
+    const subject = { kind: "appointment", id: paid.appointmentId };
+    const receipt = { id: crypto.randomUUID(), personId: visit.personId, kind: "link_paid", subject, at } as const;
+    await queueMessage(db, receipt).run();
+  }
+  return "paid";
+}
+
+/**
+ * The technician asks whether the client has paid, where Razorpay's word has not come: a payment captured on the
+ * approval's order is recorded and the approval paid, as the webhook would. Answers the approval as it then stands.
+ */
+export async function checkFitPayment(
+  db: D1Database,
+  payments: PaymentsProvider,
+  given: { readonly appointmentId: string; readonly hashSalt: string; readonly now: Date },
+): Promise<FitApproval | null> {
+  const row = await rowOf(db, given.appointmentId);
+  if (row?.state !== "asked" || row.razorpay_order_id === null) return row === null ? null : approvalOfRow(row);
+  const visit = await visitOf(db, given.appointmentId, null);
+  const captured = (await payments.orderPayments(row.razorpay_order_id)).find(
+    (payment) => payment.status === "captured",
+  );
+  if (visit === null || captured === undefined) return approvalOfRow(row);
+  const notes = { fit_approval: given.appointmentId, appointment_id: given.appointmentId, person_id: visit.personId };
+  const payment = { ...captured, notes };
+  await recordPayment({ db, payment, status: "captured", hashSalt: given.hashSalt, now: given.now });
+  const paidAt = new Date(captured.created_at * 1000).toISOString();
+  const paid = { appointmentId: given.appointmentId, orderId: row.razorpay_order_id, razorpayPaymentId: captured.id };
+  await fitPaid(db, { ...paid, paidAt }, given.now);
+  return fitApprovalOf(db, given.appointmentId);
+}
+
+/** What closing a one visit that fitted nothing today needs: how to give a payment back, and to tell ops. */
+export interface UnfittedDeps {
+  readonly payments: PaymentsProvider;
+  readonly alertOnce: AlertOnce;
+}
+
+/**
+ * At the close of a one visit that fitted nothing today: an ask not paid is withdrawn. A payment made is given back in
+ * full where the client decided against the fit; where the fit is booked for another day, the Tasks board asks ops to
+ * give it back or keep it against that fit (REFUND_OWED_NOT_FITTED).
+ */
+export async function settleUnfitted(
+  db: D1Database,
+  deps: UnfittedDeps,
+  visit: { readonly appointmentId: string; readonly fitLater: boolean },
+  now: Date,
+): Promise<void> {
+  await db
+    .prepare(
+      `UPDATE fit_approvals SET state = 'withdrawn', ${NO_ORDER}, updated_at = ?2
+       WHERE appointment_id = ?1 AND state IN ('asked', 'not_this_one')`,
+    )
+    .bind(visit.appointmentId, now.toISOString())
+    .run();
+  const row = await rowOf(db, visit.appointmentId);
+  if (row?.state !== "paid" || row.razorpay_payment_id === null || visit.fitLater) return;
+  const paid = await db
+    .prepare(
+      "SELECT amount - refunded_amount AS left FROM payments WHERE razorpay_payment_id = ?1 AND status = 'captured'",
+    )
+    .bind(row.razorpay_payment_id)
+    .first<{ left: number }>();
+  if (paid === null || paid.left <= 0) return;
+  const record: RefundRecord = { db, now };
+  const refund = {
+    amount: paid.left,
+    notes: { appointment_id: visit.appointmentId },
+    receipt: refundReceipt({ kind: "not_fitted", appointmentId: visit.appointmentId }),
+  };
+  const outcome = await askRefund(deps.payments, row.razorpay_payment_id, refund, { record });
+  if (outcome.kind === "refunded") return;
+  await deps.alertOnce({
+    key: `fit_refund:${visit.appointmentId}`,
+    message: refundLeftToOps(
+      outcome.kind,
+      `${String(paid.left)} paise for visit ${visit.appointmentId}`,
+      row.razorpay_payment_id,
+      paid.left,
+    ),
+  });
+}
+
+/** How long an ask may wait unpaid before ops are told: a quarter of an hour. */
+const UNPAID_ALERT_MINUTES = 15;
+
+/** Ops told, once an ask, of a client who has not paid a quarter of an hour after it. */
+export async function alertUnpaidFits(db: D1Database, alertOnce: AlertOnce, now: Date): Promise<number> {
+  const since = new Date(now.getTime() - UNPAID_ALERT_MINUTES * 60_000).toISOString();
+  const { results } = await db
+    .prepare(
+      `SELECT appointment_id, tier, asks FROM fit_approvals
+       WHERE state = 'asked' AND asked_at <= ?1 AND unpaid_alerted_at IS NULL`,
+    )
+    .bind(since)
+    .all<{ appointment_id: string; tier: string; asks: number }>();
+  for (const row of results) {
+    await alertOnce({
+      key: `fit_unpaid:${row.appointment_id}:${String(row.asks)}`,
+      message: ALERT_WORDS.fit_unpaid({ visit: row.appointment_id, product: row.tier, minutes: UNPAID_ALERT_MINUTES }),
+    });
+    await db
+      .prepare("UPDATE fit_approvals SET unpaid_alerted_at = ?2 WHERE appointment_id = ?1 AND asks = ?3")
+      .bind(row.appointment_id, now.toISOString(), row.asks)
+      .run();
+  }
+  return results.length;
+}

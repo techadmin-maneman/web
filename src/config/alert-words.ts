@@ -140,6 +140,14 @@ export const ALERT_WORDS = {
     `Refund ${a.what}, or keep it in Books as the client's credit: it has nothing to be set against (${a.why}). ` +
     `Books payment ${a.books}.`,
 
+  // The fit paid for before it starts (docs/decisions/0358-the-fit-is-paid-before-it-starts.md).
+  fit_unpaid: (a: { readonly visit: string; readonly product: string; readonly minutes: number }) =>
+    `Call visit ${a.visit}'s technician, or the client: ${a.product} went to the client to approve and pay ` +
+    `${String(a.minutes)} minutes ago and is not paid yet.`,
+  fit_paid_off_order: (a: { readonly visit: string; readonly payment: string }) =>
+    `Refund payment ${a.payment} if the client paid twice: it was made on visit ${a.visit}'s order after its hair ` +
+    `system or code changed, so it paid for nothing.`,
+
   // Payment links.
   payment_link_not_made: (a: {
     readonly visit: string;

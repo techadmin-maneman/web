@@ -127,7 +127,7 @@ export const REFUND_OWED_LET_GO = `SELECT 'payment_to_refund' AS "group", p.id A
    WHERE p.status = 'captured' AND p.appointment_id IS NULL AND h.state = 'released' AND h.refunded_at IS NULL`;
 
 /** And a refund Razorpay failed, with nothing made since. */
-export const REFUND_OWED_FAILED = `SELECT 'payment_to_refund' AS "group", p.id AS id, pe.id AS person_id, pe.name AS person_name,
+const REFUND_OWED_FAILED = `SELECT 'payment_to_refund' AS "group", p.id AS id, pe.id AS person_id, pe.name AS person_name,
          'refund_failed ' || r.amount || ' ' || p.razorpay_payment_id AS detail,
          json_object('why', 'refund_failed', 'amount', r.amount, 'payment', p.razorpay_payment_id) AS facts,
          r.updated_at AS since,
@@ -139,3 +139,29 @@ export const REFUND_OWED_FAILED = `SELECT 'payment_to_refund' AS "group", p.id A
        SELECT 1 FROM refunds later
         WHERE later.payment_id = r.payment_id AND ${statusIn("later.status", REFUND_NOT_FAILED)}
           AND later.created_at > r.created_at)`;
+
+/**
+ * And a one visit's fit paid for in the app before it started, then booked for another day instead
+ * (docs/decisions/0358-the-fit-is-paid-before-it-starts.md): ops give it back, or keep it against that fit, which the
+ * client's next first fit booked takes off the board. A refund on its way takes it off too.
+ */
+const REFUND_OWED_NOT_FITTED = `SELECT 'payment_to_refund' AS "group", p.id AS id, pe.id AS person_id, pe.name AS person_name,
+         'not_fitted ' || (p.amount - p.refunded_amount) || ' ' || p.razorpay_payment_id AS detail,
+         json_object('why', 'not_fitted', 'amount', p.amount - p.refunded_amount, 'payment', p.razorpay_payment_id) AS facts,
+         f.updated_at AS since,
+         NULL AS due_by, '' AS episode
+    FROM fit_approvals f JOIN appointments a ON a.id = f.appointment_id
+    JOIN payments p ON p.razorpay_payment_id = f.razorpay_payment_id
+    JOIN people pe ON pe.id = p.person_id
+   WHERE f.state = 'paid' AND a.one_visit = 'declined' AND p.status = 'captured' AND p.amount > p.refunded_amount
+     AND NOT EXISTS (
+       SELECT 1 FROM refunds r WHERE r.payment_id = p.id AND ${statusIn("r.status", REFUND_NOT_FAILED)}
+     )
+     AND NOT EXISTS (
+       SELECT 1 FROM appointments later
+        WHERE later.person_id = a.person_id AND later.type = 'first_fit' AND later.id <> a.id
+          AND later.deleted_at IS NULL AND later.first_seen_at > f.paid_at
+     )`;
+
+/** Every payment the Tasks board asks ops to refund. */
+export const REFUNDS_OWED = [REFUND_OWED_LET_GO, REFUND_OWED_FAILED, REFUND_OWED_NOT_FITTED] as const;

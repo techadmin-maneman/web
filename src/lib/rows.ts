@@ -615,6 +615,24 @@ export interface Rows {
     readonly created_at: string;
     readonly fitted_since: number;
   };
+  readonly fit_approvals: {
+    readonly appointment_id: string;
+    readonly tier: string;
+    readonly state: string;
+    readonly asks: number;
+    readonly ask_event_id: string | null;
+    readonly technician_id: string | null;
+    readonly asked_at: string;
+    readonly answered_at: string | null;
+    readonly razorpay_order_id: string | null;
+    readonly order_amount: number | null;
+    readonly order_amount_ex_gst: number | null;
+    readonly order_gst_percent: number | null;
+    readonly razorpay_payment_id: string | null;
+    readonly paid_at: string | null;
+    readonly unpaid_alerted_at: string | null;
+    readonly updated_at: string;
+  };
   readonly fit_sign_offs: {
     readonly appointment_id: string;
     readonly state: string;

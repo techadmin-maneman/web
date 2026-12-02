@@ -226,6 +226,12 @@ export interface Settings {
    * has no sign-off, and a fit closes done as before.
    */
   readonly clientSignOff: boolean;
+  /**
+   * A one visit's hair system is approved and paid for by the client in their own app before the fit starts
+   * (docs/decisions/0358-the-fit-is-paid-before-it-starts.md). Off until the apps that ask and pay ship: the fit is
+   * paid by a link once fitted, as before.
+   */
+  readonly payBeforeFit: boolean;
   /** The referrer's first name on their invite, for those who agreed to it (ADR 0025, item 24). */
   readonly referrerNameOnInvite: boolean;
   readonly ipHashSalt: string;
@@ -297,10 +303,14 @@ function readServiceTokenActsAs(read: Reader, environment: EnvironmentName | und
   return actsAs;
 }
 
-/** The switches that are a flag and nothing more: the referrer's name on their invite, and clients' sign-off in the app. */
+/**
+ * The switches that are a flag and nothing more: the referrer's name on their invite, clients' sign-off in the app, and
+ * the fit paid for before it starts.
+ */
 const readSwitches = (read: Reader) => ({
   referrerNameOnInvite: read.flag("REFERRER_NAME_ON_INVITE"),
   clientSignOff: read.flag("CLIENT_SIGN_OFF"),
+  payBeforeFit: read.flag("PAY_BEFORE_FIT"),
 });
 
 /** What the Worker sends from the cron: the technicians' pushes, conversions to the ad platforms, and leave to HR. */

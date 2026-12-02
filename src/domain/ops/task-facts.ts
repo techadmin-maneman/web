@@ -191,7 +191,7 @@ export type TaskFacts =
   | { readonly group: "no_show_dispute"; readonly kept: number | null }
   | {
       readonly group: "payment_to_refund";
-      readonly why: "let_go" | "refund_failed";
+      readonly why: "let_go" | "refund_failed" | "not_fitted";
       /** In paise. */
       readonly amount: number;
       readonly payment: string;
