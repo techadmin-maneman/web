@@ -44,6 +44,17 @@ test("loads the console afresh at the next page once a release went out under it
   page,
 }) => {
   await answer(page, {});
+  // The page runs a build of its own, whatever this run was built as, and the host serves it until a release.
+  await page.addInitScript(() => {
+    new MutationObserver((_records, watching) => {
+      const meta = document.querySelector('meta[name="mm-version"]');
+      if (meta === null) return;
+      meta.setAttribute("content", "this-build");
+      watching.disconnect();
+    }).observe(document, { childList: true, subtree: true });
+  });
+  let hosted = "this-build";
+  await page.route("**/build.json", (route) => route.fulfill({ json: { version: hosted } }));
   await page.goto("/");
   await expect(linkTo(page, "/clients")).toBeVisible();
   await page.evaluate(() => {
@@ -59,7 +70,7 @@ test("loads the console afresh at the next page once a release went out under it
   expect(await page.evaluate(() => Reflect.get(window, "openedHere") as unknown)).toBe(true);
 
   // A release went out: the next move loads the page afresh.
-  await page.route("**/build.json", (route) => route.fulfill({ json: { version: "a-later-release" } }));
+  hosted = "a-later-release";
   const released = page.waitForResponse("**/build.json");
   await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
   await released;

@@ -19,15 +19,18 @@ async function servedBuild(): Promise<string | null> {
   }
 }
 
-/** Calls `onNewBuild` once, when the host serves another build than this page's. Returns what stops the watch. */
-export function watchBuild(onNewBuild: () => void): () => void {
+/**
+ * Calls `onNewBuild` once, when the host serves another build than this page's. Returns what stops the watch.
+ * `served` reads the host's build, its build.json unless a test gives another.
+ */
+export function watchBuild(onNewBuild: () => void, served: () => Promise<string | null> = servedBuild): () => void {
   const mine = pageBuild();
   if (mine === null || mine === "unversioned") return () => undefined;
   let told = false;
   const look = async () => {
     if (told || document.visibilityState !== "visible") return;
-    const served = await servedBuild();
-    if (served === null || served === mine) return;
+    const now = await served();
+    if (now === null || now === mine) return;
     told = true;
     onNewBuild();
   };

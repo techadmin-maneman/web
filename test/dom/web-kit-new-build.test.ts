@@ -5,8 +5,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { watchBuild } from "../../packages/web-kit/new-build.ts";
 
-let served: string | null;
+let hosted: string | null;
 let asked: number;
+
+/** The host's build as build.json gives it: null where it cannot be read. */
+const served = () => {
+  asked += 1;
+  return Promise.resolve(hosted);
+};
 
 function pageRuns(version: string): void {
   const meta = document.createElement("meta");
@@ -23,19 +29,13 @@ const comesBack = async () => {
 beforeEach(() => {
   vi.useFakeTimers();
   asked = 0;
-  served = "c0ffee";
+  hosted = "c0ffee";
   vi.spyOn(document, "visibilityState", "get").mockReturnValue("visible");
-  vi.stubGlobal("fetch", (url: string) => {
-    asked += 1;
-    expect(url).toBe("/build.json");
-    return Promise.resolve(served === null ? new Response("", { status: 404 }) : Response.json({ version: served }));
-  });
 });
 
 afterEach(() => {
   document.head.querySelector('meta[name="mm-version"]')?.remove();
   vi.useRealTimers();
-  vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
 
@@ -43,11 +43,11 @@ describe("an open page", () => {
   it("says nothing while the host serves its own build, and says once that a release went out", async () => {
     pageRuns("c0ffee");
     const told = vi.fn();
-    const stop = watchBuild(told);
+    const stop = watchBuild(told, served);
     await comesBack();
     expect(told).not.toHaveBeenCalled();
 
-    served = "decade";
+    hosted = "decade";
     await vi.advanceTimersByTimeAsync(2 * 60_000);
     expect(told).toHaveBeenCalledTimes(1);
     await comesBack();
@@ -57,19 +57,19 @@ describe("an open page", () => {
 
   it("takes a build.json it cannot read as no news", async () => {
     pageRuns("c0ffee");
-    served = null;
+    hosted = null;
     const told = vi.fn();
-    const stop = watchBuild(told);
+    const stop = watchBuild(told, served);
     await comesBack();
     expect(asked).toBe(1);
     expect(told).not.toHaveBeenCalled();
     stop();
   });
 
-  it("never asks on a page built without a commit, as a local build is", async () => {
+  it("never asks on a page built without a commit", async () => {
     pageRuns("unversioned");
     const told = vi.fn();
-    const stop = watchBuild(told);
+    const stop = watchBuild(told, served);
     await comesBack();
     expect(asked).toBe(0);
     stop();
