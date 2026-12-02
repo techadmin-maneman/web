@@ -11,7 +11,7 @@ import { REF_PATTERN } from "@rules/config/ref-tokens.ts";
 import { consentAnswer } from "./analytics.ts";
 import type { Attribution } from "./api.ts";
 import { sendDecline, sendLanding } from "./landing-api.ts";
-import { attributionFrom, carriesCampaign } from "./attribution.ts";
+import { attributionFrom, carriesCampaign, withMetaCookies } from "./attribution.ts";
 import { rememberInvite } from "./remembered-invite.ts";
 
 const FIRST = "mm_first_touch";
@@ -118,7 +118,8 @@ const withConsent = (touch: Attribution): Attribution => {
  * the touch. Only a page's last word is kept alive: a request so sent counts against the page's first paint.
  */
 async function report(landed: Kept, leaving = false): Promise<boolean> {
-  const sending = sendLanding({ ...withConsent(landed.touch), landing_key: landed.at }, leaving);
+  const touch = withMetaCookies(landed.touch, document.cookie);
+  const sending = sendLanding({ ...withConsent(touch), landing_key: landed.at }, leaving);
   reporting.add(sending);
   const ref = await sending;
   reporting.delete(sending);
@@ -234,8 +235,11 @@ function afterLoad(run: () => void, { stop, settleMs = SETTLE_MS }: Capture): vo
   });
 }
 
-/** Where this visit came from, as a form sends it: the latest campaign's landing, else the first. */
+/**
+ * Where this visit came from, as a form sends it: the latest campaign's landing, else the first, with Meta's cookies
+ * as the browser holds them now.
+ */
 export function readAttribution(): Attribution | undefined {
   const touch = (kept(LAST) ?? kept(FIRST))?.touch;
-  return touch === undefined ? undefined : withConsent(touch);
+  return touch === undefined ? undefined : withConsent(withMetaCookies(touch, document.cookie));
 }
