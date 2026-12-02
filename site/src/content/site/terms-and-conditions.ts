@@ -166,7 +166,7 @@ export const termsAndConditions: LegalPage = {
               text: "In respect of Services that you seek to avail through the Platform, you shall be required to pay the booking amount (“Fees”) to Mane Man at the time of making the booking, through the Platform or by a payment link sent by Mane Man. Provided that: (i) in case during a Free Visit, if you choose to order the Services; or (ii) in case you wish to choose any other Service for which the Fees is higher than what you had originally booked at the time of the confirmation; then the payment (or, in case of (ii), the difference) will be made once the fit has been completed by the Technician. Please note that the Technician should never be paid any amount, and all amounts should be paid only to Mane Man, through the Platform or by a payment link sent by Mane Man.",
             },
             {
-              text: "Mane Man shall notify you of the applicable Fees and the payment methods at the time of booking. Generally, you may make payments for Services through credit cards, debit cards, net banking, or wallets, or using Mane Man Credits. We have the right to modify and otherwise restrict the modes of payment available to you.",
+              text: "Mane Man shall notify you of the applicable Fees and the payment methods at the time of booking. Generally, you may make payments for Services through UPI, credit cards, debit cards, net banking, or wallets, on the Platform or by a payment link sent by Mane Man, or using Mane Man Credits. We have the right to modify and otherwise restrict the modes of payment available to you.",
             },
             {
               lead: "Taxes:",
