@@ -22,6 +22,7 @@ describe("a line in Hindi", () => {
   it("is the catalog's own, where it holds the line", () => {
     expect(toHindi("Today")).toBe("आज");
     expect(toHindi("Navigate")).toBe("रास्ता देखें");
+    expect(toHindi("No charge")).toBe("कोई चार्ज नहीं");
   });
 
   it("follows the catalog's patterns and templates, keeping a name as it is", () => {
