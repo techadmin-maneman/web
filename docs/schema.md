@@ -550,7 +550,7 @@ Indexes:
 
 Every message in a Care inbox thread: what the client wrote, our replies, and notes only staff see (ADR 0129).
 
-Made by `0114_conversations.sql`; changed by `0115_chat_replies.sql`.
+Made by `0114_conversations.sql`; changed by `0115_chat_replies.sql`, `0248_chat_receipts.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -564,6 +564,8 @@ Made by `0114_conversations.sql`; changed by `0115_chat_replies.sql`.
 | `created_at` | TEXT | no |  |  |  |
 | `delivery` | TEXT | yes |  |  | For a reply: sent, or failed with why; null for the client's messages and staff's notes. |
 | `failure` | TEXT | yes |  |  |  |
+| `delivered_at` | TEXT | yes |  |  | When WhatsApp delivered our reply to the client's phone, as MSG91 reported it; null until then, and for the rest. |
+| `read_at` | TEXT | yes |  |  | When the client read our reply, as MSG91 reported it; null until then, and for the rest. |
 
 Indexes:
 

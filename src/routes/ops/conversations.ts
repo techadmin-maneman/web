@@ -69,6 +69,17 @@ const ItemSchema = z
         author: z.string(),
         text: z.union([z.string(), z.null()]),
         delivery: z.union([z.enum(["sent", "failed"]), z.null()]),
+        delivered_at: z.union([z.iso.datetime(), z.null()]).openapi({
+          description: "When WhatsApp delivered a reply; null until then, and for the client's messages and notes.",
+        }),
+        read_at: z.union([z.iso.datetime(), z.null()]).openapi({
+          description: "When the client read a reply; null until then, and for the client's messages and notes.",
+        }),
+        refusal: z.union([z.object({ code: z.union([z.string(), z.null()]) }).strict(), z.null()]).openapi({
+          description:
+            "Where WhatsApp refused a reply after it was sent: its code, as 131047, or null where it gave none. " +
+            "Null for the rest.",
+        }),
       })
       .strict(),
     z

@@ -19,6 +19,12 @@ export const refusalError = (code: string | null): string => (code === null ? RE
 export const wasRefused = (lastError: string | null): boolean =>
   lastError === REFUSED || (lastError?.startsWith(`${REFUSED} `) ?? false);
 
+/** A refused message's WhatsApp code, null where the report gave none; null in place of it for one not refused. */
+export function refusalOf(lastError: string | null): { readonly code: string | null } | null {
+  if (lastError === null || !wasRefused(lastError)) return null;
+  return { code: lastError === REFUSED ? null : lastError.slice(REFUSED.length + 1) };
+}
+
 /**
  * The messages whose refusal Care do not chase: what offers rather than informs (the referral thanks, the launch,
  * the next visit's reminder, the waitlist's word), which stay marketing; the answer to a STOP; a move's word, which

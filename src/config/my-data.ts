@@ -243,6 +243,8 @@ export const MY_DATA = {
         direction: words("From"),
         text: text("Message"),
         sent_at: time("When"),
+        delivered_at: time("Delivered"),
+        read_at: time("Read"),
       },
     },
     care_person: {

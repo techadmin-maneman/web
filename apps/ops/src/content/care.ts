@@ -50,6 +50,8 @@ export const care = {
     queued: "waiting to send",
     close: "Close",
     notSent: "Not sent",
+    /** "Not delivered · WhatsApp refused it (131047)". */
+    refused: (code: string | null) => `Not delivered · WhatsApp refused it${code === null ? "" : ` (${code})`}`,
     technicianPage: "Technician’s page",
     /** The after-hours answer, kept in the chat under our number. */
     autoReply: "Automatic reply",

@@ -43,7 +43,7 @@ const themOf = (conversation: Conversation): string => {
 };
 
 /** "21 Sep, 11:42 am". */
-const whenOf = (at: string): string => `${shortDate(indiaDate(at))}, ${indiaClock(at)}`;
+const whenOf = (at: string): string => `${shortDate(indiaDate(at))}, ${indiaClock(at).replace(" ", " ")}`;
 
 /** Who said it: the person the chat is with, our automatic reply, or the member of staff who wrote it. */
 function fromOf(item: Extract<ThreadItem, { kind: "in" | "out" | "note" }>, them: string): string {
@@ -66,7 +66,12 @@ function Item({ item, them }: { item: ThreadItem; them: string }) {
       </li>
     );
   }
-  const said = `${fromOf(item, them)} · ${whenOf(item.at)}`;
+  // How far a reply got, as WhatsApp reported it.
+  const seen =
+    item.kind === "out"
+      ? [item.delivered_at === null ? null : thread.delivered, item.read_at === null ? null : thread.read]
+      : [];
+  const said = [fromOf(item, them), whenOf(item.at), ...seen.filter((each) => each !== null)].join(" · ");
   if (item.kind === "note")
     return (
       <li className={styles.note}>
@@ -80,7 +85,11 @@ function Item({ item, them }: { item: ThreadItem; them: string }) {
     <li className={item.kind === "in" ? styles.theirs : styles.ours}>
       <span className={classes(styles.bubble, styles.text)}>{item.text ?? thread.erased}</span>
       <span className={styles.when}>{said}</span>
-      {item.kind === "out" && item.delivery === "failed" && <span className={styles.failed}>{thread.notSent}</span>}
+      {item.kind === "out" && item.delivery === "failed" && (
+        <span className={styles.failed}>
+          {item.refusal === null ? thread.notSent : thread.refused(item.refusal.code)}
+        </span>
+      )}
     </li>
   );
 }

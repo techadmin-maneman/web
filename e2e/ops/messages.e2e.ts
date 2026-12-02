@@ -71,7 +71,37 @@ test("lists the chats waiting on us, and opens one with our automatic messages i
           delivered_at: "2026-09-20T04:00:05.000Z",
           read_at: "2026-09-20T05:00:00.000Z",
         },
-        { kind: "in", at: ARJUN.last_message_at, author: "client", text: ARJUN.last_line, delivery: null },
+        // Our replies as WhatsApp reported them: one refused, one delivered and read.
+        {
+          kind: "out",
+          at: "2026-09-20T05:30:00.000Z",
+          author: "asha@maneman.test",
+          text: "Your visit is at 6 pm.",
+          delivery: "failed",
+          delivered_at: null,
+          read_at: null,
+          refusal: { code: "131047" },
+        },
+        {
+          kind: "out",
+          at: "2026-09-20T05:40:00.000Z",
+          author: "asha@maneman.test",
+          text: "See you at 6 pm.",
+          delivery: "sent",
+          delivered_at: "2026-09-20T05:40:04.000Z",
+          read_at: "2026-09-20T05:41:00.000Z",
+          refusal: null,
+        },
+        {
+          kind: "in",
+          at: ARJUN.last_message_at,
+          author: "client",
+          text: ARJUN.last_line,
+          delivery: null,
+          delivered_at: null,
+          read_at: null,
+          refusal: null,
+        },
         // One WhatsApp refused after it was sent (docs/decisions/0276-a-message-whatsapp-refuses.md).
         {
           kind: "auto",
@@ -110,6 +140,11 @@ test("lists the chats waiting on us, and opens one with our automatic messages i
   await expect(
     page.getByText(copy.thread.auto("Visit reminder", [copy.thread.delivered, copy.thread.read])),
   ).toBeVisible();
+  const replies = page.getByRole("region", { name: copy.thread.title("Arjun Mehta") }).getByRole("listitem");
+  await expect(replies.filter({ hasText: "Your visit is at 6 pm." })).toContainText(copy.thread.refused("131047"));
+  await expect(replies.filter({ hasText: "See you at 6 pm." })).toContainText(
+    ` · ${copy.thread.delivered} · ${copy.thread.read}`,
+  );
   await expect(page.getByText(copy.thread.auto("Visit cancelled", [copy.thread.notDelivered]))).toBeVisible();
   await expect(page.getByRole("link", { name: copy.panel.links.visits })).toHaveAttribute(
     "href",
@@ -317,7 +352,18 @@ test("holds the first chat it opened when a later read puts another chat first",
     "GET /api/care-team": json({ team: [], me: null }),
     "GET /api/conversations/{id}": json({
       conversation: ARJUN,
-      items: [{ kind: "in", at: ARJUN.last_message_at, author: "client", text: ARJUN.last_line, delivery: null }],
+      items: [
+        {
+          kind: "in",
+          at: ARJUN.last_message_at,
+          author: "client",
+          text: ARJUN.last_line,
+          delivery: null,
+          delivered_at: null,
+          read_at: null,
+          refusal: null,
+        },
+      ],
       close_reason: null,
       piece_report: null,
     }),
@@ -344,7 +390,18 @@ test("keeps a chat open when, read again, the list it was opened from no longer 
     "GET /api/care-team": json({ team: [], me: null }),
     "GET /api/conversations/{id}": json({
       conversation: ARJUN,
-      items: [{ kind: "in", at: ARJUN.last_message_at, author: "client", text: ARJUN.last_line, delivery: null }],
+      items: [
+        {
+          kind: "in",
+          at: ARJUN.last_message_at,
+          author: "client",
+          text: ARJUN.last_line,
+          delivery: null,
+          delivered_at: null,
+          read_at: null,
+          refusal: null,
+        },
+      ],
       close_reason: null,
       piece_report: null,
     }),

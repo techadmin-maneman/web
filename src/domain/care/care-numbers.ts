@@ -85,7 +85,8 @@ export async function careNumbers(
         .prepare(
           `SELECT c.opened_at, c.closed_at, c.close_reason, o.email AS owner,
            (SELECT MIN(m.sent_at) FROM chat_messages m WHERE m.conversation_id = c.id AND m.direction = 'out'
-              AND m.author <> ?2 AND m.sent_at >= c.opened_at) AS first_reply_at
+              AND m.author <> ?2 AND m.sent_at >= c.opened_at AND COALESCE(m.delivery, 'sent') = 'sent')
+              AS first_reply_at
          FROM conversations c LEFT JOIN care_owners o ON o.person_id = c.person_id
          WHERE c.opened_at >= ?1 AND ${idWithinReach("client", "c.person_id", "?3")}`,
         )
