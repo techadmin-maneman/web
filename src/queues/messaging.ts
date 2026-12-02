@@ -56,6 +56,7 @@ import { MessagingMessageSchema } from "../config/pipeline.ts";
 import { runConsumer, type Settle } from "./consumer.ts";
 import { composeRecallNotice } from "../domain/inventory/recall-notice.ts";
 import { composeFollowUp } from "../domain/visits/follow-ups.ts";
+import { composeNudge } from "../domain/visits/nudges.ts";
 import { ALERT_WORDS } from "../config/alert-words.ts";
 import { hasNumber } from "../lib/mobile.ts";
 import { composeUpiReceived } from "../domain/money/upi-payments.ts";
@@ -261,6 +262,11 @@ async function contentOf(db: D1Database, config: StaticConfig, row: MessageRow, 
         personId: row.person_id,
         origin: PUBLIC_ORIGIN[config.environment],
       });
+    case "fit_nudge":
+    case "fit_last_nudge":
+    case "review_request":
+    case "referral_nudge":
+      return composeNudge(db, { kind: row.kind, visitId: row.subject_id, personId: row.person_id });
     case "messages_stopped":
       return composeMessagesStopped(db, row.person_id);
     case "move_proposed":

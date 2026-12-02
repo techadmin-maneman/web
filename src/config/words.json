@@ -6296,6 +6296,46 @@
     "reviewed": true
   },
   {
+    "key": "message:consultation_soon_v1",
+    "surface": "message",
+    "group": "Messages",
+    "where": "consultation_soon_v1",
+    "text": "Hi {{1}}, see you soon.\nYour {{2}} with {{5}} is today, {{4}}, at home.",
+    "reviewed": false
+  },
+  {
+    "key": "message:fit_nudge_v1",
+    "surface": "message",
+    "group": "Messages",
+    "where": "fit_nudge_v1",
+    "text": "Hi {{1}}, ready for your new look?\nYour technician's recommendation is in the Mane Man app. Book your fit there whenever you're ready.",
+    "reviewed": false
+  },
+  {
+    "key": "message:fit_last_nudge_v1",
+    "surface": "message",
+    "group": "Messages",
+    "where": "fit_last_nudge_v1",
+    "text": "Hi {{1}}, your recommendation is still waiting.\nIt's in the Mane Man app. Any question before you book your fit, reply here.",
+    "reviewed": false
+  },
+  {
+    "key": "message:review_request_v1",
+    "surface": "message",
+    "group": "Messages",
+    "where": "review_request_v1",
+    "text": "Hi {{1}}, thank you for choosing Mane Man.\nIf we've earned it, a short Google review helps others find us: {{2}}",
+    "reviewed": false
+  },
+  {
+    "key": "message:referral_nudge_v1",
+    "surface": "message",
+    "group": "Messages",
+    "where": "referral_nudge_v1",
+    "text": "Hi {{1}}, thank you for staying with us.\nKnow someone who'd like the same? Invite them from the Mane Man app.",
+    "reviewed": false
+  },
+  {
     "key": "message:stop_link_v1",
     "surface": "message",
     "group": "Messages",

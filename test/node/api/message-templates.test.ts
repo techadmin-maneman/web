@@ -65,12 +65,17 @@ describe("the message class table", () => {
 
 // A reminder or the launch alert gave no way to stop it without signing in.
 describe("the link that stops a message", () => {
-  it("ends the reminders and the launch alert, each withdrawing the consent it was sent under", () => {
+  it("ends the reminders, the nudges and the launch alert, each withdrawing the consent it was sent under", () => {
     expect(STOP_LINKS).toEqual({
       visit_reminder: "whatsapp_visits",
       next_service_reminder: "whatsapp_visits",
       credits_expiring: "whatsapp_visits",
       launch_alert: "whatsapp_launches",
+      consultation_soon: "whatsapp_visits",
+      fit_nudge: "whatsapp_visits",
+      fit_last_nudge: "whatsapp_visits",
+      review_request: "whatsapp_visits",
+      referral_nudge: "whatsapp_visits",
     });
     for (const kind of Object.keys(STOP_LINKS)) expect(messageClass(kind), kind).toBe("automatic");
     expect(stopLinkPurpose("tryon_result")).toBeNull();

@@ -179,6 +179,18 @@ export const TEMPLATES = {
   // Sent once the erasure is done, to the number it has just blanked.
   deletion_done_v1:
     "Hi {{1}}, as you asked, we've deleted your Mane Man account.\nYour invoices are kept for eight years, as the law requires.",
+  // Two hours before a consultation, with a visit's params.
+  consultation_soon_v1: "Hi {{1}}, see you soon.\nYour {{2}} with {{5}} is today, {{4}}, at home.",
+  // The nudges (src/domain/visits/nudges.ts). The first lines name no hair system: a lock screen shows them.
+  fit_nudge_v1:
+    "Hi {{1}}, ready for your new look?\nYour technician's recommendation is in the Mane Man app. Book your fit there whenever you're ready.",
+  fit_last_nudge_v1:
+    "Hi {{1}}, your recommendation is still waiting.\nIt's in the Mane Man app. Any question before you book your fit, reply here.",
+  // {{2}} our Google Business Profile's link that opens a review (src/config/reviews.ts).
+  review_request_v1:
+    "Hi {{1}}, thank you for choosing Mane Man.\nIf we've earned it, a short Google review helps others find us: {{2}}",
+  referral_nudge_v1:
+    "Hi {{1}}, thank you for staying with us.\nKnow someone who'd like the same? Invite them from the Mane Man app.",
   // The line a reminder or alert ends with, {{1}} the link that stops them (STOP_LINKS below).
   stop_link_v1: "Stop these messages: {{1}}",
   // The line every message that sends the client to the app ends with, {{1}} the app's address (sendsToApp below).
@@ -251,6 +263,11 @@ export const STOP_LINKS: Readonly<Partial<Record<MessageKind, MessagePurpose>>> 
   next_service_reminder: "whatsapp_visits",
   credits_expiring: "whatsapp_visits",
   launch_alert: "whatsapp_launches",
+  consultation_soon: "whatsapp_visits",
+  fit_nudge: "whatsapp_visits",
+  fit_last_nudge: "whatsapp_visits",
+  review_request: "whatsapp_visits",
+  referral_nudge: "whatsapp_visits",
 };
 
 /** The consent a kind's stop link withdraws, or null for a kind that carries none. */
@@ -319,6 +336,11 @@ export const MESSAGE_CLASSES: Readonly<Record<MessageKind, MessageClass>> = {
   first_check_in: "automatic",
   second_check_in: "automatic",
   messages_stopped: "answering", // their own STOP reply
+  consultation_soon: "automatic", // scheduled
+  fit_nudge: "automatic", // scheduled
+  fit_last_nudge: "automatic", // scheduled
+  review_request: "automatic", // scheduled
+  referral_nudge: "automatic", // scheduled
 };
 
 /** A kind's class, defaulting to automatic for one this table does not name, so an unsure case is never open. */
