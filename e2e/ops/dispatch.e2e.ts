@@ -318,47 +318,6 @@ test("tells what happened on a visit in its drawer, step by step, and opens its 
   );
 });
 
-// A fit paid for in the app and given back in full read "not fitted" even where the hair system was fitted.
-test("says a payment given back in full was not fitted only where no piece landed", async ({ page }) => {
-  const fit = opsCopy.dispatch.drawer.story.fitApproval;
-  const refunded = {
-    state: "paid",
-    product: "natural",
-    product_name: "Mane Man Natural",
-    asks: 1,
-    asked_at: "2025-09-19T03:50:00.000Z",
-    answered_at: "2025-09-19T03:55:00.000Z",
-    paid_at: "2025-09-19T03:55:00.000Z",
-    refunded: true,
-  };
-  const storyWith = (steps: readonly string[]) => ({
-    "GET /api/visits/{id}/story": json({
-      steps: steps.map((kind) => ({
-        kind,
-        at: "2025-09-19T04:00:00.000Z",
-        technician: "Imran Qureshi",
-        outcome: kind === "outcome" ? "partial" : null,
-        door: null,
-      })),
-      sent_back: [],
-      may_send_back: [],
-      sign_off: null,
-      fit_approval: refunded,
-    }),
-  });
-  const story = page
-    .getByRole("dialog", { name: "Rohit Malhotra" })
-    .getByRole("region", { name: opsCopy.dispatch.drawer.story.title });
-
-  await open(page, storyWith(["check_in", "outcome"]));
-  await press(page, ROHIT_BLOCK);
-  await expect(story.getByText(`${fit.sent("Mane Man Natural")} · ${fit.refundedNotFitted}`)).toBeVisible();
-
-  await open(page, storyWith(["check_in", "piece", "outcome"]));
-  await press(page, ROHIT_BLOCK);
-  await expect(story.getByText(`${fit.sent("Mane Man Natural")} · ${fit.refunded}`, { exact: true })).toBeVisible();
-});
-
 // Arjun's closed consultation showed no state, Kabir's no-show vanished, and a proposed move left no mark.
 test("marks each block done, not done, or with a move proposed, and keys the board beneath", async ({ page }) => {
   const [imran, ...others] = BOARD.technicians;

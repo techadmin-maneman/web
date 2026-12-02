@@ -114,19 +114,17 @@ function signOffLine(signOff: SignOff): string {
 
 type Approval = NonNullable<components["schemas"]["VisitStory"]["fit_approval"]>;
 
-/**
- * The hair system sent to the client to approve and pay for, and where it stands: "…: Mane Man Natural · Paid 1:42 pm".
- * A payment given back in full reads as not fitted only while no piece has landed.
- */
-function approvalLine(approval: Approval, fitted: boolean): string {
+/** The hair system sent to the client to approve and pay for, and where it stands: "…: Mane Man Natural · Paid 1:42 pm". */
+function approvalLine(approval: Approval): string {
   const words = copy.fitApproval;
   const parts = [words.sent(approval.product_name ?? approval.product)];
   if (approval.state === "not_this_one") parts.push(words.notThisOne);
   if (approval.state === "free") parts.push(words.free);
-  if (approval.state === "paid" && !approval.refunded) {
-    parts.push(words.paid(approval.paid_at === null ? null : indiaClock(approval.paid_at)));
+  if (approval.state === "paid") {
+    parts.push(
+      approval.refunded ? words.refunded : words.paid(approval.paid_at === null ? null : indiaClock(approval.paid_at)),
+    );
   }
-  if (approval.state === "paid" && approval.refunded) parts.push(fitted ? words.refunded : words.refundedNotFitted);
   return parts.join(" · ");
 }
 
@@ -168,14 +166,7 @@ export function VisitStory({ visitId, clientId }: { visitId: string; clientId: s
           ))}
         </ol>
       )}
-      {approval !== null && (
-        <InlineMessage tone="note">
-          {approvalLine(
-            approval,
-            steps.some((step) => step.kind === "piece"),
-          )}
-        </InlineMessage>
-      )}
+      {approval !== null && <InlineMessage tone="note">{approvalLine(approval)}</InlineMessage>}
       {signOff !== null && (
         <InlineMessage tone={needsALook(signOff) ? "error" : "note"}>{signOffLine(signOff)}</InlineMessage>
       )}

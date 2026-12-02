@@ -211,8 +211,7 @@ export const dispatch = {
         notThisOne: "Client wants another hair system",
         /** "Paid 1:42 pm". */
         paid: (time: string | null) => (time === null ? "Paid" : `Paid ${time}`),
-        refunded: "Refunded",
-        refundedNotFitted: "Refunded: not fitted",
+        refunded: "Refunded: not fitted",
         free: "No charge",
       },
       /** The client's sign-off of the fit (docs/decisions/0254-client-signs-off-the-fit.md), as the story's last line. */
