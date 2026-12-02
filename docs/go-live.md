@@ -44,8 +44,9 @@ Nothing here needs a release. The first two have dates.
 - [x] **Staging's Google secrets** (22 November 2026): `GOOGLE_ADS_CUSTOMER_ID`, the four `GOOGLE_ADS_ACTION_*` IDs,
       and the key file's contents as `GOOGLE_SERVICE_ACCOUNT_KEY`. Staging stays in test mode (`CONVERSIONS_TEST_MODE`,
       `wrangler.jsonc`): Google checks each event and counts none.
-- [ ] **GA4:** mark `generate_lead` as a key event in staging's and production's properties, and import production's
-      into Google Ads (Goals, Conversions, Import, Google Analytics 4). The site carries no Ads tag of its own.
+- [x] **GA4** (owner, 2 December 2026): `generate_lead` and `call_click` are key events in staging's and production's
+      properties, and production's are imported into Google Ads: the lead as action 7926042669 (secondary), a call
+      click as 7926045252 (primary). The site carries no Ads tag of its own.
 - [x] **Meta's dataset** `4633949850213113` ("Mane Man", the Mane Man portfolio's), its Conversions API token and the
       Test Events codes, in the git-ignored `.env.meta-conversions`; a Lead, a Purchase and a ConsultationDone sent
       through our own code showed in Test Events (owner, 20 November 2026). The site's production Pixel is the same

@@ -317,6 +317,38 @@ describe("a visitor's landings", () => {
   });
 });
 
+describe("Meta's cookies", () => {
+  const PIXEL = { fbp: "fb.1.1733100000000.123456789", fbc: "fb.1.1733100000000.IwAR_test" };
+  const forget = () => {
+    for (const name of ["_fbp", "_fbc"]) document.cookie = `${name}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/`;
+  };
+  afterEach(forget);
+
+  it("go with a landing as the browser holds them when its report goes, though the Pixel set them after", async () => {
+    forget();
+    pages.abort();
+    pages = new AbortController();
+    history.replaceState(null, "", "/areas/gurgaon?utm_source=meta&utm_medium=paid_social&fbclid=IwAR_test");
+    capture();
+    // The Pixel sets its cookies once it has loaded, after the page was read.
+    document.cookie = `_fbp=${PIXEL.fbp}; path=/`;
+    document.cookie = `_fbc=${PIXEL.fbc}; path=/`;
+    await answered();
+    await answered();
+
+    expect(reported).toEqual([expect.objectContaining({ landing_path: "/areas/gurgaon", ...PIXEL })]);
+  });
+
+  it("go with the lead as the browser holds them when /book is sent", async () => {
+    forget();
+    await land("/?utm_source=google&utm_medium=cpc&gclid=TEST");
+    expect(readAttribution()).not.toHaveProperty("fbp");
+    document.cookie = `_fbp=${PIXEL.fbp}; path=/`;
+
+    expect(readAttribution()).toMatchObject({ utm_source: "google", gclid: "TEST", fbp: PIXEL.fbp });
+  });
+});
+
 describe("a Decline on the cookie bar", () => {
   it("goes at once, outliving the page", async () => {
     await reportDeclined();

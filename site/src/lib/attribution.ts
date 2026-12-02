@@ -33,6 +33,20 @@ function cookie(cookies: string, name: string): string | undefined {
   return undefined;
 }
 
+/**
+ * A touch with Meta's cookies as the browser holds them now. The Pixel sets them after the page is first read, so a
+ * landing reported, or a lead sent, reads them again; one the browser does not hold leaves the touch's own.
+ */
+export function withMetaCookies<T extends Partial<Attribution>>(touch: T, cookies: string): T {
+  const fbp = cookie(cookies, "_fbp");
+  const fbc = cookie(cookies, "_fbc");
+  return {
+    ...touch,
+    ...(fbp === undefined ? {} : { fbp: fbp.slice(0, MAX.clickId) }),
+    ...(fbc === undefined ? {} : { fbc: fbc.slice(0, MAX.clickId) }),
+  };
+}
+
 /** What this page view says about where the visit came from, and Meta's cookies as the browser holds them. */
 export function attributionFrom(url: URL, referrer: string, cookies: string): Attribution {
   // A payment link's address is kept as /pay alone: its token is the client's
@@ -53,10 +67,7 @@ export function attributionFrom(url: URL, referrer: string, cookies: string): At
   if (found.soc === undefined && society !== null && /^[A-Za-z0-9]{3,16}$/.test(society)) {
     found.soc = society.slice(0, MAX.code);
   }
-  const fbp = cookie(cookies, "_fbp");
-  const fbc = cookie(cookies, "_fbc");
-  if (fbp !== undefined) found.fbp = fbp.slice(0, MAX.clickId);
-  if (fbc !== undefined) found.fbc = fbc.slice(0, MAX.clickId);
+  Object.assign(found, withMetaCookies({}, cookies));
   // Only another site counts as a referrer; the path alone, with no query.
   if (referrer !== "") {
     const from = new URL(referrer);
