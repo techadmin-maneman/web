@@ -19,11 +19,12 @@ visitor who lands elsewhere and books later still has the link's discount and is
    (`/areas/<city>`). It is set once and shown on the link's record; every link made before keeps /book.
 2. **The page carries the link's tags and code**; a society's pincode goes to /book alone, which fills it in.
 3. **An Areas page only for a city the site shows**: a link with no city, or whose city serves no pincode, is refused
-   it (`landing`), since the site has no such page.
+   it (`landing`), since the site has no such page; the console offers it only to a link with a city. Should the site
+   stop showing the city later, the link sends its visitor to /book, with its tags and code, until it shows it again.
 4. **A retired link sends its visitor to its page alone**, with no tags and no code, where it sent them to /book before.
-5. **The site sends a visitor to our own pages only**: mm-api's answer and the site's Worker both hold the landing to
-   `LANDING_PAGE` (`src/policy/campaign-links.ts`), so no answer can send a visitor to another host; one that does not
-   match is plain /book. The Areas pages' addresses come from one rule for the site and mm-api (`areasSlug`).
+5. **The site sends a visitor to our own pages only**: mm-api builds its answer to `LANDING_PAGE`
+   (`src/policy/campaign-links.ts`), and the site's Worker holds it to the same rule, so no answer can send a visitor
+   to another host; one that does not match is plain /book. The Areas pages' addresses come from one rule for the site and mm-api (`areasSlug`).
 
 ## Consequences
 

@@ -278,6 +278,7 @@ export function SocietyForm(props: {
       <LandingField
         value={draft.landing}
         error={refused("landing")}
+        areas
         onChange={(landing) => {
           setDraft({ ...draft, landing });
         }}
@@ -403,13 +404,16 @@ export function OfferForm(props: { list: CampaignLinks; onMade: (link: CampaignL
         list={list}
         draft={draft}
         set={(change) => {
-          setDraft({ ...draft, ...change });
+          const next = { ...draft, ...change };
+          // A national link has no Areas page.
+          setDraft(next.city === "" && next.landing === "areas" ? { ...next, landing: "book" } : next);
         }}
         refused={refused}
       />
       <LandingField
         value={draft.landing}
         error={refused("landing")}
+        areas={draft.city !== ""}
         onChange={(landing) => {
           setDraft({ ...draft, landing });
         }}

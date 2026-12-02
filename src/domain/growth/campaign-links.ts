@@ -311,7 +311,8 @@ export async function deleteCampaignLink(
 
 /**
  * Where a link sends the visitor, by its kind's path and slug: its page with its tags and code, or the page bare for
- * one retired, which takes effect at once; null for one not ours.
+ * one retired, which takes effect at once; null for one not ours. An Areas page whose city the site no longer shows is
+ * /book instead, so the link's code and tags still arrive.
  */
 export async function landingOfLink(db: D1Database, kind: "s" | "o", slug: string): Promise<string | null> {
   const row = await db
@@ -332,10 +333,12 @@ export async function landingOfLink(db: D1Database, kind: "s" | "o", slug: strin
       retired_at: string | null;
     }>();
   if (row === null) return null;
-  if (row.retired_at !== null) return landingPath(row.landing, row.city);
+  const shown = row.landing !== "areas" || (row.city !== null && (await servedCities(db)).cities.includes(row.city));
+  const landing: Landing = shown ? row.landing : "book";
+  if (row.retired_at !== null) return landingPath(landing, row.city);
   return landingOf({
     kind: row.kind,
-    landing: row.landing,
+    landing,
     city: row.city,
     code: row.code,
     utmSource: row.utm_source,

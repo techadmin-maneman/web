@@ -14173,7 +14173,7 @@ Request body:
 
 ### POST /api/campaign-links/{id}/retire
 
-Retire a link: it sends visitors to /book with nothing, and keeps what it brought
+Retire a link: it sends visitors to its page with nothing, and keeps what it brought
 
 **204**: Retired
 

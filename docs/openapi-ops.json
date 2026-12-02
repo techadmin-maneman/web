@@ -44218,7 +44218,7 @@
     },
     "/api/campaign-links/{id}/retire": {
       "post": {
-        "summary": "Retire a link: it sends visitors to /book with nothing, and keeps what it brought",
+        "summary": "Retire a link: it sends visitors to its page with nothing, and keeps what it brought",
         "parameters": [
           {
             "schema": {

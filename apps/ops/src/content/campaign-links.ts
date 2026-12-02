@@ -50,12 +50,12 @@ export const campaignLinks = {
   noDiscount: "None",
   /** The page the link sends its visitor to, chosen as it is made. */
   landing: "Lands on",
-  landingHint: "Set once. The link’s code still counts if they book later.",
+  landingHint: "Set once.",
   landings: {
     book: "Book a consultation",
     home: "Home page",
     try: "Try-on",
-    areas: "City’s areas page",
+    areas: "Areas page",
   },
   /** "3 h × Rs. 1,500", what staff on the day cost, the rate as the money formatter writes it. */
   staffNote: (hours: number, rate: string) => `${String(hours)} h × ${rate}`,
@@ -104,6 +104,8 @@ export const campaignLinks = {
     day: "Day",
     city: "City",
     landing: "Lands on",
+    /** "Areas page, Gurgaon" */
+    areasOf: (city: string) => `Areas page, ${city}`,
     /** "21 Sep, by growth@maneman.in" */
     madeBy: (day: string, by: string) => `${day}, by ${by}`,
     retiredOn: "Retired",
@@ -132,7 +134,7 @@ export const campaignLinks = {
     name: "Type a name.",
     pincode: "Type the six-digit pincode of a place we hold.",
     city: "Choose a city from the list.",
-    landing: "The site has no areas page for this link’s city. Choose another page.",
+    landing: "No areas page there. Choose another page.",
     discount_code_id: changed("That discount code is switched off or not for a first fit."),
     utm_campaign: "Use small letters, digits and single hyphens.",
     amount: "Type whole rupees, Rs. 1 or more.",

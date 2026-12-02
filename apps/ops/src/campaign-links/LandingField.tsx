@@ -10,18 +10,24 @@ export type Landing = CampaignLink["landing"];
 
 const LANDINGS: readonly Landing[] = ["book", "home", "try", "areas"];
 
-/** Lands on: chosen once, as the link is made. */
-export function LandingField(props: { value: Landing; error: string | null; onChange: (landing: Landing) => void }) {
+/** Lands on: chosen once, as the link is made; an Areas page only for a link with a city. */
+export function LandingField(props: {
+  value: Landing;
+  error: string | null;
+  areas: boolean;
+  onChange: (landing: Landing) => void;
+}) {
+  const offered = props.areas ? LANDINGS : LANDINGS.filter((each) => each !== "areas");
   return (
     <SelectField
       className={form.field}
       label={copy.landing}
       hint={copy.landingHint}
       value={props.value}
-      choices={LANDINGS.map((each) => [each, copy.landings[each]] as const)}
+      choices={offered.map((each) => [each, copy.landings[each]] as const)}
       error={props.error}
       onChange={(landing) => {
-        const chosen = LANDINGS.find((each) => each === landing);
+        const chosen = offered.find((each) => each === landing);
         if (chosen !== undefined) props.onChange(chosen);
       }}
     />

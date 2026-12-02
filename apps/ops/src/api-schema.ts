@@ -10512,7 +10512,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Retire a link: it sends visitors to /book with nothing, and keeps what it brought */
+        /** Retire a link: it sends visitors to its page with nothing, and keeps what it brought */
         post: {
             parameters: {
                 query?: never;

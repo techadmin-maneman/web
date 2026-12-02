@@ -75,6 +75,18 @@ describe("a campaign link's landing", () => {
     expect(await landingOf("o", tryOn.slug)).toBe("/try");
   });
 
+  it("sends an Areas link to /book, with its tags and code, once the site no longer shows its city", async () => {
+    const areas = await made(offer("areas"));
+    const retired = await made(offer("areas"));
+    await retireCampaignLink(env.DB, { ...CHANGE, id: retired.id });
+    await env.DB.prepare("UPDATE serviceable_pincodes SET served = 0 WHERE city = 'Gurgaon'").run();
+
+    expect(await landingOf("o", areas.slug)).toBe(
+      `/book?utm_source=meta&utm_medium=paid_social&utm_campaign=gurgaon-diwali&offer=${areas.code}`,
+    );
+    expect(await landingOf("o", retired.slug)).toBe("/book");
+  });
+
   it("refuses an Areas page to a link with no city, or with one the site does not show", async () => {
     expect(await addCampaignLink(env.DB, { ...CHANGE, link: offer("areas", null) })).toBe("no_areas_page");
     // Noida is a city of ours with no pincode served, so the site has no Areas page for it.

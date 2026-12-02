@@ -145,7 +145,7 @@ const addRoute = opsRoute({
 const retireRoute = opsRoute({
   method: "post",
   path: "/api/campaign-links/{id}/retire",
-  summary: "Retire a link: it sends visitors to /book with nothing, and keeps what it brought",
+  summary: "Retire a link: it sends visitors to its page with nothing, and keeps what it brought",
   request: { params: z.object({ id: z.uuid() }) },
   responses: {
     204: { description: "Retired" },

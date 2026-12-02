@@ -219,6 +219,50 @@ describe("Campaign links", () => {
   });
 });
 
+describe("An offer link's landing", () => {
+  it("offers an Areas page only to a link with a city, and sends the page chosen", async () => {
+    answers.set("GET /api/campaign-links", () => Response.json(LINKS));
+    answers.set("POST /api/campaign-links", () => Response.json(GREEN_VALLEY, { status: 201 }));
+    await show(createElement(CampaignLinksScreen));
+
+    await click(linksCopy.newOffer);
+    const choices = () => [...(box(linksCopy.landing) as HTMLSelectElement).options].map((each) => each.value);
+    expect(choices()).not.toContain("areas");
+    fill(linksCopy.offer.name, "Diwali");
+    fill(linksCopy.offer.campaign, "gurgaon-diwali");
+    fill(linksCopy.offer.city, "Gurgaon");
+    expect(choices()).toContain("areas");
+    fill(linksCopy.landing, "areas");
+    await click(linksCopy.make);
+
+    expect(sent).toEqual([
+      {
+        path: "/api/campaign-links",
+        body: expect.objectContaining({ kind: "offer", city: "Gurgaon", landing: "areas" }) as unknown,
+      },
+    ]);
+  });
+
+  it("says an Areas page refused under Lands on", async () => {
+    answers.set("GET /api/campaign-links", () => Response.json(LINKS));
+    answers.set("POST /api/campaign-links", () =>
+      Response.json({ error: { code: "invalid_request", fields: ["landing"], request_id: "r-1" } }, { status: 400 }),
+    );
+    await show(createElement(CampaignLinksScreen));
+
+    await click(linksCopy.newOffer);
+    fill(linksCopy.offer.name, "Diwali");
+    fill(linksCopy.offer.campaign, "gurgaon-diwali");
+    fill(linksCopy.offer.city, "Gurgaon");
+    fill(linksCopy.landing, "areas");
+    await click(linksCopy.make);
+
+    const described = box(linksCopy.landing).getAttribute("aria-describedby") ?? "";
+    const said = described.split(" ").map((id) => document.getElementById(id)?.textContent ?? "");
+    expect(said).toContain(linksCopy.errors.landing);
+  });
+});
+
 describe("A society's costs", () => {
   it("keep Make link waiting, the box named, while one holds more than whole digits or staff is half typed", async () => {
     answers.set("GET /api/campaign-links", () => Response.json(LINKS));
