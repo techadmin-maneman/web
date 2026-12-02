@@ -121,6 +121,7 @@
     "@cloudflare/vitest-plugin": {
       "zod": "$zod"
     },
+    "cross-spawn@^7": "7.1.2",
     "fast-uri": "3.1.9",
     "sharp": "0.35.5",
     "miniflare": {
@@ -128,7 +129,9 @@
     },
     "openapi-typescript": {
       "typescript": "$typescript"
-    }
+    },
+    "ws@^7": "7.5.14",
+    "ws@^8": "8.23.1"
   },
   "allowScripts": {
     "esbuild@0.28.2": true,
