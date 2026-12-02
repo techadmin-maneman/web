@@ -201,7 +201,7 @@ export function FunnelScreen() {
     channel: null,
   });
   const read = useCallback(() => funnelApi.acquisition(asked), [asked]);
-  const [loaded, retry] = useLoad(read);
+  const [loaded, retry] = useLoad(read, `acquisition ${JSON.stringify(asked)}`);
   return (
     <div className={form.screen}>
       <Asking asked={asked} onAsk={setAsked} />

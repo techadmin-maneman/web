@@ -304,20 +304,22 @@ export async function outstandingTasks(
   const { days = NEXT_VISIT_DAYS, hours = CARE_HOURS, lostAfter = LOST_AFTER_DAYS } = scope;
   const arrival = scope.arrival ?? BOOKING_RULES.arrival;
   const lapseDays = scope.lapseDays ?? TASK_LAPSE_DAYS;
-  const at = readAt(now, days, { lostAfter, every: await cadenceRange(db), arrival, lapseDays });
-  const [answers, schedule] = await Promise.all([
-    db.batch<Row>(QUEUES.map((queue) => statementOf(db, queue, { at, scope, read: withOwners }))),
+  // What the queues do not depend on is read with the cadence they do, so the board waits on two round trips.
+  const [every, schedule, asleep] = await Promise.all([
+    cadenceRange(db),
     loadSlotSchedule(db),
+    scope.awake === true ? snoozedNow(db, now) : null,
   ]);
+  const at = readAt(now, days, { lostAfter, every, arrival, lapseDays });
+  const answers = await db.batch<Row>(QUEUES.map((queue) => statementOf(db, queue, { at, scope, read: withOwners })));
   const truncated = answers.some((answer) => answer.results.length >= READ_CAP);
   // Each queue sorted its own rows; the board wants one list, so they are merged on the same column.
   const read = answers.flatMap((answer) => answer.results).map((row) => nextVisitDays(row, days));
   const results = overdueChats(read, hours, now).sort((a, b) => a.since.localeCompare(b.since));
   const counts = await countsOf(db, answers, { kept: results, at, scope });
   const tasks = results.map((row) => taskOf(row, sla, schedule));
-  if (scope.awake !== true) return { tasks, counts, truncated };
+  if (asleep === null) return { tasks, counts, truncated };
   // A task snoozed until later is left out of the board people read, and its group's count.
-  const asleep = await snoozedNow(db, now);
   const awake = tasks.filter((task) => !asleep.has(snoozeKey(task)));
   for (const task of tasks) {
     if (asleep.has(snoozeKey(task))) counts.set(task.group, (counts.get(task.group) ?? 1) - 1);

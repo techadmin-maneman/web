@@ -23,6 +23,7 @@
     "packages/web-kit/client-errors.ts",
     "packages/web-kit/documents.ts",
     "packages/web-kit/load-or-reload.ts",
+    "packages/web-kit/new-build.ts",
     "packages/web-kit/small-jpeg.ts",
     "packages/web-kit/sw-update.ts",
     "packages/web-kit/turnstile.ts",

@@ -11,6 +11,8 @@ import { dispatchApi } from "./dispatch-api.ts";
 
 interface Shown {
   readonly board: Board | null;
+  /** Whether the board was read since it opened: a visit asked for is never looked for on one kept from before. */
+  readonly fresh: boolean;
   /** The visit a link asked for ("?visit=…"), until the first board read shows it. */
   readonly visit: string | null;
   readonly area: RefObject<HTMLDivElement | null>;
@@ -20,7 +22,7 @@ interface Shown {
 }
 
 /** Brings the visit a link asked for into view: its block with its drawer open, or its place in the tray. */
-export function useAskedVisit({ board, visit, area, opener, setOpened, setNotice }: Shown): void {
+export function useAskedVisit({ board, fresh, visit, area, opener, setOpened, setNotice }: Shown): void {
   const asked = useRef(visit);
 
   /** Its block, with its drawer open, or its place in the tray; else says it is not here. */
@@ -49,10 +51,10 @@ export function useAskedVisit({ board, visit, area, opener, setOpened, setNotice
 
   useEffect(() => {
     const wanted = asked.current;
-    if (board === null || wanted === null) return;
+    if (board === null || !fresh || wanted === null) return;
     asked.current = null;
     showVisit(board, wanted);
-  }, [board, showVisit]);
+  }, [board, fresh, showVisit]);
 }
 
 /** Ops called a client who had not heard of a move, or took back a move the client was asked to confirm. */

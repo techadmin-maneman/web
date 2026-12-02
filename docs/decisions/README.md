@@ -2,7 +2,7 @@
 
 Every decision this repository was built on, oldest first. A record says what was decided and why, and is not rewritten to say something else: a later record changes it, and says so in its own header (ADR 0001). **Changed by** gathers those later records, from either side, so an old record's reader knows to read on. How each part of the business works today, with the few records that still govern it, is on its page in [how it works](../how-it-works/README.md).
 
-This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0352. 0090 and 0091 and 0350 were taken for records never written, and stay unused.
+This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0352. 0090 and 0091 were taken for records never written, and stay unused.
 
 ## By topic
 
@@ -383,6 +383,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 - [0342](0342-grants-dropped-before-launch.md) Grants dropped before launch
 - [0343](0343-each-route-names-its-area.md) Each route names its area alone
 - [0347](0347-a-pincodes-neighbourhoods.md) A pincode's neighbourhoods
+- [0350](0350-the-consoles-speed.md) The console's speed
 
 ## Every decision, oldest first
 
@@ -418,7 +419,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0028](0028-photographs-from-the-app.md) | Photographs from the technician app | 2026-09-23 | accepted | [0093](0093-the-storage-meter.md), [0246](0246-closed-and-sent-back.md) |
 | [0029](0029-sessions.md) | Sessions for the client app | 2026-09-22 | accepted |  |
 | [0030](0030-one-time-codes.md) | One-time codes for the client app's login | 2026-09-22 | accepted | [0070](0070-vendor-correctness.md), [0097](0097-staging-logins-open-reminders-fenced.md) |
-| [0031](0031-access-and-audit.md) | Access on the ops surface, and the audit log | 2026-09-22 | accepted | [0072](0072-ops-clients-and-queues.md) |
+| [0031](0031-access-and-audit.md) | Access on the ops surface, and the audit log | 2026-09-22 | accepted | [0072](0072-ops-clients-and-queues.md), [0350](0350-the-consoles-speed.md) |
 | [0032](0032-fsm-mirror.md) | The FSM mirror, and Books documents | 2026-09-22 | superseded by 0110 on 4 October 2026: FSM's mirror is gone with FSM | [0070](0070-vendor-correctness.md), [0075](0075-tests-held-to-the-contract-and-the-local-stack.md), [0101](0101-phase-1s-path-into-fsm-removed.md), [0110](0110-field-work-without-fsm.md) |
 | [0033](0033-credit-ledger.md) | The credit ledger | 2026-09-22 | accepted | [0068](0068-a-paid-hold-is-kept.md), [0107](0107-referral-rewards-in-the-console.md) |
 | [0034](0034-clash-check.md) | The clash check | 2026-09-22 | accepted | [0069](0069-dispatch-under-concurrency.md), [0117](0117-a-technician-takes-visits-in-their-own-city.md), [0210](0210-booking-by-start-time.md) |
@@ -735,4 +736,5 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0347](0347-a-pincodes-neighbourhoods.md) | A pincode's neighbourhoods | 2026-12-01 | accepted, on the owner's ruling of 1 December 2026 |  |
 | [0348](0348-a-replacement-is-a-new-hair-system.md) | A replacement is priced as a new hair system | 2026-12-01 | accepted, on the owner's ruling of 1 December 2026 |  |
 | [0349](0349-stock-movements-from-a-file.md) | Stock movements from a file | 2026-12-01 | accepted, on the owner's ruling of 1 December 2026 |  |
+| [0350](0350-the-consoles-speed.md) | The console's speed | 2026-12-02 | accepted, on the owner's ruling of 2 December 2026 |  |
 | [0351](0351-a-campaign-links-landing.md) | A campaign link's landing | 2026-12-02 | accepted, on the owner's ruling of 2 December 2026 |  |

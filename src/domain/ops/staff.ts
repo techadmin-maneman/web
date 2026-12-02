@@ -80,9 +80,9 @@ const PERSON_LISTED = "SELECT active FROM staff WHERE email = ?1";
 /**
  * Who the caller is to the Staff list, with the switch, the zones and the roles they hold. A bootstrap admin
  * (STAFF_BOOTSTRAP_ADMINS) holds Admin nationally whatever the list says. On staging a listed service token may act as
- * one person on the list, with that person's roles and no more (`tokenActsAs`), never a bootstrap admin's. Reads side
- * by side, not a batch: a route's first batch is its own change, which tests that fail the database once it commits
- * count on.
+ * one person on the list, with that person's roles and no more (`tokenActsAs`), never a bootstrap admin's. Every read
+ * goes at once, the roles' among them, so the caller costs one round trip; side by side, not a batch: a route's first
+ * batch is its own change, which tests that fail the database once it commits count on.
  */
 export async function callerAccessOf(
   db: D1Database,
@@ -94,27 +94,31 @@ export async function callerAccessOf(
     identity.kind === "staff"
       ? db.prepare(PERSON_LISTED).bind(identity.email)
       : db.prepare("SELECT 1 AS active FROM staff_service_tokens WHERE client_id = ?1").bind(identity.clientId);
-  const [mode, cities, found] = await Promise.all([
+  const bootstrap = identity.kind === "staff" && bootstrapAdmins.includes(identity.email.toLowerCase());
+  const actsAs = identity.kind === "service" ? tokenActsAs : null;
+  // Whose roles to read: the person's, a token's stand-in's, or nobody's for a bootstrap admin.
+  let rolesOf = actsAs;
+  if (identity.kind === "staff") rolesOf = bootstrap ? null : identity.email;
+  const [mode, cities, found, acting, roleRows] = await Promise.all([
     db.prepare(MODE).first<ModeRow>(),
     db.prepare(ZONED_CITIES).all<CityRow>(),
     listed.first<{ active: number }>(),
+    actsAs === null ? null : db.prepare(PERSON_LISTED).bind(actsAs).first<{ active: number }>(),
+    rolesOf === null ? null : db.prepare(PERSON_ROLES).bind(rolesOf).all<RoleRow>(),
   ]);
   const enforced = modeOf(mode ?? undefined).enforced;
   const zoneOf = zoneMap(cities.results);
-  if (identity.kind === "service" && found !== null && tokenActsAs !== null) {
-    const person = await db.prepare(PERSON_LISTED).bind(tokenActsAs).first<{ active: number }>();
-    const caller = { kind: "person", active: person?.active === 1 } as const;
-    return { enforced, zoneOf, caller, roles: await rolesHeld(db, tokenActsAs) };
+  const roles = heldRoles(roleRows?.results ?? []);
+  if (identity.kind === "service" && found !== null && actsAs !== null) {
+    return { enforced, zoneOf, caller: { kind: "person", active: acting?.active === 1 }, roles };
   }
   if (identity.kind === "service") {
     return { enforced, zoneOf, caller: { kind: "service", allowed: found !== null }, roles: [] };
   }
-  const email = identity.email.toLowerCase();
-  if (bootstrapAdmins.includes(email)) {
+  if (bootstrap) {
     return { enforced, zoneOf, caller: { kind: "person", active: true }, roles: [ADMIN_NATIONALLY] };
   }
-  const caller = { kind: "person", active: found?.active === 1 } as const;
-  return { enforced, zoneOf, caller, roles: await rolesHeld(db, identity.email) };
+  return { enforced, zoneOf, caller: { kind: "person", active: found?.active === 1 }, roles };
 }
 
 const PERSON_ROLES = `SELECT r.role, r.geography, r.place, l.area, l.level
@@ -125,9 +129,8 @@ type RoleRow = { role: string; geography: string; place: string | null; area: st
 /** Admin, given nationally: what a bootstrap admin holds. */
 const ADMIN_NATIONALLY: HeldRole = { levels: BUILT_IN_ROLES.admin.levels, place: NATIONAL };
 
-/** The roles a person holds, each with its levels: a built-in role's from the release, the business's own from rows. */
-async function rolesHeld(db: D1Database, email: string): Promise<HeldRole[]> {
-  const { results } = await db.prepare(PERSON_ROLES).bind(email).all<RoleRow>();
+/** The roles a person's rows give, each with its levels: a built-in role's from the release, the business's own from rows. */
+function heldRoles(results: readonly RoleRow[]): HeldRole[] {
   const holdings = new Map<string, { role: string; place: Place; levels: Partial<Record<Area, Level>> }>();
   for (const row of results) {
     const place = placeOf(row.geography, row.place);

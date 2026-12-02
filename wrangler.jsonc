@@ -13,6 +13,10 @@
   "workers_dev": false,
   "preview_urls": false,
   "upload_source_maps": true,
+  // A cold isolate compiles less (docs/decisions/0350-the-consoles-speed.md); names are kept, so errors still name
+  // their class.
+  "minify": true,
+  "keep_names": true,
   // Cloudflare's own line for each request keeps its full path, signed links among them, so it stays off here and in
   // each environment, debugging included; `npm run check:config` refuses it on. Our logger writes its own line.
   "observability": { "enabled": true, "logs": { "invocation_logs": false } },
@@ -337,8 +341,9 @@
       "workers_dev": false,
       "preview_urls": false,
       "observability": { "enabled": true, "logs": { "invocation_logs": false } },
-      // Requests run beside D1, which is in Singapore (APAC): one trip from India to there, not one for each query.
-      "placement": { "mode": "targeted", "region": "aws:ap-southeast-1" },
+      // Requests run beside D1, which for production is in Tokyo (APAC, NRT): one trip from India to there, not one
+      // for each query.
+      "placement": { "mode": "targeted", "region": "aws:ap-northeast-1" },
       "version_metadata": { "binding": "CF_VERSION_METADATA" },
       "triggers": { "crons": ["* * * * *"] },
       // One per switched-on surface (docs/decisions/0026-hosts-and-surfaces.md).

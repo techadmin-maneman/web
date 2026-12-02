@@ -2,7 +2,7 @@
 // whether anything changed, and reads itself again only then, so another user's move shows up unasked; a quiet read
 // keeps the board, its scroll and the keyboard's place.
 
-import type { Loaded } from "@maneman/ui/useLoad";
+import { keepBody, keptBody, type Loaded } from "@maneman/ui/useLoad";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { type Board, type BoardQuery } from "../api.ts";
 import { dispatchApi } from "./dispatch-api.ts";
@@ -19,15 +19,33 @@ interface BoardData {
   readonly loaded: Loaded<Board>;
   /** The last board that loaded, kept while the next week or city loads, so the controls stay in reach. */
   readonly last: Board | null;
+  /** Whether the board shown was read since this week and city opened, not the one kept from before. */
+  readonly fresh: boolean;
   /** Reads the board again without showing the loading state; the new board, or null if the read failed. */
   readonly refresh: () => Promise<Board | null>;
   /** After a failed first load, loads it again. */
   readonly retry: () => void;
 }
 
+/**
+ * The last board read for each week and city, kept with every page's last answer, so a session's end forgets it: the
+ * board opened on one again shows it at once, and reads itself behind it (docs/decisions/0350-the-consoles-speed.md).
+ */
+const boardKey = (from: string | null, city: string | null) => `dispatch board ${from ?? ""} ${city ?? ""}`;
+
+/** What the board was last read as for this week and city, or loading where it has not been read. */
+const heldOr = (key: string): Loaded<Board> => {
+  const held = keptBody(key) as Board | undefined;
+  return held === undefined ? { state: "loading" } : { state: "loaded", value: held };
+};
+
 /** `paused`: a job is in hand or a panel is open, so the board is not redrawn under ops' hands. */
 export function useBoard(query: BoardQuery, paused: boolean): BoardData {
-  const [loaded, setLoaded] = useState<Loaded<Board>>({ state: "loading" });
+  const key = boardKey(query.from, query.city);
+  const [loaded, setLoaded] = useState<Loaded<Board>>(() => heldOr(key));
+  const [fresh, setFresh] = useState(false);
+  /** Whether a read has answered since this week and city opened, for the read callback, which outlives a render. */
+  const readHere = useRef(false);
   const [last, setLast] = useState<Board | null>(null);
   const [attempt, setAttempt] = useState(0);
   /** Each read's number, so an answer that comes back after a later one's is dropped. */
@@ -48,11 +66,15 @@ export function useBoard(query: BoardQuery, paused: boolean): BoardData {
     if (mine !== reads.current) return null;
     if (!answer.ok) {
       const failed = { state: "failed", notFound: answer.status === 404, requestId: answer.requestId } as const;
-      setLoaded((held) => (held.state === "loaded" ? held : failed));
+      // A board read in this opening stands through a failed read again; one kept from before is not passed off as now.
+      setLoaded((held) => (held.state === "loaded" && readHere.current ? held : failed));
       return null;
     }
     shownVersion.current = answer.body.version;
+    keepBody(boardKey(from, city), answer.body);
     setLoaded({ state: "loaded", value: answer.body });
+    readHere.current = true;
+    setFresh(true);
     setLast(answer.body);
     return answer.body;
   }, [from, city]);
@@ -75,9 +97,11 @@ export function useBoard(query: BoardQuery, paused: boolean): BoardData {
   }, [read]);
 
   useEffect(() => {
-    setLoaded({ state: "loading" });
+    setLoaded(heldOr(key));
+    readHere.current = false;
+    setFresh(false);
     void read();
-  }, [read, attempt]);
+  }, [read, attempt, key]);
 
   useEffect(() => {
     if (paused) return undefined;
@@ -95,5 +119,5 @@ export function useBoard(query: BoardQuery, paused: boolean): BoardData {
   const retry = useCallback(() => {
     setAttempt((count) => count + 1);
   }, []);
-  return { loaded, last, refresh: read, retry };
+  return { loaded, last, fresh, refresh: read, retry };
 }

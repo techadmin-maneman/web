@@ -306,7 +306,11 @@ function CityList({ search, instead, city, paged }: ListProps & { city: string |
   // The pages before this one, by their cursors, for Previous: the first page's is undefined. A list opened at a page
   // from its address has none, and its Previous goes to the first.
   const [trail, setTrail] = useState<readonly (string | undefined)[]>([]);
-  const [loaded, retry] = useLoad(useCallback(() => clientsApi.clientList(inCity(query, city)), [query, city]));
+  const asked = inCity(query, city);
+  const [loaded, retry] = useLoad(
+    useCallback(() => clientsApi.clientList(inCity(query, city)), [query, city]),
+    `clients ${JSON.stringify(asked)}`,
+  );
   const counts = useCounts(loaded.state === "loaded" ? loaded.value.counts : null);
   const board = useTaskBoard(useAccess().mayCall("GET /api/tasks"));
   const needs = useMemo(() => needsOf(board), [board]);

@@ -48,7 +48,10 @@ export function appViteConfig(app: AppBuild): UserConfig {
   /** The commit built, which scripts/lib/spa-build.ts passes in and the smoke tests compare with the deploy's. */
   const version = process.env.MM_VERSION ?? "unversioned";
 
-  /** Names the Worker, the environment and the commit in the page, for the smoke tests (scripts/lib/smoke.ts). */
+  /**
+   * Names the Worker, the environment and the commit in the page, for the smoke tests (scripts/lib/smoke.ts), and the
+   * commit in build.json, which an open page reads to learn of a release (packages/web-kit/new-build.ts).
+   */
   const identify: Plugin = {
     name: "mm-identify",
     transformIndexHtml: (html) =>
@@ -59,6 +62,9 @@ export function appViteConfig(app: AppBuild): UserConfig {
 <meta name="mm-version" content="${version}" />
 </head>`,
       ),
+    generateBundle() {
+      this.emitFile({ type: "asset", fileName: "build.json", source: JSON.stringify({ version }) });
+    },
   };
 
   return {

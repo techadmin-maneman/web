@@ -282,7 +282,13 @@ test("counts what still waits once a ruling reads the list again, the case ruled
 
   // The list read again leaves out the case ruled here (FIRST) and the other, ruled meanwhile on another desk: what
   // waits then is the dispute alone. Counting the case ruled here off again would say one fewer still.
-  await answer(page, { "GET /api/no-shows": json({ ...NO_SHOWS, cases: [] }) });
+  // Every read the page makes again is answered: a page read afresh asks for all of them, none kept from before.
+  await answer(page, {
+    "GET /api/no-shows": json({ ...NO_SHOWS, cases: [] }),
+    "GET /api/no-shows/disputes": json(DISPUTES),
+    "GET /api/no-shows/decided": json(DECIDED),
+    "GET /api/payments": json(DAY_MONEY),
+  });
   const reread = page.waitForRequest(
     (request) => new URL(request.url()).pathname === "/api/no-shows" && request.method() === "GET",
   );

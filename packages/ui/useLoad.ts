@@ -17,8 +17,20 @@ export type Loaded<T> =
 
 // ---- What the app's writes change ----------------------------------------------------------------------------------
 
-/** Each read's last answer, by the read: a page opened again shows it at once, and reads again behind it. */
+/**
+ * Each read's last answer, by the read, or by the key a page gives it where its read is made anew for each opening:
+ * a page opened again shows it at once, and reads again behind it.
+ */
 let kept = new WeakMap<object, Answered<unknown>>();
+let keptByKey = new Map<string, Answered<unknown>>();
+
+/** A read's last answer, by its key where it has one. */
+const keptOf = (load: object, key: string | undefined) => (key === undefined ? kept.get(load) : keptByKey.get(key));
+
+function keep(load: object, key: string | undefined, answer: Answered<unknown>): void {
+  if (key === undefined) kept.set(load, answer);
+  else keptByKey.set(key, answer);
+}
 /** How many times the app's writes have changed what it shows, and who is showing it. */
 let changes = 0;
 const showing = new Set<() => void>();
@@ -47,9 +59,24 @@ function tellOnceSettled(): void {
   for (const hear of [...showing]) hear();
 }
 
+/**
+ * The last answer a page that reads by itself kept under `key`, as the dispatch board does; kept here, a session's end
+ * forgets it with the rest.
+ */
+export function keptBody(key: string): unknown {
+  const answer = keptByKey.get(key);
+  return answer?.ok === true ? answer.body : undefined;
+}
+
+/** Keeps a page's own last answer under `key`, for keptBody. */
+export function keepBody(key: string, body: unknown): void {
+  keptByKey.set(key, { ok: true, body });
+}
+
 /** Forgets every read's last answer, as a session ends, so whoever signs in next on the device is shown none of it. */
 export function forgetKept(): void {
   kept = new WeakMap();
+  keptByKey = new Map();
 }
 
 const hearChanges = (hear: () => void) => {
@@ -66,18 +93,26 @@ const useChanges = () => useSyncExternalStore(hearChanges, () => changes);
  * A page's data, fetched when the page opens, again on "Try again", and again whenever a write changes the app's
  * data, keeping what it shows meanwhile; a page opened again shows its last answer while it reads. `load` must keep
  * its identity from one render to the next (a module's function, or one held in useCallback), or it would be fetched
- * on every render. A load that throws fails as one the API never answered.
+ * on every render. A load that throws fails as one the API never answered. `key` names what a read made anew for each
+ * opening asks, everything it depends on in it, so a page opened again finds its last answer
+ * (docs/decisions/0350-the-consoles-speed.md).
  */
-export function useLoad<T>(load: () => Promise<Answered<T>>): readonly [Loaded<T>, () => void] {
-  const last = kept.get(load) as Answered<T> | undefined;
+export function useLoad<T>(load: () => Promise<Answered<T>>, key?: string): readonly [Loaded<T>, () => void] {
+  const last = keptOf(load, key) as Answered<T> | undefined;
+  // Each answer is kept under the read and key it was asked for, never under a later key while that one's is out.
+  const read = useMemo(
+    () => () =>
+      load().then((answer) => {
+        if (answer.ok) keep(load, key, answer);
+        return answer;
+      }),
+    [load, key],
+  );
   const [settled, retry] = useAsync(
-    load,
+    read,
     useChanges(),
     last === undefined ? undefined : { state: "done", value: last },
   );
-  useEffect(() => {
-    if (settled.state === "done" && settled.value.ok) kept.set(load, settled.value);
-  }, [load, settled]);
   const loaded = useMemo(() => loadedOf(settled), [settled]);
   return [loaded, retry] as const;
 }
@@ -98,11 +133,11 @@ const NOT_ANSWERED = { state: "failed", notFound: false, requestId: null } as co
  * A page's data that keeps itself current: fetched when the page opens, again every `everyMs` while the page is in
  * view and as soon as it comes back into view, and on `refresh`. Only the first read, and "Try again", show loading
  * or a failure; a read again keeps what is shown, so a list being worked through never blanks. `load` keeps its
- * identity from one render to the next, as useLoad's does.
+ * identity from one render to the next, as useLoad's does, and `key` is as useLoad's.
  */
-export function useLiveLoad<T>(load: () => Promise<Answered<T>>, everyMs: number): LiveLoad<T> {
+export function useLiveLoad<T>(load: () => Promise<Answered<T>>, everyMs: number, key?: string): LiveLoad<T> {
   const [loaded, setLoaded] = useState<Loaded<T>>(() => {
-    const last = kept.get(load) as Answered<T> | undefined;
+    const last = keptOf(load, key) as Answered<T> | undefined;
     return last === undefined ? { state: "loading" } : loadedFrom(last);
   });
   const reads = useRef(0);
@@ -113,14 +148,17 @@ export function useLiveLoad<T>(load: () => Promise<Answered<T>>, everyMs: number
       const next = await load().then(loadedFrom, (): Loaded<T> => NOT_ANSWERED);
       // A later read has the newer answer.
       if (mine !== reads.current) return;
-      if (next.state === "loaded") kept.set(load, { ok: true, body: next.value });
+      if (next.state === "loaded") keep(load, key, { ok: true, body: next.value });
       setLoaded((shown) => (quietly && next.state === "failed" && shown.state === "loaded" ? shown : next));
     },
-    [load],
+    [load, key],
   );
   useEffect(() => {
-    void read(kept.has(load));
-  }, [read, load]);
+    // Another key's rows are never shown under this one: its own last answer while it reads, or loading.
+    const last = keptOf(load, key) as Answered<T> | undefined;
+    if (last !== undefined) setLoaded(loadedFrom(last));
+    void read(last !== undefined);
+  }, [read, load, key]);
   // A write that changed the app's data is read again, as it would be on the next tick.
   const changed = useChanges();
   const opened = useRef(changed);
