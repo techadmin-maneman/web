@@ -23,14 +23,15 @@ interface Props {
   area?: string;
 }
 
-const { footage = heroFootage, area = hero.area } = Astro.props;
+const { area = hero.area } = Astro.props;
+const footage: HeroFootage = Astro.props.footage ?? heroFootage;
 const posters = await heroPosters(footage);
 const showFootage = isShown(footage);
 ---
 
 <section class="hero on-ink" data-section="hero">
   {showFootage && posters !== undefined && (
-    <div class="footage">
+    <div class="footage" data-subject={footage.subject}>
       <picture>
         <source media={PHONE_SCREEN} srcset={posters.phone} width={PHONE_POSTER.width} height={PHONE_POSTER.height} />
         <img class="poster" src={posters.wide} alt="" width="1440" height="810" fetchpriority="high" />
@@ -123,6 +124,8 @@ const showFootage = isShown(footage);
   const load = (film: HTMLVideoElement) => {
     if (film.hasAttribute("src")) return;
     const phone = window.matchMedia(PHONE_SCREEN).matches;
+    // The cut chosen stays as the screen turns, and is framed as itself, never as the other.
+    film.dataset.cut = phone ? "phone" : "wide";
     film.src = (phone ? film.dataset.phoneFilm : film.dataset.film) ?? "";
   };
   const play = () => {
@@ -183,6 +186,22 @@ const showFootage = isShown(footage);
     object-fit: cover;
     display: block;
     transform: scaleX(-1);
+  }
+  /* A wide cut whose subject stands at the right, as a panel: a screen narrower than the film, as a tablet held
+     upright, crops it from the words' side only, so the panel keeps its place by the screen's right edge, whole; a
+     short laptop window crops mostly its foot, so heads stay in view. Drawn mirrored, the screen's right is the file's
+     left. A phone's cut is upright and centred: the poster
+     is the phone's on a phone's screen, and the film whichever cut it loaded, kept as the screen turns. */
+  .footage[data-subject="right"] :is(.poster, video) {
+    object-position: 0% 30%;
+  }
+  .footage[data-subject="right"] video[data-cut="phone"] {
+    object-position: 50% 50%;
+  }
+  @media (max-width: 600px) {
+    .footage[data-subject="right"] .poster {
+      object-position: 50% 50%;
+    }
   }
   .scrim {
     position: absolute;

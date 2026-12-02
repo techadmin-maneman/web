@@ -2,7 +2,7 @@
 
 Every decision this repository was built on, oldest first. A record says what was decided and why, and is not rewritten to say something else: a later record changes it, and says so in its own header (ADR 0001). **Changed by** gathers those later records, from either side, so an old record's reader knows to read on. How each part of the business works today, with the few records that still govern it, is on its page in [how it works](../how-it-works/README.md).
 
-This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0355. 0090 and 0091 and 0353 were taken for records never written, and stay unused.
+This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0355. 0090 and 0091 were taken for records never written, and stay unused.
 
 ## By topic
 
@@ -312,6 +312,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 - [0326](0326-one-page-per-city.md) One page per city, and one footer
 - [0344](0344-call-beside-whatsapp-and-careers.md) Call beside WhatsApp, and Careers in the footer
 - [0346](0346-the-sites-visit-lengths.md) The site's visit lengths are its own
+- [0353](0353-the-gurgaon-heros-wide-cut.md) The Gurgaon hero's wide cut, and "See your new look"
 
 ### The ops console
 
@@ -652,7 +653,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0261](0261-razorpay-money-in-books.md) | Razorpay's money in Books, from payment to the bank | 2026-11-17 | accepted | [0274](0274-gst-on.md) |
 | [0262](0262-the-sites-typeface-and-palette.md) | The site's typeface and palette | 2026-11-17 | accepted | [0266](0266-the-sites-header-book-and-focus-ring.md) |
 | [0263](0263-the-home-pages-order-and-bands.md) | The home page's order and bands | 2026-11-17 | accepted | [0344](0344-call-beside-whatsapp-and-careers.md) |
-| [0264](0264-the-hero-restyled.md) | The hero, restyled | 2026-11-17 | accepted |  |
+| [0264](0264-the-hero-restyled.md) | The hero, restyled | 2026-11-17 | accepted | [0353](0353-the-gurgaon-heros-wide-cut.md) |
 | [0265](0265-book-and-try-on-the-client-apps-look.md) | `/book` and `/try` on the client app's look | 2026-11-17 | accepted | [0269](0269-the-one-visits-note-on-book.md) |
 | [0266](0266-the-sites-header-book-and-focus-ring.md) | The site's header Book and focus ring | 2026-11-17 | accepted |  |
 | [0267](0267-the-technician-design-check.md) | The technician app's design check | 2026-11-17 | accepted | [0268](0268-the-visits-design-check.md), [0270](0270-the-design-checks-api-side.md) |
@@ -709,7 +710,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0318](0318-care-team-beside-messages.md) | Care team beside Messages | 2026-11-25 | accepted |  |
 | [0319](0319-rules-that-hold-together.md) | Rules that hold together | 2026-11-25 | accepted |  |
 | [0320](0320-lead-stages.md) | A lead's stages, and a lead lost | 2026-11-25 | accepted |  |
-| [0321](0321-the-gurgaon-page.md) | The Gurgaon page paid ads land on | 2026-11-25 | accepted | [0326](0326-one-page-per-city.md) |
+| [0321](0321-the-gurgaon-page.md) | The Gurgaon page paid ads land on | 2026-11-25 | accepted | [0326](0326-one-page-per-city.md), [0353](0353-the-gurgaon-heros-wide-cut.md) |
 | [0322](0322-care-times.md) | Customer Care's times, to the minute | 2026-11-25 | accepted |  |
 | [0323](0323-the-unanswered-lead-alert.md) | The unanswered-lead alert | 2026-11-25 | accepted |  |
 | [0324](0324-the-weekly-dashboard.md) | The weekly dashboard | 2026-11-25 | accepted |  |
@@ -741,4 +742,5 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0350](0350-the-consoles-speed.md) | The console's speed | 2026-12-02 | accepted, on the owner's ruling of 2 December 2026 |  |
 | [0351](0351-a-campaign-links-landing.md) | A campaign link's landing | 2026-12-02 | accepted, on the owner's ruling of 2 December 2026 |  |
 | [0352](0352-metas-cookies-as-sent.md) | Meta's cookies when sent, and what Google Ads imports | 2026-12-02 | accepted, on the owner's ruling of 2 December 2026 |  |
+| [0353](0353-the-gurgaon-heros-wide-cut.md) | The Gurgaon hero's wide cut, and "See your new look" | 2026-12-02 | accepted, on the owner's feedback of 2 December 2026 |  |
 | [0354](0354-deleting-links-that-converted-no-one.md) | Deleting a campaign link that converted no one | 2026-12-02 | accepted, on the owner's ruling of 2 December 2026 |  |
