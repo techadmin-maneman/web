@@ -7,6 +7,7 @@
 // payment for a hold waits until its visit is booked, so it is known to be a first fit's or not.
 
 import { PAYMENT_HELD, statusIn, statusNotIn, VISIT_CALLED_OFF } from "../../config/statuses.ts";
+import { audienceJoinStatements } from "./audiences.ts";
 
 /** A fresh UUID (v4), as SQLite can make one. */
 const UUID = `lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || substr(hex(randomblob(2)), 2) || '-'
@@ -99,5 +100,7 @@ export function conversionUpkeep(db: D1Database, whose: string, list: string, at
          ON CONFLICT DO NOTHING`,
       )
       .bind(list, at),
+    // A client whose first fit is paid joins the Converted clients lists, once (./audiences.ts).
+    ...audienceJoinStatements(db, whose, list, at),
   ];
 }

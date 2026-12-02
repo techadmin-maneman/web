@@ -47,7 +47,7 @@ import type { MeteredDatabase } from "../lib/d1-meter.ts";
 import type { Logger } from "../log.ts";
 import { enqueueBatch, notifyMessage } from "../domain/platform/enqueue.ts";
 import { analyticsJob } from "./analytics.ts";
-import { attributionUpkeepJob, conversionsJob } from "./conversions.ts";
+import { attributionUpkeepJob, audiencesJob, conversionsJob } from "./conversions.ts";
 import { razorpayCatchUpJob } from "./razorpay-catch-up.ts";
 import { referralPass } from "./referrals.ts";
 import { chatArchiveJob, retentionJob } from "./retention.ts";
@@ -446,6 +446,7 @@ export const CRON_JOBS: readonly CronJob[] = [
   { name: "client_alerts", needs: "nothing", every: 5, at: 0, run: clientAlertsJob },
   // The conversions waiting for Meta and Google, to each that is on (docs/decisions/0288-attribution-and-conversions.md).
   { name: "conversions", needs: "nothing", every: 5, at: 1, run: conversionsJob },
+  { name: "audiences", needs: "nothing", every: 5, at: 3, run: audiencesJob },
 
   // Every fifteen minutes.
   { name: "visit_reminders", needs: "nothing", every: 15, at: 1, run: remindersJob },

@@ -42,7 +42,13 @@ describe("validateStaticConfig: conversions", () => {
       testMode: false,
       // India's midnight, 21 November.
       sendsFrom: "2026-11-20T18:30:00.000Z",
-      meta: { datasetId: "2231091544495701", token: "meta-test-token", testEventCode: null, chats: null },
+      meta: {
+        datasetId: "2231091544495701",
+        token: "meta-test-token",
+        testEventCode: null,
+        chats: null,
+        audience: null,
+      },
       google: {
         customerId: "7828921498",
         loginCustomerId: null,
@@ -53,6 +59,7 @@ describe("validateStaticConfig: conversions", () => {
           service_paid: "7910237510",
         },
         serviceAccount: { clientEmail: "conversions@test.iam.gserviceaccount.com", privateKey: "not-a-key" },
+        audienceListId: null,
       },
     });
   });
@@ -74,6 +81,39 @@ describe("validateStaticConfig: conversions", () => {
     ]);
     expect(problemsOf({ ...production, ...ON, ...META, ...CHATS, ...FROM, META_WABA_ID: "waba" })).toEqual([
       "META_WABA_ID must be the WhatsApp Business Account's number",
+    ]);
+  });
+
+  // Converted clients lists (ADR 0355): each environment writes to its own alone.
+  it("reads each platform's Converted clients list beside its own, and refuses another environment's", () => {
+    const LISTS = {
+      GOOGLE_ADS_AUDIENCE_LIST_ID: "9514232387",
+      META_AUDIENCE_ID: "120262129444360370",
+      META_AUDIENCE_TOKEN: "meta-audience-token",
+    };
+    const read = conversionsOf({ ...production, ...ON, ...META, ...GOOGLE, ...LISTS, ...FROM });
+    expect([read.google?.audienceListId, read.meta?.audience]).toEqual([
+      "9514232387",
+      { id: "120262129444360370", token: "meta-audience-token" },
+    ]);
+    const TEST = { CONVERSIONS_TEST_MODE: "true", META_TEST_EVENT_CODE: "TEST123" };
+    expect(problemsOf({ ...stagingBase, ...ON, ...META, ...GOOGLE, ...LISTS, ...FROM, ...TEST })).toEqual([
+      "META_AUDIENCE_ID is another environment's list",
+      "GOOGLE_ADS_AUDIENCE_LIST_ID is another environment's list",
+    ]);
+    const STAGING_LISTS = {
+      ...LISTS,
+      GOOGLE_ADS_AUDIENCE_LIST_ID: "9514232390",
+      META_AUDIENCE_ID: "120262129444580370",
+    };
+    expect(problemsOf({ ...stagingBase, ...ON, ...META, ...GOOGLE, ...STAGING_LISTS, ...FROM, ...TEST })).toEqual([]);
+    expect(problemsOf({ ...production, ...ON, ...META, ...GOOGLE, ...STAGING_LISTS, ...FROM })).toEqual([
+      "META_AUDIENCE_ID is another environment's list",
+      "GOOGLE_ADS_AUDIENCE_LIST_ID is another environment's list",
+    ]);
+    const { META_AUDIENCE_TOKEN: _token, ...tokenless } = LISTS;
+    expect(problemsOf({ ...production, ...ON, ...META, ...GOOGLE, ...tokenless, ...FROM })).toEqual([
+      "META_AUDIENCE_TOKEN not set, beside the others it goes with",
     ]);
   });
 

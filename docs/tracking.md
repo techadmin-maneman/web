@@ -30,6 +30,18 @@ A client whose latest Meta ad was a click-to-WhatsApp ad has their booking, cons
 Meta as the chat's (ADR 0345): to the dataset linked to our WhatsApp account, under the ad's click ID, as
 `LeadSubmitted`, `QualifiedLead` and `Purchase`, while a week old at most. Each goes one way or the other, never both.
 
+## Converted clients lists
+
+A client whose first fit is paid is added, by their hashed number, to Google's Customer Match list and Meta's
+customer-list audience "Converted clients", which the acquisition campaigns exclude
+([ADR 0355](decisions/0355-converted-clients-audiences.md)). The cron's `audiences` job adds them within five minutes,
+and takes them off again if they are erased or ask us to stop. Each environment writes only to its own lists:
+
+| List                        | Production           | Staging              |
+| --------------------------- | -------------------- | -------------------- |
+| Google Customer Match       | `9514232387`         | `9514232390`         |
+| Meta customer-list audience | `120262129444360370` | `120262129444580370` |
+
 ## Campaign tags
 
 Every link we pay for or put out carries `utm_source`, `utm_medium` and `utm_campaign`, written in small letters with

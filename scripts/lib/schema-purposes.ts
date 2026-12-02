@@ -240,6 +240,8 @@ export const PURPOSES: Readonly<Record<string, string>> = {
     "Each person's first and last touch and their channels, what they told ops of how they heard of us, and whether they asked us to stop sharing with Google and Meta (ADR 0288).",
   conversions:
     "Each lead, consultation booked and done, and payment, recorded once for Google and Meta, with the client's channels when it happened and each platform's send (ADR 0288).",
+  audience_members:
+    "Each client whose first fit was paid, once a list: added to Google's and Meta's lists of our clients, so our ads for a first fitting skip them, and taken off when they are erased or ask us to stop (ADR 0355).",
   campaign_links:
     "Growth's campaign links: a society activation's or an offer's short link, its tags, code and discount for the first fit, and when it was retired (ADR 0288).",
   standard_costs:

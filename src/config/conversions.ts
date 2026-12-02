@@ -11,6 +11,8 @@ export interface MetaSettings {
   readonly testEventCode: string | null;
   /** Where a click-to-WhatsApp ad's conversions go, where they are on; null where they are not. */
   readonly chats: MetaChatSettings | null;
+  /** The Converted clients customer list and the token that may write to it, where it is on; null where it is not. */
+  readonly audience: { readonly id: string; readonly token: string } | null;
 }
 
 /**
@@ -34,7 +36,19 @@ export interface GoogleSettings {
   /** Each event's conversion action, by its ID. */
   readonly actions: Readonly<Record<GoogleEvent, string>>;
   readonly serviceAccount: { readonly clientEmail: string; readonly privateKey: string };
+  /** The Converted clients Customer Match list, where it is on; null where it is not. */
+  readonly audienceListId: string | null;
 }
+
+/**
+ * Each environment's Converted clients lists (docs/decisions/0355-converted-clients-audiences.md): an environment may
+ * write to its own alone, so the start refuses another's. They are IDs, not secrets; each is set as a secret beside
+ * its platform's others.
+ */
+export const AUDIENCE_IDS = {
+  production: { google: "9514232387", meta: "120262129444360370" },
+  staging: { google: "9514232390", meta: "120262129444580370" },
+} as const;
 
 export interface ConversionSettings {
   readonly testMode: boolean;

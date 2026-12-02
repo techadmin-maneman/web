@@ -2,8 +2,10 @@
 // each platform that is on; and each hour, old leads given their touches and what retention lets go of let go.
 
 import { letAttributionGo, touchOldLeads } from "../domain/attribution/backfill.ts";
+import { sendAudiences } from "../domain/attribution/audiences.ts";
 import { sendConversions } from "../domain/attribution/conversion-sends.ts";
 import { PUBLIC_ORIGIN } from "../config/environments.ts";
+import { createAudienceLists } from "../providers/audiences/index.ts";
 import { createConversionPlatforms } from "../providers/conversions/index.ts";
 import type { CronContext } from "./cron.ts";
 
@@ -22,6 +24,22 @@ export async function conversionsJob({ env, deps, config, log, budget }: CronCon
     // The app's own bookings are told as made on the site's booking page: Meta knows the site, not the app.
     bookingPage: `${PUBLIC_ORIGIN[config.environment]}/book`,
     sendsFrom,
+  });
+}
+
+/** The Converted clients lists' adds and removals, a job of their own so they never hold up a conversion (ADR 0355). */
+export async function audiencesJob({ env, deps, config, log, budget }: CronContext): Promise<void> {
+  const lists = createAudienceLists(config.providers, config.settings.conversions, {
+    fetch: deps.fetch,
+    log,
+    now: deps.now,
+  });
+  await sendAudiences(env.DB, lists, {
+    now: deps.now(),
+    budget,
+    log,
+    alerts: { alertOnce: deps.alertOnce, resolveAlert: deps.resolveAlert },
+    sendsFrom: config.settings.conversions.sendsFrom,
   });
 }
 

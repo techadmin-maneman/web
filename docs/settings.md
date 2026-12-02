@@ -76,6 +76,7 @@ Set with `wrangler secret put` in each environment (docs/provisioning.md); never
 - `GOOGLE_ADS_ACTION_CONSULT_DONE`
 - `GOOGLE_ADS_ACTION_FIRST_FIT_PAID`
 - `GOOGLE_ADS_ACTION_SERVICE_PAID`
+- `GOOGLE_ADS_AUDIENCE_LIST_ID`
 - `GOOGLE_ADS_CUSTOMER_ID`
 - `GOOGLE_ADS_LOGIN_CUSTOMER_ID`
 - `GOOGLE_MAPS_API_KEY`
@@ -84,6 +85,8 @@ Set with `wrangler secret put` in each environment (docs/provisioning.md); never
 - `IP_HASH_SALT`
 - `LEAD_WEBHOOK_URL`
 - `MESSAGING_ALLOWLIST`
+- `META_AUDIENCE_ID`
+- `META_AUDIENCE_TOKEN`
 - `META_CAPI_TOKEN`
 - `META_CHATS_DATASET_ID`
 - `META_CHATS_TOKEN`
