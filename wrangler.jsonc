@@ -155,7 +155,7 @@
     "ROUTES_PROVIDER": "stub",
     "SELF_SERVE_BOOKING": "true",
     "CLIENT_SIGN_OFF": "true",
-    // The fit is paid for in the client's app before it starts (ADR 0358): off until the technician's app asks.
+    // The fit is paid for in the client's app before it starts (ADR 0358): off here, where the worker tests read it.
     "PAY_BEFORE_FIT": "false",
     "SELF_SERVE_CONSULTATIONS": "true",
     "REFERRER_NAME_ON_INVITE": "true",
@@ -323,8 +323,8 @@
         "ROUTES_PROVIDER": "google",
         "SELF_SERVE_BOOKING": "true",
         "CLIENT_SIGN_OFF": "true",
-        // Off until the apps that ask and pay ship (ADR 0358).
-        "PAY_BEFORE_FIT": "false",
+        // The fit is paid for in the client's app before it starts (ADR 0358).
+        "PAY_BEFORE_FIT": "true",
         "SELF_SERVE_CONSULTATIONS": "true",
         "REFERRER_NAME_ON_INVITE": "true",
         "RAZORPAY_KEY_ID": "rzp_test_Tz0U9jnWcW6ZYU",
@@ -497,8 +497,8 @@
         // Clients book and pay for visits themselves, as on staging.
         "SELF_SERVE_BOOKING": "true",
         "CLIENT_SIGN_OFF": "true",
-        // Off until the apps that ask and pay ship (ADR 0358).
-        "PAY_BEFORE_FIT": "false",
+        // The fit is paid for in the client's app before it starts (ADR 0358).
+        "PAY_BEFORE_FIT": "true",
         // A free consultation is booked outright with no payment taken.
         "SELF_SERVE_CONSULTATIONS": "true",
         "REFERRER_NAME_ON_INVITE": "true",

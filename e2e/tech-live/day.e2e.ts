@@ -7,7 +7,7 @@ import type { Page } from "@playwright/test";
 import { LOCAL_LOGIN_CODE, PORTS } from "../../scripts/lib/local-stack.ts";
 import { addDays, indiaDate } from "../../src/lib/india-time.ts";
 import { expect, test } from "../support.ts";
-import { AT_THE_DOOR, liveDay } from "./day.ts";
+import { AT_THE_DOOR, liveDay, onToday } from "./day.ts";
 import { shots, throughTheTasks } from "../tech/steps-fixtures.ts";
 import {
   signIn as signInWords,
@@ -49,7 +49,7 @@ test.beforeEach(async ({ context }) => {
 });
 
 test("signs in, checks in, works a service visit’s steps in the API’s order and closes it", async ({ page }) => {
-  const { id, startsAt } = day.worked;
+  const { id, startsAt } = await onToday(day.worked, 15);
   await signIn(page);
   await page.goto(`/jobs/${id}`);
   await expect(page.getByRole("heading", { level: 1, name: day.client })).toBeVisible();
@@ -115,7 +115,7 @@ test("signs in, checks in, works a service visit’s steps in the API’s order 
 });
 
 test("a job ops moved while the phone held it is refused, and the card says it moved", async ({ page, context }) => {
-  const { id, startsAt } = day.moved;
+  const { id, startsAt } = await onToday(day.moved, 20);
   await signIn(page);
   await page.goto(`/jobs/${id}`);
   await expect(page.getByRole("button", { name: notHome.arrived.action })).toBeVisible();
