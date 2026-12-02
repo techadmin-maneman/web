@@ -121,12 +121,13 @@ function actionWords(standing: Standing): string | undefined {
 function Signing({
   job,
   queued,
-  retry,
+  readAgain,
   back,
 }: {
   job: Job;
   queued: readonly Queued[];
-  retry: () => void;
+  /** Reads the card again with this one standing meanwhile, so the screen never flickers while it listens. */
+  readAgain: () => void;
   back: () => void;
 }) {
   const held = heldOf(job, queued);
@@ -135,11 +136,11 @@ function Signing({
   const listening = standing === "asked" || standing === "flagged";
   useEffect(() => {
     if (!listening) return;
-    const timer = setInterval(retry, LISTEN_MS);
+    const timer = setInterval(readAgain, LISTEN_MS);
     return () => {
       clearInterval(timer);
     };
-  }, [listening, retry]);
+  }, [listening, readAgain]);
   const closes = standing === "signed" || standing === "declined";
   const ask = () =>
     once(async () => {
@@ -166,8 +167,8 @@ function Signing({
 }
 
 export function SignOff({ id }: { id: string }) {
-  const { loaded, retry, queued, back } = useStep(id, "sign_off");
+  const { loaded, retry, readAgain, queued, back } = useStep(id, "sign_off");
   if (loaded.state === "loading") return <Loading />;
   if (loaded.state === "failed") return <JobFailed failed={loaded} onRetry={retry} />;
-  return <Signing job={loaded.value} queued={queued} retry={retry} back={back} />;
+  return <Signing job={loaded.value} queued={queued} readAgain={readAgain} back={back} />;
 }

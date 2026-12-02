@@ -115,6 +115,8 @@ export interface Fake {
   /** Whether the one visit's client pays in their app before the fit (ADR 0358), and that approval as it stands. */
   payBeforeFit: boolean;
   fitApproval: Card["fit_approval"];
+  /** The fit's sign-off as it stands; none asked for until a test gives one. */
+  signOff: Card["sign_off"];
   /** The client's pieces on the card. */
   pieces: Piece[];
   /** The hair systems the technician's kit holds, on the card. */
@@ -301,6 +303,7 @@ export async function fakeTech(page: Page, empty = false, on: Page | BrowserCont
     clientChoice: null,
     payBeforeFit: false,
     fitApproval: null,
+    signOff: null,
     pieces: [],
     kitHairSystems: [],
     kit: { held: [], coming: [], returned: [], forecast: [], visits: 0, pieces: [], asked: null },
@@ -410,6 +413,7 @@ export async function fakeTech(page: Page, empty = false, on: Page | BrowserCont
       clientChoice: fake.clientChoice,
       payBeforeFit: fake.payBeforeFit,
       fitApproval: fake.fitApproval,
+      signOff: fake.signOff,
       kitHairSystems: fake.kitHairSystems,
       alerts: fake.alerts,
       handoff: fake.handoff,
