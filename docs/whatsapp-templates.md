@@ -15,7 +15,8 @@ prints them all.
    ([provisioning](provisioning.md), step 12a). Or submit them by hand in MSG91 (WhatsApp → Templates), as written
    below, language English (`en`).
 3. **Check:** `--status` lists each one's state. Once one is `APPROVED`, a pull request takes it out of
-   `AWAITING_APPROVAL`; its messages start from the next pass.
+   `AWAITING_APPROVAL`; its messages start from the next pass. Not the four nudges: they stay held until the words a
+   client sees about their consent are settled with counsel ([ADR 0359](decisions/0359-reminder-and-nudges.md)).
 
 Each body's `{{n}}` is WhatsApp's own numbering. "Stop these messages" is a URL button to
 `https://maneman.in/{{1}}`, sample `https://maneman.in/stop`; "Open the Mane Man app" a static URL button to

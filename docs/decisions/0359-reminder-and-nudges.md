@@ -35,7 +35,9 @@ which the owner submits.
 4. **Held until approved.** While a template is in `AWAITING_APPROVAL`, its messages are not even written, the
    reminder's included. Once
    WhatsApp approves one, a pull request takes it out of the list, and they start from the next pass. The four nudges
-   are submitted as marketing templates, the reminder as utility.
+   are submitted as marketing templates, the reminder as utility. The four nudges stay in the list, approved or not,
+   until the words a client sees about the launch alert's consent are settled with counsel: a purpose of their own
+   with its Profile switch and stop confirmation, or the launches words naming them.
 5. **Words.** Each text follows the others' voice; the first line names no hair system, as a lock screen shows it.
    The words and their variables are in [the template list](../whatsapp-templates.md).
 
