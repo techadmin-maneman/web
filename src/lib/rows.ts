@@ -170,6 +170,8 @@ export interface Rows {
     readonly created_at: string;
     readonly delivery: string | null;
     readonly failure: string | null;
+    readonly delivered_at: string | null;
+    readonly read_at: string | null;
   };
   readonly checkins: {
     readonly id: string;

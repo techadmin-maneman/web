@@ -32153,6 +32153,10 @@ export interface components {
             author: string;
             text: string | null;
             delivery: ("sent" | "failed") | null;
+            /** @description When WhatsApp delivered a reply; null until then, and for the client's messages and notes. */
+            delivered_at: string | null;
+            /** @description When the client read a reply; null until then, and for the client's messages and notes. */
+            read_at: string | null;
         } | {
             /** @enum {string} */
             kind: "auto";

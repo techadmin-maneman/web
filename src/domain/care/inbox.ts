@@ -211,7 +211,7 @@ export async function listConversations(
          (SELECT m.text FROM chat_messages m WHERE m.conversation_id = c.id AND m.direction <> 'note'
             AND m.author <> ?4 ORDER BY m.sent_at DESC LIMIT 1) AS last_line,
          (SELECT MAX(m.sent_at) FROM chat_messages m WHERE m.conversation_id = c.id AND m.direction = 'out'
-            AND m.author <> ?4) AS last_reply_at
+            AND m.author <> ?4 AND COALESCE(m.delivery, 'sent') = 'sent') AS last_reply_at
        FROM conversations c LEFT JOIN people p ON p.id = c.person_id LEFT JOIN care_owners o ON o.person_id = c.person_id
          LEFT JOIN technicians t ON t.mobile_e164 = c.mobile_e164 AND t.active = 1
        WHERE (?1 = 'all' OR c.state = ?1
@@ -250,6 +250,9 @@ type ThreadItem =
       readonly text: string | null;
       /** For a reply: sent, or failed; null for the client's messages and notes. */
       readonly delivery: "sent" | "failed" | null;
+      /** For a reply, when WhatsApp delivered it and when the client read it; null until then, and for the rest. */
+      readonly delivered_at: string | null;
+      readonly read_at: string | null;
     }
   | {
       readonly kind: "auto";
@@ -314,7 +317,7 @@ export async function conversationThread(
          c.last_inbound_at, NULL AS last_line,
          (SELECT holder.id FROM people holder WHERE holder.mobile_e164 = c.mobile_e164) AS holder_id,
          (SELECT MAX(m.sent_at) FROM chat_messages m WHERE m.conversation_id = c.id AND m.direction = 'out'
-            AND m.author <> ?2) AS last_reply_at
+            AND m.author <> ?2 AND COALESCE(m.delivery, 'sent') = 'sent') AS last_reply_at
        FROM conversations c LEFT JOIN people p ON p.id = c.person_id LEFT JOIN care_owners o ON o.person_id = c.person_id
          LEFT JOIN technicians t ON t.mobile_e164 = c.mobile_e164 AND t.active = 1
        WHERE c.id = ?1`,
@@ -326,7 +329,8 @@ export async function conversationThread(
     chat: read<ThreadItem & { id: string }>(
       db
         .prepare(
-          `SELECT id, direction AS kind, sent_at AS at, author, text, delivery FROM chat_messages WHERE conversation_id = ?1
+          `SELECT id, direction AS kind, sent_at AS at, author, text, delivery, delivered_at, read_at FROM chat_messages
+         WHERE conversation_id = ?1
          ORDER BY sent_at DESC LIMIT ?2`,
         )
         .bind(id, THREAD_ITEMS),
@@ -351,6 +355,8 @@ export async function conversationThread(
       author: message.author,
       text: message.text,
       delivery: message.delivery,
+      delivered_at: null,
+      read_at: null,
     }));
   const said: ThreadItem[] = chat.map(({ id: _id, ...item }) => item);
   const items = [...archived, ...said, ...auto]

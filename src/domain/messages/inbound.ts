@@ -1,7 +1,7 @@
 // What any messaging provider reports to us, in one shape (docs/decisions/0197-one-inbound-port.md): a receipt for a
-// message we sent, which fills in outbound_messages.delivered_at and read_at for the no-show evidence; WhatsApp's
-// refusal of one, which marks it failed with WhatsApp's code for Care to tell the client another way
-// (docs/decisions/0276-a-message-whatsapp-refuses.md); or a message
+// message we sent, which fills in its delivered_at and read_at, an automatic one's for the no-show evidence; WhatsApp's
+// refusal of one, which marks it failed with WhatsApp's code for Care to tell the client another way, a Care reply's
+// putting its chat back to waiting on us (docs/decisions/0276-a-message-whatsapp-refuses.md); or a message
 // someone sent our number, filed in the Care inbox, answered out of hours, and, a STOP among them, withdrawing its
 // sender's WhatsApp consents (src/domain/messages/stop-messages.ts). Each provider's hook reads its own payloads into
 // these (src/routes/hooks/), so receipts, replies and STOP work the same whichever sends.
@@ -12,7 +12,7 @@ import type { CareHours } from "../../policy/care-hours.ts";
 import { refusalError } from "../../policy/message-refusals.ts";
 import { isStopReply } from "../../policy/consents.ts";
 import type { MessagingProvider } from "../../providers/messaging/index.ts";
-import { answerAfterHours } from "../care/after-hours.ts";
+import { answerAfterHours, AUTO_REPLY } from "../care/after-hours.ts";
 import { fileInbound } from "../care/inbox.ts";
 import { stopByReply } from "./stop-messages.ts";
 import { touchFromChat, type AdReferral } from "../attribution/chat-touch.ts";
@@ -110,17 +110,42 @@ export async function takeInbound(context: InboundContext, events: readonly Inbo
 
 /**
  * Marks our message failed, with WhatsApp's code: one sent and not yet delivered, so a report repeated, or one coming
- * after a receipt, changes nothing.
+ * after a receipt, changes nothing. A Care reply refused puts its chat back to waiting on us, unless Care have since
+ * written again.
  */
-async function recordRefusal({ db }: InboundContext, refusal: Extract<Inbound, { kind: "refusal" }>): Promise<number> {
-  const result = await db
-    .prepare(
-      `UPDATE outbound_messages SET state = 'failed', last_error = ?2
-       WHERE provider_message_id = ?1 AND state = 'sent' AND delivered_at IS NULL`,
-    )
-    .bind(refusal.providerMessageId, refusalError(refusal.code))
-    .run();
-  return result.meta.changes;
+async function recordRefusal(
+  { db, now }: InboundContext,
+  refusal: Extract<Inbound, { kind: "refusal" }>,
+): Promise<number> {
+  const why = refusalError(refusal.code);
+  const [automatic, reply] = await db.batch<{ conversation_id: string; author: string; sent_at: string }>([
+    db
+      .prepare(
+        `UPDATE outbound_messages SET state = 'failed', last_error = ?2
+         WHERE provider_message_id = ?1 AND state = 'sent' AND delivered_at IS NULL`,
+      )
+      .bind(refusal.providerMessageId, why),
+    db
+      .prepare(
+        `UPDATE chat_messages SET delivery = 'failed', failure = ?2
+         WHERE provider_message_id = ?1 AND direction = 'out' AND delivery = 'sent' AND delivered_at IS NULL
+         RETURNING conversation_id, author, sent_at`,
+      )
+      .bind(refusal.providerMessageId, why),
+  ]);
+  const [refused] = reply?.results ?? [];
+  if (refused !== undefined && refused.author !== AUTO_REPLY) {
+    await db
+      .prepare(
+        `UPDATE conversations SET state = 'open', updated_at = ?3
+         WHERE id = ?1 AND state = 'waiting'
+           AND NOT EXISTS (SELECT 1 FROM chat_messages m WHERE m.conversation_id = ?1 AND m.direction = 'out'
+             AND m.author <> ?4 AND m.sent_at > ?2 AND COALESCE(m.delivery, 'sent') = 'sent')`,
+      )
+      .bind(refused.conversation_id, refused.sent_at, now.toISOString(), AUTO_REPLY)
+      .run();
+  }
+  return (automatic?.meta.changes ?? 0) + (reply?.meta.changes ?? 0);
 }
 
 /** Marks our message delivered, and read if it was. The first report of each wins. */
@@ -128,14 +153,18 @@ async function recordReceipt(
   { db, now }: InboundContext,
   receipt: Extract<Inbound, { kind: "receipt" }>,
 ): Promise<number> {
-  const result = await db
-    .prepare(
+  const results = await db.batch(
+    [
       `UPDATE outbound_messages
        SET delivered_at = COALESCE(delivered_at, ?2),
            read_at = CASE WHEN ?3 = 1 THEN COALESCE(read_at, ?2) ELSE read_at END
        WHERE provider_message_id = ?1 AND (delivered_at IS NULL OR (?3 = 1 AND read_at IS NULL))`,
-    )
-    .bind(receipt.providerMessageId, now.toISOString(), receipt.read ? 1 : 0)
-    .run();
-  return result.meta.changes;
+      `UPDATE chat_messages
+       SET delivered_at = COALESCE(delivered_at, ?2),
+           read_at = CASE WHEN ?3 = 1 THEN COALESCE(read_at, ?2) ELSE read_at END
+       WHERE provider_message_id = ?1 AND direction = 'out' AND delivery = 'sent'
+         AND (delivered_at IS NULL OR (?3 = 1 AND read_at IS NULL))`,
+    ].map((sql) => db.prepare(sql).bind(receipt.providerMessageId, now.toISOString(), receipt.read ? 1 : 0)),
+  );
+  return results.reduce((changes, result) => changes + result.meta.changes, 0);
 }

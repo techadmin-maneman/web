@@ -1,6 +1,6 @@
 # 0276. A message WhatsApp refuses
 
-- Status: accepted, on the owner's rulings of 18 November 2026
+- Status: accepted, on the owner's rulings of 18 November 2026; point 8 added on the owner's ruling of 2 December 2026
 - Date: 2026-11-18
 - Topic: Messages and the CRM
 - Amends [0197](0197-one-inbound-port.md), [0104](0104-the-try-ons-look-on-whatsapp-only.md)
@@ -50,6 +50,12 @@ arrived.
 7. **The look's own template stays `tryon_result_v1`** for now: MSG91 refuses an image template whose sample image it
    cannot fetch, and no public address of ours serves one until the site's release. It is resubmitted as utility then,
    or through MSG91's dashboard with the sample uploaded there.
+8. **A Care reply's receipts and refusal are kept as an automatic message's are.** MSG91's reports for a reply from
+   the Care inbox, or the after-hours answer, fill in its `delivered_at` and `read_at` (migration 0248), or mark it
+   `failed` with `refused` and WhatsApp's code; the thread shows "delivered", "read" or "Not delivered" under it. A
+   reply that failed, at the send or after it, never counts as answering the chat: a refused one puts a chat Care left
+   waiting on the client back to waiting on us, unless Care have written since, so it is in the inbox and on the Tasks
+   board again. The after-hours answer of 2 December, sent from the wrong number and refused, showed as sent.
 
 ## Consequences
 

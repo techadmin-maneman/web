@@ -69,6 +69,12 @@ const ItemSchema = z
         author: z.string(),
         text: z.union([z.string(), z.null()]),
         delivery: z.union([z.enum(["sent", "failed"]), z.null()]),
+        delivered_at: z.union([z.iso.datetime(), z.null()]).openapi({
+          description: "When WhatsApp delivered a reply; null until then, and for the client's messages and notes.",
+        }),
+        read_at: z.union([z.iso.datetime(), z.null()]).openapi({
+          description: "When the client read a reply; null until then, and for the client's messages and notes.",
+        }),
       })
       .strict(),
     z

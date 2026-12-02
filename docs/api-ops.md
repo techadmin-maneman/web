@@ -50719,6 +50719,30 @@ Request body:
               "type": "null"
             }
           ]
+        },
+        "delivered_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "When WhatsApp delivered a reply; null until then, and for the client's messages and notes."
+        },
+        "read_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "When the client read a reply; null until then, and for the client's messages and notes."
         }
       },
       "required": [
@@ -50726,7 +50750,9 @@ Request body:
         "at",
         "author",
         "text",
-        "delivery"
+        "delivery",
+        "delivered_at",
+        "read_at"
       ],
       "additionalProperties": false
     },

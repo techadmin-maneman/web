@@ -49,7 +49,7 @@ export const care = {
     read: "read",
     queued: "waiting to send",
     close: "Close",
-    notSent: "Not sent",
+    undelivered: "Not delivered",
     technicianPage: "Technician’s page",
     /** The after-hours answer, kept in the chat under our number. */
     autoReply: "Automatic reply",

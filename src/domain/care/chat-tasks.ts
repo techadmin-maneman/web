@@ -9,14 +9,14 @@ import { CITY_MATTERS_OPEN } from "./city-matters.ts";
 import { REMEDIES_AWAITING } from "./remedies.ts";
 import { MESSAGES_UNDELIVERED } from "./undelivered-messages.ts";
 
-/** Every chat waiting on us: open, with nothing sent since the client last wrote but the after-hours answer. */
+/** Every chat waiting on us: open, with no reply gone through since the client last wrote but the after-hours one. */
 const CHATS_WAITING = `SELECT 'unanswered_chat' AS "group", c.id AS id, c.person_id AS person_id,
      pe.name AS person_name, c.mobile_e164 AS detail, json_object('mobile', c.mobile_e164) AS facts,
      c.last_inbound_at AS since, NULL AS due_by, '' AS episode
   FROM conversations c LEFT JOIN people pe ON pe.id = c.person_id
  WHERE c.state = 'open' AND c.last_inbound_at IS NOT NULL
    AND NOT EXISTS (SELECT 1 FROM chat_messages m WHERE m.conversation_id = c.id AND m.direction = 'out'
-     AND m.author <> 'auto' AND m.sent_at >= c.last_inbound_at)`;
+     AND m.author <> 'auto' AND m.sent_at >= c.last_inbound_at AND COALESCE(m.delivery, 'sent') = 'sent')`;
 
 /**
  * An erasure Care finish by hand in the CRM: the record found by its lead ID, or by the person's ID where the lead
