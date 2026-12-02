@@ -49,8 +49,8 @@ Nothing here needs a release. The first two have dates.
       click as 7926045252 (primary). The site carries no Ads tag of its own. `e2e/site-staging/lead.e2e.ts` showed
       the site sending `generate_lead` with its event ID and the hashed number (2 December 2026); the import itself is
       Google Ads' setting.
-- [x] **GA4 audiences** (owner, 2 December 2026): `RT - Site visitors 30d, no lead` (`16463281106`) and `RT - Try or
-  book starters 30d, no lead` (`16463172182`), each leaving out `generate_lead`; and "All Users" on the Google
+- [x] **GA4 audiences** (owner, 2 December 2026): "RT - Site visitors 30d, no lead" (`16463281106`) and "RT - Try
+      or book starters 30d, no lead" (`16463172182`), each leaving out `generate_lead`; and "All Users" on the Google
       Search campaign in observation mode ([tracking](tracking.md), "GA4 audiences").
 - [x] **Meta's dataset** `4633949850213113` ("Mane Man", the Mane Man portfolio's), its Conversions API token and the
       Test Events codes, in the git-ignored `.env.meta-conversions`; a Lead, a Purchase and a ConsultationDone sent
