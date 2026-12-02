@@ -46,13 +46,13 @@ async function closedDone(close: object = { going_ahead: true }, at = now, made 
   await env.DB.prepare("UPDATE appointments SET status = 'completed' WHERE id = ?1").bind(JOB).run();
 }
 
-/** The client agreed to today's terms as they booked the consultation on the site. */
-const agreed = () =>
+/** The client agreed to today's terms, or to the version `terms` names, as they booked the consultation on the site. */
+const agreed = (terms: string = LEGAL_VERSIONS.terms) =>
   env.DB.prepare(
     `INSERT INTO terms_acceptances (id, person_id, terms_version, privacy_version, source, ip_hash, created_at)
      VALUES ('ta-1', ?1, ?2, ?3, 'site_booking', 'hash', ?4)`,
   )
-    .bind(PERSON, LEGAL_VERSIONS.terms, LEGAL_VERSIONS.privacy, TWO_PM.toISOString())
+    .bind(PERSON, terms, LEGAL_VERSIONS.privacy, TWO_PM.toISOString())
     .run();
 
 /** The client's latest profile, made to Natural's hair system unless `colour` says otherwise. */
@@ -279,6 +279,14 @@ describe("Fit today", () => {
     await inKitOf(IMRAN);
     expect(await offered()).toEqual({ offer: null, refusal: "terms_needed" });
     expect((await booked()).status).toBe(422);
+  });
+
+  it("is not offered to a client who agreed only to an earlier version of the terms", async () => {
+    await closedDone();
+    await agreed("1.00");
+    await profiled();
+    await inKitOf(IMRAN);
+    expect(await offered()).toEqual({ offer: null, refusal: "terms_needed" });
   });
 
   it("is not offered where a first fit's payment link ops sent is still open", async () => {

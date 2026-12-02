@@ -351,9 +351,12 @@ describe("the legal pages", () => {
   });
 
   // What the terms promise is what the app does: the free-change notice and the no-show wait are its own defaults.
-  it("say what the app does: UPI at the visit, free changes until the notice, a 15-minute wait, refunds in 5 to 7 days", () => {
+  it("say what the app does: paid when booked, free changes until the notice, a 15-minute wait, refunds in 5 to 7 days", () => {
     const terms = textOf(site.legalPages.terms);
-    expect(terms).toContain("by UPI to Mane Man at the time of the visit");
+    expect(terms).toContain("at the time of making the booking, through the Platform or by a payment link");
+    expect(terms).toContain("through UPI, credit cards, debit cards, net banking, or wallets, on the Platform");
+    expect(terms).not.toContain("by UPI to Mane Man");
+    expect(terms).not.toContain("Mane Man’s account");
     expect(terms).toContain("the Technician should never be paid any amount");
     expect(terms).toContain(`Until ${String(FREE_CHANGE_NOTICE_HOURS)} (twenty-four) hours before the time slot`);
     expect(Object.values(NO_SHOW_WAIT_MIN)).toEqual([15, 15, 15, 15]);
