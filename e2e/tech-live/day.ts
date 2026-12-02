@@ -12,7 +12,7 @@
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { sqlRow } from "../../scripts/lib/sql-literal.ts";
+import { sqlLiteral, sqlRow } from "../../scripts/lib/sql-literal.ts";
 import { wrangler } from "../app/fitted.ts";
 import { randomMobile } from "../support.ts";
 import { EVERY_VISIT_UPKEEP } from "../../scripts/lib/every-visit-upkeep.ts";
@@ -49,6 +49,32 @@ function laterToday(minutes: number): Date {
   const now = Date.now();
   const endOfDay = Date.parse(`${new Date(now + INDIA_OFFSET).toISOString().slice(0, 10)}T23:59:00+05:30`);
   return new Date(Math.min(now + minutes * MINUTE, endOfDay));
+}
+
+/** Runs `sql` on the local database the local mm-api reads. */
+async function execute(sql: readonly string[]): Promise<void> {
+  const folder = await mkdtemp(join(tmpdir(), "mm-e2e-live-"));
+  try {
+    await writeFile(join(folder, "seed.sql"), sql.join("\n"));
+    await wrangler("d1", "execute", "DB", "--local", "--file", join(folder, "seed.sql"));
+  } finally {
+    await rm(folder, { recursive: true, force: true });
+  }
+}
+
+/**
+ * The job moved to `minutes` from now, today in India, as a test starts on it: the global setup may have seeded it
+ * before midnight, and a job left on yesterday offers no check-in.
+ */
+export async function onToday(job: LiveJob, minutes: number): Promise<LiveJob> {
+  const startsAt = laterToday(minutes).toISOString();
+  const endsAt = new Date(Date.parse(startsAt) + 90 * MINUTE).toISOString();
+  await execute([
+    `UPDATE appointments SET window_start = ${sqlLiteral(startsAt)}, window_end = ${sqlLiteral(endsAt)}
+       WHERE id = ${sqlLiteral(job.id)};`,
+    "UPDATE board_version SET version = version + 1 WHERE id = 1;",
+  ]);
+  return { id: job.id, startsAt };
 }
 
 export async function seedTechLive(): Promise<void> {
@@ -95,13 +121,7 @@ export async function seedTechLive(): Promise<void> {
     // What the visits written here keep up beside them, as the domain's own writes keep it.
     ...EVERY_VISIT_UPKEEP,
   ];
-  const folder = await mkdtemp(join(tmpdir(), "mm-e2e-live-"));
-  try {
-    await writeFile(join(folder, "seed.sql"), sql.join("\n"));
-    await wrangler("d1", "execute", "DB", "--local", "--file", join(folder, "seed.sql"));
-  } finally {
-    await rm(folder, { recursive: true, force: true });
-  }
+  await execute(sql);
 
   const day: LiveDay = { technicianId, mobile, client: "Arjun Mehta", worked, moved };
   process.env[HANDOVER] = JSON.stringify(day);

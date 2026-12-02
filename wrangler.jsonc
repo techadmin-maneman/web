@@ -324,7 +324,7 @@
         "SELF_SERVE_BOOKING": "true",
         "CLIENT_SIGN_OFF": "true",
         // Off until the apps that ask and pay ship (ADR 0358).
-        "PAY_BEFORE_FIT": "false",
+        "PAY_BEFORE_FIT": "true",
         "SELF_SERVE_CONSULTATIONS": "true",
         "REFERRER_NAME_ON_INVITE": "true",
         "RAZORPAY_KEY_ID": "rzp_test_Tz0U9jnWcW6ZYU",
@@ -498,7 +498,7 @@
         "SELF_SERVE_BOOKING": "true",
         "CLIENT_SIGN_OFF": "true",
         // Off until the apps that ask and pay ship (ADR 0358).
-        "PAY_BEFORE_FIT": "false",
+        "PAY_BEFORE_FIT": "true",
         // A free consultation is booked outright with no payment taken.
         "SELF_SERVE_CONSULTATIONS": "true",
         "REFERRER_NAME_ON_INVITE": "true",
