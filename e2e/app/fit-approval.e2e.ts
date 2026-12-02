@@ -107,20 +107,38 @@ test("takes the client's own code off the price, and just approves once it cover
   await expect(page.getByRole("button", { name: copy.pay("Rs. 23,580") })).toBeVisible();
 
   await page.unroute(`**/api/visits/${visit.id}/fit-approval/discount-code`);
-  await answerAgain(page, { ...visit, fit_approval: { ...ASKED, code: "FITFREE", price: { ...PRICE, amount: 0 } } });
+  const free = { ...ASKED, code: "FITFREE", price: { ...PRICE, amount: 0 } };
+  await answerAgain(page, { ...visit, fit_approval: free });
   await page.reload();
   await expect(page.getByRole("button", { name: copy.approve, exact: true })).toBeVisible();
   // Nothing paid, nothing to refund.
   await expect(page.getByText(copy.refund)).toHaveCount(0);
   expect(await axeViolations(page)).toEqual([]);
+
+  // Approved with nothing to pay, the card says the fit starts, as a paid one does.
+  await answer(page, visit, "pay", { kind: "free" });
+  await answerAgain(page, {
+    ...visit,
+    fit_approval: { ...free, state: "free", answered_at: new Date().toISOString() },
+  });
+  await page.getByRole("button", { name: copy.approve, exact: true }).click();
+  await expect(page.getByText(copy.approved("Imran"))).toBeVisible();
+  await expect(page.getByRole("button", { name: copy.approve, exact: true })).toHaveCount(0);
 });
 
 test("says a hair system with no price today can't be paid for, and still sends it back", async ({ page }) => {
-  await onTheDay(page, asked({ ...ASKED, price: null, list_price: null }));
+  const unpriced = { ...ASKED, price: null, list_price: null };
+  const visit = await onTheDay(page, asked(unpriced));
   await expect(page.getByText(copy.unpriced)).toBeVisible();
   await expect(page.getByRole("button", { name: copy.approve, exact: true })).toHaveCount(0);
   await expect(page.getByText(copy.refund)).toHaveCount(0);
-  await expect(page.getByRole("button", { name: copy.notThisOne })).toBeEnabled();
+
+  const back = { ...unpriced, state: "not_this_one", answered_at: new Date().toISOString() };
+  const sent = await answer(page, visit, "not-this-one", back);
+  await answerAgain(page, { ...visit, fit_approval: back });
+  await page.getByRole("button", { name: copy.notThisOne }).click();
+  await expect(page.getByText(copy.sent("Imran"))).toBeVisible();
+  expect(sent()).toBe(1);
 });
 
 test("sends the hair system back to the technician when it is not the one, to choose again together", async ({
@@ -128,10 +146,24 @@ test("sends the hair system back to the technician when it is not the one, to ch
 }) => {
   const visit = await onTheDay(page, asked());
   const back = { ...ASKED, state: "not_this_one", answered_at: new Date().toISOString() };
-  const sent = await answer(page, visit, "not-this-one", back);
+  // The answer is held until the buttons are looked at: only the one tapped says it is busy.
+  let answerNow: (() => void) | undefined;
+  const held = new Promise<void>((resolve) => {
+    answerNow = resolve;
+  });
+  let sent = 0;
+  await page.route(`**/api/visits/${visit.id}/fit-approval/not-this-one`, async (route) => {
+    sent += 1;
+    await held;
+    await route.fulfill({ json: back });
+  });
   await answerAgain(page, { ...visit, fit_approval: back });
-  await page.getByRole("button", { name: copy.notThisOne }).click();
+  const notThisOne = page.getByRole("button", { name: copy.notThisOne });
+  await notThisOne.click();
+  await expect(notThisOne).toHaveAttribute("aria-busy", "true");
+  await expect(page.getByRole("button", { name: copy.pay("Rs. 26,200") })).not.toHaveAttribute("aria-busy");
+  answerNow?.();
   await expect(page.getByText(copy.sent("Imran"))).toBeVisible();
-  expect(sent()).toBe(1);
+  expect(sent).toBe(1);
   await expect(page.getByRole("button", { name: copy.notThisOne })).toHaveCount(0);
 });

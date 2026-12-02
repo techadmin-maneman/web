@@ -85,6 +85,7 @@ function codeCalls(visitId: string, shown: Approval, show: (changed: Approval) =
 function Asked({ visit, approval, technician }: { visit: VisitSummary; approval: Approval; technician: string }) {
   const { refresh } = useSession();
   const [busy, once] = useOneAtATime();
+  const [tapped, setTapped] = useState<"approve" | "not_this_one">("approve");
   const [codeSending, setCodeSending] = useState(false);
   const [failed, setFailed] = useState(false);
   const [paid, setPaid] = useState(false);
@@ -99,6 +100,7 @@ function Asked({ visit, approval, technician }: { visit: VisitSummary; approval:
   const price = shown.price;
   const approve = () =>
     once(async () => {
+      setTapped("approve");
       setFailed(false);
       const answer = await api.payForFit(visit.id);
       if (!answer.ok || answer.body.kind !== "pay") {
@@ -112,6 +114,7 @@ function Asked({ visit, approval, technician }: { visit: VisitSummary; approval:
     });
   const notThisOne = () =>
     once(async () => {
+      setTapped("not_this_one");
       const answer = await api.fitNotThisOne(visit.id);
       setFailed(!answer.ok);
       if (answer.ok) refresh();
@@ -130,12 +133,24 @@ function Asked({ visit, approval, technician }: { visit: VisitSummary; approval:
       {price === null ? (
         <p className={styles.panelLine}>{copy.unpriced}</p>
       ) : (
-        <Button variant="primary" size="action" disabled={held} busy={busy} onClick={() => void approve()}>
+        <Button
+          variant="primary"
+          size="action"
+          disabled={held}
+          busy={busy && tapped === "approve"}
+          onClick={() => void approve()}
+        >
           {price.amount === 0 ? copy.approve : copy.pay(rupees(price.amount))}
         </Button>
       )}
       {price !== null && price.amount > 0 && <p className={styles.panelNote}>{copy.refund}</p>}
-      <Button variant="quiet" size="control" disabled={held} onClick={() => void notThisOne()}>
+      <Button
+        variant="quiet"
+        size="control"
+        disabled={held}
+        busy={busy && tapped === "not_this_one"}
+        onClick={() => void notThisOne()}
+      >
         {copy.notThisOne}
       </Button>
       {failed && (

@@ -167,11 +167,13 @@ function Kept({ visit, clientNote }: { visit: VisitSummary; clientNote: string |
   );
 }
 
-/** Paid in the app, and the technician still at the hair system: the fit starts next. */
-const fitStarting = (visit: VisitSummary): boolean =>
-  visit.fit_approval?.state === "paid" &&
-  !visit.fit_approval.refunded &&
-  (visit.step === null || visit.step.name === "hair_system");
+/** Paid in the app, or approved with nothing to pay, and the technician still at the hair system: the fit starts next. */
+function fitStarting(visit: VisitSummary, technician: string): string | null {
+  const approval = visit.fit_approval;
+  if (approval === null || (visit.step !== null && visit.step.name !== "hair_system")) return null;
+  if (approval.state === "free") return live.fitApproval.approved(technician);
+  return approval.state === "paid" && !approval.refunded ? live.fitApproval.paid(technician) : null;
+}
 
 function Body({ visit, state, technician }: { visit: VisitSummary; state: LiveState; technician: string }): ReactNode {
   switch (state) {
@@ -192,12 +194,14 @@ function Body({ visit, state, technician }: { visit: VisitSummary; state: LiveSt
       return visit.waits_until === null ? null : (
         <p className={styles.line}>{live.waits(indiaClock(visit.waits_until))}</p>
       );
-    case "in_progress":
-      return fitStarting(visit) ? (
-        <p className={styles.line}>{live.fitApproval.paid(technician)}</p>
-      ) : (
+    case "in_progress": {
+      const starting = fitStarting(visit, technician);
+      return starting === null ? (
         <p className={styles.quiet}>{live.updates(technician)}</p>
+      ) : (
+        <p className={styles.line}>{starting}</p>
       );
+    }
     case "fit_approval":
       return <FitApprovalPanel key={visit.fit_approval?.asks ?? 0} visit={visit} technician={technician} />;
     case "sign_off":
