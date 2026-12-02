@@ -196,6 +196,9 @@ describe("the fit waits for the client to pay", () => {
     await ask(job, "standard", "event-ask-02");
     expect(await approval()).toMatchObject({ state: "paid", tier: NATURAL.tier });
     await env.DB.prepare("UPDATE payments SET refunded_amount = amount WHERE razorpay_payment_id = 'pay_fit_1'").run();
+    // Given back, it is no longer paid for: the fit waits for the next ask to be paid.
+    const refunded = await job.post(path("piece"), { ...A_PIECE, product: NATURAL.tier }, "event-piece-00");
+    expect(await refunded.json()).toMatchObject({ error: { code: "not_paid" } });
     // The first payment's receipt went before the new ask, as it would, the clock here standing still.
     await env.DB.prepare(
       "UPDATE outbound_messages SET created_at = '2026-09-21T06:00:00.000Z' WHERE kind = 'link_paid'",
@@ -220,7 +223,17 @@ describe("the fit waits for the client to pay", () => {
     expect(await entered.json()).toMatchObject({ code: "ALLOFF", price: { amount: 0 } });
     expect(await (await client(`/api/visits/${JOB}/fit-approval/pay`)).json()).toEqual({ kind: "free" });
     expect(payments.made.orders).toEqual([]);
+    // Nothing was paid, so another hair system may be asked for, and this one again.
+    await ask(job, "standard", "event-ask-free-2");
+    expect(await approval()).toMatchObject({ state: "asked", tier: "standard", asks: 2 });
+    await ask(job, NATURAL.tier, "event-ask-free-3");
+    expect(await (await client(`/api/visits/${JOB}/fit-approval/pay`)).json()).toEqual({ kind: "free" });
     expect((await toThePiece(job, { ...A_PIECE, product: NATURAL.tier })).status).toBe(202);
+    // Once fitted, another ask is answered as it stands: the client is never asked to pay for one not fitted.
+    const late = await ask(job, "standard", "event-ask-free-4");
+    expect(late.status).toBe(200);
+    expect(await late.json()).toMatchObject({ state: "free", product: NATURAL.tier, asks: 3, refunded: false });
+    expect(await approval()).toMatchObject({ state: "free", tier: NATURAL.tier, asks: 3 });
     expect((await closeAsDone(job)).status).toBe(202);
     expect(payments.made.links).toEqual([]);
     const told = await env.DB.prepare("SELECT kind FROM outbound_messages WHERE kind = 'nothing_to_pay'").all();

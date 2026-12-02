@@ -10578,6 +10578,10 @@ Request body:
       ],
       "description": "When it was paid; null till then."
     },
+    "refunded": {
+      "type": "boolean",
+      "description": "Paid, and given back in full since: the fit waits until it is asked again and paid."
+    },
     "price": {
       "anyOf": [
         {
@@ -10619,6 +10623,7 @@ Request body:
     "asked_at",
     "answered_at",
     "paid_at",
+    "refunded",
     "price",
     "list_price",
     "code"

@@ -107,6 +107,32 @@ test("a one visit closed as done says it sends the link", async ({ page }) => {
   await expect(stepAction(page)).toHaveText(visit.close);
 });
 
+// Paid for in the client's app before the fit (ADR 0358): closing sends nothing, and the code was the client's.
+test("a one visit paid for in the app closes with no link and no code to enter", async ({ page }) => {
+  const fake = await fakeTech(page);
+  fake.type = "consultation";
+  fake.oneVisit = true;
+  fake.payBeforeFit = true;
+  fake.clientChoice = { product: "natural" };
+  fake.fitApproval = {
+    state: "paid",
+    product: "natural",
+    asks: 1,
+    asked_at: "2026-11-12T07:00:00.000Z",
+    answered_at: "2026-11-12T07:02:00.000Z",
+    paid_at: "2026-11-12T07:02:00.000Z",
+    refunded: false,
+  };
+  startedThrough(fake, ...ALL_BEFORE_THE_CLOSE, "profile", "piece");
+  await page.goto(`/jobs/${JOB_ID}/outcome`);
+  await page.getByRole("radio", { name: steps.outcome.done, exact: true }).click();
+  await expect(stepAction(page)).toHaveText(visit.close);
+  await expect(page.getByLabel(techCopy.oneVisit.code.label)).toHaveCount(0);
+  // Paid in the app: the close says so, never "Pays at the visit".
+  const payment = page.getByRole("term").filter({ hasText: steps.outcome.payment }).locator("xpath=..");
+  await expect(payment.getByRole("definition")).toHaveText(techCopy.oneVisit.linkPaid);
+});
+
 test("Back from a step opens the visit’s plan", async ({ page }) => {
   const fake = await fakeTech(page);
   startedThrough(fake, "before_photos");

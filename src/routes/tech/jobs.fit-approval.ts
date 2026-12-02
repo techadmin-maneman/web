@@ -1,6 +1,6 @@
 // A one visit's hair system, from the technician's side (docs/decisions/0358-the-fit-is-paid-before-it-starts.md):
-// sending the one chosen to the client to approve and pay in their own app, again for another, and asking whether it
-// is paid where Razorpay's word has not come. The ask comes through the phone's outbox with its event ID and is
+// sending the one chosen to the client to approve and pay in their own app, again for another until a piece fitted
+// today has landed, and asking whether it is paid where Razorpay's word has not come. The ask comes through the phone's outbox with its event ID and is
 // answered with the approval as it then stands, never an amount. A job given to another technician, called off or
 // closed since says so, as any write does.
 
@@ -10,6 +10,8 @@ import { offeredProducts } from "../../domain/booking/services.ts";
 import { jobChangesSince, type Superseding } from "../../domain/field/job-events.ts";
 import type { WorkableJob } from "../../domain/field/workable-job.ts";
 import { askFitApproval, checkFitPayment, fitApprovalOf } from "../../domain/money/fit-approvals.ts";
+import { decisionAtVisit } from "../../domain/visits/one-visit.ts";
+import { fitsToday } from "../../policy/one-visit.ts";
 import type { App, AppEnv } from "../../http/context.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
@@ -72,6 +74,12 @@ const checkRoute = techRoute({
 
 type Ctx = Context<AppEnv>;
 
+/** Whether a piece fitted today has landed: what it was fitted on stands, so no other hair system is asked for. */
+async function fittedAlready(db: D1Database, appointmentId: string): Promise<boolean> {
+  const decision = await decisionAtVisit(db, appointmentId);
+  return decision !== null && fitsToday(decision);
+}
+
 /** The job, where it is still this technician's one visit and its client pays in the app; why not otherwise. */
 async function oneVisitJob(c: Ctx): Promise<WorkableJob | "not_found" | "not_here" | { superseding: Superseding }> {
   const job = await namedJob(c, c.req.param("id") ?? "");
@@ -92,6 +100,9 @@ export function registerTechFitApproval(app: App): void {
     const { product } = c.req.valid("json");
     const offered = await offeredProducts(c.env.DB, indiaDate(job.windowStart));
     if (!offered.some((service) => service.tier === product)) return refuse(c, "invalid_request", ["product"]);
+    // Answered as it stands, not refused: a refusal would hold up the phone's queue, and the close behind it.
+    const standing = await fitApprovalOf(c.env.DB, job.id);
+    if (standing !== null && (await fittedAlready(c.env.DB, job.id))) return c.json(standing, 200);
     const asked = await askFitApproval(c.env.DB, {
       appointmentId: job.id,
       technicianId: technicianOf(c).technicianId,

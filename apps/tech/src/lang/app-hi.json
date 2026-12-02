@@ -468,7 +468,23 @@
     "Casual": "कैज़ुअल",
     "Sick": "बीमारी",
     "Privilege": "अर्जित",
-    "Unpaid": "बिना वेतन"
+    "Unpaid": "बिना वेतन",
+    "Send to the client to approve": "क्लाइंट को मंज़ूरी के लिए भेजें",
+    "Waiting for the client to approve and pay": "क्लाइंट की मंज़ूरी और पेमेंट का इंतज़ार",
+    "In their Mane Man app": "उनके Mane Man ऐप में",
+    "Check payment": "पेमेंट देखें",
+    "Not paid yet": "अभी पेमेंट नहीं हुआ",
+    "Checked as often as this hour allows. Try again later.": "इस घंटे जितनी बार देख सकते थे, देख लिया। बाद में फिर से कोशिश करें।",
+    "Couldn’t check. Try again.": "देखा नहीं जा सका। फिर से कोशिश करें।",
+    "Change hair system": "हेयर सिस्टम बदलें",
+    "Can’t pay in the app": "ऐप में पेमेंट नहीं कर सकते",
+    "The client wants another hair system": "क्लाइंट दूसरा हेयर सिस्टम चाहते हैं",
+    "Paid. Start the fit.": "पेमेंट हो गया। फ़िट शुरू करें।",
+    "Nothing to pay. Start the fit.": "कोई पेमेंट नहीं। फ़िट शुरू करें।",
+    "Waiting for the client to pay": "क्लाइंट के पेमेंट का इंतज़ार",
+    "Waiting for ops to refund": "ऑप्स के रिफ़ंड का इंतज़ार",
+    "Ends as a consultation. Ops will call to book the fit.": "कंसल्टेशन के रूप में खत्म होगा। ऑप्स फ़िट बुक करने के लिए कॉल करेंगे।",
+    "The client approves and pays in their app before you fit.": "आपके फ़िट करने से पहले क्लाइंट अपने ऐप में मंज़ूरी देकर पेमेंट करेंगे।"
   },
   "templates": {
     "{rejectBody} Fix it and tap Next.": "{rejectBody} ठीक करें और अगला दबाएँ।"
@@ -1217,6 +1233,10 @@
     {
       "match": "^([^·]+) days? left$",
       "hi": "$1 दिन बाकी"
+    },
+    {
+      "match": "^Paid for ([^·]+)\\. Ops refund it before another is sent\\.$",
+      "hi": "$1 का पेमेंट हो चुका है। दूसरा भेजने से पहले ऑप्स इसे रिफ़ंड करेंगे।"
     }
   ],
   "dateTokens": {

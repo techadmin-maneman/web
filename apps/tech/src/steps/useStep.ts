@@ -3,7 +3,7 @@
 // takes no more steps.
 
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { apiNow } from "@maneman/web-kit/clock";
 import type { EventBody, Job, OutcomeRequest } from "../api.ts";
 import { closed, done, sentBackFor, stepsOf } from "../lib/progress.ts";
@@ -29,6 +29,8 @@ interface Standing<K extends InJobStep> {
   /** Loading until the outbox has been read as well, so a step being put right starts from what it sent. */
   readonly loaded: KeptLoad<Job>;
   readonly retry: () => void;
+  /** Reads the card again with the last one standing meanwhile: for a step waiting on the client, never a flicker. */
+  readonly readAgain: () => void;
   /** This step as it was sent and refused, when the technician is putting it right. */
   readonly refused: Queued | null;
   /** Why ops sent this step back, while the phone has not sent it again (docs/decisions/0246-closed-and-sent-back.md). */
@@ -44,7 +46,11 @@ interface Standing<K extends InJobStep> {
 
 export function useStep<K extends InJobStep>(id: string, step: K): Standing<K> {
   const waiting = useOutbox();
-  const [card, retry] = useJob(id, signatureOf(waiting));
+  const [heard, setHeard] = useState(0);
+  const [card, retry] = useJob(id, `${signatureOf(waiting)}#${String(heard)}`);
+  const readAgain = useCallback(() => {
+    setHeard((times) => times + 1);
+  }, []);
   const [, once] = useOneAtATime();
   const [finishing, setFinishing] = useState(false);
   const loaded = waiting.read ? card : LOADING;
@@ -98,6 +104,7 @@ export function useStep<K extends InJobStep>(id: string, step: K): Standing<K> {
   return {
     loaded: leaves ? LOADING : loaded,
     retry,
+    readAgain,
     refused,
     sentBack,
     queued: waiting.events,

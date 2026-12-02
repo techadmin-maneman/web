@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import { screensOf } from "../../../../../apps/tech/src/visit/engine.ts";
 import { done, nextStep, signedOff, stepsOf } from "../../../../../apps/tech/src/lib/progress.ts";
 import { declinedWhy, heldOf, standingOf } from "../../../../../apps/tech/src/steps/sign-off-standing.ts";
+import { fitPaidFor, fitStandingOf } from "../../../../../apps/tech/src/steps/fit-approval-standing.ts";
 import type { Queued } from "../../../../../apps/tech/src/store/outbox.ts";
 import type { Job } from "../../../../../apps/tech/src/api.ts";
 import { cardStepsFor, stepBefore } from "../../../../../src/policy/in-job-steps.ts";
@@ -170,5 +171,45 @@ describe("a fit's sign-off on the phone", () => {
     expect(
       declinedWhy(card({ state: "declined", declined_reason: "Client in a hurry" }), heldOf(fit, [declined])),
     ).toBe("Client in a hurry");
+  });
+});
+
+describe("a one visit's hair system the client pays for first (ADR 0358)", () => {
+  const job = { ...jobOf("first_fit", true), id: "job-1", fit_approval: null } as unknown as Job;
+  const card = (state: string, product = "natural", refunded = false) =>
+    ({ ...job, fit_approval: { state, product, asks: 1, refunded } }) as unknown as Job;
+  const held = (product: string): Queued =>
+    ({ job_id: "job-1", kind: "fit_approval", body: { product }, state: "waiting" }) as unknown as Queued;
+
+  it("reads the card for the hair system chosen, else the ask the phone holds for it", () => {
+    expect(fitStandingOf(job, "natural", [])).toBe("unasked");
+    expect(fitStandingOf(job, "natural", [held("natural")])).toBe("asked");
+    // An ask held for another hair system is not this one's.
+    expect(fitStandingOf(job, "natural", [held("standard")])).toBe("unasked");
+    expect(fitStandingOf(card("asked"), "natural", [])).toBe("asked");
+    expect(fitStandingOf(card("asked"), "standard", [])).toBe("unasked");
+    expect(fitStandingOf(card("not_this_one"), "natural", [])).toBe("not_this_one");
+    expect(fitStandingOf(card("not_this_one"), "natural", [held("natural")])).toBe("asked");
+    // Nothing fitted that day lets the ask go; asked again, it starts over.
+    expect(fitStandingOf(card("withdrawn"), "natural", [])).toBe("unasked");
+  });
+
+  it("fits only the hair system paid for or left free, and sends another only after a free one", () => {
+    expect(fitStandingOf(card("paid"), "natural", [held("natural")])).toBe("paid");
+    expect(fitStandingOf(card("paid"), "standard", [])).toBe("other_paid");
+    expect(fitStandingOf(card("free"), "natural", [])).toBe("free");
+    // Nothing was paid, so another hair system is as good as unsent.
+    expect(fitStandingOf(card("free"), "standard", [])).toBe("unasked");
+    expect(fitPaidFor(card("paid"), "natural")).toBe(true);
+    expect(fitPaidFor(card("free"), "natural")).toBe(true);
+    expect(fitPaidFor(card("paid"), "standard")).toBe(false);
+    expect(fitPaidFor(card("asked"), "natural")).toBe(false);
+  });
+
+  it("reads a payment ops gave back in full as unsent, for this hair system and another", () => {
+    expect(fitStandingOf(card("paid", "natural", true), "natural", [])).toBe("unasked");
+    expect(fitStandingOf(card("paid", "natural", true), "standard", [])).toBe("unasked");
+    expect(fitStandingOf(card("paid", "natural", true), "standard", [held("standard")])).toBe("asked");
+    expect(fitPaidFor(card("paid", "natural", true), "natural")).toBe(false);
   });
 });

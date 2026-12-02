@@ -112,6 +112,9 @@ export interface Fake {
   service: Card["service"];
   /** What the one visit's client decided, as its piece step landed; the fake records it as the step lands. */
   clientChoice: Card["client_choice"];
+  /** Whether the one visit's client pays in their app before the fit (ADR 0358), and that approval as it stands. */
+  payBeforeFit: boolean;
+  fitApproval: Card["fit_approval"];
   /** The client's pieces on the card. */
   pieces: Piece[];
   /** The hair systems the technician's kit holds, on the card. */
@@ -296,6 +299,8 @@ export async function fakeTech(page: Page, empty = false, on: Page | BrowserCont
     discountCode: null,
     service: null,
     clientChoice: null,
+    payBeforeFit: false,
+    fitApproval: null,
     pieces: [],
     kitHairSystems: [],
     kit: { held: [], coming: [], returned: [], forecast: [], visits: 0, pieces: [], asked: null },
@@ -403,6 +408,8 @@ export async function fakeTech(page: Page, empty = false, on: Page | BrowserCont
       discountCode: fake.discountCode,
       service: fake.service,
       clientChoice: fake.clientChoice,
+      payBeforeFit: fake.payBeforeFit,
+      fitApproval: fake.fitApproval,
       kitHairSystems: fake.kitHairSystems,
       alerts: fake.alerts,
       handoff: fake.handoff,
@@ -622,6 +629,26 @@ export async function fakeTech(page: Page, empty = false, on: Page | BrowserCont
         return reply(route, 200, { outcome: "resent" });
       }
       if (path.endsWith("/finish-ask")) return reply(route, 204);
+      // A one visit's hair system sent to the client to approve and pay for, and Razorpay asked whether it is paid
+      // (docs/decisions/0358-the-fit-is-paid-before-it-starts.md): the test pays it by setting the approval itself.
+      if (path.endsWith("/fit-approval")) {
+        const product = body?.product ?? "";
+        const asked = new Date().toISOString();
+        const asks = (fake.fitApproval?.asks ?? 0) + 1;
+        fake.fitApproval = {
+          state: "asked",
+          product,
+          asks,
+          asked_at: asked,
+          answered_at: null,
+          paid_at: null,
+          refunded: false,
+        };
+        return reply(route, 200, fake.fitApproval);
+      }
+      if (path.endsWith("/fit-approval/check")) {
+        return fake.fitApproval === null ? refuse(route, 404, "not_found") : reply(route, 200, fake.fitApproval);
+      }
       // Fit today (ADR 0299): a test that books it answers the call itself; here, nothing to book.
       if (path.endsWith("/fit-today")) return refuse(route, 404, "not_found");
       if (path.endsWith("/no-show")) {

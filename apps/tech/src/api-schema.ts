@@ -6370,6 +6370,8 @@ export interface components {
             answered_at: string | null;
             /** @description When it was paid; null till then. */
             paid_at: string | null;
+            /** @description Paid, and given back in full since: the fit waits until it is asked again and paid. */
+            refunded: boolean;
         };
         SignOff: {
             /**

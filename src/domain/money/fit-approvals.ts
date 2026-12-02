@@ -29,6 +29,8 @@ export interface FitApproval {
   readonly asked_at: string;
   readonly answered_at: string | null;
   readonly paid_at: string | null;
+  /** Paid, and given back in full since: asked again before the fit starts. */
+  readonly refunded: boolean;
 }
 
 interface ApprovalRow {
@@ -43,17 +45,16 @@ interface ApprovalRow {
   readonly order_amount: number | null;
   readonly order_use_id: string | null;
   readonly razorpay_payment_id: string | null;
+  /** 1 where its payment was given back in full. */
+  readonly given_back: number;
 }
-
-const COLUMNS = `appointment_id, tier, state, asks, asked_at, answered_at, paid_at, razorpay_order_id, order_amount,
-  order_use_id, razorpay_payment_id`;
-
-/** Paid, or free: the fit may start, and nothing asks again. */
-const SETTLED = "('paid', 'free')";
 
 /** A paid approval whose payment ops gave back in full: it may be asked again. */
 const GIVEN_BACK = `EXISTS (SELECT 1 FROM payments p WHERE p.razorpay_payment_id = fit_approvals.razorpay_payment_id
   AND p.refunded_amount >= p.amount)`;
+
+const COLUMNS = `appointment_id, tier, state, asks, asked_at, answered_at, paid_at, razorpay_order_id, order_amount,
+  order_use_id, razorpay_payment_id, (${GIVEN_BACK}) AS given_back`;
 
 /**
  * A visit still open: not cancelled, and no close landed, from the technician's phone or by ops' hand. An ask on a
@@ -76,6 +77,7 @@ const approvalOfRow = (row: ApprovalRow): FitApproval => ({
   asked_at: row.asked_at,
   answered_at: row.answered_at,
   paid_at: row.paid_at,
+  refunded: row.state === "paid" && row.given_back === 1,
 });
 
 const rowOf = (db: D1Database, appointmentId: string): Promise<ApprovalRow | null> =>
@@ -88,12 +90,14 @@ export async function fitApprovalOf(db: D1Database, appointmentId: string): Prom
 }
 
 /**
- * Whether the fit of this hair system may start: the one approved, paid for or free. Another hair system after paying
- * waits until ops give the payment back in full and the technician asks again (ADR 0358, decision 5).
+ * Whether the fit of this hair system may start: the one approved, paid for and not given back, or free. Another hair
+ * system after paying waits until ops give the payment back in full and the technician asks again (ADR 0358,
+ * decision 5).
  */
 export async function fitMayStart(db: D1Database, appointmentId: string, product: string): Promise<boolean> {
   const row = await rowOf(db, appointmentId);
-  return row !== null && (row.state === "paid" || row.state === "free") && row.tier === product;
+  if (row?.tier !== product) return false;
+  return row.state === "free" || (row.state === "paid" && row.given_back !== 1);
 }
 
 /** What is left of a payment once refunds are taken off; 0 for one not captured. */
@@ -118,8 +122,9 @@ export interface FitAsk {
 
 /**
  * Asks the client to approve the hair system chosen, first or again: another hair system, or the same one asked
- * again, which the client is told of afresh. Nothing changes one free, or one paid until ops give the payment back in
- * full, as for a dearer hair system after paying (ADR 0358, decision 5), and an event sent again lands once. Answers the approval as it then stands.
+ * again, which the client is told of afresh, as is one a code left free, since nothing was paid. Nothing changes one
+ * paid until ops give the payment back in full, as for a dearer hair system after paying (ADR 0358, decision 5), and
+ * an event sent again lands once. Answers the approval as it then stands.
  */
 export async function askFitApproval(db: D1Database, ask: FitAsk): Promise<FitApproval | null> {
   await db
@@ -131,7 +136,7 @@ export async function askFitApproval(db: D1Database, ask: FitAsk): Promise<FitAp
          answered_at = NULL, unpaid_alerted_at = NULL, razorpay_payment_id = NULL, paid_at = NULL, ${NO_ORDER},
          updated_at = excluded.updated_at
        WHERE ask_event_id IS NOT excluded.ask_event_id
-         AND (state NOT IN ${SETTLED} OR (state = 'paid' AND ${GIVEN_BACK}))`,
+         AND (state <> 'paid' OR ${GIVEN_BACK})`,
     )
     .bind(ask.appointmentId, ask.product, ask.eventId, ask.technicianId, ask.now.toISOString())
     .run();
