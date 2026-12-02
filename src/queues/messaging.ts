@@ -197,6 +197,20 @@ export const messageHeldBack = (
     mobileE164: row.mobile_e164,
   });
 
+/** A visit's message, the paid-in-app wording where the client pays so, unless the visit changed since it was written. */
+async function visitContent(
+  db: D1Database,
+  kind: VisitMessageKind,
+  row: MessageRow,
+  at: { readonly now: Date; readonly paysInApp: boolean },
+): Promise<Content> {
+  const composed = paidInApp(await composeVisitMessage(db, kind, row.subject_id, row.person_id), at.paysInApp);
+  if ("skip" in composed) return composed;
+  const writtenAt = new Date(row.created_at);
+  const stale = await isMessageStale({ db, kind, appointmentId: row.subject_id, writtenAt, now: at.now });
+  return stale === null ? composed : { skip: stale };
+}
+
 /**
  * What a message of its kind says, as things stand now, or why it is not sent. Every kind is answered: one added to
  * MESSAGE_KINDS and answered nowhere here fails to build, for the switch then has no return for it.
@@ -208,19 +222,7 @@ async function contentOf(
   at: { readonly now: Date; readonly paysInApp: boolean },
 ): Promise<Content> {
   const { now } = at;
-  if (isVisitKind(row.kind)) {
-    const composed = paidInApp(await composeVisitMessage(db, row.kind, row.subject_id, row.person_id), at.paysInApp);
-    if ("skip" in composed) return composed;
-    const stale = await isMessageStale({
-      db,
-      kind: row.kind,
-      appointmentId: row.subject_id,
-      writtenAt: new Date(row.created_at),
-      now,
-    });
-    if (stale !== null) return { skip: stale };
-    return composed;
-  }
+  if (isVisitKind(row.kind)) return visitContent(db, row.kind, row, at);
   if (isSiteNoticeKind(row.kind)) return composeSiteNotice(db, { kind: row.kind, personId: row.person_id }, now);
   switch (row.kind) {
     case "tryon_result":
