@@ -30,7 +30,7 @@ const showFootage = isShown(footage);
 
 <section class="hero on-ink" data-section="hero">
   {showFootage && posters !== undefined && (
-    <div class="footage">
+    <div class="footage" data-subject={footage.subject}>
       <picture>
         <source media={PHONE_SCREEN} srcset={posters.phone} width={PHONE_POSTER.width} height={PHONE_POSTER.height} />
         <img class="poster" src={posters.wide} alt="" width="1440" height="810" fetchpriority="high" />
@@ -183,6 +183,17 @@ const showFootage = isShown(footage);
     object-fit: cover;
     display: block;
     transform: scaleX(-1);
+  }
+  /* A wide cut whose subject stands at the right, as a panel: a screen narrower than the film, as a tablet held
+     upright, crops the film's sides about it, never off it; a short laptop window crops mostly its foot, so heads stay
+     in view. Drawn mirrored, the screen's right is the file's left. A phone's cut is upright and centred. */
+  .footage[data-subject="right"] :is(.poster, video) {
+    object-position: 20% 30%;
+  }
+  @media (max-width: 600px) {
+    .footage[data-subject="right"] :is(.poster, video) {
+      object-position: 50% 50%;
+    }
   }
   .scrim {
     position: absolute;

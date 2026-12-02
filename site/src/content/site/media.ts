@@ -14,6 +14,8 @@ export interface HeroFootage {
   readonly poster: string;
   /** The frame the phone cut opens on; without one, a phone shows the wide poster's upright centre. */
   readonly phonePoster?: string;
+  /** Where the wide cut's subject stands on screen, where not in its middle: a screen that crops its sides keeps it. */
+  readonly subject?: "right";
   readonly tag: string;
 }
 
@@ -34,15 +36,15 @@ export const heroFootage = {
 } satisfies HeroFootage;
 
 /**
- * Gurgaon's page's hero (docs/decisions/0321-the-gurgaon-page.md): clients and the founder before and after, from
- * the launch films, each poster the frame its cut opens on. The phone's is 406 x 720, without sound, under 800 KB, as
- * the home page's is. The wide film puts that upright cut beside the words as a panel, whole heads and hairlines in
- * the band no laptop's crop reaches, on a soft wash of its own colours (docs/decisions/0353-the-gurgaon-heros-wide-cut.md);
- * drawn mirrored, the panel at the left of the file shows at the right:
+ * Gurgaon's page's hero (docs/decisions/0353-the-gurgaon-heros-wide-cut.md): clients and the founder before and after,
+ * from the launch films, each poster the frame its cut opens on. The phone's is 406 x 720, without sound, under 800 KB,
+ * as the home page's is. The wide film puts that upright cut beside the words as a panel, whole heads and hairlines,
+ * on a soft wash of its own colours; drawn mirrored, the panel at the left of the file shows at the right:
  * ffmpeg -i gurgaon-hero-phone.mp4 -filter_complex "[0:v]split=2[a][b];[a]scale=1280:-2,crop=1280:720,scale=160:90,
  *   gblur=sigma=12,scale=1280:720,eq=brightness=-0.06:saturation=0.8[bg];[b]scale=304:540,format=yuva420p,
  *   geq=lum='p(X,Y)':cb='p(X,Y)':cr='p(X,Y)':a='255*clip(min(min(X,W-1-X),min(Y,H-1-Y))/32,0,1)'[fg];
- *   [bg][fg]overlay=131:90,format=yuv420p" -an -c:v libx264 -preset slow -crf 28 -movflags +faststart gurgaon-hero.mp4
+ *   [bg][fg]overlay=107:90,format=yuv420p,setsar=1" -an -c:v libx264 -preset slow -crf 28 -movflags +faststart
+ *   gurgaon-hero.mp4
  * and its poster: ffmpeg -i gurgaon-hero.mp4 -frames:v 1 -q:v 4 gurgaon-hero-poster.jpg
  */
 export const gurgaonHeroFootage = {
@@ -51,6 +53,7 @@ export const gurgaonHeroFootage = {
   phoneVideo: "gurgaon-hero-phone.mp4",
   poster: "gurgaon-hero-poster.jpg",
   phonePoster: "gurgaon-hero-phone-poster.jpg",
+  subject: "right",
   tag: "Placeholder footage",
 } satisfies HeroFootage;
 
