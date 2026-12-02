@@ -4,8 +4,9 @@
 import { ChoiceGroup, Radio } from "@maneman/ui/Field";
 import { SectionHead } from "@maneman/ui/SectionHead";
 import type { Job } from "../api.ts";
-import { badges, steps as copy } from "../content.ts";
+import { badges, oneVisit, steps as copy } from "../content.ts";
 import { IN_A_SET } from "../lib/sets.ts";
+import { paidAndKept } from "./fit-approval-standing.ts";
 import { useOutbox } from "../lib/useOutbox.ts";
 import shared from "./steps.module.css";
 import styles from "./outcome.module.css";
@@ -56,6 +57,17 @@ export function GoingAheadRows(props: { answer: boolean | null; onAnswer: (value
   );
 }
 
+/**
+ * How the visit is paid, by its badge; a one visit paid in the app before the fit, by its approval: paid, or nothing to
+ * pay, and else no row, as nothing is paid at the visit (docs/decisions/0358-the-fit-is-paid-before-it-starts.md).
+ */
+function paymentOf(job: Job): string | null {
+  if (!job.pay_before_fit) return badges[job.badge];
+  const approval = job.fit_approval;
+  if (paidAndKept(approval)) return oneVisit.linkPaid;
+  return approval?.state === "free" ? badges.free : null;
+}
+
 /** What the close sends, before it goes: whose visit, how it is paid, and the photographs and where they stand. */
 export function Summary({ job }: { job: Job }) {
   const { frames } = useOutbox();
@@ -65,7 +77,7 @@ export function Summary({ job }: { job: Job }) {
     waiting > 0 ? copy.outcome.uploading(sets * IN_A_SET + waiting) : copy.outcome.photosSent(sets * IN_A_SET);
   const rows = [
     [copy.outcome.client, job.client?.name ?? null],
-    [copy.outcome.payment, badges[job.badge]],
+    [copy.outcome.payment, paymentOf(job)],
     [copy.outcome.photos, photos],
   ] as const;
   return (

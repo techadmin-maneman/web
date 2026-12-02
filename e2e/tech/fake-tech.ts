@@ -635,7 +635,15 @@ export async function fakeTech(page: Page, empty = false, on: Page | BrowserCont
         const product = body?.product ?? "";
         const asked = new Date().toISOString();
         const asks = (fake.fitApproval?.asks ?? 0) + 1;
-        fake.fitApproval = { state: "asked", product, asks, asked_at: asked, answered_at: null, paid_at: null };
+        fake.fitApproval = {
+          state: "asked",
+          product,
+          asks,
+          asked_at: asked,
+          answered_at: null,
+          paid_at: null,
+          refunded: false,
+        };
         return reply(route, 200, fake.fitApproval);
       }
       if (path.endsWith("/fit-approval/check")) {

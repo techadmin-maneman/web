@@ -1483,6 +1483,8 @@ export const fitApproval = localised({
   /** "Paid for Mane Man Natural. Ops refund it before another is sent." */
   paidFor: (product: string) => `Paid for ${product}. Ops refund it before another is sent.`,
   unfinished: "Waiting for the client to pay",
+  /** Another hair system was paid for: this one is sent once ops give that payment back. */
+  refundFirst: "Waiting for ops to refund",
 } as const);
 
 /** Ask ops to reschedule, from the job (./job/Reschedule.tsx). */

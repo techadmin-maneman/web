@@ -32,7 +32,8 @@ The owner's answers to the plan's questions, the same day:
 
 1. **The technician sends the hair system chosen to the client** (`POST /api/tech/jobs/{id}/fit-approval`, through the
    phone's outbox like the sign-off's ask): one row a visit in `fit_approvals` (migration 0250), asked again for another
-   hair system, or the same one, which tells the client afresh. The technician never sees an amount. The ask reaches the
+   hair system, or the same one, which tells the client afresh, until a piece fitted today has landed: an ask after it
+   is answered with the approval as it stands. The technician never sees an amount. The ask reaches the
    client as an alert in their app, pushed where they allow it (`fit_approval_asked`, ADR 0255), never on WhatsApp.
 2. **The client approves and pays in their own app.** Their visit carries the hair system, its price on the visit's
    day (`fittedPrice`, as the link priced it) and what is left once their code is off, in whole rupees (ADR 0357). They
@@ -49,7 +50,8 @@ The owner's answers to the plan's questions, the same day:
    asks of an order made and unpaid from a quarter of an hour on, for three days. A payment on an order let go since,
    or after the visit closed, paid for nothing, and ops refund it in full (`fit_paid_off_order`).
 4. **The fit waits for it.** With `PAY_BEFORE_FIT` on and payments online, a one visit's piece step that fits today is
-   refused (`not_paid`, 409) until the approval is paid or free, for the same hair system.
+   refused (`not_paid`, 409) until the approval is paid or free, for the same hair system. A payment given back in full
+   since pays for nothing: the card says so (`refunded`), and the fit waits for the next ask to be paid.
 5. **A hair system changed after paying** waits until ops give the payment back in full; the technician then asks
    again and the client pays the new one, with its own receipt. The owner's D3 had a cheaper one fitted on the same
    payment and the difference given back; that waits until a visit's invoice follows a part refund (it is raised at

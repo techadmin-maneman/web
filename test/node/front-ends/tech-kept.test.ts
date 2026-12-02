@@ -439,6 +439,18 @@ describe("a job’s card", () => {
     expect(await loadJob("a")).toMatchObject({ value: { fit_approval: { asks: 2, state: "paid" } } });
   });
 
+  it("reads a card the phone kept before the approval was on it, taking the API's", async () => {
+    const { fit_approval: _none, ...before } = { ...card("a", TODAY), one_visit: true, pay_before_fit: true };
+    await keepJob(before as Parameters<typeof keepJob>[0]);
+    const approval = { state: "asked", product: "natural", asks: 1, asked_at: "2026-11-12T07:00:00.000Z" };
+    const asked = { ...approval, answered_at: null, paid_at: null, refunded: false };
+    api({ "/api/tech/jobs/a": { status: 200, json: { ...before, fit_approval: null } } });
+    expect(await loadJob("a")).toMatchObject({ value: { fit_approval: null } });
+    await keepJob(before as Parameters<typeof keepJob>[0]);
+    api({ "/api/tech/jobs/a": { status: 200, json: { ...before, fit_approval: asked } } });
+    expect(await loadJob("a")).toMatchObject({ value: { fit_approval: { asks: 1, state: "asked" } } });
+  });
+
   it("asks the client for the hair system chosen last, where the phone still held the ask for another", async () => {
     await dropOtherAsk("a", { product: "standard" });
     await queue("fit_approval", "a", { product: "natural" });

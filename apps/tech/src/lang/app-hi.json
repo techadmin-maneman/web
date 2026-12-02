@@ -482,6 +482,7 @@
     "Paid. Start the fit.": "पेमेंट हो गया। फ़िट शुरू करें।",
     "Nothing to pay. Start the fit.": "कोई पेमेंट नहीं। फ़िट शुरू करें।",
     "Waiting for the client to pay": "क्लाइंट के पेमेंट का इंतज़ार",
+    "Waiting for ops to refund": "ऑप्स के रिफ़ंड का इंतज़ार",
     "Ends as a consultation. Ops will call to book the fit.": "कंसल्टेशन के रूप में खत्म होगा। ऑप्स फ़िट बुक करने के लिए कॉल करेंगे।",
     "The client approves and pays in their app before you fit.": "आपके फ़िट करने से पहले क्लाइंट अपने ऐप में मंज़ूरी देकर पेमेंट करेंगे।"
   },

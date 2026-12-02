@@ -176,8 +176,8 @@ describe("a fit's sign-off on the phone", () => {
 
 describe("a one visit's hair system the client pays for first (ADR 0358)", () => {
   const job = { ...jobOf("first_fit", true), id: "job-1", fit_approval: null } as unknown as Job;
-  const card = (state: string, product = "natural") =>
-    ({ ...job, fit_approval: { state, product, asks: 1 } }) as unknown as Job;
+  const card = (state: string, product = "natural", refunded = false) =>
+    ({ ...job, fit_approval: { state, product, asks: 1, refunded } }) as unknown as Job;
   const held = (product: string): Queued =>
     ({ job_id: "job-1", kind: "fit_approval", body: { product }, state: "waiting" }) as unknown as Queued;
 
@@ -204,5 +204,12 @@ describe("a one visit's hair system the client pays for first (ADR 0358)", () =>
     expect(fitPaidFor(card("free"), "natural")).toBe(true);
     expect(fitPaidFor(card("paid"), "standard")).toBe(false);
     expect(fitPaidFor(card("asked"), "natural")).toBe(false);
+  });
+
+  it("reads a payment ops gave back in full as unsent, for this hair system and another", () => {
+    expect(fitStandingOf(card("paid", "natural", true), "natural", [])).toBe("unasked");
+    expect(fitStandingOf(card("paid", "natural", true), "standard", [])).toBe("unasked");
+    expect(fitStandingOf(card("paid", "natural", true), "standard", [held("standard")])).toBe("asked");
+    expect(fitPaidFor(card("paid", "natural", true), "natural")).toBe(false);
   });
 });

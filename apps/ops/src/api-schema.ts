@@ -30380,6 +30380,8 @@ export interface components {
             answered_at: string | null;
             /** @description When it was paid; null till then. */
             paid_at: string | null;
+            /** @description Paid, and given back in full since: the fit waits until it is asked again and paid. */
+            refunded: boolean;
             /** @description What the client pays, GST included, their code taken off; null while it has no price that day. */
             price: components["schemas"]["FitPrice"] | null;
             /** @description The price before the code. */

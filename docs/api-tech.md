@@ -10953,6 +10953,10 @@ One of the client's try-on looks, under the card's own unlock, never cached
         }
       ],
       "description": "When it was paid; null till then."
+    },
+    "refunded": {
+      "type": "boolean",
+      "description": "Paid, and given back in full since: the fit waits until it is asked again and paid."
     }
   },
   "required": [
@@ -10961,7 +10965,8 @@ One of the client's try-on looks, under the card's own unlock, never cached
     "asks",
     "asked_at",
     "answered_at",
-    "paid_at"
+    "paid_at",
+    "refunded"
   ],
   "additionalProperties": false
 }

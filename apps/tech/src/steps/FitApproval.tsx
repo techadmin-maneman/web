@@ -12,7 +12,7 @@ import { fitApproval as copy, oneVisit } from "../content.ts";
 import { useSession } from "../session.ts";
 import { dropOtherAsk } from "../store/fit-asks.ts";
 import { queue, replay, type Queued } from "../store/outbox.ts";
-import { fitStandingOf, type FitStanding } from "./fit-approval-standing.ts";
+import { fitStandingOf, holdsAsk, type FitStanding } from "./fit-approval-standing.ts";
 import styles from "./fit-approval.module.css";
 
 /** How often the card is read again while the client is to pay. */
@@ -35,32 +35,55 @@ function focusRows(name: string): void {
 }
 
 /**
+ * Whether the card on screen was read before the ask the phone held for this hair system went: it is still asked, till
+ * the next card read counts it, so the step never offers to send it twice. A refused ask is read again as well.
+ */
+function useAskGoing(job: Job, product: string | null, queued: readonly Queued[]): boolean {
+  const holding = product !== null && holdsAsk(job, product, queued);
+  const [was, setWas] = useState<{ product: string | null; holding: boolean; card: Job | null }>({
+    product,
+    holding,
+    card: null,
+  });
+  if (was.product !== product || was.holding !== holding) {
+    setWas({ product, holding, card: was.product === product && was.holding && !holding ? job : null });
+  }
+  return was.product === product && !holding && was.card === job;
+}
+
+/** What it waits on: the client's payment, or ops giving back another hair system's. */
+const UNFINISHED: Partial<Record<FitStanding, string>> = { asked: copy.unfinished, other_paid: copy.refundFirst };
+
+/**
  * The step's part in the ask for the hair system to be paid for first, null for none: where it stands, the action's
- * words and what it waits on, and the send. While the client is to pay, the card is read again, the last one standing.
+ * words and what it waits on, and the send. While the client is to pay, or ops to give another payment back, the card
+ * is read again, the last one standing.
  */
 export function useFitAsk(
   job: Job,
   product: string | null,
   listen: { readonly queued: readonly Queued[]; readonly readAgain: () => void },
 ) {
-  const standing = product === null ? null : fitStandingOf(job, product, listen.queued);
+  const read = product === null ? null : fitStandingOf(job, product, listen.queued);
+  const going = useAskGoing(job, product, listen.queued);
+  const standing = going && (read === "unasked" || read === "not_this_one") ? "asked" : read;
   const [busy, once] = useOneAtATime();
   const { readAgain } = listen;
   useEffect(() => {
-    if (standing !== "asked") return;
+    if (standing !== "asked" && standing !== "other_paid") return;
     const timer = setInterval(readAgain, LISTEN_MS);
     return () => {
       clearInterval(timer);
     };
   }, [standing, readAgain]);
-  // Another hair system paid for is sent once ops give that payment back; till then the API answers it unchanged.
-  const sends = standing === "unasked" || standing === "not_this_one" || standing === "other_paid";
+  const sends = standing === "unasked" || standing === "not_this_one";
   return {
     standing,
     sends,
     busy,
-    action: sends ? copy.send : undefined,
-    unfinished: standing === "asked" ? copy.unfinished : undefined,
+    // Another hair system paid for waits, dimmed, until ops give that payment back; the card then lets it go.
+    action: sends || standing === "other_paid" ? copy.send : undefined,
+    unfinished: standing === null ? undefined : UNFINISHED[standing],
     send: () =>
       void once(async () => {
         if (product === null) return;
@@ -153,6 +176,8 @@ export function FitApproval(props: {
       {copy.cannotPay}
     </Way>
   );
+  // Once sent, another may be chosen: while the client is to pay, after they asked for another, or after another was paid.
+  const changes = standing === "asked" || standing === "not_this_one" || standing === "other_paid";
   const paidFor = job.products.find((one) => one.tier === job.fit_approval?.product)?.name ?? oneVisit.chosenProduct;
   return (
     <div className={styles.content}>
@@ -161,7 +186,7 @@ export function FitApproval(props: {
       {standing === "other_paid" && <ProblemCard live className={styles.flag} title={copy.paidFor(paidFor)} />}
       <div className={styles.ways}>
         {standing === "asked" && <CheckPayment job={job} readAgain={props.readAgain} />}
-        {(standing === "asked" || standing === "other_paid") && <Way onClick={change}>{copy.change}</Way>}
+        {changes && <Way onClick={change}>{copy.change}</Way>}
         {standing === "asked" && (
           <Way
             onClick={() => {

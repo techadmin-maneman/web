@@ -30,6 +30,9 @@ const approvalFields = {
   asked_at: z.iso.datetime(),
   answered_at: z.union([z.iso.datetime(), z.null()]).openapi({ description: "When the client last answered." }),
   paid_at: z.union([z.iso.datetime(), z.null()]).openapi({ description: "When it was paid; null till then." }),
+  refunded: z.boolean().openapi({
+    description: "Paid, and given back in full since: the fit waits until it is asked again and paid.",
+  }),
 };
 
 export const FitApprovalSchema = z.object(approvalFields).strict().openapi("FitApproval");

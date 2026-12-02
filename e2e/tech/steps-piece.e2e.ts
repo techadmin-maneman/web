@@ -6,7 +6,7 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { JOB_ID, ONE_VISIT_CHECKLIST, ROHITS_PIECE, ROHITS_PROFILE, todayInIndia } from "./fixtures.ts";
-import { queuedOnPhone } from "./on-phone.ts";
+import { heldOnPhone, queuedOnPhone } from "./on-phone.ts";
 import { fakeTech, type Fake } from "./fake-tech.ts";
 import { holding, startedThrough, writesTo, throughTheTasks } from "./steps-fixtures.ts";
 import * as techCopy from "../../apps/tech/src/content.ts";
@@ -460,6 +460,7 @@ const PAID = {
   asked_at: "2026-11-12T07:00:00.000Z",
   answered_at: "2026-11-12T07:02:00.000Z",
   paid_at: "2026-11-12T07:02:00.000Z",
+  refunded: false,
 } as const;
 
 test.describe("the piece of a consultation and fit in one visit", () => {
@@ -544,12 +545,36 @@ test.describe("the piece of a consultation and fit in one visit", () => {
     await expect.poll(() => writesTo(fake, "piece").length).toBe(1);
   });
 
-  test("says the client wants another hair system, and sends the one chosen again", async ({ page }) => {
+  // The card read as the ask was queued comes back after the ask landed: it never offers to send it again.
+  test("keeps waiting while the card on screen was read before the ask landed", async ({ page }) => {
+    const fake = await onTheChoice(page, true);
+    await page.getByRole("radio", { name: "Mane Man Natural", exact: true }).click();
+    // No read is under way to answer first: the next card read is held.
+    await page.waitForLoadState("networkidle");
+    const held = Promise.withResolvers<null>();
+    await page.route(`**/api/tech/jobs/${JOB_ID}`, async (route) => {
+      await held.promise;
+      await route.fallback();
+    });
+    await stepAction(page).click();
+    await expect.poll(() => writesTo(fake, "fit-approval").length).toBe(1);
+    await expect.poll(async () => (await heldOnPhone(page)).outbox).toBe(0);
+    // The screen hears the ask go while the card is still on its way, well before the read gives up: it waits on.
+    await page.waitForTimeout(500);
+    await expect(page.getByText(techCopy.fitApproval.waiting, { exact: true })).toBeVisible({ timeout: 500 });
+    await expect(stepAction(page)).toBeDisabled({ timeout: 500 });
+    held.resolve(null);
+    await expect(page.getByText(techCopy.fitApproval.unfinished, { exact: true })).toBeVisible();
+    await expect(stepAction(page)).toBeDisabled();
+  });
+
+  test("says the client wants another hair system, with the way to choose another", async ({ page }) => {
     const fake = await onTheChoice(page, true);
     fake.fitApproval = { ...PAID, state: "not_this_one", paid_at: null };
     await page.reload();
     await page.getByRole("radio", { name: "Mane Man Natural", exact: true }).click();
     await expect(page.getByRole("alert").filter({ hasText: techCopy.fitApproval.notThisOne })).toBeVisible();
+    await expect(page.getByRole("button", { name: techCopy.fitApproval.change, exact: true })).toBeVisible();
     await expect(stepAction(page)).toHaveText(techCopy.fitApproval.send);
     await stepAction(page).click();
     await expect.poll(() => writesTo(fake, "fit-approval").length).toBe(1);
@@ -574,21 +599,34 @@ test.describe("the piece of a consultation and fit in one visit", () => {
     await expect(stepAction(page)).toHaveText(techCopy.visit.next(techCopy.steps.checklistTitles.consultation));
   });
 
-  // Another hair system paid for waits until ops give it back; the technician may choose it again, or send this one.
-  test("says another hair system was paid for, with the way back to it", async ({ page }) => {
+  // Another hair system paid for waits until ops give it back; the technician may choose it again, or send this one
+  // once the card, read again every few seconds, says the payment was given back.
+  test("says another hair system was paid for, and sends this one once it is refunded", async ({ page }) => {
+    await page.clock.install();
     const fake = await onTheChoice(page, true);
     fake.fitApproval = PAID;
     fake.kitHairSystems = [...holding("natural", "MM-NAT-5120-A"), ...holding("essential", "MM-ESS-5120-A")];
     await page.reload();
-    await page.getByRole("radio", { name: "Mane Man Essential", exact: true }).click();
+    const essential = page.getByRole("radio", { name: "Mane Man Essential", exact: true });
+    await essential.click();
     await expect(
       page.getByRole("alert").filter({ hasText: techCopy.fitApproval.paidFor("Mane Man Natural") }),
     ).toBeVisible();
     await expect(page.getByText(techCopy.steps.piece.pointAt)).toHaveCount(0);
     await expect(stepAction(page)).toHaveText(techCopy.fitApproval.send);
+    await expect(stepAction(page)).toBeDisabled();
+    await expect(page.getByText(techCopy.fitApproval.refundFirst, { exact: true })).toBeVisible();
     await page.getByRole("button", { name: techCopy.fitApproval.change, exact: true }).click();
     await page.getByRole("radio", { name: "Mane Man Natural", exact: true }).click();
     await expect(page.getByRole("status").filter({ hasText: techCopy.fitApproval.paid })).toBeVisible();
+
+    await essential.click();
+    fake.fitApproval = { ...PAID, refunded: true };
+    await page.clock.fastForward(5_000);
+    await expect(stepAction(page)).toBeEnabled();
+    await stepAction(page).click();
+    await expect.poll(() => writesTo(fake, "fit-approval").length).toBe(1);
+    expect(writesTo(fake, "fit-approval")[0]?.body).toEqual({ product: "essential" });
   });
 
   test("records that the client decided against it, and asks for no label", async ({ page }) => {
@@ -700,6 +738,8 @@ test.describe("the piece of a consultation and fit in one visit", () => {
     await page.getByRole("radio", { name: techCopy.steps.outcome.done, exact: true }).click();
     await expect(page.getByText(techCopy.oneVisit.endsBookLater, { exact: true })).toBeVisible();
     await expect(page.getByLabel(techCopy.oneVisit.code.label)).toHaveCount(0);
+    // Nothing is paid at the visit, and nothing was paid in the app.
+    await expect(page.getByRole("term").filter({ hasText: techCopy.steps.outcome.payment })).toHaveCount(0);
     await expect(stepAction(page)).toHaveText(techCopy.visit.close);
   });
 

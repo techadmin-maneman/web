@@ -98,11 +98,13 @@ async function withLanded(card: Job): Promise<Job> {
   const kept = await keptJob(card.id).catch(() => null);
   if (kept === null) return card;
   const fit = card.fit_approval;
-  const later = kept.fit_approval !== null && (fit === null || kept.fit_approval.asks > fit.asks);
+  // A card kept by a build before the approval was on it has none.
+  const landed = kept.fit_approval ?? null;
+  const later = landed !== null && (fit === null || landed.asks > fit.asks);
   return {
     ...card,
     client_choice: card.client_choice ?? kept.client_choice,
-    fit_approval: later ? kept.fit_approval : fit,
+    fit_approval: later ? landed : fit,
   };
 }
 
