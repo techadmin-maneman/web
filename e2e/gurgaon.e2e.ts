@@ -35,6 +35,23 @@ test("leads with its own clients' footage, and fetches a film only once it is ta
   expect(await film.evaluate((video: HTMLVideoElement) => video.paused)).toBe(true);
 });
 
+// The wide cut stands its people at the right, so a screen narrower than the film crops about them (ADR 0353): the
+// film keeps that framing for the cut it loaded, a phone turned upright included, and the phone's poster is centred.
+test("keeps the wide cut's people in view as the screen turns upright after the film loads", async ({ page }) => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.goto("/areas/gurgaon");
+  const hero = page.locator("[data-hero-video]");
+  await expect(hero).toHaveAttribute("data-cut", "wide");
+  const framing = (selector: string) =>
+    page.locator(selector).evaluate((element) => getComputedStyle(element).objectPosition);
+  expect(await framing("[data-hero-video]")).toBe("20% 30%");
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(hero).toHaveAttribute("data-cut", "wide");
+  expect(await framing("[data-hero-video]")).toBe("20% 30%");
+  expect(await framing("[data-section=hero] .poster")).toBe("50% 50%");
+});
+
 // On a laptop the guarantee and the note run down the left, and the film stands beside both at the column's right edge;
 // the note keeps its place as it unfolds.
 test("stands the founder's film beside the guarantee and the note, which unfolds in place", async ({ page }) => {
@@ -66,5 +83,7 @@ test("stands the founder's film beside the guarantee and the note, which unfolds
 test("leaves the home page its own hero, with no founder's film", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator("[data-hero-video]")).toHaveAttribute("data-phone-film", /fit-film-phone/);
+  // Its film stands in the middle of its frame.
+  await expect(page.locator("[data-section=hero] .footage")).not.toHaveAttribute("data-subject");
   await expect(page.getByRole("button", { name: founderFilm.play, exact: true })).toHaveCount(0);
 });

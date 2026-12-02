@@ -124,6 +124,8 @@ const showFootage = isShown(footage);
   const load = (film: HTMLVideoElement) => {
     if (film.hasAttribute("src")) return;
     const phone = window.matchMedia(PHONE_SCREEN).matches;
+    // The cut chosen stays as the screen turns, and is framed as itself, never as the other.
+    film.dataset.cut = phone ? "phone" : "wide";
     film.src = (phone ? film.dataset.phoneFilm : film.dataset.film) ?? "";
   };
   const play = () => {
@@ -187,12 +189,16 @@ const showFootage = isShown(footage);
   }
   /* A wide cut whose subject stands at the right, as a panel: a screen narrower than the film, as a tablet held
      upright, crops the film's sides about it, never off it; a short laptop window crops mostly its foot, so heads stay
-     in view. Drawn mirrored, the screen's right is the file's left. A phone's cut is upright and centred. */
+     in view. Drawn mirrored, the screen's right is the file's left. A phone's cut is upright and centred: the poster
+     is the phone's on a phone's screen, and the film whichever cut it loaded, kept as the screen turns. */
   .footage[data-subject="right"] :is(.poster, video) {
     object-position: 20% 30%;
   }
+  .footage[data-subject="right"] video[data-cut="phone"] {
+    object-position: 50% 50%;
+  }
   @media (max-width: 600px) {
-    .footage[data-subject="right"] :is(.poster, video) {
+    .footage[data-subject="right"] .poster {
       object-position: 50% 50%;
     }
   }
