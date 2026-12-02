@@ -153,6 +153,8 @@ export const PURPOSES: Readonly<Record<string, string>> = {
     "A client's ask for a hair system made to order, kept as the app tells them their size is, one a client, visit and package while open, a Tasks row until ops close it, having ordered it (ADR 0253).",
   visit_ratings:
     "A client's stars for a visit done, one a visit, kept with its technician for their figure on Me, and whether it was low when given, which opens a Tasks row for Care (ADR 0260).",
+  fit_approvals:
+    "A one visit's hair system the technician chose, for the client to approve and pay for in their app before the fit starts: one row a visit, asked, asked for another, paid, free by a code, or withdrawn, with Checkout's order and the payment that paid it (ADR 0358).",
   fit_sign_offs:
     "The client's sign-off of a fit, one row a visit: asked, flagged with their words, signed in their app, or declined with the technician's why, which opens a Tasks row (ADR 0254).",
   kit_requests:

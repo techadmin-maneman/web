@@ -150,7 +150,7 @@ async function linkFor(db: D1Database, visit: FittedVisit, now: Date): Promise<L
 }
 
 /** What a fitted one visit costs on its day: the hair system made to the client and the package's service visit. */
-async function fittedPrice(db: D1Database, visit: FittedVisit): Promise<Price | null> {
+export async function fittedPrice(db: D1Database, visit: FittedVisit): Promise<Price | null> {
   const city = await cityOfVisit(db, visit.appointmentId);
   return visitPriceOf(db, { type: "first_fit", tier: visit.tier, on: visit.day, city, personId: visit.personId });
 }

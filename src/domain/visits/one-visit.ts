@@ -16,6 +16,7 @@ import { releaseDeclined } from "../money/discount-code-visits.ts";
 import { pieceBodyOf } from "../field/job-event-bodies.ts";
 import { eventsOf } from "../field/job-events.ts";
 import { oweAtVisit, sendPaymentLink, type LinkDeps, type LinkSent } from "../money/payment-links.ts";
+import { fitApprovalOf, settleUnfitted } from "../money/fit-approvals.ts";
 import { takesPaymentsOnline } from "../../providers/payments/index.ts";
 import { boardMoved, visitUpkeep } from "./visit-upkeep.ts";
 
@@ -43,8 +44,11 @@ interface ClosingJob {
 
 /**
  * Closes a one visit as done, by the client's decision at its latest piece step: the visit becomes a consultation,
- * declined or with the fit booked for later, or the product's, whose payment link is then asked for. Null where
- * nothing is asked: a visit that fitted nothing, or one whose piece step records no decision.
+ * declined or with the fit booked for later, or the product's, whose payment link is then asked for unless the client
+ * paid for it in the app before it started (docs/decisions/0358-the-fit-is-paid-before-it-starts.md). A visit that
+ * fitted nothing lets an unpaid ask go, and gives a payment back, or leaves it to ops where the fit is booked for
+ * later. Null where nothing is asked: a visit that fitted nothing, one paid before it started, or one whose piece step
+ * records no decision.
  */
 export async function closeOneVisit(
   db: D1Database,
@@ -63,6 +67,7 @@ export async function closeOneVisit(
       ...releaseDeclined(db, job.id, now),
       ...visitUpkeep(db, { visits: [job.id] }, now.toISOString()),
     ]);
+    await settleUnfitted(db, deps, { appointmentId: job.id, fitLater: "fit_later" in decision }, now);
     return null;
   }
   await db.batch([
@@ -70,6 +75,7 @@ export async function closeOneVisit(
     onPackageBooked(db, { personId: job.personId, type: "first_fit", tier: decision.product }),
     boardMoved(db),
   ]);
+  if ((await fitApprovalOf(db, job.id))?.state === "paid") return null;
   const visit = {
     appointmentId: job.id,
     personId: job.personId,

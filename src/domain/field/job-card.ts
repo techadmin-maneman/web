@@ -7,6 +7,7 @@ import { firstNameOf } from "../../lib/names.ts";
 import { indiaDate } from "../../lib/india-time.ts";
 import { cardStepsFor, SIGN_OFF_STEP, type CardStep, type JobEventKind } from "../../policy/in-job-steps.ts";
 import { signOffOf, type SignOff } from "./sign-offs.ts";
+import { fitApprovalOf, type FitApproval } from "../money/fit-approvals.ts";
 import { noShowWaitEnds, type Waits } from "../../policy/no-show.ts";
 import { unlocked } from "../../policy/job-visibility.ts";
 import type { Decision } from "../../policy/one-visit.ts";
@@ -126,6 +127,12 @@ interface JobDetail extends JobSummary {
   readonly booked_via: BookedVia | null;
   /** A fit's sign-off as it stands (docs/decisions/0254-client-signs-off-the-fit.md); null before it is asked. */
   readonly sign_off: SignOff | null;
+  /**
+   * On a one visit, whether its client approves and pays for the hair system in their app before the fit starts, and
+   * that approval as it stands, never an amount (docs/decisions/0358-the-fit-is-paid-before-it-starts.md).
+   */
+  readonly pay_before_fit: boolean;
+  readonly fit_approval: FitApproval | null;
 }
 
 /** A one visit's discount code, and who gave it: the client as they booked, ops, or the technician. */
@@ -156,6 +163,26 @@ async function stepsOf(
   return { steps, sign_off: steps.includes(SIGN_OFF_STEP) ? await signOffOf(db, job.id) : null };
 }
 
+/** A one visit's own parts of the card: its link, its code, the client's choice, and paying before the fit. */
+async function oneVisitPartsOf(db: D1Database, oneVisitId: string | null, payBeforeFit: boolean) {
+  if (oneVisitId === null) {
+    return { payment_link: null, discount_code: null, client_choice: null, pay_before_fit: false, fit_approval: null };
+  }
+  const [paymentLink, discountCode, clientChoice, approval] = await Promise.all([
+    paymentLinkOf(db, oneVisitId),
+    jobCodeOf(db, oneVisitId),
+    decisionAtVisit(db, oneVisitId),
+    fitApprovalOf(db, oneVisitId),
+  ]);
+  return {
+    payment_link: paymentLink,
+    discount_code: discountCode,
+    client_choice: clientChoice,
+    pay_before_fit: payBeforeFit,
+    fit_approval: approval,
+  };
+}
+
 /**
  * One job of this technician's, with everything the day-before unlock allows. Each read is a trip to D1 and back, so
  * the reads that need nothing from each other go together: the job and the day's times, then all the job leads to.
@@ -173,6 +200,8 @@ export async function jobDetail(
     phoneClock: PhoneClock;
     /** Whether clients sign off a fit in their app; without, the card has no sign-off. */
     clientSignOff: boolean;
+    /** Whether a one visit's client pays for the fit in their app before it starts. */
+    payBeforeFit: boolean;
   },
 ): Promise<JobDetail | null> {
   const [row, schedule] = await Promise.all([
@@ -184,12 +213,10 @@ export async function jobDetail(
   const oneVisit = row.one_visit !== null;
   const windowStart = new Date(row.window_start);
   const job = { id: row.id, type, windowStart, technicianId: options.technicianId };
-  const [progress, products, paymentLink, discountCode, clientChoice, sentBack, unlockedParts] = await Promise.all([
+  const [progress, products, oneVisitParts, sentBack, unlockedParts] = await Promise.all([
     progressOf(db, job, options.waits),
     takesProfile(type, oneVisit) ? productsOn(db, indiaDate(windowStart)) : [],
-    oneVisit ? paymentLinkOf(db, row.id) : null,
-    oneVisit ? jobCodeOf(db, row.id) : null,
-    oneVisit ? decisionAtVisit(db, row.id) : null,
+    oneVisitPartsOf(db, oneVisit ? row.id : null, options.payBeforeFit),
     sentBackOf(db, row.id),
     unlocked(windowStart, options.now, options.unlockHour) ? unlockedPartsOf(db, row) : null,
   ]);
@@ -213,9 +240,7 @@ export async function jobDetail(
     last_visit: null,
     reminder: null,
     products,
-    payment_link: paymentLink,
-    discount_code: discountCode,
-    client_choice: clientChoice,
+    ...oneVisitParts,
     profile: null,
     client_alerts: [],
     handoff: null,

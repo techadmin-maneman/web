@@ -20,7 +20,7 @@ import {
   VISIT_NOT_BEGUN,
 } from "../../config/statuses.ts";
 import type { SqlValue } from "../../lib/sql.ts";
-import { REFUND_OWED_FAILED, REFUND_OWED_LET_GO } from "../money/payment-refunds.ts";
+import { REFUNDS_OWED } from "../money/payment-refunds.ts";
 import { VISIT_QUEUES } from "../dispatch/not-begun.ts";
 
 /**
@@ -503,6 +503,5 @@ export const QUEUES: readonly Queue[] = [
    WHERE d.ruling IS NULL`,
   },
   // A payment to refund (src/domain/money/payment-refunds.ts): a hold let go, or a refund Razorpay failed.
-  { group: "payment_to_refund", sql: REFUND_OWED_LET_GO },
-  { group: "payment_to_refund", sql: REFUND_OWED_FAILED },
+  ...REFUNDS_OWED.map((sql) => ({ group: "payment_to_refund" as const, sql })),
 ];

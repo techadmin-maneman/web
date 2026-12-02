@@ -1,5 +1,6 @@
 // The technician's reads (./jobs.ts): the day's jobs, one job's card, and the client's last visit.
 
+import { takesPaymentsOnline } from "../../providers/payments/index.ts";
 import { radiusAt, roughPinAt } from "../../domain/visits/check-ins.ts";
 import type { App } from "../../http/context.ts";
 import { reservedForOthers } from "../../domain/purchasing/custom-orders.ts";
@@ -127,6 +128,7 @@ export function registerTechJobReads(app: App): void {
         waits: inputs.noShowWaitMin,
         phoneClock: inputs.phoneClock,
         clientSignOff: c.var.config.settings.clientSignOff,
+        payBeforeFit: c.var.config.settings.payBeforeFit && takesPaymentsOnline(c.var.deps.payments),
       }),
       jobSheet(c.env.DB),
       rulesOfVisit(c.env.DB, jobId),

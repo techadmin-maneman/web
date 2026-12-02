@@ -10,6 +10,8 @@ import { z } from "@hono/zod-openapi";
 import { ALERT_WORDS } from "../../config/alert-words.ts";
 import { fitsNothing, PieceRequestSchema } from "../../domain/field/job-event-bodies.ts";
 import { decisionAtVisit } from "../../domain/visits/one-visit.ts";
+import { fitMayStart } from "../../domain/money/fit-approvals.ts";
+import { takesPaymentsOnline } from "../../providers/payments/index.ts";
 import { fitsToday } from "../../policy/one-visit.ts";
 import { offeredProducts } from "../../domain/booking/services.ts";
 import { isHairSystem } from "../../domain/inventory/hair-systems.ts";
@@ -88,7 +90,19 @@ async function oneVisitPiece(c: Ctx, job: WorkableJob, body: PieceBody): Promise
     return { invalid: ["old_piece", "failure_reason"] };
   }
   const fitted = pieceRecorded(body);
-  return "invalid" in fitted ? fitted : { ...fitted, product: body.product };
+  if ("invalid" in fitted) return fitted;
+  if (!(await paidForTheFit(c, job, body.product))) return { refused: "not_paid" };
+  return { ...fitted, product: body.product };
+}
+
+/**
+ * Whether the fit of this hair system may start: once the client has approved it and paid, or a code left nothing to
+ * pay (docs/decisions/0358-the-fit-is-paid-before-it-starts.md); always where the fit is paid once fitted, as while
+ * PAY_BEFORE_FIT is off, or online payment is (ADR 0209).
+ */
+async function paidForTheFit(c: Ctx, job: WorkableJob, product: string): Promise<boolean> {
+  if (!c.var.config.settings.payBeforeFit || !takesPaymentsOnline(c.var.deps.payments)) return true;
+  return fitMayStart(c.env.DB, job.id, product);
 }
 
 /**

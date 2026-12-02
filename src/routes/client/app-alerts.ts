@@ -17,13 +17,16 @@ import { LIVE_UPDATE_KINDS } from "../../domain/visits/live-visit.ts";
 const KINDS = [
   ...MESSAGE_KINDS.filter((kind) => !(WHATSAPP_ONLY as readonly string[]).includes(kind)),
   "sign_off_asked",
+  "fit_approval_asked",
 ];
 
 const AlertSchema = z
   .object({
     id: z.string(),
     kind: z.enum(KINDS as [string, ...string[]]).openapi({
-      description: "The message it stands beside, by its kind, or sign_off_asked: the technician asks for a sign-off.",
+      description:
+        "The message it stands beside, by its kind; sign_off_asked: the technician asks for a sign-off; " +
+        "fit_approval_asked: the technician asks the client to approve and pay for the hair system chosen.",
     }),
     visit_id: z.union([z.string(), z.null()]).openapi({ description: "The visit it is about, where it is about one." }),
     update: z

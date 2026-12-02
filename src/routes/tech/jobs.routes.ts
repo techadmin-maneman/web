@@ -310,7 +310,8 @@ export const pieceRoute = techRoute({
       `superseded: the job changed under the phone; out_of_order: send the step before this one first; ${CLOSED}; ` +
         "piece_code: a label already on record, as another client's piece or this client's from an earlier visit, " +
         "or a piece that came off that is another client's. error.fields names piece_code or old_piece, to correct " +
-        "and send again",
+        "and send again; not_paid: a one visit's fit today, before the client has approved and paid for the hair " +
+        "system chosen in their app (PAY_BEFORE_FIT)",
     ),
   },
 });

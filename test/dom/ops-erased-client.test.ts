@@ -48,6 +48,7 @@ const visit = (changes: Partial<ClientVisit>): ClientVisit => ({
   step: null,
   waits_until: null,
   sign_off: null,
+  fit_approval: null,
   ...changes,
 });
 

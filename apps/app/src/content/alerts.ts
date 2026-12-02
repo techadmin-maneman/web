@@ -96,6 +96,11 @@ export const ALERTS: Readonly<Record<string, AlertWords | undefined>> = {
     line: "Look at the hairline and the photos, then sign off in the app.",
     page: "/",
   },
+  fit_approval_asked: {
+    title: "Approve your hair system",
+    line: "Chosen with your technician. Approve and pay in the app.",
+    page: "/",
+  },
 };
 
 /** A technician's word, with the minutes they gave where they gave some. */
@@ -114,7 +119,12 @@ const UPDATES = {
 } as const;
 
 /** About the visit under way: Home's card follows it and holds the sign-off, so these open Home, never its page. */
-const ON_HOME: ReadonlySet<string> = new Set(["technician_update", "arrival_notice", "sign_off_asked"]);
+const ON_HOME: ReadonlySet<string> = new Set([
+  "technician_update",
+  "arrival_notice",
+  "sign_off_asked",
+  "fit_approval_asked",
+]);
 
 /** An alert's title and line, and the page it opens. */
 export function alertWords(alert: Alert): { title: string; line: string; to: string } {

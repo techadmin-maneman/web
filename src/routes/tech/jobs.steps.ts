@@ -305,7 +305,7 @@ function registerSteps(app: App): void {
       "piece",
       async (job) => {
         const built = await pieceBody(c, job, body);
-        if ("invalid" in built) return built;
+        if ("invalid" in built || "refused" in built) return built;
         // A step sent again is answered as it landed the first time, whatever has been recorded since.
         if (await isReplay(c, job)) return built;
         undone = await undoesTheFit(c, job, built);

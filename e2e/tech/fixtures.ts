@@ -395,6 +395,9 @@ export interface CardOptions {
   readonly sentBack?: Card["sent_back"];
   /** The fit's sign-off as it stands; none asked for where left out. */
   readonly signOff?: Card["sign_off"];
+  /** A one visit's hair system sent for the client to approve and pay for; none asked where left out. */
+  readonly fitApproval?: Card["fit_approval"];
+  readonly payBeforeFit?: boolean;
   readonly paymentLink?: Card["payment_link"];
   readonly rescheduleAsked?: Card["reschedule_asked"];
   /** The client's earlier visits, counted; none unless a test gives them. */
@@ -465,6 +468,8 @@ export function card(date: string, progress: Progress, options: CardOptions = {}
     sent_back: options.sentBack ?? [],
     reschedule_asked: options.rescheduleAsked ?? null,
     sign_off: options.signOff ?? null,
+    pay_before_fit: options.payBeforeFit ?? false,
+    fit_approval: options.fitApproval ?? null,
     client_visits: options.clientVisits ?? { count: 0, first: null },
     booked_via: options.bookedVia ?? null,
   };
@@ -504,6 +509,8 @@ export function lockedCard(date: string): Card {
     sent_back: [],
     reschedule_asked: null,
     sign_off: null,
+    pay_before_fit: false,
+    fit_approval: null,
     client_visits: null,
     booked_via: null,
   };

@@ -166,14 +166,23 @@ function linkReceipt(db: D1Database, linkId: string, now: Date): D1PreparedState
     .bind(linkId, crypto.randomUUID(), now.toISOString());
 }
 
-/** What the client's receipt for a link paid says: what they paid for their hair system, and its reference. */
+/**
+ * What the client's receipt for a link paid says, or for a fit paid for in the app before it started: what they paid
+ * for their hair system, and its reference.
+ */
 export async function composeLinkPaid(db: D1Database, appointmentId: string, personId: string): Promise<Composed> {
   const paid = await db
     .prepare(
       `SELECT pay.amount, pay.reference, l.tier, p.name FROM payment_links l
        JOIN payments pay ON pay.razorpay_payment_id = l.razorpay_payment_id
        JOIN people p ON p.id = pay.person_id
-       WHERE l.appointment_id = ?1 AND pay.person_id = ?2 AND pay.status = 'captured'`,
+       WHERE l.appointment_id = ?1 AND pay.person_id = ?2 AND pay.status = 'captured'
+       UNION ALL
+       SELECT pay.amount, pay.reference, f.tier, p.name FROM fit_approvals f
+       JOIN payments pay ON pay.razorpay_payment_id = f.razorpay_payment_id
+       JOIN people p ON p.id = pay.person_id
+       WHERE f.appointment_id = ?1 AND pay.person_id = ?2 AND pay.status = 'captured'
+       LIMIT 1`,
     )
     .bind(appointmentId, personId)
     .first<{ amount: number; reference: string | null; tier: string; name: string }>();

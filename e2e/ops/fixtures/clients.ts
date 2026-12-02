@@ -77,6 +77,7 @@ export const RECORD = {
         step: null,
         waits_until: null,
         sign_off: null,
+        fit_approval: null,
       },
     ],
     past: [
@@ -114,6 +115,7 @@ export const RECORD = {
         step: null,
         waits_until: null,
         sign_off: null,
+        fit_approval: null,
       },
     ],
   },

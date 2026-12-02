@@ -16,6 +16,7 @@ const BY_KIND: Readonly<Partial<Record<ClientAlert["kind"], string>>> = {
   arrival_notice: GLYPHS.pin,
   technician_update: CLIENT_ICONS.truck,
   sign_off_asked: CLIENT_ICONS.layers,
+  fit_approval_asked: CLIENT_ICONS.layers,
   payment_receipt: CLIENT_ICONS.receipt,
   nothing_to_pay: CLIENT_ICONS.receipt,
   link_paid: CLIENT_ICONS.receipt,

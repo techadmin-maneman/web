@@ -23,8 +23,12 @@ export const WHATSAPP_ONLY = [
   "referral_nudge",
 ] as const satisfies readonly MessageKind[];
 
-/** An alert's kind: the message it stands beside, or a technician asking the client to sign off their fit. */
-export type ClientAlertKind = Exclude<MessageKind, (typeof WHATSAPP_ONLY)[number]> | "sign_off_asked";
+/**
+ * An alert's kind: the message it stands beside, a technician asking the client to sign off their fit, or to approve
+ * and pay for the hair system they chose.
+ */
+export type ClientAlertKind =
+  Exclude<MessageKind, (typeof WHATSAPP_ONLY)[number]> | "sign_off_asked" | "fit_approval_asked";
 
 /** How many days the inbox keeps. */
 export const CLIENT_INBOX_DAYS = 30;

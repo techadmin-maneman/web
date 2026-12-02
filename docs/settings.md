@@ -37,6 +37,7 @@ In `wrangler.jsonc`, read at startup and checked by the startup guard (`src/conf
 | `MESSAGING_PROVIDER` | `stub` | `msg91` | `msg91` |
 | `META_CAPI_PROVIDER` | `stub` | `meta` | `meta` |
 | `PAYMENTS_PROVIDER` | `stub` | `razorpay` | `razorpay` |
+| `PAY_BEFORE_FIT` | `false` | `false` | `false` |
 | `RAZORPAY_KEY_ID` | — | `rzp_test_Tz0U9jnWcW6ZYU` | `rzp_live_U6iXxdrFzIWtgM` |
 | `REFERRER_NAME_ON_INVITE` | `true` | `true` | `true` |
 | `RENDER_DAILY_CEILING` | `20` | `20` | `40` |
