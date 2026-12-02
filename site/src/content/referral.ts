@@ -459,7 +459,7 @@ export const referral = {
     alerted: "We’ll message you on WhatsApp when we start coming to {pincode}.",
     creditsFrom: "{name}’s invite holds for 12 months from when we start coming to {pincode}.",
     credits: "The invite holds for 12 months from when we start coming to {pincode}.",
-    tryOn: "Try a new look",
+    tryOn: "See your new look",
     back: "Back to the site",
   },
   errors: {

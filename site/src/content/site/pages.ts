@@ -91,7 +91,7 @@ export const stopMessages = {
 
 export const pageTitles = {
   home: `Mane Man — hair systems, fitted at your home across ${serviceArea}`,
-  tryOn: "Try a new look — Mane Man",
+  tryOn: "See your new look — Mane Man",
   book: "Book a free consultation — Mane Man",
   privacy: "Privacy — Mane Man",
   terms: "Terms — Mane Man",

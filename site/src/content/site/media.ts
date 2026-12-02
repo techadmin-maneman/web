@@ -35,11 +35,15 @@ export const heroFootage = {
 
 /**
  * Gurgaon's page's hero (docs/decisions/0321-the-gurgaon-page.md): clients and the founder before and after, from
- * the launch films, each poster the frame its cut opens on. The wide film is the upright one on its own blurred
- * ground, its edges feathered; the phone's is 406 x 720, without sound, under 800 KB, as the home page's is:
- * ffmpeg -i MM_Hero_Loop_9x16.mp4 -filter_complex "[0:v]split=2[a][b];[a]scale=1280:-2,crop=1280:720,boxblur=40:3[bg];
- *   [b]scale=406:720,format=yuva420p,geq=lum='p(X,Y)':cb='p(X,Y)':cr='p(X,Y)':a='255*clip(min(X,W-1-X)/64,0,1)'[fg];
- *   [bg][fg]overlay=(W-w)/2:0,format=yuv420p" -an -c:v libx264 -preset slow -crf 28 gurgaon-hero.mp4
+ * the launch films, each poster the frame its cut opens on. The phone's is 406 x 720, without sound, under 800 KB, as
+ * the home page's is. The wide film puts that upright cut beside the words as a panel, whole heads and hairlines in
+ * the band no laptop's crop reaches, on a soft wash of its own colours (docs/decisions/0353-the-gurgaon-heros-wide-cut.md);
+ * drawn mirrored, the panel at the left of the file shows at the right:
+ * ffmpeg -i gurgaon-hero-phone.mp4 -filter_complex "[0:v]split=2[a][b];[a]scale=1280:-2,crop=1280:720,scale=160:90,
+ *   gblur=sigma=12,scale=1280:720,eq=brightness=-0.06:saturation=0.8[bg];[b]scale=304:540,format=yuva420p,
+ *   geq=lum='p(X,Y)':cb='p(X,Y)':cr='p(X,Y)':a='255*clip(min(min(X,W-1-X),min(Y,H-1-Y))/32,0,1)'[fg];
+ *   [bg][fg]overlay=131:90,format=yuv420p" -an -c:v libx264 -preset slow -crf 28 -movflags +faststart gurgaon-hero.mp4
+ * and its poster: ffmpeg -i gurgaon-hero.mp4 -frames:v 1 -q:v 4 gurgaon-hero-poster.jpg
  */
 export const gurgaonHeroFootage = {
   publish: true,

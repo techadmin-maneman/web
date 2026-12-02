@@ -332,7 +332,7 @@
     "surface": "site",
     "group": "Home",
     "where": "hero",
-    "text": "Try a new look",
+    "text": "See your new look",
     "reviewed": true
   },
   {
@@ -1868,7 +1868,7 @@
     "surface": "site",
     "group": "Page titles",
     "where": "pageTitles",
-    "text": "Try a new look — Mane Man",
+    "text": "See your new look — Mane Man",
     "reviewed": true
   },
   {
@@ -3164,7 +3164,7 @@
     "surface": "site",
     "group": "Guides",
     "where": "guidesPage",
-    "text": "Try a new look",
+    "text": "See your new look",
     "reviewed": true
   },
   {
@@ -5556,7 +5556,7 @@
     "surface": "site",
     "group": "Invite page",
     "where": "referral",
-    "text": "Try a new look",
+    "text": "See your new look",
     "reviewed": true
   },
   {
