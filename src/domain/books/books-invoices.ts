@@ -1,10 +1,11 @@
 // The invoice for a finished visit, raised in Books from our own figures.
 //
 // One line on the visit's Books item: the price book's GST-inclusive price on the day, less any discount code before
-// tax, at the GST of that price, under the appointment's ID as its reference, by which a later pass finds it. With GST
-// on, a visit whose price that day had none is charged the GST of its service's price as it stands now; while that has
-// none too, it is not invoiced, as it would issue a tax invoice with none, and ops are told. The line names the hair system and
-// the visit: "Mane Man Active, First Fit"; "Service Visit, Mane Man Active". Books works out the total. The invoice is
+// tax where Books' sum comes to what was paid, else what was paid (src/policy/invoice-line.ts), at the GST of that
+// price, under the appointment's ID as its reference, by which a later pass finds it. With GST on, a visit whose price
+// that day had none is charged the GST of its service's price as it stands now; while that has none too, it is not
+// invoiced, as it would issue a tax invoice with none, and ops are told. The line names the hair system and the visit:
+// "Mane Man Active, First Fit"; "Service Visit, Mane Man Active". Books works out the total. The invoice is
 // sent, and the client may open it, only when it totals what the visit was sold for; otherwise it stays a draft and ops
 // are told. A visit a free-visit credit paid for is a zero-priced line, complimentary. A draft under any other
 // reference was made by hand, and is never sent from here. A consultation is free, and is not invoiced.

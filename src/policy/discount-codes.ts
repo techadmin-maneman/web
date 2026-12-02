@@ -1,7 +1,7 @@
 // Discount codes (docs/decisions/0108-discount-codes.md), generated and used before invoicing. Ops generate the codes
 // in the console, and the client, the technician or ops enter one on a booking
-// (src/domain/money/discount-codes.ts). The invoice then shows the price, the discount and the total
-// (src/domain/books/books-invoices.ts).
+// (src/domain/money/discount-codes.ts). The invoice then shows what was paid, with the code as its discount where
+// Books' own sum comes to that (src/policy/invoice-line.ts).
 
 import { exGst, withGst } from "../config/gst.ts";
 import type { VisitType } from "../config/visit-types.ts";
@@ -28,8 +28,8 @@ const PAISE_PER_RUPEE = 100;
 const isWholeRupees = (paise: number): boolean => paise % PAISE_PER_RUPEE === 0;
 
 /**
- * The term a code may not be made with, if any. Rupees are whole so that a whole-rupee price stays whole once the
- * code is taken off, and its GST splits into two equal halves, as Books works it out.
+ * The term a code may not be made with, if any. Rupees are whole so that the code with its GST is a figure to the
+ * paisa, which Books takes off as the invoice's discount where nothing was rounded to the client's rupee.
  */
 export function termsRefusal(terms: DiscountTerms): "value" | "cap" | null {
   if (terms.kind === "percent" && terms.value > 100) return "value";
