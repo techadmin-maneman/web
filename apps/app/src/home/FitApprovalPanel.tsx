@@ -81,44 +81,76 @@ function codeCalls(visitId: string, shown: Approval, show: (changed: Approval) =
   return calls;
 }
 
-/** Asked: the code, Approve and pay, and Not this one; then, once Checkout says paid, that the fit starts. */
-function Asked({ visit, approval, technician }: { visit: VisitSummary; approval: Approval; technician: string }) {
+/** Sent back to the technician, to choose again together. */
+function Sent({ technician }: { technician: string }) {
+  return (
+    <div className={styles.panel}>
+      <p className={styles.panelLine} role="status">
+        {copy.sent(technician)}
+      </p>
+    </div>
+  );
+}
+
+type Answered = "paid" | "free" | "sent";
+
+/** What came of the client's answer, said until Home is read again: that the fit starts, or that it went back. */
+function Answer({ answered, technician }: { answered: Answered; technician: string }) {
+  if (answered === "sent") return <Sent technician={technician} />;
+  return (
+    <p className={styles.line} role="status">
+      {answered === "paid" ? copy.paid(technician) : copy.approved(technician)}
+    </p>
+  );
+}
+
+/** Approve and pay, through Checkout where there is anything to pay, and Not this one: one at a time. */
+function useAnswers(visitId: string) {
   const { refresh } = useSession();
   const [busy, once] = useOneAtATime();
   const [tapped, setTapped] = useState<"approve" | "not_this_one">("approve");
-  const [codeSending, setCodeSending] = useState(false);
   const [failed, setFailed] = useState(false);
-  const [paid, setPaid] = useState(false);
-  const [shown, show] = useShown(approval);
-  useReadWhilePaying(paid);
-  if (paid)
-    return (
-      <p className={styles.line} role="status">
-        {copy.paid(technician)}
-      </p>
-    );
-  const price = shown.price;
+  const [answered, setAnswered] = useState<Answered | null>(null);
+  useReadWhilePaying(answered === "paid");
   const approve = () =>
     once(async () => {
       setTapped("approve");
       setFailed(false);
-      const answer = await api.payForFit(visit.id);
-      if (!answer.ok || answer.body.kind !== "pay") {
-        setFailed(!answer.ok);
+      const answer = await api.payForFit(visitId);
+      if (!answer.ok) {
+        setFailed(true);
+        refresh();
+        return;
+      }
+      if (answer.body.kind !== "pay") {
+        setAnswered(answer.body.kind);
         refresh();
         return;
       }
       const outcome = await throughCheckout(answer.body.checkout);
-      setPaid(outcome === "paid");
+      if (outcome === "paid") setAnswered("paid");
       setFailed(outcome === "failed");
     });
   const notThisOne = () =>
     once(async () => {
       setTapped("not_this_one");
-      const answer = await api.fitNotThisOne(visit.id);
+      const answer = await api.fitNotThisOne(visitId);
       setFailed(!answer.ok);
-      if (answer.ok) refresh();
+      if (!answer.ok) return;
+      setAnswered("sent");
+      refresh();
     });
+  return { busy, tapped, failed, answered, approve, notThisOne };
+}
+
+/** Asked: the code, Approve and pay, and Not this one; then what came of the answer. */
+function Asked({ visit, approval, technician }: { visit: VisitSummary; approval: Approval; technician: string }) {
+  const { refresh } = useSession();
+  const { busy, tapped, failed, answered, approve, notThisOne } = useAnswers(visit.id);
+  const [codeSending, setCodeSending] = useState(false);
+  const [shown, show] = useShown(approval);
+  if (answered !== null) return <Answer answered={answered} technician={technician} />;
+  const price = shown.price;
   const held = busy || codeSending;
   return (
     <div className={styles.panel}>
@@ -165,14 +197,7 @@ function Asked({ visit, approval, technician }: { visit: VisitSummary; approval:
 export function FitApprovalPanel({ visit, technician }: { visit: VisitSummary; technician: string }) {
   const approval = visit.fit_approval;
   if (approval?.state === "asked") return <Asked visit={visit} approval={approval} technician={technician} />;
-  if (approval?.state !== "not_this_one") return null;
-  return (
-    <div className={styles.panel}>
-      <p className={styles.panelLine} role="status">
-        {copy.sent(technician)}
-      </p>
-    </div>
-  );
+  return approval?.state === "not_this_one" ? <Sent technician={technician} /> : null;
 }
 
 /** "Mane Man Natural, chosen with Imran": the card's line beneath its title while the hair system waits. */

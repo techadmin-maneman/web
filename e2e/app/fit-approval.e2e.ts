@@ -115,13 +115,16 @@ test("takes the client's own code off the price, and just approves once it cover
   await expect(page.getByText(copy.refund)).toHaveCount(0);
   expect(await axeViolations(page)).toEqual([]);
 
-  // Approved with nothing to pay, the card says the fit starts, as a paid one does.
+  // Approved with nothing to pay, the card says the fit starts, as a paid one does: as it lands, for a screen reader
+  // too, and once Home is read again.
   await answer(page, visit, "pay", { kind: "free" });
+  await page.getByRole("button", { name: copy.approve, exact: true }).click();
+  await expect(page.getByRole("status").filter({ hasText: copy.approved("Imran") })).toBeVisible();
   await answerAgain(page, {
     ...visit,
     fit_approval: { ...free, state: "free", answered_at: new Date().toISOString() },
   });
-  await page.getByRole("button", { name: copy.approve, exact: true }).click();
+  await page.reload();
   await expect(page.getByText(copy.approved("Imran"))).toBeVisible();
   await expect(page.getByRole("button", { name: copy.approve, exact: true })).toHaveCount(0);
 });
@@ -135,8 +138,8 @@ test("says a hair system with no price today can't be paid for, and still sends 
 
   const back = { ...unpriced, state: "not_this_one", answered_at: new Date().toISOString() };
   const sent = await answer(page, visit, "not-this-one", back);
-  await answerAgain(page, { ...visit, fit_approval: back });
   await page.getByRole("button", { name: copy.notThisOne }).click();
+  await answerAgain(page, { ...visit, fit_approval: back });
   await expect(page.getByText(copy.sent("Imran"))).toBeVisible();
   expect(sent()).toBe(1);
 });
@@ -157,13 +160,13 @@ test("sends the hair system back to the technician when it is not the one, to ch
     await held;
     await route.fulfill({ json: back });
   });
-  await answerAgain(page, { ...visit, fit_approval: back });
   const notThisOne = page.getByRole("button", { name: copy.notThisOne });
   await notThisOne.click();
   await expect(notThisOne).toHaveAttribute("aria-busy", "true");
   await expect(page.getByRole("button", { name: copy.pay("Rs. 26,200") })).not.toHaveAttribute("aria-busy");
+  await answerAgain(page, { ...visit, fit_approval: back });
   answerNow?.();
-  await expect(page.getByText(copy.sent("Imran"))).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: copy.sent("Imran") })).toBeVisible();
   expect(sent).toBe(1);
   await expect(page.getByRole("button", { name: copy.notThisOne })).toHaveCount(0);
 });
