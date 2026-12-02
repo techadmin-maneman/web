@@ -514,19 +514,31 @@ test.describe("the piece of a consultation and fit in one visit", () => {
 
   // The client approves and pays for the hair system in their own app before it is fitted (ADR 0358).
   test("sends the hair system chosen to the client, and reads its label only once they have paid", async ({ page }) => {
+    await page.clock.install();
     const fake = await onTheChoice(page, true);
     await page.getByRole("radio", { name: "Mane Man Natural", exact: true }).click();
     await expect(page.getByText(techCopy.steps.piece.pointAt)).toHaveCount(0);
-    await expect(stepAction(page)).toBeDisabled();
-    await page.getByRole("button", { name: techCopy.fitApproval.send, exact: true }).click();
+    await expect(page.getByRole("button", { name: techCopy.fitApproval.change, exact: true })).toHaveCount(0);
+    await expect(stepAction(page)).toHaveText(techCopy.fitApproval.send);
+    await stepAction(page).click();
     await expect(page.getByText(techCopy.fitApproval.waiting, { exact: true })).toBeVisible();
+    await expect.poll(() => writesTo(fake, "fit-approval").length).toBe(1);
     expect(writesTo(fake, "fit-approval")[0]?.body).toEqual({ product: "natural" });
+    await expect(stepAction(page)).toBeDisabled();
+    await expect(page.getByText(techCopy.fitApproval.unfinished, { exact: true })).toBeVisible();
     expect(await axeViolations(page)).toEqual([]);
 
-    // Paid in the client's app: asking Razorpay reads the card again, and the label opens.
-    fake.fitApproval = { ...(fake.fitApproval ?? PAID), state: "paid", paid_at: new Date().toISOString() };
+    // Not paid yet: Razorpay is asked, the screen says so, and it waits on.
     await page.getByRole("button", { name: techCopy.fitApproval.check, exact: true }).click();
-    await expect(page.getByText(techCopy.fitApproval.paid, { exact: true })).toBeVisible();
+    await expect(page.getByText(techCopy.fitApproval.notPaid, { exact: true })).toBeVisible();
+    await page.clock.fastForward(5_000);
+    await expect(page.getByText(techCopy.fitApproval.notPaid, { exact: true })).toBeVisible();
+    await expect(stepAction(page)).toBeDisabled();
+
+    // Paid in the client's app: the card, read again every few seconds, says so, and the label opens.
+    fake.fitApproval = { ...(fake.fitApproval ?? PAID), state: "paid", paid_at: new Date().toISOString() };
+    await page.clock.fastForward(5_000);
+    await expect(page.getByRole("status").filter({ hasText: techCopy.fitApproval.paid })).toBeVisible();
     await typeCode(page, "MM-NAT-5120-A");
     await stepAction(page).click();
     await expect.poll(() => writesTo(fake, "piece").length).toBe(1);
@@ -537,16 +549,46 @@ test.describe("the piece of a consultation and fit in one visit", () => {
     fake.fitApproval = { ...PAID, state: "not_this_one", paid_at: null };
     await page.reload();
     await page.getByRole("radio", { name: "Mane Man Natural", exact: true }).click();
-    await expect(page.getByText(techCopy.fitApproval.notThisOne, { exact: true })).toBeVisible();
-    await expect(page.getByRole("button", { name: techCopy.fitApproval.send, exact: true })).toBeVisible();
+    await expect(page.getByRole("alert").filter({ hasText: techCopy.fitApproval.notThisOne })).toBeVisible();
+    await expect(stepAction(page)).toHaveText(techCopy.fitApproval.send);
+    await stepAction(page).click();
+    await expect.poll(() => writesTo(fake, "fit-approval").length).toBe(1);
+    await expect(page.getByText(techCopy.fitApproval.waiting, { exact: true })).toBeVisible();
+  });
+
+  test("records the client deciding against it while they were to pay, back on their choice", async ({ page }) => {
+    await onTheChoice(page, true);
+    await page.getByRole("radio", { name: "Mane Man Natural", exact: true }).click();
+    await stepAction(page).click();
+    await page.getByRole("button", { name: techCopy.oneVisit.declined, exact: true }).click();
+    await expect(page.getByRole("radio", { name: techCopy.oneVisit.declined, exact: true })).toBeChecked();
+    await expect(page.getByRole("radio", { name: techCopy.oneVisit.declined, exact: true })).toBeFocused();
+    await expect(stepAction(page)).toHaveText(techCopy.visit.next(techCopy.steps.checklistTitles.consultation));
   });
 
   test("books the fit for later when the client cannot pay in the app", async ({ page }) => {
     await onTheChoice(page, true);
     await page.getByRole("radio", { name: "Mane Man Natural", exact: true }).click();
     await page.getByRole("button", { name: techCopy.fitApproval.cannotPay, exact: true }).click();
-    await expect(page.getByRole("button", { name: techCopy.fitApproval.send, exact: true })).toHaveCount(0);
+    await expect(page.getByRole("radio", { name: techCopy.oneVisit.bookLater })).toBeFocused();
     await expect(stepAction(page)).toHaveText(techCopy.visit.next(techCopy.steps.checklistTitles.consultation));
+  });
+
+  // Another hair system paid for waits until ops give it back; the technician may choose it again, or send this one.
+  test("says another hair system was paid for, with the way back to it", async ({ page }) => {
+    const fake = await onTheChoice(page, true);
+    fake.fitApproval = PAID;
+    fake.kitHairSystems = [...holding("natural", "MM-NAT-5120-A"), ...holding("essential", "MM-ESS-5120-A")];
+    await page.reload();
+    await page.getByRole("radio", { name: "Mane Man Essential", exact: true }).click();
+    await expect(
+      page.getByRole("alert").filter({ hasText: techCopy.fitApproval.paidFor("Mane Man Natural") }),
+    ).toBeVisible();
+    await expect(page.getByText(techCopy.steps.piece.pointAt)).toHaveCount(0);
+    await expect(stepAction(page)).toHaveText(techCopy.fitApproval.send);
+    await page.getByRole("button", { name: techCopy.fitApproval.change, exact: true }).click();
+    await page.getByRole("radio", { name: "Mane Man Natural", exact: true }).click();
+    await expect(page.getByRole("status").filter({ hasText: techCopy.fitApproval.paid })).toBeVisible();
   });
 
   test("records that the client decided against it, and asks for no label", async ({ page }) => {
@@ -644,6 +686,21 @@ test.describe("the piece of a consultation and fit in one visit", () => {
     await stepAction(page).click();
     await expect.poll(() => writesTo(fake, "consumables").length).toBe(1);
     expect(writesTo(fake, "consumables")[0]?.body).toEqual({ items: [] });
+  });
+
+  // Paid for in the client's app before the fit (ADR 0358): booked for later, ops book it with them.
+  test("closes a fit booked for later, where the client pays first, saying ops will call", async ({ page }) => {
+    const fake = await fakeTech(page);
+    fake.type = "first_fit";
+    fake.oneVisit = true;
+    fake.payBeforeFit = true;
+    fake.clientChoice = { product: "natural", fit_later: true };
+    startedThrough(fake, "before_photos", "piece", "checklist", "consumables", "profile", "after_photos");
+    await page.goto(`/jobs/${JOB_ID}/outcome`);
+    await page.getByRole("radio", { name: techCopy.steps.outcome.done, exact: true }).click();
+    await expect(page.getByText(techCopy.oneVisit.endsBookLater, { exact: true })).toBeVisible();
+    await expect(page.getByLabel(techCopy.oneVisit.code.label)).toHaveCount(0);
+    await expect(stepAction(page)).toHaveText(techCopy.visit.close);
   });
 
   test("closes a fit booked for later as a consultation going ahead, with nothing to pay now", async ({ page }) => {

@@ -30,7 +30,9 @@ import {
   keptPhotographed,
   keptStates,
   keepPhotographed,
+  keepWhatLanded,
 } from "../../../apps/tech/src/store/jobs.ts";
+import { dropOtherAsk } from "../../../apps/tech/src/store/fit-asks.ts";
 import { queue } from "../../../apps/tech/src/store/outbox.ts";
 import { askToKeep } from "../../../apps/tech/src/store/persist.ts";
 import {
@@ -415,6 +417,38 @@ describe("a job’s card", () => {
     const chosen = { product: "natural" };
     api({ "/api/tech/jobs/a": { status: 200, json: { ...card("a", TODAY), one_visit: true, client_choice: chosen } } });
     expect(await loadJob("a")).toMatchObject({ value: { client_choice: chosen } });
+  });
+
+  // A read sent before a one visit's ask landed carried the approval before it (ADR 0358): the step drew "Send" again.
+  it("keeps the ask the phone saw land over an answer from before it, and takes the API's once it is later", async () => {
+    const ask = (asks: number, state: string) => ({
+      state,
+      product: "natural",
+      asks,
+      asked_at: "2026-11-12T07:00:00.000Z",
+      answered_at: null,
+      paid_at: null,
+    });
+    const oneVisit = { ...card("a", TODAY), one_visit: true, pay_before_fit: true };
+    await keepJob(oneVisit);
+    await keepWhatLanded({ job_id: "a", kind: "fit_approval", body: { product: "natural" } }, null, ask(2, "asked"));
+    api({ "/api/tech/jobs/a": { status: 200, json: { ...oneVisit, fit_approval: ask(1, "not_this_one") } } });
+    expect(await loadJob("a")).toMatchObject({ value: { fit_approval: { asks: 2, state: "asked" } } });
+
+    api({ "/api/tech/jobs/a": { status: 200, json: { ...oneVisit, fit_approval: ask(2, "paid") } } });
+    expect(await loadJob("a")).toMatchObject({ value: { fit_approval: { asks: 2, state: "paid" } } });
+  });
+
+  it("asks the client for the hair system chosen last, where the phone still held the ask for another", async () => {
+    await dropOtherAsk("a", { product: "standard" });
+    await queue("fit_approval", "a", { product: "natural" });
+    await dropOtherAsk("a", { product: "natural" });
+    await queue("fit_approval", "a", { product: "natural" });
+    expect((await all("outbox")).map((event) => event.body)).toEqual([{ product: "natural" }]);
+
+    await dropOtherAsk("a", { product: "standard" });
+    await queue("fit_approval", "a", { product: "standard" });
+    expect((await all("outbox")).map((event) => event.body)).toEqual([{ product: "standard" }]);
   });
 
   it("is never read from the phone after a 401, which ends the session", async () => {

@@ -67,18 +67,21 @@ export async function keptJob(id: string): Promise<Job | null> {
 }
 
 /**
- * What a landed write leaves on the day and card the phone keeps: where the job stands, and a one visit's choice from
- * its piece step, kept on its card before the step leaves the outbox, so nothing before the card is read again reads
- * the choice as unmade.
+ * What a landed write leaves on the day and card the phone keeps: where the job stands, a one visit's choice from its
+ * piece step, and the approval its ask was answered with (ADR 0358), kept on its card before the write leaves the
+ * outbox, so nothing before the card is read again reads the choice as unmade or the ask as unsent.
  */
 export async function keepWhatLanded(
   event: { readonly job_id: string; readonly kind: string; readonly body: unknown },
   state: JobState | null,
+  answer: unknown = null,
 ): Promise<void> {
   if (state !== null) await keepLanded(event.job_id, state);
   const choice = event.kind === "piece" ? choiceIn(event.body) : null;
-  const card = choice === null ? null : await keptJob(event.job_id);
-  if (card?.one_visit === true) await keepJob({ ...card, client_choice: choice });
+  const asked = event.kind === "fit_approval" ? (answer as Job["fit_approval"]) : null;
+  const card = choice === null && asked === null ? null : await keptJob(event.job_id);
+  if (card?.one_visit !== true) return;
+  await keepJob({ ...card, client_choice: choice ?? card.client_choice, fit_approval: asked ?? card.fit_approval });
 }
 
 /** What the check-in measured: the distance, the radius, and when the no-show wait ends. */

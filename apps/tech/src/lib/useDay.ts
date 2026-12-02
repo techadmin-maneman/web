@@ -89,19 +89,27 @@ function fetchCard(id: string): ReturnType<typeof api.job> {
 }
 
 /**
- * A card the API answered, keeping a one visit's choice the phone saw land: an answer to a read sent before the piece
- * step landed never takes the choice back (docs/decisions/0271-the-technician-follow-ups.md).
+ * A card the API answered, keeping a one visit's choice and its latest ask the phone saw land: an answer to a read
+ * sent before the piece step or the ask landed never takes either back (docs/decisions/0271-the-technician-follow-ups.md;
+ * ADR 0358). Each ask counts up, so the one asked more times is the later.
  */
-async function withLandedChoice(card: Job): Promise<Job> {
-  if (!card.one_visit || card.client_choice !== null) return card;
-  const choice = (await keptJob(card.id).catch(() => null))?.client_choice ?? null;
-  return choice === null ? card : { ...card, client_choice: choice };
+async function withLanded(card: Job): Promise<Job> {
+  if (!card.one_visit) return card;
+  const kept = await keptJob(card.id).catch(() => null);
+  if (kept === null) return card;
+  const fit = card.fit_approval;
+  const later = kept.fit_approval !== null && (fit === null || kept.fit_approval.asks > fit.asks);
+  return {
+    ...card,
+    client_choice: card.client_choice ?? kept.client_choice,
+    fit_approval: later ? kept.fit_approval : fit,
+  };
 }
 
 export async function loadJob(id: string): Promise<KeptLoad<Job>> {
   const answer = await fetchCard(id);
   if (answer.ok) {
-    const card = await withLandedChoice(answer.body);
+    const card = await withLanded(answer.body);
     await keepJob(card).catch(() => undefined);
     return { state: "loaded", value: card, fromPhone: false };
   }
@@ -162,7 +170,7 @@ async function keepCard(id: string): Promise<void> {
   if (fresh && (await keptJob(id).catch(() => null)) !== null) return;
   const answer = await fetchCard(id);
   if (!answer.ok) return;
-  await keepJob(await withLandedChoice(answer.body)).catch(() => undefined);
+  await keepJob(await withLanded(answer.body)).catch(() => undefined);
 }
 
 /**

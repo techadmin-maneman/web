@@ -8,6 +8,11 @@
   padding: var(--sp-20) var(--screen-gutter) 0;
 }
 
+/* Where it stands, said as it changes; with nothing to say, it takes no room in the column. */
+.status:empty {
+  margin-bottom: calc(-1 * var(--sp-12));
+}
+
 .line {
   margin: 0;
   font-size: var(--fs-16);
@@ -44,4 +49,11 @@
   flex-direction: column;
   gap: var(--sp-12);
   margin-top: var(--sp-4);
+}
+
+/* The ways on: the step's links, 15 px at the semibold weight, a gloved tap high (./piece-scan.module.css). */
+.link {
+  min-height: var(--tech-min);
+  font-size: var(--fs-15);
+  font-weight: var(--weight-semibold);
 }

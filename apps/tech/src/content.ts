@@ -1469,6 +1469,12 @@ export const fitApproval = localised({
   checking: "Checking…",
   notPaid: "Not paid yet",
   needsSignal: "Needs signal",
+  /** Razorpay could not be asked: no signal, asked too often this hour, or anything else. */
+  failed: {
+    offline: "No signal. Try again.",
+    rate_limited: "Checked as often as this hour allows. Try again later.",
+    unknown: "Couldn’t check. Try again.",
+  },
   change: "Change hair system",
   cannotPay: "Can’t pay in the app",
   notThisOne: "The client wants another hair system",

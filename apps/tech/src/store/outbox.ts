@@ -452,7 +452,7 @@ function stateIn(body: unknown): JobState | null {
 async function landed(event: Queued, body: unknown): Promise<void> {
   // A check-in answers pass or fail with the distance; the job screen shows it.
   if (event.kind === "check_in") await keepArrival(event.job_id, body as CheckIn);
-  await keepWhatLanded(event, stateIn(body));
+  await keepWhatLanded(event, stateIn(body), body);
   await remove("outbox", event.seq);
   await dropEarlier(event);
 }

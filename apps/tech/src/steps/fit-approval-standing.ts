@@ -6,7 +6,8 @@ import type { Queued } from "../store/outbox.ts";
 
 /**
  * unasked: not sent for the hair system chosen; asked: the client is to approve and pay; not_this_one: they asked for
- * another; paid or free: the fit may start; other_paid: another hair system was paid for, which ops give back first.
+ * another; paid or free: the fit may start; other_paid: another hair system was paid for, which ops give back before
+ * this one is sent. Another one a code left free is as good as unsent: nothing was paid.
  */
 export type FitStanding = "unasked" | "asked" | "not_this_one" | "paid" | "free" | "other_paid";
 
@@ -20,12 +21,11 @@ const heldFor = (job: Job, product: string, queued: readonly Queued[]): Queued |
       (event.body as { readonly product?: string } | null)?.product === product,
   );
 
-/** Paid or free on the card is final; otherwise the ask the phone holds, then the card's state for this hair system. */
+/** Paid, or free for this hair system, on the card is final; else the ask the phone holds, then the card's word. */
 export function fitStandingOf(job: Job, product: string, queued: readonly Queued[]): FitStanding {
   const approval = job.fit_approval;
-  if (approval?.state === "paid" || approval?.state === "free") {
-    return approval.product === product ? approval.state : "other_paid";
-  }
+  if (approval?.state === "paid") return approval.product === product ? "paid" : "other_paid";
+  if (approval?.state === "free" && approval.product === product) return "free";
   if (heldFor(job, product, queued) !== undefined) return "asked";
   if (approval?.product !== product) return "unasked";
   if (approval.state === "asked") return "asked";

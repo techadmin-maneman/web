@@ -220,6 +220,11 @@ describe("the fit waits for the client to pay", () => {
     expect(await entered.json()).toMatchObject({ code: "ALLOFF", price: { amount: 0 } });
     expect(await (await client(`/api/visits/${JOB}/fit-approval/pay`)).json()).toEqual({ kind: "free" });
     expect(payments.made.orders).toEqual([]);
+    // Nothing was paid, so another hair system may be asked for, and this one again.
+    await ask(job, "standard", "event-ask-free-2");
+    expect(await approval()).toMatchObject({ state: "asked", tier: "standard", asks: 2 });
+    await ask(job, NATURAL.tier, "event-ask-free-3");
+    expect(await (await client(`/api/visits/${JOB}/fit-approval/pay`)).json()).toEqual({ kind: "free" });
     expect((await toThePiece(job, { ...A_PIECE, product: NATURAL.tier })).status).toBe(202);
     expect((await closeAsDone(job)).status).toBe(202);
     expect(payments.made.links).toEqual([]);
