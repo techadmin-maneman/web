@@ -930,3 +930,64 @@ check: GA4, built into production's site alone, sent hits to `analytics.google.c
 #1015 let GA4's hosts through (commit `30edd5e`), and release run 46581506886 passed with the policy check: `mm-api`
 `8d81f4ca`, `mm-site` `1cd89793`, `mm-app` `06b5ec7e`, `mm-ops` `3a6a0aed` and `mm-tech` `dd0cbb07`. After it,
 `apply-triggers`, `check-triggers --strict` and `check-buckets --strict` passed.
+
+## The proofs on staging before launch, written up 2 December 2026
+
+`docs/go-live.md` section 2 lists four proofs. What follows is what existing evidence supports: the QA run's clean
+rerun on staging (20 November 2026, 09:12 to 11:00 IST, staging on `48a6f1b89`, all 12 of its staging suites passing),
+read back from staging's D1 on 2 December, and the staging lead proof of #1029. The QA run's suites and evidence are kept
+outside the repository; nothing below was run again for this write-up.
+
+### The payment path, in Razorpay's test mode: proven in part
+
+Go-live's steps, by number:
+
+| Step                                          | On 20 November                                                                                                                                                                                                                                                                                               |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1. A consultation booked on `/book`           | **Proven:** booked with the WhatsApp code, landing signed in. The Tasks board and the CRM lead were not checked.                                                                                                                                                                                             |
+| 2. Sign-in to app-staging                     | **Proven.**                                                                                                                                                                                                                                                                                                  |
+| 3. The consultation done in the tech app      | **Proven:** closed as done; the client's Home offered the first fit.                                                                                                                                                                                                                                         |
+| 4. The pay step's countdown running out       | **Not covered.**                                                                                                                                                                                                                                                                                             |
+| 5. Checkout, a failure, then a payment        | **Proven:** the first fit (Rs 21,500) paid by card, captured 03:49:55 UTC, its hold `booked`; a service visit's netbanking payment failed at Razorpay's test bank and the retry by card was captured. **Not covered:** the receipt message, which staging's allowlist held back from the run's test numbers. |
+| 6. Books has the customer and the payment     | **Proven:** the first fit's payment applied in Books at 04:08:32 UTC, 19 minutes after capture.                                                                                                                                                                                                              |
+| 7. A move more than 24 hours out              | **Proven** for a service visit: moved free, its payment carried over. The message was held back, as in step 5.                                                                                                                                                                                               |
+| 8. The late fee on a second move              | **Not covered.**                                                                                                                                                                                                                                                                                             |
+| 9. The fit completed and invoiced             | **Proven:** signed off in the client's own app at 03:58:37 UTC; the invoice was sent at 04:03:32 (`invoice_issued_at`, set only once Books issues it). **Not covered:** the tax invoice shown in the app.                                                                                                    |
+| 10. A paid visit cancelled more than 24 h out | **Proven:** Rs 1,500 refunded to the card, `refund.created` 04:00:52 and `refund.processed` 04:01:46 UTC, and in Books by 04:08:32.                                                                                                                                                                          |
+| 11. A paid visit cancelled inside the notice  | **Proven:** cancelled 23.5 hours ahead, the Rs 1,500 kept, the app saying so before the cancel.                                                                                                                                                                                                              |
+| 12. A credit paying for a visit               | **Proven** for the booking: a service visit booked on a referral credit, nothing to pay. **Not covered:** the credit coming back on a cancel.                                                                                                                                                                |
+| 13. Alerts, webhook deliveries, Zoho records  | **In part:** staging's `razorpay_events` from 03:45 to 04:15 UTC hold four each of `payment.authorized`, `payment.captured` and `order.paid`, one `payment.failed`, one `refund.created` and one `refund.processed`; the run's Zoho records were listed and deleted the same day. Open alerts were not read. |
+
+What staging cannot prove:
+
+- **A refund leaving Razorpay Clearing in Books.** The refund reached Books, but the account it left was not read, and
+  the run's Books records were deleted on 20 November.
+- **A settlement reaching Books.** Razorpay's test mode makes no settlements: production's first, two working days after
+  its first payment, is the proof (the tracker's PR8).
+- **A real payment and refund.** Production can take payments since #1017 (1 December); on 2 December it held none, and
+  its `razorpay_events` was empty.
+
+### A technician's writes: proven in part
+
+- **Done:** the consultation and the first fit above, each closed in the technician app.
+- **No-show:** on staging, the wait and the door photograph, then the close as no-show; the case listed on the
+  console's No-shows.
+- **Reassignment:** the first fit moved to another technician by a move ops proposed and the client accepted, its piece
+  moved kit to kit. A direct reassignment was refused (`back_to_back`, ADR 0111).
+- **Partly done:** proven on the local stack on 18 November (closed partly done, ops' task raised, the client shown it),
+  not on staging.
+- **Not covered:** the done job's consumables out of the kit on the Stock page.
+
+### A lead from a campaign's landing, 2 December 2026
+
+`npm run test:site-staging` (#1029) sends `/book`'s first step from a tagged landing. Its first three runs, 07:52 to
+07:54 UTC, recorded the lead without Meta's cookies: the bug #1029 fixed. Its run at 08:30 UTC, after #1029 merged, left
+the row the test checks: `lead_submit`, Meta `skipped` as a test record, Google `browser_only`, the landing's tags and
+click ID, and both `_fbp` and `_fbc`. The GA4 and Pixel checks run in the browser before it and keep no record.
+
+### Still owed
+
+- **The payment path's steps not covered** above, at the next run on staging.
+- **A restore drill**, the three ways back timed again, within the month before launch. Not run: it rolls staging's
+  database back, so it waits for the owner's go. The last is the drill of 13 October 2026.
+- **Staging's open alerts** read after a day, each explained.
