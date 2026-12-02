@@ -1,7 +1,8 @@
-# 0352. Meta's cookies, as the browser holds them when sent
+# 0352. Meta's cookies when sent, and what Google Ads imports
 
 - Status: accepted, on the owner's ruling of 2 December 2026
-- Amends [0288](0288-attribution-and-conversions.md) on when a touch reads Meta's cookies
+- Amends [0288](0288-attribution-and-conversions.md) on when a touch reads Meta's cookies (point 1) and what Google Ads
+  imports from GA4 (point 14)
 - Date: 2026-12-02
 - Topic: Platform
 
@@ -14,16 +15,22 @@ landing, as it was read, with the lead. Production's first 76 touches (1–2 Dec
 lead sent on staging from a page whose cookies were set after it was read carried neither (e2e/site-staging/lead.e2e.ts).
 Meta still matched by the hashed number and the click cookie the server builds from `fbclid`, with less to go on.
 
+Separately, the owner set up Google Ads' imports from GA4 on 2 December 2026, where 0288 point 14 had `generate_lead`
+alone imported.
+
 ## Decision
 
-1. **A landing report reads Meta's cookies again as it goes**, and /book's first step as it is sent, and sends those:
-   a cookie the browser holds then replaces the one the landing was read with, and one it no longer holds leaves the
-   landing's own (`withMetaCookies`, `site/src/lib/attribution.ts`).
-2. Nothing else changes: the API still drops both for a visitor who declined (0288, point 13), and the touch keeps
-   them as before.
+1. **A landing report reads Meta's cookies again as it goes**, and every form that sends where its visitor came from
+   reads them as it is sent: /book's first step, its booking and its waitlist, and the try-on's gate
+   (`readAttribution`, `site/src/lib/visit.ts`). A cookie the browser holds then replaces the one the landing was read
+   with, and one it no longer holds leaves the landing's own (`withMetaCookies`, `site/src/lib/attribution.ts`).
+2. Nothing else changes for the cookies: the API still drops both for a visitor who declined (0288, point 13).
+3. **Google Ads imports two of GA4's key events** (owner, 2 December 2026): `generate_lead` as a secondary conversion
+   (action 7926042669) and `call_click` as a primary one (action 7926045252), in both properties as key events. The
+   owner manages Google Ads' conversion actions and which of them it bids on; the site still carries no Ads tag.
 
 ## Consequences
 
-- A lead's touch, which every later conversion of the client reads, carries the Pixel's `_fbp` from the first form sent.
+- A lead's touch carries the Pixel's `_fbp` from the first form sent, and Meta's later conversions of the client read it.
 - A landing reported before the Pixel had loaded still has none; the lead that follows does.
 - Tests: `test/dom/site-visit.test.ts` ("Meta's cookies"), `e2e/site-staging/lead.e2e.ts` (by hand, against staging).

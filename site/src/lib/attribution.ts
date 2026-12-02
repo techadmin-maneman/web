@@ -28,7 +28,13 @@ const MAX = { tag: 200, clickId: 500, code: 20, referrer: 500, path: 500 };
 function cookie(cookies: string, name: string): string | undefined {
   for (const pair of cookies.split(";")) {
     const [key, value] = pair.trim().split("=");
-    if (key === name && value !== undefined && value !== "") return decodeURIComponent(value);
+    if (key !== name || value === undefined || value === "") continue;
+    try {
+      return decodeURIComponent(value);
+    } catch {
+      // A cookie written badly is no cookie: the form it goes with is sent all the same.
+      return undefined;
+    }
   }
   return undefined;
 }

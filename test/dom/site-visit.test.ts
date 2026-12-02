@@ -347,6 +347,24 @@ describe("Meta's cookies", () => {
 
     expect(readAttribution()).toMatchObject({ utm_source: "google", gclid: "TEST", fbp: PIXEL.fbp });
   });
+
+  it("leave the landing's own where the browser no longer holds them", async () => {
+    forget();
+    document.cookie = `_fbp=${PIXEL.fbp}; path=/`;
+    await land("/?utm_source=meta&utm_medium=paid_social&fbclid=IwAR_test");
+    forget();
+
+    expect(readAttribution()).toMatchObject({ fbclid: "IwAR_test", fbp: PIXEL.fbp });
+  });
+
+  it("are left out where one is written badly, and the form goes all the same", async () => {
+    forget();
+    await land("/?utm_source=google&utm_medium=cpc&gclid=TEST");
+    document.cookie = "_fbp=%E0%A4%A; path=/";
+
+    expect(readAttribution()).toMatchObject({ gclid: "TEST" });
+    expect(readAttribution()).not.toHaveProperty("fbp");
+  });
 });
 
 describe("a Decline on the cookie bar", () => {

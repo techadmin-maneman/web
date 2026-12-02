@@ -33,7 +33,9 @@ export default defineConfig({
   expect: { timeout: 20_000 },
   use: {
     baseURL: "https://staging.maneman.in",
-    trace: "retain-on-failure",
+    // No trace: it would keep the Access token's headers in test-results. A screenshot says what failed.
+    trace: "off",
+    screenshot: "only-on-failure",
     ...devices["Desktop Chrome"],
     viewport: { width: 390, height: 844 },
     reducedMotion: "reduce",

@@ -54,7 +54,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 - [0312](0312-the-consoles-favicon-everywhere.md) The console's favicon, everywhere
 - [0324](0324-the-weekly-dashboard.md) The weekly dashboard
 - [0345](0345-click-to-whatsapp-conversions.md) Click-to-WhatsApp ads' conversions
-- [0352](0352-metas-cookies-as-sent.md) Meta's cookies, as the browser holds them when sent
+- [0352](0352-metas-cookies-as-sent.md) Meta's cookies when sent, and what Google Ads imports
 
 ### Booking and visits
 
@@ -737,4 +737,4 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0348](0348-a-replacement-is-a-new-hair-system.md) | A replacement is priced as a new hair system | 2026-12-01 | accepted, on the owner's ruling of 1 December 2026 |  |
 | [0349](0349-stock-movements-from-a-file.md) | Stock movements from a file | 2026-12-01 | accepted, on the owner's ruling of 1 December 2026 |  |
 | [0350](0350-the-consoles-speed.md) | The console's speed | 2026-12-02 | accepted, on the owner's ruling of 2 December 2026 |  |
-| [0352](0352-metas-cookies-as-sent.md) | Meta's cookies, as the browser holds them when sent | 2026-12-02 | accepted, on the owner's ruling of 2 December 2026 |  |
+| [0352](0352-metas-cookies-as-sent.md) | Meta's cookies when sent, and what Google Ads imports | 2026-12-02 | accepted, on the owner's ruling of 2 December 2026 |  |
