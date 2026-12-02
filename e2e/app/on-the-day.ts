@@ -22,9 +22,11 @@ export async function onTheDay(page: Page, change: (visit: Visit) => Visit): Pro
   return visit;
 }
 
-/** Home answered again with `visit` as the next one, as the API would read it now. */
+/**
+ * Home answered again with `visit` as the next one. The new answer goes over the last one, never in its place, so a
+ * read the app makes meanwhile gets one or the other, never the API's own.
+ */
 export async function answerAgain(page: Page, visit: Visit): Promise<void> {
-  await page.unroute("**/api/me");
   const me = await page.evaluate(async () => (await fetch("/api/me")).json() as Promise<Record<string, unknown>>);
   await page.route("**/api/me", (route) => route.fulfill({ json: { ...me, next_visit: visit } }));
 }
