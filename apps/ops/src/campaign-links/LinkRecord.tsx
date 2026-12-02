@@ -9,6 +9,7 @@ import { DeleteAction } from "@maneman/ui/DeleteAction";
 import { InlineMessage } from "@maneman/ui/InlineMessage";
 import { ReadRow } from "@maneman/ui/RecordRows";
 import { Toast } from "@maneman/ui/Toast";
+import { deleting } from "@maneman/ui/words";
 import form from "@maneman/ui/forms.module.css";
 import { quantity } from "@maneman/web-kit/figures";
 import { rupees } from "@maneman/web-kit/money";
@@ -165,6 +166,9 @@ export function LinkRecord(props: {
           <DeleteAction
             beside
             name={link.name}
+            {...(link.touches > 0
+              ? { words: { ...deleting, warning: (name: string) => copy.deletingWithVisits(name, link.touches) } }
+              : {})}
             send={() => campaignLinksApi.remove(link.id)}
             refusal={(code) => errorText(copy.errors, { code })}
             onAsking={askedBy("delete")}

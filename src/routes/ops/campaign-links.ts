@@ -1,6 +1,6 @@
 // Growth's campaign links, behind Access (Growth; docs/decisions/0288-attribution-and-conversions.md, docs/tracking.md):
 // a society activation or an offer link, made with its tags and code and any discount code for the first fit, listed
-// with what it brought, and retired; or deleted, made by mistake, while nothing came through it (ADR 0283).
+// with what it brought, and retired; or deleted while it has converted no one (ADR 0354).
 
 import { opsRoute } from "../../http/session-routes.ts";
 import { z } from "@hono/zod-openapi";
@@ -49,7 +49,9 @@ const LinkSchema = z
     spent: z.number().int().openapi({ description: "Spend on it, in paise before GST." }),
     touches: z.number().int(),
     people: z.number().int(),
-    deletable: z.boolean().openapi({ description: "Nothing came through it and nothing was spent on it." }),
+    deletable: z
+      .boolean()
+      .openapi({ description: "Nobody who came through it left their details, and no cost stands on it." }),
   })
   .strict()
   .openapi("CampaignLink");

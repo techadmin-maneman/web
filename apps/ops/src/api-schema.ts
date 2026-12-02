@@ -32583,7 +32583,7 @@ export interface components {
             spent: number;
             touches: number;
             people: number;
-            /** @description Nothing came through it and nothing was spent on it. */
+            /** @description Nobody who came through it left their details, and no cost stands on it. */
             deletable: boolean;
         };
         CampaignLinkNew: {

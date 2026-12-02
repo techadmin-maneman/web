@@ -377,15 +377,98 @@ describe("a campaign link", () => {
     expect(listed.links).toMatchObject([{ deletable: true }]);
     expect((await remove(growth(), `/api/campaign-links/${society.id}`)).status).toBe(204);
 
-    expect(await rows("SELECT id, link_id, code_kind, invite_code, channel FROM touches ORDER BY id")).toEqual([
-      { id: "invited", link_id: null, code_kind: "friend", invite_code: "FRND23", channel: "referral" },
-      { id: "poster", link_id: null, code_kind: null, invite_code: null, channel: "society" },
-      { id: "typed", link_id: null, code_kind: null, invite_code: null, channel: "organic_search" },
+    // Whether a campaign put anything in each is worked out again too: only such a visit moves a last touch.
+    expect(
+      await rows("SELECT id, link_id, code_kind, invite_code, channel, campaign_signal FROM touches ORDER BY id"),
+    ).toEqual([
+      {
+        id: "invited",
+        link_id: null,
+        code_kind: "friend",
+        invite_code: "FRND23",
+        channel: "referral",
+        campaign_signal: 1,
+      },
+      { id: "poster", link_id: null, code_kind: null, invite_code: null, channel: "society", campaign_signal: 1 },
+      { id: "typed", link_id: null, code_kind: null, invite_code: null, channel: "organic_search", campaign_signal: 0 },
     ]);
     expect(await rows("SELECT link_id FROM spend_entries")).toEqual([{ link_id: null }]);
     expect(await rows("SELECT detail FROM audit_log WHERE action = 'campaign_link.delete'")).toEqual([
       { detail: JSON.stringify({ slug: "palm-grove", name: "Palm Grove", visits: 3 }) },
     ]);
+  });
+
+  it("keeps a deleted link's address from a new link of the same name, as its posters may still be out", async () => {
+    const offer = {
+      kind: "offer",
+      name: "Diwali",
+      utm_source: "google",
+      utm_medium: "cpc",
+      utm_campaign: "gurgaon-diwali",
+    };
+    const first = await (await post(growth(), "/api/campaign-links", offer)).json<{ id: string; slug: string }>();
+    expect((await remove(growth(), `/api/campaign-links/${first.id}`)).status).toBe(204);
+
+    const again = await (await post(growth(), "/api/campaign-links", offer)).json<{ slug: string }>();
+    expect([first.slug, again.slug]).toEqual(["diwali", "diwali-2"]);
+  });
+
+  it("lets go of every visit of a link with more of them than one statement takes", async () => {
+    const offer = await (
+      await post(growth(), "/api/campaign-links", {
+        kind: "offer",
+        name: "Busy",
+        utm_source: "google",
+        utm_medium: "cpc",
+        utm_campaign: "gurgaon-busy",
+      })
+    ).json<{ id: string }>();
+    await env.DB.prepare(
+      `WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 450)
+       INSERT INTO touches (id, at, via, channel, campaign_signal, link_id, utm_source, utm_medium)
+       SELECT 'busy-' || i, '2026-09-26T06:00:00.000Z', 'site', 'google_ads', 1, ?1, 'google', 'cpc' FROM n`,
+    )
+      .bind(offer.id)
+      .run();
+
+    expect((await remove(growth(), `/api/campaign-links/${offer.id}`)).status).toBe(204);
+    expect(await rows("SELECT COUNT(*) AS n FROM touches WHERE link_id IS NULL AND channel = 'google_ads'")).toEqual([
+      { n: 450 },
+    ]);
+  });
+
+  it("is kept while a visitor who came through it has messaged us with their number, not yet saved", async () => {
+    const offer = await (
+      await post(growth(), "/api/campaign-links", {
+        kind: "offer",
+        name: "Diwali chat",
+        utm_source: "google",
+        utm_medium: "cpc",
+        utm_campaign: "gurgaon-diwali-chat",
+      })
+    ).json<{ id: string }>();
+    await env.DB.prepare(
+      "INSERT OR IGNORE INTO visitors (id, ref, created_at, seen_at) VALUES (?1, 'M7K2Q9XP', ?2, ?2)",
+    )
+      .bind(VISITOR, "2026-09-26T06:00:00.000Z")
+      .run();
+    await env.DB.prepare(
+      `INSERT INTO touches (id, at, via, channel, campaign_signal, link_id, visitor_id)
+       VALUES ('landed', '2026-09-26T06:00:00.000Z', 'site', 'google_ads', 1, ?1, ?2)`,
+    )
+      .bind(offer.id, VISITOR)
+      .run();
+    // Their message ended with their reference: a chat's touch with their number, which Care has not saved yet.
+    await env.DB.prepare(
+      `INSERT INTO touches (id, at, via, channel, campaign_signal, visitor_id, mobile_e164)
+       VALUES ('chatted', '2026-09-26T07:00:00.000Z', 'whatsapp', 'whatsapp', 0, ?1, '+919810000088')`,
+    )
+      .bind(VISITOR)
+      .run();
+
+    const refused = await remove(growth(), `/api/campaign-links/${offer.id}`);
+    expect(refused.status).toBe(409);
+    expect(await rows("SELECT link_id FROM touches WHERE id = 'landed'")).toEqual([{ link_id: offer.id }]);
   });
 
   it("is kept, and only retired, once someone who came through it left their details or a cost stands on it", async () => {
@@ -410,7 +493,6 @@ describe("a campaign link", () => {
         utm_campaign: "gurgaon-diwali",
       })
     ).json<{ id: string }>();
-    await insertPerson(KNOWN, "+919810000077");
     await env.DB.prepare(
       `INSERT INTO touches (id, at, via, channel, campaign_signal, link_id, person_id)
        VALUES ('touch-1', '2026-09-26T06:00:00.000Z', 'site', 'google_ads', 1, ?1, ?2)`,

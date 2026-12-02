@@ -47,7 +47,7 @@ export interface CampaignLink {
   /** The visits, chats and calls that came through it, and the people they were. */
   readonly touches: number;
   readonly people: number;
-  /** Nothing came through it and nothing was spent on it, a cost taken off included: it may be deleted. */
+  /** Nobody who came through it left their details, and no cost stands on it: it may be deleted. */
   readonly deletable: boolean;
 }
 
@@ -95,8 +95,14 @@ function newCode(): string {
 
 /** The first of slug, slug-2, slug-3 … no link has. */
 async function freeSlug(db: D1Database, base: string): Promise<string> {
+  // A deleted link's address is kept from new links while its deletion is on record, as its posters may still be out.
   const { results } = await db
-    .prepare("SELECT slug FROM campaign_links WHERE slug = ?1 OR slug LIKE ?1 || '-%'")
+    .prepare(
+      `SELECT slug FROM campaign_links WHERE slug = ?1 OR slug LIKE ?1 || '-%'
+       UNION SELECT json_extract(detail, '$.slug') FROM audit_log
+         WHERE subject_kind = 'campaign_link' AND action = 'campaign_link.delete'
+         AND (json_extract(detail, '$.slug') = ?1 OR json_extract(detail, '$.slug') LIKE ?1 || '-%')`,
+    )
     .bind(base)
     .all<{ slug: string }>();
   const taken = new Set(results.map((row) => row.slug));
