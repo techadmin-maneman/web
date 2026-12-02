@@ -22,6 +22,8 @@ export function priceFigures(price: Amount): { amount: string; split: string | n
 function splitOf(price: Amount): string | null {
   if (price.amount_ex_gst === null || price.amount_ex_gst === price.amount) return null;
   const beforeGst = Math.round(price.amount_ex_gst / 100) * 100;
+  // A total of a few rupees has no GST left once the figure before it is rounded: one figure, as with no GST.
+  if (beforeGst === price.amount) return null;
   return gstSplit(rupees(beforeGst), rupees(price.amount - beforeGst));
 }
 
