@@ -72,6 +72,8 @@ export const live = {
     notThisOne: "Not this one",
     sent: (technician: string) => `Sent to ${technician}. Choose again together.`,
     paid: (technician: string) => `Paid. ${technician} starts your fit.`,
+    /** Approved where a code left nothing to pay. */
+    approved: (technician: string) => `Approved. ${technician} starts your fit.`,
     failed: "That didn’t go through. Try again.",
   },
   /** The client's sign-off of a fit. */

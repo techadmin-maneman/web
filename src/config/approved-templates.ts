@@ -76,13 +76,7 @@ const DIFFERS: Partial<Record<TemplateName, { readonly text?: string; readonly b
  * docs/decisions/0359-reminder-and-nudges.md are not even written while theirs are here. A template leaves the list
  * once WhatsApp approves it.
  */
-export const AWAITING_APPROVAL: ReadonlySet<TemplateName> = new Set<TemplateName>([
-  "consultation_soon_v1",
-  "fit_nudge_v1",
-  "fit_last_nudge_v1",
-  "review_request_v1",
-  "referral_nudge_v1",
-]);
+export const AWAITING_APPROVAL: ReadonlySet<TemplateName> = new Set<TemplateName>([]);
 
 /** The templates that ask the client to do more with us, which WhatsApp prices and polices as marketing. */
 const MARKETING: ReadonlySet<TemplateName> = new Set([

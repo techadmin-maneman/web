@@ -35,21 +35,28 @@ test("leads with its own clients' footage, and fetches a film only once it is ta
   expect(await film.evaluate((video: HTMLVideoElement) => video.paused)).toBe(true);
 });
 
-// The wide cut stands its people at the right, so a screen narrower than the film crops about them (ADR 0353): the
-// film keeps that framing for the cut it loaded, a phone turned upright included, and the phone's poster is centred.
-test("keeps the wide cut's people in view as the screen turns upright after the film loads", async ({ page }) => {
+// The wide cut stands its people at the right, its heads at its top, so a screen narrower than the film crops about
+// them and a wider one only its foot (ADRs 0353, 0360); a screen that crosses a phone's width takes the other cut,
+// framed as itself, whichever way it turns.
+test("plays each screen its own cut as the screen turns", async ({ page }) => {
   await page.setViewportSize({ width: 844, height: 390 });
   await page.goto("/areas/gurgaon");
   const hero = page.locator("[data-hero-video]");
   await expect(hero).toHaveAttribute("data-cut", "wide");
   const framing = (selector: string) =>
     page.locator(selector).evaluate((element) => getComputedStyle(element).objectPosition);
-  expect(await framing("[data-hero-video]")).toBe("0% 30%");
+  expect(await framing("[data-hero-video]")).toBe("0% 0%");
 
   await page.setViewportSize({ width: 390, height: 844 });
-  await expect(hero).toHaveAttribute("data-cut", "wide");
-  expect(await framing("[data-hero-video]")).toBe("0% 30%");
+  await expect(hero).toHaveAttribute("data-cut", "phone");
+  await expect(hero).toHaveAttribute("src", /gurgaon-hero-phone/);
+  expect(await framing("[data-hero-video]")).toBe("50% 50%");
   expect(await framing("[data-section=hero] .poster")).toBe("50% 50%");
+
+  await page.setViewportSize({ width: 1440, height: 780 });
+  await expect(hero).toHaveAttribute("data-cut", "wide");
+  await expect(hero).not.toHaveAttribute("src", /gurgaon-hero-phone/);
+  expect(await framing("[data-hero-video]")).toBe("0% 0%");
 });
 
 // On a laptop the guarantee and the note run down the left, and the film stands beside both at the column's right edge;

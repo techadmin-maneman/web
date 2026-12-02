@@ -198,13 +198,16 @@ export async function composeLinkPaid(db: D1Database, appointmentId: string, per
 
 /**
  * What the client is told of a fit paid for in the app and given back once nothing was fitted (ADR 0358): what went
- * back for their hair system, and where it goes.
+ * back for their hair system, and where it goes. Where Razorpay answered the refund without its ID, as one it made
+ * before under the same receipt, no refund of the payment is written down yet: the whole payment went back.
  */
 export async function composeFitRefunded(db: D1Database, appointmentId: string, personId: string): Promise<Composed> {
   const refunded = await db
     .prepare(
       `SELECT f.tier, p.name, pay.method,
-         (SELECT COALESCE(SUM(r.amount), 0) FROM refunds r WHERE r.payment_id = pay.id AND r.status <> 'failed') AS amount
+         CASE WHEN EXISTS (SELECT 1 FROM refunds r WHERE r.payment_id = pay.id)
+           THEN (SELECT COALESCE(SUM(r.amount), 0) FROM refunds r WHERE r.payment_id = pay.id AND r.status <> 'failed')
+           ELSE pay.amount END AS amount
        FROM fit_approvals f
        JOIN payments pay ON pay.razorpay_payment_id = f.razorpay_payment_id
        JOIN people p ON p.id = pay.person_id

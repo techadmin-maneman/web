@@ -36,16 +36,15 @@ export const heroFootage = {
 } satisfies HeroFootage;
 
 /**
- * Gurgaon's page's hero (docs/decisions/0353-the-gurgaon-heros-wide-cut.md): clients and the founder before and after,
- * from the launch films, each poster the frame its cut opens on. The phone's is 406 x 720, without sound, under 800 KB,
- * as the home page's is. The wide film puts that upright cut beside the words as a panel, whole heads and hairlines,
- * on a soft wash of its own colours; drawn mirrored, the panel at the left of the file shows at the right:
- * ffmpeg -i gurgaon-hero-phone.mp4 -filter_complex "[0:v]split=2[a][b];[a]scale=1280:-2,crop=1280:720,scale=160:90,
- *   gblur=sigma=12,scale=1280:720,eq=brightness=-0.06:saturation=0.8[bg];[b]scale=304:540,format=yuva420p,
- *   geq=lum='p(X,Y)':cb='p(X,Y)':cr='p(X,Y)':a='255*clip(min(min(X,W-1-X),min(Y,H-1-Y))/32,0,1)'[fg];
- *   [bg][fg]overlay=67:90,format=yuv420p,setsar=1" -an -c:v libx264 -preset slow -crf 28 -movflags +faststart
- *   gurgaon-hero.mp4
- * and its poster: ffmpeg -i gurgaon-hero.mp4 -frames:v 1 -q:v 4 gurgaon-hero-poster.jpg
+ * Gurgaon's page's hero (docs/decisions/0360-the-gurgaon-hero-shows-transformations.md): clients and the founder,
+ * each before to after, cut from the launch films' hero loop (MM_Hero_Loop_9x16.mp4, 1080 x 1920, 30 fps), without
+ * sound, each poster the film's first frame. Three shots, by the loop's frames: Nitin standing, 0 to 149; Nitin seated,
+ * 162 to 246, after a 0.4 s dissolve; Rishabh standing, 382 to 520. Each is scaled so the head, hair to chin, fills the
+ * same share of the film's height, its top the same way down, its edges feathered, over a blur of the wall above it:
+ * - the wide film, 1920 x 840, drawn mirrored: heads 36% of the height, tops at 14%, the panel's middle 21% across the
+ *   file, so at the right on screen; libx264 -crf 27;
+ * - the phone's, 406 x 720: heads 44%, tops at 10%, each face kept in the middle as it moves; libx264 -crf 30.
+ * Both with -preset slow -movflags +faststart; the poster: ffmpeg -i <film> -frames:v 1 -q:v 4 <poster>.
  */
 export const gurgaonHeroFootage = {
   publish: true,

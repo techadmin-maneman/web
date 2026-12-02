@@ -622,3 +622,49 @@ test("a close with its piece step still on the phone, sent with no label, names 
   await expect(page.getByRole("heading", { level: 1, name: techCopy.closeOut.titles.closed })).toBeVisible();
   await expect(page.locator("dl").first().getByText(name, { exact: true })).toBeVisible();
 });
+
+// The sign-off step read the card again by starting it afresh, so the screen blinked to "Checking" every ten seconds
+// while the client was still to answer.
+test("listens for the client's sign-off with the step on screen throughout, and says when they sign", async ({
+  page,
+}) => {
+  await page.clock.install();
+  const fake = await fakeTech(page);
+  fake.type = "first_fit";
+  startedThrough(fake, "before_photos", "piece", "checklist", "consumables", "after_photos");
+  const asked = {
+    state: "asked" as const,
+    checks: null,
+    flag_text: null,
+    declined_reason: null,
+    asked_at: new Date().toISOString(),
+    asks: 1,
+    signed_at: null,
+    guarantee_days: null,
+  };
+  fake.signOff = asked;
+  await page.goto(`/jobs/${JOB_ID}/sign-off`);
+  const title = page.getByRole("heading", { level: 1, name: techCopy.visit.screens.sign_off });
+  await expect(title).toBeVisible();
+  await expect(page.getByText(techCopy.signOff.waiting, { exact: true })).toBeVisible();
+  // Every moment the title is gone from the screen is counted, as the page draws it.
+  await page.evaluate(() => {
+    const seen = window as unknown as { gone: number };
+    seen.gone = 0;
+    new MutationObserver(() => {
+      if (document.querySelector("h1") === null) seen.gone += 1;
+    }).observe(document.body, { childList: true, subtree: true });
+  });
+
+  let read = 0;
+  page.on("request", (request) => {
+    if (request.method() === "GET" && new URL(request.url()).pathname === `/api/tech/jobs/${JOB_ID}`) read += 1;
+  });
+  await page.clock.fastForward(10_000);
+  await expect.poll(() => read).toBeGreaterThan(0);
+  await page.clock.fastForward(10_000);
+  fake.signOff = { ...asked, state: "signed", signed_at: new Date().toISOString() };
+  await page.clock.fastForward(10_000);
+  await expect(page.getByText(techCopy.signOff.signed, { exact: false }).first()).toBeVisible();
+  expect(await page.evaluate(() => (window as unknown as { gone: number }).gone)).toBe(0);
+});

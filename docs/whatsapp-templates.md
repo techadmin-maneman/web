@@ -1,9 +1,9 @@
-# WhatsApp templates awaiting approval
+# The reminder's and the nudges' WhatsApp templates
 
-The five templates of [ADR 0359](decisions/0359-reminder-and-nudges.md) (the reminder and four nudges), drafted for
-submission to WhatsApp through MSG91. Each is built and held back: while its name is in `AWAITING_APPROVAL` (`src/config/approved-templates.ts`), none
-of its messages is written. Every other template we send is approved already; `scripts/ops/whatsapp-templates.ts`
-prints them all.
+The five templates of [ADR 0359](decisions/0359-reminder-and-nudges.md) (the reminder and four nudges), submitted to
+WhatsApp through MSG91 and approved by 3 December 2026, so none is held back now. A template whose name is in
+`AWAITING_APPROVAL` (`src/config/approved-templates.ts`) has none of its messages written. Every other template we send
+is approved already; `scripts/ops/whatsapp-templates.ts` prints them all.
 
 ## Submitting them
 
