@@ -31,3 +31,5 @@ The recipe is beside the footage (`site/src/content/site/media.ts`).
 
 - The wide film is 1920 x 840 and under 900 KB; the phone's is 406 x 720 and under 350 KB.
 - Only Gurgaon's page has its own hero, as only Gurgaon is served.
+- The swap is in the shared hero, so every page's hero swaps its film when a screen crosses a phone's width: a phone
+  turned on its side loads the wide film, as a wider screen would.
