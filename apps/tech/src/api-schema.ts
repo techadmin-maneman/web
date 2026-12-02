@@ -3647,7 +3647,7 @@ export interface paths {
                         });
                     };
                 };
-                /** @description already_discounted: the visit carries a code; price_settled: its payment link is made, or it is not a one visit, whose client paid ahead */
+                /** @description already_discounted: the visit carries a code; price_settled: its payment link is made, or it is not a one visit, whose client paid ahead, or its client pays in their app before the fit (PAY_BEFORE_FIT) */
                 409: {
                     headers: {
                         [name: string]: unknown;

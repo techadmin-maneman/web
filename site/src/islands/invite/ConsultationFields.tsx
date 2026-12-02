@@ -28,7 +28,8 @@ type WindowOption = (typeof consultation.windows)[number];
  * What to book: the consultation alone, or the consultation and fit in one visit, which the API refuses while ops offer
  * no hair system. The one visit says how it is paid, and on a laptop when it starts.
  */
-export function PlanChoice({ plan, onPlanChange }: { plan: Plan; onPlanChange: (plan: Plan) => void }) {
+export function PlanChoice(props: { plan: Plan; paysInApp: boolean; onPlanChange: (plan: Plan) => void }) {
+  const { plan, onPlanChange } = props;
   const choices = consultation.plan;
   return (
     <Fieldset legend={<span class={hiddenOnPhoneLook}>{choices.legend}</span>} legendLook="caps">
@@ -51,7 +52,7 @@ export function PlanChoice({ plan, onPlanChange }: { plan: Plan; onPlanChange: (
       {plan === "one_visit" && (
         <p class={shared.planNote}>
           <span class={shared.planWhen}>{choices.note} </span>
-          {choices.oneVisitNote}
+          {props.paysInApp ? choices.oneVisitInAppNote : choices.oneVisitNote}
         </p>
       )}
     </Fieldset>

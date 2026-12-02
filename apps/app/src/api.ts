@@ -210,6 +210,19 @@ export const api = {
   /** The client's sign-off of a fit the technician asked them to check: signed, or what isn't right (ADR 0256). */
   signOff: (visitId: string, answer: Schemas["SignOffAnswer"]) =>
     client.post("/api/visits/{id}/sign-off", { path: { id: visitId }, body: answer }),
+  /**
+   * The hair system the technician sent, approved and paid for before the fit starts: Checkout's order, or nothing to
+   * pay (docs/decisions/0358-the-fit-is-paid-before-it-starts.md).
+   */
+  payForFit: (visitId: string) => client.post("/api/visits/{id}/fit-approval/pay", { path: { id: visitId } }),
+  /** Not the hair system the client wants: back to the technician to choose again together. */
+  fitNotThisOne: (visitId: string) =>
+    client.post("/api/visits/{id}/fit-approval/not-this-one", { path: { id: visitId } }),
+  /** The client's own discount code on the hair system they are approving, before they pay. */
+  enterFitCode: (visitId: string, code: string) =>
+    client.post("/api/visits/{id}/fit-approval/discount-code", { path: { id: visitId }, body: { code } }),
+  removeFitCode: (visitId: string) =>
+    client.delete("/api/visits/{id}/fit-approval/discount-code", { path: { id: visitId } }),
   /** The four hair systems on sale from tomorrow, priced for the client's city, to compare. */
   packages: () => client.get("/api/packages"),
   /** The alerts under the bell, the last 30 days', newest first; opening them marks them read. */

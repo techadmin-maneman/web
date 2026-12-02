@@ -13,12 +13,12 @@ import { apiNow } from "@maneman/web-kit/clock";
 import { indiaClock, indiaDate, shortDate } from "@maneman/web-kit/dates";
 import { rupees } from "@maneman/web-kit/money";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import type { Address, Hold, MoveTerms } from "../../api.ts";
+import { api, type Address, type Hold, type MoveTerms } from "../../api.ts";
 import { ActionWithMissing } from "../../frame/ActionWithMissing.tsx";
 import { arrivalHours, booking, change, LEGAL_URLS, missing, ONE_VISIT, withGst } from "../../content.ts";
 import { priceFigures } from "../../lib/money.ts";
 import { noticeUrl } from "../../lib/notices.ts";
-import { CodeBox } from "../CodeBox.tsx";
+import { CodeBox, type CodeCalls } from "../CodeBox.tsx";
 import { photoLine } from "../consents.ts";
 import { atStake, insideNotice, type AtStake } from "../late-change.ts";
 import { paysNothing } from "../pay.ts";
@@ -358,6 +358,20 @@ function PayFooter(props: {
   );
 }
 
+/** A code put on the hold or taken off it, and the hold, priced again, passed on. */
+const heldAgain = (holdId: string, onHold: (hold: Hold) => void): CodeCalls => ({
+  enter: async (code) => {
+    const answer = await api.enterCode(holdId, code);
+    if (answer.ok) onHold(answer.body);
+    return answer;
+  },
+  remove: async () => {
+    const answer = await api.removeCode(holdId);
+    if (answer.ok) onHold(answer.body);
+    return answer;
+  },
+});
+
 /**
  * The review's way through: back, out, the address changed, the hold priced again, and Pay. Back and Change are left
  * out while the hold may not be left: Pay starting, or an order on it.
@@ -440,7 +454,14 @@ export function PayStep(
           <span>{booking.pay.razorpay}</span>
         </p>
       )}
-      {takesACode && <CodeBox hold={hold} busy={props.busy} onHold={props.onHold} onSending={setCodeSending} />}
+      {takesACode && (
+        <CodeBox
+          coded={{ price: hold.price, code: hold.discount?.code ?? null, listPrice: hold.discount?.list_price ?? null }}
+          calls={heldAgain(hold.id, props.onHold)}
+          busy={props.busy}
+          onSending={setCodeSending}
+        />
+      )}
       <ChangingPlans hold={hold} moving={inPlace ? moving : undefined} stake={stake} late={late} />
       <Agreements
         askToRemind={props.askToRemind}

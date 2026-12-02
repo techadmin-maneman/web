@@ -4744,6 +4744,14 @@
     "reviewed": false
   },
   {
+    "key": "site:referral/referral.consultation.plan.oneVisitInAppNote",
+    "surface": "site",
+    "group": "Invite page",
+    "where": "referral",
+    "text": "Pay in the app before your fit. Decide against it and pay nothing.",
+    "reviewed": false
+  },
+  {
     "key": "site:referral/referral.consultation.code.label",
     "surface": "site",
     "group": "Invite page",
@@ -5264,6 +5272,14 @@
     "reviewed": false
   },
   {
+    "key": "site:referral/referral.booked.ready.oneVisitInApp",
+    "surface": "site",
+    "group": "Invite page",
+    "where": "referral",
+    "text": "2.5 hours at home. Pay in the app before your fit.",
+    "reviewed": false
+  },
+  {
     "key": "site:referral/referral.booked.calendar.label",
     "surface": "site",
     "group": "Invite page",
@@ -5768,6 +5784,14 @@
     "reviewed": true
   },
   {
+    "key": "message:one_visit_booked_v2",
+    "surface": "message",
+    "group": "Messages",
+    "where": "one_visit_booked_v2",
+    "text": "Hi {{1}}, you're booked.\nYour consultation and fit is {{3}}, {{4}}, at home. Choose your hair system with your technician, then approve and pay in the Mane Man app before it's fitted.",
+    "reviewed": false
+  },
+  {
     "key": "message:visit_booked_v1",
     "surface": "message",
     "group": "Messages",
@@ -5814,6 +5838,14 @@
     "where": "link_paid_v1",
     "text": "Hi {{1}}, thank you: payment received.\n{{6}} for your {{2}} (ref {{7}}). Welcome to Mane Man. Your receipt will be in the app shortly.",
     "reviewed": true
+  },
+  {
+    "key": "message:fit_refunded_v1",
+    "surface": "message",
+    "group": "Messages",
+    "where": "fit_refunded_v1",
+    "text": "Hi {{1}}, your refund is on its way.\nWe've refunded {{6}} for your {{2}} to your {{8}} (5 to 7 working days).",
+    "reviewed": false
   },
   {
     "key": "message:visit_booked_code_v1",

@@ -50,6 +50,7 @@ import { DELETION_DECIDED_WITHIN_DAYS } from "../../policy/account-deletion.ts";
 import { GRIEVANCE_ANSWERED_WITHIN_DAYS } from "../../policy/grievances.ts";
 import { clientRoute } from "../../http/session-routes.ts";
 import { addDays, indiaDate } from "../../lib/india-time.ts";
+import { takesPaymentsOnline } from "../../providers/payments/index.ts";
 import { firstNameOf, initialsOf } from "../../lib/names.ts";
 import { loadSlotSchedule, type SlotSchedule } from "../../domain/booking/slot-times.ts";
 import { windowTimesOf } from "../../policy/slot-times.ts";
@@ -269,6 +270,7 @@ export function registerClientMe(app: App): void {
         invoice,
         booking: {
           self_serve: c.var.config.settings.selfServeBooking,
+          pay_before_fit: c.var.config.settings.payBeforeFit && takesPaymentsOnline(c.var.deps.payments),
           self_serve_kinds: [...selfServeKinds(c.var.config.settings)],
           types,
           services: offered,

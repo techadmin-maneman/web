@@ -4,7 +4,8 @@
 // The link is made as the visit closes as done, so the code is entered before that, while the phone is online: it is
 // not one of the outbox's steps, since the technician must hear at once whether it applies. A code that does not
 // apply is answered code_not_applicable and nothing more; every check is counted against the technician and the
-// address (src/http/code-checks.ts). No amount is answered: none reaches the technician's phone.
+// address (src/http/code-checks.ts). No amount is answered: none reaches the technician's phone. Where the client pays
+// in their app before the fit, the code is theirs to enter there, so the technician's is refused.
 
 import { z } from "@hono/zod-openapi";
 import { techRoute } from "../../http/session-routes.ts";
@@ -15,6 +16,7 @@ import { mayCheckCode } from "../../http/code-checks.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
 import { technicianOf } from "../../http/technician-session.ts";
+import { takesPaymentsOnline } from "../../providers/payments/index.ts";
 
 const EntrySchema = z
   .object({ code: z.string().trim().min(1).max(40).openapi({ description: "As the client gave it, any case." }) })
@@ -37,7 +39,7 @@ const enterRoute = techRoute({
     404: errorResponse("not_found: no such job of this technician's"),
     409: errorResponse(
       "already_discounted: the visit carries a code; price_settled: its payment link is made, or it is not a one " +
-        "visit, whose client paid ahead",
+        "visit, whose client paid ahead, or its client pays in their app before the fit (PAY_BEFORE_FIT)",
     ),
     422: errorResponse("code_not_applicable: the code does not apply to this visit"),
     429: errorResponse("rate_limited: too many codes tried today, or from this address this hour"),
@@ -52,6 +54,7 @@ export function registerTechDiscountCodes(app: App): void {
     const job = await workableJob(c.env.DB, id);
     if (job?.technicianId !== technicianId) return refuse(c, "not_found");
     if (job.oneVisit === null) return refuse(c, "price_settled");
+    if (c.var.config.settings.payBeforeFit && takesPaymentsOnline(deps.payments)) return refuse(c, "price_settled");
     if (!(await mayCheckCode(c, technicianId))) return refuse(c, "rate_limited");
 
     const entry = {

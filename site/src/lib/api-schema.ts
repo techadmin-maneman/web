@@ -3647,6 +3647,8 @@ export interface components {
                 /** @description The day's starts a step apart, each open or taken (docs/decisions/0210-booking-by-start-time.md). */
                 starts: components["schemas"]["FormStart"][];
             }[];
+            /** @description A consultation and fit in one visit is approved and paid for in the client's app before the fit, not by a link once fitted (docs/decisions/0358-the-fit-is-paid-before-it-starts.md). */
+            pays_in_app: boolean;
         };
         /** @description The window's hours on its day, India's clock, as ops set them (ADR 0102). */
         WindowHours: {

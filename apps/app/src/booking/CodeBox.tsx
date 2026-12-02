@@ -1,7 +1,8 @@
-// A discount code at the pay step (docs/decisions/0108-discount-codes.md): a quiet link opens
-// a box, and a code that applies prices the hold again, the code taken off before GST, so Checkout's order is made for
-// what is left. A code that does not apply is told only that. The box is shut while the sheet is busy paying; once
-// Checkout is closed unpaid, the code may change again, and the next Pay makes a new order for the new price.
+// A discount code at the pay step (docs/decisions/0108-discount-codes.md), and on the hair system a client approves
+// before their fit (docs/decisions/0358-the-fit-is-paid-before-it-starts.md): a quiet link opens a box, and a code that
+// applies prices it again, the code taken off before GST, so Checkout's order is made for what is left. A code that
+// does not apply is told only that. The box is shut while busy paying; once Checkout is closed unpaid, the code may
+// change again, and the next Pay makes a new order for the new price.
 
 import { Field, TextInput } from "@maneman/ui/Field";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
@@ -9,7 +10,6 @@ import { TextButton } from "@maneman/ui/TextLink";
 import { capsLook } from "@maneman/ui/Caps";
 import { Button } from "@maneman/ui/Button";
 import { useEffect, useState, type ReactNode } from "react";
-import { api, type Hold } from "../api.ts";
 import { describedBy, Missing } from "@maneman/ui/Missing";
 import { booking, missing } from "../content.ts";
 import { amountOff } from "../lib/money.ts";
@@ -20,22 +20,41 @@ const copy = booking.pay.code;
 
 const said = (code: string): string => copy.errors[code] ?? copy.errors.unknown ?? "";
 
-/** A code on the hold: what it took off, and the way to take it off again. */
+/** An amount as the price lines read it: what is paid, GST included, and before GST where known. */
+interface Amount {
+  readonly amount: number;
+  readonly amount_ex_gst: number | null;
+}
+
+/** What a code may go on: the price paid now, and the code on it, with the price before it where known. */
+export interface Coded {
+  readonly price: Amount;
+  readonly code: string | null;
+  readonly listPrice: Amount | null;
+}
+
+/** A code put on or taken off: done, and what it goes on is read again by the caller; or refused, with why. */
+type Done = { readonly ok: true } | { readonly ok: false; readonly code: string };
+
+export interface CodeCalls {
+  readonly enter: (code: string) => Promise<Done>;
+  readonly remove: () => Promise<Done>;
+}
+
+/** A code on the price: what it took off, and the way to take it off again. */
 function Applied(props: {
-  hold: Hold;
-  applied: NonNullable<Hold["discount"]>;
+  coded: Coded;
+  code: string;
   busy: boolean;
   removing: boolean;
   onRemove: () => void;
   children: ReactNode;
 }) {
-  const { applied } = props;
+  const { coded } = props;
   return (
     <div className={styles.code}>
-      {applied.list_price !== null && (
-        <p className={styles.codeApplied}>
-          {copy.applied(applied.code, amountOff(applied.list_price, props.hold.price))}
-        </p>
+      {coded.listPrice !== null && (
+        <p className={styles.codeApplied}>{copy.applied(props.code, amountOff(coded.listPrice, coded.price))}</p>
       )}
       <TextButton tone="muted" disabled={props.busy} onClick={props.onRemove}>
         {props.removing ? copy.removing : copy.remove}
@@ -99,18 +118,18 @@ function CodeForm(props: {
 }
 
 export function CodeBox(props: {
-  hold: Hold;
+  coded: Coded;
+  calls: CodeCalls;
   busy: boolean;
-  onHold: (hold: Hold) => void;
   /** True while a code is being applied or taken off, when the price may change and Pay must wait. */
   onSending: (sending: boolean) => void;
 }) {
-  const { hold, busy, onHold } = props;
+  const { coded, calls, busy } = props;
   const [open, setOpen] = useState(false);
   const [typed, setTyped] = useState("");
   const [sending, once] = useOneAtATime();
   const [problem, setProblem] = useState<string | null>(null);
-  const applied = hold.discount;
+  const applied = coded.code;
   const { onSending } = props;
   useEffect(() => {
     onSending(sending);
@@ -119,25 +138,20 @@ export function CodeBox(props: {
   const apply = () =>
     once(async () => {
       setProblem(null);
-      const answer = await api.enterCode(hold.id, typed.trim());
+      const answer = await calls.enter(typed.trim());
       if (!answer.ok) {
         setProblem(said(answer.code));
         return;
       }
       setTyped("");
       setOpen(false);
-      onHold(answer.body);
     });
 
   const remove = () =>
     once(async () => {
       setProblem(null);
-      const answer = await api.removeCode(hold.id);
-      if (!answer.ok) {
-        setProblem(said(answer.code));
-        return;
-      }
-      onHold(answer.body);
+      const answer = await calls.remove();
+      if (!answer.ok) setProblem(said(answer.code));
     });
 
   const shown = problem !== null && (
@@ -148,7 +162,7 @@ export function CodeBox(props: {
 
   if (applied !== null) {
     return (
-      <Applied hold={hold} applied={applied} busy={busy || sending} removing={sending} onRemove={() => void remove()}>
+      <Applied coded={coded} code={applied} busy={busy || sending} removing={sending} onRemove={() => void remove()}>
         {shown}
       </Applied>
     );

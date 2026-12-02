@@ -12,14 +12,14 @@ const PRICE = { amount: 3_000_000, from: false, code: null };
 
 describe("a one visit’s card", () => {
   it("says what it costs once fitted, only if the client goes ahead, and that it is paid once fitted", () => {
-    expect(oneVisitLines(PRICE)).toEqual([
+    expect(oneVisitLines(PRICE, false)).toEqual([
       "Rs. 30,000 including GST, only if you go ahead",
       "By a Razorpay link, once fitted",
     ]);
   });
 
   it("says where the prices start when the hair systems differ, and names the code taken off", () => {
-    expect(oneVisitLines({ amount: 2_700_000, from: true, code: "TENPC" })).toEqual([
+    expect(oneVisitLines({ amount: 2_700_000, from: true, code: "TENPC" }, false)).toEqual([
       "From Rs. 27,000 including GST, only if you go ahead",
       "Code TENPC applied",
       "By a Razorpay link, once fitted",
@@ -27,12 +27,21 @@ describe("a one visit’s card", () => {
   });
 
   it("says nothing is to pay when the code covers it, and only that it is paid once fitted while nothing is priced", () => {
-    expect(oneVisitLines({ amount: 0, from: false, code: "FITFREE" })).toEqual([
+    expect(oneVisitLines({ amount: 0, from: false, code: "FITFREE" }, false)).toEqual([
       "Nothing to pay: code FITFREE covers it",
     ]);
-    expect(oneVisitLines({ amount: null, from: false, code: null })).toEqual([
+    expect(oneVisitLines({ amount: null, from: false, code: null }, false)).toEqual([
       "You pay only if you go ahead",
       "By a Razorpay link, once fitted",
+    ]);
+  });
+});
+
+describe("a one visit’s card where the client pays for the fit in the app", () => {
+  it("says it is paid in the app before the fit (ADR 0358)", () => {
+    expect(oneVisitLines(PRICE, true)).toEqual([
+      "Rs. 30,000 including GST, only if you go ahead",
+      "Pay in the app before your fit",
     ]);
   });
 });

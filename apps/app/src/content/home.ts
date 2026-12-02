@@ -207,6 +207,13 @@ export const home = {
       "Choose your hair system, fitted there and then.",
       "Decide before it’s fitted: go ahead and pay through a Razorpay link once fitted, or decide against it and pay nothing.",
     ],
+    /** Where the client approves and pays for the fit in the app before it starts (ADR 0358). */
+    paidInApp: "Pay in the app before your fit",
+    expectInApp: [
+      "Your scalp measured and your colour matched.",
+      "Choose your hair system, fitted there and then.",
+      "Go ahead and pay in the app before it’s fitted, or decide against it and pay nothing.",
+    ],
   },
   /** A visit nobody was home for, until ops decide what follows and the client is told. */
   missed: {

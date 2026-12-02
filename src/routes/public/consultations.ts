@@ -43,6 +43,7 @@ import { WindowHoursSchema } from "../schemas/booking.ts";
 import { TermsSchema } from "../schemas/terms.ts";
 import { openDays, tellIfFullyBooked } from "../../domain/booking/open-windows.ts";
 import { takesNewClients } from "../../domain/clients/service-area.ts";
+import { takesPaymentsOnline } from "../../providers/payments/index.ts";
 import { DISCOUNT_KINDS } from "../../policy/discount-codes.ts";
 import { PLANS, type Plan } from "../../policy/one-visit.ts";
 import { CODE_PATTERN } from "../../config/invite-codes.ts";
@@ -303,6 +304,11 @@ const OpenWindowsSchema = z
           "The days the form offers: 14, from today in India where ops let the plan's visit be booked for today " +
           "(same_day_booking), its starts from the lead time on, else from tomorrow.",
       }),
+    pays_in_app: z.boolean().openapi({
+      description:
+        "A consultation and fit in one visit is approved and paid for in the client's app before the fit, not by a " +
+        "link once fitted (docs/decisions/0358-the-fit-is-paid-before-it-starts.md).",
+    }),
   })
   .strict()
   .openapi("OpenWindows");
@@ -399,7 +405,8 @@ export function registerConsultations(app: App): void {
       ...day,
       starts: day.starts.map((start) => ({ ...start, starts_at: indiaInstant(day.date, start.time).toISOString() })),
     }));
-    return c.json({ plan, days: answered }, 200, { "Cache-Control": "public, max-age=60" });
+    const paysInApp = settings.payBeforeFit && takesPaymentsOnline(c.var.deps.payments);
+    return c.json({ plan, days: answered, pays_in_app: paysInApp }, 200, { "Cache-Control": "public, max-age=60" });
   });
 
   app.openapi(consultationRoute, (c) => {

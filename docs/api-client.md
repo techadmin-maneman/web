@@ -9665,6 +9665,10 @@ Request body:
           "type": "boolean",
           "description": "Booking every kind of visit in the app is on."
         },
+        "pay_before_fit": {
+          "type": "boolean",
+          "description": "A consultation and fit in one visit is approved and paid for in the app before the fit, not by a link once fitted (docs/decisions/0358-the-fit-is-paid-before-it-starts.md)."
+        },
         "self_serve_kinds": {
           "type": "array",
           "items": {
@@ -9762,6 +9766,7 @@ Request body:
       },
       "required": [
         "self_serve",
+        "pay_before_fit",
         "self_serve_kinds",
         "types",
         "services",
@@ -10582,6 +10587,17 @@ Request body:
       "type": "boolean",
       "description": "Paid, and given back in full since: the fit waits until it is asked again and paid."
     },
+    "product_name": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The hair system's name, as the console names it; null for one no longer named."
+    },
     "price": {
       "anyOf": [
         {
@@ -10624,6 +10640,7 @@ Request body:
     "answered_at",
     "paid_at",
     "refunded",
+    "product_name",
     "price",
     "list_price",
     "code"
@@ -13104,6 +13121,7 @@ Request body:
         "payment_receipt",
         "nothing_to_pay",
         "link_paid",
+        "fit_refunded",
         "upi_received",
         "reschedule_confirmation",
         "cancel_confirmation",

@@ -24,6 +24,8 @@ import {
   bookHere,
   leadCalls,
   AGREE_TERMS,
+  answerOpen,
+  openDays,
 } from "./book-fixtures.ts";
 
 /** A phone's width, where /book draws the client app's frame (ADR 0265). */
@@ -385,6 +387,27 @@ test("offers the consultation and fit in one visit, and says what it holds", asy
   await expect(page.getByText(referralCopy.referral.booked.label, { exact: true })).toBeVisible();
   const sent = requests[0]?.postDataJSON() as Record<string, unknown>;
   expect(sent).toMatchObject({ one_visit: true, window: "morning", consent: true, number_code_id: NUMBER_CODE_ID });
+});
+
+// Where the client approves and pays for the fit in their app before it starts (ADR 0358), the form and the booked
+// screen say so, and nothing of a link.
+test("says the one visit is paid in the app before the fit, where it is", async ({ page }) => {
+  await mockApi(page, { consultation: { status: 201, body: { ...BOOKED, one_visit: true } } });
+  await answerOpen(page, () => openDays(), true);
+  await openForm(page);
+  const words = referralCopy.referral;
+  await page
+    .getByRole("group", { name: words.consultation.plan.legend })
+    .getByRole("radio", { name: "Consultation and fit · 2.5 hours" })
+    .check();
+  await expect(page.getByText(words.consultation.plan.oneVisitInAppNote)).toBeVisible();
+  await expect(page.getByText(words.consultation.plan.oneVisitNote)).toHaveCount(0);
+
+  await toAddress(page);
+  await fillAddress(page);
+  await page.getByRole("button", { name: words.consultation.submitOneVisit }).click();
+  await enterNumberCode(page, "Confirm and book");
+  await expect(page.getByText(words.booked.ready.oneVisitInApp)).toBeVisible();
 });
 
 test("books the one visit only with the right WhatsApp code", async ({ page }) => {

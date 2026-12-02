@@ -30382,6 +30382,8 @@ export interface components {
             paid_at: string | null;
             /** @description Paid, and given back in full since: the fit waits until it is asked again and paid. */
             refunded: boolean;
+            /** @description The hair system's name, as the console names it; null for one no longer named. */
+            product_name: string | null;
             /** @description What the client pays, GST included, their code taken off; null while it has no price that day. */
             price: components["schemas"]["FitPrice"] | null;
             /** @description The price before the code. */
@@ -32763,6 +32765,29 @@ export interface components {
             may_send_back: ("before_photos" | "checklist" | "consumables" | "after_photos")[];
             /** @description A fit's sign-off (ADR 0254): asked, flagged with the client's words, signed and when and where, or declined with why. Null before it is asked, and for a visit that takes none. */
             sign_off: components["schemas"]["SignOff"] | null;
+            /** @description A one visit's hair system, sent to the client to approve and pay for in their app before the fit (docs/decisions/0358-the-fit-is-paid-before-it-starts.md); null while none was sent. */
+            fit_approval: components["schemas"]["NamedFitApproval"] | null;
+        };
+        NamedFitApproval: {
+            /**
+             * @description asked: waiting for the client to approve and pay; not_this_one: the client asked for another hair system; paid: paid in the app, so the fit may start; free: a code left nothing to pay; withdrawn: nothing was fitted that day before it was paid.
+             * @enum {string}
+             */
+            state: "asked" | "not_this_one" | "paid" | "free" | "withdrawn";
+            /** @description The first fit's service chosen, by its tier. */
+            product: string;
+            /** @description How many times it was asked: again for each hair system chosen again. */
+            asks: number;
+            /** Format: date-time */
+            asked_at: string;
+            /** @description When the client last answered. */
+            answered_at: string | null;
+            /** @description When it was paid; null till then. */
+            paid_at: string | null;
+            /** @description Paid, and given back in full since: the fit waits until it is asked again and paid. */
+            refunded: boolean;
+            /** @description The hair system's name, as the console names it; null for one no longer named. */
+            product_name: string | null;
         };
         SendBack: {
             /**

@@ -7,7 +7,7 @@ import { failureReason } from "../../log.ts";
 import { closedIfSentBy } from "../../policy/one-visit.ts";
 import type { RazorpayPaymentLink, RazorpayPayment } from "../../providers/payments/razorpay.ts";
 import { serviceOf } from "../booking/services.ts";
-import type { Composed } from "../messages/visit-message-text.ts";
+import { DESTINATIONS, underVisitsConsent, type Composed } from "../messages/visit-message-text.ts";
 import { paymentsTab } from "../platform/alerts.ts";
 import { type LinkDeps, hairSystemName } from "./payment-links.ts";
 import { recordPayment } from "./payments.ts";
@@ -194,4 +194,27 @@ export async function composeLinkPaid(db: D1Database, appointmentId: string, per
     template: "link_paid_v1",
     params: [firstNameOf(paid.name), hairSystem, "", "", "", rupees(paid.amount), paid.reference],
   };
+}
+
+/**
+ * What the client is told of a fit paid for in the app and given back once nothing was fitted (ADR 0358): what went
+ * back for their hair system, and where it goes.
+ */
+export async function composeFitRefunded(db: D1Database, appointmentId: string, personId: string): Promise<Composed> {
+  const refunded = await db
+    .prepare(
+      `SELECT f.tier, p.name, pay.method,
+         (SELECT COALESCE(SUM(r.amount), 0) FROM refunds r WHERE r.payment_id = pay.id AND r.status <> 'failed') AS amount
+       FROM fit_approvals f
+       JOIN payments pay ON pay.razorpay_payment_id = f.razorpay_payment_id
+       JOIN people p ON p.id = pay.person_id
+       WHERE f.appointment_id = ?1 AND pay.person_id = ?2`,
+    )
+    .bind(appointmentId, personId)
+    .first<{ tier: string; name: string; method: string | null; amount: number }>();
+  if (refunded === null || refunded.amount <= 0) return { skip: "nothing refunded for the fit" };
+  const product = await serviceOf(db, "first_fit", refunded.tier);
+  const refundTo = DESTINATIONS[refunded.method ?? ""] ?? "payment method";
+  const params = [firstNameOf(refunded.name), hairSystemName(product?.name), "", "", "", rupees(refunded.amount), ""];
+  return underVisitsConsent(db, personId, { template: "fit_refunded_v1", params: [...params, refundTo] });
 }

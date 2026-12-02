@@ -33,7 +33,7 @@ import { composeCreditsExpiring } from "../domain/money/credit-reminders.ts";
 import { composeDeletionRejected } from "../domain/privacy/deletion.ts";
 import { composeConcernAnswered, composeConcernReceived } from "../domain/ops/grievances.ts";
 import { composeNextServiceReminder } from "../domain/visits/next-visit.ts";
-import { composeLinkPaid } from "../domain/money/payment-links-paid.ts";
+import { composeFitRefunded, composeLinkPaid } from "../domain/money/payment-links-paid.ts";
 import {
   composeFriendCredited,
   composeFriendFitted,
@@ -43,12 +43,13 @@ import { composeSiteNotice, isSiteNoticeKind } from "../domain/booking/site-noti
 import { composeMessagesStopped, stopLink } from "../domain/messages/stop-messages.ts";
 import { composeLaunchAlert, composeWaitlistConfirmation } from "../domain/booking/waitlist.ts";
 import { isMessageStale, VISIT_MESSAGE_KINDS, type VisitMessageKind } from "../domain/messages/visit-messages.ts";
-import { composeVisitMessage } from "../domain/messages/visit-message-text.ts";
+import { composeVisitMessage, paidInApp } from "../domain/messages/visit-message-text.ts";
 import { composeTechnicianUpdate } from "../domain/messages/technician-updates.ts";
 import { resultContent } from "./result-message.ts";
 import { composeMoveProposed } from "../domain/messages/move-proposal-text.ts";
 import { messageFailedKey } from "../policy/alerts.ts";
 import type { SendResult } from "../providers/messaging/index.ts";
+import { takesPaymentsOnline } from "../providers/payments/index.ts";
 import { scrubString, type Logger } from "../log.ts";
 import { MINUTE_MS } from "../lib/durations.ts";
 import { isOneOf } from "../lib/one-of.ts";
@@ -196,24 +197,32 @@ export const messageHeldBack = (
     mobileE164: row.mobile_e164,
   });
 
+/** A visit's message, the paid-in-app wording where the client pays so, unless the visit changed since it was written. */
+async function visitContent(
+  db: D1Database,
+  kind: VisitMessageKind,
+  row: MessageRow,
+  at: { readonly now: Date; readonly paysInApp: boolean },
+): Promise<Content> {
+  const composed = paidInApp(await composeVisitMessage(db, kind, row.subject_id, row.person_id), at.paysInApp);
+  if ("skip" in composed) return composed;
+  const writtenAt = new Date(row.created_at);
+  const stale = await isMessageStale({ db, kind, appointmentId: row.subject_id, writtenAt, now: at.now });
+  return stale === null ? composed : { skip: stale };
+}
+
 /**
  * What a message of its kind says, as things stand now, or why it is not sent. Every kind is answered: one added to
  * MESSAGE_KINDS and answered nowhere here fails to build, for the switch then has no return for it.
  */
-async function contentOf(db: D1Database, config: StaticConfig, row: MessageRow, now: Date): Promise<Content> {
-  if (isVisitKind(row.kind)) {
-    const composed = await composeVisitMessage(db, row.kind, row.subject_id, row.person_id);
-    if ("skip" in composed) return composed;
-    const stale = await isMessageStale({
-      db,
-      kind: row.kind,
-      appointmentId: row.subject_id,
-      writtenAt: new Date(row.created_at),
-      now,
-    });
-    if (stale !== null) return { skip: stale };
-    return composed;
-  }
+async function contentOf(
+  db: D1Database,
+  config: StaticConfig,
+  row: MessageRow,
+  at: { readonly now: Date; readonly paysInApp: boolean },
+): Promise<Content> {
+  const { now } = at;
+  if (isVisitKind(row.kind)) return visitContent(db, row.kind, row, at);
   if (isSiteNoticeKind(row.kind)) return composeSiteNotice(db, { kind: row.kind, personId: row.person_id }, now);
   switch (row.kind) {
     case "tryon_result":
@@ -224,6 +233,8 @@ async function contentOf(db: D1Database, config: StaticConfig, row: MessageRow, 
       return composeBookingRefunded(db, row.subject_id, row.person_id);
     case "link_paid":
       return composeLinkPaid(db, row.subject_id, row.person_id);
+    case "fit_refunded":
+      return composeFitRefunded(db, row.subject_id, row.person_id);
     case "upi_received":
       return composeUpiReceived(db, row.subject_id, row.person_id);
     case "payment_link":
@@ -321,7 +332,8 @@ export async function sendMessage({
   if (!hasNumber(row.mobile_e164)) return skip("no number");
   if (!messaging.enabled) return skip("messaging is off");
   if (messageHeldBack(messaging, row)) return skip("number not on the allowlist");
-  const content = await contentOf(db, config, row, now);
+  const paysInApp = config.settings.payBeforeFit && takesPaymentsOnline(deps.payments);
+  const content = await contentOf(db, config, row, { now, paysInApp });
   if ("skip" in content) return skip(content.skip);
   if (messaging.msg91 !== null && AWAITING_APPROVAL.has(content.template)) return skip("template awaits approval");
   const stopLink = await stopLinkOf(config, row, now);

@@ -37,9 +37,20 @@ const approvalFields = {
 
 export const FitApprovalSchema = z.object(approvalFields).strict().openapi("FitApproval");
 
+const productName = z
+  .union([z.string(), z.null()])
+  .openapi({ description: "The hair system's name, as the console names it; null for one no longer named." });
+
+/** The approval as the console's visit story reads it: by the hair system's name. */
+export const NamedFitApprovalSchema = z
+  .object({ ...approvalFields, product_name: productName })
+  .strict()
+  .openapi("NamedFitApproval");
+
 export const ClientFitApprovalSchema = z
   .object({
     ...approvalFields,
+    product_name: productName,
     price: z.union([FitPriceSchema, z.null()]).openapi({
       description: "What the client pays, GST included, their code taken off; null while it has no price that day.",
     }),

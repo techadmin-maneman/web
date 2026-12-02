@@ -77,6 +77,8 @@ const DIFFERS: Partial<Record<TemplateName, { readonly text?: string; readonly b
  * once WhatsApp approves it.
  */
 export const AWAITING_APPROVAL: ReadonlySet<TemplateName> = new Set<TemplateName>([
+  "one_visit_booked_v2",
+  "fit_refunded_v1",
   "consultation_soon_v1",
   "fit_nudge_v1",
   "fit_last_nudge_v1",

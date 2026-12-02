@@ -289,6 +289,16 @@ test("tells what happened on a visit in its drawer, step by step, and opens its 
       sent_back: [],
       may_send_back: [],
       sign_off: null,
+      fit_approval: {
+        state: "paid",
+        product: "natural",
+        product_name: "Mane Man Natural",
+        asks: 1,
+        asked_at: "2025-09-19T03:50:00.000Z",
+        answered_at: "2025-09-19T03:55:00.000Z",
+        paid_at: "2025-09-19T03:55:00.000Z",
+        refunded: false,
+      },
     }),
   });
   await press(page, ROHIT_BLOCK);
@@ -300,6 +310,8 @@ test("tells what happened on a visit in its drawer, step by step, and opens its 
     "9:10 am" + (opsCopy.dispatch.drawer.story.steps.before_photos ?? "") + " · Imran Qureshi",
     "10:30 am" + opsCopy.dispatch.drawer.story.step("Closed", "done") + " · Imran Qureshi",
   ]);
+  const fit = opsCopy.dispatch.drawer.story.fitApproval;
+  await expect(story.getByText(`${fit.sent("Mane Man Natural")} · ${fit.paid("9:25 am")}`)).toBeVisible();
   await expect(story.getByRole("link", { name: opsCopy.dispatch.drawer.story.photos })).toHaveAttribute(
     "href",
     `/clients/${ROHIT.id}/photos`,
@@ -347,6 +359,7 @@ test("sends a landed step back to the technician with what to fix, and says so b
           : [],
         may_send_back: sentBack ? [] : ["before_photos"],
         sign_off: null,
+        fit_approval: null,
       })(route),
     "POST /api/visits/{id}/send-back": async (route) => {
       sentBack = true;

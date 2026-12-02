@@ -29,6 +29,7 @@ const SAMPLES: Partial<Record<TemplateName, readonly string[]>> = {
   tryon_result_v1: ["Rohit", "https://maneman.in/book"],
   login_code_v1: ["482913"],
   link_paid_v1: withVisit({ 2: "Mane Man Essential hair system", 6: "Rs. 25,000" }),
+  fit_refunded_v1: withVisit({ 2: "Mane Man Essential hair system", 6: "Rs. 25,000" }),
   move_proposed_v1: ["Rohit", "service visit", "Thu 24 Sep", "Fri 25 Sep", "11:30 am–12 pm", "Imran"],
   consultation_exists_v2: withVisit({ 2: "free consultation" }),
   waitlist_listed_v1: ["Rohit", "Bandra, Mumbai"],

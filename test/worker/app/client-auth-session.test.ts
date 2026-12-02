@@ -109,6 +109,7 @@ describe("the session", () => {
           },
         ],
         next: null,
+        pay_before_fit: false,
       },
       // What a referral earns, which ops set, for the Refer tab (docs/decisions/0107-referral-rewards-in-the-console.md).
       care_hours: { opens: 9, closes: 19, opens_minute: 570, closes_minute: 1140, first_reply: 60 },

@@ -201,12 +201,16 @@ function Known(props: { known: NotBooked; mobile: string; heading: HeadingRef })
   );
 }
 
+/** What a one visit booked is: paid by a link once fitted, or in the app before the fit. */
+const oneVisitReady = (paysInApp: boolean): string =>
+  paysInApp ? referral.booked.ready.oneVisitInApp : referral.booked.ready.oneVisit;
+
 export function Booked(props: { booking: Booking; reward: ReferralReward | null; heading: HeadingRef }) {
   const { result, mobile } = props.booking;
   if (result.state === "not_booked") return <Known known={result} mobile={mobile} heading={props.heading} />;
   const copy = headlineOf(result);
   const booked = result.state === "booked";
-  const ready = result.one_visit ? referral.booked.ready.oneVisit : referral.booked.ready.consultation;
+  const ready = result.one_visit ? oneVisitReady(props.booking.paysInApp) : referral.booked.ready.consultation;
   const credits = result.credits ? referral.booked.credits(props.reward) : null;
   const code = codeNote(props.booking);
   const app = clientAppOrigin(ENVIRONMENT);

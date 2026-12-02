@@ -103,7 +103,8 @@ function VisitPart(
   props: ConsultationProps & {
     days: readonly StripDay[];
     slot: Slot;
-    open: ReturnType<typeof useOpenWindows>["days"];
+    /** The days open, and whether the one visit's fit is paid for in the app before it starts. */
+    open: Pick<ReturnType<typeof useOpenWindows>, "days" | "paysInApp">;
     windows: typeof referral.consultation.windows;
     nothingOpen: boolean;
     onPick: (slot: Slot) => void;
@@ -130,12 +131,12 @@ function VisitPart(
         />
       </div>
 
-      <PlanChoice plan={plan} onPlanChange={props.onPlanChange} />
+      <PlanChoice plan={plan} paysInApp={props.open.paysInApp} onPlanChange={props.onPlanChange} />
 
       <DayStrip
         days={props.days}
         slot={slot}
-        open={props.open}
+        open={props.open.days}
         windowIds={windowIds}
         nothingOpen={props.nothingOpen}
         onDay={(date) => {
@@ -146,7 +147,7 @@ function VisitPart(
       <DayWindows
         windows={props.windows}
         slot={slot}
-        open={props.open}
+        open={props.open.days}
         onWindow={(window) => {
           props.onPick({ date: slot.date, window, start: null });
         }}
@@ -334,7 +335,7 @@ export function Consultation(props: ConsultationProps) {
       (booked) => {
         const page = leadSent(door);
         trackBooked(booked, page);
-        props.onBooked({ result: booked, mobile: fields.mobile, code: sentCode });
+        props.onBooked({ result: booked, mobile: fields.mobile, code: sentCode, paysInApp: open.paysInApp });
       },
       addressComplete,
     );
@@ -352,7 +353,7 @@ export function Consultation(props: ConsultationProps) {
           {...props}
           days={days}
           slot={slot}
-          open={open.days}
+          open={open}
           windows={windows}
           nothingOpen={nothingOpen}
           onPick={setPicked}

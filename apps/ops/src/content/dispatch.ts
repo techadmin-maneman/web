@@ -201,6 +201,19 @@ export const dispatch = {
       /** What the technician wrote at the door on a no-show, as they wrote it. */
       doorNote: (note: string) => `“${note}”`,
       doorPhoto: "Door photo in Charges",
+      /**
+       * A one visit's hair system, sent to the client to approve and pay for in their app before the fit
+       * (docs/decisions/0358-the-fit-is-paid-before-it-starts.md), and where it stands, before the sign-off's line.
+       */
+      fitApproval: {
+        /** "Sent to the client to approve: Mane Man Natural". */
+        sent: (product: string) => `Sent to the client to approve: ${product}`,
+        notThisOne: "Client wants another hair system",
+        /** "Paid 1:42 pm". */
+        paid: (time: string | null) => (time === null ? "Paid" : `Paid ${time}`),
+        refunded: "Refunded: not fitted",
+        free: "No charge",
+      },
       /** The client's sign-off of the fit (docs/decisions/0254-client-signs-off-the-fit.md), as the story's last line. */
       signOff: {
         asked: "Sign-off asked, waiting for the client",

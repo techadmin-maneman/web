@@ -693,11 +693,16 @@
               "additionalProperties": false
             },
             "description": "The days the form offers: 14, from today in India where ops let the plan's visit be booked for today (same_day_booking), its starts from the lead time on, else from tomorrow."
+          },
+          "pays_in_app": {
+            "type": "boolean",
+            "description": "A consultation and fit in one visit is approved and paid for in the client's app before the fit, not by a link once fitted (docs/decisions/0358-the-fit-is-paid-before-it-starts.md)."
           }
         },
         "required": [
           "plan",
-          "days"
+          "days",
+          "pays_in_app"
         ],
         "additionalProperties": false
       },

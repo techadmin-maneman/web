@@ -156,21 +156,36 @@ async function visitOf(db: D1Database, appointmentId: string, personId: string |
   return { appointmentId, personId: row.person_id, day: indiaDate(new Date(row.window_start)), open: row.open === 1 };
 }
 
+/** The approval with its hair system's name, as the console names its service; null for one no longer named. */
+export interface NamedFitApproval extends FitApproval {
+  readonly product_name: string | null;
+}
+
 /** The approval as the client's app shows it: the hair system, its price, and what is left once their code is off. */
-export interface ClientFitApproval extends FitApproval {
+export interface ClientFitApproval extends NamedFitApproval {
   /** What the client pays, GST included, their code taken off; null while the hair system has no price that day. */
   readonly price: Price | null;
   readonly list_price: Price | null;
   readonly code: string | null;
 }
 
-/** The client's view of the visit's approval; null while none was asked for. */
-export async function clientFitApproval(db: D1Database, appointmentId: string): Promise<ClientFitApproval | null> {
+/** The visit's approval with its hair system's name, as the client and ops read it; null while none was asked for. */
+export async function namedFitApproval(db: D1Database, appointmentId: string): Promise<NamedFitApproval | null> {
   const row = await rowOf(db, appointmentId);
   if (row === null) return null;
-  const approval = approvalOfRow(row);
+  const named = await db
+    .prepare("SELECT name FROM services WHERE kind = 'first_fit' AND tier = ?1")
+    .bind(row.tier)
+    .first<{ name: string }>();
+  return { ...approvalOfRow(row), product_name: named?.name ?? null };
+}
+
+/** The client's view of the visit's approval; null while none was asked for. */
+export async function clientFitApproval(db: D1Database, appointmentId: string): Promise<ClientFitApproval | null> {
+  const approval = await namedFitApproval(db, appointmentId);
+  if (approval === null) return null;
   const visit = await visitOf(db, appointmentId, null);
-  const listed = visit === null ? null : await fittedPrice(db, { ...visit, tier: row.tier });
+  const listed = visit === null ? null : await fittedPrice(db, { ...visit, tier: approval.product });
   const code = (await codeOnVisit(db, appointmentId))?.code ?? null;
   if (listed === null) return { ...approval, price: null, list_price: null, code };
   const after = await priceAfterCode(db, appointmentId, listed);
@@ -435,7 +450,10 @@ export async function settleUnfitted(
     receipt: refundReceipt({ kind: "not_fitted", appointmentId: visit.appointmentId }),
   };
   const outcome = await askRefund(deps.payments, row.razorpay_payment_id, refund, { record });
-  if (outcome.kind === "refunded") return;
+  if (outcome.kind === "refunded") {
+    await toldOfRefund(db, visit.appointmentId, now);
+    return;
+  }
   await deps.alertOnce({
     key: `fit_refund:${visit.appointmentId}`,
     message: refundLeftToOps(
@@ -445,6 +463,21 @@ export async function settleUnfitted(
       paid.left,
     ),
   });
+}
+
+/** The client's word that the fit's payment is on its way back, queued once. */
+async function toldOfRefund(db: D1Database, appointmentId: string, now: Date): Promise<void> {
+  const visit = await visitOf(db, appointmentId, null);
+  if (visit === null) return;
+  const subject = { kind: "appointment", id: appointmentId };
+  const at = now.toISOString();
+  await queueMessageOnce(db, {
+    id: crypto.randomUUID(),
+    personId: visit.personId,
+    kind: "fit_refunded",
+    subject,
+    at,
+  }).run();
 }
 
 /** How long an ask may wait unpaid before ops are told: a quarter of an hour. */

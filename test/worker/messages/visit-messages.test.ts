@@ -87,6 +87,25 @@ describe("sending a visit message", () => {
     expect((await messages()).results).toEqual([{ kind: "payment_receipt", subject_id: VISIT, state: "sent" }]);
   });
 
+  it("confirms a one visit in its own words where the client pays for the fit in the app", async () => {
+    await consent(true);
+    await visit("first_fit");
+    await env.DB.prepare("UPDATE appointments SET one_visit = 'booked' WHERE id = ?1").bind(VISIT).run();
+    const confirmed = async (payBeforeFit: boolean) => {
+      const kind = "consultation_confirmation";
+      const message = visitMessage(env.DB, { personId: PERSON, appointmentId: VISIT, kind, now: NOW });
+      await message.statement.run();
+      const { provider, sent } = recordingProvider();
+      const base = config();
+      const settings = { ...base.settings, payBeforeFit };
+      const deps = fakeDependencies({ messaging: provider });
+      await sendMessage({ db: env.DB, config: { ...base, settings }, deps, log, messageId: message.id });
+      return sent.map((one) => one.template);
+    };
+    expect(await confirmed(false)).toEqual(["one_visit_booked_v1"]);
+    expect(await confirmed(true)).toEqual(["one_visit_booked_v2"]);
+  });
+
   it("does not send a day-before reminder once the visit's day has come", async () => {
     await consent(true);
     await visit("service", "2026-09-21T09:30:00.000Z");

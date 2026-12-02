@@ -38,6 +38,7 @@ export const words = {
     meta: "Detail",
     cells: "Cell",
     q: "Question",
+    one_visit_booked_v2: "One visit booked, paid in the app",
     a: "Answer",
     lead: "Opening line",
     titleOneVisit: "Title, consultation and fit",
