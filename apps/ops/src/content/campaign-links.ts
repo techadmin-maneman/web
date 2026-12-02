@@ -112,6 +112,9 @@ export const campaignLinks = {
   },
   retiredSaid: "Link retired.",
   deletedSaid: "Link deleted.",
+  /** Delete's question for a link with visits, which stay. */
+  deletingWithVisits: (name: string, visits: number) =>
+    `Delete ${name}? ${quantity(visits)} ${visits === 1 ? "visit or chat stays" : "visits and chats stay"}, without the link. This can’t be undone.`,
   find: "Find a link",
   none: "No campaign links yet.",
   copy: "Copy",

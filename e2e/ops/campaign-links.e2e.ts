@@ -164,3 +164,17 @@ test("deletes a link nothing came through, asked once, and says so", async ({ pa
   await expect(record(page)).toHaveCount(0);
   await expect(page.getByRole("status").filter({ hasText: copy.deletedSaid })).toHaveText(copy.deletedSaid);
 });
+
+// A link whose visits brought no one may be deleted too (ADR 0354), and its question says the visits stay.
+test("asks before deleting a link whose visits brought no one, saying they stay", async ({ page }) => {
+  const visited = { ...MISTAKE, name: "Tried once", touches: 4 };
+  await page.setViewportSize({ width: 390, height: 844 });
+  await answer(page, { "GET /api/campaign-links": json({ ...LINKS, links: [visited] }) });
+  await page.goto("/campaign-links");
+  await openRecord(page, "Tried once");
+  await record(page)
+    .getByRole("button", { name: deleting.label("Tried once") })
+    .click();
+
+  await expect(record(page)).toContainText(copy.deletingWithVisits("Tried once", 4));
+});

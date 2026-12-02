@@ -1,7 +1,7 @@
 // A campaign link's record, in the drawer beside the list (./CampaignLinksScreen.tsx): where it sends people, with
 // which tags and code, and what it has come to. At its foot the link is copied and its QR code saved; it is retired,
-// asked once; and, made by mistake, it is deleted while nothing came through it and nothing was spent on it
-// (docs/decisions/0283-changed-and-deleted-while-unused.md).
+// asked once; and deleted while it has converted no one: nobody who came through it left their details, and no cost
+// stands on it (docs/decisions/0354-deleting-links-that-converted-no-one.md).
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
@@ -9,6 +9,7 @@ import { DeleteAction } from "@maneman/ui/DeleteAction";
 import { InlineMessage } from "@maneman/ui/InlineMessage";
 import { ReadRow } from "@maneman/ui/RecordRows";
 import { Toast } from "@maneman/ui/Toast";
+import { deleting } from "@maneman/ui/words";
 import form from "@maneman/ui/forms.module.css";
 import { quantity } from "@maneman/web-kit/figures";
 import { rupees } from "@maneman/web-kit/money";
@@ -165,6 +166,9 @@ export function LinkRecord(props: {
           <DeleteAction
             beside
             name={link.name}
+            {...(link.touches > 0
+              ? { words: { ...deleting, warning: (name: string) => copy.deletingWithVisits(name, link.touches) } }
+              : {})}
             send={() => campaignLinksApi.remove(link.id)}
             refusal={(code) => errorText(copy.errors, { code })}
             onAsking={askedBy("delete")}

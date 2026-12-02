@@ -1,6 +1,6 @@
 // Growth's campaign links, behind Access (Growth; docs/decisions/0288-attribution-and-conversions.md, docs/tracking.md):
 // a society activation or an offer link, made with its tags and code and any discount code for the first fit, listed
-// with what it brought, and retired; or deleted, made by mistake, while nothing came through it (ADR 0283).
+// with what it brought, and retired; or deleted while it has converted no one (ADR 0354).
 
 import { opsRoute } from "../../http/session-routes.ts";
 import { z } from "@hono/zod-openapi";
@@ -9,12 +9,12 @@ import {
   addCampaignLink,
   campaignLinks,
   cityNames,
-  deleteCampaignLink,
   linkableCodes,
   retireCampaignLink,
   shortLinkOf,
   type CampaignLink,
 } from "../../domain/growth/campaign-links.ts";
+import { deleteCampaignLink } from "../../domain/growth/campaign-link-delete.ts";
 import { actorOf } from "../../http/audit.ts";
 import type { App, AppEnv } from "../../http/context.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
@@ -49,7 +49,9 @@ const LinkSchema = z
     spent: z.number().int().openapi({ description: "Spend on it, in paise before GST." }),
     touches: z.number().int(),
     people: z.number().int(),
-    deletable: z.boolean().openapi({ description: "Nothing came through it and nothing was spent on it." }),
+    deletable: z
+      .boolean()
+      .openapi({ description: "Nobody who came through it left their details, and no cost stands on it." }),
   })
   .strict()
   .openapi("CampaignLink");
@@ -156,12 +158,15 @@ const retireRoute = opsRoute({
 const deleteRoute = opsRoute({
   method: "delete",
   path: "/api/campaign-links/{id}",
-  summary: "Delete a link made by mistake, while nothing came through it and nothing was spent on it",
+  summary:
+    "Delete a link that has converted no one: nobody who came through it left their details, and no cost stands on it",
   request: { params: z.object({ id: z.uuid() }) },
   responses: {
     204: { description: "Deleted" },
     404: errorResponse("not_found"),
-    409: errorResponse("in_use: something came through it or was spent on it; retire it instead"),
+    409: errorResponse(
+      "in_use: someone who came through it left their details, or a cost stands on it; retire it instead",
+    ),
   },
 });
 

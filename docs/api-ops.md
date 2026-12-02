@@ -14288,7 +14288,7 @@ Retire a link: it sends visitors to its page with nothing, and keeps what it bro
 
 ### DELETE /api/campaign-links/{id}
 
-Delete a link made by mistake, while nothing came through it and nothing was spent on it
+Delete a link that has converted no one: nobody who came through it left their details, and no cost stands on it
 
 **204**: Deleted
 
@@ -14401,7 +14401,7 @@ Delete a link made by mistake, while nothing came through it and nothing was spe
 }
 ```
 
-**409**: in_use: something came through it or was spent on it; retire it instead
+**409**: in_use: someone who came through it left their details, or a cost stands on it; retire it instead
 
 ```json
 {
@@ -52906,7 +52906,7 @@ Request body:
     },
     "deletable": {
       "type": "boolean",
-      "description": "Nothing came through it and nothing was spent on it."
+      "description": "Nobody who came through it left their details, and no cost stands on it."
     }
   },
   "required": [
