@@ -2,7 +2,7 @@
 
 Every decision this repository was built on, oldest first. A record says what was decided and why, and is not rewritten to say something else: a later record changes it, and says so in its own header (ADR 0001). **Changed by** gathers those later records, from either side, so an old record's reader knows to read on. How each part of the business works today, with the few records that still govern it, is on its page in [how it works](../how-it-works/README.md).
 
-This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0360. 0090 and 0091 and 0356 were taken for records never written, and stay unused.
+This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0361. 0090 and 0091 and 0356 were taken for records never written, and stay unused.
 
 ## By topic
 
@@ -317,6 +317,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 - [0344](0344-call-beside-whatsapp-and-careers.md) Call beside WhatsApp, and Careers in the footer
 - [0346](0346-the-sites-visit-lengths.md) The site's visit lengths are its own
 - [0353](0353-the-gurgaon-heros-wide-cut.md) The Gurgaon hero's wide cut, and "See your new look"
+- [0360](0360-the-gurgaon-hero-shows-transformations.md) The Gurgaon hero shows transformations
 
 ### The ops console
 
@@ -746,9 +747,10 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0350](0350-the-consoles-speed.md) | The console's speed | 2026-12-02 | accepted, on the owner's ruling of 2 December 2026 |  |
 | [0351](0351-a-campaign-links-landing.md) | A campaign link's landing | 2026-12-02 | accepted, on the owner's ruling of 2 December 2026 |  |
 | [0352](0352-metas-cookies-as-sent.md) | Meta's cookies when sent, and what Google Ads imports | 2026-12-02 | accepted, on the owner's ruling of 2 December 2026 |  |
-| [0353](0353-the-gurgaon-heros-wide-cut.md) | The Gurgaon hero's wide cut, and "See your new look" | 2026-12-02 | accepted, on the owner's feedback of 2 December 2026 |  |
+| [0353](0353-the-gurgaon-heros-wide-cut.md) | The Gurgaon hero's wide cut, and "See your new look" | 2026-12-02 | accepted, on the owner's feedback of 2 December 2026 | [0360](0360-the-gurgaon-hero-shows-transformations.md) |
 | [0354](0354-deleting-links-that-converted-no-one.md) | Deleting a campaign link that converted no one | 2026-12-02 | accepted, on the owner's ruling of 2 December 2026 |  |
 | [0355](0355-converted-clients-audiences.md) | Converted clients lists on Google and Meta | 2026-12-02 | accepted, on the owner's brief of 2 December 2026 |  |
 | [0357](0357-whole-rupees-after-a-code.md) | What the client pays after a code is a whole rupee | 2026-12-02 | accepted, on the owner's rulings of 2 December 2026 |  |
 | [0358](0358-the-fit-is-paid-before-it-starts.md) | The fit is paid before it starts | 2026-12-02 | accepted, on the owner's rulings of 2 December 2026 |  |
 | [0359](0359-reminder-and-nudges.md) | A reminder before a consultation, and the nudges | 2026-12-02 | accepted, on the owner's brief of 2 December 2026 |  |
+| [0360](0360-the-gurgaon-hero-shows-transformations.md) | The Gurgaon hero shows transformations | 2026-12-03 | accepted, on the owner's approval of 3 December 2026 |  |

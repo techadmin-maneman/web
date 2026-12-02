@@ -121,12 +121,13 @@ const showFootage = isShown(footage);
     if (toggle === null) return;
     toggle.textContent = (stopped ? toggle.dataset.play : toggle.dataset.pause) ?? "";
   };
+  const phoneScreen = window.matchMedia(PHONE_SCREEN);
   const load = (film: HTMLVideoElement) => {
-    if (film.hasAttribute("src")) return;
-    const phone = window.matchMedia(PHONE_SCREEN).matches;
-    // The cut chosen stays as the screen turns, and is framed as itself, never as the other.
-    film.dataset.cut = phone ? "phone" : "wide";
-    film.src = (phone ? film.dataset.phoneFilm : film.dataset.film) ?? "";
+    const cut = phoneScreen.matches ? "phone" : "wide";
+    if (film.hasAttribute("src") && film.dataset.cut === cut) return;
+    // Each screen plays its own cut, framed as itself: one that crosses a phone's width takes the other.
+    film.dataset.cut = cut;
+    film.src = (cut === "phone" ? film.dataset.phoneFilm : film.dataset.film) ?? "";
   };
   const play = () => {
     if (video === null || stopped || !filmByItself || document.hidden) return;
@@ -148,6 +149,11 @@ const showFootage = isShown(footage);
   if (document.readyState === "complete") play();
   else window.addEventListener("load", play, { once: true });
   document.addEventListener("visibilitychange", play);
+  phoneScreen.addEventListener("change", () => {
+    if (video === null || !video.hasAttribute("src")) return;
+    load(video);
+    play();
+  });
   reduced.addEventListener("change", () => {
     filmByItself = playsByItself(reduced.matches, connection);
     stopOrStart(reduced.matches);
@@ -189,11 +195,10 @@ const showFootage = isShown(footage);
   }
   /* A wide cut whose subject stands at the right, as a panel: a screen narrower than the film, as a tablet held
      upright, crops it from the words' side only, so the panel keeps its place by the screen's right edge, whole; a
-     short laptop window crops mostly its foot, so heads stay in view. Drawn mirrored, the screen's right is the file's
-     left. A phone's cut is upright and centred: the poster
-     is the phone's on a phone's screen, and the film whichever cut it loaded, kept as the screen turns. */
+     short laptop window crops only its foot, so no head is cut. Drawn mirrored, the screen's right is the file's left.
+     A phone's cut is upright and centred: the poster is the phone's on a phone's screen, and so is the film. */
   .footage[data-subject="right"] :is(.poster, video) {
-    object-position: 0% 30%;
+    object-position: 0% 0%;
   }
   .footage[data-subject="right"] video[data-cut="phone"] {
     object-position: 50% 50%;
