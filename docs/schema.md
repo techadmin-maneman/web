@@ -418,7 +418,7 @@ Made by `0090_board_version.sql`.
 
 Growth's campaign links: a society activation's or an offer's short link, its tags, code and discount for the first fit, and when it was retired (ADR 0288).
 
-Made by `0227_attribution.sql`.
+Made by `0227_attribution.sql`; changed by `0249_campaign_landing.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -438,6 +438,7 @@ Made by `0227_attribution.sql`.
 | `created_at` | TEXT | no |  |  |  |
 | `retired_by` | TEXT | yes |  |  | Retired: the link sends visitors to /book with nothing, and no new touch carries it. |
 | `retired_at` | TEXT | yes |  |  |  |
+| `landing` | TEXT | no | `'book'` |  | book: /book; home: the home page; try: the try-on; areas: its city's Areas page. |
 
 Indexes:
 

@@ -46,6 +46,7 @@ const society = async (pin: string): Promise<NewLink> => ({
   heldDate: "2026-09-19",
   costs: [],
   discountCodeId: await codeId("SOC20"),
+  landing: "book",
 });
 
 /** The client's first fit held in the app: the code it carries, or null. */
@@ -118,6 +119,7 @@ describe("an offer link's offer", () => {
       utmCampaign: "national-diwali",
       city: null,
       discountCodeId: await codeId("DIWALI"),
+      landing: "book",
     });
 
     expect(await heldCode(friend.cookie)).toBe("DIWALI");

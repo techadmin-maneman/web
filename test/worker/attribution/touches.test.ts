@@ -332,6 +332,7 @@ describe("our codes", () => {
         heldDate: "2026-09-26",
         costs: [{ line: "stall", amount: 500_000, note: null }],
         discountCodeId: null,
+        landing: "book",
       },
     });
     if (typeof made === "string") throw new Error(made);

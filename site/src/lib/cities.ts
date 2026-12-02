@@ -21,12 +21,8 @@ export function isServedCities(value: unknown): value is ServedCities {
   return isNames(cities) && (areas === undefined || isAreas(areas));
 }
 
-/** A city's address under /areas/: "gurgaon", "navi-mumbai". */
-export const citySlug = (city: string): string =>
-  city
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9]+/g, "-");
+/** A city's address under /areas/: "gurgaon", "navi-mumbai", by the rule a campaign link sends its visitor there by. */
+export { areasSlug as citySlug } from "@rules/policy/campaign-links.ts";
 
 /** "Gurgaon", "Gurgaon and Mumbai", "Gurgaon, Noida and Mumbai". */
 export function citiesWords(cities: readonly string[]): string {
