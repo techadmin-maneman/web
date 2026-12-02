@@ -14098,7 +14098,7 @@ Request body:
 }
 ```
 
-**400**: invalid_request: fields names pincode for one we cannot place, city for one we do not hold, or discount_code_id for a code switched off or not for a first fit
+**400**: invalid_request: fields names pincode for one we cannot place, city for one we do not hold, discount_code_id for a code switched off or not for a first fit, or landing for an Areas page of a city the site does not show
 
 ```json
 {
@@ -14173,7 +14173,7 @@ Request body:
 
 ### POST /api/campaign-links/{id}/retire
 
-Retire a link: it sends visitors to /book with nothing, and keeps what it brought
+Retire a link: it sends visitors to its page with nothing, and keeps what it brought
 
 **204**: Retired
 
@@ -52821,6 +52821,16 @@ Request body:
     "utm_campaign": {
       "type": "string"
     },
+    "landing": {
+      "type": "string",
+      "enum": [
+        "book",
+        "home",
+        "try",
+        "areas"
+      ],
+      "description": "The page the link sends its visitor to: /book, the home page, the try-on, or its city's Areas page."
+    },
     "city": {
       "anyOf": [
         {
@@ -52908,6 +52918,7 @@ Request body:
     "utm_source",
     "utm_medium",
     "utm_campaign",
+    "landing",
     "city",
     "pincode",
     "held_date",
@@ -52990,6 +53001,17 @@ Request body:
         "discount_code_id": {
           "type": "string",
           "format": "uuid"
+        },
+        "landing": {
+          "type": "string",
+          "enum": [
+            "book",
+            "home",
+            "try",
+            "areas"
+          ],
+          "default": "book",
+          "description": "The page the link sends its visitor to: /book, the home page, the try-on, or its city's Areas page."
         }
       },
       "required": [
@@ -53049,6 +53071,17 @@ Request body:
         "discount_code_id": {
           "type": "string",
           "format": "uuid"
+        },
+        "landing": {
+          "type": "string",
+          "enum": [
+            "book",
+            "home",
+            "try",
+            "areas"
+          ],
+          "default": "book",
+          "description": "The page the link sends its visitor to: /book, the home page, the try-on, or its city's Areas page."
         }
       },
       "required": [

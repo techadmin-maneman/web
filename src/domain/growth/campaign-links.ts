@@ -1,7 +1,7 @@
 // Growth's campaign links (docs/decisions/0288-attribution-and-conversions.md, docs/tracking.md): a society activation,
 // with its society, pincode, day and costs, at /s/<slug>; or an offer for an ad, a post or a newsletter at /o/<slug>.
-// Each sends the visitor to /book with its tags and its code, and may carry one of Finance's discount codes for the
-// first fit. A society's costs are spend entries on its link. A link is retired once anything came through it or was
+// Each sends the visitor to the page chosen as it was made with its tags and its code
+// (docs/decisions/0351-a-campaign-links-landing.md), and may carry one of Finance's discount codes for the first fit. A society's costs are spend entries on its link. A link is retired once anything came through it or was
 // spent on it, as its touches and spend keep pointing at it; until then, made by mistake, it is deleted (ADR 0283).
 
 import { PUBLIC_ORIGIN, type EnvironmentName } from "../../config/environments.ts";
@@ -9,13 +9,16 @@ import { REF_ALPHABET } from "../../config/ref-tokens.ts";
 import { failedUniqueOn } from "../../lib/d1-errors.ts";
 import {
   landingOf,
+  landingPath,
   LINK_PATH,
   slugFrom,
   SOCIETY_MEDIUM,
   SOCIETY_SOURCE,
   societyCampaign,
+  type Landing,
   type LinkKind,
 } from "../../policy/campaign-links.ts";
+import { servedCities } from "../cities/served-cities.ts";
 import { cityHeld, spendStatement, type CostLine } from "../money/spend.ts";
 import { auditStatement, auditStatementIfDeleted, type AuditActor } from "../platform/audit.ts";
 
@@ -28,6 +31,8 @@ export interface CampaignLink {
   readonly utm_source: string;
   readonly utm_medium: string;
   readonly utm_campaign: string;
+  /** The page it sends its visitor to, chosen as it was made. */
+  readonly landing: Landing;
   readonly city: string | null;
   readonly pincode: string | null;
   readonly held_date: string | null;
@@ -65,6 +70,7 @@ export type NewLink =
       readonly heldDate: string;
       readonly costs: readonly SocietyCost[];
       readonly discountCodeId: string | null;
+      readonly landing: Landing;
     }
   | {
       readonly kind: "offer";
@@ -74,6 +80,7 @@ export type NewLink =
       readonly utmCampaign: string;
       readonly city: string | null;
       readonly discountCodeId: string | null;
+      readonly landing: Landing;
     };
 
 /** A link's code: six of the letters no one misreads, for a society to put on its posters and say aloud. */
@@ -98,7 +105,8 @@ async function freeSlug(db: D1Database, base: string): Promise<string> {
   }
 }
 
-const LISTED = `SELECT l.id, l.kind, l.slug, l.code, l.name, l.utm_source, l.utm_medium, l.utm_campaign, l.city, l.pincode,
+const LISTED = `SELECT l.id, l.kind, l.slug, l.code, l.name, l.utm_source, l.utm_medium, l.utm_campaign, l.landing,
+    l.city, l.pincode,
     l.held_date, d.code AS discount_code, l.created_by, l.created_at, l.retired_at,
     COALESCE((SELECT SUM(s.amount) FROM spend_entries s WHERE s.link_id = l.id AND s.removed_at IS NULL), 0) AS spent,
     (SELECT COUNT(*) FROM touches t WHERE t.link_id = l.id) AS touches,
@@ -122,8 +130,8 @@ export async function campaignLinks(db: D1Database): Promise<CampaignLink[]> {
   return results.map(listed);
 }
 
-/** Why a link cannot be made as asked. */
-export type LinkRefusal = "no_city" | "no_pincode" | "no_discount_code";
+/** Why a link cannot be made as asked; no_areas_page: an Areas page asked of a link with no city the site shows. */
+export type LinkRefusal = "no_city" | "no_pincode" | "no_discount_code" | "no_areas_page";
 
 /** A discount code a link may carry: Finance's, switched on, and one that covers a first fit. */
 async function discountUsable(db: D1Database, id: string | null): Promise<boolean> {
@@ -184,6 +192,9 @@ export async function addCampaignLink(
   if (placed === null) return "no_pincode";
   const { city } = placed;
   if (!(await cityHeld(db, city))) return "no_city";
+  if (link.landing === "areas" && (city === null || !(await servedCities(db)).cities.includes(city))) {
+    return "no_areas_page";
+  }
   const slug = await freeSlug(db, slugFrom(link.name) || link.kind);
   const tags =
     link.kind === "society"
@@ -201,8 +212,8 @@ export async function addCampaignLink(
         db
           .prepare(
             `INSERT INTO campaign_links (id, kind, slug, code, name, utm_source, utm_medium, utm_campaign, city, pincode,
-               held_date, discount_code_id, created_by, created_at)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)`,
+               held_date, discount_code_id, created_by, created_at, landing)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15)`,
           )
           .bind(
             id,
@@ -219,6 +230,7 @@ export async function addCampaignLink(
             link.discountCodeId,
             change.actor.id,
             at,
+            link.landing,
           ),
         ...costs,
         auditStatement(
@@ -229,7 +241,7 @@ export async function addCampaignLink(
             action: "campaign_link.add",
             subject: { kind: "campaign_link", id },
             requestId: change.requestId,
-            detail: { kind: link.kind, slug, campaign: tags.campaign },
+            detail: { kind: link.kind, slug, campaign: tags.campaign, landing: link.landing },
           },
           change.now,
         ),
@@ -297,25 +309,37 @@ export async function deleteCampaignLink(
   return kept === null ? "deleted" : "in_use";
 }
 
-/** Where a live link sends the visitor, by its kind's path and slug; null for one retired or not ours. */
+/**
+ * Where a link sends the visitor, by its kind's path and slug: its page with its tags and code, or the page bare for
+ * one retired, which takes effect at once; null for one not ours. An Areas page whose city the site no longer shows is
+ * /book instead, so the link's code and tags still arrive.
+ */
 export async function landingOfLink(db: D1Database, kind: "s" | "o", slug: string): Promise<string | null> {
   const row = await db
     .prepare(
-      `SELECT kind, code, utm_source, utm_medium, utm_campaign, pincode FROM campaign_links
-       WHERE slug = ?1 AND kind = ?2 AND retired_at IS NULL`,
+      `SELECT kind, landing, city, code, utm_source, utm_medium, utm_campaign, pincode, retired_at FROM campaign_links
+       WHERE slug = ?1 AND kind = ?2`,
     )
     .bind(slug, kind === "s" ? "society" : "offer")
     .first<{
       kind: LinkKind;
+      landing: Landing;
+      city: string | null;
       code: string;
       utm_source: string;
       utm_medium: string;
       utm_campaign: string;
       pincode: string | null;
+      retired_at: string | null;
     }>();
   if (row === null) return null;
+  const shown = row.landing !== "areas" || (row.city !== null && (await servedCities(db)).cities.includes(row.city));
+  const landing: Landing = shown ? row.landing : "book";
+  if (row.retired_at !== null) return landingPath(landing, row.city);
   return landingOf({
     kind: row.kind,
+    landing,
+    city: row.city,
     code: row.code,
     utmSource: row.utm_source,
     utmMedium: row.utm_medium,

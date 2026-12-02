@@ -33,6 +33,7 @@
 // rewriter comes after the answer, and is not caught.
 
 import { visitorCookieHeader, visitorIn } from "@rules/config/visitor-cookie.ts";
+import { LANDING_PAGE } from "@rules/policy/campaign-links.ts";
 import { legalDays } from "./lib/legal-days.ts";
 import { inviteDescription, invitePageTitle, inviteTitle } from "./content/referral.ts";
 import type { Invite, ReferralReward } from "./lib/api.ts";
@@ -159,7 +160,7 @@ const isLanding = (body: unknown): body is { readonly landing: string } =>
   body !== null &&
   "landing" in body &&
   typeof body.landing === "string" &&
-  body.landing.startsWith("/book?");
+  LANDING_PAGE.test(body.landing);
 
 /** maneman.in/pay/<token>: a payment link's WhatsApp button (docs/decisions/0300-payment-links-on-whatsapp.md). */
 const PAY_LINK = /^\/pay\/([A-Za-z0-9_-]{22})\/?$/;
@@ -201,9 +202,10 @@ const withoutKeys = (path: string): string =>
   PAY_LINK.test(path) ? PAY_CLOSED : path.replace(INVITE_PATH_IN_URL, "/r/");
 
 /**
- * Where a campaign link sends the visitor: /book with its tags and code, or plain /book for a link that is retired, is
- * not ours, or that mm-api cannot say of; with whatever else the link was opened with, an ad's click IDs above all,
- * the link's own tags and code winning where both name one. Never kept: a link retired takes effect at once.
+ * Where a campaign link sends the visitor: its page with its tags and code, its page alone for one retired, or plain
+ * /book for a link not ours, or that mm-api cannot say of; with whatever else the link was opened with, an ad's click
+ * IDs above all, the link's own tags and code winning where both name one. Never kept: a link retired takes effect at
+ * once (docs/decisions/0351-a-campaign-links-landing.md).
  */
 async function campaignLanding(env: SiteEnv, opened: URL, kind: string, slug: string): Promise<string> {
   const found = await fetchJson(env, new Request(`${opened.origin}/api/links/${kind}/${slug}`), "link", isLanding);

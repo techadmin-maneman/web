@@ -19,7 +19,11 @@ import { actorOf } from "../../http/audit.ts";
 import type { App, AppEnv } from "../../http/context.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
-import { CAMPAIGN_MAX, OFFER_MEDIUMS, OFFER_SOURCES, TAG_PATTERN } from "../../policy/campaign-links.ts";
+import { CAMPAIGN_MAX, LANDINGS, OFFER_MEDIUMS, OFFER_SOURCES, TAG_PATTERN } from "../../policy/campaign-links.ts";
+
+const LandingSchema = z.enum(LANDINGS).openapi({
+  description: "The page the link sends its visitor to: /book, the home page, the try-on, or its city's Areas page.",
+});
 
 const PaiseSchema = z.number().int().min(100).max(10_000_000_000).openapi({ description: "Paise, before GST." });
 
@@ -33,6 +37,7 @@ const LinkSchema = z
     utm_source: z.string(),
     utm_medium: z.string(),
     utm_campaign: z.string(),
+    landing: LandingSchema,
     city: z.union([z.string(), z.null()]),
     pincode: z.union([z.string(), z.null()]),
     held_date: z.union([z.iso.date(), z.null()]),
@@ -104,6 +109,7 @@ const NewLinkSchema = z
           )
           .max(10),
         discount_code_id: z.uuid().optional(),
+        landing: LandingSchema.default("book"),
       })
       .strict(),
     z
@@ -115,6 +121,7 @@ const NewLinkSchema = z
         utm_campaign: z.string().max(CAMPAIGN_MAX).regex(TAG_PATTERN),
         city: z.string().trim().min(1).max(60).optional(),
         discount_code_id: z.uuid().optional(),
+        landing: LandingSchema.default("book"),
       })
       .strict(),
   ])
@@ -128,8 +135,9 @@ const addRoute = opsRoute({
   responses: {
     201: { description: "Made", ...json(LinkSchema) },
     400: errorResponse(
-      "invalid_request: fields names pincode for one we cannot place, city for one we do not hold, or " +
-        "discount_code_id for a code switched off or not for a first fit",
+      "invalid_request: fields names pincode for one we cannot place, city for one we do not hold, " +
+        "discount_code_id for a code switched off or not for a first fit, or landing for an Areas page of a city the " +
+        "site does not show",
     ),
   },
 });
@@ -137,7 +145,7 @@ const addRoute = opsRoute({
 const retireRoute = opsRoute({
   method: "post",
   path: "/api/campaign-links/{id}/retire",
-  summary: "Retire a link: it sends visitors to /book with nothing, and keeps what it brought",
+  summary: "Retire a link: it sends visitors to its page with nothing, and keeps what it brought",
   request: { params: z.object({ id: z.uuid() }) },
   responses: {
     204: { description: "Retired" },
@@ -164,7 +172,12 @@ const shown = (c: Context<AppEnv>, link: CampaignLink) => ({
   short_link: shortLinkOf(c.var.config.environment, link),
 });
 
-const REFUSED_FIELD = { no_city: "city", no_pincode: "pincode", no_discount_code: "discount_code_id" } as const;
+const REFUSED_FIELD = {
+  no_city: "city",
+  no_pincode: "pincode",
+  no_discount_code: "discount_code_id",
+  no_areas_page: "landing",
+} as const;
 
 export function registerOpsCampaignLinks(app: App): void {
   app.openapi(listRoute, async (c) => {
@@ -199,6 +212,7 @@ export function registerOpsCampaignLinks(app: App): void {
             heldDate: body.held_date,
             costs: body.costs.map((cost) => ({ line: cost.line, amount: cost.amount, note: cost.note ?? null })),
             discountCodeId,
+            landing: body.landing,
           }
         : {
             kind: body.kind,
@@ -208,6 +222,7 @@ export function registerOpsCampaignLinks(app: App): void {
             utmCampaign: body.utm_campaign,
             city: body.city ?? null,
             discountCodeId,
+            landing: body.landing,
           };
     const made = await addCampaignLink(c.env.DB, { ...changeOf(c), link });
     if (typeof made === "string") return refuse(c, "invalid_request", [REFUSED_FIELD[made]]);

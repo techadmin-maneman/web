@@ -1294,7 +1294,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Where a campaign link sends the visitor: /book with its tags and its code */
+        /** Where a campaign link sends the visitor: its page with its tags and its code, or the page alone once retired */
         get: {
             parameters: {
                 query?: never;
@@ -1334,7 +1334,7 @@ export interface paths {
                         });
                     };
                 };
-                /** @description not_found: no live link has that slug */
+                /** @description not_found: no link has that slug */
                 404: {
                     headers: {
                         [name: string]: unknown;

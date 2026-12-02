@@ -110,6 +110,7 @@ export interface Rows {
     readonly created_at: string;
     readonly retired_by: string | null;
     readonly retired_at: string | null;
+    readonly landing: string;
   };
   readonly care_leave: {
     readonly id: string;

@@ -1362,7 +1362,8 @@
         "type": "object",
         "properties": {
           "landing": {
-            "type": "string"
+            "type": "string",
+            "pattern": "^\\/(?:book|try|areas\\/[a-z0-9-]+)?(?:\\?|$)"
           }
         },
         "required": [
@@ -4023,7 +4024,7 @@
     },
     "/api/links/{kind}/{slug}": {
       "get": {
-        "summary": "Where a campaign link sends the visitor: /book with its tags and its code",
+        "summary": "Where a campaign link sends the visitor: its page with its tags and its code, or the page alone once retired",
         "parameters": [
           {
             "schema": {
@@ -4097,7 +4098,7 @@
             }
           },
           "404": {
-            "description": "not_found: no live link has that slug",
+            "description": "not_found: no link has that slug",
             "content": {
               "application/json": {
                 "schema": {

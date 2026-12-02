@@ -14,8 +14,8 @@ counts the two once.
 | `page_view`                     | the browser, every page                                    | GA4                                                                                                     |
 | `tryon_complete`                | the browser, when a try-on look is made                    | GA4                                                                                                     |
 | `whatsapp_click`                | the browser, any link to our WhatsApp                      | GA4; Meta Pixel as `Contact`                                                                            |
-| `call_click`                    | the browser, any `tel:` link                               | GA4; Meta Pixel as `Contact`                                                                            |
-| `generate_lead` (`lead_submit`) | the browser, /book's first step sent; the server, its lead | GA4 (a key event); Google Ads, imported from GA4; Meta Pixel and Conversions API as `Lead`              |
+| `call_click`                    | the browser, any `tel:` link                               | GA4 (a key event); Google Ads, imported from GA4 (primary); Meta Pixel as `Contact`                     |
+| `generate_lead` (`lead_submit`) | the browser, /book's first step sent; the server, its lead | GA4 (a key event); Google Ads, imported from GA4 (secondary); Meta Pixel and Conversions API as `Lead`  |
 | `consult_booked`                | the server, a client's first consultation booked           | Meta Conversions API as `Schedule` (`LeadSubmitted` for a chat ad's client); Google Ads (Data Manager)  |
 | `consult_done`                  | the server, a client's first consultation done             | Meta Conversions API as `ConsultationDone` (`QualifiedLead` for a chat ad's client); Google Ads         |
 | `first_fit_paid`                | the server, a first fit's payment captured                 | Meta Conversions API as `Purchase` (physical store, or a chat ad's), its value; Google Ads, its value   |
@@ -64,15 +64,16 @@ the client tells ops at the consultation is kept beside it, never in place of it
    collateral, and anything else with what it was. Each cost goes on the figures as spend on that day.
 3. Pick a discount code if the society has an offer. It is taken off the first fit by itself, and only for an address
    in the society's pincode.
-4. Make link. The link is `maneman.in/s/<slug>`; it opens /book with `utm_source=society`, `utm_medium=offline`,
-   `utm_campaign=<slug>-<yyyymmdd>`, the society's code in `soc` and its pincode in `pincode`, which /book fills in and
-   checks once the resident has given their name and number. The page keeps the pincode before the analytics tags tidy
-   the address of everything but the campaign's tags, so no tag reads it.
-5. Open the link's record from its name. Save the QR code as PNG for print, or SVG for a designer, and copy the link
+4. Pick where it lands (Lands on): /book, the home page, the try-on or the city's Areas page, set once (ADR 0351).
+5. Make link. The link is `maneman.in/s/<slug>`; it opens its page with `utm_source=society`, `utm_medium=offline`,
+   `utm_campaign=<slug>-<yyyymmdd>` and the society's code in `soc`; on /book its pincode too, in `pincode`, which /book
+   fills in and checks once the resident has given their name and number. The page keeps the pincode before the
+   analytics tags tidy the address of everything but the campaign's tags, so no tag reads it.
+6. Open the link's record from its name. Save the QR code as PNG for print, or SVG for a designer, and copy the link
    for WhatsApp. The society's code is in the same record, for anyone who types the link by hand.
 
 An offer link (New offer link) is the same for an ad, a post or a newsletter, at `maneman.in/o/<slug>`, with the tags
-picked from the lists above. Retiring a link sends it to /book with nothing, and keeps what it brought.
+picked from the lists above. Retiring a link sends it to its page with nothing, and keeps what it brought.
 
 ## Test mode
 

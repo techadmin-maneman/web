@@ -1753,7 +1753,7 @@ The visitor declined the cookie bar: their browser's touches keep nothing for Me
 
 ### GET /api/links/{kind}/{slug}
 
-Where a campaign link sends the visitor: /book with its tags and its code
+Where a campaign link sends the visitor: its page with its tags and its code, or the page alone once retired
 
 **200**: The link's landing
 
@@ -1799,7 +1799,7 @@ Where a campaign link sends the visitor: /book with its tags and its code
 }
 ```
 
-**404**: not_found: no live link has that slug
+**404**: not_found: no link has that slug
 
 ```json
 {
@@ -6030,7 +6030,8 @@ Frappe HR's webhook: employees and leave
   "type": "object",
   "properties": {
     "landing": {
-      "type": "string"
+      "type": "string",
+      "pattern": "^\\/(?:book|try|areas\\/[a-z0-9-]+)?(?:\\?|$)"
     }
   },
   "required": [

@@ -18,6 +18,7 @@ const GREEN_VALLEY = {
   utm_source: "society",
   utm_medium: "offline",
   utm_campaign: "green-valley-towers-20260926",
+  landing: "book",
   city: "Gurgaon",
   pincode: "122002",
   held_date: "2026-09-26",
@@ -43,6 +44,7 @@ const MISTAKE = {
   utm_source: "google",
   utm_medium: "cpc",
   utm_campaign: "gurgaon-diwali-offer",
+  landing: "book",
   pincode: null,
   held_date: null,
   discount_code: null,
@@ -106,6 +108,7 @@ for (const size of [
     await openRecord(page, "Green Valley Towers");
     await expect(record(page)).toContainText("society · offline · green-valley-towers-20260926");
     await expect(record(page)).toContainText("21 Sep, by growth@maneman.in");
+    await expect(record(page)).toContainText(copy.landings.book);
     for (const name of [
       copy.copyLabel("Green Valley Towers"),
       copy.qrLabel("Green Valley Towers", "SVG"),

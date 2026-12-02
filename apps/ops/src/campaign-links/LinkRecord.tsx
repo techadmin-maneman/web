@@ -65,6 +65,10 @@ function rowsOf(link: CampaignLink, days: LinkDays): readonly (readonly [string,
     [copy.columns.kind, copy.kinds[link.kind]],
     [copy.columns.link, link.short_link],
     [copy.columns.code, link.code],
+    [
+      words.landing,
+      link.landing === "areas" && link.city !== null ? words.areasOf(link.city) : copy.landings[link.landing],
+    ],
     [words.tags, words.tagsOf(link.utm_source, link.utm_medium, link.utm_campaign)],
     ...(link.kind === "society"
       ? [[words.pincode, link.pincode ?? ""] as const, [words.day, days.held ?? ""] as const]
