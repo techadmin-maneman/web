@@ -1,7 +1,7 @@
 -- Migration number: 0250
 -- The client's approval of the hair system the technician chose at a one visit, and its payment, before the fit starts:
--- one row a visit. A new table, and triggers that write only the client's app alerts; the code before this one reads
--- neither, so either serves on it.
+-- one row a visit. A new table, and triggers that write only the client's app alerts and this table; the code before
+-- this one reads neither, so either serves on it.
 -- contract: docs/decisions/0358-the-fit-is-paid-before-it-starts.md
 
 CREATE TABLE fit_approvals (
@@ -28,6 +28,8 @@ CREATE TABLE fit_approvals (
   paid_at TEXT,
   -- When ops were told the client had not paid a quarter of an hour after the ask; NULL until then.
   unpaid_alerted_at TEXT,
+  -- When the cron last asked Razorpay of the order, where its webhook may not have come; NULL until then.
+  caught_up_at TEXT,
   updated_at TEXT NOT NULL
 );
 
@@ -54,4 +56,22 @@ BEGIN
   SELECT lower(hex(randomblob(16))), a.person_id, 'fit_approval_asked', 'appointment', NEW.appointment_id,
          'fit_approval_asked:' || NEW.appointment_id || ':' || NEW.asks, NEW.asked_at
     FROM appointments a WHERE a.id = NEW.appointment_id;
+END;
+
+-- A discount code put on the visit, or taken off, by anyone: the order made for the price before it is let go, so the
+-- next pay makes one for the price as it now stands, and a payment on the old one pays nothing.
+CREATE TRIGGER fit_approvals_code_entered AFTER INSERT ON discount_code_uses
+WHEN NEW.appointment_id IS NOT NULL
+BEGIN
+  UPDATE fit_approvals SET razorpay_order_id = NULL, order_amount = NULL, order_amount_ex_gst = NULL,
+    order_gst_percent = NULL, updated_at = NEW.created_at
+  WHERE appointment_id = NEW.appointment_id AND state = 'asked';
+END;
+
+CREATE TRIGGER fit_approvals_code_removed AFTER UPDATE OF removed_at ON discount_code_uses
+WHEN NEW.appointment_id IS NOT NULL AND NEW.removed_at IS NOT NULL AND OLD.removed_at IS NULL
+BEGIN
+  UPDATE fit_approvals SET razorpay_order_id = NULL, order_amount = NULL, order_amount_ex_gst = NULL,
+    order_gst_percent = NULL, updated_at = NEW.removed_at
+  WHERE appointment_id = NEW.appointment_id AND state = 'asked';
 END;

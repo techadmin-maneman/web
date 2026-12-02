@@ -3254,6 +3254,24 @@ export interface paths {
                         });
                     };
                 };
+                /** @description rate_limited: asked too often this hour */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "rate_limited";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
             };
         };
         delete?: never;
@@ -6706,10 +6724,10 @@ export interface components {
                 starts_at: string;
                 minutes: number;
                 /**
-                 * @description How the client pays once fitted: by the link the close asks for, or by UPI at the visit while online payment is off (ADR 0209).
+                 * @description How the client pays: in their app before the fit starts (PAY_BEFORE_FIT, ADR 0358); else once fitted, by the link the close asks for, or by UPI at the visit while online payment is off (ADR 0209).
                  * @enum {string}
                  */
-                pays_by: "link" | "at_visit";
+                pays_by: "app" | "link" | "at_visit";
             } | null;
             /** @description Why it is not offered: not_offered (not this technician's plain consultation closed done today, the client going ahead, within the hour they may check in ahead of a start), fit_booked (a first fit or a consultation and fit to come, at this door or before), visit_to_come (a consultation or a first fit's payment link to come), terms_needed (the client has not agreed to today's terms on the site or in the app), not_in_kit (no piece made exactly to the profile, or the client picked another product), no_product, no_room (no start near enough to begin now, or too late in the day for a one visit). Null with an offer. */
             refusal: ("not_offered" | "fit_booked" | "visit_to_come" | "terms_needed" | "not_in_kit" | "no_product" | "no_room") | null;

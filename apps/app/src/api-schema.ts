@@ -2696,6 +2696,24 @@ export interface paths {
                         });
                     };
                 };
+                /** @description rate_limited: too many tries this hour */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "rate_limited";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
                 /** @description unavailable: Razorpay did not make the order; pay again */
                 503: {
                     headers: {

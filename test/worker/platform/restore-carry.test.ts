@@ -151,6 +151,7 @@ describe("restoring the whole database", () => {
       "tech_alerts",
       "client_app_alerts",
       "made_to_order_asks",
+      "fit_approvals",
     ]);
   });
 });

@@ -16,6 +16,7 @@ import {
 } from "../../domain/money/fit-approvals.ts";
 import { hairSystemName } from "../../domain/money/payment-links.ts";
 import { mayCheckCode } from "../../http/code-checks.ts";
+import { takeOne } from "../../domain/sign-in/rate-limit.ts";
 import { clientOf } from "../../http/client-session.ts";
 import type { App, AppEnv } from "../../http/context.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
@@ -42,6 +43,7 @@ const payRoute = clientRoute({
       `${NOT_ASKED}; fit_unpriced: the hair system has no price that day; fit_price_changing: a code went on or ` +
         "came off as the order was made, so pay again",
     ),
+    429: errorResponse("rate_limited: too many tries this hour"),
     503: errorResponse("unavailable: Razorpay did not make the order; pay again"),
   },
 });
@@ -126,6 +128,8 @@ export function registerClientFitApprovals(app: App): void {
     const { id } = c.req.valid("param");
     const { deps, log } = c.var;
     const given = { appointmentId: id, personId: clientOf(c).subjectId, now: deps.now() };
+    const counted = { now: given.now, settings: c.var.config.settings };
+    if (!(await takeOne(c.env.DB, "fit_pay:person", given.personId, counted))) return refuse(c, "rate_limited");
     let paying;
     try {
       paying = await payForFit(c.env.DB, deps.payments, given);

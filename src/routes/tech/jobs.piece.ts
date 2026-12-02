@@ -10,7 +10,7 @@ import { z } from "@hono/zod-openapi";
 import { ALERT_WORDS } from "../../config/alert-words.ts";
 import { fitsNothing, PieceRequestSchema } from "../../domain/field/job-event-bodies.ts";
 import { decisionAtVisit } from "../../domain/visits/one-visit.ts";
-import { approvedFor, fitApprovalOf } from "../../domain/money/fit-approvals.ts";
+import { fitMayStart } from "../../domain/money/fit-approvals.ts";
 import { takesPaymentsOnline } from "../../providers/payments/index.ts";
 import { fitsToday } from "../../policy/one-visit.ts";
 import { offeredProducts } from "../../domain/booking/services.ts";
@@ -102,7 +102,7 @@ async function oneVisitPiece(c: Ctx, job: WorkableJob, body: PieceBody): Promise
  */
 async function paidForTheFit(c: Ctx, job: WorkableJob, product: string): Promise<boolean> {
   if (!c.var.config.settings.payBeforeFit || !takesPaymentsOnline(c.var.deps.payments)) return true;
-  return approvedFor(await fitApprovalOf(c.env.DB, job.id), product);
+  return fitMayStart(c.env.DB, job.id, product);
 }
 
 /**

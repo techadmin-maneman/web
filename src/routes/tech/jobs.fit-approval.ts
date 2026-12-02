@@ -14,6 +14,7 @@ import type { App, AppEnv } from "../../http/context.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
 import { techRoute } from "../../http/session-routes.ts";
+import { takeOne } from "../../domain/sign-in/rate-limit.ts";
 import { technicianOf } from "../../http/technician-session.ts";
 import { indiaDate } from "../../lib/india-time.ts";
 import { takesPaymentsOnline } from "../../providers/payments/index.ts";
@@ -65,6 +66,7 @@ const checkRoute = techRoute({
     401: SIGNED_IN,
     404: errorResponse("not_found: no such job, or never this technician's, or nothing asked of the client yet"),
     409: CHANGED,
+    429: errorResponse("rate_limited: asked too often this hour"),
   },
 });
 
@@ -106,6 +108,8 @@ export function registerTechFitApproval(app: App): void {
     if (job === "not_here") return refuse(c, "invalid_request", ["visit"]);
     if ("superseding" in job) return c.json(refusalOf(c, superseded(job.superseding)), 409);
     const { deps, config } = c.var;
+    const counted = { now: deps.now(), settings: config.settings };
+    if (!(await takeOne(c.env.DB, "fit_check:visit", job.id, counted))) return refuse(c, "rate_limited");
     const checked = (await hasClosed(c, job.id))
       ? await fitApprovalOf(c.env.DB, job.id)
       : await checkFitPayment(c.env.DB, deps.payments, {

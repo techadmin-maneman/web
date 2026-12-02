@@ -3465,6 +3465,42 @@ Approve the hair system the technician chose and pay for it: what Checkout opens
 }
 ```
 
+**429**: rate_limited: too many tries this hour
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "rate_limited"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
 **503**: unavailable: Razorpay did not make the order; pay again
 
 ```json

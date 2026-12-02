@@ -9,7 +9,8 @@ import { takesPaymentsOnline } from "../../providers/payments/index.ts";
 import { driveCheckOf } from "../../http/drive-check.ts";
 import { visitOfHold } from "../../domain/booking/booked-hold.ts";
 import { bookHold } from "../../http/book-hold.ts";
-import type { App } from "../../http/context.ts";
+import type { Context } from "hono";
+import type { App, AppEnv } from "../../http/context.ts";
 import { errorResponse, refuse, type ErrorCode } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
 import { techRoute } from "../../http/session-routes.ts";
@@ -36,10 +37,10 @@ const FitTodaySchema = z
           stock_name: z.string(),
           starts_at: z.iso.datetime(),
           minutes: z.number().int(),
-          pays_by: z.enum(["link", "at_visit"]).openapi({
+          pays_by: z.enum(["app", "link", "at_visit"]).openapi({
             description:
-              "How the client pays once fitted: by the link the close asks for, or by UPI at the visit while online " +
-              "payment is off (ADR 0209).",
+              "How the client pays: in their app before the fit starts (PAY_BEFORE_FIT, ADR 0358); else once fitted, " +
+              "by the link the close asks for, or by UPI at the visit while online payment is off (ADR 0209).",
           }),
         })
         .strict(),
@@ -114,6 +115,12 @@ const CODE_OF = {
   no_room: "taken",
 } as const satisfies Readonly<Record<FitTodayRefusal, ErrorCode>>;
 
+/** How the client pays for the fit booked at the door: in their app before it starts, by link once fitted, or by UPI. */
+function paysBy(c: Context<AppEnv>): "app" | "link" | "at_visit" {
+  if (!takesPaymentsOnline(c.var.deps.payments)) return "at_visit";
+  return c.var.config.settings.payBeforeFit ? "app" : "link";
+}
+
 export function registerTechFitToday(app: App): void {
   app.openapi(fitTodayRoute, async (c) => {
     const asked = { technicianId: technicianOf(c).technicianId, jobId: c.req.valid("param").id, now: c.var.deps.now() };
@@ -126,7 +133,7 @@ export function registerTechFitToday(app: App): void {
       stock_name: stock.name,
       starts_at: startsAt.toISOString(),
       minutes: service.minutes,
-      pays_by: takesPaymentsOnline(c.var.deps.payments) ? ("link" as const) : ("at_visit" as const),
+      pays_by: paysBy(c),
     };
     return c.json({ offer, refusal: null }, 200);
   });

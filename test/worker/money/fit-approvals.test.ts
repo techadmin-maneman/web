@@ -10,6 +10,10 @@ import { TASK_SLA_HOURS } from "../../../src/policy/tasks.ts";
 import { alertUnpaidFits } from "../../../src/domain/money/fit-approvals.ts";
 import { createStubPayments } from "../../../src/providers/payments/stub.ts";
 import { make } from "../booking/discount-code-entries-fixtures.ts";
+import { aPackage } from "../fixtures/index.ts";
+import { catchUpWithRazorpay } from "../../../src/domain/money/razorpay-catch-up.ts";
+import { createCallBudget } from "../../../src/lib/call-budget.ts";
+import { createLogger } from "../../../src/log.ts";
 import { signedIn } from "../clients.ts";
 import {
   appFor,
@@ -50,8 +54,8 @@ async function visit() {
 const ask = (job: Working, product: string, eventId = "event-ask-01") =>
   job.post(`/api/tech/jobs/${JOB}/fit-approval`, { product }, eventId);
 
-/** Razorpay's word that the client paid the order, delivered to the webhook. */
-const paid = (orderId: string, amount: number, id = "pay_fit_1") =>
+/** Razorpay's word that the client paid the order, delivered to the webhook, with what it tells ops. */
+const paid = (orderId: string, amount: number, id = "pay_fit_1", deps = fakeDependencies()) =>
   deliverRazorpay(
     {
       entity: "event",
@@ -72,8 +76,18 @@ const paid = (orderId: string, amount: number, id = "pay_fit_1") =>
         },
       },
     },
-    { bindings: { MESSAGE_QUEUE: fakeQueue() } },
+    { bindings: { MESSAGE_QUEUE: fakeQueue() }, deps },
   );
+
+/** The client goes to pay: Checkout's order and its amount. */
+async function payNow(client: Awaited<ReturnType<typeof visit>>["client"]) {
+  const answer = await (
+    await client(`/api/visits/${JOB}/fit-approval/pay`)
+  ).json<{
+    checkout: { order_id: string; amount: number };
+  }>();
+  return answer.checkout;
+}
 
 const approval = () =>
   env.DB.prepare("SELECT state, tier, asks FROM fit_approvals WHERE appointment_id = ?1").bind(JOB).first();
@@ -158,18 +172,32 @@ describe("the fit waits for the client to pay", () => {
     });
   });
 
-  it("takes the fit of the hair system paid for, and no other", async () => {
+  // A cheaper hair system after paying is fitted, and ops give the difference back; a dearer one is a refund in full
+  // and a new ask (ADR 0358, decision 5).
+  it("takes the fit of the hair system paid for, or a cheaper one, and not a dearer one", async () => {
+    const { job, client } = await visit();
+    await aPackage({ code: "celebrity", name: "Mane Man Celebrity", firstFit: 6_000_000, validFrom: "2026-09-01" });
+    await job.workTo("piece");
+    await ask(job, NATURAL.tier);
+    const checkout = await payNow(client);
+    await paid(checkout.order_id, checkout.amount);
+    const dearer = await job.post(path("piece"), { ...A_PIECE, product: "celebrity" }, "event-piece-00");
+    expect(dearer.status).toBe(409);
+    const cheaper = await job.post(path("piece"), { ...A_PIECE, product: "standard" }, "event-piece-01");
+    expect(cheaper.status).toBe(202);
+  });
+
+  it("asks again once ops give the payment back in full, and not before", async () => {
     const { job, client } = await visit();
     await job.workTo("piece");
     await ask(job, NATURAL.tier);
-    const { checkout } = await (
-      await client(`/api/visits/${JOB}/fit-approval/pay`)
-    ).json<{
-      checkout: { order_id: string; amount: number };
-    }>();
+    const checkout = await payNow(client);
     await paid(checkout.order_id, checkout.amount);
-    const other = await job.post(path("piece"), { ...A_PIECE, product: "standard" }, "event-piece-00");
-    expect(other.status).toBe(409);
+    await ask(job, "standard", "event-ask-02");
+    expect(await approval()).toMatchObject({ state: "paid", tier: NATURAL.tier });
+    await env.DB.prepare("UPDATE payments SET refunded_amount = amount WHERE razorpay_payment_id = 'pay_fit_1'").run();
+    await ask(job, "standard", "event-ask-03");
+    expect(await approval()).toMatchObject({ state: "asked", tier: "standard", asks: 2 });
   });
 
   it("approves free a hair system the client's code leaves nothing to pay for", async () => {
@@ -183,6 +211,10 @@ describe("the fit waits for the client to pay", () => {
     expect(await (await client(`/api/visits/${JOB}/fit-approval/pay`)).json()).toEqual({ kind: "free" });
     expect(payments.made.orders).toEqual([]);
     expect((await toThePiece(job, { ...A_PIECE, product: NATURAL.tier })).status).toBe(202);
+    expect((await closeAsDone(job)).status).toBe(202);
+    expect(payments.made.links).toEqual([]);
+    const told = await env.DB.prepare("SELECT kind FROM outbound_messages WHERE kind = 'nothing_to_pay'").all();
+    expect(told.results).toHaveLength(1);
   });
 
   it("makes a new order once the client's code changes the price, and one on the old order is for ops", async () => {
@@ -246,6 +278,93 @@ describe("the fit waits for the client to pay", () => {
     ]);
     const checked = await job.post(`/api/tech/jobs/${JOB}/fit-approval/check`, {}, "event-check-01");
     expect(await checked.json()).toMatchObject({ state: "paid" });
+  });
+});
+
+describe("what may never pay the fit", () => {
+  it("lets the order go as the client's code comes off, so the cheaper order pays nothing", async () => {
+    const { job, client } = await visit();
+    await make({ code: "TENOFF", value: 10, covers: ["first_fit"], oncePerClient: false });
+    await job.workTo("piece");
+    await ask(job, NATURAL.tier);
+    await client(`/api/visits/${JOB}/fit-approval/discount-code`, "POST", { code: "TENOFF" });
+    const discounted = await payNow(client);
+    expect(discounted.amount).toBe(4_050_000);
+    expect((await client(`/api/visits/${JOB}/fit-approval/discount-code`, "DELETE")).status).toBe(204);
+    const told = fakeDependencies();
+    await paid(discounted.order_id, discounted.amount, "pay_cheap", told);
+    expect(await approval()).toMatchObject({ state: "asked" });
+    expect(told.alerts.join(" ")).toContain("Refund payment pay_cheap in full");
+    expect((await job.post(path("piece"), { ...A_PIECE, product: NATURAL.tier }, "event-piece-00")).status).toBe(409);
+  });
+
+  it("makes one order the client pays however many pays arrive at once", async () => {
+    const { job, client } = await visit();
+    await job.workTo("piece");
+    await ask(job, NATURAL.tier);
+    const [first, second] = await Promise.all([payNow(client), payNow(client)]);
+    expect(first.order_id).toBe(second.order_id);
+    const row = await env.DB.prepare("SELECT razorpay_order_id FROM fit_approvals").first<{
+      razorpay_order_id: string;
+    }>();
+    expect(row?.razorpay_order_id).toBe(first.order_id);
+  });
+
+  it("refuses to pay, or to be paid, once the visit has closed", async () => {
+    const { job, client } = await visit();
+    await job.workTo("piece");
+    await ask(job, NATURAL.tier);
+    const checkout = await payNow(client);
+    await env.DB.prepare("UPDATE appointments SET status = 'cancelled' WHERE id = ?1").bind(JOB).run();
+    expect((await client(`/api/visits/${JOB}/fit-approval/pay`)).status).toBe(409);
+    const told = fakeDependencies();
+    await paid(checkout.order_id, checkout.amount, "pay_late", told);
+    expect(await approval()).toMatchObject({ state: "asked" });
+    expect(told.alerts.join(" ")).toContain("Refund payment pay_late in full");
+  });
+
+  it("sends the client's receipt once, however often Razorpay says it was paid", async () => {
+    const { job, client } = await visit();
+    await job.workTo("piece");
+    await ask(job, NATURAL.tier);
+    const checkout = await payNow(client);
+    await paid(checkout.order_id, checkout.amount);
+    await paid(checkout.order_id, checkout.amount);
+    const receipts = await env.DB.prepare("SELECT id FROM outbound_messages WHERE kind = 'link_paid'").all();
+    expect(receipts.results).toHaveLength(1);
+  });
+
+  it("is found by the cron where Razorpay's word never came", async () => {
+    const { job, client, payments } = await visit();
+    await job.workTo("piece");
+    await ask(job, NATURAL.tier);
+    const checkout = await payNow(client);
+    payments.paymentsOn.set(checkout.order_id, [
+      {
+        id: "pay_unheard",
+        amount: checkout.amount,
+        currency: "INR",
+        status: "captured",
+        order_id: checkout.order_id,
+        method: "upi",
+        created_at: Math.floor(NOW.getTime() / 1000),
+      },
+    ]);
+    const told: string[] = [];
+    const deps = {
+      payments,
+      alertOnce: (alert: { message: string }) => {
+        told.push(alert.message);
+        return Promise.resolve();
+      },
+      log: createLogger(),
+      hashSalt: "salt",
+      book: () => Promise.resolve(),
+    };
+    const later = new Date(NOW.getTime() + 30 * 60_000);
+    expect(await catchUpWithRazorpay(env.DB, deps, createCallBudget(10), later)).toBe(1);
+    expect(await approval()).toMatchObject({ state: "paid" });
+    expect(told).toHaveLength(1);
   });
 });
 

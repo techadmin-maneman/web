@@ -56,6 +56,10 @@ export const RATE_LIMITS = {
   // The times a client holds in an hour, each one in place of the last: enough to change their mind many times over,
   // and no more, as a hold may move a technician's draft to make room (docs/decisions/0292-room-made-at-booking.md).
   "hold:person": { per: "hour", limit: HOLDS_PER_HOUR },
+  // The times a client goes to pay for a fit, each perhaps a Razorpay order, and a technician asks whether it is paid,
+  // each a Razorpay call (docs/decisions/0358-the-fit-is-paid-before-it-starts.md): ample for a visit's minutes.
+  "fit_pay:person": { per: "hour", limit: 20 },
+  "fit_check:visit": { per: "hour", limit: 60 },
   "number_change:person": { per: "day", limit: 3 },
   // Something wrong with their hair system or a visit, told to Care from the app.
   "problem:person": { per: "day", limit: PROBLEMS_PER_DAY },

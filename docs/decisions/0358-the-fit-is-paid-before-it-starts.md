@@ -37,22 +37,32 @@ The owner's answers to the plan's questions, the same day:
 2. **The client approves and pays in their own app.** Their visit carries the hair system, its price on the visit's
    day (`fittedPrice`, as the link priced it) and what is left once their code is off, in whole rupees (ADR 0357). They
    enter or take off their code (`/api/visits/{id}/fit-approval/discount-code`), and pay
-   (`POST /api/visits/{id}/fit-approval/pay`): Checkout on an order made for the price as it stands, the one made before
-   while the price is the same, else a new one. A code that leaves nothing to pay approves it free. "Not this one" sends
-   it back to the technician (`/not-this-one`).
-3. **Razorpay's capture pays it** (`payment.captured` on an order whose notes name the visit), the payment kept as the
-   visit's with the order's split before GST, and the client's receipt queued once, in `link_paid_v1`'s words. The
-   technician may ask Razorpay where its word has not come (`/fit-approval/check`). A payment on an order let go since,
-   as the hair system or the code changed, is ops' to give back (`fit_paid_off_order`).
+   (`POST /api/visits/{id}/fit-approval/pay`, at most 20 an hour): Checkout on an order made for the price as it stands,
+   the one made before while the price is the same, else a new one, which only one of two pays at once names. A code
+   put on or taken off, by anyone, lets the order go (migration 0250's triggers), so a payment on it pays nothing. A
+   code that leaves nothing to pay approves it free. "Not this one" sends it back to the technician (`/not-this-one`).
+   Only while the visit is open: a close of any kind ends the ask.
+3. **Razorpay's capture pays it** (`payment.captured` on the order the approval names, its visit found by the order, the
+   payment's notes only for an order let go), while the visit is open: the payment kept as the visit's with the order's
+   split before GST, and the client's receipt queued once, in `link_paid_v1`'s words. The technician may ask Razorpay
+   where its word has not come (`/fit-approval/check`, at most 60 an hour a visit), and the cron's Razorpay catch-up
+   asks of an order made and unpaid from a quarter of an hour on, for three days. A payment on an order let go since,
+   or after the visit closed, paid for nothing, and ops refund it in full (`fit_paid_off_order`).
 4. **The fit waits for it.** With `PAY_BEFORE_FIT` on and payments online, a one visit's piece step that fits today is
-   refused (`not_paid`, 409) until the approval is paid or free, for the same hair system.
-5. **The close.** A fit paid before it started sends no link and owes nothing; a free one is settled as before. A visit
+   refused (`not_paid`, 409) until the approval is paid or free, for the same hair system, or, once paid, for one whose
+   price after the code is no more than the payment less what was given back of it.
+5. **A hair system changed after paying** (the owner's D3): a cheaper one is fitted on the same payment, and ops give
+   the difference back, which the invoice, held as a draft where it does not total what was paid, tells them of; a dearer
+   one waits until ops give the payment back in full, after which the technician asks again and the client pays it.
+6. **The close.** A fit paid before it started sends no link and owes nothing; a free one is settled as before. A visit
    that fitted nothing lets an unpaid ask go (`withdrawn`); one decided against after paying is refunded in full (receipt
    `nf-<visit>`, ADR 0100), and ops told if Razorpay will not (`fit_refund`); one booked for another day after paying
-   is a Tasks row, "not fitted", until it is refunded or the client's next first fit is booked
-   (`REFUND_OWED_NOT_FITTED`).
-6. **Ops are told of an ask unpaid after 15 minutes** (`fit_unpaid`, the five-minute cron), once an ask.
-7. **The switch.** `PAY_BEFORE_FIT` is off everywhere until the technician's and the client's screens ship; off, a one
+   is a Tasks row, "not fitted", until a refund is asked, or ops book the client's first fit with no payment of its
+   own (`REFUND_OWED_NOT_FITTED`). A visit closed any other way keeps a payment made, for ops to settle as they finish
+   the work.
+7. **Ops are told of an ask unpaid after 15 minutes** (`fit_unpaid`, the five-minute cron), once an ask, while the
+   visit is open.
+8. **The switch.** `PAY_BEFORE_FIT` is off everywhere until the technician's and the client's screens ship; off, a one
    visit is paid by a link once fitted, as before, and the routes refuse. The screens' pull requests turn it on, local
    first, then staging; production only on the owner's word.
 

@@ -22,7 +22,7 @@ import { recordHoldLinkPaid } from "../booking/visit-booking.ts";
 import { paymentsTab, type AlertOnce } from "../platform/alerts.ts";
 import { recordBookingConsents } from "../privacy/booking-consents.ts";
 import { customOrderOfLink, customOrderPaid } from "./custom-order-links.ts";
-import { fitOfNotes, fitPaid } from "./fit-approvals.ts";
+import { fitOfNotes, fitOfOrder, fitPaid } from "./fit-approvals.ts";
 import { cancelLinkPaidElsewhere, linkPaid } from "./payment-links-paid.ts";
 import {
   keptRefund,
@@ -205,8 +205,9 @@ function holdOfNotes(notes: RazorpayPayment["notes"]): string | null {
  * code changed, is for ops to give back.
  */
 async function paidForFit(basis: EventBasis, payment: RazorpayPayment): Promise<void> {
-  const appointmentId = fitOfNotes(payment.notes);
-  if (appointmentId === null || typeof payment.order_id !== "string") return;
+  if (typeof payment.order_id !== "string") return;
+  const appointmentId = (await fitOfOrder(basis.db, payment.order_id)) ?? fitOfNotes(payment.notes);
+  if (appointmentId === null) return;
   const paidAt = new Date(payment.created_at * 1000).toISOString();
   const paid = { appointmentId, orderId: payment.order_id, razorpayPaymentId: payment.id, paidAt };
   if ((await fitPaid(basis.db, paid, basis.now)) === "paid") return;

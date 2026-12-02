@@ -1285,7 +1285,7 @@ Triggers: `deployment_identity_no_delete`, `deployment_identity_no_update`.
 
 Each time a discount code was entered on a booking, its hold or its visit: by whom, and what it took off before GST once the price was known. Never deleted: one taken off is marked removed (ADR 0108).
 
-Made by `0063_discount_codes.sql`.
+Made by `0063_discount_codes.sql`; changed by `0250_fit_approvals.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -1311,7 +1311,7 @@ Indexes:
 - `discount_code_uses_one_per_hold`: unique on (`hold_id`), where `hold_id IS NOT NULL AND removed_at IS NULL`
 - `discount_code_uses_one_per_visit`: unique on (`appointment_id`), where `appointment_id IS NOT NULL AND removed_at IS NULL`
 
-Triggers: `discount_code_uses_kept`, `discount_code_uses_written_once`.
+Triggers: `discount_code_uses_kept`, `discount_code_uses_written_once`, `fit_approvals_code_entered`, `fit_approvals_code_removed`.
 
 ## discount_codes
 
@@ -1484,6 +1484,7 @@ Made by `0250_fit_approvals.sql`.
 | `razorpay_payment_id` | TEXT | yes |  |  |  |
 | `paid_at` | TEXT | yes |  |  |  |
 | `unpaid_alerted_at` | TEXT | yes |  |  | When ops were told the client had not paid a quarter of an hour after the ask; NULL until then. |
+| `caught_up_at` | TEXT | yes |  |  | When the cron last asked Razorpay of the order, where its webhook may not have come; NULL until then. |
 | `updated_at` | TEXT | no |  |  |  |
 
 Indexes:

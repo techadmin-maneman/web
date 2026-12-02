@@ -145,8 +145,8 @@ export const ALERT_WORDS = {
     `Call visit ${a.visit}'s technician, or the client: ${a.product} went to the client to approve and pay ` +
     `${String(a.minutes)} minutes ago and is not paid yet.`,
   fit_paid_off_order: (a: { readonly visit: string; readonly payment: string }) =>
-    `Refund payment ${a.payment} if the client paid twice: it was made on visit ${a.visit}'s order after its hair ` +
-    `system or code changed, so it paid for nothing.`,
+    `Refund payment ${a.payment} in full: it was made on visit ${a.visit}'s order after its hair system or code ` +
+    `changed, or the visit closed, so it paid for nothing.`,
 
   // Payment links.
   payment_link_not_made: (a: {

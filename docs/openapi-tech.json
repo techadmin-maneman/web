@@ -4573,10 +4573,11 @@
                   "pays_by": {
                     "type": "string",
                     "enum": [
+                      "app",
                       "link",
                       "at_visit"
                     ],
-                    "description": "How the client pays once fitted: by the link the close asks for, or by UPI at the visit while online payment is off (ADR 0209)."
+                    "description": "How the client pays: in their app before the fit starts (PAY_BEFORE_FIT, ADR 0358); else once fitted, by the link the close asks for, or by UPI at the visit while online payment is off (ADR 0209)."
                   }
                 },
                 "required": [
@@ -11460,6 +11461,44 @@
                               "enum": [
                                 "superseded",
                                 "already_closed"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "code"
+                          ],
+                          "additionalProperties": {}
+                        }
+                      },
+                      "required": [
+                        "error"
+                      ],
+                      "additionalProperties": {}
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "rate_limited: asked too often this hour",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string",
+                              "enum": [
+                                "rate_limited"
                               ]
                             }
                           },

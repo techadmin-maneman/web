@@ -10,7 +10,10 @@ import { DEPARTMENT_NAMES } from "./shell.ts";
 type Group = components["schemas"]["Tasks"]["groups"][number]["group"];
 
 /** Why a payment is to be refunded, beside its amount. */
-const REFUND_WHY: Readonly<Record<string, string>> = { refund_failed: "refund failed", not_fitted: "not fitted" };
+const REFUND_WHY: Readonly<Record<string, string>> = {
+  refund_failed: "refund failed",
+  not_fitted: "not fitted: refund, or book the fit",
+};
 
 /** Where a payment link still owed stands, as the Tasks board says it. */
 const PAYMENT_LINK_STATES: Readonly<Record<LinkState, string>> = {

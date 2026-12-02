@@ -4479,6 +4479,42 @@ Ask Razorpay whether the client has paid, where its word has not come
 }
 ```
 
+**429**: rate_limited: asked too often this hour
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "rate_limited"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
 ### GET /api/tech/jobs/{id}/fit-today
 
 Whether the consultation just closed may become the client's fit on the spot, and with which piece
@@ -12459,10 +12495,11 @@ One of the client's try-on looks, under the card's own unlock, never cached
             "pays_by": {
               "type": "string",
               "enum": [
+                "app",
                 "link",
                 "at_visit"
               ],
-              "description": "How the client pays once fitted: by the link the close asks for, or by UPI at the visit while online payment is off (ADR 0209)."
+              "description": "How the client pays: in their app before the fit starts (PAY_BEFORE_FIT, ADR 0358); else once fitted, by the link the close asks for, or by UPI at the visit while online payment is off (ADR 0209)."
             }
           },
           "required": [

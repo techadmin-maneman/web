@@ -631,6 +631,7 @@ export interface Rows {
     readonly razorpay_payment_id: string | null;
     readonly paid_at: string | null;
     readonly unpaid_alerted_at: string | null;
+    readonly caught_up_at: string | null;
     readonly updated_at: string;
   };
   readonly fit_sign_offs: {
