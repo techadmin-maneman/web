@@ -19,8 +19,8 @@ The owner also asked that "Try a new look" read "See your new look" throughout, 
    quarters of the frame high, edges feathered, on a soft wash of its own colours in place of a blurred close-up. Each
    subject shows head, hairline and shoulders, clear of the headline. The hero takes this footage's crop
    (`subject: "right"`) mostly from its foot, so the heads stay clear of it on a hero as wide as 3:1, a short laptop
-   window's; and a screen narrower than the film, as a tablet held upright, crops its sides about the panel, never off
-   it. The phone's cut is as it was. The recipe is beside the footage
+   window's; and a screen narrower than the film, as a tablet held upright, crops it from the words' side only, so the
+   panel stays whole by the screen's right edge. The phone's cut is as it was. The recipe is beside the footage
    (`site/src/content/site/media.ts`).
 2. **The try-on's button reads "See your new look"**: the hero's, the guides', the waitlist's, and the try-on page's
    title.

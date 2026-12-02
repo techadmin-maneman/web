@@ -188,11 +188,12 @@ const showFootage = isShown(footage);
     transform: scaleX(-1);
   }
   /* A wide cut whose subject stands at the right, as a panel: a screen narrower than the film, as a tablet held
-     upright, crops the film's sides about it, never off it; a short laptop window crops mostly its foot, so heads stay
-     in view. Drawn mirrored, the screen's right is the file's left. A phone's cut is upright and centred: the poster
+     upright, crops it from the words' side only, so the panel keeps its place by the screen's right edge, whole; a
+     short laptop window crops mostly its foot, so heads stay in view. Drawn mirrored, the screen's right is the file's
+     left. A phone's cut is upright and centred: the poster
      is the phone's on a phone's screen, and the film whichever cut it loaded, kept as the screen turns. */
   .footage[data-subject="right"] :is(.poster, video) {
-    object-position: 17% 30%;
+    object-position: 0% 30%;
   }
   .footage[data-subject="right"] video[data-cut="phone"] {
     object-position: 50% 50%;
