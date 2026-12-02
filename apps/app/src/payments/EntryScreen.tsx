@@ -85,9 +85,9 @@ function Document(props: { name: string; href: string | null; missing: Missing; 
 
 type PaymentCode = NonNullable<Extract<EntryDetail, { kind: "payment" }>["discount_code"]>;
 
-/** The code a payment was made with, and what it took off before GST where that is known. */
+/** The code a payment was made with, and what it took off the price shown, GST included, where that is known. */
 function discountOf(code: PaymentCode): string {
-  return payments.discount.fact(code.code, code.amount_off === null ? null : rupees(code.amount_off));
+  return payments.discount.fact(code.code, code.took_off === null ? null : rupees(code.took_off));
 }
 
 function Fact({ name, value, numeric = false }: { name: string; value: string; numeric?: boolean }) {

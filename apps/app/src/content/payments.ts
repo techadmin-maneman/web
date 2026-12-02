@@ -43,7 +43,7 @@ export const payments = {
   // A discount code on a payment (docs/decisions/0108-discount-codes.md).
   discount: {
     label: "Discount code",
-    /** "AUDTEST: Rs. 100 off", before GST; the code alone where what it took off is not known. */
+    /** "AUDTEST: Rs. 118 off", GST included; the code alone where what it took off is not known. */
     fact: (code: string, off: string | null) => (off === null ? code : `${code}: ${off} off`),
   },
   /** A one visit's payment still owed, above the payments made. */

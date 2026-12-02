@@ -3,9 +3,8 @@
 // consultation and fit in one visit, whose product, and so its price, is chosen only at the visit, so what the code
 // takes off waits for the payment link (src/domain/money/payment-links.ts). Uses are src/domain/money/discount-code-uses.ts.
 
-import { withGst } from "../../config/gst.ts";
 import type { VisitType } from "../../config/visit-types.ts";
-import { amountOff, discounted, type DiscountTerms } from "../../policy/discount-codes.ts";
+import { amountOff, discounted, type DiscountTerms, undiscounted } from "../../policy/discount-codes.ts";
 import type { PaymentsProvider } from "../../providers/payments/index.ts";
 import { spendableCredits } from "./credits.ts";
 import { termsOf } from "./discount-codes.ts";
@@ -182,7 +181,7 @@ export async function removeFromHold(
   if (code === null) return "none";
 
   const at = now.toISOString();
-  const restored = listedPrice(hold, code.amountOff ?? 0);
+  const restored = undiscounted(hold, code.amountOff ?? 0);
   await db.batch([
     ...dropOrder(db, hold, now),
     db
@@ -216,16 +215,7 @@ export async function holdDiscount(
   const code = await codeOnHold(db, hold.id);
   if (code === null) return null;
   if (code.amountOff === null) return { code: code.code, amount_ex_gst: null, list_price: null };
-  return { code: code.code, amount_ex_gst: code.amountOff, list_price: listedPrice(hold.price, code.amountOff) };
-}
-
-/** A price with a code's figure put back: before GST, and what the client pays, as `discounted` took them off. */
-function listedPrice(price: Price, off: number): Price {
-  return {
-    amount_ex_gst: price.amount_ex_gst + off,
-    amount: price.amount + withGst(off, price.gst_percent),
-    gst_percent: price.gst_percent,
-  };
+  return { code: code.code, amount_ex_gst: code.amountOff, list_price: undiscounted(hold.price, code.amountOff) };
 }
 
 /** A code that applies to a consultation and fit in one visit: its ID, its text and what it takes off. */

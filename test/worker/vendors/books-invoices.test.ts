@@ -271,27 +271,34 @@ describe("the invoice a finished visit gets", () => {
   });
 
   it("names the code's figure before GST as the discount once GST is on, so Books' total is what was paid", async () => {
-    // Rs. 2,200 with its 18% in it; 10% of its Rs. 1,864.41 before GST is Rs. 186, Rs. 219.48 with its GST.
+    // Rs. 2,200 with its 18% in it; Rs. 50 off before GST is Rs. 59 with it, so Rs. 2,141 is paid.
     await pricedWithGst();
     await visit();
-    await env.DB.batch([
-      env.DB.prepare(
-        `INSERT INTO discount_codes (id, code, kind, value, covers_first_fit, covers_service, covers_replacement,
-           once_per_client, created_by, created_at)
-         VALUES ('code-1', 'TENPC', 'percent', 10, 0, 1, 0, 1, 'ops@localhost', ?1)`,
-      ).bind(NOW.toISOString()),
-      env.DB.prepare(
-        `INSERT INTO discount_code_uses (id, code_id, person_id, appointment_id, given_by, given_by_id, created_at)
-         VALUES ('use-1', 'code-1', ?1, ?2, 'ops', 'ops@localhost', ?3)`,
-      ).bind(PERSON, VISIT, NOW.toISOString()),
-    ]);
-    await paid(198_052);
+    await codeOnVisit("amount", 5_000);
+    await paid(214_100);
     const books = createStubBooks();
 
     expect(await invoicePass(books, AFTER, { gst: REGISTERED })).toEqual({ raised: 1, issued: 1 });
     expect(books.made.invoices[0]?.line).toMatchObject({
       rate: 220_000,
-      discount: 18_600,
+      discount: 5_000,
+      tax: { percent: 18, intraState: true },
+    });
+  });
+
+  it("bills a code whose price came to the client's rupee at what was paid, with no discount line", async () => {
+    // 10% of Rs. 1,864.41 before GST is Rs. 186, Rs. 219.48 with its GST: Rs. 1,980.52 is Rs. 1,981 to pay, which
+    // Books' discount would make Rs. 1,980.52, so the line is what was paid.
+    await pricedWithGst();
+    await visit();
+    await codeOnVisit("percent", 10);
+    await paid(198_100);
+    const books = createStubBooks();
+
+    expect(await invoicePass(books, AFTER, { gst: REGISTERED })).toEqual({ raised: 1, issued: 1 });
+    expect(books.made.invoices[0]?.line).toMatchObject({
+      rate: 198_100,
+      discount: 0,
       tax: { percent: 18, intraState: true },
     });
   });

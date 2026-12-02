@@ -99,6 +99,11 @@ const PaymentEntrySchema = z
             amount_off: z
               .union([z.number().int(), z.null()])
               .openapi({ description: "In paise before GST; null where the visit's price was not yet known." }),
+            took_off: z.union([z.number().int(), z.null()]).openapi({
+              description:
+                "In paise, off the price the client was shown, GST included, as the pay step showed it; null where " +
+                "the visit's price was not yet known.",
+            }),
           })
           .strict(),
         z.null(),
