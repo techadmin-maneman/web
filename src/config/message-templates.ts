@@ -182,10 +182,9 @@ export const TEMPLATES = {
   // Two hours before a consultation, with a visit's params.
   consultation_soon_v1: "Hi {{1}}, see you soon.\nYour {{2}} with {{5}} is today, {{4}}, at home.",
   // The nudges (src/domain/visits/nudges.ts). The first lines name no hair system: a lock screen shows them.
-  fit_nudge_v1:
-    "Hi {{1}}, ready for your new look?\nYour technician's recommendation is in the Mane Man app. Book your fit there whenever you're ready.",
+  fit_nudge_v1: "Hi {{1}}, ready for your new look?\nBook your first fit in the Mane Man app when it suits you.",
   fit_last_nudge_v1:
-    "Hi {{1}}, your recommendation is still waiting.\nIt's in the Mane Man app. Any question before you book your fit, reply here.",
+    "Hi {{1}}, your recommendation is still waiting.\nIt's in the Mane Man app. Any question before you book your first fit, reply here.",
   // {{2}} our Google Business Profile's link that opens a review (src/config/reviews.ts).
   review_request_v1:
     "Hi {{1}}, thank you for choosing Mane Man.\nIf we've earned it, a short Google review helps others find us: {{2}}",
@@ -264,10 +263,12 @@ export const STOP_LINKS: Readonly<Partial<Record<MessageKind, MessagePurpose>>> 
   credits_expiring: "whatsapp_visits",
   launch_alert: "whatsapp_launches",
   consultation_soon: "whatsapp_visits",
-  fit_nudge: "whatsapp_visits",
-  fit_last_nudge: "whatsapp_visits",
-  review_request: "whatsapp_visits",
-  referral_nudge: "whatsapp_visits",
+  // The nudges ask more of the client than a visit's messages: they go under the launch alert's consent, so stopping
+  // them stops no visit's message (docs/decisions/0359-reminder-and-nudges.md).
+  fit_nudge: "whatsapp_launches",
+  fit_last_nudge: "whatsapp_launches",
+  review_request: "whatsapp_launches",
+  referral_nudge: "whatsapp_launches",
 };
 
 /** The consent a kind's stop link withdraws, or null for a kind that carries none. */

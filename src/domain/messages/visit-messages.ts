@@ -9,7 +9,9 @@
 
 import { addDays, indiaDate, indiaInstant } from "../../lib/india-time.ts";
 import { DAY_BEFORE_REMINDER_HOUR } from "../../policy/job-visibility.ts";
+import { AWAITING_APPROVAL } from "../../config/approved-templates.ts";
 import type { MessageKind } from "../../config/message-kinds.ts";
+import type { TemplateName } from "../../config/message-templates.ts";
 import { MINUTE_MS } from "../../lib/durations.ts";
 import { statusIn, VISIT_NOT_BEGUN } from "../../config/statuses.ts";
 import { queueMessage } from "./queued-messages.ts";
@@ -232,16 +234,22 @@ async function laterMoveTold(db: D1Database, appointmentId: string, writtenAt: D
 }
 
 /**
- * Queues the reminder for each consultation starting within two hours, once: one booked within those two hours has
- * just had its confirmation, and none is sent. A consultation moved to another time is reminded again before it.
- * Returns the messages' IDs, for the queue.
+ * Queues the reminder for each consultation, or consultation and fit, starting within two hours, once: one booked
+ * within those two hours has just had its confirmation, and none is sent. One moved four hours or more is reminded
+ * again before its new time; one moved less keeps the reminder it had. None is written while its template awaits
+ * WhatsApp's approval. Returns the messages' IDs, for the queue.
  */
-export async function queueConsultationsSoon(db: D1Database, now: Date): Promise<string[]> {
+export async function queueConsultationsSoon(
+  db: D1Database,
+  now: Date,
+  awaiting: ReadonlySet<TemplateName> = AWAITING_APPROVAL,
+): Promise<string[]> {
+  if (awaiting.has("consultation_soon_v1")) return [];
   const until = new Date(now.getTime() + CONSULTATION_SOON_MINUTES * MINUTE_MS);
   const { results } = await db
     .prepare(
       `SELECT a.id, a.person_id FROM appointments a
-       WHERE a.window_start > ?1 AND a.window_start <= ?2 AND a.type = 'consultation'
+       WHERE a.window_start > ?1 AND a.window_start <= ?2 AND (a.type = 'consultation' OR a.one_visit = 'booked')
          AND ${statusIn("a.status", VISIT_NOT_BEGUN)} AND a.deleted_at IS NULL
          AND COALESCE(a.first_seen_at, a.synced_at) <= strftime('%Y-%m-%dT%H:%M:%fZ', a.window_start, ?3)
          AND NOT EXISTS (SELECT 1 FROM outbound_messages m

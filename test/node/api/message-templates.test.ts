@@ -72,10 +72,10 @@ describe("the link that stops a message", () => {
       credits_expiring: "whatsapp_visits",
       launch_alert: "whatsapp_launches",
       consultation_soon: "whatsapp_visits",
-      fit_nudge: "whatsapp_visits",
-      fit_last_nudge: "whatsapp_visits",
-      review_request: "whatsapp_visits",
-      referral_nudge: "whatsapp_visits",
+      fit_nudge: "whatsapp_launches",
+      fit_last_nudge: "whatsapp_launches",
+      review_request: "whatsapp_launches",
+      referral_nudge: "whatsapp_launches",
     });
     for (const kind of Object.keys(STOP_LINKS)) expect(messageClass(kind), kind).toBe("automatic");
     expect(stopLinkPurpose("tryon_result")).toBeNull();

@@ -6308,7 +6308,7 @@
     "surface": "message",
     "group": "Messages",
     "where": "fit_nudge_v1",
-    "text": "Hi {{1}}, ready for your new look?\nYour technician's recommendation is in the Mane Man app. Book your fit there whenever you're ready.",
+    "text": "Hi {{1}}, ready for your new look?\nBook your first fit in the Mane Man app when it suits you.",
     "reviewed": false
   },
   {
@@ -6316,7 +6316,7 @@
     "surface": "message",
     "group": "Messages",
     "where": "fit_last_nudge_v1",
-    "text": "Hi {{1}}, your recommendation is still waiting.\nIt's in the Mane Man app. Any question before you book your fit, reply here.",
+    "text": "Hi {{1}}, your recommendation is still waiting.\nIt's in the Mane Man app. Any question before you book your first fit, reply here.",
     "reviewed": false
   },
   {

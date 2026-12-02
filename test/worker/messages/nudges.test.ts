@@ -2,16 +2,18 @@
 // (src/domain/visits/nudges.ts). NOW is Monday 21 September 2026, 12 noon in India; the evening's messages go from
 // 6 pm.
 //
-// What these hold: a consultation reminded once, two hours before; a client going ahead nudged to book the fit two
-// days and a week after their consultation, until a fit is booked; a Google review asked once, a week after a first
-// fit with no remedy given since; a friend's invite asked once, after the second service visit; and none of it
-// written while its template awaits WhatsApp's approval, or a review while no link is set.
+// What these hold: a consultation, or a consultation and fit, reminded once, two hours before; a client going ahead
+// nudged to book the first fit two days and a week after their consultation, until a fit is booked or a hair system
+// is on order for them; a Google review asked of every client once, a week after a first fit; a friend's invite asked
+// once, after the second service visit; the nudges only with the launch alert's consent; and none of it written while
+// its template awaits WhatsApp's approval, or a review while no link is set.
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { composeVisitMessage } from "../../../src/domain/messages/visit-message-text.ts";
 import { isMessageStale, queueConsultationsSoon } from "../../../src/domain/messages/visit-messages.ts";
 import { composeNudge, queueNudges, type NudgeKind } from "../../../src/domain/visits/nudges.ts";
+import { STOP_LINKS } from "../../../src/config/message-templates.ts";
 import { aConsent, aPerson, aTechnician, aVisit } from "../fixtures/index.ts";
 import { markDatabase, NOW } from "../helpers.ts";
 
@@ -27,12 +29,13 @@ const MINUTE = 60_000;
 async function visit(
   type: "consultation" | "first_fit" | "service",
   start: string,
-  options: { status?: string; lostReason?: string | null; bookedAt?: string } = {},
+  options: { status?: string; lostReason?: string | null; bookedAt?: string; oneVisit?: "booked" } = {},
 ): Promise<string> {
   const status = options.status ?? "completed";
   const { id = "" } = await aVisit({
     person_id: PERSON,
     type,
+    one_visit: options.oneVisit ?? null,
     status,
     window_start: start,
     technician_id: "t1",
@@ -67,6 +70,7 @@ beforeEach(async () => {
   await aTechnician({ id: "t1" });
   await aPerson({ id: PERSON, mobile_e164: "+919810000001" });
   await aConsent(PERSON);
+  await aConsent(PERSON, { purpose: "whatsapp_launches", notice_version: "whatsapp-launches-v1" });
 });
 
 describe("a consultation's reminder", () => {
@@ -77,10 +81,11 @@ describe("a consultation's reminder", () => {
     await visit("consultation", inMinutes(110), { status: "scheduled", bookedAt: inMinutes(-5) });
     await visit("consultation", inMinutes(180), { status: "scheduled" });
     await visit("service", inMinutes(90), { status: "scheduled" });
+    const oneVisit = await visit("first_fit", inMinutes(105), { status: "scheduled", oneVisit: "booked" });
 
-    expect(await queueConsultationsSoon(env.DB, NOW)).toHaveLength(1);
-    expect(await queueConsultationsSoon(env.DB, new Date(NOW.getTime() + 15 * MINUTE))).toEqual([]);
-    expect(await queued()).toEqual([{ kind: "consultation_soon", subject_id: soon }]);
+    expect(await queueConsultationsSoon(env.DB, NOW, APPROVED.awaiting)).toHaveLength(2);
+    expect(await queueConsultationsSoon(env.DB, new Date(NOW.getTime() + 15 * MINUTE), APPROVED.awaiting)).toEqual([]);
+    expect((await queued()).map((row) => row.subject_id).sort()).toEqual([soon, oneVisit].sort());
     expect(await composeVisitMessage(env.DB, "consultation_soon", soon, PERSON)).toEqual({
       template: "consultation_soon_v1",
       params: ["Rohit", "consultation", "Mon 21 Sep", expect.any(String) as string, "Imran", "", "", ""],
@@ -91,13 +96,19 @@ describe("a consultation's reminder", () => {
     const soon = await visit("consultation", new Date(NOW.getTime() + 100 * MINUTE).toISOString(), {
       status: "scheduled",
     });
-    await queueConsultationsSoon(env.DB, NOW);
+    await queueConsultationsSoon(env.DB, NOW, APPROVED.awaiting);
     const check = { db: env.DB, kind: "consultation_soon" as const, appointmentId: soon, writtenAt: NOW, now: NOW };
     expect(await isMessageStale(check)).toBeNull();
     await env.DB.prepare("UPDATE appointments SET window_start = '2026-09-22T06:30:00.000Z' WHERE id = ?1")
       .bind(soon)
       .run();
     expect(await isMessageStale(check)).toBe("the consultation is no longer in two hours");
+  });
+
+  it("is not written while its template awaits WhatsApp's approval", async () => {
+    await visit("consultation", inMinutes(100), { status: "scheduled" });
+    expect(await queueConsultationsSoon(env.DB, NOW)).toEqual([]);
+    expect(await queued()).toEqual([]);
   });
 });
 
@@ -133,6 +144,41 @@ describe("the nudges to book the fit", () => {
   });
 });
 
+describe("the nudges to book the fit, for a client whose hair system is on order", () => {
+  it("are not written for a first fit made to order, nor a custom order not cancelled or refunded", async () => {
+    const consulted = await visit("consultation", "2026-09-19T04:30:00.000Z");
+    await env.DB.prepare(
+      `INSERT INTO made_to_order_asks (id, person_id, kind, tier, requested_at)
+       VALUES ('mto-1', ?1, 'first_fit', 'essential', '2026-09-19T06:30:00.000Z')`,
+    )
+      .bind(PERSON)
+      .run();
+    await queueNudges(env.DB, EVENING, HOUR, APPROVED);
+    expect(await queued()).toEqual([]);
+    expect(await compose("fit_nudge", consulted)).toEqual({ skip: "a hair system is on order" });
+
+    await env.DB.prepare("UPDATE made_to_order_asks SET settled_at = '2026-09-20T06:30:00.000Z'").run();
+    await env.DB.batch([
+      env.DB.prepare(
+        `INSERT INTO suppliers (id, name, country, currency, payment_terms_days, warranty_days, created_at, updated_at)
+         VALUES ('sup-1', 'Supplier', 'CN', 'USD', 30, 90, ?1, ?1)`,
+      ).bind(NOW.toISOString()),
+      env.DB.prepare(
+        `INSERT INTO custom_orders (id, number, person_id, product, base_width_in, base_length_in, colour, grey_percent,
+           density_percent, supplier_id, supplier_price, amount, state, raised_by, raised_at, updated_at)
+         VALUES ('co-1', 1, ?1, 'essential', 8, 10, '1B', 20, 100, 'sup-1', 12000, 4500000, 'awaiting_payment', 'test',
+           ?2, ?2)`,
+      ).bind(PERSON, NOW.toISOString()),
+    ]);
+    await queueNudges(env.DB, EVENING, HOUR, APPROVED);
+    expect(await queued()).toEqual([]);
+
+    await env.DB.prepare("UPDATE custom_orders SET state = 'cancelled'").run();
+    await queueNudges(env.DB, EVENING, HOUR, APPROVED);
+    expect(await queued()).toEqual([{ kind: "fit_nudge", subject_id: consulted }]);
+  });
+});
+
 describe("the review request", () => {
   it("goes a week after a first fit, once a client, with our review link", async () => {
     const fitted = await visit("first_fit", "2026-09-14T05:30:00.000Z");
@@ -150,8 +196,8 @@ describe("the review request", () => {
     expect(await queued()).toHaveLength(1);
   });
 
-  it("is not asked after a remedy was given for the fit", async () => {
-    await visit("first_fit", "2026-09-14T05:30:00.000Z");
+  it("is asked of a client whose fit needed putting right too: every client is asked, as Google's rules say", async () => {
+    const fitted = await visit("first_fit", "2026-09-14T05:30:00.000Z");
     await env.DB.prepare(
       `INSERT INTO remedies (id, person_id, visits, reason, given_by, given_at, state)
        VALUES ('rm-1', ?1, 1, 'fit_problem', 'care@maneman.in', '2026-09-16T06:30:00.000Z', 'given')`,
@@ -159,7 +205,7 @@ describe("the review request", () => {
       .bind(PERSON)
       .run();
     await queueNudges(env.DB, EVENING, HOUR, APPROVED);
-    expect(await queued()).toEqual([]);
+    expect(await queued()).toEqual([{ kind: "review_request", subject_id: fitted }]);
   });
 });
 
@@ -181,6 +227,21 @@ describe("the invite for a friend", () => {
     await visit("service", "2026-08-21T04:30:00.000Z");
     await queueNudges(env.DB, EVENING, HOUR, APPROVED);
     expect(await queued()).toEqual([]);
+  });
+});
+
+describe("a nudge", () => {
+  it("goes only with the launch alert's consent, which its stop link withdraws, never the visits'", async () => {
+    const consulted = await visit("consultation", "2026-09-19T04:30:00.000Z");
+    await aConsent(PERSON, {
+      purpose: "whatsapp_launches",
+      notice_version: "whatsapp-launches-v1",
+      granted: 0,
+      created_at: "2026-09-21T07:00:00.000Z",
+    });
+    expect(await compose("fit_nudge", consulted)).toEqual({ skip: "no consent to WhatsApp launches" });
+    expect(STOP_LINKS.fit_nudge).toBe("whatsapp_launches");
+    expect(STOP_LINKS.consultation_soon).toBe("whatsapp_visits");
   });
 });
 

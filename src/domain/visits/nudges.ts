@@ -1,8 +1,9 @@
-// The nudges on WhatsApp (docs/decisions/0359-reminder-and-nudges.md): to book the fit two days and a week after a
-// consultation the client is going ahead from, while no fit is booked; for a Google review a week after a first fit
-// that went well; and to invite a friend after the second service visit. Each is queued once, by the hourly job from
-// the reminder hour in India, goes only with the client's consent to WhatsApp about visits, and carries the link
-// that stops it. None is queued while its template awaits WhatsApp's approval.
+// The nudges on WhatsApp (docs/decisions/0359-reminder-and-nudges.md): to book the first fit two days and a week after a
+// consultation the client is going ahead from, while no fit is booked and no hair system is on order for them; for a
+// Google review a week after a first fit, every client once; and to invite a friend after the second service visit.
+// Each is queued once, by the hourly job from the reminder hour in India. They ask more of the client than a visit's
+// messages do, so they go only with the consent the launch alert asks for, and carry the link that withdraws it. None
+// is queued while its template awaits WhatsApp's approval.
 
 import { AWAITING_APPROVAL } from "../../config/approved-templates.ts";
 import type { MessageKind } from "../../config/message-kinds.ts";
@@ -14,7 +15,8 @@ import { firstNameOf } from "../../lib/names.ts";
 import { FOLLOW_UP_AFTER_HOURS } from "../../policy/follow-ups.ts";
 import { reminderHourCame, type ReminderHours } from "../cities/city-rules.ts";
 import { queueMessage } from "../messages/queued-messages.ts";
-import { underVisitsConsent, type Composed } from "../messages/visit-message-text.ts";
+import type { Composed } from "../messages/visit-message-text.ts";
+import { consentGiven } from "../privacy/consents.ts";
 
 const NUDGE_KINDS = [
   "fit_nudge",
@@ -40,26 +42,36 @@ const DONE = (types: string) =>
   `a.status = 'completed' AND a.type IN (${types}) AND a.deleted_at IS NULL AND p.erased_at IS NULL
    AND COALESCE((SELECT v.outcome FROM visit_outcomes v WHERE v.appointment_id = a.id), 'done') = 'done'`;
 
-/** A consultation the client is going ahead from, with no fit booked since that still stands. */
+/**
+ * A hair system on order for the client (`person` the SQL naming them): a first fit made to order ops have still to
+ * settle, or a custom order neither cancelled nor refunded.
+ */
+const ON_ORDER = (person: string) =>
+  `(EXISTS (SELECT 1 FROM made_to_order_asks o WHERE o.person_id = ${person} AND o.kind = 'first_fit'
+     AND o.settled_at IS NULL)
+   OR EXISTS (SELECT 1 FROM custom_orders o WHERE o.person_id = ${person} AND o.state <> 'cancelled'
+     AND o.refunded_at IS NULL))`;
+
+/** A consultation the client is going ahead from, with no fit booked since that still stands, and nothing on order. */
 const GOING_AHEAD = `${DONE("'consultation'")}
   AND (SELECT v.lost_reason FROM visit_outcomes v WHERE v.appointment_id = a.id) IS NULL
   AND NOT EXISTS (SELECT 1 FROM appointments f WHERE f.person_id = a.person_id AND f.type = 'first_fit'
                    AND f.deleted_at IS NULL AND ${statusNotIn("f.status", VISIT_CALLED_OFF)}
-                   AND f.window_start > a.window_start)`;
+                   AND f.window_start > a.window_start)
+  AND NOT ${ON_ORDER("a.person_id")}`;
 
 const ONCE_A_CLIENT = (kind: NudgeKind) =>
   `NOT EXISTS (SELECT 1 FROM outbound_messages m WHERE m.person_id = a.person_id AND m.kind = '${kind}')`;
 
 /**
  * Each kind's visits due a nudge. `?1` and `?2` bound when the visit started; `?3` is how many a pass takes. A review
- * is asked once a client, of a first fit with no remedy given since; an invite once a client, after the second
- * service visit done.
+ * is asked of every client once, whatever their fit was like, as Google's rules ask; an invite once a client, after
+ * the second service visit done.
  */
 const DUE: Readonly<Record<NudgeKind, string>> = {
   fit_nudge: GOING_AHEAD,
   fit_last_nudge: GOING_AHEAD,
-  review_request: `${DONE("'first_fit'")} AND ${ONCE_A_CLIENT("review_request")}
-    AND NOT EXISTS (SELECT 1 FROM remedies r WHERE r.person_id = a.person_id AND r.given_at >= a.window_start)`,
+  review_request: `${DONE("'first_fit'")} AND ${ONCE_A_CLIENT("review_request")}`,
   referral_nudge: `${DONE("'service'")} AND ${ONCE_A_CLIENT("referral_nudge")}
     AND (SELECT COUNT(*) FROM appointments s WHERE s.person_id = a.person_id AND s.type = 'service'
           AND s.status = 'completed' AND s.deleted_at IS NULL AND s.window_start < a.window_start) = 1`,
@@ -135,9 +147,12 @@ export async function queueNudges(
   return messages.map((message) => message.id);
 }
 
+/** Why a nudge is not sent: the client never gave the launch alert's consent, or has withdrawn it. */
+const NO_LAUNCHES_CONSENT = "no consent to WhatsApp launches";
+
 /**
- * What a queued nudge says, and only with the client's consent to visit messages; a nudge to book the fit is let go
- * once one is booked, and a review's once its link is gone.
+ * What a queued nudge says, and only with the launch alert's consent; a nudge to book the fit is let
+ * go once one is booked or a hair system is on order, and a review's once its link is gone.
  */
 export async function composeNudge(
   db: D1Database,
@@ -159,13 +174,14 @@ export async function composeNudge(
       .bind(message.personId)
       .first();
     if (booked !== null) return { skip: "a fit is booked" };
+    const ordered = await db
+      .prepare(`SELECT ${ON_ORDER("?1")} AS ordered`)
+      .bind(message.personId)
+      .first<number>("ordered");
+    if (ordered === 1) return { skip: "a hair system is on order" };
   }
-  if (message.kind === "review_request") {
-    if (reviewLink === null) return { skip: "no review link is set" };
-    return underVisitsConsent(db, message.personId, {
-      template: TEMPLATE_OF.review_request,
-      params: [name, reviewLink],
-    });
-  }
-  return underVisitsConsent(db, message.personId, { template: TEMPLATE_OF[message.kind], params: [name] });
+  if (message.kind === "review_request" && reviewLink === null) return { skip: "no review link is set" };
+  if (!(await consentGiven(db, message.personId, "whatsapp_launches"))) return { skip: NO_LAUNCHES_CONSENT };
+  const params = message.kind === "review_request" && reviewLink !== null ? [name, reviewLink] : [name];
+  return { template: TEMPLATE_OF[message.kind], params };
 }

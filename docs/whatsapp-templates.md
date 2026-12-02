@@ -1,7 +1,7 @@
 # WhatsApp templates awaiting approval
 
-The four messages of [ADR 0359](decisions/0359-reminder-and-nudges.md), drafted for submission to WhatsApp through
-MSG91. Each is built and held back: while its name is in `AWAITING_APPROVAL` (`src/config/approved-templates.ts`), none
+The five templates of [ADR 0359](decisions/0359-reminder-and-nudges.md) (the reminder and four nudges), drafted for
+submission to WhatsApp through MSG91. Each is built and held back: while its name is in `AWAITING_APPROVAL` (`src/config/approved-templates.ts`), none
 of its messages is written. Every other template we send is approved already; `scripts/ops/whatsapp-templates.ts`
 prints them all.
 
@@ -19,7 +19,9 @@ prints them all.
 
 Each body's `{{n}}` is WhatsApp's own numbering. "Stop these messages" is a URL button to
 `https://maneman.in/{{1}}`, sample `https://maneman.in/stop`; "Open the Mane Man app" a static URL button to
-`https://app.maneman.in`.
+`https://app.maneman.in`. The reminder goes to clients who agreed to WhatsApp about their visits, and its stop button
+withdraws that. The four nudges go only to clients who agreed to hear of our launches (the waitlist's "Tell me when you
+launch in my area"), and their stop button withdraws that alone, never a visit's messages.
 
 ## `consultation_soon_v1`: two hours before a consultation
 
@@ -42,11 +44,11 @@ Each body's `{{n}}` is WhatsApp's own numbering. "Stop these messages" is a URL 
 
   ```
   Hi {{1}}, ready for your new look?
-  Your technician's recommendation is in the Mane Man app. Book your fit there whenever you're ready.
+  Book your first fit in the Mane Man app when it suits you.
   ```
 
 - **Variables and samples:** `{{1}}` first name, Rohit.
-- **Buttons:** Stop these messages; Open the Mane Man app.
+- **Buttons:** Open the Mane Man app; Stop these messages.
 
 ## `fit_last_nudge_v1`: a week after a consultation, no fit booked
 
@@ -55,11 +57,11 @@ Each body's `{{n}}` is WhatsApp's own numbering. "Stop these messages" is a URL 
 
   ```
   Hi {{1}}, your recommendation is still waiting.
-  It's in the Mane Man app. Any question before you book your fit, reply here.
+  It's in the Mane Man app. Any question before you book your first fit, reply here.
   ```
 
 - **Variables and samples:** `{{1}}` first name, Rohit.
-- **Buttons:** Stop these messages; Open the Mane Man app.
+- **Buttons:** Open the Mane Man app; Stop these messages.
 
 ## `review_request_v1`: a week after a first fit
 
@@ -85,4 +87,4 @@ Each body's `{{n}}` is WhatsApp's own numbering. "Stop these messages" is a URL 
   ```
 
 - **Variables and samples:** `{{1}}` first name, Rohit.
-- **Buttons:** Stop these messages; Open the Mane Man app.
+- **Buttons:** Open the Mane Man app; Stop these messages.

@@ -92,5 +92,7 @@ describe("the templates submitted to WhatsApp", () => {
       takes: [1],
       buttons: [{ kind: "review", label: "Leave a review" }, { kind: "stop" }],
     });
+    expect(approvedTemplate("fit_nudge_v1")?.buttons.map((button) => button.kind)).toEqual(["app", "stop"]);
+    expect(approvedTemplate("consultation_soon_v1")?.buttons.map((button) => button.kind)).toEqual(["stop"]);
   });
 });

@@ -131,8 +131,11 @@ function approved(name: TemplateName): ApprovedTemplate {
     body,
     takes,
     imageHeader: name === RESULT_TEMPLATE,
-    // A message that sends the client to the app has its button, after any of its own.
-    buttons: [...(differs?.buttons ?? []), ...(sendsToApp(name) ? [APP] : [])],
+    // A message that sends the client to the app has its button, after any of its own; a nudge's comes first, as what
+    // it asks the client to do.
+    buttons: MARKETING.has(name)
+      ? [...(sendsToApp(name) ? [APP] : []), ...(differs?.buttons ?? [])]
+      : [...(differs?.buttons ?? []), ...(sendsToApp(name) ? [APP] : [])],
   };
 }
 
