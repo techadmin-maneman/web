@@ -49,9 +49,12 @@ async function attributionUpkeepJob({ env, deps, log }: CronContext): Promise<vo
   await letAttributionGo(env.DB, deps.now());
 }
 
-/** Each run's sends, the lists' own apart from them, and each hour old leads touched and old touches let go. */
+/**
+ * Each run's sends; the lists' own apart from them, in a minute no job calling Books or Razorpay shares, so they never
+ * spend those jobs' calls; and each hour old leads touched and old touches let go.
+ */
 export const ATTRIBUTION_JOBS: readonly CronJob[] = [
   { name: "conversions", needs: "nothing", every: 5, at: 1, run: conversionsJob },
-  { name: "audiences", needs: "nothing", every: 5, at: 3, run: audiencesJob },
+  { name: "audiences", needs: "nothing", every: 5, at: 0, run: audiencesJob },
   { name: "attribution_upkeep", needs: "nothing", every: 60, at: 16, run: attributionUpkeepJob },
 ];

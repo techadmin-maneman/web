@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { stopSharing } from "../../../src/domain/attribution/attribution.ts";
 import { sendAudiences } from "../../../src/domain/attribution/audiences.ts";
 import { conversionUpkeep } from "../../../src/domain/attribution/conversion-upkeep.ts";
+import { recordRefund } from "../../../src/domain/money/payments.ts";
 import { sendConversions } from "../../../src/domain/attribution/conversion-sends.ts";
 import { googlePhoneHash, metaPhoneHash } from "../../../src/lib/ad-match.ts";
 import { createCallBudget } from "../../../src/lib/call-budget.ts";
@@ -68,19 +69,22 @@ const upkeep = (personId: string) =>
   );
 
 /** A visit of the type given, done two days before NOW, and paid for when it was done. */
+/** A visit of the type given, done and paid for; the payment's Razorpay ID, for a refund. */
 async function paidVisit(personId: string, type: "first_fit" | "service" | "consultation", daysAgo = 2) {
   const start = later(-daysAgo * 24 * 60).toISOString();
   const { id: visit = "" } = await aVisit({ person_id: personId, type, status: "completed", window_start: start });
+  let paid = "";
   if (type !== "consultation") {
-    await aPayment({
+    ({ razorpay_payment_id: paid = "" } = await aPayment({
       person_id: personId,
       appointment_id: visit,
       amount: 354_000,
       amount_ex_gst: 300_000,
       captured_at: start,
-    });
+    }));
   }
   await upkeep(personId);
+  return paid;
 }
 
 beforeEach(async () => {
@@ -188,6 +192,19 @@ describe("a client who joins no list", () => {
     ]);
   });
 
+  it("is one whose number went to another client before they were reached", async () => {
+    const id = await client("+919810000059");
+    await paidVisit(id, "first_fit");
+    await env.DB.prepare("UPDATE people SET mobile_e164 = 'released:' || id WHERE id = ?1").bind(id).run();
+    await run();
+
+    expect(STUB_AUDIENCE_CALLS).toEqual([]);
+    expect(await members()).toMatchObject([
+      { state: "skipped", error: "no_number" },
+      { state: "skipped", error: "no_number" },
+    ]);
+  });
+
   it("is one whose first fit came before sending began", async () => {
     await paidVisit(await client("+919810000047"), "first_fit");
     await run(NOW, later(-24 * 60).toISOString());
@@ -250,7 +267,7 @@ describe("a client on the lists", () => {
 });
 
 describe("a list that fails", () => {
-  it("is tried again after 1, 5, 30, 120 and 720 minutes, then an add is given up, its words kept", async () => {
+  it("is tried again after 1, 5, 30, 120 and 720 minutes, then an add is given up, its words and hash kept", async () => {
     await paidVisit(await client("+919810000051"), "first_fit");
     STUB_AUDIENCE_ANSWER.google = { kind: "retry", error: "503 Google is down" };
     let at = 0;
@@ -260,9 +277,36 @@ describe("a list that fails", () => {
     }
     expect(STUB_AUDIENCE_CALLS.filter((call) => call.platform === "google")).toHaveLength(6);
     expect(await members()).toMatchObject([
-      { platform: "google", state: "failed", error: "503 Google is down", member_hash: null, tries: 6 },
+      { platform: "google", state: "failed", error: "503 Google is down", tries: 6 },
       { platform: "meta", state: "added" },
     ]);
+
+    // One of its tries may have reached the list: erased, the client is taken off by the hash it sent.
+    STUB_AUDIENCE_ANSWER.google = null;
+    await eraseByMobile("+919810000051");
+    await run(later(at + 5));
+    const sent = await googlePhoneHash("+919810000051");
+    expect(STUB_AUDIENCE_CALLS.filter((call) => call.platform === "google" && !call.adding)).toEqual([
+      { platform: "google", adding: false, hash: sent },
+    ]);
+  });
+
+  it("refusing to take a client off keeps them to be taken off, tried every 12 hours, and tells ops once", async () => {
+    const id = await client("+919810000055");
+    await paidVisit(id, "first_fit");
+    await run();
+    await eraseByMobile("+919810000055");
+    STUB_AUDIENCE_ANSWER.meta = { kind: "refused", error: "400 100 Invalid parameter" };
+    await run(later(5));
+    await run(later(10));
+
+    expect(alerts.raised).toEqual(["audiences_refused:meta"]);
+    expect(await members()).toMatchObject([
+      { platform: "google", state: "removed" },
+      { platform: "meta", state: "removing", member_hash: await metaPhoneHash("+919810000055"), tries: 1 },
+    ]);
+    const next = await env.DB.prepare("SELECT next_at FROM audience_members WHERE platform = 'meta'").first();
+    expect(next).toEqual({ next_at: later(5 + 720).toISOString() });
   });
 
   it("never gives up taking a client off", async () => {
@@ -305,5 +349,85 @@ describe("a list that fails", () => {
     expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM audience_members WHERE state = 'added'").first()).toEqual({
       n: 4,
     });
+  });
+});
+
+describe("a client who leaves", () => {
+  it("while their add is on its way is taken off by the next run", async () => {
+    const id = await client("+919810000056");
+    await paidVisit(id, "first_fit");
+    const google = {
+      add: async (hash: string) => {
+        STUB_AUDIENCE_CALLS.push({ platform: "google" as const, adding: true, hash });
+        // Ops press Stop sharing while the platform answers.
+        await stopSharing(env.DB, {
+          personId: id,
+          actor: { kind: "staff", id: "care@maneman.test" },
+          requestId: "r",
+          now: NOW,
+        });
+        return { kind: "done" as const };
+      },
+      remove: (hash: string) => {
+        STUB_AUDIENCE_CALLS.push({ platform: "google" as const, adding: false, hash });
+        return Promise.resolve({ kind: "done" as const });
+      },
+    };
+    const once = (now: Date) =>
+      sendAudiences(
+        env.DB,
+        { google, meta: null },
+        {
+          now,
+          budget: createCallBudget(100),
+          log,
+          sendsFrom: null,
+          alerts: { alertOnce: () => Promise.resolve(), resolveAlert: () => Promise.resolve() },
+        },
+      );
+    await once(NOW);
+    const hash = await googlePhoneHash("+919810000056");
+    expect(await members()).toMatchObject([
+      { platform: "google", state: "removing", member_hash: hash },
+      { state: "skipped" },
+    ]);
+
+    await once(later(5));
+    expect(STUB_AUDIENCE_CALLS).toEqual([
+      { platform: "google", adding: true, hash },
+      { platform: "google", adding: false, hash },
+    ]);
+    expect(await members()).toMatchObject([
+      { platform: "google", state: "removed", member_hash: null },
+      { state: "skipped" },
+    ]);
+  });
+
+  it("is a client whose first fit's payment is refunded in full, and not one refunded in part", async () => {
+    const whole = await client("+919810000057");
+    const paidWhole = await paidVisit(whole, "first_fit");
+    const part = await client("+919810000058");
+    const paidPart = await paidVisit(part, "first_fit");
+    await run();
+    const refund = (paymentId: string, amount: number) =>
+      recordRefund(
+        env.DB,
+        { id: `rfnd_${paymentId}`, payment_id: paymentId, amount, status: "processed", created_at: 1_790_000_000 },
+        NOW,
+      );
+    await refund(paidWhole, 354_000);
+    await refund(paidPart, 100_000);
+
+    const states = await env.DB.prepare(
+      "SELECT person_id = ?1 AS refunded, state FROM audience_members ORDER BY refunded DESC, platform",
+    )
+      .bind(whole)
+      .all();
+    expect(states.results).toEqual([
+      { refunded: 1, state: "removing" },
+      { refunded: 1, state: "removing" },
+      { refunded: 0, state: "added" },
+      { refunded: 0, state: "added" },
+    ]);
   });
 });

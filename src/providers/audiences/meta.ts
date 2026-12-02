@@ -9,10 +9,13 @@ import type { AudienceList, AudienceOutcome } from "./index.ts";
 
 const TIMEOUT_MS = 10_000;
 
-/** One client, as the users edge takes them: one batch of one, its session made up for the call. */
+/** Meta's codes for too many calls to the ad account's audiences, which pass by themselves. */
+const AUDIENCE_RATE_CODES: ReadonlySet<unknown> = new Set([80003, 80004]);
+
+/** One client, as the users edge takes them under a single key: one batch of one, its session made up for the call. */
 function usersPayload(hash: string, session: number): Record<string, unknown> {
   return {
-    payload: { schema: "PHONE_SHA256", data: [[hash]] },
+    payload: { schema: "PHONE_SHA256", data: [hash] },
     session: { session_id: session, batch_seq: 1, last_batch_flag: true, estimated_num_total: 1 },
   };
 }
@@ -44,7 +47,8 @@ export function createMetaAudience(
     const said = refusalOf(refusal, answer.status)
       .replaceAll(audience.token, "[token]")
       .replace(/EAA[A-Za-z0-9]{8,}/g, "[token]");
-    if (passing(refusal, answer.status)) return { kind: "retry", error: said };
+    const code = (refusal as { error?: { code?: unknown } } | null)?.error?.code;
+    if (passing(refusal, answer.status) || AUDIENCE_RATE_CODES.has(code)) return { kind: "retry", error: said };
     return accountRefused(refusal, answer.status) ? { kind: "held", error: said } : { kind: "refused", error: said };
   };
   return {

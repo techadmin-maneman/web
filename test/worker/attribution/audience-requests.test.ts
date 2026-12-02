@@ -122,7 +122,7 @@ describe("Meta's list", () => {
     ]);
     const body = JSON.parse(calls[0]?.body ?? "{}") as Record<string, unknown>;
     expect(body).toEqual({
-      payload: { schema: "PHONE_SHA256", data: [[HASH]] },
+      payload: { schema: "PHONE_SHA256", data: [HASH] },
       session: {
         session_id: expect.any(Number) as number,
         batch_seq: 1,
@@ -133,10 +133,11 @@ describe("Meta's list", () => {
     });
   });
 
-  it("is held for a token Meta refuses, tried again for its own trouble, and refused for anything else", async () => {
+  it("is held for a token Meta refuses, tried again for its own trouble or too many calls, refused for the rest", async () => {
     const answers = [
       json({ error: { code: 190, message: "Error validating access token: meta-audience-token" } }, 400),
       json({ error: { code: 2, message: "Service temporarily unavailable", is_transient: true } }, 500),
+      json({ error: { code: 80003, message: "There have been too many calls to this ad-account." } }, 400),
       json({ error: { code: 100, message: "Invalid parameter" } }, 400),
     ];
     const { fetch } = fakeFetch({ "https://graph.facebook.com/": () => answers.shift() ?? json({}) });
@@ -145,6 +146,7 @@ describe("Meta's list", () => {
     const held = await list.add(HASH);
     expect(held.kind).toBe("held");
     expect(JSON.stringify(held)).not.toContain("meta-audience-token");
+    expect((await list.add(HASH)).kind).toBe("retry");
     expect((await list.add(HASH)).kind).toBe("retry");
     expect(await list.add(HASH)).toEqual({ kind: "refused", error: "400 100 Invalid parameter" });
   });
