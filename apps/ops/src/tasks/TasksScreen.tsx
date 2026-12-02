@@ -44,7 +44,7 @@ function useBoard() {
   const [withLapsed, setWithLapsed] = useState(false);
   const { city } = useCity();
   const read = useCallback(() => (withLapsed ? api.tasksWithLapsed(city) : readTasks(city)), [withLapsed, city]);
-  const [loaded, retry] = useLoad(read);
+  const [loaded, retry] = useLoad(read, `tasks ${String(withLapsed)} ${city ?? ""}`);
   const toggle = () => {
     setWithLapsed((was) => !was);
   };

@@ -248,7 +248,7 @@ function Conversations(props: {
 }) {
   const { view, search, tools, onCounts } = props;
   const load = useCallback(() => careApi.conversations(view, search), [view, search]);
-  const { loaded, refresh, retry } = useLiveLoad(load, LIST_EVERY_MS);
+  const { loaded, refresh, retry } = useLiveLoad(load, LIST_EVERY_MS, `conversations ${view} ${search}`);
   // The chat open beside the list, held by itself: a reply that moves it out of this view, as a sent reply moves it
   // from waiting on us to waiting on the client, leaves it open until Care close it or open another.
   const [opened, setOpened] = useState<Conversation | null>(null);

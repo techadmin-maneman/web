@@ -348,7 +348,7 @@ function AddedNews({ added }: { added: { name: string; graded: boolean } | null 
 function useWork() {
   const [from, setFrom] = useState<string | null>(null);
   const read = useCallback(() => techniciansApi.technicianWork(from), [from]);
-  const [work, retry] = useLoad(read);
+  const [work, retry] = useLoad(read, `technician work ${from ?? ""}`);
   return [work, retry, setFrom] as const;
 }
 

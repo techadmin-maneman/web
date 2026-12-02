@@ -257,7 +257,7 @@ export async function dispatchBoard(
 
   // Read before the board, so a change made while it is read moves the version past this one.
   const version = await boardVersion(db);
-  const [technicians, scheduled, untold, cities, schedule] = await Promise.all([
+  const [technicians, scheduled, untold, cities, schedule, onLeave] = await Promise.all([
     db.prepare(BOARD_TECHNICIANS).bind(reachBinding(reach)).all<TechnicianRow>(),
     db
       .prepare(BOARD_JOBS)
@@ -274,6 +274,7 @@ export async function dispatchBoard(
       .all<{ id: string; appointment_id: string; now_start: string; reason: UntoldReason }>(),
     boardCities(db),
     loadSlotSchedule(db),
+    leaveBetween(db, options.from, last),
   ]);
   const untoldOf = (appointmentId: string) => {
     const move = untold.results.find((each) => each.appointment_id === appointmentId);
@@ -306,7 +307,7 @@ export async function dispatchBoard(
     .filter((job) => isNobodys(job) && job.status !== "completed")
     .map((job) => unassignedOf(job, schedule));
   const onTheBoard = (period: { technician_id: string }) => shown.some((row) => row.id === period.technician_id);
-  const leave = (await leaveBetween(db, options.from, last)).filter(onTheBoard).map((period) => ({
+  const leave = onLeave.filter(onTheBoard).map((period) => ({
     technician_id: period.technician_id,
     // Clipped to the week, so the board draws the days it has columns for and no others.
     from: period.from < options.from ? options.from : period.from,

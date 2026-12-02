@@ -1,6 +1,6 @@
 # 0031. Access on the ops surface, and the audit log
 
-- Status: accepted. Amended 25 September 2026: an audited action writes its entry in the same batch as its change. Amended 26 September 2026: one opening of a client's photographs is one entry, naming the client, and serves that opening's images for thirty minutes (ADR 0072). Amended 2 October 2026: an ops call's entry names the client or visit it opened and the path called, IDs only; the health check and a path no route answers write none; a GET repeated within ten minutes writes one; and the database's size is watched. Amended 7 October 2026: a signed-in client's and technician's calls are written too, so the log holds every action and who made it (below).
+- Status: accepted. Amended 25 September 2026: an audited action writes its entry in the same batch as its change. Amended 26 September 2026: one opening of a client's photographs is one entry, naming the client, and serves that opening's images for thirty minutes (ADR 0072). Amended 2 October 2026: an ops call's entry names the client or visit it opened and the path called, IDs only; the health check and a path no route answers write none; a GET repeated within ten minutes writes one; and the database's size is watched. Amended 7 October 2026: a signed-in client's and technician's calls are written too, so the log holds every action and who made it (below). Amended 2 December 2026: a look's entry is written beside its reads, and its answer waits for it (ADR 0350).
 - Date: 2026-09-22
 - Topic: The ops console
 

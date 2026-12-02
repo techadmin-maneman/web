@@ -266,7 +266,8 @@ describe("the ops surface", () => {
     expect(JSON.parse(row?.detail ?? "null")).toEqual({ method: "GET", route: "/api/whoami", path: "/api/whoami" });
   });
 
-  it("audits the call before the route runs, and refuses it if the audit cannot be written", async () => {
+  // A look's entry is written beside its route, and its answer waits for it (docs/decisions/0350-the-consoles-speed.md).
+  it("audits a look, and refuses it, none of its answer given, if the audit cannot be written", async () => {
     const app = opsApp();
     const broken = { ...env, DB: failingInserts(env.DB) };
     const res = await request(

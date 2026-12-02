@@ -78,7 +78,7 @@ export async function stockView(
   within: ReadonlySet<Place> | null = null,
 ): Promise<StockView> {
   const today = indiaDate(now);
-  const [balances, every, recent, lots, reserved] = await Promise.all([
+  const [balances, every, recent, lots, reserved, offered] = await Promise.all([
     db.prepare("SELECT consumable_code, place, quantity, counted_at FROM stock_balances").all<BalanceRow>(),
     allPlaces(db),
     db
@@ -100,11 +100,12 @@ export async function stockView(
          WHERE custom_order_id IS NOT NULL AND state = 'held' GROUP BY place, consumable_code`,
       )
       .all<{ place: string; consumable_code: string; pieces: number }>(),
+    allConsumables(db),
   ]);
   const held = balances.results.filter((row) => isPlaceWithin(within, row.place));
   const holding = held.filter((row) => row.quantity !== 0);
   const heldSomewhere = new Set(holding.map((row) => row.consumable_code));
-  const consumables = (await allConsumables(db)).filter(
+  const consumables = offered.filter(
     (consumable) => isOffered(consumable, today) || heldSomewhere.has(consumable.code),
   );
   const places = every.filter(

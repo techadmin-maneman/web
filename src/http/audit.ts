@@ -130,8 +130,13 @@ function callEntry(
   };
 }
 
-/** Writes the call's entry before the handler runs, or refuses the call when it cannot. */
+/**
+ * Writes the call's entry before the handler runs, or refuses the call when it cannot. A look's entry is written while
+ * its handler reads, and its answer waits for the entry: nothing is answered whose entry was not written, and the look
+ * costs no round trip of its own (docs/decisions/0350-the-consoles-speed.md).
+ */
 async function writtenFirst(c: Context<AppEnv>, entry: AuditEntry, next: Next) {
+  if (c.req.method === "GET") return writtenAlongside(c, entry, next);
   // Never write to a database not proven to be this environment's.
   const database = await c.var.checkIdentity(c.env.DB, c.var.config.environment);
   if (database.state !== "ok") return next();
@@ -144,6 +149,28 @@ async function writtenFirst(c: Context<AppEnv>, entry: AuditEntry, next: Next) {
   }
   await next();
   if (c.req.method !== "GET" && c.res.status >= 400) await recordRefusal(c, entry);
+}
+
+/** A look's entry written beside its handler; the answer is refused when the entry could not be written. */
+async function writtenAlongside(c: Context<AppEnv>, entry: AuditEntry, next: Next) {
+  const writing = lookWritten(c, entry);
+  await next();
+  if (await writing) return;
+  c.res = undefined;
+  c.res = refuse(c, "unavailable");
+}
+
+/** Whether the look's entry stands written, or need not be: a database not proven this environment's is never written. */
+async function lookWritten(c: Context<AppEnv>, entry: AuditEntry): Promise<boolean> {
+  try {
+    const database = await c.var.checkIdentity(c.env.DB, c.var.config.environment);
+    if (database.state !== "ok") return true;
+    await recordCall(c.env.DB, entry, c.req.method, c.var.deps.now());
+    return true;
+  } catch (error) {
+    c.var.log.error("audit_write_failed", { action: entry.action, error });
+    return false;
+  }
 }
 
 /** That a change was refused, so the log does not read the call written before it ran as done. */
@@ -167,8 +194,9 @@ async function recordRefusal(c: Context<AppEnv>, call: AuditEntry): Promise<void
 }
 
 /**
- * Records each call to an Access-protected surface under the identity that made it, and whose record it opens,
- * before the handler runs. Follows requireAccess. A GET repeated within ten minutes is not recorded again.
+ * Records each call to an Access-protected surface under the identity that made it, and whose record it opens: a
+ * change before the handler runs, a look beside it, its answer waiting for the entry. Follows requireAccess. A GET
+ * repeated within ten minutes is not recorded again.
  */
 export const auditCall = createMiddleware<AppEnv>(async (c, next) => {
   const identity = c.var.accessIdentity;
@@ -190,8 +218,9 @@ function sessionCallerOf(c: Context<AppEnv>): { readonly actor: AuditActor; read
 }
 
 /**
- * Records a signed-in client's or technician's call as auditCall does an ops call, before the handler runs: every
- * change either makes, and each job a technician opens, which shows them a client's address and number. No other look
+ * Records a signed-in client's or technician's call as auditCall does an ops call, a change before the handler runs and
+ * a look beside it: every change either makes, and each job a technician opens, which shows them a client's address
+ * and number. No other look
  * is written: the apps ask for Home and the day's list all day. Follows the session's guard (./session-routes.ts).
  */
 export const auditSessionCall = createMiddleware<AppEnv>(async (c, next) => {

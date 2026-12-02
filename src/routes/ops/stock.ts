@@ -168,15 +168,20 @@ const writeOffRoute = opsRoute({
   },
 });
 
+/** The places the caller's supply-chain reach takes in at a level; null for every place. */
+const supplyPlaces = (c: Context<AppEnv>, level: "view" | "act") =>
+  reachOf(c, { level, area: "supply_chain" }).then((reach) => placesWithin(c.env.DB, reach));
+
 /** GET's answer, which every write here and on the places answers too. */
 export async function stockAnswer(c: Context<AppEnv>) {
   const now = c.var.deps.now();
-  const within = await placesWithin(c.env.DB, await reachOf(c, { level: "view", area: "supply_chain" }));
   // One may see a place without the right to record there: a movement keeps to the places their Act reaches.
-  const acts = await placesWithin(c.env.DB, await reachOf(c, { level: "act", area: "supply_chain" }));
-  const view = await stockView(c.env.DB, now, within);
-  const areas = await placeAreas(c.env.DB);
-  const hairSystems = await hairSystemSpecs(c.env.DB);
+  const [within, acts] = await Promise.all([supplyPlaces(c, "view"), supplyPlaces(c, "act")]);
+  const [view, areas, hairSystems] = await Promise.all([
+    stockView(c.env.DB, now, within),
+    placeAreas(c.env.DB),
+    hairSystemSpecs(c.env.DB),
+  ]);
   const today = indiaDate(now);
   return {
     consumables: view.consumables.map((consumable) => ({
