@@ -15,7 +15,7 @@ import { vendorFetch, VendorUnreachable, type VendorFetchDependencies } from "..
 import type { ConversionPlatform, ConversionToSend, SendOutcome } from "./index.ts";
 
 /** The Graph API version the calls name: v26.0, current since July 2026. */
-const GRAPH_VERSION = "v26.0";
+export const GRAPH_VERSION = "v26.0";
 
 const TIMEOUT_MS = 10_000;
 
@@ -104,7 +104,7 @@ export function metaEvent(conversion: ConversionToSend): Record<string, unknown>
 }
 
 /** Meta's own words for a refusal, short, holding nothing of the person. */
-function refusalOf(body: unknown, status: number): string {
+export function refusalOf(body: unknown, status: number): string {
   const error = (body as { error?: { message?: unknown; code?: unknown } } | null)?.error;
   const words = typeof error?.message === "string" ? error.message : "no message";
   return `${String(status)} ${typeof error?.code === "number" ? String(error.code) : ""} ${words}`.slice(0, 300);
@@ -114,7 +114,7 @@ function refusalOf(body: unknown, status: number): string {
  * Whether Meta refused our account rather than the event: no access (401, 403), the token lapsed or revoked (190), a
  * permission missing (10, 200), or a dataset it cannot find (100, sub-code 33).
  */
-function accountRefused(body: unknown, status: number): boolean {
+export function accountRefused(body: unknown, status: number): boolean {
   const error = (body as { error?: { code?: unknown; error_subcode?: unknown } } | null)?.error;
   return (
     status === 401 ||
@@ -130,7 +130,7 @@ function accountRefused(body: unknown, status: number): boolean {
 const PASSING_CODES: ReadonlySet<unknown> = new Set([1, 2, 4, 17, 32, 341, 613]);
 
 /** Whether what Meta refused will pass by itself: its trouble, too many at once, or an error it calls transient. */
-function passing(body: unknown, status: number): boolean {
+export function passing(body: unknown, status: number): boolean {
   const error = (body as { error?: { code?: unknown; is_transient?: unknown } } | null)?.error;
   return status >= 500 || status === 429 || error?.is_transient === true || PASSING_CODES.has(error?.code);
 }

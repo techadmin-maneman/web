@@ -124,6 +124,9 @@ export const EXPORT_QUERIES = {
   ad_sends: `SELECT event, occurred_at, value_paise, attributed_channel, last_touch_channel, source_url, meta_state,
       meta_sent_at, google_state, google_sent_at, created_at
     FROM conversions WHERE person_id = ?1 ORDER BY occurred_at`,
+  // The lists of our clients Google and Meta keep for us (docs/decisions/0355-converted-clients-audiences.md).
+  audiences: `SELECT platform, state, added_at, removed_at, created_at FROM audience_members WHERE person_id = ?1
+    ORDER BY platform`,
   browsers: "SELECT ref, created_at, seen_at, declined_at FROM visitors WHERE person_id = ?1 ORDER BY created_at",
   try_ons: `SELECT stage, preset, hair_color, state, photo_consent_version, photo_consent_at, kept_at, upload_deleted_at,
       look_shown_at, created_at

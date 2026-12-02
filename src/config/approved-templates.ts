@@ -5,8 +5,11 @@
 
 import { RESULT_TEMPLATE, sendsToApp, TEMPLATES, type TemplateName } from "./message-templates.ts";
 
-/** How WhatsApp prices and polices a template: a login code, or a message about something the person has. */
-type TemplateCategory = "authentication" | "utility";
+/**
+ * How WhatsApp prices and polices a template: a login code, a message about something the person has, or one that
+ * asks them to do more with us.
+ */
+type TemplateCategory = "authentication" | "utility" | "marketing";
 
 /**
  * A button under the text. Its address is our site's origin and a suffix each message gives: the path of one of our
@@ -17,6 +20,8 @@ export type ApprovedButton =
   | { readonly kind: "stop"; readonly label: string }
   /** The client app's own address, the same for every message: the button a message that sends them there has. */
   | { readonly kind: "app"; readonly label: string }
+  /** Our Google Business Profile's review link (src/config/reviews.ts), the same for every message. */
+  | { readonly kind: "review"; readonly label: string }
   | { readonly kind: "copy_code" };
 
 export interface ApprovedTemplate {
@@ -51,6 +56,14 @@ const DIFFERS: Partial<Record<TemplateName, { readonly text?: string; readonly b
     visit_reminder_v1: { buttons: [STOP] },
     next_visit_due_v1: { buttons: [STOP] },
     credits_expiring_v2: { buttons: [STOP] },
+    consultation_soon_v1: { buttons: [STOP] },
+    fit_nudge_v1: { buttons: [STOP] },
+    fit_last_nudge_v1: { buttons: [STOP] },
+    review_request_v1: {
+      text: "Hi {{1}}, thank you for choosing Mane Man.\nIf we've earned it, a short Google review helps others find us.",
+      buttons: [{ kind: "review", label: "Leave a review" }, STOP],
+    },
+    referral_nudge_v1: { buttons: [STOP] },
     payment_link_v1: {
       text: "Hi {{1}}, here's your payment link.\n{{2}} for your {{3}}. Pay by {{4}} with the button below.",
       buttons: [{ kind: "link", label: "Pay now", param: 5 }],
@@ -59,11 +72,26 @@ const DIFFERS: Partial<Record<TemplateName, { readonly text?: string; readonly b
 
 /**
  * Submitted and not yet approved: MSG91 is not asked to send them, and their messages are skipped rather than failed
- * (docs/decisions/0300-payment-links-on-whatsapp.md). A template leaves the list once WhatsApp approves it.
+ * (docs/decisions/0300-payment-links-on-whatsapp.md); the reminder and the nudges of
+ * docs/decisions/0359-reminder-and-nudges.md are not even written while theirs are here. A template leaves the list
+ * once WhatsApp approves it.
  */
 export const AWAITING_APPROVAL: ReadonlySet<TemplateName> = new Set<TemplateName>([
   "one_visit_booked_v2",
   "fit_refunded_v1",
+  "consultation_soon_v1",
+  "fit_nudge_v1",
+  "fit_last_nudge_v1",
+  "review_request_v1",
+  "referral_nudge_v1",
+]);
+
+/** The templates that ask the client to do more with us, which WhatsApp prices and polices as marketing. */
+const MARKETING: ReadonlySet<TemplateName> = new Set([
+  "fit_nudge_v1",
+  "fit_last_nudge_v1",
+  "review_request_v1",
+  "referral_nudge_v1",
 ]);
 
 /**
@@ -101,12 +129,15 @@ function approved(name: TemplateName): ApprovedTemplate {
   const body = text.replace(PARAM, (_match, position: string) => `{{${String(takes.indexOf(Number(position)) + 1)}}}`);
   return {
     name,
-    category: "utility",
+    category: MARKETING.has(name) ? "marketing" : "utility",
     body,
     takes,
     imageHeader: name === RESULT_TEMPLATE,
-    // A message that sends the client to the app has its button, after any of its own.
-    buttons: [...(differs?.buttons ?? []), ...(sendsToApp(name) ? [APP] : [])],
+    // A message that sends the client to the app has its button, after any of its own; a nudge's comes first, as what
+    // it asks the client to do.
+    buttons: MARKETING.has(name)
+      ? [...(sendsToApp(name) ? [APP] : []), ...(differs?.buttons ?? [])]
+      : [...(differs?.buttons ?? []), ...(sendsToApp(name) ? [APP] : [])],
   };
 }
 

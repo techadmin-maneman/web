@@ -2,12 +2,14 @@
 // each platform that is on; and each hour, old leads given their touches and what retention lets go of let go.
 
 import { letAttributionGo, touchOldLeads } from "../domain/attribution/backfill.ts";
+import { sendAudiences } from "../domain/attribution/audiences.ts";
 import { sendConversions } from "../domain/attribution/conversion-sends.ts";
 import { PUBLIC_ORIGIN } from "../config/environments.ts";
+import { createAudienceLists } from "../providers/audiences/index.ts";
 import { createConversionPlatforms } from "../providers/conversions/index.ts";
-import type { CronContext } from "./cron.ts";
+import type { CronContext, CronJob } from "./cron.ts";
 
-export async function conversionsJob({ env, deps, config, log, budget }: CronContext): Promise<void> {
+async function conversionsJob({ env, deps, config, log, budget }: CronContext): Promise<void> {
   const { sendsFrom } = config.settings.conversions;
   const platforms = createConversionPlatforms(config.providers, config.settings.conversions, {
     fetch: deps.fetch,
@@ -25,8 +27,34 @@ export async function conversionsJob({ env, deps, config, log, budget }: CronCon
   });
 }
 
-export async function attributionUpkeepJob({ env, deps, log }: CronContext): Promise<void> {
+/** The Converted clients lists' adds and removals, a job of their own so they never hold up a conversion (ADR 0355). */
+async function audiencesJob({ env, deps, config, log, budget }: CronContext): Promise<void> {
+  const lists = createAudienceLists(config.providers, config.settings.conversions, {
+    fetch: deps.fetch,
+    log,
+    now: deps.now,
+  });
+  await sendAudiences(env.DB, lists, {
+    now: deps.now(),
+    budget,
+    log,
+    alerts: { alertOnce: deps.alertOnce, resolveAlert: deps.resolveAlert },
+    sendsFrom: config.settings.conversions.sendsFrom,
+  });
+}
+
+async function attributionUpkeepJob({ env, deps, log }: CronContext): Promise<void> {
   const touched = await touchOldLeads(env.DB);
   if (touched > 0) log.info("old_leads_touched", { leads: touched });
   await letAttributionGo(env.DB, deps.now());
 }
+
+/**
+ * Each run's sends; the lists' own apart from them, in a minute no job calling Books or Razorpay shares, so they never
+ * spend those jobs' calls; and each hour old leads touched and old touches let go.
+ */
+export const ATTRIBUTION_JOBS: readonly CronJob[] = [
+  { name: "conversions", needs: "nothing", every: 5, at: 1, run: conversionsJob },
+  { name: "audiences", needs: "nothing", every: 5, at: 0, run: audiencesJob },
+  { name: "attribution_upkeep", needs: "nothing", every: 60, at: 16, run: attributionUpkeepJob },
+];

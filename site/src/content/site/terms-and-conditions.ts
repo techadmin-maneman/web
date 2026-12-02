@@ -1,4 +1,5 @@
 // The terms and conditions, as counsel drafted it, with its blanks filled and its brackets settled (docs/open-points.md, item 188).
+// Version 1.01 takes out paying Mane Man by UPI outside Razorpay (docs/decisions/0257-razorpay-only.md).
 
 import type { LegalPage } from "./legal.ts";
 
@@ -7,8 +8,8 @@ export const termsAndConditions: LegalPage = {
   approved: true,
   title: "Terms and Conditions",
   version: {
-    number: "1.00",
-    date: "25 October 2026",
+    number: "1.01",
+    date: "2 December 2026",
   },
   intro: [
     "These terms and conditions (“Terms”) govern the use of services made available on or through https://maneman.in and https://app.maneman.in (the “Platform”, and together with the services made available on or through the Platform, the “Services”). These Terms also include our privacy policy, available at https://maneman.in/privacy (“Privacy Policy”), and any guidelines, additional, or supplemental terms, policies, and disclaimers made available or issued by us from time to time (“Supplemental Terms”). The Privacy Policy and the Supplemental Terms form an integral part of these Terms. In the event of a conflict between these Terms and the Supplemental Terms with respect to applicable Services, the Supplemental Terms will prevail, except that these Terms prevail over the terms of any promotional offer, including our offer terms, available at https://maneman.in/offer-terms.",
@@ -162,10 +163,10 @@ export const termsAndConditions: LegalPage = {
           text: "",
           items: [
             {
-              text: "In respect of Services that you seek to avail through the Platform, you shall be required to pay the booking amount (“Fees”) by UPI to Mane Man at the time of the visit or, where the Platform offers online payment, at the time of making the booking. Provided that: (i) in case during a Free Visit, if you choose to order the Services; or (ii) in case you wish to choose any other Service for which the Fees is higher than what you had originally booked at the time of the confirmation; then the payment (or, in case of (ii), the difference) will be made once the fit has been completed by the Technician. Please note that the Technician should never be paid any amount, and all amounts should be paid only to Mane Man, by UPI to Mane Man’s account or through the Platform.",
+              text: "In respect of Services that you seek to avail through the Platform, you shall be required to pay the booking amount (“Fees”) to Mane Man at the time of making the booking, through the Platform or by a payment link sent by Mane Man. Provided that: (i) in case during a Free Visit, if you choose to order the Services; or (ii) in case you wish to choose any other Service for which the Fees is higher than what you had originally booked at the time of the confirmation; then the payment (or, in case of (ii), the difference) will be made once the fit has been completed by the Technician. Please note that the Technician should never be paid any amount, and all amounts should be paid only to Mane Man, through the Platform or by a payment link sent by Mane Man.",
             },
             {
-              text: "Mane Man shall notify you of the applicable Fees and the payment methods at the time of booking. Generally, you may make payments for Services by UPI, through credit cards, debit cards, net banking, or wallets once the Platform offers online payment, or using Mane Man Credits. We have the right to modify and otherwise restrict the modes of payment available to you.",
+              text: "Mane Man shall notify you of the applicable Fees and the payment methods at the time of booking. Generally, you may make payments for Services through UPI, credit cards, debit cards, net banking, or wallets, on the Platform or by a payment link sent by Mane Man, or using Mane Man Credits. We have the right to modify and otherwise restrict the modes of payment available to you.",
             },
             {
               lead: "Taxes:",

@@ -182,6 +182,8 @@ const HISTORY = [
      last_touch_channel, meta_state, meta_tries, meta_sent_at, google_state, google_tries, google_sent_at, created_at)
    SELECT 'cv-' || i, 'service_paid', 'pay-' || i, 'p-' || i, '${AGO}', 169491, 'google_ads', 'google_ads', 'sent', 1,
      '${AGO}', 'sent', 1, '${AGO}', '${AGO}' FROM n`,
+  `INSERT INTO audience_members (person_id, platform, state, member_hash, added_at, created_at)
+   SELECT 'p-' || i, 'meta', 'added', printf('%064d', i), '${AGO}', '${AGO}' FROM n`,
   `INSERT INTO credit_ledger (id, person_id, kind, visits, source_kind, source_id, expires_at, created_at)
    SELECT 'g-' || i, 'p-' || i, 'grant', 3, 'referral', 'ra-' || i, '${AGO}', '${AGO}' FROM n`,
   `INSERT INTO credit_ledger (id, person_id, kind, visits, grant_id, source_kind, source_id, created_at)

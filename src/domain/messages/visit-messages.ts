@@ -9,7 +9,9 @@
 
 import { addDays, indiaDate, indiaInstant } from "../../lib/india-time.ts";
 import { DAY_BEFORE_REMINDER_HOUR } from "../../policy/job-visibility.ts";
+import { AWAITING_APPROVAL } from "../../config/approved-templates.ts";
 import type { MessageKind } from "../../config/message-kinds.ts";
+import type { TemplateName } from "../../config/message-templates.ts";
 import { MINUTE_MS } from "../../lib/durations.ts";
 import { statusIn, VISIT_NOT_BEGUN } from "../../config/statuses.ts";
 import { queueMessage } from "./queued-messages.ts";
@@ -34,6 +36,8 @@ export const VISIT_MESSAGE_KINDS = [
   "no_show_decided",
   // Ops ruled on the client's dispute of its charge.
   "no_show_dispute_ruled",
+  // Two hours before a consultation.
+  "consultation_soon",
 ] as const satisfies readonly MessageKind[];
 
 export type VisitMessageKind = (typeof VISIT_MESSAGE_KINDS)[number];
@@ -154,6 +158,7 @@ export async function isMessageStale({
 }): Promise<string | null> {
   if (kind === "arrival_notice") return arrivalTooLate(writtenAt, now, (await readOpsInputs(db, now)).arrivalNoticeMin);
   if (kind === "visit_reminder") return reminderOutdated(db, appointmentId, writtenAt, now);
+  if (kind === "consultation_soon") return notSoon(db, appointmentId, now);
   if (MOVE_KINDS.includes(kind)) return laterMoveTold(db, appointmentId, writtenAt);
   return null;
 }
@@ -195,6 +200,23 @@ async function reminderOutdated(
   return null;
 }
 
+/** How long before a consultation its reminder goes. */
+const CONSULTATION_SOON_MINUTES = 120;
+
+/** Why a consultation's reminder is not sent: it has begun or passed, or moved to later than the reminder says. */
+async function notSoon(db: D1Database, appointmentId: string, now: Date): Promise<string | null> {
+  const visit = await db
+    .prepare("SELECT window_start FROM appointments WHERE id = ?1")
+    .bind(appointmentId)
+    .first<{ window_start: string | null }>();
+  const start = visit?.window_start ?? null;
+  if (start === null) return null;
+  const minutes = (Date.parse(start) - now.getTime()) / MINUTE_MS;
+  // A move of a quarter hour later leaves "today, at this time" true enough.
+  if (minutes <= 0 || minutes > CONSULTATION_SOON_MINUTES + 15) return "the consultation is no longer in two hours";
+  return null;
+}
+
 /**
  * Why a move's message is not sent: a later move's message, queued or sent, tells the same window, since each says
  * the visit as it stands when it goes.
@@ -209,6 +231,44 @@ async function laterMoveTold(db: D1Database, appointmentId: string, writtenAt: D
     .bind(appointmentId, writtenAt.toISOString())
     .first();
   return later === null ? null : "a later move's message tells the new window";
+}
+
+/**
+ * Queues the reminder for each consultation, or consultation and fit, starting within two hours, once: one booked
+ * within those two hours has just had its confirmation, and none is sent. One moved four hours or more is reminded
+ * again before its new time; one moved less keeps the reminder it had. None is written while its template awaits
+ * WhatsApp's approval. Returns the messages' IDs, for the queue.
+ */
+export async function queueConsultationsSoon(
+  db: D1Database,
+  now: Date,
+  awaiting: ReadonlySet<TemplateName> = AWAITING_APPROVAL,
+): Promise<string[]> {
+  if (awaiting.has("consultation_soon_v1")) return [];
+  const until = new Date(now.getTime() + CONSULTATION_SOON_MINUTES * MINUTE_MS);
+  const { results } = await db
+    .prepare(
+      `SELECT a.id, a.person_id FROM appointments a
+       WHERE a.window_start > ?1 AND a.window_start <= ?2 AND (a.type = 'consultation' OR a.one_visit = 'booked')
+         AND ${statusIn("a.status", VISIT_NOT_BEGUN)} AND a.deleted_at IS NULL
+         AND COALESCE(a.first_seen_at, a.synced_at) <= strftime('%Y-%m-%dT%H:%M:%fZ', a.window_start, ?3)
+         AND NOT EXISTS (SELECT 1 FROM outbound_messages m
+           WHERE m.subject_id = a.id AND m.kind = 'consultation_soon' AND m.created_at >= ?4)
+       ORDER BY a.window_start LIMIT ?5`,
+    )
+    .bind(
+      now.toISOString(),
+      until.toISOString(),
+      `-${String(CONSULTATION_SOON_MINUTES)} minutes`,
+      new Date(now.getTime() - 2 * CONSULTATION_SOON_MINUTES * MINUTE_MS).toISOString(),
+      REMINDERS_PER_PASS,
+    )
+    .all<{ id: string; person_id: string }>();
+  const messages = results.map((visit) =>
+    visitMessage(db, { personId: visit.person_id, appointmentId: visit.id, kind: "consultation_soon", now }),
+  );
+  if (messages.length > 0) await db.batch(messages.map((message) => message.statement));
+  return messages.map((message) => message.id);
 }
 
 /**

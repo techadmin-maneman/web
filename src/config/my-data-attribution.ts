@@ -92,6 +92,17 @@ const AD_SENDS_PART: Part = {
   },
 };
 
+const AUDIENCES_PART: Part = {
+  title: "Google's and Meta's lists of our clients",
+  fields: {
+    platform: words("List"),
+    state: words("On it"),
+    added_at: time("Added"),
+    removed_at: time("Taken off"),
+    created_at: time("Recorded"),
+  },
+};
+
 const BROWSERS_PART: Part = {
   title: "Your browsers",
   fields: {
@@ -108,5 +119,6 @@ export const ATTRIBUTION_PARTS = {
   touches: TOUCHES_PART,
   attribution: ATTRIBUTION_PART,
   ad_sends: AD_SENDS_PART,
+  audiences: AUDIENCES_PART,
   browsers: BROWSERS_PART,
 };

@@ -33,4 +33,5 @@ alone imported.
 
 - A lead's touch carries the Pixel's `_fbp` from the first form sent, and Meta's later conversions of the client read it.
 - A landing reported before the Pixel had loaded still has none; the lead that follows does.
-- Tests: `test/dom/site-visit.test.ts` ("Meta's cookies"), `e2e/site-staging/lead.e2e.ts` (by hand, against staging).
+- Tests: `test/dom/site-visit.test.ts` ("Meta's cookies"), `test/worker/attribution/touches.test.ts` (the lead's touch
+  keeps `_fbp`, and Meta's Lead carries it as `fbp`), `e2e/site-staging/lead.e2e.ts` (by hand, against staging).

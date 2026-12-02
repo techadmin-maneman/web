@@ -61,7 +61,7 @@ this map, or when the map names something that no longer exists.
   `visit-begun`, `client-visits`, `visit-stage` (where a visit not yet closed stands for the client), `ratings` (a client's stars for a visit done), `client-photo-keys`, `client-history`, `check-ins`, `next-visit`, `follow-ups`, `consultation-recap`, `one-visit`,
   `hand-close`, `lost-reasons` (why a client is not going ahead after a consultation), `finish-asks` (how a technician suggests finishing a visit), `open-proposals`, `technician-draft` (fixing drafts, and giving a draft to another technician), `visit-upkeep` (what a write to a
   visit keeps up beside it),
-  `no-show-notes`, `visit-story` (a visit's steps, for its drawer), `live-visit` (the technician's word and step, for the client), `visit-photo-links` (a visit's photographs with their links)
+  `no-show-notes`, `visit-story` (a visit's steps, for its drawer), `live-visit` (the technician's word and step, for the client), `visit-photo-links` (a visit's photographs with their links), `nudges` (the reminder before a consultation, and the WhatsApp nudges after one)
 - **Rules** (`src/policy/`): `check-in`, `next-visit`, `follow-ups`, `one-visit`
 - **Routes** (`src/routes/`): `client/visits`, `ops/visits`, `ops/visit-changes`, `ops/visit-lost-reason`, `ops/visit-story`
 - **Screens:** `apps/app/src/visits/`, `apps/ops/src/clients/`
@@ -298,7 +298,8 @@ docs/tracking.md).
   `lead-touch` (a lead's touch), `chat-touch` (a chat's reference or ad), `call-lead` (a lead taken on a call),
   `conversion-upkeep` (the conversions a visit's or a payment's write brings about), `conversions` (a lead's),
   `conversion-sends` (each sent to Meta and Google, tried again on failure), `backfill` (old leads' touches, and what
-  retention lets go), `heard-from-task` (the Tasks board's How they heard of us)
+  retention lets go), `heard-from-task` (the Tasks board's How they heard of us), `audiences` (clients whose first fit
+  was paid, on Google's and Meta's lists of our clients)
 - **Database work** (`src/domain/growth/`): `campaign-links` (society activations and offer links, their costs, and the
   discount they carry), `campaign-link-delete` (a link deleted while it has converted no one)
 - **Rules** (`src/policy/`): `channels`, `heard-from` (what a client may say), `campaign-links` (the tags and the links)

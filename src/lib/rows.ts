@@ -77,6 +77,18 @@ export interface Rows {
     readonly books_invoice_id: string | null;
     readonly technician_draft: number;
   };
+  readonly audience_members: {
+    readonly person_id: string;
+    readonly platform: string;
+    readonly state: string;
+    readonly member_hash: string | null;
+    readonly tries: number;
+    readonly next_at: string | null;
+    readonly error: string | null;
+    readonly added_at: string | null;
+    readonly removed_at: string | null;
+    readonly created_at: string;
+  };
   readonly audit_log: {
     readonly id: number;
     readonly at: string;
