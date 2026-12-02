@@ -316,7 +316,7 @@ test("lists each payment to refund, why, and what is owed back, and leads to the
     groups: [
       {
         group: "payment_to_refund",
-        count: 2,
+        count: 3,
         ...PLAIN,
         tasks: [
           task("96000000-0000-4000-8000-000000000031", "Nikhil Suri", "let_go 200000 pay_Q1late", {
@@ -331,6 +331,12 @@ test("lists each payment to refund, why, and what is owed back, and leads to the
             amount: 3540000,
             payment: "pay_Q2fail",
           }),
+          task("96000000-0000-4000-8000-000000000033", "Rohit Malhotra", "not_fitted 2100000 pay_Q3fit", {
+            group: "payment_to_refund",
+            why: "not_fitted",
+            amount: 2100000,
+            payment: "pay_Q3fit",
+          }),
         ],
       },
     ],
@@ -338,6 +344,8 @@ test("lists each payment to refund, why, and what is owed back, and leads to the
   await expect.poll(() => kindsListed(page)).toEqual([opsCopy.tasks.groups.payment_to_refund].sort());
   await expect(row(page, "Nikhil Suri")).toContainText("Rs. 2,000 to refund on pay_Q1late · refund refused");
   await expect(row(page, "Manoj Iyer")).toContainText("Rs. 35,400 to refund on pay_Q2fail · refund failed");
+  // A fit paid for before it started, then booked for another day (ADR 0358).
+  await expect(row(page, "Rohit Malhotra")).toContainText("Rs. 21,000 to refund on pay_Q3fit · not fitted");
   await expect(row(page, "Manoj Iyer").getByRole("link", { name: "Manoj Iyer", exact: true })).toHaveAttribute(
     "href",
     "/clients/22000000-0000-4000-8000-000000000030/payments",

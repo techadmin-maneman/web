@@ -37,6 +37,7 @@ import {
   VISIT_LIVE,
 } from "../../config/statuses.ts";
 import { creditSpentOn } from "./visit-facts.ts";
+import { clientFitApproval, type ClientFitApproval } from "../money/fit-approvals.ts";
 import { paidFor, type VisitPaid } from "./visit-paid.ts";
 import { readOpsInputs } from "../platform/ops-settings.ts";
 
@@ -84,6 +85,8 @@ interface VisitSummary {
   readonly waits_until: LiveFacts["waits_until"];
   /** The fit's sign-off: while the visit is under way, and on a visit's own page once it is done (ADR 0254). */
   readonly sign_off: LiveFacts["sign_off"];
+  /** A one visit's hair system for the client to approve and pay for before the fit (ADR 0358); null till asked. */
+  readonly fit_approval: ClientFitApproval | null;
 }
 
 interface AppointmentRow {
@@ -210,6 +213,7 @@ async function visitSummaryOf(
     step: live?.step ?? null,
     waits_until: live?.waits_until ?? null,
     sign_off: clientsView(live?.sign_off ?? null),
+    fit_approval: row.one_visit === null ? null : await clientFitApproval(db, row.id),
   };
 }
 

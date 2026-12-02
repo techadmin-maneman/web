@@ -1,6 +1,7 @@
 // A visit as the client's app reads it in a list, with its photographs and any no-show note
 // (src/routes/client/visits.ts), which their home, payments and the console's client record answer in too.
 
+import { ClientFitApprovalSchema } from "./fit-approval.ts";
 import { CLIENT_STEPS } from "../../policy/visit-plan.ts";
 import { SignOffSchema } from "./sign-off.ts";
 import { z } from "@hono/zod-openapi";
@@ -162,6 +163,11 @@ export const VisitSummarySchema = z
       description:
         "A fit's sign-off (ADR 0254): while the visit is under way, so the app can ask the client, and on the visit's " +
         "own page once it is done. Null before the technician asks, and for a visit that takes none.",
+    }),
+    fit_approval: z.union([ClientFitApprovalSchema, z.null()]).openapi({
+      description:
+        "A one visit's hair system, chosen with the technician, for the client to approve and pay for in the app " +
+        "before the fit starts (ADR 0358); null before the technician asks, and for any other visit.",
     }),
   })
   .strict()

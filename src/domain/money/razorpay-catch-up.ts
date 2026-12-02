@@ -5,12 +5,15 @@
 // - a hold paid at Checkout and never confirmed, once its grace has passed and the webhook has had a quarter of an
 //   hour more, until three days after it ran out;
 // - a hold ops sent a payment link for, from an hour after it was made until three days after it ran out;
-// - a one visit's payment link, from an hour after it was sent until a week after it was made.
+// - a one visit's payment link, from an hour after it was sent until a week after it was made;
+// - a one visit's fit to be paid in the app, its order made and unpaid, from a quarter of an hour on, for three days
+//   (docs/decisions/0358-the-fit-is-paid-before-it-starts.md). An order let go since is not asked about.
 //
 // Each is asked about at most once an hour, holds and links taking turns while the run's calls last. A payment found
 // is recorded as its webhook would have recorded it, a hold it paid for goes to be booked, or refunded if its time has
 // gone, and ops are told once for each payment we had not heard of.
 
+import { fitPaid } from "./fit-approvals.ts";
 import type { CallBudget } from "../../lib/call-budget.ts";
 import { DAY_MS, HOUR_MS, MINUTE_MS } from "../../lib/durations.ts";
 import { failureReason, type Logger } from "../../log.ts";
@@ -56,6 +59,7 @@ const REQUEST_ID = "razorpay-catch-up";
 const BOOKING_FOLLOWS = "It is recorded now, and the visit is booked, or refunded if its time has gone.";
 const RECORDED = "It is recorded now as the visit's payment.";
 const CUSTOM_ORDER_FOLLOWS = "It is recorded now, and the supplier's order drafted.";
+const FIT_PAID_FOR_NOTHING = "It is recorded now, and paid for nothing, as the visit had closed: refund it.";
 
 interface CatchUpDeps {
   readonly payments: PaymentsProvider;
@@ -79,6 +83,12 @@ interface LinkToAsk {
   readonly appointment_id: string;
   readonly person_id: string | null;
   readonly razorpay_link_id: string;
+}
+
+interface FitToAsk {
+  readonly appointment_id: string;
+  readonly person_id: string;
+  readonly razorpay_order_id: string;
 }
 
 interface CustomOrderToAsk {
@@ -131,8 +141,13 @@ export async function catchUpWithRazorpay(
     calls: CALLS_PER_LINK,
     ask: () => askAboutCustomOrder(db, deps, order, now),
   }));
+  const aboutFits = (await fitsToAsk(db, now)).map((fit): Question => ({
+    about: `fit ${fit.appointment_id}`,
+    calls: CALLS_PER_ORDER,
+    ask: () => askAboutFit(db, deps, fit, now),
+  }));
   let found = 0;
-  for (const question of takingTurns(aboutHolds, aboutLinks, aboutCustomOrders)) {
+  for (const question of takingTurns(aboutHolds, aboutLinks, aboutCustomOrders, aboutFits)) {
     if (!budget.spend(question.calls)) return found;
     if (await askedAlone(deps, question)) found += 1;
   }
@@ -216,6 +231,41 @@ async function linksToAsk(db: D1Database, now: Date): Promise<LinkToAsk[]> {
     .bind(before(now, LINK_ASKED_FOR_MS), before(now, LINK_WAIT_MS), before(now, ASKED_EVERY_MS), CHECKS_PER_PASS)
     .all<LinkToAsk>();
   return results;
+}
+
+/** Fits whose order is made and unpaid, those never asked about first, then the least lately asked. */
+async function fitsToAsk(db: D1Database, now: Date): Promise<FitToAsk[]> {
+  const { results } = await db
+    .prepare(
+      `SELECT f.appointment_id, a.person_id, f.razorpay_order_id
+       FROM fit_approvals f JOIN appointments a ON a.id = f.appointment_id
+       WHERE f.state = 'asked' AND f.razorpay_order_id IS NOT NULL AND f.updated_at <= ?1 AND f.updated_at > ?2
+         AND (f.caught_up_at IS NULL OR f.caught_up_at <= ?3)
+       ORDER BY f.caught_up_at IS NOT NULL, f.caught_up_at, f.updated_at
+       LIMIT ?4`,
+    )
+    .bind(before(now, WEBHOOK_WAIT_MS), before(now, HOLD_ASKED_FOR_MS), before(now, ASKED_EVERY_MS), CHECKS_PER_PASS)
+    .all<FitToAsk>();
+  return results;
+}
+
+/** A fit's order paid: recorded as the webhook would, the fit's approval paid, and ops told of a payment unheard. */
+async function askAboutFit(db: D1Database, deps: CatchUpDeps, fit: FitToAsk, now: Date): Promise<boolean> {
+  const { appointment_id: appointmentId, razorpay_order_id: orderId } = fit;
+  await db
+    .prepare("UPDATE fit_approvals SET caught_up_at = ?2 WHERE appointment_id = ?1")
+    .bind(appointmentId, now.toISOString())
+    .run();
+  const captures = await capturesNotHeard(db, deps.payments, orderId);
+  const notes = { fit_approval: appointmentId, appointment_id: appointmentId, person_id: fit.person_id };
+  for (const payment of captures) {
+    await recordPayment({ db, payment: { ...payment, notes }, status: "captured", hashSalt: deps.hashSalt, now });
+    const paidAt = new Date(payment.created_at * 1000).toISOString();
+    const paid = await fitPaid(db, { appointmentId, orderId, razorpayPaymentId: payment.id, paidAt }, now);
+    const next = paid === "paid" ? RECORDED : FIT_PAID_FOR_NOTHING;
+    await tellFound(deps, { payment, paidFor: `visit ${appointmentId}`, personId: fit.person_id, next });
+  }
+  return captures.length > 0;
 }
 
 /** Custom orders whose link is sent and unpaid, those never asked about first, then the least lately asked. */

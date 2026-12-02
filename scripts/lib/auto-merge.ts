@@ -64,6 +64,12 @@ export const SENSITIVE_PATHS = [
   // A fit booked at the door, sold as a one visit and paid once fitted (docs/decisions/0299-fit-today.md)
   "src/routes/tech/jobs.fit-today",
   "src/domain/booking/fit-today",
+  // A one visit's hair system approved and paid for in the client's app before the fit, the fit waiting on it, and
+  // the card that says so (docs/decisions/0358-the-fit-is-paid-before-it-starts.md)
+  "src/routes/tech/jobs.fit-approval",
+  "src/routes/tech/jobs.piece",
+  "src/routes/tech/jobs.read",
+  "src/routes/client/fit-approvals",
   // Consent, erasure, deletion, retention and a client's export of their data; clients' chats; the reporting copy
   "src/domain/privacy/",
   "src/domain/care/",

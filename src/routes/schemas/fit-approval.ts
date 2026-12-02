@@ -1,0 +1,72 @@
+// A one visit's hair system as the client approves and pays for it before the fit starts, as the technician's card and
+// the client's visit read it (docs/decisions/0358-the-fit-is-paid-before-it-starts.md). The technician's never carries
+// an amount.
+
+import { z } from "@hono/zod-openapi";
+import { FIT_APPROVAL_STATES } from "../../domain/money/fit-approvals.ts";
+
+/** A price as the client pays it: named apart from the console's price book's own "Price", which shares a spec. */
+const FitPriceSchema = z
+  .object({
+    amount_ex_gst: z.number().int().openapi({ description: "In paise, before GST." }),
+    amount: z.number().int().openapi({ description: "In paise, GST included: what the client pays." }),
+    gst_percent: z.number(),
+  })
+  .strict()
+  .openapi("FitPrice");
+
+const approvalFields = {
+  state: z.enum(FIT_APPROVAL_STATES).openapi({
+    description:
+      "asked: waiting for the client to approve and pay; not_this_one: the client asked for another hair system; " +
+      "paid: paid in the app, so the fit may start; free: a code left nothing to pay; withdrawn: nothing was fitted " +
+      "that day before it was paid.",
+  }),
+  product: z.string().openapi({ description: "The first fit's service chosen, by its tier." }),
+  asks: z
+    .number()
+    .int()
+    .openapi({ description: "How many times it was asked: again for each hair system chosen again." }),
+  asked_at: z.iso.datetime(),
+  answered_at: z.union([z.iso.datetime(), z.null()]).openapi({ description: "When the client last answered." }),
+  paid_at: z.union([z.iso.datetime(), z.null()]).openapi({ description: "When it was paid; null till then." }),
+};
+
+export const FitApprovalSchema = z.object(approvalFields).strict().openapi("FitApproval");
+
+export const ClientFitApprovalSchema = z
+  .object({
+    ...approvalFields,
+    price: z.union([FitPriceSchema, z.null()]).openapi({
+      description: "What the client pays, GST included, their code taken off; null while it has no price that day.",
+    }),
+    list_price: z.union([FitPriceSchema, z.null()]).openapi({ description: "The price before the code." }),
+    code: z.union([z.string(), z.null()]).openapi({ description: "The discount code on the visit; null for none." }),
+  })
+  .strict()
+  .openapi("ClientFitApproval");
+
+export const FitPaySchema = z
+  .discriminatedUnion("kind", [
+    z
+      .object({
+        kind: z.literal("pay"),
+        checkout: z
+          .object({
+            key_id: z.string(),
+            order_id: z.string(),
+            amount: z.number().int(),
+            currency: z.literal("INR"),
+            name: z.string(),
+            description: z.string(),
+            prefill: z.object({ name: z.string(), contact: z.string() }).strict(),
+          })
+          .strict(),
+      })
+      .strict(),
+    z.object({ kind: z.literal("free") }).strict(),
+    z.object({ kind: z.literal("paid") }).strict(),
+  ])
+  .openapi("FitPay", {
+    description: "Checkout's options to pay with; or nothing to pay, as a code covers it all, or it is paid already.",
+  });

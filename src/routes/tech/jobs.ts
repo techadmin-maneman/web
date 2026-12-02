@@ -31,6 +31,7 @@ import { registerTechJobReads } from "./jobs.read.ts";
 import { registerTechJobSteps } from "./jobs.steps.ts";
 import { registerTechUpdates } from "./jobs.updates.ts";
 import { registerTechSignOff } from "./jobs.sign-off.ts";
+import { registerTechFitApproval } from "./jobs.fit-approval.ts";
 import { registerTechFitToday } from "./jobs.fit-today.ts";
 
 export function registerTechJobs(app: App): void {
@@ -38,5 +39,6 @@ export function registerTechJobs(app: App): void {
   registerTechJobSteps(app);
   registerTechUpdates(app);
   registerTechSignOff(app);
+  registerTechFitApproval(app);
   registerTechFitToday(app);
 }

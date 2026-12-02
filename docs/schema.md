@@ -28,7 +28,7 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 | A client's alerts in their app, Care's lead alerts, and the browsers that take their pushes | `client_app_alerts`, `client_push_subscriptions`, `staff_push_subscriptions`, `lead_alert_pushes` | An alert written since is gone from the inbox, and one read since is new again; a browser that allowed pushes since takes none | Nothing: the messages since stay in WhatsApp, and each app or console subscribes on opening |
 | A technician's alerts, the kinds they turned off, and the phones that take their pushes | `tech_alerts`, `tech_alert_kinds_off`, `push_subscriptions` | An alert written since is gone from the inbox, and one read since is new again; a kind turned off since is on, and a phone that allowed pushes since takes none | Nothing: the cron writes the day's alerts again as they fall due, a kind is turned off again in Alerts, and the phone subscribes again when the app next opens |
 | Number changes, deletion requests, grievances | `number_change_requests`, `people`, `deletion_requests`, `grievances` | A client's new number stops working; a request, or its answer, is lost | Deciding each again in the console |
-| Payments and refunds | `payments`, `refunds`, `razorpay_events`, `payment_links`, `razorpay_settlements` | Money Razorpay took or gave back is unrecorded, and Razorpay does not send it again. A settlement since is read again from Razorpay within the week; one older is not. A payment link sent since has no row, though a payment on it still finds its visit | Adding the rows since `<T>`, checked against Razorpay's dashboard |
+| Payments and refunds | `payments`, `refunds`, `razorpay_events`, `payment_links`, `fit_approvals`, `razorpay_settlements` | Money Razorpay took or gave back is unrecorded, and Razorpay does not send it again. A settlement since is read again from Razorpay within the week; one older is not. A payment link sent since has no row, though a payment on it still finds its visit; a hair system sent to a client to approve since is asked again by the technician, and one paid since is paid on the Payments tab though its fit waits | Adding the rows since `<T>`, checked against Razorpay's dashboard |
 | Discount codes | `discount_codes`, `discount_code_uses` | A code made or switched off since goes back, and a use since is forgotten, so a single-use code works again | Making or switching off the code again in the console. `discount_code_uses` is only ever added to |
 | Bookings and moves | `appointments`, `slot_holds`, `slot_claims`, `dispatch_moves`, `move_proposals`, `visit_changes`, `consultation_requests`, `first_fit_requests` | A visit booked, moved or cancelled since is lost, and its time can be booked again | The rows since `<T>`, before the switch is turned off |
 | Messages | `outbound_messages`, `pay_links` | The sweeper sends again what was sent since; a payment link sent since opens the closed page until it is sent again | The rows since `<T>`, before the switch is turned off |
@@ -113,6 +113,7 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 - [events](#events): What happened, for analysis, with no personal data in its payload.
 - [failure_reasons](#failure_reasons): Why a hair system failed, as ops set them, one they took off kept as retired; none means the committed list (ADR 0273).
 - [first_fit_requests](#first_fit_requests): A first fit asked for on the site's form with the consultation; a person's latest stands (ADR 0086). The form no longer asks for one (ADR 0105), and only the data export, erasure and an old consultation request's line still read it.
+- [fit_approvals](#fit_approvals): A one visit's hair system the technician chose, for the client to approve and pay for in their app before the fit starts: one row a visit, asked, asked for another, paid, free by a code, or withdrawn, with Checkout's order and the payment that paid it (ADR 0358).
 - [fit_sign_offs](#fit_sign_offs): The client's sign-off of a fit, one row a visit: asked, flagged with their words, signed in their app, or declined with the technician's why, which opens a Tasks row (ADR 0254).
 - [forecast_accuracy](#forecast_accuracy): How right each forecast run was: its first period's expected use and high case of each stock code in each city beside what the kits used (ADR 0183).
 - [forecast_lines](#forecast_lines): Each forecast run's expected use of each stock code in each city and period, with what each of its four layers gave (ADR 0179).
@@ -1284,7 +1285,7 @@ Triggers: `deployment_identity_no_delete`, `deployment_identity_no_update`.
 
 Each time a discount code was entered on a booking, its hold or its visit: by whom, and what it took off before GST once the price was known. Never deleted: one taken off is marked removed (ADR 0108).
 
-Made by `0063_discount_codes.sql`.
+Made by `0063_discount_codes.sql`; changed by `0250_fit_approvals.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -1310,7 +1311,7 @@ Indexes:
 - `discount_code_uses_one_per_hold`: unique on (`hold_id`), where `hold_id IS NOT NULL AND removed_at IS NULL`
 - `discount_code_uses_one_per_visit`: unique on (`appointment_id`), where `appointment_id IS NOT NULL AND removed_at IS NULL`
 
-Triggers: `discount_code_uses_kept`, `discount_code_uses_written_once`.
+Triggers: `discount_code_uses_kept`, `discount_code_uses_written_once`, `fit_approvals_code_entered`, `fit_approvals_code_removed`.
 
 ## discount_codes
 
@@ -1459,6 +1460,40 @@ Indexes:
 - `first_fit_requests_unfitted`: on (`person_id`), where `fitted_since = 0`
 
 Triggers: `first_fit_requests_fitted_asked`.
+
+## fit_approvals
+
+A one visit's hair system the technician chose, for the client to approve and pay for in their app before the fit starts: one row a visit, asked, asked for another, paid, free by a code, or withdrawn, with Checkout's order and the payment that paid it (ADR 0358).
+
+Made by `0250_fit_approvals.sql`.
+
+| Column | Type | May be empty | Default | Key | What it holds |
+| --- | --- | --- | --- | --- | --- |
+| `appointment_id` | TEXT | no |  | primary key; → `appointments.id` |  |
+| `tier` | TEXT | no |  |  | The first fit's service the technician chose, by its tier. |
+| `state` | TEXT | no |  |  | asked: waiting for the client; not_this_one: the client asked for another; paid: paid in the app; free: a code left nothing to pay; withdrawn: the client decided against the fit, or it was not fitted that day, before paying. |
+| `asks` | INTEGER | no |  |  | Each ask a new one: the first, and one for each hair system chosen again. |
+| `ask_event_id` | TEXT | yes |  |  | The technician's phone event that asked last, so the same event sent again lands once. |
+| `technician_id` | TEXT | yes |  |  |  |
+| `asked_at` | TEXT | no |  |  |  |
+| `answered_at` | TEXT | yes |  |  |  |
+| `razorpay_order_id` | TEXT | yes |  |  | Checkout's order for the price as it stood when the client tapped pay, and that price in paise; both NULL until then, and again once the price changes, so the next pay makes an order for the new one. |
+| `order_amount` | INTEGER | yes |  |  |  |
+| `order_amount_ex_gst` | INTEGER | yes |  |  |  |
+| `order_gst_percent` | INTEGER | yes |  |  |  |
+| `order_use_id` | TEXT | yes |  |  | The discount code's use the order was priced under; NULL for none. A payment pays the approval only while the visit still has that code, and no other. |
+| `razorpay_payment_id` | TEXT | yes |  |  |  |
+| `paid_at` | TEXT | yes |  |  |  |
+| `unpaid_alerted_at` | TEXT | yes |  |  | When ops were told the client had not paid a quarter of an hour after the ask; NULL until then. |
+| `caught_up_at` | TEXT | yes |  |  | When the cron last asked Razorpay of the order, where its webhook may not have come; NULL until then. |
+| `updated_at` | TEXT | no |  |  |  |
+
+Indexes:
+
+- `fit_approvals_open`: on (`state`, `asked_at`)
+- A `UNIQUE` constraint: unique on (`razorpay_order_id`)
+
+Triggers: `client_app_alerts_fit_approval_asked`, `client_app_alerts_fit_approval_asked_again`.
 
 ## fit_sign_offs
 

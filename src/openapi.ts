@@ -33,6 +33,7 @@ const DOCUMENTATION_CONFIG: StaticConfig = {
     selfServeBooking: false,
     selfServeConsultations: false,
     clientSignOff: false,
+    payBeforeFit: false,
     referrerNameOnInvite: false,
     ipHashSalt: "",
     alertWebhookUrl: null,

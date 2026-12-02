@@ -73,6 +73,7 @@ describe("POST /api/appointments/:id/note", () => {
         waits: NO_SHOW_WAIT_MIN,
         phoneClock: PHONE_CLOCK,
         clientSignOff: true,
+        payBeforeFit: true,
       });
 
     expect((await card(NOW))?.client).toBeNull();

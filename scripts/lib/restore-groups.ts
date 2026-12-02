@@ -121,9 +121,9 @@ export const RESTORE_GROUPS: readonly RestoreGroup[] = [
   },
   {
     what: "Payments and refunds",
-    tables: ["payments", "refunds", "razorpay_events", "payment_links", "razorpay_settlements"],
+    tables: ["payments", "refunds", "razorpay_events", "payment_links", "fit_approvals", "razorpay_settlements"],
     leftAtT:
-      "Money Razorpay took or gave back is unrecorded, and Razorpay does not send it again. A settlement since is read again from Razorpay within the week; one older is not. A payment link sent since has no row, though a payment on it still finds its visit",
+      "Money Razorpay took or gave back is unrecorded, and Razorpay does not send it again. A settlement since is read again from Razorpay within the week; one older is not. A payment link sent since has no row, though a payment on it still finds its visit; a hair system sent to a client to approve since is asked again by the technician, and one paid since is paid on the Payments tab though its fit waits",
     putBackBy: "Adding the rows since `<T>`, checked against Razorpay's dashboard",
   },
   {
