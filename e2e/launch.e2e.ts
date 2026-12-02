@@ -29,7 +29,7 @@ test("the home page loads under 60 KB of JavaScript, gzipped, and none of the tr
 
 const ROUTES = [
   { path: "/", title: "Mane Man — hair systems, fitted at your home across Delhi NCR" },
-  { path: "/try", title: "Try a new look — Mane Man" },
+  { path: "/try", title: "See your new look — Mane Man" },
   { path: "/book", title: "Book a free consultation — Mane Man" },
   { path: "/privacy", title: "Privacy — Mane Man" },
   { path: "/terms", title: "Terms — Mane Man" },

@@ -39,7 +39,7 @@ export const guidesPage = {
   book: "Book a free consultation",
   /** Beneath each guide: the others, and the try-on and the home page's questions. */
   related: "More guides",
-  tryOn: "Try a new look",
+  tryOn: "See your new look",
   questions: "Common questions",
   /** The way back a search result shows: Home › Guides › the guide. */
   home: "Home",
