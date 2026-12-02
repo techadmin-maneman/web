@@ -62,7 +62,7 @@ GA4's "All Users" is on the Google Search campaign in observation mode: it repor
 A client whose first fit is paid is added, by their hashed number, to Google's Customer Match list and Meta's
 customer-list audience "Converted clients", which the acquisition campaigns exclude
 ([ADR 0355](decisions/0355-converted-clients-audiences.md)). The cron's `audiences` job adds them within five minutes,
-and takes them off again if they are erased or ask us to stop. Each environment writes only to its own lists:
+and takes them off again if they are erased, ask us to stop, or their first fit's payment is refunded in full. Each environment writes only to its own lists:
 
 | List                        | Production           | Staging              |
 | --------------------------- | -------------------- | -------------------- |

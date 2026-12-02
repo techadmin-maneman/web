@@ -64,7 +64,7 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 - [addresses](#addresses): Each address a client has given, in the app or to ops on the phone, who then saved it for them (`given_to_staff`). The current one has `replaced_at` empty; earlier ones stay for the visits booked to them (ADR 0042, ADR 0054, ADR 0092).
 - [alerts](#alerts): One row per alert while it is open, kept once it is resolved; raising it again counts it (ADR 0067).
 - [appointments](#appointments): Each visit, mirrored from FSM or booked without it: when, with whom, of what type and in what state, and what we have learnt of each since, such as the window asked for and its invoice. `fsm_id` is FSM's ID for a visit FSM holds, otherwise the row's own (ADR 0032, ADR 0110).
-- [audience_members](#audience_members): Each client whose first fit was paid, once a list: added to Google's and Meta's lists of our clients, so our ads for a first fitting skip them, and taken off when they are erased or ask us to stop (ADR 0355).
+- [audience_members](#audience_members): Each client whose first fit was paid, once a list: added to Google's and Meta's lists of our clients, so our ads for a first fitting skip them, and taken off when they are erased, ask us to stop, or their first fit's payment is refunded in full (ADR 0355).
 - [audit_log](#audit_log): Every ops action that reads or changes a client's data, and who took it. An entry is never changed (ADR 0031).
 - [board_version](#board_version): One row: a number that triggers raise whenever a visit, a move, leave, a technician or the day's slot times change, so the open dispatch board reads itself again only then (ADR 0069).
 - [campaign_links](#campaign_links): Growth's campaign links: a society activation's or an offer's short link, its tags, code and discount for the first fit, and when it was retired (ADR 0288).
@@ -379,7 +379,7 @@ Triggers: `appointments_kept_whole`, `appointments_whole`, `made_to_order_asks_s
 
 ## audience_members
 
-Each client whose first fit was paid, once a list: added to Google's and Meta's lists of our clients, so our ads for a first fitting skip them, and taken off when they are erased or ask us to stop (ADR 0355).
+Each client whose first fit was paid, once a list: added to Google's and Meta's lists of our clients, so our ads for a first fitting skip them, and taken off when they are erased, ask us to stop, or their first fit's payment is refunded in full (ADR 0355).
 
 Made by `0251_audience_members.sql`.
 
@@ -387,8 +387,8 @@ Made by `0251_audience_members.sql`.
 | --- | --- | --- | --- | --- | --- |
 | `person_id` | TEXT | no |  | primary key; → `people.id` |  |
 | `platform` | TEXT | no |  | primary key | google: the Customer Match list; meta: the customer-list custom audience. |
-| `state` | TEXT | no |  |  | pending: to be added; added: on the list; removing: to be taken off; removed: taken off; skipped: never to be added (a test record, one who asked us to stop, one erased, a first fit from before sending began); failed: given up after its tries. |
-| `member_hash` | TEXT | yes |  |  | The number, hashed as this platform takes it, while the platform holds it: kept from the add until it is taken off. |
+| `state` | TEXT | no |  |  | pending: to be added; added: on the list; removing: to be taken off; removed: taken off; skipped: never to be added (a test record, one erased, one who asked us to stop, one with no number, a first fit from before sending began or refunded in full); failed: an add refused, or given up after its tries. |
+| `member_hash` | TEXT | yes |  |  | The number, hashed as this platform takes it, while the platform may hold it: kept from the first try to add, a failed one's too, until it is taken off, so a client who leaves is taken off wherever a try may have reached. |
 | `tries` | INTEGER | no | `0` |  |  |
 | `next_at` | TEXT | yes |  |  |  |
 | `error` | TEXT | yes |  |  |  |
