@@ -1,5 +1,6 @@
 // The privacy policy, as counsel drafted it, with its blanks filled and its brackets settled (docs/open-points.md, item 188).
 // Version 1.01 adds "Measuring our advertising" (docs/decisions/0288-attribution-and-conversions.md).
+// Version 1.02 keeps UPI IDs only as a payment processor gives them: nobody pays Mane Man by UPI directly.
 
 import type { LegalPage } from "./legal.ts";
 
@@ -8,8 +9,8 @@ export const privacyPolicy: LegalPage = {
   approved: true,
   title: "Privacy Policy",
   version: {
-    number: "1.01",
-    date: "20 November 2026",
+    number: "1.02",
+    date: "2 December 2026",
   },
   intro: [
     "Welcome to Mane Man’s privacy policy (“Privacy Policy”).",
@@ -56,7 +57,7 @@ export const privacyPolicy: LegalPage = {
               text: "Technical Data, which includes your IP address, browser type, internet service provider, details of operating system, access time, page views, device ID, device type, frequency of visiting our website and use of the Platform, website activity, clicks, date and time stamps, location data, and other technology on the devices that you use to access the Platform.",
             },
             {
-              text: "Transaction Data, such as details of the Services you have availed, a limited portion of your credit or debit card details for tracking transactions that are provided to us by payment processors, and UPI IDs and UPI transaction references for processing payments, and payment, refund, and credits.",
+              text: "Transaction Data, such as details of the Services you have availed, a limited portion of your credit or debit card details and UPI IDs for tracking transactions that are provided to us by payment processors, and payment, refund, and credits.",
             },
             {
               text: "Usage Data, which includes information about how you use the Services, your activity on the Platform, booking history, user taps and clicks, user interests, time spent on the Platform, details about user journey on the Platform, and page views.",
