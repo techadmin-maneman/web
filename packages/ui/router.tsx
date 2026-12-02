@@ -25,6 +25,17 @@ export function usePath(): string {
   return path;
 }
 
+/** Set once a release went out under the open page, whose next move then loads afresh on the release's files. */
+let loadAfresh = false;
+
+/**
+ * The next move within the app loads the page afresh rather than in place, so a page open across a release never asks
+ * for a file the release removed (docs/decisions/0350-the-consoles-speed.md).
+ */
+export function loadAfreshOnNextMove(): void {
+  loadAfresh = true;
+}
+
 /**
  * Moves to `path` as a link within the app does: a new entry in the history, and no reload. An open sheet's entry
  * gives way to the page instead, so Back from it returns to the page the sheet was over.
@@ -32,6 +43,10 @@ export function usePath(): string {
 export function go(path: string): void {
   afterSheets(() => {
     if (window.location.pathname === path) return;
+    if (loadAfresh) {
+      window.location.assign(path);
+      return;
+    }
     redirected = false;
     if (atSheetEntry()) window.history.replaceState(null, "", path);
     else window.history.pushState(null, "", path);

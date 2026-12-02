@@ -1,16 +1,18 @@
 // The ops console. Cloudflare Access decides who reaches it and mm-api records each call under that identity
 // (docs/decisions/0031-access-and-audit.md), so there is no login: it opens on Today, or the first page the person
 // may open. Most pages load the first time they open, which keeps the first load within its budget
-// (scripts/lib/spa-build.ts).
+// (scripts/lib/spa-build.ts), and are fetched once it has, so a page opened later draws at once.
 
 import { useScreenTitle } from "@maneman/ui/useScreenTitle";
-import { lazyScreen } from "@maneman/ui/lazyScreen";
+import { lazyScreen, preloadScreens } from "@maneman/ui/lazyScreen";
 import { Fragment, Suspense, useCallback, useEffect, useState, type ComponentType } from "react";
 import { ClosedScreen } from "./frame/ClosedScreen.tsx";
 import { MoreScreen } from "./frame/More.tsx";
 import { Shell } from "./frame/Shell.tsx";
 import { useMayCall } from "./lib/access.ts";
 import { PageRefresh } from "@maneman/ui/refresh";
+import { loadAfreshOnNextMove } from "@maneman/ui/router";
+import { watchBuild } from "@maneman/web-kit/new-build";
 import {
   keyOf,
   mayOpenRoute,
@@ -123,6 +125,9 @@ const SCREENS: Readonly<Record<PlainPage, ComponentType>> = {
   driving: DrivingScreen,
 };
 
+/** How long after the console opens its other pages' code is fetched, so the first page's own reads go first. */
+const PRELOAD_AFTER_MS = 2000;
+
 /** The dispatch board fills the frame beneath its head to its edges, where every other page is padded. */
 const flushOf = (route: Route): boolean => route.page === "dispatch";
 
@@ -158,6 +163,15 @@ export function App() {
     },
     [path],
   );
+  useEffect(() => {
+    const timer = window.setTimeout(() => void preloadScreens(), PRELOAD_AFTER_MS);
+    // A release out under the open console loads it afresh at the next page, on the release's own files.
+    const stopWatching = watchBuild(loadAfreshOnNextMove);
+    return () => {
+      window.clearTimeout(timer);
+      stopWatching();
+    };
+  }, []);
   useEffect(() => {
     // The hash names a row to land on, as "/no-shows#case-…" from an older task, or a rule, as "/settings/moves#…".
     const to = redirectOf(path, mayCall, window.location.hash);

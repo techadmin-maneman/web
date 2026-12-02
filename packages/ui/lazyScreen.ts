@@ -1,12 +1,56 @@
 // A part of a screen loaded when it is first drawn, through loadOrReload: a page left open across a release asks for a
-// file that release removed, and loads again on the new one instead of failing.
+// file that release removed, and loads again on the new one instead of failing. preloadScreens fetches every such part
+// ahead, while the browser is idle, so a screen opened later draws without waiting for its files
+// (docs/decisions/0350-the-consoles-speed.md).
 
 import { loadOrReload } from "@maneman/web-kit/load-or-reload";
 import { lazy, type ComponentType, type LazyExoticComponent } from "react";
+
+/** Each lazy part made so far, by its load, for preloadScreens. */
+const made = new Set<() => Promise<unknown>>();
 
 /** `load` imports the module and picks the component: `() => import("./Totals.tsx").then((module) => module.Totals)`. */
 export function lazyScreen<Props extends object>(
   load: () => Promise<ComponentType<Props>>,
 ): LazyExoticComponent<ComponentType<Props>> {
+  made.add(load);
   return lazy(async () => ({ default: await loadOrReload(load) }));
+}
+
+/** How many parts are fetched at once. */
+const AT_ONCE = 4;
+/** Rounds of fetching: a part fetched can make parts of its own, as Settings' pages are made by Settings. */
+const ROUNDS = 3;
+
+/** The browser idle, or a moment on where it cannot say. */
+const idle = (): Promise<void> =>
+  new Promise((resolve) => {
+    if (typeof requestIdleCallback === "function")
+      requestIdleCallback(
+        () => {
+          resolve();
+        },
+        { timeout: 2000 },
+      );
+    else setTimeout(resolve, 50);
+  });
+
+/**
+ * Fetches every lazy part's code, a few at a time while the browser is idle; none where the browser asks to save data.
+ * A part that cannot be fetched is left for its own opening, which loads the page again on a release's files.
+ */
+export async function preloadScreens(): Promise<void> {
+  const connection = (navigator as { connection?: { saveData?: boolean } }).connection;
+  if (connection?.saveData === true) return;
+  const fetched = new Set<() => Promise<unknown>>();
+  for (let round = 0; round < ROUNDS; round++) {
+    const next = [...made].filter((load) => !fetched.has(load));
+    if (next.length === 0) return;
+    for (let start = 0; start < next.length; start += AT_ONCE) {
+      await idle();
+      const group = next.slice(start, start + AT_ONCE);
+      for (const load of group) fetched.add(load);
+      await Promise.all(group.map((load) => load().catch(() => undefined)));
+    }
+  }
 }

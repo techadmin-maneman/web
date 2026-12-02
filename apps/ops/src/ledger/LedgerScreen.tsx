@@ -239,7 +239,7 @@ export function LedgerScreen() {
   const [from, setFrom] = useState(() => addDays(today, -29));
   const [to, setTo] = useState(today);
   const read = useCallback(() => ledgerApi.ledger(from, to <= from ? from : to, city), [from, to, city]);
-  const [loaded, retry] = useLoad(read);
+  const [loaded, retry] = useLoad(read, `ledger ${from} ${to} ${city ?? ""}`);
   return (
     <div className={form.screen}>
       <MoneyFigures />

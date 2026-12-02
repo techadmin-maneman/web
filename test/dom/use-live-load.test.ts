@@ -3,7 +3,7 @@
 // page opened again shows its last answer while it reads, and reads again once a write lands.
 
 import { dataChanged, forgetKept, useLiveLoad, useLoad } from "@maneman/ui/useLoad";
-import { act, createElement } from "react";
+import { act, createElement, useCallback } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -128,6 +128,44 @@ describe("useLoad", () => {
     await settle();
     expect(page.textContent).toBe("three chats");
     expect(reads).toBe(3);
+  });
+
+  // A read made anew for each opening, as one held in useCallback is, finds its last answer by the key the page gives.
+  it("shows a page whose read is made anew its last answer by its key, and never another key's", async () => {
+    answers = [
+      { ok: true, body: "Gurgaon's chats" },
+      { ok: true, body: "Gurgaon's chats, read again" },
+      { ok: true, body: "Delhi's chats" },
+    ];
+    function Keyed({ city }: { city: string }) {
+      const [loaded] = useLoad(
+        useCallback(() => load(), [city]),
+        `chats ${city}`,
+      );
+      return createElement("p", null, loaded.state === "loaded" ? loaded.value : loaded.state);
+    }
+    act(() => {
+      root.render(createElement(Keyed, { city: "gurgaon" }));
+    });
+    await settle();
+    act(() => {
+      root.render(createElement("p"));
+    });
+    act(() => {
+      root.render(createElement(Keyed, { city: "gurgaon" }));
+    });
+    expect(page.textContent).toBe("Gurgaon's chats");
+    await settle();
+    expect(page.textContent).toBe("Gurgaon's chats, read again");
+    act(() => {
+      root.render(createElement("p"));
+    });
+    act(() => {
+      root.render(createElement(Keyed, { city: "delhi" }));
+    });
+    expect(page.textContent).toBe("loading");
+    await settle();
+    expect(page.textContent).toBe("Delhi's chats");
   });
 
   it("waits for an open sheet to close before it reads again, so what is being done there is not redrawn", async () => {

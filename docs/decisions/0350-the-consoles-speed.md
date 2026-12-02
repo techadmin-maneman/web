@@ -32,12 +32,26 @@ service token from India, the console's walk through its screens and each call's
      it could not be written, as before: nothing is answered whose entry was not written. A change still writes its
      entry before it runs (0031).
    - A screen's own reads that do not depend on each other go together.
-3. **mm-api is minified**, its source maps kept for Sentry, so a cold isolate has less to compile.
+3. **mm-api is minified**, its source maps kept for Sentry, so a cold isolate has less to compile. Building each
+   surface's app only when first asked was measured and left: it takes 2 ms; the bundle's evaluation is the cost.
+4. **The console fetches every page's code once it has opened** (`preloadScreens`, `packages/ui/lazyScreen.ts`), two
+   seconds on, four files at a time while the browser is idle, and the pages those make in a later round; none where
+   the browser asks to save data. A page opened later draws without waiting for its files.
+5. **A page opened again shows its last answer at once** and reads again behind it. A read made anew for each opening
+   gives `useLoad` a key naming everything it asks, so it is found again and never another's; the dispatch board keeps
+   its last board for each week and city.
+6. **A release out under the open console loads it afresh at the next page.** Each build writes `build.json` with its
+   commit; the console reads it every two minutes and as it comes back into view, and once it names another build the
+   next move within the console is a full load, on the release's own files (`packages/web-kit/new-build.ts`). A tab
+   holds every page's code within seconds of opening (point 4), so a release seldom removes one it has yet to fetch;
+   one that does still loads the page again once, as before.
 
 ## Consequences
 
 - From India a read costs one crossing to Tokyo and a few short trips there, where it cost one to Singapore and several
   long ones on to Tokyo.
 - A read that runs and whose entry then fails was read and not answered; the log holds no look that was not given.
+- The console's first visit fetches all its code, about 500 KB compressed in all, in the background; a phone saving
+  data fetches each page's as it opens, as before.
 - Staging measures the console as production does: production's service token is on the Staff list, view only (the
   owner's go of 2 December), so the walk can be run against either.

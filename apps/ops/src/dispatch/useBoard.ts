@@ -25,9 +25,22 @@ interface BoardData {
   readonly retry: () => void;
 }
 
+/**
+ * The last board read for each week and city: the board opened on one again shows it at once, and reads itself behind
+ * it (docs/decisions/0350-the-consoles-speed.md).
+ */
+const lastBoards = new Map<string, Board>();
+
+/** What the board was last read as for this week and city, or loading where it has not been read. */
+const heldOr = (key: string): Loaded<Board> => {
+  const held = lastBoards.get(key);
+  return held === undefined ? { state: "loading" } : { state: "loaded", value: held };
+};
+
 /** `paused`: a job is in hand or a panel is open, so the board is not redrawn under ops' hands. */
 export function useBoard(query: BoardQuery, paused: boolean): BoardData {
-  const [loaded, setLoaded] = useState<Loaded<Board>>({ state: "loading" });
+  const key = `${query.from ?? ""} ${query.city ?? ""}`;
+  const [loaded, setLoaded] = useState<Loaded<Board>>(() => heldOr(key));
   const [last, setLast] = useState<Board | null>(null);
   const [attempt, setAttempt] = useState(0);
   /** Each read's number, so an answer that comes back after a later one's is dropped. */
@@ -52,6 +65,7 @@ export function useBoard(query: BoardQuery, paused: boolean): BoardData {
       return null;
     }
     shownVersion.current = answer.body.version;
+    lastBoards.set(`${from ?? ""} ${city ?? ""}`, answer.body);
     setLoaded({ state: "loaded", value: answer.body });
     setLast(answer.body);
     return answer.body;
@@ -75,9 +89,9 @@ export function useBoard(query: BoardQuery, paused: boolean): BoardData {
   }, [read]);
 
   useEffect(() => {
-    setLoaded({ state: "loading" });
+    setLoaded(heldOr(key));
     void read();
-  }, [read, attempt]);
+  }, [read, attempt, key]);
 
   useEffect(() => {
     if (paused) return undefined;

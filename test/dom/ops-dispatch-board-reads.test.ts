@@ -101,6 +101,23 @@ async function tabComesBack() {
 }
 
 describe("the open dispatch board", () => {
+  // Opened again on the week and city it last read, it shows that board at once (docs/decisions/0350-the-consoles-speed.md).
+  it("opens again at once on the board it last read, and reads it again behind it", async () => {
+    await open();
+    act(() => {
+      root.render(createElement("p"));
+    });
+    serverVersion = 9;
+    drawn = [];
+    act(() => {
+      root.render(createElement(Board, { paused: false }));
+    });
+    expect(drawn[0]).toBe("version 7");
+    await settle();
+    expect(page.textContent).toBe("version 9");
+    expect(drawn).not.toContain("loading");
+  });
+
   it("asks only for the version each minute, and reads no more while it has not moved", async () => {
     await open();
 
