@@ -32,6 +32,7 @@ const GREEN_VALLEY = {
   utm_source: "society",
   utm_medium: "offline",
   utm_campaign: "green-valley-towers-20260926",
+  landing: "book",
   city: "Gurgaon",
   pincode: "122002",
   held_date: "2026-09-26",
@@ -195,6 +196,7 @@ describe("Campaign links", () => {
     fill(linksCopy.society.staffHours, "3");
     fill(linksCopy.society.staffRate, "500");
     fill(linksCopy.discount, CODE);
+    fill(linksCopy.landing, "home");
     await click(linksCopy.make);
 
     expect(sent).toEqual([
@@ -210,6 +212,7 @@ describe("Campaign links", () => {
             { line: "staff", amount: 150_000, note: "3 h × Rs. 500" },
           ],
           discount_code_id: CODE,
+          landing: "home",
         },
       },
     ]);

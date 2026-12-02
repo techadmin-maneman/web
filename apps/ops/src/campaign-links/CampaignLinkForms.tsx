@@ -19,8 +19,9 @@ import { useState, type ReactNode } from "react";
 import form from "@maneman/ui/forms.module.css";
 import { campaignLinks as copy } from "../content/campaign-links.ts";
 import { campaignLinksApi, type CampaignLink, type CampaignLinks, type NewCampaignLink } from "./campaign-links-api.ts";
+import { LandingField, type Landing } from "./LandingField.tsx";
 
-const BOXES = ["name", "pincode", "held_date", "costs", "utm_campaign", "city", "discount_code_id"];
+const BOXES = ["name", "pincode", "held_date", "costs", "utm_campaign", "city", "discount_code_id", "landing"];
 
 /** Whole rupees, or nothing typed. */
 const rupeesOrNone = (typed: string): number | null => (/^\d+$/.test(typed.trim()) ? Number(typed.trim()) : null);
@@ -101,6 +102,7 @@ interface SocietyDraft {
   readonly other: string;
   readonly otherNote: string;
   readonly discount: string;
+  readonly landing: Landing;
 }
 
 /** The society's costs as typed, each a spend entry on its link; none for a line left empty. */
@@ -244,6 +246,7 @@ export function SocietyForm(props: {
     other: "",
     otherNote: "",
     discount: "",
+    landing: "book",
   });
   const { busy, failure, send, refused } = useSend(props.onMade);
   return (
@@ -260,6 +263,7 @@ export function SocietyForm(props: {
           held_date: draft.day,
           costs: societyCosts(draft),
           ...(draft.discount === "" ? {} : { discount_code_id: draft.discount }),
+          landing: draft.landing,
         });
       }}
     >
@@ -270,6 +274,13 @@ export function SocietyForm(props: {
           setDraft({ ...draft, ...change });
         }}
         refused={refused}
+      />
+      <LandingField
+        value={draft.landing}
+        error={refused("landing")}
+        onChange={(landing) => {
+          setDraft({ ...draft, landing });
+        }}
       />
     </Sending>
   );
@@ -282,6 +293,7 @@ interface OfferDraft {
   readonly campaign: string;
   readonly city: string;
   readonly discount: string;
+  readonly landing: Landing;
 }
 
 function OfferFields(props: {
@@ -365,6 +377,7 @@ export function OfferForm(props: { list: CampaignLinks; onMade: (link: CampaignL
     campaign: "",
     city: "",
     discount: "",
+    landing: "book",
   });
   const { busy, failure, send, refused } = useSend(props.onMade);
   return (
@@ -382,6 +395,7 @@ export function OfferForm(props: { list: CampaignLinks; onMade: (link: CampaignL
           utm_campaign: draft.campaign,
           ...(draft.city === "" ? {} : { city: draft.city }),
           ...(draft.discount === "" ? {} : { discount_code_id: draft.discount }),
+          landing: draft.landing,
         });
       }}
     >
@@ -392,6 +406,13 @@ export function OfferForm(props: { list: CampaignLinks; onMade: (link: CampaignL
           setDraft({ ...draft, ...change });
         }}
         refused={refused}
+      />
+      <LandingField
+        value={draft.landing}
+        error={refused("landing")}
+        onChange={(landing) => {
+          setDraft({ ...draft, landing });
+        }}
       />
     </Sending>
   );

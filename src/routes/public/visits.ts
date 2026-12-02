@@ -17,6 +17,7 @@ import { errorResponse, refuse } from "../../http/errors.ts";
 import { visitContextOf } from "../../http/visit-context.ts";
 import { visitorOf } from "../../http/visitor.ts";
 import { LandingSchema } from "../schemas/attribution.ts";
+import { LANDING_PAGE } from "../../policy/campaign-links.ts";
 
 const VisitAnswerSchema = z
   .object({
@@ -52,7 +53,8 @@ const declinedRoute = createRoute({
 const linkRoute = createRoute({
   method: "get",
   path: "/api/links/{kind}/{slug}",
-  summary: "Where a campaign link sends the visitor: /book with its tags and its code",
+  summary:
+    "Where a campaign link sends the visitor: its page with its tags and its code, or the page alone once retired",
   request: {
     params: z.object({ kind: z.enum(["s", "o"]), slug: z.string().regex(/^[a-z0-9-]{1,40}$/) }),
   },
@@ -62,13 +64,13 @@ const linkRoute = createRoute({
       content: {
         "application/json": {
           schema: z
-            .object({ landing: z.string().startsWith("/book?") })
+            .object({ landing: z.string().regex(LANDING_PAGE) })
             .strict()
             .openapi("LinkLanding"),
         },
       },
     },
-    404: errorResponse("not_found: no live link has that slug"),
+    404: errorResponse("not_found: no link has that slug"),
   },
 });
 

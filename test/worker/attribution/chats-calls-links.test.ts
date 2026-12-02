@@ -294,7 +294,7 @@ describe("a client's page", () => {
 });
 
 describe("a campaign link", () => {
-  it("is made with its short link, listed with what it brought, and retired once, after which it lands nowhere", async () => {
+  it("is made with its short link, listed with what it brought, and retired once, after which it sends to its page alone", async () => {
     await env.DB.prepare(
       "INSERT OR IGNORE INTO serviceable_pincodes (pincode, area, city, served) VALUES ('122002', 'DLF Phase 1', 'Gurgaon', 1)",
     ).run();
@@ -315,7 +315,7 @@ describe("a campaign link", () => {
 
     expect((await post(growth(), `/api/campaign-links/${link.id}/retire`)).status).toBe(204);
     expect((await post(growth(), `/api/campaign-links/${link.id}/retire`)).status).toBe(404);
-    expect((await request(site(), `/api/links/s/${link.slug}`)).status).toBe(404);
+    expect(await (await request(site(), `/api/links/s/${link.slug}`)).json()).toEqual({ landing: "/book" });
   });
 
   // A link made by mistake could only be retired, and stayed on the list for good (ADR 0283).

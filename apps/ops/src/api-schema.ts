@@ -10459,7 +10459,7 @@ export interface paths {
                         "application/json": components["schemas"]["CampaignLink"];
                     };
                 };
-                /** @description invalid_request: fields names pincode for one we cannot place, city for one we do not hold, or discount_code_id for a code switched off or not for a first fit */
+                /** @description invalid_request: fields names pincode for one we cannot place, city for one we do not hold, discount_code_id for a code switched off or not for a first fit, or landing for an Areas page of a city the site does not show */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -32564,6 +32564,11 @@ export interface components {
             utm_source: string;
             utm_medium: string;
             utm_campaign: string;
+            /**
+             * @description The page the link sends its visitor to: /book, the home page, the try-on, or its city's Areas page.
+             * @enum {string}
+             */
+            landing: "book" | "home" | "try" | "areas";
             city: string | null;
             pincode: string | null;
             held_date: string | null;
@@ -32598,6 +32603,12 @@ export interface components {
             }[];
             /** Format: uuid */
             discount_code_id?: string;
+            /**
+             * @description The page the link sends its visitor to: /book, the home page, the try-on, or its city's Areas page.
+             * @default book
+             * @enum {string}
+             */
+            landing: "book" | "home" | "try" | "areas";
         } | {
             /** @enum {string} */
             kind: "offer";
@@ -32610,6 +32621,12 @@ export interface components {
             city?: string;
             /** Format: uuid */
             discount_code_id?: string;
+            /**
+             * @description The page the link sends its visitor to: /book, the home page, the try-on, or its city's Areas page.
+             * @default book
+             * @enum {string}
+             */
+            landing: "book" | "home" | "try" | "areas";
         };
         ProductCosts: {
             products: {
