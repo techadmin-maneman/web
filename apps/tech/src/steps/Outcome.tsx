@@ -74,10 +74,14 @@ function OneVisitClose({
   if (bookedLater(clientChoice)) {
     return (
       <p className={shared.note}>
-        {oneVisit.endsGoingAhead(theirs(chosenName(job, clientChoice) ?? oneVisit.chosenProduct))}
+        {job.pay_before_fit
+          ? oneVisit.endsBookLater
+          : oneVisit.endsGoingAhead(theirs(chosenName(job, clientChoice) ?? oneVisit.chosenProduct))}
       </p>
     );
   }
+  // Paid for in the client's app before the fit (ADR 0358): no link, and their code was theirs to enter.
+  if (job.pay_before_fit) return null;
   const standingCode = job.discount_code;
   return (
     <>
@@ -277,7 +281,7 @@ function Choosing({
   const unanswered = asksWhy && !job.one_visit && goingAhead === null;
   const ready = readyToClose({ choice, reason, codeChecking, signOffWaits, unanswered, mustSayWhy, lost });
   // The words follow the choice: a one visit closed as done sends the client its payment link.
-  const sendsLink = closesOneVisit && !declined && !bookedLater(clientChoice);
+  const sendsLink = closesOneVisit && !declined && !bookedLater(clientChoice) && !job.pay_before_fit;
   return (
     <StepFrame
       title={copy.titles.outcome}

@@ -2,16 +2,20 @@
 // (docs/decisions/0270-the-design-checks-api-side.md): what is expected, then its label read by the camera or typed, and
 // the piece confirmed; on a replacement the piece that came off is the one the card has on the client's head
 // (docs/decisions/0163-pieces-scanned-from-the-kit.md). A consultation and fit in one visit asks first for the client's
-// choice (docs/decisions/0105-a-consultation-and-fit-in-one-visit.md). "Can't fit today" closes the fit from here.
+// choice (docs/decisions/0105-a-consultation-and-fit-in-one-visit.md), which, where the client pays in their app before
+// the fit, goes to them to approve and pay, and the label is read once they have (ADR 0358). "Can't fit today" closes
+// the fit from here.
 
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { api, unreachable, type EventBody, type Job } from "../api.ts";
-import { steps as copy, visit } from "../content.ts";
+import { fitApproval as fitCopy, steps as copy, visit } from "../content.ts";
 import { JobFailed } from "../frame/JobFailed.tsx";
 import { Loading } from "../frame/States.tsx";
 import type { Queued } from "../store/outbox.ts";
 import { CannotFit } from "./CannotFit.tsx";
+import { FitApproval } from "./FitApproval.tsx";
+import { fitPaidFor } from "./fit-approval-standing.ts";
 import {
   choiceSent,
   DECLINED,
@@ -122,6 +126,57 @@ function Asked({ job, decided, decide }: { job: Job; decided: Decision[0]; decid
   );
 }
 
+/**
+ * A one visit's choice, and, where the client pays in their app first, the hair system chosen sent to them to approve
+ * and pay: a hair system not paid for is not fitted.
+ */
+function OneVisitAsk(props: {
+  readonly job: Job;
+  readonly decided: Decision[0];
+  readonly decide: Decision[1];
+  /** The hair system to be paid for first; null where the client pays once fitted, or nothing is fitted today. */
+  readonly paysFor: string | null;
+  readonly listen: Listen;
+}) {
+  const { job, decide, paysFor } = props;
+  return (
+    <>
+      <Asked job={job} decided={props.decided} decide={decide} />
+      {paysFor !== null && (
+        <FitApproval
+          job={job}
+          product={paysFor}
+          queued={props.listen.queued}
+          retry={props.listen.retry}
+          onChange={() => {
+            decide.choice(null);
+          }}
+          onCannotPay={() => {
+            decide.later(true);
+          }}
+        />
+      )}
+    </>
+  );
+}
+
+/** What the step listens with while the client pays: the writes the phone holds, and a read of the card again. */
+interface Listen {
+  readonly queued: readonly Queued[];
+  readonly retry: () => void;
+}
+
+/**
+ * The hair system a one visit's client pays for in their app before it is fitted today, null for none; and whether
+ * the fit may start, paid for or with nothing to pay first.
+ */
+function payFirstOf(job: Job, decided: { readonly choice: Choice; readonly later: boolean }) {
+  const { choice, later } = decided;
+  const paysFor =
+    job.one_visit && job.pay_before_fit && choice !== null && choice !== DECLINED && !later ? choice : null;
+  return { paysFor, paid: paysFor === null || fitPaidFor(job, paysFor) };
+}
+
 /** What the label's check found, as the step asks it: a piece of another client's is never this one's. */
 const checkedOf = (looked: Looked): LabelChecked =>
   looked.state === "found" && !looked.found.belongs_to_this_job ? "another_client" : looked.state;
@@ -226,6 +281,7 @@ function Fitting({
   job,
   matchTo,
   refused,
+  listen,
   onFinish,
   onBack,
 }: {
@@ -233,6 +289,7 @@ function Fitting({
   /** The profile the kit is matched to: the one the phone holds, else the card's. */
   matchTo: ReturnType<typeof profileToMatch>;
   refused: Queued | null;
+  listen: Listen;
   onFinish: (finish: Finish) => void;
   onBack: () => void;
 }) {
@@ -251,21 +308,24 @@ function Fitting({
       }}
     />
   );
-  const fitsToday = !fitsNothingToday(form, job) && (!job.one_visit || choice !== null);
+  const { paysFor, paid } = payFirstOf(job, { choice, later });
+  const fitsToday = !fitsNothingToday(form, job) && (!job.one_visit || choice !== null) && paid;
 
   return (
     <StepFrame
       title={copy.titles.piece}
       action={fitsNothingToday(form, job) ? visit.next(copy.checklistTitles.consultation) : undefined}
-      ready={missing === null}
-      unfinished={missing ?? undefined}
+      ready={missing === null && paid}
+      unfinished={paid ? (missing ?? undefined) : fitCopy.unfinished}
       notice={refused === null ? null : noticeFor(refused.fields, refused.body, freeToPick(choice))}
       onBack={onBack}
       onAction={() => {
         onFinish({ piece: pieceBody(form, job) });
       }}
     >
-      {job.one_visit && <Asked job={job} decided={{ choice, later }} decide={decide} />}
+      {job.one_visit && (
+        <OneVisitAsk job={job} decided={{ choice, later }} decide={decide} paysFor={paysFor} listen={listen} />
+      )}
       {fitsToday && (
         <div className={styles.scan}>
           <Expected job={job} form={form} fit={matchTo?.fit ?? null} onFailure={setFailure} />
@@ -310,6 +370,13 @@ export function Piece({ id }: { id: string }) {
     void ("piece" in done ? finish(done.piece) : closeWith(cannotFitClose(done.cannotFit)));
   const job = loaded.value;
   return (
-    <Fitting job={job} matchTo={profileToMatch(job, queued)} refused={refused} onFinish={finishing} onBack={back} />
+    <Fitting
+      job={job}
+      matchTo={profileToMatch(job, queued)}
+      refused={refused}
+      listen={{ queued, retry }}
+      onFinish={finishing}
+      onBack={back}
+    />
   );
 }

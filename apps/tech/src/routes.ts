@@ -85,7 +85,10 @@ export type EventKind =
   // The client's sign-off of a fit (docs/decisions/0254-client-signs-off-the-fit.md): asking, and recording that they
   // declined; the client signs in their own app. Neither is a step the API orders.
   | "sign_off_request"
-  | "sign_off_declined";
+  | "sign_off_declined"
+  // A one visit's hair system sent to the client to approve and pay for in their app (docs/decisions/0358-the-fit-is-
+  // paid-before-it-starts.md): no step of the job either.
+  | "fit_approval";
 
 /** The route one of the outbox's events is sent to. Both photograph sets go to the one route. */
 const ROUTE_OF = {
@@ -102,6 +105,7 @@ const ROUTE_OF = {
   update: "updates",
   sign_off_request: "sign-off-request",
   sign_off_declined: "sign-off-declined",
+  fit_approval: "fit-approval",
 } as const satisfies Record<EventKind, string>;
 
 type EventRoute<K extends EventKind> = paths[`/api/tech/jobs/{id}/${(typeof ROUTE_OF)[K]}`]["post"];

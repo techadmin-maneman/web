@@ -114,6 +114,18 @@ const OFFER = {
   pays_by: "link",
 };
 
+// Where the client pays in their app before the fit (ADR 0358), the offer says so.
+test("Fit today says the client pays in their app before the fit, where they do", async ({ page }) => {
+  const fake = await fakeTech(page);
+  const startsAt = new Date(Date.now() + 30 * 60_000).toISOString();
+  await page.route(`**/api/tech/jobs/${JOB_ID}/fit-today`, (route) =>
+    route.fulfill({ json: { offer: { ...OFFER, pays_by: "app", starts_at: startsAt }, refusal: null } }),
+  );
+  await closedGoingAhead(page, fake);
+  const fit = page.getByRole("region", { name: closeOut.fitToday.title });
+  await expect(fit).toContainText(closeOut.fitToday.paysApp);
+});
+
 /** The consultation closed on the phone as a technician closes it: the client going ahead, nothing picked on Options. */
 async function closedGoingAhead(page: Page, fake: Awaited<ReturnType<typeof fakeTech>>) {
   fake.type = "consultation";

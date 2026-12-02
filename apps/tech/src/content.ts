@@ -994,6 +994,8 @@ export const closeOut = localised({
     /** "Mane Man Natural 8×10 1B is in your kit. Fit from 2:30 pm." */
     line: (piece: string, time: string) => `${piece} is in your kit. Fit from ${time}.`,
     paysLink: "Nothing to pay now. The client pays by link once fitted.",
+    /** Where the client pays in their app before the fit. */
+    paysApp: "The client approves and pays in their app before you fit.",
     /** While online payment is off (ADR 0209): paid by UPI at the visit. */
     paysAtVisit: "Nothing to pay now. The client pays by UPI once fitted.",
     action: "Book the fit",
@@ -1142,6 +1144,8 @@ export const oneVisit = localised({
     `Ends as a consultation. Ops will call to book ${product}; it’s paid at that visit.`,
   /** Closing as done, once the client decided against the fit. */
   endsAsConsultation: "Ends as a free consultation. Nothing to pay.",
+  /** Closing as done, the fit booked for later where the client pays in their app first: ops book a prepaid fit. */
+  endsBookLater: "Ends as a consultation. Ops will call to book the fit.",
   /** Closing as done, once the client chose a hair system: by its name in the console. */
   linkFor: (product: string) => `Closing sends the client a payment link for ${product}.`,
   /** A product the card no longer names, for linkFor. */
@@ -1451,6 +1455,28 @@ export const signOff = localised({
     record: "Record and go on",
     close: "Close",
   },
+} as const);
+
+/**
+ * A one visit's hair system sent to the client to approve and pay for in their app before the fit starts
+ * (docs/decisions/0358-the-fit-is-paid-before-it-starts.md). Never an amount.
+ */
+export const fitApproval = localised({
+  send: "Send to the client to approve",
+  waiting: "Waiting for the client to approve and pay",
+  waitingLine: "In their Mane Man app",
+  check: "Check payment",
+  checking: "Checking…",
+  notPaid: "Not paid yet",
+  needsSignal: "Needs signal",
+  change: "Change hair system",
+  cannotPay: "Can’t pay in the app",
+  notThisOne: "The client wants another hair system",
+  paid: "Paid. Start the fit.",
+  free: "Nothing to pay. Start the fit.",
+  /** "Paid for Mane Man Natural. Ops refund it before another is sent." */
+  paidFor: (product: string) => `Paid for ${product}. Ops refund it before another is sent.`,
+  unfinished: "Waiting for the client to pay",
 } as const);
 
 /** Ask ops to reschedule, from the job (./job/Reschedule.tsx). */

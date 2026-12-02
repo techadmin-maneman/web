@@ -71,6 +71,16 @@ export interface FitTodayAt {
   readonly ending: Ending | null;
 }
 
+/** How the client pays for the fit booked at the door, as the offer says it: a line for each way, read when drawn. */
+function paysLine(paysBy: FitTodayOffer["pays_by"]): string {
+  const lines: Readonly<Record<FitTodayOffer["pays_by"], string>> = {
+    app: copy.paysApp,
+    link: copy.paysLink,
+    at_visit: copy.paysAtVisit,
+  };
+  return lines[paysBy];
+}
+
 /** Fit today's state for a consultation the client is going ahead from; nothing asked for any other close. */
 export function useFitToday(job: Job, goingAhead: boolean): FitTodayAt {
   const asks = goingAhead && job.type === "consultation" && !job.one_visit;
@@ -146,7 +156,7 @@ export function FitToday({ job }: { readonly job: Job }) {
     <section className={styles.section} aria-labelledby="closed-fit-today">
       <SectionHead id="closed-fit-today" title={copy.title} />
       <p className={styles.fitLine}>{copy.line(offer.stock_name, keptWhole(clock(offer.starts_at)))}</p>
-      <p className={styles.fitPays}>{offer.pays_by === "link" ? copy.paysLink : copy.paysAtVisit}</p>
+      <p className={styles.fitPays}>{paysLine(offer.pays_by)}</p>
       <Button
         variant="outline"
         size="action"

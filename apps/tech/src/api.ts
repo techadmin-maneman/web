@@ -223,6 +223,12 @@ export const api = {
   /** Books it, with this technician, as a consultation and fit in one visit. Asked straight, with signal. */
   bookFitToday: (jobId: string) =>
     client.post("/api/tech/jobs/{id}/fit-today", { path: { id: jobId }, patience: PATIENCE_MS.write }),
+  /**
+   * Whether the client has paid for the hair system sent to them, asked of Razorpay where its word has not come
+   * (docs/decisions/0358-the-fit-is-paid-before-it-starts.md). Asked straight, with signal.
+   */
+  checkFitPayment: (jobId: string) =>
+    client.post("/api/tech/jobs/{id}/fit-approval/check", { path: { id: jobId }, patience: PATIENCE_MS.write }),
   /** A one visit's payment link texted to the client again, from the close. Asked straight, with signal. */
   resendLink: (jobId: string) =>
     client.post("/api/tech/jobs/{id}/payment-link/resend", { path: { id: jobId }, patience: PATIENCE_MS.write }),
