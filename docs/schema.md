@@ -564,8 +564,8 @@ Made by `0114_conversations.sql`; changed by `0115_chat_replies.sql`, `0248_chat
 | `created_at` | TEXT | no |  |  |  |
 | `delivery` | TEXT | yes |  |  | For a reply: sent, or failed with why; null for the client's messages and staff's notes. |
 | `failure` | TEXT | yes |  |  |  |
-| `delivered_at` | TEXT | yes |  |  |  |
-| `read_at` | TEXT | yes |  |  |  |
+| `delivered_at` | TEXT | yes |  |  | When WhatsApp delivered our reply to the client's phone, as MSG91 reported it; null until then, and for the rest. |
+| `read_at` | TEXT | yes |  |  | When the client read our reply, as MSG91 reported it; null until then, and for the rest. |
 
 Indexes:
 

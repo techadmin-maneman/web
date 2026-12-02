@@ -24,15 +24,10 @@ import { ARJUN, IMRAN, STRANGER } from "./ops-messages-fixtures.ts";
 import { phoneWords } from "../../apps/ops/src/lib/phone.ts";
 
 const LEAVE = { id: "7b0c8e3a-4d59-4a6b-8c7d-2e3f4a5b6c7d", from: "2026-10-20", to: "2026-10-22" };
-/** Our reply in a chat, sent or failed, and when the client read it, delivered by then. */
-const ourReply = (at: string, text: string, delivery: string, read_at: string | null = null) => ({
-  kind: "out",
-  at,
-  author: "care@maneman.test",
-  text,
-  delivery,
-  delivered_at: read_at,
-  read_at,
+/** Our reply in a chat: sent, read (delivered by then) or not; or refused, with WhatsApp's code. */
+const ourReply = (at: string, text: string, read_at: string | null = null, refused?: string) => ({
+  ...{ kind: "out", at, author: "care@maneman.test", text, delivery: refused === undefined ? "sent" : "failed" },
+  ...{ delivered_at: read_at, read_at, refusal: refused === undefined ? null : { code: refused } },
 });
 
 const LATE = {
@@ -101,7 +96,7 @@ beforeEach(() => {
         if (address.pathname === "/api/care-team/leave") return Promise.resolve(Response.json({ id: LEAVE.id }));
         if (address.pathname === "/api/care-team/move-all") return Promise.resolve(Response.json({ moved: 12 }));
         if (address.pathname.startsWith("/api/care-team/")) return Promise.resolve(Response.json({ ok: true }));
-        const replied = ourReply("2026-09-21T05:20:00.000Z", "Yes, 6 pm works.", "sent");
+        const replied = ourReply("2026-09-21T05:20:00.000Z", "Yes, 6 pm works.");
         return Promise.resolve(
           Response.json({
             conversation: { ...ARJUN, state: "waiting" },
@@ -181,6 +176,7 @@ beforeEach(() => {
           delivery: null,
           delivered_at: null,
           read_at: null,
+          refusal: null,
         };
         return Promise.resolve(
           Response.json({ conversation: IMRAN, items: [said], close_reason: null, piece_report: null }),
@@ -207,8 +203,8 @@ beforeEach(() => {
                 delivered_at: "2026-09-20T04:00:05.000Z",
                 read_at: null,
               },
-              ourReply("2026-09-20T05:00:00.000Z", "Your visit is at 6 pm.", "failed"),
-              ourReply("2026-09-20T05:10:00.000Z", "See you at 6 pm.", "sent", "2026-09-20T05:12:00.000Z"),
+              ourReply("2026-09-20T05:00:00.000Z", "Your visit is at 6 pm.", null, "131047"),
+              ourReply("2026-09-20T05:10:00.000Z", "See you at 6 pm.", "2026-09-20T05:12:00.000Z"),
               {
                 kind: "in",
                 at: ARJUN.last_message_at,
@@ -217,6 +213,7 @@ beforeEach(() => {
                 delivery: null,
                 delivered_at: null,
                 read_at: null,
+                refusal: null,
               },
             ],
           }),
@@ -314,10 +311,10 @@ describe("the Messages page", () => {
     const [refused, delivered] = [...document.body.querySelectorAll("li")].filter((each) =>
       each.textContent.includes("6 pm."),
     );
-    expect(refused?.textContent).toContain(copy.thread.undelivered);
+    expect(refused?.textContent).toContain(copy.thread.refused("131047"));
     expect(refused?.textContent).not.toContain(` · ${copy.thread.delivered}`);
     expect(delivered?.textContent).toContain(` · ${copy.thread.delivered} · ${copy.thread.read}`);
-    expect(delivered?.textContent).not.toContain(copy.thread.undelivered);
+    expect(delivered?.textContent).not.toContain("Not ");
     // Beneath what they wrote, who by their first name, and when.
     expect(document.body.textContent).toContain("Arjun · ");
   });

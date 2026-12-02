@@ -6,6 +6,7 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { Settings } from "../../../src/config/settings.ts";
 import { outstandingTasks } from "../../../src/domain/ops/tasks.ts";
+import { readPersonData } from "../../../src/domain/privacy/data-export.ts";
 import { TASK_SLA_HOURS } from "../../../src/policy/tasks.ts";
 import {
   appFor,
@@ -84,7 +85,13 @@ const post = (body: unknown) =>
 
 interface Thread {
   conversation: { state: string; waiting_since: string | null };
-  items: { kind: string; delivery: string | null; delivered_at: string | null; read_at: string | null }[];
+  items: {
+    kind: string;
+    delivery: string | null;
+    delivered_at: string | null;
+    read_at: string | null;
+    refusal: { code: string | null } | null;
+  }[];
 }
 
 const thread = async () =>
@@ -127,9 +134,23 @@ describe("a Care reply WhatsApp refused", () => {
       delivered_at: null,
       read_at: null,
     });
-    const { conversation } = await thread();
+    const { conversation, items } = await thread();
+    expect(items.at(-1)).toEqual(expect.objectContaining({ kind: "out", refusal: { code: "131047" } }));
     expect(conversation).toEqual(expect.objectContaining({ state: "open", waiting_since: WROTE }));
     expect(await waitingChats()).toEqual([expect.objectContaining({ group: "unanswered_chat", id: THREAD })]);
+  });
+
+  it("opens a chat Care closed meanwhile, and leaves one where Care have written since as it is", async () => {
+    await replied("req-0");
+    await env.DB.prepare(
+      "UPDATE conversations SET state = 'closed', closed_at = ?2, closed_by = 'care@maneman.test' WHERE id = ?1",
+    )
+      .bind(THREAD, REPLIED)
+      .run();
+    await post(report("req-0", "failed", AGAIN));
+    expect(
+      await env.DB.prepare("SELECT state, closed_at, closed_by FROM conversations WHERE id = ?1").bind(THREAD).first(),
+    ).toEqual({ state: "open", closed_at: null, closed_by: null });
   });
 
   it("leaves the chat as it is where Care have written since", async () => {
@@ -140,12 +161,37 @@ describe("a Care reply WhatsApp refused", () => {
     expect((await thread()).conversation.state).toBe("waiting");
   });
 
-  it("changes nothing once it was delivered, or when the report comes again", async () => {
+  it("changes nothing once it was delivered", async () => {
     await replied("req-1");
     await post(report("req-1", "delivered"));
     await post(report("req-1", "failed", AGAIN));
     expect(await reply("req-1")).toEqual(expect.objectContaining({ delivery: "sent", failure: null }));
     expect((await thread()).conversation.state).toBe("waiting");
+  });
+});
+
+describe("the client's data export", () => {
+  it("carries when our reply reached them and when they read it", async () => {
+    await replied("req-1");
+    await post(report("req-1", "read"));
+    const held = (await readPersonData(env.DB, env.BACKUPS, "p1")) as { chats: Record<string, unknown>[] };
+    expect(held.chats).toEqual([
+      expect.objectContaining({ direction: "in", delivered_at: null, read_at: null }),
+      expect.objectContaining({ direction: "out", delivered_at: NOW.toISOString(), read_at: NOW.toISOString() }),
+    ]);
+  });
+});
+
+describe("a reply that failed at the send", () => {
+  it("leaves the chat listed as waiting on us since the client wrote", async () => {
+    await env.DB.prepare("UPDATE conversations SET state = 'open' WHERE id = ?1").bind(THREAD).run();
+    await replied("req-1");
+    await env.DB.prepare("UPDATE chat_messages SET delivery = 'failed', failure = 'HTTP 400' WHERE id = 'req-1'").run();
+    const listed = await (
+      await request(appFor("local", fakeDependencies(), {}, "ops"), "/api/conversations?view=open")
+    ).json<{ conversations: { id: string; waiting_since: string | null }[] }>();
+    expect(listed.conversations).toEqual([expect.objectContaining({ id: THREAD, waiting_since: WROTE })]);
+    expect((await thread()).items.at(-1)).toEqual(expect.objectContaining({ delivery: "failed", refusal: null }));
   });
 });
 

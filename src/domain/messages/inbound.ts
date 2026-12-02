@@ -110,8 +110,8 @@ export async function takeInbound(context: InboundContext, events: readonly Inbo
 
 /**
  * Marks our message failed, with WhatsApp's code: one sent and not yet delivered, so a report repeated, or one coming
- * after a receipt, changes nothing. A Care reply refused puts its chat back to waiting on us, unless Care have since
- * written again.
+ * after a receipt, changes nothing. A Care reply refused puts its chat, waiting on the client or closed, back to
+ * waiting on us, unless Care have since written again.
  */
 async function recordRefusal(
   { db, now }: InboundContext,
@@ -137,8 +137,8 @@ async function recordRefusal(
   if (refused !== undefined && refused.author !== AUTO_REPLY) {
     await db
       .prepare(
-        `UPDATE conversations SET state = 'open', updated_at = ?3
-         WHERE id = ?1 AND state = 'waiting'
+        `UPDATE conversations SET state = 'open', closed_at = NULL, closed_by = NULL, updated_at = ?3
+         WHERE id = ?1 AND state IN ('waiting', 'closed')
            AND NOT EXISTS (SELECT 1 FROM chat_messages m WHERE m.conversation_id = ?1 AND m.direction = 'out'
              AND m.author <> ?4 AND m.sent_at > ?2 AND COALESCE(m.delivery, 'sent') = 'sent')`,
       )

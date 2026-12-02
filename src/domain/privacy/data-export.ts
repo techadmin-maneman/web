@@ -50,9 +50,11 @@ export const EXPORT_QUERIES = {
   discount_codes: `SELECT c.code, u.amount_off, u.given_by, u.created_at, u.removed_at, u.removed_by
     FROM discount_code_uses u JOIN discount_codes c ON c.id = u.code_id WHERE u.person_id = ?1 ORDER BY u.created_at`,
   credits: "SELECT kind, visits, expires_at, created_at FROM credit_ledger WHERE person_id = ?1 ORDER BY created_at",
-  // Their chats with the Care team, and when each thread began, ended and last moved; never staff's notes. A thread
-  // from their number not yet linked to them, begun before they were a client, is theirs too.
-  chats: `SELECT c.created_at AS thread, c.last_message_at, c.closed_at, c.close_reason, m.direction, m.text, m.sent_at
+  // Their chats with the Care team, when each thread began, ended and last moved, and when our replies reached them and
+  // were read; never staff's notes. A thread from their number not yet linked to them, begun before they were a client,
+  // is theirs too.
+  chats: `SELECT c.created_at AS thread, c.last_message_at, c.closed_at, c.close_reason, m.direction, m.text, m.sent_at,
+      m.delivered_at, m.read_at
     FROM conversations c LEFT JOIN chat_messages m ON m.conversation_id = c.id AND m.direction <> 'note'
     WHERE c.person_id = ?1
       OR (c.person_id IS NULL AND c.mobile_e164 = (SELECT mobile_e164 FROM people WHERE id = ?1))
@@ -174,6 +176,8 @@ interface ChatLine {
   readonly direction: string | null;
   readonly text: string | null;
   readonly sent_at: string | null;
+  readonly delivered_at: string | null;
+  readonly read_at: string | null;
 }
 
 /** Their chats with the messages of each thread quiet a year beside them, from its archive file; never staff's notes. */
@@ -189,13 +193,15 @@ async function withArchivedChats(
        WHERE person_id = ?1 AND archive_key IS NOT NULL`,
     )
     .bind(personId)
-    .all<Omit<ChatLine, "direction" | "text" | "sent_at"> & { archive_key: string }>();
+    .all<Omit<ChatLine, "direction" | "text" | "sent_at" | "delivered_at" | "read_at"> & { archive_key: string }>();
   if (threads.length === 0) return [...lines];
   const archived: ChatLine[] = [];
   for (const { archive_key: key, ...thread } of threads) {
     for (const message of await archivedMessages(archive, key)) {
       if (message.direction === "note") continue;
-      archived.push({ ...thread, direction: message.direction, text: message.text, sent_at: message.sent_at });
+      // An archive file keeps no receipts: they leave with the rows (./chat-archive.ts).
+      const { direction, text, sent_at } = message;
+      archived.push({ ...thread, direction, text, sent_at, delivered_at: null, read_at: null });
     }
   }
   // A thread with nothing left in D1 has its line of no message, which the archive's messages stand in for.

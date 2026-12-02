@@ -30,12 +30,12 @@ async function chat(id: string, personId: string, opened: string, closed: { at: 
     .run();
 }
 
-async function reply(conversationId: string, sentAt: string) {
+async function reply(conversationId: string, sentAt: string, delivery: "sent" | "failed" = "sent") {
   await env.DB.prepare(
     `INSERT INTO chat_messages (id, conversation_id, direction, author, text, sent_at, created_at, delivery)
-     VALUES (?1, ?2, 'out', ?3, 'On it.', ?4, ?4, 'sent')`,
+     VALUES (?1, ?2, 'out', ?3, 'On it.', ?4, ?4, ?5)`,
   )
-    .bind(crypto.randomUUID(), conversationId, ASHA, sentAt)
+    .bind(crypto.randomUUID(), conversationId, ASHA, sentAt, delivery)
     .run();
 }
 
@@ -71,5 +71,12 @@ describe("the Care numbers", () => {
       ]) as unknown,
       by_person: [{ email: ASHA, chats: 1, median_minutes: 30, within_target: 1 }],
     });
+  });
+
+  // A reply that never reached the client, at the send or refused after it, is no reply.
+  it("count a reply that failed as none", async () => {
+    await reply("cv-03", at("09:45"), "failed");
+    const answer = await request(opsAs(person(ASHA)), "/api/care-numbers?days=7");
+    expect(await answer.json()).toMatchObject({ replies: { chats: 3, median_minutes: 30, within_target: 2 / 3 } });
   });
 });

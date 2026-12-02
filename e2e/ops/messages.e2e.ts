@@ -80,6 +80,7 @@ test("lists the chats waiting on us, and opens one with our automatic messages i
           delivery: "failed",
           delivered_at: null,
           read_at: null,
+          refusal: { code: "131047" },
         },
         {
           kind: "out",
@@ -89,6 +90,7 @@ test("lists the chats waiting on us, and opens one with our automatic messages i
           delivery: "sent",
           delivered_at: "2026-09-20T05:40:04.000Z",
           read_at: "2026-09-20T05:41:00.000Z",
+          refusal: null,
         },
         {
           kind: "in",
@@ -98,6 +100,7 @@ test("lists the chats waiting on us, and opens one with our automatic messages i
           delivery: null,
           delivered_at: null,
           read_at: null,
+          refusal: null,
         },
         // One WhatsApp refused after it was sent (docs/decisions/0276-a-message-whatsapp-refuses.md).
         {
@@ -138,7 +141,7 @@ test("lists the chats waiting on us, and opens one with our automatic messages i
     page.getByText(copy.thread.auto("Visit reminder", [copy.thread.delivered, copy.thread.read])),
   ).toBeVisible();
   const replies = page.getByRole("region", { name: copy.thread.title("Arjun Mehta") }).getByRole("listitem");
-  await expect(replies.filter({ hasText: "Your visit is at 6 pm." })).toContainText(copy.thread.undelivered);
+  await expect(replies.filter({ hasText: "Your visit is at 6 pm." })).toContainText(copy.thread.refused("131047"));
   await expect(replies.filter({ hasText: "See you at 6 pm." })).toContainText(
     ` · ${copy.thread.delivered} · ${copy.thread.read}`,
   );
@@ -358,6 +361,7 @@ test("holds the first chat it opened when a later read puts another chat first",
           delivery: null,
           delivered_at: null,
           read_at: null,
+          refusal: null,
         },
       ],
       close_reason: null,
@@ -395,6 +399,7 @@ test("keeps a chat open when, read again, the list it was opened from no longer 
           delivery: null,
           delivered_at: null,
           read_at: null,
+          refusal: null,
         },
       ],
       close_reason: null,

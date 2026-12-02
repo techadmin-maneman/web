@@ -32157,6 +32157,10 @@ export interface components {
             delivered_at: string | null;
             /** @description When the client read a reply; null until then, and for the client's messages and notes. */
             read_at: string | null;
+            /** @description Where WhatsApp refused a reply after it was sent: its code, as 131047, or null where it gave none. Null for the rest. */
+            refusal: {
+                code: string | null;
+            } | null;
         } | {
             /** @enum {string} */
             kind: "auto";

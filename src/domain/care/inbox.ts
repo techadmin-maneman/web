@@ -4,6 +4,7 @@
 
 import { idWithinReach } from "../clients/places.ts";
 import { replyBy, type CareHours } from "../../policy/care-hours.ts";
+import { refusalOf } from "../../policy/message-refusals.ts";
 import { AUTO_REPLY } from "./after-hours.ts";
 import { archivedMessages } from "./chat-archive.ts";
 import { giveCarePerson } from "./care-people.ts";
@@ -253,6 +254,8 @@ type ThreadItem =
       /** For a reply, when WhatsApp delivered it and when the client read it; null until then, and for the rest. */
       readonly delivered_at: string | null;
       readonly read_at: string | null;
+      /** For a reply WhatsApp refused after it was sent, its code; null for the rest. */
+      readonly refusal: { readonly code: string | null } | null;
     }
   | {
       readonly kind: "auto";
@@ -263,6 +266,9 @@ type ThreadItem =
       readonly delivered_at: string | null;
       readonly read_at: string | null;
     };
+
+/** What the client wrote, our reply or a note. */
+type SaidItem = Extract<ThreadItem, { kind: "in" | "out" | "note" }>;
 
 export interface Thread {
   readonly conversation: ConversationRow;
@@ -326,11 +332,11 @@ export async function conversationThread(
     .first<ListRow & { archive_key: string | null; holder_id: string | null }>();
   if (row === null) return null;
   const { chat, auto } = await readAll(db, {
-    chat: read<ThreadItem & { id: string }>(
+    chat: read<Omit<SaidItem, "refusal"> & { id: string; failure: string | null }>(
       db
         .prepare(
-          `SELECT id, direction AS kind, sent_at AS at, author, text, delivery, delivered_at, read_at FROM chat_messages
-         WHERE conversation_id = ?1
+          `SELECT id, direction AS kind, sent_at AS at, author, text, delivery, delivered_at, read_at, failure
+         FROM chat_messages WHERE conversation_id = ?1
          ORDER BY sent_at DESC LIMIT ?2`,
         )
         .bind(id, THREAD_ITEMS),
@@ -357,8 +363,9 @@ export async function conversationThread(
       delivery: message.delivery,
       delivered_at: null,
       read_at: null,
+      refusal: refusalOf(message.failure),
     }));
-  const said: ThreadItem[] = chat.map(({ id: _id, ...item }) => item);
+  const said: ThreadItem[] = chat.map(({ id: _id, failure, ...item }) => ({ ...item, refusal: refusalOf(failure) }));
   const items = [...archived, ...said, ...auto]
     .sort((one, other) => one.at.localeCompare(other.at))
     .slice(-THREAD_ITEMS);
