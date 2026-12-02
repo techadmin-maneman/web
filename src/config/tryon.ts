@@ -77,4 +77,4 @@ export const LOOK_COOKIE = "mm_look";
 export const RESULT_LINK_MESSAGE_TTL_MS = HOUR_MS;
 
 /** YouCam units left below which ops are told, hourly, to buy more (docs/reference/youcam-api-notes.md). */
-export const YOUCAM_UNIT_FLOOR = 500;
+export const YOUCAM_UNIT_FLOOR = 100;
