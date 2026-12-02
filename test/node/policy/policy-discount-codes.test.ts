@@ -11,8 +11,10 @@ import {
   isCodeText,
   normalisedCode,
   termsRefusal,
+  undiscounted,
   type CodeState,
 } from "../../../src/policy/discount-codes.ts";
+import { exGst, withGst } from "../../../src/config/gst.ts";
 
 /** A code that applies: on, no end, no limit, any client as often as they like, and every kind it can cover. */
 const OPEN: CodeState = {
@@ -60,23 +62,39 @@ describe("discount codes", () => {
     // Rs. 32,000 with its 18% in it, kept as set rather than worked back from what it is before GST.
     const price = { amount_ex_gst: 2_711_864, amount: 3_200_000, gst_percent: 18 };
     expect(discounted(price, 0)).toEqual(price);
-    // Rs. 2,000 at 18% is Rs. 1,694.92 before GST, which GST added back makes Rs. 2,000.01.
+    // Rs. 2,000 at 18% is Rs. 1,694.92 before GST, which GST added back makes Rs. 2,000.01: the client pays Rs. 2,000.
     const odd = { amount_ex_gst: 169_492, amount: 200_000, gst_percent: 18 };
     expect(discounted(odd, 0).amount).toBe(200_000);
-    expect(discounted({ amount_ex_gst: odd.amount_ex_gst, gst_percent: 18 }, 0).amount).toBe(200_001);
+    expect(discounted({ amount_ex_gst: odd.amount_ex_gst, gst_percent: 18 }, 0)).toEqual(odd);
   });
 
-  it("takes whole rupees off, so GST at 18% is two equal halves, as Books works it out", () => {
-    // Rs. 2,547 less 15% was charged Rs. 2,554.64, while Books' CGST 9% and SGST 9% came to Rs. 2,554.65.
-    const halfOfGst = (exGst: number) => Math.round((exGst * 9) / 100);
+  it("comes to a whole rupee for the client, its figure before GST worked out from that", () => {
+    // 99% off Rs. 21,000 with its 18% in it: Rs. 17,619 off before GST is Rs. 20,790.42 with it, which left Rs. 209.58.
+    const essential = { amount_ex_gst: 1_779_661, amount: 2_100_000, gst_percent: 18 };
+    const off = amountOff({ kind: "percent", value: 99, cap: null }, essential.amount_ex_gst);
+    expect(off).toBe(1_761_900);
+    expect(discounted(essential, off)).toEqual({ amount_ex_gst: 17_797, amount: 21_000, gst_percent: 18 });
+    // Half a rupee goes to the client: Rs. 25 off is Rs. 29.50 with its GST, so Rs. 20,970.50 is Rs. 20,970.
+    expect(discounted(essential, 2_500).amount).toBe(2_097_000);
+  });
+
+  it("gives back the price as set when the code comes off, whatever paise its rupee rounded away", () => {
     const mismatches: string[] = [];
     for (let rupees = 1; rupees <= 3_100; rupees += 1) {
+      const amount = rupees * 100;
+      const price = { amount_ex_gst: exGst(amount, 18), amount, gst_percent: 18 };
       for (let percent = 1; percent <= 100; percent += 1) {
-        const price = { amount_ex_gst: rupees * 100, gst_percent: 18 };
         const off = amountOff({ kind: "percent", value: percent, cap: null }, price.amount_ex_gst);
         const sold = discounted(price, off);
-        const books = sold.amount_ex_gst + 2 * halfOfGst(sold.amount_ex_gst);
-        if (off % 100 !== 0 || sold.amount !== books) mismatches.push(`Rs. ${String(rupees)} less ${String(percent)}%`);
+        const exact = Math.max(0, amount - withGst(off, 18));
+        const back = undiscounted(sold, off);
+        const wrong =
+          sold.amount % 100 !== 0 ||
+          Math.abs(sold.amount - exact) > 50 ||
+          sold.amount_ex_gst !== (sold.amount === exact ? price.amount_ex_gst - off : exGst(sold.amount, 18)) ||
+          back.amount !== price.amount ||
+          back.amount_ex_gst !== price.amount_ex_gst;
+        if (wrong) mismatches.push(`Rs. ${String(rupees)} less ${String(percent)}%`);
       }
     }
     expect(mismatches).toEqual([]);

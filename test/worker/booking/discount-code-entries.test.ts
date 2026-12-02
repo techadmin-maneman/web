@@ -84,9 +84,9 @@ describe("the client, at the app's pay step", () => {
     await make();
     const hold = await heldService(PERSON);
     expect(hold.price).toEqual({ amount_ex_gst: 169_492, amount: 200_000, gst_percent: 18 });
-    // 10% of Rs. 1,694.92 is Rs. 169 in whole rupees, Rs. 199.42 with its GST.
+    // 10% of Rs. 1,694.92 is Rs. 169 in whole rupees, Rs. 199.42 with its GST: Rs. 1,800.58 is Rs. 1,801 to pay.
     const entered = await (await enter(PERSON, hold.id, "TENPC")).json<HoldAnswer>();
-    expect(entered.price).toEqual({ amount_ex_gst: 152_592, amount: 180_058, gst_percent: 18 });
+    expect(entered.price).toEqual({ amount_ex_gst: 152_627, amount: 180_100, gst_percent: 18 });
     expect(entered.discount?.list_price).toMatchObject({ amount: 200_000 });
     const removed = await call(PERSON, `/api/holds/${hold.id}/discount-code`, { method: "DELETE" });
     expect(await removed.json()).toMatchObject({ price: { amount_ex_gst: 169_492, amount: 200_000 } });

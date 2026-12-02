@@ -3,7 +3,7 @@
 // (src/domain/money/discount-codes.ts). The invoice then shows the price, the discount and the total
 // (src/domain/books/books-invoices.ts).
 
-import { withGst } from "../config/gst.ts";
+import { exGst, withGst } from "../config/gst.ts";
 import type { VisitType } from "../config/visit-types.ts";
 import { takesCredit } from "./referral-reward.ts";
 
@@ -72,20 +72,58 @@ function percentOff(terms: DiscountTerms, priceExGst: number): number {
 }
 
 /**
- * A price with the discount taken off before GST. A price that carries what the client pays, as ops set it with its
- * GST, loses the discount with its GST added, as Books takes a discount before tax off a GST-inclusive line, so the
- * invoice totals what was paid and the code taken off again gives back the price as set; any other is charged GST on
- * what is left.
+ * A price with the discount taken off before GST, and what the client pays coming to a whole rupee. A price that
+ * carries what the client pays, as ops set it with its GST, loses the discount with its GST added, as Books takes a
+ * discount before tax off a GST-inclusive line; any other is charged GST on what is left. Paise left over go to the
+ * nearest rupee, and its figure before GST is worked out from that.
  */
 export function discounted(
   price: { readonly amount_ex_gst: number; readonly gst_percent: number; readonly amount?: number },
   off: number,
 ): { amount_ex_gst: number; amount: number; gst_percent: number } {
-  const exGst = Math.max(0, price.amount_ex_gst - off);
-  const left = (amount: number) => ({ amount_ex_gst: exGst, amount, gst_percent: price.gst_percent });
-  if (price.amount === undefined) return left(withGst(exGst, price.gst_percent));
-  if (exGst === 0) return left(0);
+  const exact = exactlyDiscounted(price, off);
+  return inWholeRupees(exact, clientsRupee(exact.amount));
+}
+
+function exactlyDiscounted(
+  price: { readonly amount_ex_gst: number; readonly gst_percent: number; readonly amount?: number },
+  off: number,
+): { amount_ex_gst: number; amount: number; gst_percent: number } {
+  const beforeGst = Math.max(0, price.amount_ex_gst - off);
+  const left = (amount: number) => ({ amount_ex_gst: beforeGst, amount, gst_percent: price.gst_percent });
+  if (price.amount === undefined) return left(withGst(beforeGst, price.gst_percent));
+  if (beforeGst === 0) return left(0);
   return left(Math.max(0, price.amount - withGst(off, price.gst_percent)));
+}
+
+/**
+ * A discounted price with its code's figure put back, as `discounted` took it off: the paise its rupee rounded away
+ * come back with it, so the price as set comes back.
+ */
+export function undiscounted(
+  price: { readonly amount_ex_gst: number; readonly amount: number; readonly gst_percent: number },
+  off: number,
+): { amount_ex_gst: number; amount: number; gst_percent: number } {
+  const exact = {
+    amount_ex_gst: price.amount_ex_gst + off,
+    amount: price.amount + withGst(off, price.gst_percent),
+    gst_percent: price.gst_percent,
+  };
+  return inWholeRupees(exact, Math.round(exact.amount / PAISE_PER_RUPEE) * PAISE_PER_RUPEE);
+}
+
+/** Half a rupee or less goes in the client's favour, so `undiscounted` rounds a half the other way to undo it. */
+function clientsRupee(paise: number): number {
+  const over = paise % PAISE_PER_RUPEE;
+  return over > PAISE_PER_RUPEE / 2 ? paise - over + PAISE_PER_RUPEE : paise - over;
+}
+
+function inWholeRupees(
+  exact: { amount_ex_gst: number; amount: number; gst_percent: number },
+  amount: number,
+): { amount_ex_gst: number; amount: number; gst_percent: number } {
+  if (amount === exact.amount) return exact;
+  return { amount_ex_gst: exGst(amount, exact.gst_percent), amount, gst_percent: exact.gst_percent };
 }
 
 /** A code as it stands when it is entered: whether it is on, its limits, and how far they are used. */
