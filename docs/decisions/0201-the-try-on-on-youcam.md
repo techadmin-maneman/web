@@ -1,6 +1,6 @@
 # 0201. The try-on on YouCam
 
-- Status: accepted
+- Status: accepted; point 8 amended on the owner's ruling of 2 December 2026
 - Date: 2026-10-14
 - Topic: The try-on
 - Supersedes [0018](0018-one-look-pro-only-lead-notices.md) on the endpoint and the colour; amends [0014](0014-try-on-api.md) and [0015](0015-render-pipeline.md)
