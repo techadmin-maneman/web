@@ -217,7 +217,7 @@ export const auditCall = createMiddleware<AppEnv>(async (c, next) => {
   if (identity === undefined) throw new Error("auditCall runs after requireAccess");
   const route = answeringRoute(c);
   if (route === null || UNAUDITED_ROUTES.has(route)) return next();
-  const asks = (await onlyAsks(c)) ? { asks: true } : {};
+  const asks: Readonly<Record<string, boolean>> = (await onlyAsks(c)) ? { asks: true } : {};
   return writtenFirst(c, callEntry(c, { actor: auditActorOf(identity), action: "ops.call", route }, asks), next);
 });
 
