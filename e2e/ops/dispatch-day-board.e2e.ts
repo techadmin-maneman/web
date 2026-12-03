@@ -110,3 +110,40 @@ test("pins the visits nobody is on at the top, and assigns one to a technician f
   await free.getByRole("button", { name: /^Assign / }).click();
   await expect(page.getByRole("dialog").getByLabel(copy.move.start)).toHaveValue(today.starts_at);
 });
+
+type Block = (typeof BOARD.technicians)[number]["days"][number]["blocks"][number];
+
+/** Friday with a first fit to come, a consultation and fit late, and a first fit late, each on its own row. */
+const FITS = {
+  ...BOARD,
+  technicians: BOARD.technicians.map((row, index) => ({
+    ...row,
+    days: row.days.map((day, at) => {
+      if (at !== 0) return day;
+      const blocks = day.blocks.map((block, n): Block => {
+        if (index === 0 && n === 1) return { ...block, type: "first_fit", client: "Fit Due F." };
+        if (index === 1) return { ...block, type: "first_fit", one_visit: true, client: "Late One V." };
+        if (index === 2) return { ...block, type: "first_fit", client: "Late Fit L." };
+        return block;
+      });
+      return { ...day, blocks };
+    }),
+  })),
+};
+
+// A first fit is drawn in the strong fill, and its client's name and time were drawn on it in the page's words, dark on
+// the navy, where nobody could read them (3 Dec 2026). The day reads in both themes, the late ones' too.
+for (const theme of ["light", "dark"] as const) {
+  test(`draws a first fit's words to read on its fill, in the ${theme} theme`, async ({ page }) => {
+    await page.clock.setFixedTime(new Date("2025-09-19T06:30:00.000Z"));
+    await page.addInitScript((chosen) => {
+      localStorage.setItem("mm-ops-theme", chosen);
+    }, theme);
+    await answer(page, { [READ_BOARD]: json(FITS), [READ_ROOM]: json(ROOM) });
+    await page.goto("/dispatch");
+    const day = page.getByRole("table", { name: copy.day.label("Fri 19 Sep") });
+    await expect(day.getByRole("button", { name: "Fit Due F.", exact: true })).toBeVisible();
+    await expect(day.getByRole("button", { name: "Late Fit L." }).first()).toBeVisible();
+    expect(await axeViolations(page)).toEqual([]);
+  });
+}

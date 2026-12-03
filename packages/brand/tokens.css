@@ -280,7 +280,7 @@
   --pick-on: var(--ink);
   --pick-on-text: var(--paper);
   --ui-on-strong: var(--paper); /* words on --ui-strong, and on a filled destructive button */
-  --ui-on-strong-soft: var(--ink-tag); /* words beneath words on --ui-strong: a first fit's time on the dispatch day */
+  --ui-on-strong-soft: var(--ink-tag); /* softer words on --ui-strong, as a first fit's time on the dispatch day */
   --ui-on-strong-warning: var(--error-on-ink); /* a late visit's rule and time on --ui-strong */
   --ui-strong-pressed: var(--ink-deep);
   --ui-error: var(--error-on-paper);
