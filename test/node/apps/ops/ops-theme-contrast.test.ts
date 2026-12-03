@@ -54,6 +54,9 @@ const PAIRS = [
     (words) => [words, "--ui-ground"] as const,
   ),
   ["--ui-on-strong", "--ui-strong"] as const,
+  // A first fit's time on the dispatch day, and a late one's (packages/ui/day-timeline.module.css).
+  ["--ui-on-strong-soft", "--ui-strong"] as const,
+  ["--ui-on-strong-warning", "--ui-strong"] as const,
   ["--nav-text", "--nav-ground"] as const,
   ["--nav-label", "--nav-ground"] as const,
   ["--nav-text-current", "--nav-current"] as const,

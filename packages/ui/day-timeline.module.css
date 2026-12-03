@@ -160,6 +160,16 @@
     border-left-color: var(--visit-one-visit-edge, var(--visit-consultation-edge));
   }
 
+  /* What a visit holds is drawn in the page's words; on the strong fill, in the fill's own: the client's name, and
+     the line beneath it softer, as the redesign draws a first fit. */
+  .fit:not(.done),
+  .oneVisit:not(.done) {
+    --ui-text: var(--ui-on-strong);
+    --ui-text-muted: var(--ui-on-strong-soft);
+    /* Its own edge where it ends, over the next step's dashed one, which would fray the fill. */
+    border-right: var(--hairline) solid var(--ui-strong);
+  }
+
   /* Done, whatever its kind: set back. A late one keeps its kind's fill on the warning's rule. */
   .done.consultation,
   .done.service,
@@ -173,10 +183,15 @@
 
   .late.consultation,
   .late.service,
-  .late.replacement,
+  .late.replacement {
+    border-left-color: var(--status-warning);
+  }
+
+  /* Late on the strong fill: its rule and its time in the warning that reads on it. */
   .late.fit,
   .late.oneVisit {
-    border-left-color: var(--status-warning);
+    border-left-color: var(--ui-on-strong-warning);
+    --ui-text-muted: var(--ui-on-strong-warning);
   }
 
   /* A visit nobody is on: dashed, in the warning's tone. */
