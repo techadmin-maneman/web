@@ -116,7 +116,7 @@ function subjectOf(route: string, ids: Map<string, string>): AuditEntry["subject
 function callEntry(
   c: Context<AppEnv>,
   call: { readonly actor: AuditActor; readonly action: AuditAction; readonly route: string },
-  more: Readonly<Record<string, string>> = {},
+  more: Readonly<Record<string, string | boolean>> = {},
 ): AuditEntry {
   const ids = idsInPath(call.route, c.req.path);
   const path = call.route.replace(/:(\w+)/g, (placeholder, name: string) => ids.get(name) ?? placeholder);
@@ -194,16 +194,31 @@ async function recordRefusal(c: Context<AppEnv>, call: AuditEntry): Promise<void
 }
 
 /**
+ * Whether the call only asks what it would do: a POST sent with `confirm: false` answers with the terms, cancelling a
+ * visit's or launching a pincode's, and changes nothing. It is read from a copy, so the route, and the key its write
+ * is kept under (./idempotency.ts), read the body as it was sent.
+ */
+async function onlyAsks(c: Context<AppEnv>): Promise<boolean> {
+  if (c.req.method !== "POST" || !(c.req.header("content-type") ?? "").includes("application/json")) return false;
+  const body: unknown = await c.req.raw
+    .clone()
+    .json()
+    .catch(() => null);
+  return typeof body === "object" && body !== null && (body as { confirm?: unknown }).confirm === false;
+}
+
+/**
  * Records each call to an Access-protected surface under the identity that made it, and whose record it opens: a
  * change before the handler runs, a look beside it, its answer waiting for the entry. Follows requireAccess. A GET
- * repeated within ten minutes is not recorded again.
+ * repeated within ten minutes is not recorded again. A call that only asks is marked so, and the log reads it as a look.
  */
 export const auditCall = createMiddleware<AppEnv>(async (c, next) => {
   const identity = c.var.accessIdentity;
   if (identity === undefined) throw new Error("auditCall runs after requireAccess");
   const route = answeringRoute(c);
   if (route === null || UNAUDITED_ROUTES.has(route)) return next();
-  return writtenFirst(c, callEntry(c, { actor: auditActorOf(identity), action: "ops.call", route }), next);
+  const asks = (await onlyAsks(c)) ? { asks: true } : {};
+  return writtenFirst(c, callEntry(c, { actor: auditActorOf(identity), action: "ops.call", route }, asks), next);
 });
 
 /** The signed-in client or technician behind the call, and the technician's phone. */
@@ -229,7 +244,8 @@ export const auditSessionCall = createMiddleware<AppEnv>(async (c, next) => {
   const { actor, device } = sessionCallerOf(c);
   const action = actor.kind === "client" ? "client.call" : "tech.call";
   const entry = callEntry(c, { actor, action, route }, device === undefined ? {} : { device });
-  const looks = c.req.method === "GET";
+  // A call that only asks what it would do is a look, as a GET is.
+  const looks = c.req.method === "GET" || (await onlyAsks(c));
   if (looks && (actor.kind === "client" || entry.subject === undefined)) return next();
   return writtenFirst(c, entry, next);
 });

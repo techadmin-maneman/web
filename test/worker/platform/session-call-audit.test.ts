@@ -79,6 +79,17 @@ describe("a signed-in client's call", () => {
     expect(await calls("client.call")).toEqual([]);
   });
 
+  it("writes nothing for asking what cancelling a visit gives back, and the cancel itself once", async () => {
+    const client = await signedIn(PERSON);
+    const path = `/api/appointments/${TODAY_JOB}/cancel`;
+
+    await asClient(client, path, { method: "POST", body: { confirm: false } });
+    expect(await calls("client.call")).toEqual([]);
+
+    await asClient(client, path, { method: "POST", body: { confirm: true } });
+    expect((await calls("client.call")).map((call) => call.detail.route)).toEqual(["/api/appointments/:id/cancel"]);
+  });
+
   it("writes nothing for a call with no session, which names no one", async () => {
     await asClient("mm_app=not-a-session", "/api/sessions/others", { method: "DELETE" });
 

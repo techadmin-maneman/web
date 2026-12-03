@@ -106,6 +106,21 @@ describe("an entry as a sentence", () => {
     expect(sentenceText(said)).toBe("Ops Lead opened the record of Neha Kapoor");
   });
 
+  it("reads asking what cancelling a visit gives back as opening it, not as the cancel", () => {
+    const cancel = { method: "POST", route: "/api/visits/:id/cancel", path: "/api/visits/v-1/cancel" };
+    const said = sentenceOf(
+      entry({ subject: { kind: "appointment", id: "v-1", label: "Neha Kapoor" }, detail: { ...cancel, asks: true } }),
+    );
+    expect(sentenceText(said)).toBe("Ops Lead opened the visit for Neha Kapoor");
+  });
+
+  it("names the member of staff whose Care days were set, and not one's own", () => {
+    const set = (id: string) =>
+      sentenceText(sentenceOf(entry({ action: "care_rota.set", subject: { kind: "staff", id, label: null } })));
+    expect(set("rishabh@maneman.in")).toBe("Ops Lead set the Care days off of Rishabh");
+    expect(set("ops.lead@maneman.in")).toBe("Ops Lead set the Care days off");
+  });
+
   it("never names an actor's own record after their name: a technician handing back their kit", () => {
     const said = sentenceOf(
       entry({
