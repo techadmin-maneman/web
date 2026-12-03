@@ -14,7 +14,7 @@ import { apiNow } from "@maneman/web-kit/clock";
 import { shortDate, todayInIndia } from "@maneman/web-kit/dates";
 import { rupees } from "@maneman/web-kit/money";
 import { api, type Me, type OfferedService } from "../../api.ts";
-import { booking, hairSystems } from "../../content.ts";
+import { booking, hairSystems, pricesIncludeGst } from "../../content.ts";
 import { PackageFacts, type OfferedPackage as Package } from "../../home/index.ts";
 import { whatsappWith } from "../../lib/whatsapp.ts";
 import { useSession } from "../../session.ts";
@@ -114,6 +114,7 @@ function TierChoice(props: {
           inLabel
           priceTerm={hairSystems.replacementPrice}
           price={offered.price}
+          parts={offered.parts}
           months={facts.replace_after_months}
           service={facts.service}
           everyDays={facts.service_every_days}
@@ -167,7 +168,7 @@ export function TierChoices(props: {
         </p>
       )}
       <p className={styles.tierNote}>
-        {`${copy.carries} `}
+        {`${pricesIncludeGst} ${copy.carries} `}
         <TextLink inline href={whatsappWith(copy.asking)}>
           {copy.ask}
         </TextLink>

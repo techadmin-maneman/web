@@ -1,5 +1,6 @@
-// What the client app says of the money of a consultation and fit in one visit: before the visit, what a hair system
-// costs once fitted, after the visit's discount code; after it, the payment still owed and the link Razorpay texted.
+// What the client app says of the money of a consultation and fit in one visit: before the visit, no price, as none is
+// given before the consultation (docs/decisions/0361-prices-after-the-consultation.md), only whether the visit's
+// discount code leaves nothing to pay; after it, the payment still owed and the link Razorpay texted.
 //
 // Before the visit, the code is the one on the visit, or on its hold while it is being booked, or, on a request ops
 // have still to book, the one the client typed on /book, which ops honour as typed.
@@ -12,15 +13,10 @@ import { hairSystemName } from "./payment-links.ts";
 import type { Price } from "./price-book.ts";
 import { offeredProducts } from "../booking/services.ts";
 
-/** What a one visit still to happen costs the client, and only if they go ahead. */
+/** What the client is told of a one visit's money before it: its code, and whether that leaves nothing to pay. */
 export interface OneVisitPrice {
-  /**
-   * In paise, GST included, after the visit's code: the least a hair system offered on the visit's day costs. Null
-   * while none is priced.
-   */
-  readonly amount: number | null;
-  /** The hair systems differ in price, so the amount is where they start. */
-  readonly from: boolean;
+  /** The code takes the whole price off every hair system offered on the visit's day. */
+  readonly covered: boolean;
   /** The discount code on the visit; null for none. */
   readonly code: string | null;
 }
@@ -45,18 +41,17 @@ const pricingCodeOf = (row: PricingCodeRow | null): PricingCode | null =>
   row === null ? null : { code: row.code, terms: termsOf(row), amountOff: row.amount_off };
 
 /** A hair system's price, GST included, with the code taken off before GST as the payment link will. */
-function afterCode(price: Price, code: PricingCode | null): number {
-  if (code === null) return price.amount;
+function afterCode(price: Price, code: PricingCode): number {
   const off = code.amountOff ?? amountOff(code.terms, price.amount_ex_gst);
   return discounted(price, off).amount;
 }
 
-/** What a one visit costs once fitted, by the hair systems offered on its day (India's date) and its code. */
+/** Whether the code leaves nothing to pay on any hair system offered on the visit's day (India's date). */
 async function priceOn(db: D1Database, day: string, code: PricingCode | null): Promise<OneVisitPrice> {
+  if (code === null) return { covered: false, code: null };
   const products = await offeredProducts(db, day);
-  const amounts = products.map((product) => afterCode(product.price, code));
-  const least = amounts.length === 0 ? null : Math.min(...amounts);
-  return { amount: least, from: amounts.some((amount) => amount !== least), code: code?.code ?? null };
+  const covered = products.length > 0 && products.every((product) => afterCode(product.price, code) === 0);
+  return { covered, code: code.code };
 }
 
 /** A one visit booked, priced with the code on it. */

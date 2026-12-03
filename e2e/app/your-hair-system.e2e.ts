@@ -6,9 +6,10 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { fittedClient } from "./fitted.ts";
-import { logIn } from "./signed-in.ts";
+import { logIn, signIn } from "./signed-in.ts";
 import * as appCopy from "../../apps/app/src/content.ts";
 import { rupees } from "../../packages/web-kit/money.ts";
+import { RANGE } from "../../packages/web-kit/range.ts";
 import { assertInContract } from "../contract.ts";
 
 /** Home, with the hair system fitted at the first fit and one alert unread. */
@@ -53,8 +54,36 @@ test("Home shows the hair system worn, its own page every one worn, and the four
   await expect(page.getByRole("heading", { level: 1, name: appCopy.titles.hairSystems })).toBeVisible();
   const essential = page.getByRole("article", { name: "Mane Man Essential" });
   await expect(essential.getByText(copy.wearing)).toBeVisible();
-  await expect(essential.getByText(appCopy.includingGst, { exact: true })).toBeVisible();
-  await expect(essential.getByText(copy.everyWithGst(30), { exact: true })).toBeVisible();
+  // A fitted client is priced: the replacement in its parts, and GST said once (ADR 0361).
+  await expect(essential.getByText(copy.every(30), { exact: true })).toBeVisible();
+  await expect(essential.getByText(appCopy.includingGst, { exact: true })).toHaveCount(0);
+  await expect(page.getByText(appCopy.pricesIncludeGst)).toHaveCount(1);
+  expect(await axeViolations(page)).toEqual([]);
+});
+
+// No price before the consultation, from the API itself (ADR 0361); and the range's three points on each of its own.
+test("a lead compares the four with no price, quoted at the consultation, each with its three points", async ({
+  page,
+}) => {
+  await signIn(page);
+  const copy = appCopy.hairSystems;
+  const real = await page.evaluate(
+    async () => (await fetch("/api/packages")).json() as Promise<{ packages: { code: string; first_fit: unknown }[] }>,
+  );
+  expect(real.packages.length).toBeGreaterThan(0);
+  expect(real.packages.every((each) => each.first_fit === null)).toBe(true);
+  // The range's own codes, which the local database's packages do not use.
+  const ranged = {
+    packages: real.packages.map((each, at) => ({ ...each, code: RANGE[at]?.code ?? each.code })),
+  };
+  assertInContract("client", "GET", "/api/packages", 200, ranged);
+  await page.route("**/api/packages", (route) => route.fulfill({ json: ranged }));
+  await page.goto("/hair-systems");
+  await expect(page.getByText(`${copy.lede} ${copy.ledeUnpriced}`, { exact: true })).toBeVisible();
+  await expect(page.getByText(/Rs\./)).toHaveCount(0);
+  await expect(page.getByText(appCopy.pricesIncludeGst)).toHaveCount(0);
+  const first = page.getByRole("article").first();
+  await expect(first.getByRole("listitem")).toHaveText(copy.points(RANGE[0].facts));
   expect(await axeViolations(page)).toEqual([]);
 });
 
@@ -71,6 +100,7 @@ test("Your hair system gives its service visit's price, GST in it", async ({ pag
     description: null,
     minutes: 90,
     price,
+    parts: null,
   };
   const others = me.booking.services.filter((each) => !(each.type === "service" && each.tier === "essential"));
   const body = { ...me, booking: { ...me.booking, services: [...others, essential] } };

@@ -1,6 +1,14 @@
 // Your hair system and the four compared (design/client-redesign, the piece and compare screens;
 // docs/decisions/0253-replacement-when-due-and-change-of-hair-system.md).
 
+import type { RangeFacts } from "@maneman/web-kit/range";
+
+/** A service visit's interval: "every 4 weeks", "every 30 days". */
+const every = (days: number): string =>
+  days % 7 === 0 ? `every ${String(days / 7)} weeks` : `every ${String(days)} days`;
+
+const capitalised = (words: string): string => `${words.charAt(0).toUpperCase()}${words.slice(1)}`;
+
 /** "Under a month", "1 month", "6 months". */
 const monthsLength = (months: number): string => {
   if (months === 0) return "under a month";
@@ -33,9 +41,18 @@ export const hairSystems = {
   service: "Service",
   /** A service visit's price, on Your hair system: "Rs. 2,000 a visit, including GST". */
   perVisit: (amount: string) => `${amount} a visit, including GST`,
-  every: (days: number) => (days % 7 === 0 ? `every ${String(days / 7)} weeks` : `every ${String(days)} days`),
-  /** Beneath a service visit's price: "every 4 weeks, including GST". */
-  everyWithGst: (days: number) =>
-    `${days % 7 === 0 ? `every ${String(days / 7)} weeks` : `every ${String(days)} days`}, including GST`,
+  every,
+  /** A service visit's interval with no price beside it, before the consultation: "Every 4 weeks". */
+  everyAlone: (days: number) => capitalised(every(days)),
+  /** Before the consultation, when no price is given (ADR 0361). */
+  ledeUnpriced: "Your technician recommends one at your consultation and quotes its price.",
+  /** A first fit's or a replacement's price in its parts: "Hair system Rs. 25,000 + service visit Rs. 1,200". */
+  parts: (hairSystem: string, serviceVisit: string) => `Hair system ${hairSystem} + service visit ${serviceVisit}`,
+  /** Each hair system's three points, the range's facts: "Made for everyday wear", "Fine mono base", "Good hairline". */
+  points: (facts: RangeFacts): string[] => [
+    `Made for ${facts.madeFor.charAt(0).toLowerCase()}${facts.madeFor.slice(1)}`,
+    `${facts.base} base`,
+    `${facts.hairline} hairline`,
+  ],
   failed: "We couldn’t load the hair systems.",
 } as const;

@@ -9976,20 +9976,9 @@ Request body:
 {
   "type": "object",
   "properties": {
-    "amount": {
-      "anyOf": [
-        {
-          "type": "integer"
-        },
-        {
-          "type": "null"
-        }
-      ],
-      "description": "In paise, GST included, after the visit's discount code: the least a hair system offered on the visit's day costs. Null while none is priced."
-    },
-    "from": {
+    "covered": {
       "type": "boolean",
-      "description": "The hair systems differ in price, so the amount is where they start."
+      "description": "The visit's discount code takes the whole price off every hair system offered on its day. No price is given before the consultation (docs/decisions/0361-prices-after-the-consultation.md): the client meets it when the technician sends the hair system to approve."
     },
     "code": {
       "anyOf": [
@@ -10004,8 +9993,7 @@ Request body:
     }
   },
   "required": [
-    "amount",
-    "from",
+    "covered",
     "code"
   ],
   "additionalProperties": false
@@ -10620,6 +10608,17 @@ Request body:
       ],
       "description": "The price before the code."
     },
+    "parts": {
+      "anyOf": [
+        {
+          "$ref": "#/components/schemas/PriceParts"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The price in its parts: the hair system, the code taken off it, and the package's service visit."
+    },
     "code": {
       "anyOf": [
         {
@@ -10643,6 +10642,7 @@ Request body:
     "product_name",
     "price",
     "list_price",
+    "parts",
     "code"
   ],
   "additionalProperties": false
@@ -10662,6 +10662,55 @@ Request body:
     "amount": {
       "type": "integer",
       "description": "In paise, GST included: what the client pays."
+    },
+    "gst_percent": {
+      "type": "number"
+    }
+  },
+  "required": [
+    "amount_ex_gst",
+    "amount",
+    "gst_percent"
+  ],
+  "additionalProperties": false
+}
+```
+
+### PriceParts
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "hair_system": {
+      "$ref": "#/components/schemas/PartPrice"
+    },
+    "service_visit": {
+      "$ref": "#/components/schemas/PartPrice"
+    }
+  },
+  "required": [
+    "hair_system",
+    "service_visit"
+  ],
+  "additionalProperties": false,
+  "description": "A first fit's or a replacement's price in its two parts, GST included, whose amounts add up to it: the hair system, any code taken off it, and the package's service visit."
+}
+```
+
+### PartPrice
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "amount_ex_gst": {
+      "type": "integer",
+      "description": "In paise, before GST."
+    },
+    "amount": {
+      "type": "integer",
+      "description": "In paise, GST included: what the client pays for it."
     },
     "gst_percent": {
       "type": "number"
@@ -10866,6 +10915,17 @@ Request body:
     },
     "price": {
       "$ref": "#/components/schemas/Price"
+    },
+    "parts": {
+      "anyOf": [
+        {
+          "$ref": "#/components/schemas/PriceParts"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "A first fit's and a replacement's price in its parts; null for any other visit."
     }
   },
   "required": [
@@ -10874,7 +10934,8 @@ Request body:
     "name",
     "description",
     "minutes",
-    "price"
+    "price",
+    "parts"
   ],
   "additionalProperties": false
 }
@@ -14725,12 +14786,23 @@ Request body:
       ]
     },
     "first_fit": {
-      "allOf": [
+      "anyOf": [
         {
           "$ref": "#/components/schemas/Price"
         },
         {
-          "description": "The hair system made to the client where their profile matches one, else the cheapest, and the service visit."
+          "type": "null"
+        }
+      ],
+      "description": "The hair system made to the client where their profile matches one, else the cheapest, and the service visit; null before the client's consultation, as is every price here."
+    },
+    "first_fit_parts": {
+      "anyOf": [
+        {
+          "$ref": "#/components/schemas/PriceParts"
+        },
+        {
+          "type": "null"
         }
       ]
     },
@@ -14760,6 +14832,16 @@ Request body:
       ],
       "description": "Its replacement as sold, the service visit with it."
     },
+    "replacement_parts": {
+      "anyOf": [
+        {
+          "$ref": "#/components/schemas/PriceParts"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
     "replace_after_months": {
       "type": "integer",
       "description": "Months from a fit to its replacement."
@@ -14770,9 +14852,11 @@ Request body:
     "name",
     "description",
     "first_fit",
+    "first_fit_parts",
     "service",
     "service_every_days",
     "replacement",
+    "replacement_parts",
     "replace_after_months"
   ],
   "additionalProperties": false

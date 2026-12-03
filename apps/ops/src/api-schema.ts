@@ -30312,10 +30312,8 @@ export interface components {
             initials: string;
         };
         OneVisitPrice: {
-            /** @description In paise, GST included, after the visit's discount code: the least a hair system offered on the visit's day costs. Null while none is priced. */
-            amount: number | null;
-            /** @description The hair systems differ in price, so the amount is where they start. */
-            from: boolean;
+            /** @description The visit's discount code takes the whole price off every hair system offered on its day. No price is given before the consultation (docs/decisions/0361-prices-after-the-consultation.md): the client meets it when the technician sends the hair system to approve. */
+            covered: boolean;
             /** @description The discount code on the visit; null for none. */
             code: string | null;
         };
@@ -30388,6 +30386,8 @@ export interface components {
             price: components["schemas"]["FitPrice"] | null;
             /** @description The price before the code. */
             list_price: components["schemas"]["FitPrice"] | null;
+            /** @description The price in its parts: the hair system, the code taken off it, and the package's service visit. */
+            parts: components["schemas"]["PriceParts"] | null;
             /** @description The discount code on the visit; null for none. */
             code: string | null;
         };
@@ -30395,6 +30395,18 @@ export interface components {
             /** @description In paise, before GST. */
             amount_ex_gst: number;
             /** @description In paise, GST included: what the client pays. */
+            amount: number;
+            gst_percent: number;
+        };
+        /** @description A first fit's or a replacement's price in its two parts, GST included, whose amounts add up to it: the hair system, any code taken off it, and the package's service visit. */
+        PriceParts: {
+            hair_system: components["schemas"]["PartPrice"];
+            service_visit: components["schemas"]["PartPrice"];
+        };
+        PartPrice: {
+            /** @description In paise, before GST. */
+            amount_ex_gst: number;
+            /** @description In paise, GST included: what the client pays for it. */
             amount: number;
             gst_percent: number;
         };

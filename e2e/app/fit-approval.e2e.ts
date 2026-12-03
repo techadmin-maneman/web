@@ -14,6 +14,10 @@ const copy = appCopy.live.fitApproval;
 const code = appCopy.booking.pay.code;
 
 const PRICE = { amount_ex_gst: 2_620_000, amount: 2_620_000, gst_percent: 0 };
+const rupeesOf = (paise: number) => ({ amount_ex_gst: paise, amount: paise, gst_percent: 0 });
+/** The price in its parts: the hair system, the code off it, and the service visit (ADR 0361). */
+const partsOf = (hairSystem: number) => ({ hair_system: rupeesOf(hairSystem), service_visit: rupeesOf(120_000) });
+const parts = appCopy.booking.service;
 const ASKED = {
   state: "asked",
   product: "natural",
@@ -25,6 +29,7 @@ const ASKED = {
   refunded: false,
   price: PRICE,
   list_price: PRICE,
+  parts: partsOf(2_500_000),
   code: null,
 };
 const CHECKOUT = {
@@ -42,7 +47,7 @@ function asked(approval: Record<string, unknown> = ASKED) {
   return (each: Visit): Visit => ({
     ...each,
     type: "first_fit",
-    one_visit: { amount: PRICE.amount, from: false, code: null },
+    one_visit: { covered: false, code: null },
     status: "in_progress",
     stage: "in_progress",
     latest_update: null,
@@ -69,6 +74,9 @@ test("asks the client to approve and pay for the hair system chosen with the tec
   await expect(page.getByText(copy.title, { exact: true })).toBeVisible();
   await expect(page.getByText(copy.line("Mane Man Natural", "Imran"))).toBeVisible();
   await expect(page.getByText(copy.refund)).toBeVisible();
+  // What the price is made of, above the button.
+  await expect(page.getByText(parts.hairSystemPart("Rs. 25,000"), { exact: true })).toBeVisible();
+  await expect(page.getByText(parts.serviceVisitPart("Rs. 1,200"), { exact: true })).toBeVisible();
   expect(await axeViolations(page)).toEqual([]);
 
   const paid = await answer(page, visit, "pay", { kind: "pay", checkout: CHECKOUT });
@@ -96,7 +104,12 @@ test("says a payment that didn't go through, and offers it again", async ({ page
 
 test("takes the client's own code off the price, and just approves once it covers it all", async ({ page }) => {
   const visit = await onTheDay(page, asked());
-  const coded = { ...ASKED, code: "TENPC", price: { ...PRICE, amount_ex_gst: 2_358_000, amount: 2_358_000 } };
+  const coded = {
+    ...ASKED,
+    code: "TENPC",
+    price: { ...PRICE, amount_ex_gst: 2_358_000, amount: 2_358_000 },
+    parts: partsOf(2_238_000),
+  };
   await answer(page, visit, "discount-code", coded);
   // Home, read again once the code is on, has the price the code left.
   await answerAgain(page, { ...visit, fit_approval: coded });
@@ -105,14 +118,18 @@ test("takes the client's own code off the price, and just approves once it cover
   await page.getByRole("button", { name: code.apply }).click();
   await expect(page.getByText(code.applied("TENPC", "Rs. 2,620"))).toBeVisible();
   await expect(page.getByRole("button", { name: copy.pay("Rs. 23,580") })).toBeVisible();
+  // The code comes off the hair system; the service visit stays.
+  await expect(page.getByText(parts.hairSystemPart("Rs. 22,380"), { exact: true })).toBeVisible();
+  await expect(page.getByText(parts.serviceVisitPart("Rs. 1,200"), { exact: true })).toBeVisible();
 
   await page.unroute(`**/api/visits/${visit.id}/fit-approval/discount-code`);
-  const free = { ...ASKED, code: "FITFREE", price: { ...PRICE, amount: 0 } };
+  const free = { ...ASKED, code: "FITFREE", price: { ...PRICE, amount: 0 }, parts: null };
   await answerAgain(page, { ...visit, fit_approval: free });
   await page.reload();
   await expect(page.getByRole("button", { name: copy.approve, exact: true })).toBeVisible();
-  // Nothing paid, nothing to refund.
+  // Nothing paid, nothing to refund, and no parts to a price of nothing.
   await expect(page.getByText(copy.refund)).toHaveCount(0);
+  await expect(page.getByText(parts.serviceVisitPart("Rs. 1,200"), { exact: true })).toHaveCount(0);
   expect(await axeViolations(page)).toEqual([]);
 
   // Approved with nothing to pay, the card says the fit starts, as a paid one does: as it lands, for a screen reader
@@ -130,7 +147,7 @@ test("takes the client's own code off the price, and just approves once it cover
 });
 
 test("says a hair system with no price today can't be paid for, and still sends it back", async ({ page }) => {
-  const unpriced = { ...ASKED, price: null, list_price: null };
+  const unpriced = { ...ASKED, price: null, list_price: null, parts: null };
   const visit = await onTheDay(page, asked(unpriced));
   await expect(page.getByText(copy.unpriced)).toBeVisible();
   await expect(page.getByRole("button", { name: copy.approve, exact: true })).toHaveCount(0);

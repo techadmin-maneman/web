@@ -5,7 +5,6 @@ import { fittedClient } from "./fitted.ts";
 import { logIn } from "./signed-in.ts";
 import { tab } from "./fitted-fixtures.ts";
 import * as appCopy from "../../apps/app/src/content.ts";
-import { PRICE } from "../prices.ts";
 
 // A visit paid for that FSM has not taken yet, as while FSM refuses it and it waits for ops
 // (docs/decisions/0095-a-booking-fsm-refuses-is-held.md): Home neither says it is booked nor that the money is gone,
@@ -51,7 +50,7 @@ test("Visits lists a visit FSM has not taken yet as Home says it, a consultation
   await expect(page.getByRole("heading", { level: 2, name: appCopy.home.next.label })).toBeVisible();
   const me = await page.evaluate(async () => (await fetch("/api/me")).json() as Promise<Record<string, unknown>>);
   const list = await page.evaluate(async () => (await fetch("/api/visits")).json() as Promise<Record<string, unknown>>);
-  const price = { amount: 3_000_000, from: false, code: null };
+  const price = { covered: false, code: null };
   const waiting = {
     type: "first_fit",
     date: "2027-09-25",
@@ -68,7 +67,9 @@ test("Visits lists a visit FSM has not taken yet as Home says it, a consultation
   await page.reload();
   const home = page.getByRole("region", { name: appCopy.home.oneVisit.label });
   await expect(home).toContainText(`${weekdayName("2027-09-25")} ${dayMonth("2027-09-25")}`);
-  await expect(home).toContainText(appCopy.home.oneVisit.price(appCopy.withGst(PRICE.firstFit)));
+  // No price before the consultation (docs/decisions/0361-prices-after-the-consultation.md).
+  await expect(home).toContainText(appCopy.home.oneVisit.unpriced);
+  await expect(home).not.toContainText("Rs.");
   await expect(home).not.toContainText(appCopy.home.beingBooked.free);
   // Nothing paid and no consent to visit messages, so no WhatsApp is promised.
   await expect(home).not.toContainText("We will message you on WhatsApp");
@@ -116,15 +117,17 @@ test("Visits tags a consultation free, asked for, or neither when it is a consul
   await opened();
   await expect(row.getByText(appCopy.visits.requested, { exact: true })).toBeVisible();
   await expect(row.getByText(appCopy.visits.free, { exact: true })).toHaveCount(0);
-  shown = { ...consultation, one_visit: { amount: 3_000_000, from: false, code: null } };
+  shown = { ...consultation, one_visit: { covered: false, code: null } };
   await opened();
   await expect(row).toContainText(appCopy.ONE_VISIT);
   await expect(row.getByText(appCopy.visits.free, { exact: true })).toHaveCount(0);
 });
 
-// A consultation and fit in one visit read "First fit · 180 minutes", with no price and no
-// word of the link it is paid by. The API's answers are altered on their way, as the local database books no one visit.
-test("Home and Visits name a consultation and fit, what it costs once fitted, and what to expect", async ({ page }) => {
+// A consultation and fit in one visit read "First fit · 180 minutes", with no word of the link it is paid by; it gives
+// no price before the consultation. The API's answers are altered on their way, as the local database books no one visit.
+test("Home and Visits name a consultation and fit, that it is paid only if the client goes ahead, and what to expect", async ({
+  page,
+}) => {
   const client = fittedClient();
   await logIn(page, client.mobile);
   await expect(page.getByRole("heading", { level: 2, name: appCopy.home.next.label })).toBeVisible();
@@ -134,7 +137,7 @@ test("Home and Visits name a consultation and fit, what it costs once fitted, an
     ...(me.next_visit as Record<string, unknown>),
     type: "first_fit",
     length_minutes: 180,
-    one_visit: { amount: 2_700_000, from: false, code: "TENPC" },
+    one_visit: { covered: false, code: "TENPC" },
   };
   // First fits changed in the app, so Change opens the sheet, named as the card names the visit.
   const booking = me.booking as { self_serve_kinds: string[] };
@@ -148,7 +151,7 @@ test("Home and Visits name a consultation and fit, what it costs once fitted, an
   const card = page.getByRole("region", { name: appCopy.home.oneVisit.label });
   await expect(card).toContainText(appCopy.ONE_VISIT);
   await expect(card).toContainText(/about 3 hours/);
-  await expect(card).toContainText("Rs. 27,000 including GST, only if you go ahead");
+  await expect(card).toContainText(appCopy.home.oneVisit.unpriced);
   await expect(card).toContainText("Code TENPC applied");
   await expect(card).toContainText(appCopy.home.oneVisit.paidBy);
   await expect(page.getByRole("region", { name: appCopy.home.expect.labelOneVisit })).toContainText(
@@ -175,7 +178,7 @@ test("Home and Payments say a consultation and fit is paid in the app before the
     ...(me.next_visit as Record<string, unknown>),
     type: "first_fit",
     length_minutes: 180,
-    one_visit: { amount: 2_700_000, from: false, code: null },
+    one_visit: { covered: false, code: null },
   };
   const booking = { ...(me.booking as Record<string, unknown>), pay_before_fit: true };
   await page.route("**/api/me", (route) =>

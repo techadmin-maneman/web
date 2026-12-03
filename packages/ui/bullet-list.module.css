@@ -1,0 +1,34 @@
+/* A few short points (./BulletList.tsx): each beside a small square in the ink, as the referral's lines are marked. */
+
+@layer base, ui;
+
+@layer ui {
+  .points {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--fs-14);
+    line-height: var(--lh-150);
+  }
+
+  .point {
+    /* The square sits on the first row's baseline; this lifts it to the middle of the small letters, at any text size. */
+    --local-marker-lift: -0.2em;
+
+    display: flex;
+    align-items: baseline;
+    gap: var(--sp-8);
+  }
+
+  .point::before {
+    content: "";
+    flex-shrink: 0;
+    width: var(--sp-4);
+    height: var(--sp-4);
+    background: currentColor;
+    transform: translateY(var(--local-marker-lift));
+  }
+}

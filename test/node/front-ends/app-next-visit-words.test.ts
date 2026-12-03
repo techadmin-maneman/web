@@ -72,9 +72,13 @@ describe("the next visit card's money line", () => {
 });
 
 describe("a service's interval, beneath its price", () => {
-  it("says GST is in the price, after the interval, in weeks where it is whole weeks", () => {
-    expect(hairSystems.everyWithGst(30)).toBe("every 30 days, including GST");
-    expect(hairSystems.everyWithGst(28)).toBe("every 4 weeks, including GST");
+  it("is in weeks where it is whole weeks, with no GST beside it: the screen says it once (ADR 0361)", () => {
+    expect(hairSystems.every(30)).toBe("every 30 days");
+    expect(hairSystems.every(28)).toBe("every 4 weeks");
+  });
+
+  it("stands alone before the consultation, when no price is given", () => {
+    expect(hairSystems.everyAlone(28)).toBe("Every 4 weeks");
   });
 });
 

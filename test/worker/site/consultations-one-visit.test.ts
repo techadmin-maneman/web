@@ -153,7 +153,7 @@ describe("a consultation and fit in one visit", () => {
         type: "first_fit",
         date: "2026-09-23",
         window_label: "morning",
-        one_visit: { amount: 3_000_000, from: false, code: null },
+        one_visit: { covered: false, code: null },
       },
     });
   });

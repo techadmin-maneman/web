@@ -3,7 +3,7 @@
 // sold, and a package no longer sold its own clients' alone.
 
 import { describe, expect, it } from "vitest";
-import { lowestPrice, priceOfParts, serviceNameOf } from "../../../src/policy/packages.ts";
+import { isFitting, lowestPrice, partsOf, priceOfParts, serviceNameOf } from "../../../src/policy/packages.ts";
 import { forPackage, offeredTo, retiredPackagesOn } from "../../../src/policy/services.ts";
 
 const price = (amountExGst: number, gstPercent: number) => ({
@@ -44,6 +44,29 @@ describe("a visit's price from its parts", () => {
       amount_ex_gst: 2_500_000,
     });
     expect(lowestPrice([])).toBeNull();
+  });
+});
+
+// A first fit or replacement is shown as its hair system and its service visit (ADR 0361).
+describe("a fitting's price in its parts", () => {
+  it("is the hair system and the service visit, adding up to the price to the paisa, GST in each", () => {
+    expect(partsOf(paid(3_120_000, 18), paid(120_000, 18))).toEqual({
+      hair_system: { amount_ex_gst: 2_542_373, amount: 3_000_000, gst_percent: 18 },
+      service_visit: paid(120_000, 18),
+    });
+  });
+
+  it("has no parts where either price is missing, or the service visit costs more than the whole", () => {
+    expect(partsOf(null, paid(120_000, 18))).toBeNull();
+    expect(partsOf(paid(3_120_000, 18), null)).toBeNull();
+    expect(partsOf(paid(100_000, 18), paid(120_000, 18))).toBeNull();
+  });
+
+  it("is a first fit's or a replacement's, as they alone are a hair system and a service visit", () => {
+    expect(isFitting("first_fit")).toBe(true);
+    expect(isFitting("replacement")).toBe(true);
+    expect(isFitting("service")).toBe(false);
+    expect(isFitting("consultation")).toBe(false);
   });
 });
 

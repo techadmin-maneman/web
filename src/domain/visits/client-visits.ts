@@ -299,6 +299,15 @@ export async function isFitted(db: D1Database, personId: string): Promise<boolea
   return row?.fitted === 1;
 }
 
+/**
+ * Whether the client has had their consultation, or a fit: the app gives them prices from then, never before
+ * (docs/decisions/0361-prices-after-the-consultation.md). The visits are those Refer opens on.
+ */
+export async function hasBeenConsulted(db: D1Database, personId: string): Promise<boolean> {
+  const row = await db.prepare(`SELECT ${REFERS} AS consulted`).bind(personId).first<{ consulted: number }>();
+  return row?.consulted === 1;
+}
+
 /** Whether the client may refer: their first consultation, or a fit, has been done. */
 export async function canRefer(db: D1Database, personId: string): Promise<boolean> {
   const row = await db.prepare(`SELECT ${REFERS} AS refers`).bind(personId).first<{ refers: number }>();

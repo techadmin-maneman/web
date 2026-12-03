@@ -144,6 +144,9 @@ export const withGst = (amount: string) => `${amount} including GST`;
 /** Beneath a price that stands as a figure of its own, saying GST is in it. */
 export const includingGst = "Including GST";
 
+/** Said once on a screen of prices, in place of a word under each (docs/decisions/0361-prices-after-the-consultation.md). */
+export const pricesIncludeGst = "Prices include GST.";
+
 /** A price's GST, beneath the amount charged once GST applies: "Rs. 1,000 + Rs. 180 GST". */
 export const gstSplit = (exGst: string, gst: string) => `${exGst} + ${gst} GST`;
 

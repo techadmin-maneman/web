@@ -189,15 +189,9 @@ export const home = {
       "Fitted the same day if your hair system is in the technician’s kit.",
     ],
   },
-  /**
-   * A consultation and fit in one visit, on its card and beneath it. Its
-   * price is GST included, after any discount code.
-   */
+  /** A consultation and fit in one visit, on its card and beneath it: no price before it (ADR 0361). */
   oneVisit: {
     label: "Your consultation and fit",
-    price: (amount: string) => `${amount}, only if you go ahead`,
-    /** The hair systems differ in price: what the least of them costs. */
-    from: (amount: string) => `From ${amount}, only if you go ahead`,
     unpriced: "You pay only if you go ahead",
     covered: (code: string) => `Nothing to pay: code ${code} covers it`,
     code: (code: string) => `Code ${code} applied`,

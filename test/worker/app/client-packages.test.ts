@@ -1,12 +1,13 @@
 // The packages a client compares in their app (src/routes/client/packages.ts; docs/decisions/0211-packages.md): each
-// on sale from tomorrow, in ops' order, priced from the price book in the client's city as a technician's Options price
-// them, with how often it is serviced and replaced. NOW is Monday 21 September 2026, 12 noon in India. Every name and
-// number here is made up.
+// on sale from tomorrow, in ops' order, with how often it is serviced and replaced; and, once the client has had a
+// consultation, priced from the price book in their city as a technician's Options price them, a first fit and a
+// replacement in their parts (docs/decisions/0361-prices-after-the-consultation.md). NOW is Monday 21 September 2026,
+// 12 noon in India. Every name and number here is made up.
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { asClient, client, signedIn } from "../clients.ts";
-import { aPackage, anAddress } from "../fixtures/index.ts";
+import { aPackage, anAddress, aVisit } from "../fixtures/index.ts";
 import { markDatabase, NOW } from "../helpers.ts";
 
 const ROHIT = "p-rohit";
@@ -34,7 +35,39 @@ const offered = async () => (await (await asClient(cookie, "/api/packages")).jso
 const ofCode = async (code: string) => (await offered()).find((each) => each.code === code);
 const rupees = (paise: number) => ({ amount_ex_gst: paise, amount: paise, gst_percent: 0 });
 
-describe("the packages a client compares", () => {
+/** Rohit's consultation last Monday, closed as done, or as the status given. */
+const consultation = (status = "completed") =>
+  aVisit({ person_id: ROHIT, type: "consultation", status, window_start: "2026-09-14T05:00:00.000Z" });
+
+describe("the packages a client compares before their consultation", () => {
+  it("lists each on sale in ops' order, with how often it is serviced and replaced, and no price", async () => {
+    const packages = (await offered()).filter((each) => each.code === "essential" || each.code === "natural");
+    const unpriced = {
+      first_fit: null,
+      first_fit_parts: null,
+      service: null,
+      replacement: null,
+      replacement_parts: null,
+    };
+    expect(packages).toEqual([
+      expect.objectContaining({ code: "essential", ...unpriced, service_every_days: 30, replace_after_months: 6 }),
+      expect.objectContaining({ code: "natural", ...unpriced, service_every_days: 45, replace_after_months: 9 }),
+    ]);
+  });
+
+  it("gives no price while the consultation is still to come, or was cancelled", async () => {
+    await consultation("scheduled");
+    expect(await ofCode("essential")).toMatchObject({ first_fit: null, service: null, replacement: null });
+    await consultation("cancelled");
+    expect(await ofCode("essential")).toMatchObject({ first_fit: null, service: null, replacement: null });
+  });
+});
+
+describe("the packages a client compares once consulted", () => {
+  beforeEach(async () => {
+    await consultation();
+  });
+
   // A replacement had a price of its own; it is a new hair system and the service visit, as a first fit is (ADR 0348).
   it("lists each on sale in ops' order, with its prices and how often it is serviced and replaced", async () => {
     const packages = (await offered()).filter((each) => each.code === "essential" || each.code === "natural");
@@ -43,8 +76,10 @@ describe("the packages a client compares", () => {
         code: "essential",
         name: "Mane Man Essential",
         first_fit: rupees(3000000),
+        first_fit_parts: { hair_system: rupees(2800000), service_visit: rupees(200000) },
         service: rupees(200000),
         replacement: rupees(3000000),
+        replacement_parts: { hair_system: rupees(2800000), service_visit: rupees(200000) },
         service_every_days: 30,
         replace_after_months: 6,
       }),
@@ -80,7 +115,9 @@ describe("the packages a client compares", () => {
     ).run();
     expect(await ofCode("essential")).toMatchObject({ service: rupees(300000) });
   });
+});
 
+describe("the packages a client compares, consulted or not", () => {
   it("leaves out a package ops have retired", async () => {
     await env.DB.prepare(
       "UPDATE services SET retired_date = '2026-09-01' WHERE tier = 'natural' AND kind = 'first_fit'",

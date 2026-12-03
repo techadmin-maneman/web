@@ -29,6 +29,7 @@ const offered = (tier: string, name: string, rupees: number): OfferedService => 
   description: null,
   minutes: 135,
   price: price(rupees),
+  parts: null,
 });
 
 const ACTIVE = offered("active", "Mane Man Active", 15_000);
@@ -41,9 +42,11 @@ const pack = (code: string, months: number, service: number, every: number, repl
   name: `Mane Man ${code.charAt(0).toUpperCase()}${code.slice(1)}`,
   description: null,
   first_fit: price(30_000),
+  first_fit_parts: null,
   service: price(service),
   service_every_days: every,
   replacement: replacement === null ? null : price(replacement),
+  replacement_parts: null,
   replace_after_months: months,
 });
 

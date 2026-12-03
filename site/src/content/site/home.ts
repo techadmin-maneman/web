@@ -1,6 +1,7 @@
 // The home page, its header, sticky bar and footer, section by section.
 
 import { GUARANTEE } from "@maneman/web-kit/guarantee";
+import { RANGE, type RangeFacts } from "@maneman/web-kit/range";
 import { capitalised, serviceArea, visitLength } from "../service.ts";
 
 export const header = {
@@ -233,6 +234,12 @@ export const howItWorks = {
   ],
 };
 
+/** One of the range's facts for each of the four, in the range's order (@maneman/web-kit/range). */
+const rangeCells = (fact: keyof RangeFacts): [string, string, string, string] => {
+  const [essential, active, natural, celebrity] = RANGE;
+  return [essential.facts[fact], active.facts[fact], natural.facts[fact], celebrity.facts[fact]];
+};
+
 /**
  * The four hair systems side by side, as the product guide compares them (6 October 2026). It gives no price; how long
  * each lasts is the guide's figure (ADR 0215).
@@ -247,10 +254,10 @@ export const range = {
     { name: "Mane Man Celebrity", short: "Celebrity" },
   ],
   rows: [
-    { label: "Made for", cells: ["Everyday wear", "The gym and sport", "A visible parting", "A close look"] },
-    { label: "Base", cells: ["Fine mono", "French lace", "Silk over lace", "Thin skin"] },
-    { label: "Hairline", cells: ["Good", "Very good", "Very good", "Best"] },
-    { label: "Breathes", cells: ["Moderate", "Highest", "Moderate", "Low"] },
+    { label: "Made for", cells: rangeCells("madeFor") },
+    { label: "Base", cells: rangeCells("base") },
+    { label: "Hairline", cells: rangeCells("hairline") },
+    { label: "Breathes", cells: rangeCells("breathes") },
     { label: "Lasts", cells: ["8 months", "6 months", "6 months", "4 months"] },
     { label: "Service visit", cells: ["Monthly", "Monthly", "Monthly", "Twice a month"] },
   ] satisfies { label: string; cells: [string, string, string, string] }[],

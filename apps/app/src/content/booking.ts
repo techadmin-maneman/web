@@ -21,6 +21,9 @@ export const booking = {
     /** A first fit's choice, which is only ever one of the hair systems ops offer. */
     titleFirstFit: "Choose your hair system",
     free: "Free",
+    /** A first fit's or a replacement's parts, beneath its price: "Hair system Rs. 25,000", "Service visit Rs. 1,200". */
+    hairSystemPart: (amount: string) => `Hair system ${amount}`,
+    serviceVisitPart: (amount: string) => `Service visit ${amount}`,
     continue: "Continue",
   },
   /**
@@ -42,12 +45,11 @@ export const booking = {
     change: "Switch",
     /** "Upgrade from Mane Man Active to Mane Man Natural". */
     from: (how: string, worn: string, chosen: string) => `${how} from ${worn} to ${chosen}`,
-    /** "Rs. 18,000 with its fitting, including GST. Lasts 6 months." */
-    costs: (amount: string, months: number) =>
-      `${amount} with its fitting, including GST. Lasts ${String(months)} months.`,
-    serviceStays: (amount: string, every: string) => `Service stays ${amount} ${every}, including GST.`,
+    /** "Rs. 18,000 with its fitting. Lasts 6 months." The step says once that prices include GST. */
+    costs: (amount: string, months: number) => `${amount} with its fitting. Lasts ${String(months)} months.`,
+    serviceStays: (amount: string, every: string) => `Service stays ${amount} ${every}.`,
     serviceChanges: (was: string, wasEvery: string, now: string, nowEvery: string) =>
-      `Service changes from ${was} ${wasEvery} to ${now} ${nowEvery}, including GST, from your first service after the fitting.`,
+      `Service changes from ${was} ${wasEvery} to ${now} ${nowEvery}, from your first service after the fitting.`,
     /** The old package's hair system is stock, for any client it fits, and nobody pays for it. */
     oldBack: (worn: string) => `Any ${worn} hair system ordered for you goes back to stock, at no cost to you.`,
     carries: "Your colour, density and hairline carry over.",

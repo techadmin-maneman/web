@@ -64,9 +64,18 @@ describe("choosing a service", () => {
     // on no package, so they are offered the standard service visit; a replacement is every one on sale, which they
     // choose among as they book it (ADR 0253). The standard package sells no hair system, so no replacement (0348).
     expect(me.booking.types).toEqual(["service", "replacement"]);
+    // A replacement is shown as its hair system and its package's service visit; a service visit has no parts (0361).
     expect(me.booking.services).toEqual([
-      expect.objectContaining({ type: "service", tier: "standard", name: "Service visit", minutes: 90 }),
-      expect.objectContaining({ type: "replacement", tier: "premium", minutes: 135 }),
+      expect.objectContaining({ type: "service", tier: "standard", name: "Service visit", minutes: 90, parts: null }),
+      expect.objectContaining({
+        type: "replacement",
+        tier: "premium",
+        minutes: 135,
+        parts: {
+          hair_system: { amount_ex_gst: 3_800_000, amount: 3_800_000, gst_percent: 0 },
+          service_visit: { amount_ex_gst: 200_000, amount: 200_000, gst_percent: 0 },
+        },
+      }),
     ]);
   });
 
