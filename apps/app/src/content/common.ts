@@ -188,7 +188,7 @@ export const empty = {
   // A consultation and fit in one visit, booked with nothing paid.
   paymentsOneVisit: {
     title: "Payments",
-    lines: ["Nothing to pay yet.", "Paid through a Razorpay link once you’re fitted."],
+    lines: ["Nothing to pay yet.", "Paid once you’re fitted."],
   },
   // The same, where the client approves and pays for the fit in the app before it starts (ADR 0358).
   paymentsOneVisitInApp: {

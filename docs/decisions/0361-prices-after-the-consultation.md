@@ -34,7 +34,11 @@ that it is the price of the patch + a service."
 3. **Each hair system's three points** on the compare screen are the range's facts the site publishes (0215): what it
    is made for, its base and its hairline. The site's table and the app read them from one module.
 4. **GST is said once a screen** where these prices show, not under every figure. The pay step and the invoice still
-   carry the GST.
+   carry the GST. A single figure elsewhere, a link to pay, what is owed or left to pay at a visit, a service visit's
+   price, goes without it: the owner asked to say it "at one place instead of mentioning it everywhere".
+5. **The app does not name the payment provider.** The owner: "There is no need to mention that the payment is via a
+   Razorpay link anywhere in the app." A payment reads by its method ("UPI"), a link to pay as one that opens in a new
+   tab.
 
 ## Consequences
 

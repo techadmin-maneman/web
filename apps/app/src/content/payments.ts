@@ -10,8 +10,6 @@ export const REFUND_TAKES = "5 to 7 working days";
 export const payments = {
   title: "Payments and invoices",
   back: "Back to payments",
-  /** A method as the list names it: "UPI via Razorpay". */
-  viaRazorpay: (method: string) => `${method} via Razorpay`,
   /**
    * Beneath the list: the one rule in every way of paying, in the app, by a link we text or by UPI at the visit
    * (docs/decisions/0209-paid-at-the-visit-by-upi.md), so it names none of them.
@@ -51,7 +49,7 @@ export const payments = {
     label: "To pay",
     meta: (date: string) => `Fitted ${date}`,
     pay: "Pay now",
-    newTab: "opens Razorpay in a new tab",
+    newTab: "opens in a new tab",
     /** No link to pay by: Razorpay could not make one, or online payment is off. Ops are told, and settle it. */
     onItsWay: "We’ll message you to settle this.",
   },
