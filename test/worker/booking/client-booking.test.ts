@@ -257,15 +257,14 @@ describe("a consultation and fit in one visit (docs/decisions/0105-a-consultatio
     const [day] = offered.days;
     const afternoon = day?.windows.find((each) => each.window === "afternoon");
     if (day === undefined || afternoon === undefined) throw new Error("the strip's first day has an afternoon");
-    const evening = day.starts.filter((start) => start.time >= afternoon.end);
-    expect(evening.length).toBeGreaterThan(0);
-    expect(evening.filter((start) => start.open)).toEqual([]);
+    expect(day.windows.map((each) => each.window)).toEqual(["morning", "afternoon"]);
+    expect(day.starts.filter((start) => start.time >= afternoon.end)).toEqual([]);
 
     const held = await hold(kabir, {
       type: "first_fit",
       one_visit: true,
       date: day.date,
-      starts_at: evening[0]?.starts_at,
+      starts_at: new Date(`${day.date}T${afternoon.end}:00+05:30`).toISOString(),
     });
     expect(held.status).toBe(400);
   });

@@ -23,12 +23,31 @@ const SAVED_ADDRESS = {
 };
 const ONE_VISIT = { tier: "mane_man_natural", name: appCopy.ONE_VISIT, minutes: 240 };
 
+interface StripDay {
+  readonly windows: readonly { readonly window: string; readonly start: string }[];
+  readonly starts: readonly { readonly time: string }[];
+}
+
+/** A consultation's day as a one visit's: without the evening, which a one visit never starts in. */
+function noEvening(day: StripDay): StripDay {
+  const evening = day.windows.find((each) => each.window === "evening");
+  if (evening === undefined) return day;
+  const windows = day.windows.filter((each) => each !== evening);
+  return { ...day, windows, starts: day.starts.filter((start) => start.time < evening.start) };
+}
+
 /** The strip and the hold of a one visit, and its booking, each answered as the API would. */
 async function oneVisitAnswered(page: Page) {
   await passedThrough(
     page,
     /\/api\/availability\?.*one_visit=true/,
-    (days: Record<string, unknown>) => ({ ...days, type: "first_fit", service: ONE_VISIT, price: NOTHING_PAID }),
+    (strip: { days: StripDay[] }) => ({
+      ...strip,
+      days: strip.days.map(noEvening),
+      type: "first_fit",
+      service: ONE_VISIT,
+      price: NOTHING_PAID,
+    }),
     (asked) => new URL(`${asked.origin}/api/availability?type=consultation`),
   );
   const held = await holdAs(page, {

@@ -139,7 +139,8 @@ async function openDays(
 
 /**
  * One day of the strip: its windows with their hours and its starts, shut before the days open or past the last. A one
- * visit starts in the morning or the afternoon, as the site's form and the console book it (src/policy/one-visit.ts).
+ * visit starts in the morning or the afternoon, as the site's form and the console book it (src/policy/one-visit.ts):
+ * its evening is left out, as a first fit's is.
  */
 function stripDay(
   day: Awaited<ReturnType<typeof availability>>[number],
@@ -156,14 +157,21 @@ function stripDay(
   const shut = day.date < at.open.opens || day.date > at.open.last;
   const hours = windowTimesOf(at.times);
   const startsIn = (window: BookingWindow) => !at.oneVisit || planStartsIn("one_visit", window);
-  const windows = day.windows.map((each) => {
-    const times = hours[each.window];
-    const changeCharged = changeChargedOnBooking(indiaInstant(day.date, times.start), at.now, at.terms);
-    return { ...each, ...times, open: !shut && each.open && startsIn(each.window), change_charged: changeCharged };
-  });
-  const starts = startsOfDay({ day, minutes: at.minutes, shut, inputs: at.inputs, terms: at.terms, now: at.now }).map(
-    (start) => (startsIn(windowAt(start.time, at.times)) ? start : { ...start, open: false, recommended: false }),
-  );
+  const windows = day.windows
+    .filter((each) => startsIn(each.window))
+    .map((each) => {
+      const times = hours[each.window];
+      const changeCharged = changeChargedOnBooking(indiaInstant(day.date, times.start), at.now, at.terms);
+      return { ...each, ...times, open: !shut && each.open, change_charged: changeCharged };
+    });
+  const starts = startsOfDay({
+    day,
+    minutes: at.minutes,
+    shut,
+    inputs: at.inputs,
+    terms: at.terms,
+    now: at.now,
+  }).filter((start) => startsIn(windowAt(start.time, at.times)));
   return { date: day.date, windows, starts };
 }
 
