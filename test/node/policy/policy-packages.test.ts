@@ -3,7 +3,7 @@
 // sold, and a package no longer sold its own clients' alone.
 
 import { describe, expect, it } from "vitest";
-import { isFitting, lowestPrice, partsOf, priceOfParts, serviceNameOf } from "../../../src/policy/packages.ts";
+import { lowestPrice, partsOf, priceOfParts, serviceNameOf } from "../../../src/policy/packages.ts";
 import { forPackage, offeredTo, retiredPackagesOn } from "../../../src/policy/services.ts";
 
 const price = (amountExGst: number, gstPercent: number) => ({
@@ -60,13 +60,6 @@ describe("a fitting's price in its parts", () => {
     expect(partsOf(null, paid(120_000, 18))).toBeNull();
     expect(partsOf(paid(3_120_000, 18), null)).toBeNull();
     expect(partsOf(paid(100_000, 18), paid(120_000, 18))).toBeNull();
-  });
-
-  it("is a first fit's or a replacement's, as they alone are a hair system and a service visit", () => {
-    expect(isFitting("first_fit")).toBe(true);
-    expect(isFitting("replacement")).toBe(true);
-    expect(isFitting("service")).toBe(false);
-    expect(isFitting("consultation")).toBe(false);
   });
 });
 

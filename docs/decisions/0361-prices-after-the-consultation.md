@@ -21,10 +21,12 @@ that it is the price of the patch + a service."
 ## Decision
 
 1. **No price before the consultation.** A client is given prices once a consultation, or a fit or any visit after one,
-   is done: the visits Refer opens on. Before then, the packages the app compares carry no price, only how long each
-   hair system lasts and how often it is serviced. A consultation and fit in one visit says no price before the visit,
-   only whether its discount code leaves nothing to pay; the client meets the price when the technician sends the hair
-   system to approve (0358). The API leaves the figures out, so the app holds none.
+   is done: the visits Refer opens on. In a one visit still under way, they are given them once the technician sends the
+   hair system chosen to approve, as its price is then on Home. Before then, the packages the app compares carry no
+   price, only how long each hair system lasts and how often it is serviced. A consultation and fit in one visit says no
+   price before the visit, only whether its discount code leaves nothing to pay; the client meets the price when the
+   technician sends the hair system to approve (0358). The client API leaves the figures out, so the app holds none. The
+   public `/api/published-prices`, which nothing on the site reads any more, is left as it was for the owner to rule on.
 2. **A first fit and a replacement show their parts.** Wherever the app prices one, after the consultation, it says the
    hair system's price and the service visit's beside the total: on the compare screen, as the first fit is booked, and
    as it is approved in a one visit. The parts add up to the total; a discount code comes off the hair system's part.

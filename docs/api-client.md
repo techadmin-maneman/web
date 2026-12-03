@@ -9317,7 +9317,7 @@ Request body:
               "type": "null"
             }
           ],
-          "description": "A consultation and fit in one visit asked for on /book: what it costs once fitted, after the code typed there. Null for a consultation alone."
+          "description": "A consultation and fit in one visit asked for on /book: the code typed there, and whether it leaves nothing to pay; no price before the consultation (ADR 0361). Null for a consultation alone."
         }
       },
       "required": [
@@ -9396,7 +9396,7 @@ Request body:
                   "type": "null"
                 }
               ],
-              "description": "A consultation and fit in one visit, booked on /book: what it costs once fitted, after the code entered there. Null for any other visit."
+              "description": "A consultation and fit in one visit, booked on /book: the code entered there, and whether it leaves nothing to pay; no price before the consultation (ADR 0361). Null for any other visit."
             },
             "told": {
               "type": "boolean",

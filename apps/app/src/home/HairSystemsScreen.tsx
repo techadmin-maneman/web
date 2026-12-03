@@ -2,7 +2,7 @@
 // ops' order, with what it costs for this client, a first fit before they are fitted and a replacement after, in its
 // parts, how long it lasts, and its service and how often, the one worn now marked; and the range's three points on it.
 // Before the client's consultation no price is given, and the screen says it is quoted there; after, it says once that
-// prices include GST (docs/decisions/0361-prices-after-the-consultation.md).
+// prices include GST, under the four (docs/decisions/0361-prices-after-the-consultation.md).
 
 import { Badge } from "@maneman/ui/Badge";
 import { BulletList } from "@maneman/ui/BulletList";
@@ -53,11 +53,14 @@ function Package({ offered, me }: { offered: Offered; me: Me }) {
   );
 }
 
-/** The screen's opening line: priced, it ends saying prices include GST; before the consultation, that it is quoted. */
+/** Whether the client is given prices: once consulted. */
+const priced = (packages: readonly Offered[]): boolean => packages.some((offered) => offered.first_fit !== null);
+
+/** The screen's opening line: before the consultation, that the price is quoted there; after it, what comes next. */
 function ledeOf(me: Me, packages: readonly Offered[]): string {
   const copy = hairSystems;
-  if (!packages.some((offered) => offered.first_fit !== null)) return `${copy.lede} ${copy.ledeUnpriced}`;
-  return `${copy.lede} ${me.state === "fitted" ? copy.ledeFitted : copy.ledeLead} ${pricesIncludeGst}`;
+  if (!priced(packages)) return `${copy.lede} ${copy.ledeUnpriced}`;
+  return `${copy.lede} ${me.state === "fitted" ? copy.ledeFitted : copy.ledeConsulted}`;
 }
 
 export function HairSystemsScreen() {
@@ -75,6 +78,7 @@ export function HairSystemsScreen() {
               {packages.map((offered) => (
                 <Package key={offered.code} offered={offered} me={me} />
               ))}
+              {priced(packages) && <p className={styles.gst}>{pricesIncludeGst}</p>}
             </>
           ),
         })}

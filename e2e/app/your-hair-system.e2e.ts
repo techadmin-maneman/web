@@ -55,6 +55,19 @@ test("Home shows the hair system worn, its own page every one worn, and the four
   const essential = page.getByRole("article", { name: "Mane Man Essential" });
   await expect(essential.getByText(copy.wearing)).toBeVisible();
   // A fitted client is priced: the replacement in its parts, and GST said once (ADR 0361).
+  const { packages } = await page.evaluate(
+    async () =>
+      (await fetch("/api/packages")).json() as Promise<{
+        packages: {
+          code: string;
+          replacement_parts: { hair_system: { amount: number }; service_visit: { amount: number } } | null;
+        }[];
+      }>,
+  );
+  const replacing = packages.find((each) => each.code === "essential")?.replacement_parts ?? null;
+  expect(replacing).not.toBeNull();
+  const line = copy.parts(rupees(replacing?.hair_system.amount ?? 0), rupees(replacing?.service_visit.amount ?? 0));
+  await expect(essential.getByText(line, { exact: true })).toBeVisible();
   await expect(essential.getByText(copy.every(30), { exact: true })).toBeVisible();
   await expect(essential.getByText(appCopy.includingGst, { exact: true })).toHaveCount(0);
   await expect(page.getByText(appCopy.pricesIncludeGst)).toHaveCount(1);

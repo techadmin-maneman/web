@@ -45,8 +45,8 @@ export const booking = {
     change: "Switch",
     /** "Upgrade from Mane Man Active to Mane Man Natural". */
     from: (how: string, worn: string, chosen: string) => `${how} from ${worn} to ${chosen}`,
-    /** "Rs. 18,000 with its fitting. Lasts 6 months." The step says once that prices include GST. */
-    costs: (amount: string, months: number) => `${amount} with its fitting. Lasts ${String(months)} months.`,
+    /** "Rs. 18,000 with its service visit. Lasts 6 months." The step says once that prices include GST. */
+    costs: (amount: string, months: number) => `${amount} with its service visit. Lasts ${String(months)} months.`,
     serviceStays: (amount: string, every: string) => `Service stays ${amount} ${every}.`,
     serviceChanges: (was: string, wasEvery: string, now: string, nowEvery: string) =>
       `Service changes from ${was} ${wasEvery} to ${now} ${nowEvery}, from your first service after the fitting.`,

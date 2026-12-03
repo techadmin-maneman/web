@@ -73,7 +73,8 @@ function codeCalls(visitId: string, shown: Approval, show: (changed: Approval) =
     },
     remove: async () => {
       const answer = await api.removeFitCode(visitId);
-      if (answer.ok) show({ ...shown, code: null, price: shown.list_price ?? shown.price });
+      // The parts were the code's; Home, read again, brings the list price's.
+      if (answer.ok) show({ ...shown, code: null, price: shown.list_price ?? shown.price, parts: null });
       refresh();
       return answer;
     },

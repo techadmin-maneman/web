@@ -20,7 +20,7 @@ import { z } from "@hono/zod-openapi";
 import type { Context } from "hono";
 import type { WindowLabel } from "../../config/booking.ts";
 import type { BookingWindow } from "../../config/scheduling.ts";
-import type { VisitType } from "../../config/visit-types.ts";
+import { isAFitting, type VisitType } from "../../config/visit-types.ts";
 import { bookableTypes } from "../../domain/booking/availability.ts";
 import { bookingUnderWay, type BookingUnderWay } from "../../domain/booking/holds.ts";
 import {
@@ -59,7 +59,7 @@ import { clientPackage } from "../../domain/clients/client-package.ts";
 import { wornHairSystem } from "../../domain/clients/worn-hair-system.ts";
 import { pricedFor } from "../../domain/booking/client-prices.ts";
 import { offeredTo, retiredPackagesOn } from "../../policy/services.ts";
-import { isFitting, partsOf } from "../../policy/packages.ts";
+import { partsOf } from "../../policy/packages.ts";
 import { cityOfPerson } from "../../domain/cities/cities.ts";
 import { selfServeKinds } from "../../policy/self-serve.ts";
 import { unreadClientAlerts } from "../../domain/clients/app-alerts.ts";
@@ -71,7 +71,7 @@ const FIRST_FORM_WORDS: Partial<Record<BookingWindow, WindowLabel>> = { morning:
 
 type Consultation = NonNullable<z.infer<typeof MeSchema>["consultation"]>;
 
-/** Home's consultation card; a one visit asked for says what it costs once fitted. */
+/** Home's consultation card; a one visit asked for says its code, and no price. */
 async function consultationOf(
   db: D1Database,
   proposal: ProposedBooking,
@@ -91,7 +91,7 @@ async function consultationOf(
   };
 }
 
-/** A visit on its way to being booked; a one visit says what it costs once fitted. */
+/** A visit on its way to being booked; a one visit says its code, and no price. */
 async function beingBookedBody(db: D1Database, underWay: BookingUnderWay | null) {
   if (underWay === null) return null;
   const { holdId, one_visit: oneVisit, ...booking } = underWay;
@@ -201,7 +201,7 @@ async function offeredServices(
     description: service.description,
     minutes: service.minutes,
     price: service.price,
-    parts: isFitting(service.kind) ? partsOf(service.price, visitOf(service.tier)) : null,
+    parts: isAFitting(service.kind) ? partsOf(service.price, visitOf(service.tier)) : null,
   }));
 }
 

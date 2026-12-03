@@ -11,7 +11,7 @@ export { PHOTO_LINK_MS, photoSets } from "./visit-photo-links.ts";
 import type { Waits } from "../../policy/no-show.ts";
 import { STANDARD_TIER, type VisitType } from "../../config/visit-types.ts";
 import { indiaDate } from "../../lib/india-time.ts";
-import { FITTED, REFERS } from "../clients/fitted.ts";
+import { CONSULTED, FITTED, REFERS } from "../clients/fitted.ts";
 import { openProposalJson, openProposalOf, type ProposedMove } from "./open-proposals.ts";
 import type { SigningSecret } from "../../lib/signed-token.ts";
 import type { OneVisitState } from "../../policy/one-visit.ts";
@@ -73,7 +73,7 @@ interface VisitSummary {
   readonly place: string;
   /** What is still to pay by UPI at the visit, in paise (ADR 0209); null where nothing is owed at the visit. */
   readonly pay_at_visit: number | null;
-  /** A consultation and fit in one visit not yet closed: what it costs once fitted. Null for any other visit. */
+  /** A consultation and fit in one visit not yet closed: its code, and whether it leaves nothing to pay. */
   readonly one_visit: OneVisitPrice | null;
   /** The client's note to the technician on this visit, as they last wrote it; null for none. */
   readonly client_note: string | null;
@@ -171,7 +171,7 @@ async function contextOf(db: D1Database, personId: string, now: Date): Promise<S
   return { place, schedule, arrivalMinutes: inputs.bookingRules.arrival, waits: inputs.noShowWaitMin };
 }
 
-/** What a one visit not yet closed costs once fitted; null for any other visit. */
+/** A one visit not yet closed: its code, and whether it leaves nothing to pay; null for any other visit. */
 async function oneVisitOf(db: D1Database, row: AppointmentRow): Promise<OneVisitPrice | null> {
   if (row.one_visit !== "booked" || !NOT_CLOSED.includes(row.status)) return null;
   return oneVisitPrice(db, row.id, indiaDate(new Date(row.window_start)));
@@ -301,10 +301,11 @@ export async function isFitted(db: D1Database, personId: string): Promise<boolea
 
 /**
  * Whether the client has had their consultation, or a fit: the app gives them prices from then, never before
- * (docs/decisions/0361-prices-after-the-consultation.md). The visits are those Refer opens on.
+ * (docs/decisions/0361-prices-after-the-consultation.md). The visits are those Refer opens on, and a one visit whose
+ * hair system the technician has sent.
  */
 export async function hasBeenConsulted(db: D1Database, personId: string): Promise<boolean> {
-  const row = await db.prepare(`SELECT ${REFERS} AS consulted`).bind(personId).first<{ consulted: number }>();
+  const row = await db.prepare(`SELECT ${CONSULTED} AS consulted`).bind(personId).first<{ consulted: number }>();
   return row?.consulted === 1;
 }
 

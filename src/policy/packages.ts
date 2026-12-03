@@ -76,9 +76,6 @@ export const lowestPrice = (prices: readonly Price[]): Price | null =>
     null,
   );
 
-/** A visit priced as a hair system and a service visit: a first fit, or a replacement (0348). */
-export const isFitting = (kind: VisitType): boolean => kind === "first_fit" || kind === "replacement";
-
 /** A first fit's or a replacement's price in its two parts, GST included: the hair system and the service visit. */
 export interface PriceParts {
   readonly hair_system: Price;

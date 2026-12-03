@@ -16,7 +16,7 @@ import {
   wornOf,
   type Worn,
 } from "../../apps/app/src/booking/steps/TierStep.tsx";
-import { booking } from "../../apps/app/src/content.ts";
+import { booking, hairSystems } from "../../apps/app/src/content.ts";
 
 const copy = booking.tier;
 
@@ -141,6 +141,26 @@ describe("a replacement's choice of hair system", () => {
       radios[1]?.click();
     });
     expect(chosen).toEqual([NATURAL]);
+  });
+
+  // A replacement is a new hair system and the service visit (ADR 0348), shown as its two parts (ADR 0361).
+  it("gives a hair system's price in its parts, and none where the API sends none", () => {
+    const parted = { ...NATURAL, parts: { hair_system: price(15_500), service_visit: price(2_500) } };
+    act(() => {
+      root.render(
+        createElement(TierChoices, {
+          services: [ACTIVE, parted, ESSENTIAL],
+          worn: WORN_ME,
+          packages: PACKAGES,
+          chosen: null,
+          today: TODAY,
+          onChoose: () => undefined,
+        }),
+      );
+    });
+    const cards = [...page.querySelectorAll('input[type="radio"]')].map((radio) => radio.closest("label")?.textContent);
+    expect(cards[1]).toContain(hairSystems.parts("Rs. 15,500", "Rs. 2,500"));
+    expect(cards[0]).not.toContain("Hair system Rs.");
   });
 
   it("says it was due, once its day has passed", () => {

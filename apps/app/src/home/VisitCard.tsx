@@ -1,6 +1,6 @@
 // A visit still to come, on navy, as Home draws Home's next one (design/client-redesign, Home): its day and how far
 // off, when, what and how long, where, its technician, and Change and Add a note. Home shows the next; an upcoming visit's own page shows its own.
-// A consultation and fit in one visit says what it costs once fitted, and how it is paid.
+// A consultation and fit in one visit says it is paid only if the client goes ahead, and how.
 //
 // While self-serve booking is on, Reschedule opens the move sheet, from which the visit can be cancelled
 // too, and Add a note keeps the note on the visit for the technician (NoteSheet.tsx). Until then, Reschedule and
@@ -207,7 +207,7 @@ export function Actions(props: {
   );
 }
 
-/** What a one visit costs once fitted, and how it is paid. */
+/** A one visit is paid only if the client goes ahead: its code, and how it is paid. */
 export function OneVisitTerms({ price }: { price: OneVisitPrice }) {
   const { me } = useSession();
   const [first, ...rest] = oneVisitLines(price, me.booking.pay_before_fit);

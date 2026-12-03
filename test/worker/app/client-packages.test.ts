@@ -63,6 +63,21 @@ describe("the packages a client compares before their consultation", () => {
   });
 });
 
+describe("the packages a client compares in a one visit under way", () => {
+  // The fit panel on Home shows the price of the hair system sent, so the four are priced beside it.
+  it("prices them once the technician sends the hair system chosen, and not before", async () => {
+    const { id } = await aVisit({ person_id: ROHIT, type: "first_fit", status: "in_progress", one_visit: "booked" });
+    expect(await ofCode("essential")).toMatchObject({ first_fit: null });
+    await env.DB.prepare(
+      `INSERT INTO fit_approvals (appointment_id, tier, state, asks, asked_at, updated_at)
+       VALUES (?1, 'natural', 'asked', 1, ?2, ?2)`,
+    )
+      .bind(id, NOW.toISOString())
+      .run();
+    expect(await ofCode("essential")).toMatchObject({ first_fit: rupees(3000000) });
+  });
+});
+
 describe("the packages a client compares once consulted", () => {
   beforeEach(async () => {
     await consultation();

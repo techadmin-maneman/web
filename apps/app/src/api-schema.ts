@@ -6579,7 +6579,7 @@ export interface components {
                 place: string;
                 /** @description Asked for with no slot held, as while self-serve booking is off or by the site's first form: ops confirm the time on WhatsApp. */
                 requested: boolean;
-                /** @description A consultation and fit in one visit asked for on /book: what it costs once fitted, after the code typed there. Null for a consultation alone. */
+                /** @description A consultation and fit in one visit asked for on /book: the code typed there, and whether it leaves nothing to pay; no price before the consultation (ADR 0361). Null for a consultation alone. */
                 one_visit: components["schemas"]["OneVisitPrice"] | null;
             } | null;
             /** @description The next visit that has not happened: a consultation for a lead. */
@@ -6597,7 +6597,7 @@ export interface components {
                 hours: components["schemas"]["WindowHours"];
                 /** @description Paid for in money, rather than free or covered by a credit. */
                 paid: boolean;
-                /** @description A consultation and fit in one visit, booked on /book: what it costs once fitted, after the code entered there. Null for any other visit. */
+                /** @description A consultation and fit in one visit, booked on /book: the code entered there, and whether it leaves nothing to pay; no price before the consultation (ADR 0361). Null for any other visit. */
                 one_visit: components["schemas"]["OneVisitPrice"] | null;
                 /** @description Whether the client is told on WhatsApp once it is booked: always for a payment, whose receipt goes whatever their consent, else only with their consent to WhatsApp about visits. */
                 told: boolean;

@@ -3,7 +3,7 @@
 // own code, Approve and pay through Checkout, or Not this one. The visit is answered as on its day (./on-the-day.ts),
 // and each call the panel makes is answered as the API records it.
 
-import type { Page } from "@playwright/test";
+import type { Page, Route } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { fakeCheckout } from "./checkout-fakes.ts";
@@ -121,6 +121,18 @@ test("takes the client's own code off the price, and just approves once it cover
   // The code comes off the hair system; the service visit stays.
   await expect(page.getByText(parts.hairSystemPart("Rs. 22,380"), { exact: true })).toBeVisible();
   await expect(page.getByText(parts.serviceVisitPart("Rs. 1,200"), { exact: true })).toBeVisible();
+
+  // Taken off again, the price is the list price at once, and the code's parts go with it, though Home, which
+  // brings the list price's own parts, cannot be read again.
+  const offline = (route: Route) => route.abort();
+  await page.route(`**/api/visits/${visit.id}/fit-approval/discount-code`, (route) =>
+    route.request().method() === "DELETE" ? route.fulfill({ status: 204 }) : route.fallback(),
+  );
+  await page.route("**/api/me", offline);
+  await page.getByRole("button", { name: code.remove }).click();
+  await expect(page.getByRole("button", { name: copy.pay("Rs. 26,200") })).toBeVisible();
+  await expect(page.getByText(parts.hairSystemPart("Rs. 22,380"), { exact: true })).toHaveCount(0);
+  await page.unroute("**/api/me", offline);
 
   await page.unroute(`**/api/visits/${visit.id}/fit-approval/discount-code`);
   const free = { ...ASKED, code: "FITFREE", price: { ...PRICE, amount: 0 }, parts: null };
