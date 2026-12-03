@@ -271,6 +271,39 @@ test("keeps the keyboard off the board behind an open panel", async ({ page }) =
   }
 });
 
+// A fit's payment given back after the fit read "Refunded: not fitted", as one given back with nothing fitted does.
+for (const fitted of [true, false]) {
+  test(`says a fit's payment was given back ${fitted ? "after the fit" : "with nothing fitted"}`, async ({ page }) => {
+    const approval = {
+      state: "paid",
+      product: "natural",
+      product_name: "Mane Man Natural",
+      asks: 1,
+      asked_at: "2025-09-19T03:50:00.000Z",
+      answered_at: "2025-09-19T03:55:00.000Z",
+      paid_at: "2025-09-19T03:55:00.000Z",
+      refunded: true,
+      fitted,
+    };
+    await open(page, {
+      "GET /api/visits/{id}/story": json({
+        steps: [],
+        sent_back: [],
+        may_send_back: [],
+        sign_off: null,
+        fit_approval: approval,
+      }),
+    });
+    await press(page, ROHIT_BLOCK);
+    const story = page
+      .getByRole("dialog", { name: "Rohit Malhotra" })
+      .getByRole("region", { name: opsCopy.dispatch.drawer.story.title });
+    const fit = opsCopy.dispatch.drawer.story.fitApproval;
+    const line = `${fit.sent("Mane Man Natural")} · ${fitted ? fit.refundedFitted : fit.refunded}`;
+    await expect(story.getByText(line, { exact: true })).toBeVisible();
+  });
+}
+
 // The drawer said "Consultation · 1 slot" and nothing of what happened.
 test("tells what happened on a visit in its drawer, step by step, and opens its photographs", async ({ page }) => {
   await open(page, {
@@ -298,6 +331,7 @@ test("tells what happened on a visit in its drawer, step by step, and opens its 
         answered_at: "2025-09-19T03:55:00.000Z",
         paid_at: "2025-09-19T03:55:00.000Z",
         refunded: false,
+        fitted: false,
       },
     }),
   });

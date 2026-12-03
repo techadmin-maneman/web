@@ -517,6 +517,28 @@ describe("ops", () => {
     expect(await story()).toMatchObject({ state: "paid", product_name: NATURAL.name, refunded: false });
   });
 
+  // A full refund read "Refunded: not fitted" on the board, a refund after the fit as well.
+  it.each([
+    ["fitted", { ...A_PIECE, product: NATURAL.tier }, true],
+    ["decided against", { declined: true }, false],
+  ] as const)(
+    "read a payment given back once the client was %s as one for a fit made or not",
+    async (_, piece, fitted) => {
+      const { job, client } = await visit();
+      await job.workTo("piece");
+      await ask(job, NATURAL.tier);
+      const checkout = await payNow(client);
+      await paid(checkout.order_id, checkout.amount);
+      await toThePiece(job, piece);
+      await closeAsDone(job);
+      await env.DB.prepare(
+        "UPDATE payments SET refunded_amount = amount WHERE razorpay_payment_id = 'pay_fit_1'",
+      ).run();
+      const story = await (await request(job.ops, `/api/visits/${JOB}/story`)).json<{ fit_approval: unknown }>();
+      expect(story.fit_approval).toMatchObject({ state: "paid", refunded: true, fitted });
+    },
+  );
+
   it("are told once of an ask still unpaid a quarter of an hour on", async () => {
     const { job } = await visit();
     await job.workTo("piece");

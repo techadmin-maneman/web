@@ -35,6 +35,7 @@ import { classes } from "@maneman/ui/classes";
 import frame from "../frame/frame.module.css";
 import light from "../frame/light.module.css";
 import { DoneForToday, FinishTheWork, NavigateNext, NextUp, PaymentLink } from "./ClosedParts.tsx";
+import { paymentOf } from "./OutcomeParts.tsx";
 import shared from "./steps.module.css";
 import styles from "./close-out.module.css";
 import { sayKnown, theirs, useLanguage } from "../lang/index.ts";
@@ -216,6 +217,8 @@ function Rows(props: {
   closing: boolean;
 }) {
   const consultation = props.job.type === "consultation" && !props.job.one_visit;
+  // As the close's summary says it: a fit paid in the app by its approval, none where nothing is fitted today.
+  const payment = paymentOf(props.job, useOutbox().events);
   const took =
     props.took === null ? null : <Row name={copy.duration} value={copy.length(props.took.hours, props.took.minutes)} />;
   if (consultation) {
@@ -234,7 +237,7 @@ function Rows(props: {
       {took}
       <Row name={copy.photos} value={props.photos} />
       {props.piece !== null && <Row name={copy.hairSystem} value={props.piece} />}
-      <Row name={copy.paymentRow} value={badges[props.job.badge]} />
+      {payment !== null && <Row name={copy.paymentRow} value={payment} />}
     </dl>
   );
 }

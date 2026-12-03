@@ -152,6 +152,8 @@ function Asked({ visit, approval, technician }: { visit: VisitSummary; approval:
   if (answered !== null) return <Answer answered={answered} technician={technician} />;
   const price = shown.price;
   const held = busy || codeSending;
+  // The one tapped is drawn working and the other unavailable, so the client sees which is under way.
+  const working = (answer: typeof tapped) => busy && tapped === answer;
   return (
     <div className={styles.panel}>
       {price !== null && (
@@ -168,8 +170,8 @@ function Asked({ visit, approval, technician }: { visit: VisitSummary; approval:
         <Button
           variant="primary"
           size="action"
-          disabled={held}
-          busy={busy && tapped === "approve"}
+          disabled={held && !working("approve")}
+          busy={working("approve")}
           onClick={() => void approve()}
         >
           {price.amount === 0 ? copy.approve : copy.pay(rupees(price.amount))}
@@ -179,8 +181,8 @@ function Asked({ visit, approval, technician }: { visit: VisitSummary; approval:
       <Button
         variant="quiet"
         size="control"
-        disabled={held}
-        busy={busy && tapped === "not_this_one"}
+        disabled={held && !working("not_this_one")}
+        busy={working("not_this_one")}
         onClick={() => void notThisOne()}
       >
         {copy.notThisOne}

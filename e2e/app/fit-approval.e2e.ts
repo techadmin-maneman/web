@@ -164,6 +164,10 @@ test("sends the hair system back to the technician when it is not the one, to ch
   await notThisOne.click();
   await expect(notThisOne).toHaveAttribute("aria-busy", "true");
   await expect(page.getByRole("button", { name: copy.pay("Rs. 26,200") })).not.toHaveAttribute("aria-busy");
+  // Drawn working, not unavailable as the other is, so the client sees which is under way; a second tap does nothing.
+  await expect(notThisOne).toBeEnabled();
+  await expect(page.getByRole("button", { name: copy.pay("Rs. 26,200") })).toBeDisabled();
+  await notThisOne.click();
   await answerAgain(page, { ...visit, fit_approval: back });
   answerNow?.();
   await expect(page.getByRole("status").filter({ hasText: copy.sent("Imran") })).toBeVisible();

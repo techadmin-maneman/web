@@ -6,6 +6,8 @@ import { SectionHead } from "@maneman/ui/SectionHead";
 import type { Job } from "../api.ts";
 import { badges, oneVisit, steps as copy } from "../content.ts";
 import { IN_A_SET } from "../lib/sets.ts";
+import { fitsNothingToday } from "../lib/progress.ts";
+import type { Queued } from "../store/outbox.ts";
 import { paidAndKept } from "./fit-approval-standing.ts";
 import { useOutbox } from "../lib/useOutbox.ts";
 import shared from "./steps.module.css";
@@ -59,10 +61,12 @@ export function GoingAheadRows(props: { answer: boolean | null; onAnswer: (value
 
 /**
  * How the visit is paid, by its badge; a one visit paid in the app before the fit, by its approval: paid, or nothing to
- * pay, and else no row, as nothing is paid at the visit (docs/decisions/0358-the-fit-is-paid-before-it-starts.md).
+ * pay, and else no row, as nothing is paid at the visit (docs/decisions/0358-the-fit-is-paid-before-it-starts.md). One
+ * that fits nothing today has no row either: the close gives a payment back, or leaves it to ops.
  */
-function paymentOf(job: Job): string | null {
+export function paymentOf(job: Job, queued: readonly Queued[]): string | null {
   if (!job.pay_before_fit) return badges[job.badge];
+  if (fitsNothingToday(job, queued)) return null;
   const approval = job.fit_approval;
   if (paidAndKept(approval)) return oneVisit.linkPaid;
   return approval?.state === "free" ? badges.free : null;
@@ -70,14 +74,14 @@ function paymentOf(job: Job): string | null {
 
 /** What the close sends, before it goes: whose visit, how it is paid, and the photographs and where they stand. */
 export function Summary({ job }: { job: Job }) {
-  const { frames } = useOutbox();
+  const { events, frames } = useOutbox();
   const waiting = frames.filter((frame) => frame.job_id === job.id).length;
   const sets = job.progress.steps_done.filter((step) => step === "before_photos" || step === "after_photos").length;
   const photos =
     waiting > 0 ? copy.outcome.uploading(sets * IN_A_SET + waiting) : copy.outcome.photosSent(sets * IN_A_SET);
   const rows = [
     [copy.outcome.client, job.client?.name ?? null],
-    [copy.outcome.payment, paymentOf(job)],
+    [copy.outcome.payment, paymentOf(job, events)],
     [copy.outcome.photos, photos],
   ] as const;
   return (

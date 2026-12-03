@@ -3,6 +3,7 @@
 // no-show. A step overtaken by a change of FSM's is left out.
 
 import type { JobEventKind } from "../../policy/in-job-steps.ts";
+import { namedFitApproval, type NamedFitApproval } from "../money/fit-approvals.ts";
 
 export interface StoryStep {
   readonly kind: JobEventKind;
@@ -46,4 +47,20 @@ export async function visitStory(db: D1Database, appointmentId: string): Promise
       door: outcome === "no_show" ? door : null,
     };
   });
+}
+
+/** The hair system sent to the client to approve, by its name, and whether the visit closed with it fitted. */
+export interface StoryFitApproval extends NamedFitApproval {
+  readonly fitted: boolean;
+}
+
+/** The visit's approval for its story; null while none was asked for. */
+export async function storyFitApproval(db: D1Database, appointmentId: string): Promise<StoryFitApproval | null> {
+  const approval = await namedFitApproval(db, appointmentId);
+  if (approval === null) return null;
+  const visit = await db
+    .prepare("SELECT one_visit FROM appointments WHERE id = ?1")
+    .bind(appointmentId)
+    .first<{ one_visit: string | null }>();
+  return { ...approval, fitted: visit?.one_visit === "fitted" };
 }

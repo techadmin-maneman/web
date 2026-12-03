@@ -4,7 +4,7 @@
 
 import { opsRoute } from "../../http/session-routes.ts";
 import { z } from "@hono/zod-openapi";
-import { visitStory } from "../../domain/visits/visit-story.ts";
+import { storyFitApproval, visitStory } from "../../domain/visits/visit-story.ts";
 import type { App } from "../../http/context.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
@@ -14,7 +14,6 @@ import { sendBacksOf } from "../../domain/field/step-send-backs.ts";
 import { signOffOf } from "../../domain/field/sign-offs.ts";
 import { SignOffSchema } from "../schemas/sign-off.ts";
 import { NamedFitApprovalSchema } from "../schemas/fit-approval.ts";
-import { namedFitApproval } from "../../domain/money/fit-approvals.ts";
 
 const StorySchema = z
   .object({
@@ -80,7 +79,7 @@ export function registerOpsVisitStory(app: App): void {
     const [sendBacks, signOff, fitApproval] = await Promise.all([
       sendBacksOf(c.env.DB, visitId, new Set(steps.map((step) => step.kind))),
       signOffOf(c.env.DB, visitId),
-      namedFitApproval(c.env.DB, visitId),
+      storyFitApproval(c.env.DB, visitId),
     ]);
     return c.json(
       { steps, sent_back: sendBacks.open, may_send_back: sendBacks.may, sign_off: signOff, fit_approval: fitApproval },
