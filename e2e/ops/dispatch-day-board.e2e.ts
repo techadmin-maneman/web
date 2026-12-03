@@ -132,7 +132,7 @@ const FITS = {
 };
 
 // A first fit is drawn in the strong fill, and its client's name and time were drawn on it in the page's words, dark on
-// the navy, where nobody could read them (3 Dec 2026). The day reads in both themes, the late ones' too.
+// the navy, where nobody could read them. The day reads in both themes, the late ones' too.
 for (const theme of ["light", "dark"] as const) {
   test(`draws a first fit's words to read on its fill, in the ${theme} theme`, async ({ page }) => {
     await page.clock.setFixedTime(new Date("2025-09-19T06:30:00.000Z"));
@@ -145,5 +145,27 @@ for (const theme of ["light", "dark"] as const) {
     await expect(day.getByRole("button", { name: "Fit Due F.", exact: true })).toBeVisible();
     await expect(day.getByRole("button", { name: "Late Fit L." }).first()).toBeVisible();
     expect(await axeViolations(page)).toEqual([]);
+
+    // The time beneath the name: soft on a first fit to come, in the warning that reads on the fill on a late one.
+    const colours = (client: string, token: string) =>
+      day
+        .getByRole("button", { name: client, exact: true })
+        .first()
+        .locator("xpath=ancestor::td[1]")
+        .evaluate((cell, name) => {
+          const time = [...cell.querySelectorAll("span")].find(
+            (span) => span.children.length === 0 && span.textContent.includes(" · "),
+          );
+          const probe = document.createElement("span");
+          probe.style.color = `var(${name})`;
+          document.body.append(probe);
+          const wanted = getComputedStyle(probe).color;
+          probe.remove();
+          return { time: time === undefined ? null : getComputedStyle(time).color, wanted };
+        }, token);
+    const due = await colours("Fit Due F.", "--ui-on-strong-soft");
+    expect(due.time).toBe(due.wanted);
+    const late = await colours("Late Fit L.", "--ui-on-strong-warning");
+    expect(late.time).toBe(late.wanted);
   });
 }

@@ -189,8 +189,8 @@
   }
 
   /* Late on the strong fill: its rule and its time in the warning that reads on it. */
-  .late.fit,
-  .late.oneVisit {
+  .cell.late.fit,
+  .cell.late.oneVisit {
     border-left-color: var(--ui-on-strong-warning);
     --ui-text-muted: var(--ui-on-strong-warning);
   }
