@@ -41,9 +41,15 @@ const productName = z
   .union([z.string(), z.null()])
   .openapi({ description: "The hair system's name, as the console names it; null for one no longer named." });
 
-/** The approval as the console's visit story reads it: by the hair system's name. */
+/** The approval as the console's visit story reads it: by the hair system's name, and whether the visit fitted it. */
 export const NamedFitApprovalSchema = z
-  .object({ ...approvalFields, product_name: productName })
+  .object({
+    ...approvalFields,
+    product_name: productName,
+    fitted: z.boolean().openapi({
+      description: "The visit closed with this hair system fitted: a refund since is of a fit made, not of one left.",
+    }),
+  })
   .strict()
   .openapi("NamedFitApproval");
 

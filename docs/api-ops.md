@@ -53899,6 +53899,10 @@ Request body:
         }
       ],
       "description": "The hair system's name, as the console names it; null for one no longer named."
+    },
+    "fitted": {
+      "type": "boolean",
+      "description": "The visit closed with this hair system fitted: a refund since is of a fit made, not of one left."
     }
   },
   "required": [
@@ -53909,7 +53913,8 @@ Request body:
     "answered_at",
     "paid_at",
     "refunded",
-    "product_name"
+    "product_name",
+    "fitted"
   ],
   "additionalProperties": false
 }

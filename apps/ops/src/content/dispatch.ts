@@ -212,6 +212,8 @@ export const dispatch = {
         /** "Paid 1:42 pm". */
         paid: (time: string | null) => (time === null ? "Paid" : `Paid ${time}`),
         refunded: "Refunded: not fitted",
+        /** Given back after the fit was made. */
+        refundedFitted: "Refunded",
         free: "No charge",
       },
       /** The client's sign-off of the fit (docs/decisions/0254-client-signs-off-the-fit.md), as the story's last line. */

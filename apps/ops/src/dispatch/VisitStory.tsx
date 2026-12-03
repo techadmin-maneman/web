@@ -120,10 +120,10 @@ function approvalLine(approval: Approval): string {
   const parts = [words.sent(approval.product_name ?? approval.product)];
   if (approval.state === "not_this_one") parts.push(words.notThisOne);
   if (approval.state === "free") parts.push(words.free);
-  if (approval.state === "paid") {
-    parts.push(
-      approval.refunded ? words.refunded : words.paid(approval.paid_at === null ? null : indiaClock(approval.paid_at)),
-    );
+  if (approval.state === "paid" && approval.refunded) {
+    parts.push(approval.fitted ? words.refundedFitted : words.refunded);
+  } else if (approval.state === "paid") {
+    parts.push(words.paid(approval.paid_at === null ? null : indiaClock(approval.paid_at)));
   }
   return parts.join(" · ");
 }

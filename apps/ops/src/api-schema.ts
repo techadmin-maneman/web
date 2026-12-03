@@ -32788,6 +32788,8 @@ export interface components {
             refunded: boolean;
             /** @description The hair system's name, as the console names it; null for one no longer named. */
             product_name: string | null;
+            /** @description The visit closed with this hair system fitted: a refund since is of a fit made, not of one left. */
+            fitted: boolean;
         };
         SendBack: {
             /**
