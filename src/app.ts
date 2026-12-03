@@ -78,7 +78,6 @@ import { registerStopMessages } from "./routes/public/stop-messages.ts";
 import { registerCspReports } from "./routes/public/csp-reports.ts";
 import { OPS_ROUTES } from "./routes/ops/routes.ts";
 import { registerHealth } from "./routes/health.ts";
-import { registerPublishedPrices } from "./routes/public/published-prices.ts";
 import { registerServedCities } from "./routes/public/served-cities.ts";
 import { registerSiteWords } from "./routes/public/site-words.ts";
 import { registerReferralReward } from "./routes/public/referral-reward.ts";
@@ -103,7 +102,6 @@ const IDENTITY_EXEMPT_ROUTES = new Set(["/api/health"]);
 const SURFACE_ROUTES: Readonly<Record<Surface, readonly ((app: App) => void)[]>> = {
   public: [
     registerHealth,
-    registerPublishedPrices,
     registerServedCities,
     registerSiteWords,
     // A WhatsApp code that proves a number before a booking on the site or /try's gate acts on it.

@@ -4,6 +4,7 @@
 - Amends [0211](0211-packages.md) and [0348](0348-a-replacement-is-a-new-hair-system.md) on how the client app shows a
   first fit's and a replacement's price
 - Amends [0272](0272-the-one-visit-is-paid-through-razorpay-only.md) on the words that named the Razorpay link
+- Amends [0204](0204-the-sites-price-pipeline-removed.md): `/api/published-prices` is retired
 - Date: 2026-12-03
 - Topic: Money and Books
 
@@ -27,7 +28,7 @@ that it is the price of the patch + a service."
    price, only how long each hair system lasts and how often it is serviced. A consultation and fit in one visit says no
    price before the visit, only whether its discount code leaves nothing to pay; the client meets the price when the
    technician sends the hair system to approve (0358). The client API leaves the figures out, so the app holds none. The
-   public `/api/published-prices`, which nothing on the site reads any more, is left as it was for the owner to rule on.
+   public `/api/published-prices`, which nothing on the site read any more, is retired, and publishes none.
 2. **A first fit and a replacement show their parts.** Wherever the app prices one, after the consultation, it says the
    hair system's price and the service visit's beside the total: on the compare screen, as the first fit is booked, and
    as it is approved in a one visit. The parts add up to the total; a discount code comes off the hair system's part.
