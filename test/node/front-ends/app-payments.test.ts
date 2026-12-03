@@ -5,6 +5,7 @@
 import { describe, expect, it } from "vitest";
 import type { CreditLine, Entry } from "../../../apps/app/src/api.ts";
 import {
+  chargeEvidence,
   creditAmount,
   creditMeta,
   creditStatus,
@@ -18,6 +19,7 @@ import {
   entryTone,
   entryWhat,
   paymentsAndCredits,
+  refundDestination,
 } from "../../../apps/app/src/payments/entry.ts";
 
 const payment = (overrides: Record<string, unknown>) =>
@@ -68,6 +70,12 @@ describe("a refund in the list", () => {
     expect(entryTone(entry)).toBe("done");
     expect(entryTone(refund({ status: "created" }))).toBe("attention");
     expect(entryTone(refund({ status: "failed" }))).toBe("error");
+    // "Back to your …": a bank account, never net banking.
+    expect([refundDestination("upi"), refundDestination("netbanking"), refundDestination(null)]).toEqual([
+      "UPI",
+      "bank account",
+      null,
+    ]);
   });
 
   it("is named in a WhatsApp asking for its voucher by what it gave back", () => {
@@ -137,6 +145,19 @@ describe("a visit’s payment the client was not home for", () => {
     expect(entryStatus(notHome("charged"))).toBe("Charged");
     expect(entryStatus(notHome("undecided"))).toBe("Paid · under review");
     expect(entryStatus(notHome("waived"))).toBe("Paid · not charged");
+  });
+
+  it("is charged for a late change, saying when it came against the visit's time, with the day where they differ", () => {
+    const charge = {
+      change: "cancelled",
+      at: "2030-09-19T03:44:00.000Z",
+      visit_started_at: "2030-09-19T04:30:00.000Z",
+    };
+    expect(entryStatus(payment({ charge }))).toBe("Charged");
+    expect(chargeEvidence(charge as never)).toBe("You cancelled at 9:14 am, for a visit at 10 am");
+    expect(chargeEvidence({ ...charge, at: "2030-09-16T10:05:00.000Z" } as never)).toBe(
+      "You cancelled on Mon 16 Sep at 3:35 pm, for a visit on Thu 19 Sep at 10 am",
+    );
   });
 
   it("has the receipt alone: no invoice comes for a visit that did not happen", () => {
