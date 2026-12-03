@@ -123,14 +123,31 @@ test("a one visit paid for in the app closes with no link and no code to enter",
     paid_at: "2026-11-12T07:02:00.000Z",
     refunded: false,
   };
+  // Signed off already, so the close goes.
+  const now = new Date().toISOString();
+  fake.signOff = {
+    state: "signed",
+    checks: null,
+    flag_text: null,
+    declined_reason: null,
+    asked_at: now,
+    asks: 1,
+    signed_at: now,
+    guarantee_days: null,
+  };
   startedThrough(fake, ...ALL_BEFORE_THE_CLOSE, "profile", "piece");
   await page.goto(`/jobs/${JOB_ID}/outcome`);
   await page.getByRole("radio", { name: steps.outcome.done, exact: true }).click();
   await expect(stepAction(page)).toHaveText(visit.close);
   await expect(page.getByLabel(techCopy.oneVisit.code.label)).toHaveCount(0);
-  // Paid in the app: the close says so, never "Pays at the visit".
+  // Paid in the app: the close says so, never "Pays at the visit", and so does the closed screen once signed off.
   const payment = page.getByRole("term").filter({ hasText: steps.outcome.payment }).locator("xpath=..");
   await expect(payment.getByRole("definition")).toHaveText(techCopy.oneVisit.linkPaid);
+  await stepAction(page).click();
+  await expect(page.getByRole("heading", { level: 1, name: techCopy.closeOut.titles.closed })).toBeVisible();
+  const closed = page.getByText(techCopy.closeOut.paymentRow, { exact: true }).locator("xpath=..");
+  await expect(closed).toContainText(techCopy.oneVisit.linkPaid);
+  await expect(page.getByText(techCopy.badges.at_visit, { exact: true })).toHaveCount(0);
 });
 
 // Decided against after paying, the close said "Payment: Paid", though it gives the payment back.
