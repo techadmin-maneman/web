@@ -3,6 +3,7 @@
 - Status: accepted, on the owner's rulings of 3 December 2026
 - Amends [0211](0211-packages.md) and [0348](0348-a-replacement-is-a-new-hair-system.md) on how the client app shows a
   first fit's and a replacement's price
+- Amends [0272](0272-the-one-visit-is-paid-through-razorpay-only.md) on the words that named the Razorpay link
 - Date: 2026-12-03
 - Topic: Money and Books
 
@@ -34,7 +35,12 @@ that it is the price of the patch + a service."
 3. **Each hair system's three points** on the compare screen are the range's facts the site publishes (0215): what it
    is made for, its base and its hairline. The site's table and the app read them from one module.
 4. **GST is said once a screen** where these prices show, not under every figure. The pay step and the invoice still
-   carry the GST.
+   carry the GST, and Payments says it above its list and beside what is owed. A single figure elsewhere goes without
+   it: a link to pay on Home, what is owed or left to pay at a visit, a service visit's price. The owner asked to say it
+   "at one place instead of mentioning it everywhere".
+5. **The app does not name the payment provider.** The owner: "There is no need to mention that the payment is via a
+   Razorpay link anywhere in the app." A payment reads by its method ("UPI"), a link to pay as one that opens in a new
+   tab.
 
 ## Consequences
 
