@@ -34,7 +34,10 @@ Meta as the chat's (ADR 0345): to the dataset linked to our WhatsApp account, un
 
 Meta's Page `1414059831782940` is linked to our WhatsApp number, +91 90345 72990 (WhatsApp account
 `1801537914505774`, in Business Manager `1093720667002018`), and the ad set `120262136366100370`, paused, optimises
-for conversations. A client it brings is put down to it this way:
+for conversations. The number's ID is `1479896471868226`. The dataset linked to the WhatsApp account is
+`1643288730812622` ("Mane Man - WhatsApp chats", made by `POST /1801537914505774/dataset` on 3 December 2026), set as
+`META_CHATS_DATASET_ID`. Site events stay in `4633949850213113`; chat-ad events go to `1643288730812622`. A client it
+brings is put down to it this way:
 
 1. A tap on the ad opens a chat with us. Its first message reaches MSG91's webhook (`/api/hooks/msg91`) with Meta's
    referral: the click ID `ctwa_clid`, the ad `source_id` and its `source_url`.
