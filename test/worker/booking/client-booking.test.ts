@@ -6,7 +6,9 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { App } from "../../../src/http/context.ts";
 import { DEFAULT_SLOT_TIMES, unitAt, windowAt } from "../../../src/policy/slot-times.ts";
-import { appFor, fakeDependencies, LOCAL_SETTINGS, markDatabase, NOW, request } from "../helpers.ts";
+import { appFor, fakeDependencies, LOCAL_SETTINGS, markDatabase, NOW, request, savedAddress } from "../helpers.ts";
+import { openSession } from "../../../src/domain/sign-in/sessions.ts";
+import { aPerson } from "../fixtures/index.ts";
 import {
   IMRAN,
   SANDEEP,
@@ -183,6 +185,52 @@ describe("GET /api/availability", () => {
     expect((await firstFit.json<{ error: { code: string } }>()).error.code).toBe("ops_assisted");
     const me = await (await ask("/api/me")).json<{ booking: { self_serve: boolean; self_serve_kinds: string[] } }>();
     expect(me.booking).toMatchObject({ self_serve: false, self_serve_kinds: ["consultation"] });
+  });
+});
+
+describe("a consultation and fit in one visit (docs/decisions/0105-a-consultation-and-fit-in-one-visit.md)", () => {
+  it("holds both visits' time for someone new, with nothing paid, under its own terms; never once consulted", async () => {
+    const person = { id: crypto.randomUUID() };
+    await aPerson({ id: person.id, name: "Kabir Sood" });
+    await savedAddress(person.id, "122018");
+    const session = await openSession(env.DB, { kind: "client", subjectId: person.id, deviceLabel: null, now: NOW });
+    const kabir = { cookie: `mm_app=${session}` };
+    const days = await request(app, "/api/availability?type=first_fit&one_visit=true", {
+      headers: { Cookie: kabir.cookie },
+    });
+    expect(days.status).toBe(200);
+    const offered = await days.json<{
+      service: { name: string; minutes: number };
+      price: { amount: number };
+      days: { date: string; starts: { starts_at: string; open: boolean }[] }[];
+    }>();
+    // The consultation's hour and the generic first fit's three.
+    expect(offered.service).toMatchObject({ name: "Consultation and fit", minutes: 240 });
+    expect(offered.price.amount).toBe(0);
+    const day = offered.days.find((each) => each.starts.some((start) => start.open));
+    const start = day?.starts.find((each) => each.open);
+    if (day === undefined || start === undefined) throw new Error("a start is open in the fortnight");
+
+    const held = await hold(kabir, { type: "first_fit", one_visit: true, date: day.date, starts_at: start.starts_at });
+    expect(held.status).toBe(201);
+    const row = await env.DB.prepare(
+      "SELECT one_visit, minutes, amount, late_change_charge, no_show_charge FROM slot_holds WHERE person_id = ?1",
+    )
+      .bind(person.id)
+      .first();
+    expect(row).toEqual({
+      one_visit: 1,
+      minutes: 240,
+      amount: 0,
+      late_change_charge: "nothing",
+      no_show_charge: "nothing",
+    });
+
+    const consulted = await client(true);
+    const refused = await request(app, "/api/availability?type=first_fit&one_visit=true", {
+      headers: { Cookie: consulted.cookie },
+    });
+    expect((await refused.json<{ error: { code: string } }>()).error.code).toBe("not_bookable");
   });
 });
 

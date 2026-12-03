@@ -56,11 +56,13 @@ export type BookingWindow = Hold["window"];
 
 /**
  * The service a booking is for: its kind, and its code within the kind. Without a code, the API books the kind's
- * standard service, and a move books its own visit's (docs/decisions/0085-services-ops-can-edit.md).
+ * standard service, and a move books its own visit's (docs/decisions/0085-services-ops-can-edit.md). A consultation and
+ * fit in one visit is a first fit asked for as one (docs/decisions/0105-a-consultation-and-fit-in-one-visit.md).
  */
 export interface Wanted {
   readonly type: BookableType;
   readonly tier?: string;
+  readonly oneVisit?: true;
 }
 
 /** A service's code, where one is named, and the visit moved, where there is one, as a query or a body takes them. */
@@ -168,11 +170,22 @@ export const api = {
   /** `from`: the strip's first day, which the API keeps within the days a visit may be booked on. */
   availability: (wanted: Wanted, moving?: string, from?: string) =>
     client.get("/api/availability", {
-      query: { ...serviceOf(wanted, moving), ...(from === undefined ? {} : { from }) },
+      query: {
+        ...serviceOf(wanted, moving),
+        ...(from === undefined ? {} : { from }),
+        ...(wanted.oneVisit === true ? { one_visit: "true" as const } : {}),
+      },
     }),
   /** The start the client chose, on `date` (docs/decisions/0210-booking-by-start-time.md). */
   hold: (wanted: Wanted, date: string, startsAt: string, moving?: string) =>
-    client.post("/api/holds", { body: { ...serviceOf(wanted, moving), date, starts_at: startsAt } }),
+    client.post("/api/holds", {
+      body: {
+        ...serviceOf(wanted, moving),
+        date,
+        starts_at: startsAt,
+        ...(wanted.oneVisit === true ? { one_visit: true } : {}),
+      },
+    }),
   holdById: (id: string) => client.get("/api/holds/{id}", { path: { id } }),
   releaseHold: (id: string) => client.delete("/api/holds/{id}", { path: { id } }),
   /** A discount code off the hold's price, before Checkout has its order; the hold, priced again. */

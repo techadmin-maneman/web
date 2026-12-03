@@ -4,13 +4,35 @@ import { CARD_NOTE, ChoiceCard } from "@maneman/ui/ChoiceCard";
 import { classes } from "@maneman/ui/classes";
 import { capsLook } from "@maneman/ui/Caps";
 import { Button } from "@maneman/ui/Button";
-import type { OfferedService } from "../../api.ts";
+import type { Me, OfferedService } from "../../api.ts";
 import { describedBy, Missing } from "@maneman/ui/Missing";
 import { rupees } from "@maneman/web-kit/money";
-import { booking, missing, pricesIncludeGst, VISIT_TYPES } from "../../content.ts";
+import { booking, home, missing, ONE_VISIT, pricesIncludeGst, VISIT_TYPES } from "../../content.ts";
 import bookingSheet from "../booking.module.css";
 import styles from "./service-step.module.css";
 import { Frame, type StepAt } from "./shared.tsx";
+
+/** A service the sheet offers: one ops offer, or the consultation and fit in one visit, offered beside the consultation. */
+export type SheetService = OfferedService & { readonly oneVisit?: true };
+
+/**
+ * The consultation and fit in one visit as the sheet offers it: a first fit asked for as one, which names no hair
+ * system until the client chooses theirs at the visit, and has no price before it
+ * (docs/decisions/0105-a-consultation-and-fit-in-one-visit.md).
+ */
+export const oneVisitService = (offer: NonNullable<Me["booking"]["one_visit"]>): SheetService => ({
+  type: "first_fit",
+  tier: "one_visit",
+  name: ONE_VISIT,
+  description: booking.service.oneVisitLine,
+  minutes: offer.minutes,
+  price: { amount: 0, amount_ex_gst: 0, gst_percent: 0 },
+  parts: null,
+  oneVisit: true,
+});
+
+/** The heading a service is listed under: its kind, the one visit's the consultation it begins as. */
+const kindOf = (service: SheetService) => (service.oneVisit === true ? "consultation" : service.type);
 
 /** A first fit's hair system as the consultation recommended it: its tier, and the technician's first name. */
 export interface Recommended {
@@ -56,15 +78,15 @@ function ServicePrice({ price, parts }: Pick<OfferedService, "price" | "parts">)
 export function ServiceStep(props: {
   step: StepAt;
   onClose: () => void;
-  services: readonly OfferedService[];
-  chosen: OfferedService | null;
+  services: readonly SheetService[];
+  chosen: SheetService | null;
   /** The hair system the consultation recommended, and who recommended it; marked beside its name. */
   recommended?: Recommended;
-  onChoose: (service: OfferedService) => void;
+  onChoose: (service: SheetService) => void;
   onNext: () => void;
 }) {
   const copy = booking.service;
-  const kinds = [...new Set(props.services.map((service) => service.type))];
+  const kinds = [...new Set(props.services.map(kindOf))];
   const title = kinds.length === 1 && kinds[0] === "first_fit" ? copy.titleFirstFit : copy.title;
   return (
     <Frame
@@ -95,7 +117,7 @@ export function ServiceStep(props: {
           </h3>
           <div className={bookingSheet.windows} role="radiogroup" aria-labelledby={`booking-kind-${kind}`}>
             {props.services
-              .filter((service) => service.type === kind)
+              .filter((service) => kindOf(service) === kind)
               .map((service) => {
                 return (
                   <ChoiceCard
@@ -120,8 +142,11 @@ export function ServiceStep(props: {
                       <span className={classes(bookingSheet.serviceTime, CARD_NOTE)}>
                         {booking.length(service.minutes)}
                       </span>
+                      {service.oneVisit === true && (
+                        <span className={classes(bookingSheet.serviceTime, CARD_NOTE)}>{home.oneVisit.unpriced}</span>
+                      )}
                     </span>
-                    <ServicePrice price={service.price} parts={service.parts} />
+                    {service.oneVisit !== true && <ServicePrice price={service.price} parts={service.parts} />}
                   </ChoiceCard>
                 );
               })}

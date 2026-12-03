@@ -24,7 +24,7 @@ import { BookingSheet } from "./lazy-sheet.tsx";
 import { RequestSheet } from "./RequestSheet.tsx";
 import { requestFrom } from "./request-days.ts";
 import { wornOf } from "../lib/counts.ts";
-import type { Recommended } from "./steps/ServiceStep.tsx";
+import { oneVisitService, type Recommended } from "./steps/ServiceStep.tsx";
 import { firstNameOf } from "@rules/lib/names.ts";
 
 /** The hair system the client's consultation recommended, and who recommended it; none before one is recorded. */
@@ -120,8 +120,11 @@ export function BookButton({
   const { me, offline, refresh } = useSession();
   const [open, setOpen] = useState(false);
   const kind = type ?? me.booking.types[0];
-  const services =
+  const offered =
     type === undefined ? me.booking.services : me.booking.services.filter((service) => service.type === type);
+  // The consultation and fit in one visit, offered beside the consultation where the API offers it.
+  const oneVisit = me.booking.one_visit;
+  const services = kind === "consultation" && oneVisit !== null ? [...offered, oneVisitService(oneVisit)] : offered;
   // A replacement opens on the hair system worn, which the client keeps or changes (ADR 0253).
   const chosen = tier ?? (kind === "replacement" ? me.hair_system?.package : undefined) ?? null;
   if (kind === "first_fit" && !services.some((service) => service.type === "first_fit")) {

@@ -12,7 +12,7 @@ import { currentAddress } from "../../domain/clients/profile.ts";
 import { isServed, takesNewClients } from "../../domain/clients/service-area.ts";
 import { spendableCredits } from "../../domain/money/credits.ts";
 import { codeToCarry } from "../../domain/money/discount-code-uses.ts";
-import { enterOnHold } from "../../domain/money/discount-code-holds.ts";
+import { checkForOneVisit, enterOnHold, useOnNewHold } from "../../domain/money/discount-code-holds.ts";
 import { partnerCodeFor } from "../../domain/referrals/channels.ts";
 import { linkCodeFor } from "../../domain/growth/campaign-links.ts";
 import { keepShownConsents, recordBookingConsents } from "../../domain/privacy/booking-consents.ts";
@@ -88,11 +88,24 @@ const holdRoute = selfServeRoute({
                   "The start the client chose, on `date` (docs/decisions/0210-booking-by-start-time.md); or name a window.",
               }),
               moving: z.uuid().optional().openapi({ description: "One of the client's visits, to move instead." }),
+              one_visit: z
+                .boolean()
+                .optional()
+                .openapi({
+                  description:
+                    "A consultation and fit in one visit, held as a first fit by a client who may book a " +
+                    "consultation, with nothing paid until they are fitted " +
+                    "(docs/decisions/0105-a-consultation-and-fit-in-one-visit.md).",
+                }),
             })
             .strict()
             .refine((asked) => (asked.window === undefined) !== (asked.starts_at === undefined), {
               message: "name a window or a start, not both",
               path: ["starts_at"],
+            })
+            .refine((asked) => asked.one_visit !== true || (asked.type === "first_fit" && asked.moving === undefined), {
+              message: "a one visit is a first fit, and never a move",
+              path: ["one_visit"],
             }),
         },
       },
@@ -100,7 +113,9 @@ const holdRoute = selfServeRoute({
   },
   responses: {
     201: { description: "Held", content: { "application/json": { schema: HoldSchema } } },
-    400: errorResponse("invalid_request: a window and a start both, or neither, or a start on another day"),
+    400: errorResponse(
+      "invalid_request: a window and a start both, or neither, or a start on another day; or a one visit not a first fit",
+    ),
     401: errorResponse("session_required"),
     409: errorResponse(
       "address_required: the client has not given the address the visit goes to; taken: nobody is free in that " +
@@ -233,13 +248,14 @@ type HoldAsked = z.infer<(typeof holdRoute)["request"]["body"]["content"]["appli
  * address, and the inputs in force.
  */
 function holdReads(c: Context<AppEnv>, personId: string, body: HoldAsked, now: Date) {
-  const { type, tier, date, window: asked, starts_at: startText, moving: movingId } = body;
+  const { type, tier, date, window: asked, starts_at: startText, moving: movingId, one_visit: oneVisit } = body;
   return Promise.all([
     takeOne(c.env.DB, "hold:person", personId, { now, settings: c.var.config.settings }),
     askedTime(c.env.DB, { date, window: asked, startText }),
     movingId === undefined ? null : moveTermsFor({ c, personId, visitId: movingId, type, on: date }),
-    movingId === undefined ? bookable(c, personId, { type, tier }, date) : null,
-    rangeFor(c, personId, type),
+    movingId === undefined ? bookable(c, personId, { type, tier, oneVisit }, date) : null,
+    // A one visit is booked on the days a consultation is.
+    rangeFor(c, personId, oneVisit === true ? "consultation" : type),
     currentAddress(c.env.DB, personId),
     opsInputs(c),
   ]);
@@ -249,8 +265,8 @@ export function registerClientBooking(app: App): void {
   app.openapi(holdRoute, async (c) => {
     const personId = clientOf(c).subjectId;
     const body = c.req.valid("json");
-    const { type, date, moving: movingId } = body;
-    if (!servesItself(c, type)) return refuse(c, "ops_assisted");
+    const { type, date, moving: movingId, one_visit: oneVisit = false } = body;
+    if (!servesItself(c, type, oneVisit)) return refuse(c, "ops_assisted");
     const now = c.var.deps.now();
     const [allowed, time, move, offered, range, address, inputs] = await holdReads(c, personId, body, now);
     if (!allowed) return refuse(c, "rate_limited");
@@ -262,12 +278,13 @@ export function registerClientBooking(app: App): void {
     const moveKind = moves?.kind ?? null;
     const [service, sold, useCredit, served, atCheckout] = await Promise.all([
       move === null ? offered : movedService(c, move.terms.visit),
-      soldAs(c, { type, date, move: move?.terms ?? null, kind: moveKind, personId }, inputs),
-      creditPays(c.env.DB, { personId, type, moveKind }, now),
-      servedFor(c.env.DB, address, type, now),
+      soldAs(c, { type, date, move: move?.terms ?? null, kind: moveKind, personId, oneVisit }, inputs),
+      // A one visit takes no credit, and is booked where a consultation is: an address that takes new clients.
+      !oneVisit && creditPays(c.env.DB, { personId, type, moveKind }, now),
+      servedFor(c.env.DB, address, oneVisit ? "consultation" : type, now),
       // A client back from Checkout without paying who picks the same window again gets their hold back, whose order a
       // payment may still land on, with its countdown started again, rather than a second technician's time.
-      move === null && offered !== null
+      move === null && offered !== null && !oneVisit
         ? holdAtCheckout(c.env.DB, { personId, type, tier: offered.tier, date, window, startsAt, address, now })
         : null,
     ]);
@@ -286,6 +303,7 @@ export function registerClientBooking(app: App): void {
     // (docs/decisions/0108-discount-codes.md).
     const carried =
       moves?.kind === "replace" && !useCredit ? await codeToCarry(c.env.DB, moves.visit.visitId, price, now) : null;
+    const oneVisitCode = oneVisit ? await codeForOneVisit(c, { personId, pincode: address.pincode }, now) : null;
     const hold = await holdSlot({
       db: c.env.DB,
       input: {
@@ -299,9 +317,13 @@ export function registerClientBooking(app: App): void {
         terms: sold.terms,
         pincode: address.pincode,
         useCredit,
+        oneVisit,
         from: "app",
         ...(moves === undefined ? {} : { moves }),
-        afterHold: (holdId) => (carried === null ? [] : [carried.useOn(holdId)]),
+        afterHold: (holdId) => [
+          ...(carried === null ? [] : [carried.useOn(holdId)]),
+          ...(oneVisitCode === null ? [] : [useOnNewHold(c.env.DB, { codeId: oneVisitCode, personId, holdId }, now)]),
+        ],
       },
       now,
       holdSeconds: inputs.paymentHold.countdown * 60,
@@ -310,7 +332,7 @@ export function registerClientBooking(app: App): void {
     });
     if (hold === null) return refuse(c, "taken");
     c.var.log.info("slot_held", { hold_id: hold.id, type, tier: service.tier, date, window });
-    if (type === "first_fit" && move === null && !useCredit) {
+    if (type === "first_fit" && move === null && !useCredit && !oneVisit) {
       await enterPartnerCode(c, { holdId: hold.id, personId, pincode: address.pincode }, now);
     }
     const held = await clientHold(c.env.DB, hold.id, personId, now);
@@ -344,6 +366,23 @@ async function enterPartnerCode(
   if (text === null) return;
   const entered = await enterOnHold(c.env.DB, c.var.deps.payments, { holdId, personId, text }, now);
   c.var.log.info("partner_code_entered", { hold_id: holdId, outcome: entered.kind });
+}
+
+/**
+ * The partner's or campaign link's code a client came with, kept on their one visit as the site keeps it, what it takes
+ * off waiting for the fit's payment; null for none, or one that no longer applies, which the visit is booked without.
+ */
+async function codeForOneVisit(
+  c: Context<AppEnv>,
+  client: { readonly personId: string; readonly pincode: string },
+  now: Date,
+): Promise<string | null> {
+  const { personId } = client;
+  const text = (await partnerCodeFor(c.env.DB, personId)) ?? (await linkCodeFor(c.env.DB, personId, client.pincode));
+  if (text === null) return null;
+  const checked = await checkForOneVisit({ db: c.env.DB, text, personId, now });
+  c.var.log.info("partner_code_entered", { one_visit: true, outcome: checked.ok ? "applied" : checked.reason });
+  return checked.ok ? checked.codeId : null;
 }
 
 /** What becomes of a hold: booked, once paid or at once when free, or let go. */

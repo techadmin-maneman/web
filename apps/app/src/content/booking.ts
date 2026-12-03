@@ -21,6 +21,8 @@ export const booking = {
     /** A first fit's choice, which is only ever one of the hair systems ops offer. */
     titleFirstFit: "Choose your hair system",
     free: "Free",
+    /** The consultation and fit in one visit, offered beside the consultation: the line the site's form says. */
+    oneVisitLine: "Choose your hair system with your technician and have it fitted there and then.",
     /** A first fit's or a replacement's parts, beneath its price: "Hair system Rs. 25,000", "Service visit Rs. 1,200". */
     hairSystemPart: (amount: string) => `Hair system ${amount}`,
     serviceVisitPart: (amount: string) => `Service visit ${amount}`,
@@ -291,6 +293,7 @@ export const booking = {
       service: "Visit booked",
       replacement: "Replacement booked",
     },
+    oneVisit: "Consultation and fit booked",
     moved: "Visit moved",
     arrives: (hours: string) => `Arrives ${hours}`,
     technician: "Technician",

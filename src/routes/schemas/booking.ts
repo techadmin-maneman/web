@@ -202,6 +202,17 @@ export const BookingOfferSchema = z
           "Every service of those kinds offered and priced now, a kind at a time, in the console's order. A " +
           "first fit's are the hair systems ops offer; with none, a first fit cannot be booked yet.",
       }),
+    one_visit: z
+      .union([
+        z.object({ minutes: z.number().int().openapi({ description: "How long it is held: both visits'." }) }).strict(),
+        z.null(),
+      ])
+      .openapi({
+        description:
+          "A consultation and fit in one visit, offered beside the consultation while a hair system is offered " +
+          "tomorrow, with nothing paid until the client is fitted " +
+          "(docs/decisions/0105-a-consultation-and-fit-in-one-visit.md); null where it is not.",
+      }),
     next: z
       .union([
         z

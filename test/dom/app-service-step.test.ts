@@ -6,8 +6,13 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { OfferedService } from "../../apps/app/src/api.ts";
-import { ServiceStep, type Recommended } from "../../apps/app/src/booking/steps/ServiceStep.tsx";
-import { pricesIncludeGst } from "../../apps/app/src/content.ts";
+import {
+  oneVisitService,
+  ServiceStep,
+  type Recommended,
+  type SheetService,
+} from "../../apps/app/src/booking/steps/ServiceStep.tsx";
+import { home, pricesIncludeGst } from "../../apps/app/src/content.ts";
 
 const withGst = (rupees: number) => ({
   amount: rupees * 100,
@@ -21,13 +26,13 @@ const SERVICES: OfferedService[] = [
   { type: "first_fit", tier: "premium", name: "Premium", description: null, minutes: 180, price, parts },
 ];
 
-const page = (recommended?: Recommended) => {
+const page = (recommended?: Recommended, services: readonly SheetService[] = SERVICES) => {
   const page = document.createElement("div");
   page.innerHTML = renderToStaticMarkup(
     createElement(ServiceStep, {
       step: { at: 1, of: 2 },
       onClose: () => undefined,
-      services: SERVICES,
+      services,
       chosen: null,
       recommended,
       onChoose: () => undefined,
@@ -63,5 +68,28 @@ describe("the hair systems a first fit is booked as", () => {
     const text = page().textContent;
     expect(text.split(pricesIncludeGst)).toHaveLength(2);
     expect(text.indexOf(pricesIncludeGst)).toBeLessThan(text.indexOf("Rs. 26,200"));
+  });
+});
+
+describe("the consultation and fit in one visit (docs/decisions/0105-a-consultation-and-fit-in-one-visit.md)", () => {
+  it("is offered under the consultation, beside it, with no price and nothing said of GST", () => {
+    const free = { amount: 0, amount_ex_gst: 0, gst_percent: 0 };
+    const consultation: SheetService = {
+      type: "consultation",
+      tier: "standard",
+      name: "Consultation",
+      description: null,
+      minutes: 60,
+      price: free,
+      parts: null,
+    };
+    const shown = page(undefined, [consultation, oneVisitService({ minutes: 150 })]);
+    expect([...shown.querySelectorAll("h3")].map((heading) => heading.textContent)).toEqual(["Consultation"]);
+    const [alone, both] = [...shown.querySelectorAll("label")].map((label) => label.textContent);
+    expect(alone).toContain("Free");
+    expect(both).toContain("Consultation and fit");
+    expect(both).toContain(home.oneVisit.unpriced);
+    expect(both).not.toMatch(/Free|Rs\./);
+    expect(shown.textContent).not.toContain(pricesIncludeGst);
   });
 });

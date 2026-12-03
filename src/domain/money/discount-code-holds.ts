@@ -29,6 +29,7 @@ interface HoldRow {
   gst_percent: number;
   use_credit: number;
   moves_appointment_id: string | null;
+  one_visit: number;
   state: HoldState;
   confirmed_at: string | null;
   razorpay_order_id: string | null;
@@ -38,8 +39,8 @@ interface HoldRow {
 async function clientHoldOf(db: D1Database, holdId: string, personId: string): Promise<HoldRow | null> {
   return db
     .prepare(
-      `SELECT id, type, amount_ex_gst, amount, gst_percent, use_credit, moves_appointment_id, state, confirmed_at,
-              razorpay_order_id, expires_at
+      `SELECT id, type, amount_ex_gst, amount, gst_percent, use_credit, moves_appointment_id, one_visit, state,
+              confirmed_at, razorpay_order_id, expires_at
        FROM slot_holds WHERE id = ?1 AND person_id = ?2`,
     )
     .bind(holdId, personId)
@@ -124,6 +125,8 @@ export async function enterOnHold(
 ): Promise<Entered> {
   const hold = await clientHoldOf(db, entry.holdId, entry.personId);
   if (hold === null) return { kind: "not_found" };
+  // A one visit's hair system, and so its price, is chosen at the visit: its code is entered as the fit is approved.
+  if (hold.one_visit === 1) return { kind: "not_applicable", reason: "not_covered" };
   const closed = await holdClosed(hold, payments, now);
   if (closed !== null) return closed;
   if ((await codeOnHold(db, hold.id)) !== null) return { kind: "already_discounted" };
