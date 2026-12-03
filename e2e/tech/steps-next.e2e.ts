@@ -133,6 +133,36 @@ test("a one visit paid for in the app closes with no link and no code to enter",
   await expect(payment.getByRole("definition")).toHaveText(techCopy.oneVisit.linkPaid);
 });
 
+// Decided against after paying, the close said "Payment: Paid", though it gives the payment back.
+test("a one visit paid for in the app and then declined says nothing of the payment as it closes, or after", async ({
+  page,
+}) => {
+  const fake = await fakeTech(page);
+  fake.type = "consultation";
+  fake.oneVisit = true;
+  fake.payBeforeFit = true;
+  fake.clientChoice = { declined: true };
+  fake.fitApproval = {
+    state: "paid",
+    product: "natural",
+    asks: 1,
+    asked_at: "2026-11-12T07:00:00.000Z",
+    answered_at: "2026-11-12T07:02:00.000Z",
+    paid_at: "2026-11-12T07:02:00.000Z",
+    refunded: false,
+  };
+  startedThrough(fake, ...ALL_BEFORE_THE_CLOSE, "profile", "piece");
+  await page.goto(`/jobs/${JOB_ID}/outcome`);
+  await page.getByRole("radio", { name: steps.outcome.done, exact: true }).click();
+  await expect(page.getByRole("term").filter({ hasText: steps.outcome.client })).toBeVisible();
+  await expect(page.getByRole("term").filter({ hasText: steps.outcome.payment })).toHaveCount(0);
+  // Nor once it is closed, where it said "Pays at the visit".
+  await stepAction(page).click();
+  await expect(page.getByRole("heading", { level: 1, name: techCopy.closeOut.titles.closed })).toBeVisible();
+  await expect(page.getByText(techCopy.closeOut.duration, { exact: true })).toBeVisible();
+  await expect(page.getByText(techCopy.closeOut.paymentRow, { exact: true })).toHaveCount(0);
+});
+
 test("Back from a step opens the visit’s plan", async ({ page }) => {
   const fake = await fakeTech(page);
   startedThrough(fake, "before_photos");
