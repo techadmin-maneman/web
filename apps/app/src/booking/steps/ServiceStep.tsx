@@ -87,6 +87,7 @@ export function ServiceStep(props: {
         </>
       }
     >
+      {props.services.some((service) => service.price.amount > 0) && <p className={styles.gst}>{pricesIncludeGst}</p>}
       {kinds.map((kind) => (
         <div key={kind} className={bookingSheet.kind}>
           <h3 className={capsLook(bookingSheet.label)} id={`booking-kind-${kind}`}>
@@ -127,7 +128,6 @@ export function ServiceStep(props: {
           </div>
         </div>
       ))}
-      {props.services.some((service) => service.price.amount > 0) && <p className={styles.gst}>{pricesIncludeGst}</p>}
     </Frame>
   );
 }

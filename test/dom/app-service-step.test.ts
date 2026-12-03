@@ -59,8 +59,9 @@ describe("the hair systems a first fit is booked as", () => {
     }
   });
 
-  it("says once, under the choices, that prices include GST", () => {
+  it("says once, above the choices, that prices include GST", () => {
     const text = page().textContent;
     expect(text.split(pricesIncludeGst)).toHaveLength(2);
+    expect(text.indexOf(pricesIncludeGst)).toBeLessThan(text.indexOf("Rs. 26,200"));
   });
 });
