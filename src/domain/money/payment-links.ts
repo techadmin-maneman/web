@@ -29,7 +29,8 @@ import { isRefusal } from "../../providers/provider-error.ts";
 import { paymentsTab, type AlertOnce, type ResolveAlert } from "../platform/alerts.ts";
 import { codeAsRead, priceAfterCode } from "./discount-code-uses.ts";
 import { referenceLink } from "./payments.ts";
-import type { Price } from "./price-book.ts";
+import { priceOf, type Price } from "./price-book.ts";
+import { partsOf, type PriceParts } from "../../policy/packages.ts";
 import { visitPriceOf } from "../booking/client-prices.ts";
 import { serviceOf } from "../booking/services.ts";
 import { visitMessage } from "../messages/visit-messages.ts";
@@ -153,6 +154,20 @@ async function linkFor(db: D1Database, visit: FittedVisit, now: Date): Promise<L
 export async function fittedPrice(db: D1Database, visit: FittedVisit): Promise<Price | null> {
   const city = await cityOfVisit(db, visit.appointmentId);
   return visitPriceOf(db, { type: "first_fit", tier: visit.tier, on: visit.day, city, personId: visit.personId });
+}
+
+/**
+ * A one visit's hair system priced in its parts, as the client approves it: the hair system, with any code taken off,
+ * and its package's service visit in the visit's city (docs/decisions/0361-prices-after-the-consultation.md).
+ */
+export async function fittedParts(
+  db: D1Database,
+  visit: Pick<FittedVisit, "appointmentId" | "day">,
+  tier: string,
+  price: Price,
+): Promise<PriceParts | null> {
+  const city = await cityOfVisit(db, visit.appointmentId);
+  return partsOf(price, await priceOf(db, "service", { on: visit.day, tier, city }));
 }
 
 /**

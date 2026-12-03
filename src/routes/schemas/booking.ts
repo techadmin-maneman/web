@@ -15,6 +15,25 @@ export const PriceSchema = z
   })
   .strict()
   .openapi("Price");
+
+/** A part's price: named apart from the console's price book's own "Price", as the client's visits share its spec. */
+const PartPriceSchema = z
+  .object({
+    amount_ex_gst: z.number().int().openapi({ description: "In paise, before GST." }),
+    amount: z.number().int().openapi({ description: "In paise, GST included: what the client pays for it." }),
+    gst_percent: z.number(),
+  })
+  .strict()
+  .openapi("PartPrice");
+
+export const PricePartsSchema = z
+  .object({ hair_system: PartPriceSchema, service_visit: PartPriceSchema })
+  .strict()
+  .openapi("PriceParts", {
+    description:
+      "A first fit's or a replacement's price in its two parts, GST included, whose amounts add up to it: the hair " +
+      "system, any code taken off it, and the package's service visit.",
+  });
 const TechnicianSchema = z.object({ name: z.string(), initials: z.string() }).strict();
 
 const TIME = z
@@ -171,6 +190,9 @@ export const BookingOfferSchema = z
               .openapi({ description: "The line ops wrote to read under its name; null for none." }),
             minutes: z.number().int().openapi({ description: "How long the visit is booked for." }),
             price: PriceSchema.openapi({ description: "Its price tomorrow, the first day it can be booked." }),
+            parts: z.union([PricePartsSchema, z.null()]).openapi({
+              description: "A first fit's and a replacement's price in its parts; null for any other visit.",
+            }),
           })
           .strict()
           .openapi("OfferedService"),

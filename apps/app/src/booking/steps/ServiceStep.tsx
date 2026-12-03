@@ -6,8 +6,8 @@ import { capsLook } from "@maneman/ui/Caps";
 import { Button } from "@maneman/ui/Button";
 import type { OfferedService } from "../../api.ts";
 import { describedBy, Missing } from "@maneman/ui/Missing";
-import { booking, includingGst, missing, VISIT_TYPES } from "../../content.ts";
-import { priceFigures } from "../../lib/money.ts";
+import { rupees } from "@maneman/web-kit/money";
+import { booking, missing, pricesIncludeGst, VISIT_TYPES } from "../../content.ts";
 import bookingSheet from "../booking.module.css";
 import styles from "./service-step.module.css";
 import { Frame, type StepAt } from "./shared.tsx";
@@ -18,8 +18,11 @@ export interface Recommended {
   readonly by: string | null;
 }
 
-/** A service's price: free, or its figure with GST said to be in it, and the GST split beneath once GST applies. */
-function ServicePrice({ price }: { price: OfferedService["price"] }) {
+/**
+ * A service's price: free, or its figure, and a first fit's or a replacement's parts beneath it. GST is said once,
+ * under the choices, not beside each (docs/decisions/0361-prices-after-the-consultation.md).
+ */
+function ServicePrice({ price, parts }: Pick<OfferedService, "price" | "parts">) {
   if (price.amount === 0) {
     return (
       <span className={styles.serviceMoney}>
@@ -27,12 +30,19 @@ function ServicePrice({ price }: { price: OfferedService["price"] }) {
       </span>
     );
   }
-  const { amount, split } = priceFigures(price);
   return (
     <span className={styles.serviceMoney}>
-      <span className={bookingSheet.windowName}>{amount}</span>
-      <span className={classes(bookingSheet.serviceTime, CARD_NOTE)}>{includingGst}</span>
-      {split !== null && <span className={classes(bookingSheet.serviceTime, CARD_NOTE)}>{split}</span>}
+      <span className={bookingSheet.windowName}>{rupees(price.amount)}</span>
+      {parts !== null && (
+        <>
+          <span className={classes(bookingSheet.serviceTime, CARD_NOTE)}>
+            {booking.service.hairSystemPart(rupees(parts.hair_system.amount))}
+          </span>
+          <span className={classes(bookingSheet.serviceTime, CARD_NOTE)}>
+            {booking.service.serviceVisitPart(rupees(parts.service_visit.amount))}
+          </span>
+        </>
+      )}
     </span>
   );
 }
@@ -110,13 +120,14 @@ export function ServiceStep(props: {
                         {booking.length(service.minutes)}
                       </span>
                     </span>
-                    <ServicePrice price={service.price} />
+                    <ServicePrice price={service.price} parts={service.parts} />
                   </ChoiceCard>
                 );
               })}
           </div>
         </div>
       ))}
+      {props.services.some((service) => service.price.amount > 0) && <p className={styles.gst}>{pricesIncludeGst}</p>}
     </Frame>
   );
 }

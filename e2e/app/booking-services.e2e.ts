@@ -43,9 +43,10 @@ const PREMIUM = {
   description: "A deeper clean and a fresh bond.",
   minutes: 120,
   price: { amount_ex_gst: 300000, amount: 354000, gst_percent: 18 },
+  parts: null,
 };
 
-/** The premium service's price as the app writes it: what is charged, and its GST split beneath. */
+/** The premium service's price as the app writes it: what is charged, and its GST split beneath on the pay step. */
 const PREMIUM_FIGURES = priceFigures(PREMIUM.price);
 
 interface Offered {
@@ -140,9 +141,10 @@ test("offers every service of the kind it books, the one offered chosen, with ho
   await expect(kind).toContainText("2 hours");
   // The line ops wrote for a service sits under its name; one with none shows its name alone.
   await expect(kind).toContainText("A deeper clean and a fresh bond.");
-  // Once GST applies, what is charged leads and its split sits beneath.
+  // What is charged, with no GST split beside it: the step says once, under the choices, that prices include GST.
   await expect(kind).toContainText(PREMIUM_FIGURES.amount);
-  await expect(kind).toContainText(PREMIUM_FIGURES.split ?? "");
+  await expect(kind).not.toContainText(PREMIUM_FIGURES.split ?? "");
+  await expect(visits.getByText(appCopy.pricesIncludeGst, { exact: true })).toHaveCount(1);
   await expect(visits.getByRole("link")).toHaveCount(0);
   await scanOf(page);
   // One choice among them, one tab stop, and the arrow keys move between them.

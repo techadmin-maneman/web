@@ -1,20 +1,27 @@
 // The booking sheet's hair systems (apps/app/src/booking/steps/ServiceStep.tsx): the one the consultation recommended
-// is marked beside its name, with who recommended it, and no other is.
+// is marked beside its name, with who recommended it, and no other is; each price in its parts, and GST said once
+// (docs/decisions/0361-prices-after-the-consultation.md).
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { OfferedService } from "../../apps/app/src/api.ts";
 import { ServiceStep, type Recommended } from "../../apps/app/src/booking/steps/ServiceStep.tsx";
-import { includingGst } from "../../apps/app/src/content.ts";
+import { pricesIncludeGst } from "../../apps/app/src/content.ts";
 
-const price = { amount: 2_950_000, amount_ex_gst: 2_500_000, gst_percent: 18 };
+const withGst = (rupees: number) => ({
+  amount: rupees * 100,
+  amount_ex_gst: Math.round((rupees * 100) / 1.18),
+  gst_percent: 18,
+});
+const price = withGst(26_200);
+const parts = { hair_system: withGst(25_000), service_visit: withGst(1_200) };
 const SERVICES: OfferedService[] = [
-  { type: "first_fit", tier: "essential", name: "Essential", description: null, minutes: 180, price },
-  { type: "first_fit", tier: "premium", name: "Premium", description: null, minutes: 180, price },
+  { type: "first_fit", tier: "essential", name: "Essential", description: null, minutes: 180, price, parts },
+  { type: "first_fit", tier: "premium", name: "Premium", description: null, minutes: 180, price, parts },
 ];
 
-const rows = (recommended?: Recommended) => {
+const page = (recommended?: Recommended) => {
   const page = document.createElement("div");
   page.innerHTML = renderToStaticMarkup(
     createElement(ServiceStep, {
@@ -27,8 +34,11 @@ const rows = (recommended?: Recommended) => {
       onNext: () => undefined,
     }),
   );
-  return [...page.querySelectorAll("label")].map((label) => label.textContent);
+  return page;
 };
+
+const rows = (recommended?: Recommended) =>
+  [...page(recommended).querySelectorAll("label")].map((label) => label.textContent);
 
 describe("the hair systems a first fit is booked as", () => {
   it("marks the one the consultation recommended, with who recommended it", () => {
@@ -42,10 +52,15 @@ describe("the hair systems a first fit is booked as", () => {
     expect(rows().join(" ")).not.toContain("Recommended");
   });
 
-  it("says each price includes GST, with the GST split beneath it", () => {
+  it("gives each price with its hair system and service visit beneath it, and no GST beside it", () => {
     for (const row of rows()) {
-      expect(row).toContain(includingGst);
-      expect(row).toContain("Rs. 25,000 + Rs. 4,500 GST");
+      expect(row).toContain("Rs. 26,200Hair system Rs. 25,000Service visit Rs. 1,200");
+      expect(row).not.toContain("GST");
     }
+  });
+
+  it("says once, under the choices, that prices include GST", () => {
+    const text = page().textContent;
+    expect(text.split(pricesIncludeGst)).toHaveLength(2);
   });
 });

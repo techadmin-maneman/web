@@ -80,3 +80,17 @@
   /* Wraps within its fact rather than widening it, so a long note never pushes a fact onto a row of its own. */
   contain: inline-size;
 }
+
+/* The price's hair system and service visit, beneath the facts across the card. */
+.parts {
+  display: block;
+  color: var(--ink-500);
+  font-size: var(--fs-13);
+}
+
+/* Said once, under the four, as the booking steps say it. */
+.gst {
+  margin: 0;
+  color: var(--ink-500);
+  font-size: var(--fs-13);
+}

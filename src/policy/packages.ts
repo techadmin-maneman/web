@@ -75,3 +75,23 @@ export const lowestPrice = (prices: readonly Price[]): Price | null =>
     (low, price) => (low === null || price.amount_ex_gst < low.amount_ex_gst ? price : low),
     null,
   );
+
+/** A first fit's or a replacement's price in its two parts, GST included: the hair system and the service visit. */
+export interface PriceParts {
+  readonly hair_system: Price;
+  readonly service_visit: Price;
+}
+
+/**
+ * A first fit's or a replacement's price as the client reads it, in its parts: the price less the package's service
+ * visit is the hair system's, a code's discount on it. Null where either is unknown, or the visit costs more than
+ * the whole.
+ */
+export function partsOf(price: Price | null, serviceVisit: Price | null): PriceParts | null {
+  if (price === null || serviceVisit === null || serviceVisit.amount > price.amount) return null;
+  const amount = price.amount - serviceVisit.amount;
+  return {
+    hair_system: { amount_ex_gst: exGst(amount, price.gst_percent), amount, gst_percent: price.gst_percent },
+    service_visit: serviceVisit,
+  };
+}

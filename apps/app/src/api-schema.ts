@@ -6579,7 +6579,7 @@ export interface components {
                 place: string;
                 /** @description Asked for with no slot held, as while self-serve booking is off or by the site's first form: ops confirm the time on WhatsApp. */
                 requested: boolean;
-                /** @description A consultation and fit in one visit asked for on /book: what it costs once fitted, after the code typed there. Null for a consultation alone. */
+                /** @description A consultation and fit in one visit asked for on /book: the code typed there, and whether it leaves nothing to pay; no price before the consultation (ADR 0361). Null for a consultation alone. */
                 one_visit: components["schemas"]["OneVisitPrice"] | null;
             } | null;
             /** @description The next visit that has not happened: a consultation for a lead. */
@@ -6597,7 +6597,7 @@ export interface components {
                 hours: components["schemas"]["WindowHours"];
                 /** @description Paid for in money, rather than free or covered by a credit. */
                 paid: boolean;
-                /** @description A consultation and fit in one visit, booked on /book: what it costs once fitted, after the code entered there. Null for any other visit. */
+                /** @description A consultation and fit in one visit, booked on /book: the code entered there, and whether it leaves nothing to pay; no price before the consultation (ADR 0361). Null for any other visit. */
                 one_visit: components["schemas"]["OneVisitPrice"] | null;
                 /** @description Whether the client is told on WhatsApp once it is booked: always for a payment, whose receipt goes whatever their consent, else only with their consent to WhatsApp about visits. */
                 told: boolean;
@@ -6762,10 +6762,8 @@ export interface components {
             end: string;
         };
         OneVisitPrice: {
-            /** @description In paise, GST included, after the visit's discount code: the least a hair system offered on the visit's day costs. Null while none is priced. */
-            amount: number | null;
-            /** @description The hair systems differ in price, so the amount is where they start. */
-            from: boolean;
+            /** @description The visit's discount code takes the whole price off every hair system offered on its day. No price is given before the consultation (docs/decisions/0361-prices-after-the-consultation.md): the client meets it when the technician sends the hair system to approve. */
+            covered: boolean;
             /** @description The discount code on the visit; null for none. */
             code: string | null;
         };
@@ -6922,6 +6920,8 @@ export interface components {
             price: components["schemas"]["FitPrice"] | null;
             /** @description The price before the code. */
             list_price: components["schemas"]["FitPrice"] | null;
+            /** @description The price in its parts: the hair system, the code taken off it, and the package's service visit. */
+            parts: components["schemas"]["PriceParts"] | null;
             /** @description The discount code on the visit; null for none. */
             code: string | null;
         };
@@ -6929,6 +6929,18 @@ export interface components {
             /** @description In paise, before GST. */
             amount_ex_gst: number;
             /** @description In paise, GST included: what the client pays. */
+            amount: number;
+            gst_percent: number;
+        };
+        /** @description A first fit's or a replacement's price in its two parts, GST included, whose amounts add up to it: the hair system, any code taken off it, and the package's service visit. */
+        PriceParts: {
+            hair_system: components["schemas"]["PartPrice"];
+            service_visit: components["schemas"]["PartPrice"];
+        };
+        PartPrice: {
+            /** @description In paise, before GST. */
+            amount_ex_gst: number;
+            /** @description In paise, GST included: what the client pays for it. */
             amount: number;
             gst_percent: number;
         };
@@ -6984,6 +6996,8 @@ export interface components {
             /** @description How long the visit is booked for. */
             minutes: number;
             price: components["schemas"]["Price"];
+            /** @description A first fit's and a replacement's price in its parts; null for any other visit. */
+            parts: components["schemas"]["PriceParts"] | null;
         };
         /** @description Its price tomorrow, the first day it can be booked. */
         Price: {
@@ -7868,13 +7882,16 @@ export interface components {
             code: string;
             name: string;
             description: string | null;
-            first_fit: components["schemas"]["Price"] & unknown;
+            /** @description The hair system made to the client where their profile matches one, else the cheapest, and the service visit; null before the client's consultation, as is every price here. */
+            first_fit: components["schemas"]["Price"] | null;
+            first_fit_parts: components["schemas"]["PriceParts"] | null;
             /** @description Its service visit. */
             service: components["schemas"]["Price"] | null;
             /** @description Days from a visit to the service visit after it. */
             service_every_days: number;
             /** @description Its replacement as sold, the service visit with it. */
             replacement: components["schemas"]["Price"] | null;
+            replacement_parts: components["schemas"]["PriceParts"] | null;
             /** @description Months from a fit to its replacement. */
             replace_after_months: number;
         };

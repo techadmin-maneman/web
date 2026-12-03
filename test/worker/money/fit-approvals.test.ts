@@ -257,6 +257,28 @@ describe("the fit waits for the client to pay", () => {
     expect(told.results).toHaveLength(1);
   });
 
+  // Its parts are the hair system, the code taken off it, and the package's service visit (ADR 0361).
+  it("shows the client the price in its parts, with the code off the hair system, and none once it is free", async () => {
+    const { job, client } = await visit();
+    await make({ code: "TENOFF", value: 10, covers: ["first_fit"], oncePerClient: false });
+    await make({ code: "ALLOFF", value: 100, covers: ["first_fit"], oncePerClient: false });
+    await job.workTo("piece");
+    await ask(job, NATURAL.tier);
+    const visits = await (await client("/api/visits", "GET")).json<{ upcoming: { fit_approval: unknown }[] }>();
+    expect(visits.upcoming[0]?.fit_approval).toMatchObject({
+      price: { amount: NATURAL.amount },
+      parts: { hair_system: { amount: NATURAL.amount - 200_000 }, service_visit: { amount: 200_000 } },
+    });
+    const tenOff = await client(`/api/visits/${JOB}/fit-approval/discount-code`, "POST", { code: "TENOFF" });
+    expect(await tenOff.json()).toMatchObject({
+      price: { amount: 4_050_000 },
+      parts: { hair_system: { amount: 3_850_000 }, service_visit: { amount: 200_000 } },
+    });
+    expect((await client(`/api/visits/${JOB}/fit-approval/discount-code`, "DELETE")).status).toBe(204);
+    const allOff = await client(`/api/visits/${JOB}/fit-approval/discount-code`, "POST", { code: "ALLOFF" });
+    expect(await allOff.json()).toMatchObject({ price: { amount: 0 }, parts: null });
+  });
+
   it("makes a new order once the client's code changes the price, and one on the old order is for ops", async () => {
     const { job, client, payments } = await visit();
     await make({ code: "TENOFF", value: 10, covers: ["first_fit"], oncePerClient: false });

@@ -147,7 +147,7 @@ test("asks for the sign-off of a consultation and fit in one visit on Home too",
   await onTheDay(page, (each) => ({
     ...each,
     type: "first_fit",
-    one_visit: { amount: 2_700_000, from: false, code: null },
+    one_visit: { covered: false, code: null },
     status: "in_progress",
     stage: "in_progress",
     latest_update: null,

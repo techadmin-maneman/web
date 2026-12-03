@@ -106,6 +106,7 @@ describe("the session", () => {
             description: null,
             minutes: 60,
             price: { amount_ex_gst: 0, amount: 0, gst_percent: 0 },
+            parts: null,
           },
         ],
         next: null,
@@ -172,7 +173,7 @@ describe("the session", () => {
       await requested(true);
 
       expect(await home(cookie)).toMatchObject({
-        consultation: { requested: true, one_visit: { amount: 3_000_000, from: false, code: null } },
+        consultation: { requested: true, one_visit: { covered: false, code: null } },
       });
     });
 

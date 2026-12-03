@@ -1,6 +1,6 @@
-// What the client app says of a consultation and fit in one visit's money, and what ops do with its link: the price
-// once fitted, after the visit's code, on Home and Visits; the payment owed once fitted, on Home and Payments; and
-// the link copied from the Tasks board or texted again. NOW is Monday 21 September 2026,
+// What the client app says of a consultation and fit in one visit's money, and what ops do with its link: before the
+// visit no price, only its code and whether that leaves nothing to pay, on Home and Visits; the payment owed once
+// fitted, on Home and Payments; and the link copied from the Tasks board or texted again. NOW is Monday 21 September 2026,
 // 12 noon in India; the visit is on Thursday the 24th. Every name, number and price is made up.
 
 import { aGenericFirstFit, aPackage } from "../fixtures/index.ts";
@@ -53,18 +53,22 @@ async function visit(shape: { oneVisit?: string | null; status?: string; tier?: 
     .run();
 }
 
+const TEN_PER_CENT = { code: "TENPC", kind: "percent", value: 10 } as const;
+/** The whole price off any first fit. */
+const ALL_OFF = { code: "FITFREE", kind: "percent", value: 100 } as const;
+
 async function offerNatural() {
   await aPackage({ code: NATURAL.tier, name: NATURAL.name, firstFit: NATURAL.amount, validFrom: "2026-09-01" });
 }
 
-/** A tenth off first fits, entered on the visit, its amount not fixed until the link. */
-async function tenPerCentOff() {
+/** A code off first fits, entered on the visit, its amount not fixed until the link: a tenth off unless told. */
+async function codeOnVisit(terms: { code: string; kind: "percent" | "amount"; value: number } = TEN_PER_CENT) {
   await env.DB.batch([
     env.DB.prepare(
       `INSERT INTO discount_codes (id, code, kind, value, covers_first_fit, covers_service, covers_replacement,
          once_per_client, created_by, created_at)
-       VALUES ('code-1', 'TENPC', 'percent', 10, 1, 0, 0, 1, 'ops@localhost', ?1)`,
-    ).bind(NOW.toISOString()),
+       VALUES ('code-1', ?1, ?2, ?3, 1, 0, 0, 1, 'ops@localhost', ?4)`,
+    ).bind(terms.code, terms.kind, terms.value, NOW.toISOString()),
     env.DB.prepare(
       `INSERT INTO discount_code_uses (id, code_id, person_id, appointment_id, given_by, given_by_id, created_at)
        VALUES ('use-1', 'code-1', ?1, ?2, 'client', ?1, ?3)`,
@@ -110,36 +114,43 @@ interface Me {
 }
 
 describe("a one visit still to come", () => {
-  it("says on Home what the hair system costs once fitted, only if the client goes ahead", async () => {
-    await visit({ oneVisit: "booked" });
-    const me = await clientGet<Me>("/api/me");
-    expect(me.next_visit).toMatchObject({
-      type: "first_fit",
-      length_minutes: 180,
-      one_visit: { amount: STANDARD, from: false, code: null },
-    });
-    expect(me.payment_owed).toBeNull();
-  });
-
-  it("says where the prices start when the hair systems offered differ", async () => {
+  it("gives no price on Home before the consultation, only that the client pays if they go ahead", async () => {
     await offerNatural();
     await visit({ oneVisit: "booked" });
     const me = await clientGet<Me>("/api/me");
-    expect(me.next_visit?.one_visit).toEqual({ amount: STANDARD, from: true, code: null });
+    expect(me.next_visit).toMatchObject({ type: "first_fit", length_minutes: 180 });
+    expect(me.next_visit?.one_visit).toEqual({ covered: false, code: null });
+    expect(me.payment_owed).toBeNull();
   });
 
-  it("takes the visit's code off before GST, as its link will, and names the code", async () => {
+  it("names the visit's code, with no price", async () => {
     await visit({ oneVisit: "booked" });
-    await tenPerCentOff();
+    await codeOnVisit();
     const me = await clientGet<Me>("/api/me");
-    expect(me.next_visit?.one_visit).toEqual({ amount: 2_700_000, from: false, code: "TENPC" });
+    expect(me.next_visit?.one_visit).toEqual({ covered: false, code: "TENPC" });
   });
 
-  it("lists it on Visits with its price, and any other visit with none", async () => {
+  it("says a code that takes the whole price off every hair system offered leaves nothing to pay", async () => {
+    await offerNatural();
+    await visit({ oneVisit: "booked" });
+    await codeOnVisit(ALL_OFF);
+    const me = await clientGet<Me>("/api/me");
+    expect(me.next_visit?.one_visit).toEqual({ covered: true, code: "FITFREE" });
+  });
+
+  it("does not say so of a code that frees only the cheaper hair system", async () => {
+    await offerNatural();
+    await visit({ oneVisit: "booked" });
+    await codeOnVisit({ code: "RS30K", kind: "amount", value: STANDARD });
+    const me = await clientGet<Me>("/api/me");
+    expect(me.next_visit?.one_visit).toEqual({ covered: false, code: "RS30K" });
+  });
+
+  it("lists it on Visits with no price, and any other visit with no one visit", async () => {
     await visit({ oneVisit: "booked" });
     const visits = await clientGet<{ upcoming: { id: string; one_visit: unknown }[] }>("/api/visits");
     expect(visits.upcoming).toEqual([
-      expect.objectContaining({ id: VISIT, one_visit: { amount: STANDARD, from: false, code: null } }),
+      expect.objectContaining({ id: VISIT, one_visit: { covered: false, code: null } }),
     ]);
   });
 
@@ -149,11 +160,12 @@ describe("a one visit still to come", () => {
     expect(me.next_visit?.one_visit).toBeNull();
   });
 
-  it("is said to be paid by link even before ops price any hair system for its day", async () => {
+  it("is not said to be free before ops price any hair system for its day, whatever its code", async () => {
     await env.DB.prepare("DELETE FROM price_book WHERE item = 'hair_system'").run();
     await visit({ oneVisit: "booked" });
+    await codeOnVisit(ALL_OFF);
     const me = await clientGet<Me>("/api/me");
-    expect(me.next_visit?.one_visit).toEqual({ amount: null, from: false, code: null });
+    expect(me.next_visit?.one_visit).toEqual({ covered: false, code: "FITFREE" });
   });
 });
 

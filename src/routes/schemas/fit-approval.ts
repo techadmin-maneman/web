@@ -4,6 +4,7 @@
 
 import { z } from "@hono/zod-openapi";
 import { FIT_APPROVAL_STATES } from "../../domain/money/fit-approvals.ts";
+import { PricePartsSchema } from "./booking.ts";
 
 /** A price as the client pays it: named apart from the console's price book's own "Price", which shares a spec. */
 const FitPriceSchema = z
@@ -61,6 +62,9 @@ export const ClientFitApprovalSchema = z
       description: "What the client pays, GST included, their code taken off; null while it has no price that day.",
     }),
     list_price: z.union([FitPriceSchema, z.null()]).openapi({ description: "The price before the code." }),
+    parts: z.union([PricePartsSchema, z.null()]).openapi({
+      description: "The price in its parts: the hair system, the code taken off it, and the package's service visit.",
+    }),
     code: z.union([z.string(), z.null()]).openapi({ description: "The discount code on the visit; null for none." }),
   })
   .strict()

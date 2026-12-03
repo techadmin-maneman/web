@@ -8,9 +8,9 @@ import { Button } from "@maneman/ui/Button";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { rupees } from "@maneman/web-kit/money";
 import { useEffect, useRef, useState } from "react";
-import { api, type VisitSummary } from "../api.ts";
+import { api, type PriceParts, type VisitSummary } from "../api.ts";
 import { CodeBox, type CodeCalls, loadCheckout, pay, type Paid } from "../booking/index.ts";
-import { live } from "../content.ts";
+import { booking, live } from "../content.ts";
 import { useSession } from "../session.ts";
 import styles from "./live-card.module.css";
 
@@ -73,7 +73,8 @@ function codeCalls(visitId: string, shown: Approval, show: (changed: Approval) =
     },
     remove: async () => {
       const answer = await api.removeFitCode(visitId);
-      if (answer.ok) show({ ...shown, code: null, price: shown.list_price ?? shown.price });
+      // The parts were the code's; Home, read again, brings the list price's.
+      if (answer.ok) show({ ...shown, code: null, price: shown.list_price ?? shown.price, parts: null });
       refresh();
       return answer;
     },
@@ -143,6 +144,16 @@ function useAnswers(visitId: string) {
   return { busy, tapped, failed, answered, approve, notThisOne };
 }
 
+/** What the price is made of, above Approve and pay: the hair system, the code off it, and the service visit. */
+function Parts({ parts }: { parts: PriceParts }) {
+  return (
+    <div>
+      <p className={styles.panelNote}>{booking.service.hairSystemPart(rupees(parts.hair_system.amount))}</p>
+      <p className={styles.panelNote}>{booking.service.serviceVisitPart(rupees(parts.service_visit.amount))}</p>
+    </div>
+  );
+}
+
 /** Asked: the code, Approve and pay, and Not this one; then what came of the answer. */
 function Asked({ visit, approval, technician }: { visit: VisitSummary; approval: Approval; technician: string }) {
   const { refresh } = useSession();
@@ -164,6 +175,7 @@ function Asked({ visit, approval, technician }: { visit: VisitSummary; approval:
           onSending={setCodeSending}
         />
       )}
+      {price !== null && price.amount > 0 && shown.parts !== null && <Parts parts={shown.parts} />}
       {price === null ? (
         <p className={styles.panelLine}>{copy.unpriced}</p>
       ) : (

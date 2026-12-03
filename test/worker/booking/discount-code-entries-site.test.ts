@@ -208,22 +208,22 @@ describe("the site's form, for a consultation and fit in one visit", () => {
 
   // Home said "We are booking your visit", with no price, while the site had said it was booked, and
   // every Home logged consultation_window_unknown.
-  it("shows Home the one visit booked as itself, priced after the code it was booked with", async () => {
+  it("shows Home the one visit booked as itself, with the code it was booked with and no price", async () => {
     await make();
     await book({ discount_code: "TENPC" });
     const logs = captureLogs();
     const me = await homeOfBooker();
     expect(me.being_booked).toBeNull();
-    expect(me.next_visit?.one_visit).toEqual({ amount: 2_700_000, from: false, code: "TENPC" });
+    expect(me.next_visit?.one_visit).toEqual({ covered: false, code: "TENPC" });
     expect(me.consultation).toBeNull();
     expect(logs.lines().filter((line) => line.event === "consultation_window_unknown")).toEqual([]);
   });
 
-  it("shows Home the one visit asked for while booking is off, priced after the code typed", async () => {
+  it("shows Home the one visit asked for while booking is off, with the code typed and no price", async () => {
     await make();
     await book({ discount_code: "TENPC" }, { selfServeBooking: false, selfServeConsultations: false });
     const me = await homeOfBooker();
-    expect(me.consultation?.one_visit).toEqual({ amount: 2_700_000, from: false, code: "TENPC" });
+    expect(me.consultation?.one_visit).toEqual({ covered: false, code: "TENPC" });
     expect(me.being_booked).toBeNull();
   });
 

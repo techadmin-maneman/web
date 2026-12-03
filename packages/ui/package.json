@@ -38,6 +38,7 @@
     "./EditableRow": "./EditableRow.tsx",
     "./EmptyState": "./EmptyState.tsx",
     "./NumberedSteps": "./NumberedSteps.tsx",
+    "./BulletList": "./BulletList.tsx",
     "./ErrorBoundary": "./ErrorBoundary.tsx",
     "./ErrorRef": "./ErrorRef.tsx",
     "./Field": "./Field.tsx",

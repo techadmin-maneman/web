@@ -46,12 +46,12 @@ export const ConsultedSchema = z
 
 export const OneVisitPriceSchema = z
   .object({
-    amount: z.union([z.number().int(), z.null()]).openapi({
+    covered: z.boolean().openapi({
       description:
-        "In paise, GST included, after the visit's discount code: the least a hair system offered on the visit's " +
-        "day costs. Null while none is priced.",
+        "The visit's discount code takes the whole price off every hair system offered on its day. No price is given " +
+        "before the consultation (docs/decisions/0361-prices-after-the-consultation.md): the client meets it when " +
+        "the technician sends the hair system to approve.",
     }),
-    from: z.boolean().openapi({ description: "The hair systems differ in price, so the amount is where they start." }),
     code: z.union([z.string(), z.null()]).openapi({ description: "The discount code on the visit; null for none." }),
   })
   .strict()
@@ -261,8 +261,8 @@ export const BeingBookedSchema = z
     paid: z.boolean().openapi({ description: "Paid for in money, rather than free or covered by a credit." }),
     one_visit: z.union([OneVisitPriceSchema, z.null()]).openapi({
       description:
-        "A consultation and fit in one visit, booked on /book: what it costs once fitted, after the code " +
-        "entered there. Null for any other visit.",
+        "A consultation and fit in one visit, booked on /book: the code entered there, and whether it leaves " +
+        "nothing to pay; no price before the consultation (ADR 0361). Null for any other visit.",
     }),
     told: z.boolean().openapi({
       description:

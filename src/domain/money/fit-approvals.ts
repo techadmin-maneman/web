@@ -5,10 +5,11 @@
 // fit's piece step waits until it is paid or free (src/routes/tech/jobs.piece.ts).
 
 import { recordPayment } from "./payments.ts";
-import { fittedPrice } from "./payment-links.ts";
+import { fittedParts, fittedPrice } from "./payment-links.ts";
 import { codeAsRead, codeOnVisit, priceAfterCode, type Entered, type Removed } from "./discount-code-uses.ts";
 import { enterOnVisit, removeFromVisit } from "./discount-code-visits.ts";
 import type { Price } from "./price-book.ts";
+import type { PriceParts } from "../../policy/packages.ts";
 import { askRefund, refundLeftToOps, refundReceipt, type RefundRecord } from "./refunds.ts";
 import { ALERT_WORDS } from "../../config/alert-words.ts";
 import { queueMessageOnce } from "../messages/queued-messages.ts";
@@ -166,6 +167,8 @@ export interface ClientFitApproval extends NamedFitApproval {
   /** What the client pays, GST included, their code taken off; null while the hair system has no price that day. */
   readonly price: Price | null;
   readonly list_price: Price | null;
+  /** The price in its parts: the hair system, the code off it, and the package's service visit. */
+  readonly parts: PriceParts | null;
   readonly code: string | null;
 }
 
@@ -187,9 +190,9 @@ export async function clientFitApproval(db: D1Database, appointmentId: string): 
   const visit = await visitOf(db, appointmentId, null);
   const listed = visit === null ? null : await fittedPrice(db, { ...visit, tier: approval.product });
   const code = (await codeOnVisit(db, appointmentId))?.code ?? null;
-  if (listed === null) return { ...approval, price: null, list_price: null, code };
-  const after = await priceAfterCode(db, appointmentId, listed);
-  return { ...approval, price: after.price, list_price: listed, code };
+  if (visit === null || listed === null) return { ...approval, price: null, list_price: null, parts: null, code };
+  const { price } = await priceAfterCode(db, appointmentId, listed);
+  return { ...approval, price, list_price: listed, parts: await fittedParts(db, visit, approval.product, price), code };
 }
 
 /** Whom Checkout's window is for: the client's name and number, and the hair system asked, by its tier. */

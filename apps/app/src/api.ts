@@ -41,6 +41,8 @@ export type EntryDetail = Schemas["PaymentDetail"] | Schemas["RefundDetail"];
 export type Availability = Schemas["Availability"];
 export type Hold = Schemas["Hold"];
 export type Price = Schemas["Price"];
+/** A first fit's or a replacement's price in its parts: the hair system and the service visit. */
+export type PriceParts = Schemas["PriceParts"];
 export type Booking = Schemas["Booking"];
 export type MoveTerms = Schemas["MoveTerms"];
 export type CancelTerms = Schemas["CancelTerms"];

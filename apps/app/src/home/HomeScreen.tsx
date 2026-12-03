@@ -3,7 +3,8 @@
 // the site shows as the design's consultation card until its day has passed, saying so while it is only asked for. A visit not yet closed stays
 // here until it is, so Home never says nothing is booked, nor offers the booking again, while one is under way. Nor
 // while a visit paid for, or booked free, waits to be booked: Home says it is being booked, and that the payment is in
-// (ADR 0068). A consultation and fit in one visit says what it costs once fitted, and has its own steps to expect;
+// (ADR 0068). A consultation and fit in one visit says it is paid only if the client goes ahead, and has its own
+// steps to expect;
 // one booked on /book shows as booked before it is a visit, as the site's consultation does.
 //
 // Beneath the card, a one visit's payment while the client owes it, the credit tile while there is a balance, its one prompt, and an invoice just issued as a row
@@ -163,7 +164,7 @@ function Consultation(props: {
   begun?: boolean;
   /** Asked for on the site, and not yet booked. */
   requested?: boolean;
-  /** The consultation and the first fit in one visit: what it costs once fitted. */
+  /** The consultation and the first fit in one visit: its code, and whether it leaves nothing to pay. */
   price?: OneVisitPrice | null;
   /** Who is coming, once a technician has the visit. */
   technician?: { readonly initials: string; readonly name: string } | null;
@@ -232,7 +233,7 @@ function Consultation(props: {
 const oneVisitExpected = (me: Me): readonly string[] =>
   me.booking.pay_before_fit ? home.oneVisit.expectInApp : home.oneVisit.expect;
 
-/** A consultation and fit in one visit on record: its card, with what it costs once fitted, and what to expect. */
+/** A consultation and fit in one visit on record: its card, with how it is paid, and what to expect. */
 function OneVisit({ visit }: { visit: NonNullable<Me["next_visit"]> }) {
   const { me } = useSession();
   return (
