@@ -189,12 +189,18 @@ describe("GET /api/availability", () => {
 });
 
 describe("a consultation and fit in one visit (docs/decisions/0105-a-consultation-and-fit-in-one-visit.md)", () => {
-  it("holds both visits' time for someone new, with nothing paid, under its own terms; never once consulted", async () => {
+  /** Someone new, with an address we come to, signed in to the app. */
+  const someoneNew = async () => {
     const person = { id: crypto.randomUUID() };
     await aPerson({ id: person.id, name: "Kabir Sood" });
     await savedAddress(person.id, "122018");
     const session = await openSession(env.DB, { kind: "client", subjectId: person.id, deviceLabel: null, now: NOW });
-    const kabir = { cookie: `mm_app=${session}` };
+    return { id: person.id, cookie: `mm_app=${session}` };
+  };
+
+  it("holds both visits' time for someone new, with nothing paid, under its own terms; never once consulted", async () => {
+    const kabir = await someoneNew();
+    const person = { id: kabir.id };
     const days = await request(app, "/api/availability?type=first_fit&one_visit=true", {
       headers: { Cookie: kabir.cookie },
     });
@@ -231,6 +237,37 @@ describe("a consultation and fit in one visit (docs/decisions/0105-a-consultatio
       headers: { Cookie: consulted.cookie },
     });
     expect((await refused.json<{ error: { code: string } }>()).error.code).toBe("not_bookable");
+  });
+
+  it("starts in the morning or the afternoon, never the evening, as on the site and in the console", async () => {
+    // A fit of an hour and a half, as production's: the two visits' two and a half hours would fit in the evening.
+    await env.DB.prepare("UPDATE services SET minutes = 90 WHERE kind = 'first_fit'").run();
+    const kabir = await someoneNew();
+    const offered = await (
+      await request(app, "/api/availability?type=first_fit&one_visit=true", { headers: { Cookie: kabir.cookie } })
+    ).json<{
+      service: { minutes: number };
+      days: {
+        date: string;
+        windows: { window: string; end: string }[];
+        starts: { time: string; starts_at: string; open: boolean }[];
+      }[];
+    }>();
+    expect(offered.service.minutes).toBe(150);
+    const [day] = offered.days;
+    const afternoon = day?.windows.find((each) => each.window === "afternoon");
+    if (day === undefined || afternoon === undefined) throw new Error("the strip's first day has an afternoon");
+    const evening = day.starts.filter((start) => start.time >= afternoon.end);
+    expect(evening.length).toBeGreaterThan(0);
+    expect(evening.filter((start) => start.open)).toEqual([]);
+
+    const held = await hold(kabir, {
+      type: "first_fit",
+      one_visit: true,
+      date: day.date,
+      starts_at: evening[0]?.starts_at,
+    });
+    expect(held.status).toBe(400);
   });
 });
 

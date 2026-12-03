@@ -203,7 +203,8 @@
   font-size: var(--fs-15);
 }
 
-.nothing p {
+/* The card's own lines only: the booking sheet opens inside it, and draws its own. */
+.nothing > p {
   margin: 0;
   color: var(--ink-500);
 }

@@ -46,16 +46,33 @@ import { driveCheckOf } from "../../http/drive-check.ts";
 import { loadSlotSchedule } from "../../domain/booking/slot-times.ts";
 import { indiaDate, indiaTime } from "../../lib/india-time.ts";
 import { windowAt } from "../../policy/slot-times.ts";
+import { planStartsIn } from "../../policy/one-visit.ts";
 import type { OpsInputs } from "../../domain/platform/ops-settings.ts";
 import type { Moving } from "../../domain/booking/occupancy.ts";
 
 /**
  * The window and start a hold asks for: the start the client chose, in its window that day; or a window, any start in
- * it. Null for a start on another day than the hold's.
+ * it. Null for a start on another day than the hold's, or for a one visit in the evening, which it never starts in, as
+ * on the site's form and in the console (src/policy/one-visit.ts).
  */
 async function askedTime(
   db: D1Database,
-  asked: { readonly date: string; readonly window: BookingWindow | undefined; readonly startText: string | undefined },
+  asked: TimeAsked & { readonly oneVisit: boolean | undefined },
+): Promise<{ readonly window: BookingWindow; readonly startsAt: Date | undefined } | null> {
+  const time = await chosenTime(db, asked);
+  return time !== null && asked.oneVisit === true && !planStartsIn("one_visit", time.window) ? null : time;
+}
+
+interface TimeAsked {
+  readonly date: string;
+  readonly window: BookingWindow | undefined;
+  readonly startText: string | undefined;
+}
+
+/** The start the client chose, in its window that day; or a window, any start in it; null for a start on another day. */
+async function chosenTime(
+  db: D1Database,
+  asked: TimeAsked,
 ): Promise<{ readonly window: BookingWindow; readonly startsAt: Date | undefined } | null> {
   if (asked.startText === undefined) {
     return asked.window === undefined ? null : { window: asked.window, startsAt: undefined };
@@ -114,7 +131,8 @@ const holdRoute = selfServeRoute({
   responses: {
     201: { description: "Held", content: { "application/json": { schema: HoldSchema } } },
     400: errorResponse(
-      "invalid_request: a window and a start both, or neither, or a start on another day; or a one visit not a first fit",
+      "invalid_request: a window and a start both, or neither, or a start on another day; or a one visit not a first " +
+        "fit, or in the evening",
     ),
     401: errorResponse("session_required"),
     409: errorResponse(
@@ -251,7 +269,7 @@ function holdReads(c: Context<AppEnv>, personId: string, body: HoldAsked, now: D
   const { type, tier, date, window: asked, starts_at: startText, moving: movingId, one_visit: oneVisit } = body;
   return Promise.all([
     takeOne(c.env.DB, "hold:person", personId, { now, settings: c.var.config.settings }),
-    askedTime(c.env.DB, { date, window: asked, startText }),
+    askedTime(c.env.DB, { date, window: asked, startText, oneVisit }),
     movingId === undefined ? null : moveTermsFor({ c, personId, visitId: movingId, type, on: date }),
     movingId === undefined ? bookable(c, personId, { type, tier, oneVisit }, date) : null,
     // A one visit is booked on the days a consultation is.

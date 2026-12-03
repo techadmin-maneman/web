@@ -12,7 +12,7 @@ import {
   type Recommended,
   type SheetService,
 } from "../../apps/app/src/booking/steps/ServiceStep.tsx";
-import { home, pricesIncludeGst } from "../../apps/app/src/content.ts";
+import { home, missing, pricesIncludeGst } from "../../apps/app/src/content.ts";
 
 const withGst = (rupees: number) => ({
   amount: rupees * 100,
@@ -91,5 +91,7 @@ describe("the consultation and fit in one visit (docs/decisions/0105-a-consultat
     expect(both).toContain(home.oneVisit.unpriced);
     expect(both).not.toMatch(/Free|Rs\./);
     expect(shown.textContent).not.toContain(pricesIncludeGst);
+    // Nothing chosen yet: Continue waits for a visit, the step's own word.
+    expect(shown.textContent).toContain(missing.pickVisit);
   });
 });

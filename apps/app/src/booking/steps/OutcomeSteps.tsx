@@ -158,7 +158,7 @@ export function ConfirmedStep(props: {
  */
 function ConfirmedNote({ hold, technician }: { hold: Hold; technician: string | null }) {
   const [open, setOpen] = useState(false);
-  const message = messages.note(VISIT_TYPES[hold.type], shortDate(hold.date));
+  const message = messages.note(hold.one_visit ? ONE_VISIT : VISIT_TYPES[hold.type], shortDate(hold.date));
   if (hold.visit_id === null) {
     return (
       <TextLink tone="ink" className={styles.note} href={whatsappWith(message)}>

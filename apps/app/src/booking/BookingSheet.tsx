@@ -32,7 +32,7 @@ import { AddressStep, NotServedStep } from "./steps/AddressStep.tsx";
 import { ConfirmedStep, ExpiredStep, WaitStep } from "./steps/OutcomeSteps.tsx";
 import { LoadingStep, moveLine, stepOf, TITLE_ID } from "./steps/shared.tsx";
 import { PayStep } from "./steps/PayStep.tsx";
-import { ServiceStep, type Recommended, type SheetService } from "./steps/ServiceStep.tsx";
+import { ServiceStep, type Recommended, type SheetService, wantedOf } from "./steps/ServiceStep.tsx";
 import { MadeToOrderStep } from "./steps/MadeToOrderStep.tsx";
 import { TierStep } from "./steps/TierStep.tsx";
 import { WhenStep } from "./steps/WhenStep.tsx";
@@ -44,7 +44,7 @@ import styles from "./booking.module.css";
  */
 function onlyOne(type: BookableType, services: readonly SheetService[], moving: MoveTerms | undefined): Wanted {
   const [only] = services;
-  return moving === undefined && only !== undefined ? { type: only.type, tier: only.tier } : { type };
+  return moving === undefined && only !== undefined ? wantedOf(only) : { type };
 }
 
 /** The day and window a visit is offered on: the sheet opens on its first open start in that window. */

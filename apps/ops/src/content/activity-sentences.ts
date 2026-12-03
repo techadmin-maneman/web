@@ -342,7 +342,7 @@ export const DONE: Readonly<Record<ActivityAction, string>> = {
   "chat.save": "saved {name} as someone new",
   "care_person.move": "changed the Care person of {name}",
   "care_person.move_all": "moved every client to another Care person",
-  "care_rota.set": "set the Care days off of {name}",
+  "care_rota.set": "set the Care days off for {name}",
   "care_leave.add": "added Care leave",
   "care_leave.delete": "took back Care leave",
   "city_matter.raise": "sent a city a matter for {name}",

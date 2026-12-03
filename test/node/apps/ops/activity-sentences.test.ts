@@ -117,7 +117,7 @@ describe("an entry as a sentence", () => {
   it("names the member of staff whose Care days were set, and not one's own", () => {
     const set = (id: string) =>
       sentenceText(sentenceOf(entry({ action: "care_rota.set", subject: { kind: "staff", id, label: null } })));
-    expect(set("rishabh@maneman.in")).toBe("Ops Lead set the Care days off of Rishabh");
+    expect(set("rishabh@maneman.in")).toBe("Ops Lead set the Care days off for Rishabh");
     expect(set("ops.lead@maneman.in")).toBe("Ops Lead set the Care days off");
   });
 

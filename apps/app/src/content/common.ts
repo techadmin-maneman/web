@@ -233,7 +233,8 @@ export const states = {
 /** What a disabled action waits for, one line beneath it (docs/prompts/client-redesign.md, "Copy"). */
 export const missing = {
   pickDate: "Pick a date first.",
-  pickService: "Choose a service first.",
+  pickVisit: "Choose a visit first.",
+  pickHairSystem: "Choose your hair system first.",
   pickTime: "Pick a start time first.",
   agreeTerms: "Tick the box to agree to the terms first.",
   disputeWhy: "Say why the charge is wrong first.",

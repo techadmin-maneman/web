@@ -4,7 +4,7 @@ import { CARD_NOTE, ChoiceCard } from "@maneman/ui/ChoiceCard";
 import { classes } from "@maneman/ui/classes";
 import { capsLook } from "@maneman/ui/Caps";
 import { Button } from "@maneman/ui/Button";
-import type { Me, OfferedService } from "../../api.ts";
+import type { Me, OfferedService, Wanted } from "../../api.ts";
 import { describedBy, Missing } from "@maneman/ui/Missing";
 import { rupees } from "@maneman/web-kit/money";
 import { booking, home, missing, ONE_VISIT, pricesIncludeGst, VISIT_TYPES } from "../../content.ts";
@@ -31,6 +31,13 @@ export const oneVisitService = (offer: NonNullable<Me["booking"]["one_visit"]>):
   oneVisit: true,
 });
 
+/**
+ * What the sheet asks the API for, for a service chosen: a one visit names no hair system, and the API holds it as the
+ * first the console offers.
+ */
+export const wantedOf = (service: SheetService): Wanted =>
+  service.oneVisit === true ? { type: service.type, oneVisit: true } : { type: service.type, tier: service.tier };
+
 /** The heading a service is listed under: its kind, the one visit's the consultation it begins as. */
 const kindOf = (service: SheetService) => (service.oneVisit === true ? "consultation" : service.type);
 
@@ -42,7 +49,7 @@ export interface Recommended {
 
 /**
  * A service's price: free, or its figure, and a first fit's or a replacement's parts beneath it. GST is said once,
- * under the choices, not beside each (docs/decisions/0361-prices-after-the-consultation.md).
+ * above the choices, not beside each (docs/decisions/0361-prices-after-the-consultation.md).
  */
 function ServicePrice({ price, parts }: Pick<OfferedService, "price" | "parts">) {
   if (price.amount === 0) {
@@ -87,7 +94,9 @@ export function ServiceStep(props: {
 }) {
   const copy = booking.service;
   const kinds = [...new Set(props.services.map(kindOf))];
-  const title = kinds.length === 1 && kinds[0] === "first_fit" ? copy.titleFirstFit : copy.title;
+  const hairSystems = kinds.length === 1 && kinds[0] === "first_fit";
+  const title = hairSystems ? copy.titleFirstFit : copy.title;
+  const toChoose = hairSystems ? missing.pickHairSystem : missing.pickVisit;
   return (
     <Frame
       title={title}
@@ -105,7 +114,7 @@ export function ServiceStep(props: {
           >
             {copy.continue}
           </Button>
-          <Missing id="pick-service" what={props.chosen === null ? missing.pickService : null} />
+          <Missing id="pick-service" what={props.chosen === null ? toChoose : null} />
         </>
       }
     >
@@ -118,38 +127,34 @@ export function ServiceStep(props: {
           <div className={bookingSheet.windows} role="radiogroup" aria-labelledby={`booking-kind-${kind}`}>
             {props.services
               .filter((service) => kindOf(service) === kind)
-              .map((service) => {
-                return (
-                  <ChoiceCard
-                    key={service.tier}
-                    className={styles.serviceCard}
-                    name="booking-service"
-                    checked={service.type === props.chosen?.type && service.tier === props.chosen.tier}
-                    onChange={() => {
-                      props.onChoose(service);
-                    }}
-                  >
-                    <span>
-                      <span className={bookingSheet.windowName}>{service.name}</span>
-                      {service.type === "first_fit" && service.tier === props.recommended?.tier && (
-                        <span className={capsLook(styles.recommended)}>
-                          {booking.recommended(props.recommended.by)}
-                        </span>
-                      )}
-                      {service.description !== null && (
-                        <span className={classes(bookingSheet.serviceLine, CARD_NOTE)}>{service.description}</span>
-                      )}
-                      <span className={classes(bookingSheet.serviceTime, CARD_NOTE)}>
-                        {booking.length(service.minutes)}
-                      </span>
-                      {service.oneVisit === true && (
-                        <span className={classes(bookingSheet.serviceTime, CARD_NOTE)}>{home.oneVisit.unpriced}</span>
-                      )}
+              .map((service) => (
+                <ChoiceCard
+                  key={service.tier}
+                  className={styles.serviceCard}
+                  name="booking-service"
+                  checked={service.type === props.chosen?.type && service.tier === props.chosen.tier}
+                  onChange={() => {
+                    props.onChoose(service);
+                  }}
+                >
+                  <span>
+                    <span className={bookingSheet.windowName}>{service.name}</span>
+                    {service.type === "first_fit" && service.tier === props.recommended?.tier && (
+                      <span className={capsLook(styles.recommended)}>{booking.recommended(props.recommended.by)}</span>
+                    )}
+                    {service.description !== null && (
+                      <span className={classes(bookingSheet.serviceLine, CARD_NOTE)}>{service.description}</span>
+                    )}
+                    <span className={classes(bookingSheet.serviceTime, CARD_NOTE)}>
+                      {booking.length(service.minutes)}
                     </span>
-                    {service.oneVisit !== true && <ServicePrice price={service.price} parts={service.parts} />}
-                  </ChoiceCard>
-                );
-              })}
+                    {service.oneVisit === true && (
+                      <span className={classes(bookingSheet.serviceTime, CARD_NOTE)}>{home.oneVisit.unpriced}</span>
+                    )}
+                  </span>
+                  {service.oneVisit !== true && <ServicePrice price={service.price} parts={service.parts} />}
+                </ChoiceCard>
+              ))}
           </div>
         </div>
       ))}

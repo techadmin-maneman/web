@@ -155,6 +155,8 @@ describe("POST /api/visits/:id/cancel: what it gives back", () => {
     expect(await statusOf()).toBe("scheduled");
     expect(await changes()).toEqual([]);
     expect(payments.made.refunds).toEqual([]);
+    // Written as asking, which Activity reads as a look, not a second cancel.
+    expect(await auditOf("ops.call")).toMatchObject({ detail: { route: "/api/visits/:id/cancel", asks: true } });
   });
 
   it("shows a first fit's late fee kept on the client's terms, and the rest refunded", async () => {

@@ -2,7 +2,7 @@
 // could come.
 
 import { z } from "@hono/zod-openapi";
-import { BOOKING_DAYS, BOOKING_WINDOWS } from "../../config/scheduling.ts";
+import { BOOKING_DAYS, BOOKING_WINDOWS, type BookingWindow } from "../../config/scheduling.ts";
 import { VISIT_TYPES, type VisitType } from "../../config/visit-types.ts";
 import { availability } from "../../domain/booking/availability.ts";
 import { loadSlotSchedule } from "../../domain/booking/slot-times.ts";
@@ -28,12 +28,12 @@ import { servesItself } from "../../http/self-serve.ts";
 import { addDays, indiaInstant } from "../../lib/india-time.ts";
 import { type SoldTerms, changeChargedOnBooking } from "../../policy/moving-a-visit.ts";
 import { stripStart } from "../../policy/next-visit.ts";
-import { windowTimesOf } from "../../policy/slot-times.ts";
+import { type SlotTimes, windowAt, windowTimesOf } from "../../policy/slot-times.ts";
 import { PriceSchema, ServiceSchema, StartSchema, Tier } from "../schemas/booking.ts";
 import { startGrid } from "../../policy/start-times.ts";
 import { MINUTE_MS } from "../../lib/durations.ts";
 import { ONE_VISIT_FIT, fittingOf } from "../../domain/booking/occupancy.ts";
-import { ONE_VISIT_TERMS } from "../../policy/one-visit.ts";
+import { ONE_VISIT_TERMS, planStartsIn } from "../../policy/one-visit.ts";
 import { cityOfPerson } from "../../domain/cities/cities.ts";
 
 const AvailabilitySchema = z
@@ -137,11 +137,15 @@ async function openDays(
   return { open, first: open === asked.range ? asked.start : stripStart(asked.from, open, BOOKING_DAYS) };
 }
 
-/** One day of the strip: its windows with their hours and its starts, shut before the days open or past the last. */
+/**
+ * One day of the strip: its windows with their hours and its starts, shut before the days open or past the last. A one
+ * visit starts in the morning or the afternoon, as the site's form and the console book it (src/policy/one-visit.ts).
+ */
 function stripDay(
   day: Awaited<ReturnType<typeof availability>>[number],
   at: {
-    readonly hours: ReturnType<typeof windowTimesOf>;
+    readonly times: SlotTimes;
+    readonly oneVisit: boolean;
     readonly open: { readonly opens: string; readonly last: string };
     readonly minutes: number;
     readonly inputs: OpsInputs;
@@ -150,12 +154,16 @@ function stripDay(
   },
 ) {
   const shut = day.date < at.open.opens || day.date > at.open.last;
+  const hours = windowTimesOf(at.times);
+  const startsIn = (window: BookingWindow) => !at.oneVisit || planStartsIn("one_visit", window);
   const windows = day.windows.map((each) => {
-    const times = at.hours[each.window];
+    const times = hours[each.window];
     const changeCharged = changeChargedOnBooking(indiaInstant(day.date, times.start), at.now, at.terms);
-    return { ...each, ...times, open: !shut && each.open, change_charged: changeCharged };
+    return { ...each, ...times, open: !shut && each.open && startsIn(each.window), change_charged: changeCharged };
   });
-  const starts = startsOfDay({ day, minutes: at.minutes, shut, inputs: at.inputs, terms: at.terms, now: at.now });
+  const starts = startsOfDay({ day, minutes: at.minutes, shut, inputs: at.inputs, terms: at.terms, now: at.now }).map(
+    (start) => (startsIn(windowAt(start.time, at.times)) ? start : { ...start, open: false, recommended: false }),
+  );
   return { date: day.date, windows, starts };
 }
 
@@ -285,7 +293,8 @@ export function registerClientAvailability(app: App): void {
     const inputs = await opsInputs(c);
     const strip = days.map((day) =>
       stripDay(day, {
-        hours: windowTimesOf(schedule.on(day.date)),
+        times: schedule.on(day.date),
+        oneVisit,
         open,
         minutes: service.minutes,
         inputs,

@@ -14126,7 +14126,7 @@
             }
           },
           "400": {
-            "description": "invalid_request: a window and a start both, or neither, or a start on another day; or a one visit not a first fit",
+            "description": "invalid_request: a window and a start both, or neither, or a start on another day; or a one visit not a first fit, or in the evening",
             "content": {
               "application/json": {
                 "schema": {

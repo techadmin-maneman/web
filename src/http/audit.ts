@@ -48,6 +48,13 @@ const UNAUDITED_SESSION_CALLS = new Set([
   "POST /api/tech/sos/:id/position",
 ]);
 
+/** The calls that, sent with `confirm: false`, answer with what they would do and change nothing. */
+const ASKING_CALLS = new Set([
+  "POST /api/appointments/:id/cancel",
+  "POST /api/visits/:id/cancel",
+  "POST /api/pincodes/:pin/launch",
+]);
+
 const ID = z.uuid();
 
 /** Who Access let in, as the audit log names them: a member of staff by e-mail, or a service token by its client ID. */
@@ -194,12 +201,14 @@ async function recordRefusal(c: Context<AppEnv>, call: AuditEntry): Promise<void
 }
 
 /**
- * Whether the call only asks what it would do: a POST sent with `confirm: false` answers with the terms, cancelling a
- * visit's or launching a pincode's, and changes nothing. It is read from a copy, so the route, and the key its write
- * is kept under (./idempotency.ts), read the body as it was sent.
+ * Whether the call only asks what it would do: one of the asking calls, sent with `confirm: false`, which answers with
+ * the terms, cancelling a visit's or launching a pincode's, and changes nothing. Any other call is a change, whatever
+ * its body says. It is read from a copy, so the route, and the key its write is kept under (./idempotency.ts), read
+ * the body as it was sent.
  */
-async function onlyAsks(c: Context<AppEnv>): Promise<boolean> {
-  if (c.req.method !== "POST" || !(c.req.header("content-type") ?? "").includes("application/json")) return false;
+async function onlyAsks(c: Context<AppEnv>, route: string): Promise<boolean> {
+  if (!ASKING_CALLS.has(`${c.req.method} ${route}`)) return false;
+  if (!(c.req.header("content-type") ?? "").includes("application/json")) return false;
   const body: unknown = await c.req.raw
     .clone()
     .json()
@@ -217,7 +226,7 @@ export const auditCall = createMiddleware<AppEnv>(async (c, next) => {
   if (identity === undefined) throw new Error("auditCall runs after requireAccess");
   const route = answeringRoute(c);
   if (route === null || UNAUDITED_ROUTES.has(route)) return next();
-  const asks: Readonly<Record<string, boolean>> = (await onlyAsks(c)) ? { asks: true } : {};
+  const asks: Readonly<Record<string, boolean>> = (await onlyAsks(c, route)) ? { asks: true } : {};
   return writtenFirst(c, callEntry(c, { actor: auditActorOf(identity), action: "ops.call", route }, asks), next);
 });
 
@@ -245,7 +254,7 @@ export const auditSessionCall = createMiddleware<AppEnv>(async (c, next) => {
   const action = actor.kind === "client" ? "client.call" : "tech.call";
   const entry = callEntry(c, { actor, action, route }, device === undefined ? {} : { device });
   // A call that only asks what it would do is a look, as a GET is.
-  const looks = c.req.method === "GET" || (await onlyAsks(c));
+  const looks = c.req.method === "GET" || (await onlyAsks(c, route));
   if (looks && (actor.kind === "client" || entry.subject === undefined)) return next();
   return writtenFirst(c, entry, next);
 });

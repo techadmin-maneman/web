@@ -119,6 +119,13 @@ describe("a signed-in technician's call", () => {
     ]);
   });
 
+  // Only the calls that take `confirm` ask; on any other, the word changes nothing the log says.
+  it("writes a call sent with confirm: false where the call takes no confirm, as the change it is", async () => {
+    await post(`/api/tech/sos/${TODAY_JOB}/safe`, { confirm: false }, "event-sos-01");
+
+    expect((await calls("tech.call")).map((row) => row.detail.route)).toEqual(["/api/tech/sos/:id/safe"]);
+  });
+
   it("writes each job opened, a client's address and number with it, once in ten minutes", async () => {
     await get(`/api/tech/jobs/${TODAY_JOB}`);
     await get(`/api/tech/jobs/${TODAY_JOB}`);

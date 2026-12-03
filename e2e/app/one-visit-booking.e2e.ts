@@ -88,4 +88,7 @@ test("books a consultation and fit in one visit, held for both, with nothing to 
   await review.getByRole("button", { name: appCopy.booking.pay.confirm }).click();
 
   await expect(page.getByText(appCopy.booking.confirmed.oneVisit)).toBeVisible({ timeout: 30_000 });
+  // The day booked in the navy's white: Home's card, which the sheet opens inside, draws only its own lines.
+  const day = page.getByRole("dialog").getByRole("status").locator("p").first();
+  await expect(day).toHaveCSS("color", "rgb(253, 253, 251)");
 });

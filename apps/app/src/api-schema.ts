@@ -4739,7 +4739,7 @@ export interface paths {
                         "application/json": components["schemas"]["Hold"];
                     };
                 };
-                /** @description invalid_request: a window and a start both, or neither, or a start on another day; or a one visit not a first fit */
+                /** @description invalid_request: a window and a start both, or neither, or a start on another day; or a one visit not a first fit, or in the evening */
                 400: {
                     headers: {
                         [name: string]: unknown;

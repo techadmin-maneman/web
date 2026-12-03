@@ -3,7 +3,7 @@
 
 import { useEffect, useEffectEvent, useRef, useState, type Dispatch } from "react";
 import { api, type Address, type BookingWindow, type Profile, type Wanted } from "../api.ts";
-import type { SheetService } from "./steps/ServiceStep.tsx";
+import { type SheetService, wantedOf } from "./steps/ServiceStep.tsx";
 import type { BookingEvent } from "./flow.ts";
 import { useDays } from "./useDays.ts";
 
@@ -86,9 +86,7 @@ export function useSheetData(asking: Asking) {
 
   /** The client has picked their visit: its days, the profile already read. */
   const pick = async (service: SheetService) => {
-    // A one visit names no hair system: the API holds it as the first the console offers.
-    const visit: Wanted =
-      service.oneVisit === true ? { type: service.type, oneVisit: true } : { type: service.type, tier: service.tier };
+    const visit = wantedOf(service);
     asking.setWanted(visit);
     dispatch({ kind: "asking" });
     const answer = await api.availability(visit, movingId, firstDay);
