@@ -34,8 +34,8 @@ that it is the price of the patch + a service."
    The invoice still carries one line, as the CA ruled.
 3. **Each hair system's three points** on the compare screen are the range's facts the site publishes (0215): what it
    is made for, its base and its hairline. The site's table and the app read them from one module.
-4. **GST is said once a screen** where these prices show, not under every figure. The pay step and the invoice still
-   carry the GST, and Payments says it above its list and beside what is owed. A single figure elsewhere goes without
+4. **GST is said once a screen** where these prices show, above them, read before any price, not under every figure.
+   The pay step and the invoice still carry the GST, and Payments says it beneath its list and beside what is owed. A single figure elsewhere goes without
    it: a link to pay on Home, what is owed or left to pay at a visit, a service visit's price. The owner asked to say it
    "at one place instead of mentioning it everywhere".
 5. **The app does not name the payment provider.** The owner: "There is no need to mention that the payment is via a

@@ -47,8 +47,8 @@ describe("the client app's words", () => {
     expect(figures).toEqual([]);
   });
 
-  // The owner, 3 Dec 2026: no need to say anywhere in the app that a payment goes through Razorpay. Checkout's error
-  // report names it, and the client never reads that.
+  // The app never says a payment goes through Razorpay. Checkout's error report names it, and the client never reads
+  // that.
   it("never name Razorpay", () => {
     const named = filesUnder(ROOT).flatMap((path) => {
       const file = relative(ROOT, path).replace(/\\/g, "/");
