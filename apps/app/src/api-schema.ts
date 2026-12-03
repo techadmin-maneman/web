@@ -4583,6 +4583,8 @@ export interface paths {
                     from?: string;
                     /** @description One of the client's visits, to move: its own type. */
                     moving?: string;
+                    /** @description A consultation and fit in one visit, asked as a first fit by a client who may book a consultation: held for both, with nothing paid until they are fitted (docs/decisions/0105-a-consultation-and-fit-in-one-visit.md). */
+                    one_visit?: "true" | "false";
                 };
                 header?: never;
                 path?: never;
@@ -4722,6 +4724,8 @@ export interface paths {
                          * @description One of the client's visits, to move instead.
                          */
                         moving?: string;
+                        /** @description A consultation and fit in one visit, held as a first fit by a client who may book a consultation, with nothing paid until they are fitted (docs/decisions/0105-a-consultation-and-fit-in-one-visit.md). */
+                        one_visit?: boolean;
                     };
                 };
             };
@@ -4735,7 +4739,7 @@ export interface paths {
                         "application/json": components["schemas"]["Hold"];
                     };
                 };
-                /** @description invalid_request: a window and a start both, or neither, or a start on another day */
+                /** @description invalid_request: a window and a start both, or neither, or a start on another day; or a one visit not a first fit, or in the evening */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -6680,6 +6684,11 @@ export interface components {
                 types: ("consultation" | "first_fit" | "service" | "replacement")[];
                 /** @description Every service of those kinds offered and priced now, a kind at a time, in the console's order. A first fit's are the hair systems ops offer; with none, a first fit cannot be booked yet. */
                 services: components["schemas"]["OfferedService"][];
+                /** @description A consultation and fit in one visit, offered beside the consultation while a hair system is offered tomorrow, with nothing paid until the client is fitted (docs/decisions/0105-a-consultation-and-fit-in-one-visit.md); null where it is not. */
+                one_visit: {
+                    /** @description How long it is held: both visits'. */
+                    minutes: number;
+                } | null;
                 /** @description What the app offers next, with nothing booked, for the booking sheet to open with: the first fit once the consultation is done, from the lead time and in the consultation's window; or the next service on its due day, in the last visit's window, or the replacement where the piece falls due first, on the earlier of its own due day and the service's (ADR 0086). */
                 next: {
                     /** @enum {string} */

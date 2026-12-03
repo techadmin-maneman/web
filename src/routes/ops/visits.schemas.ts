@@ -6,6 +6,23 @@ import { BOOKING_WINDOWS } from "../../config/scheduling.ts";
 import { VISIT_TYPES } from "../../config/visit-types.ts";
 import { PAYS } from "../../domain/booking/visit-booking.ts";
 import { ServiceSchema } from "../schemas/booking.ts";
+import { PRICE_TIER } from "../../policy/services.ts";
+
+/** What the console asks the fortnight of windows for. */
+export const AvailabilityQuerySchema = z.object({
+  client: z.uuid(),
+  kind: z.enum(VISIT_TYPES),
+  tier: z.string().regex(PRICE_TIER).optional().openapi({
+    description:
+      "The service; left out, the one the client's profile recommends for a first fit, else the standard one.",
+  }),
+  from: z.iso.date().optional().openapi({ description: "The first day; tomorrow if left out, or if earlier." }),
+  one_visit: z
+    .enum(["true", "false"])
+    .optional()
+    .openapi({ description: "A first fit booked as a consultation and fit in one visit: held for both." }),
+});
+export type AvailabilityQuery = z.infer<typeof AvailabilityQuerySchema>;
 
 /** A visit's price, as the client's app gives it; the console's own "Price" is a row of the price book. */
 export const PriceSchema = z

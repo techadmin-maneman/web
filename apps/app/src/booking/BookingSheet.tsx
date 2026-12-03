@@ -17,7 +17,6 @@ import {
   type Hold,
   type Me,
   type MoveTerms,
-  type OfferedService,
   type Wanted,
 } from "../api.ts";
 import { booking } from "../content.ts";
@@ -33,7 +32,7 @@ import { AddressStep, NotServedStep } from "./steps/AddressStep.tsx";
 import { ConfirmedStep, ExpiredStep, WaitStep } from "./steps/OutcomeSteps.tsx";
 import { LoadingStep, moveLine, stepOf, TITLE_ID } from "./steps/shared.tsx";
 import { PayStep } from "./steps/PayStep.tsx";
-import { ServiceStep, type Recommended } from "./steps/ServiceStep.tsx";
+import { ServiceStep, type Recommended, type SheetService, wantedOf } from "./steps/ServiceStep.tsx";
 import { MadeToOrderStep } from "./steps/MadeToOrderStep.tsx";
 import { TierStep } from "./steps/TierStep.tsx";
 import { WhenStep } from "./steps/WhenStep.tsx";
@@ -43,9 +42,9 @@ import styles from "./booking.module.css";
  * What a sheet with nothing to pick books: the one service open to the client, or else the kind's standard one;
  * for a move, its visit's own, which the API knows.
  */
-function onlyOne(type: BookableType, services: readonly OfferedService[], moving: MoveTerms | undefined): Wanted {
+function onlyOne(type: BookableType, services: readonly SheetService[], moving: MoveTerms | undefined): Wanted {
   const [only] = services;
-  return moving === undefined && only !== undefined ? { type: only.type, tier: only.tier } : { type };
+  return moving === undefined && only !== undefined ? wantedOf(only) : { type };
 }
 
 /** The day and window a visit is offered on: the sheet opens on its first open start in that window. */
@@ -61,7 +60,7 @@ interface Props {
   /** The kind booked when there is nothing to pick: a move's own, or the one open to the client. */
   type: BookableType;
   /** Every service open to the client, a kind at a time; with more than one, the client picks theirs first. */
-  services?: readonly OfferedService[];
+  services?: readonly SheetService[];
   /** The service the app offers among them, chosen when the sheet opens for the client to take or change. */
   tier?: string;
   /** The hair system the consultation recommended, marked among a first fit's. */
@@ -264,11 +263,11 @@ function HeldSteps(
 function BeforeTheDays(props: {
   step: Step;
   before: number;
-  services: readonly OfferedService[];
-  picked: OfferedService | null;
+  services: readonly SheetService[];
+  picked: SheetService | null;
   recommended: Recommended | undefined;
   address: Address | null;
-  onPick: (service: OfferedService) => void;
+  onPick: (service: SheetService) => void;
   onPicked: () => void;
   onAddressSaved: () => void;
   onBack: (() => void) | undefined;
@@ -349,7 +348,7 @@ export function BookingSheet({ type, services = [], tier, recommended, moving, f
   // A new visit with more than one service open to it is picked first; anything else books the one there is.
   const picking = moving === undefined && services.length > 1;
   const [wanted, setWanted] = useState<Wanted | null>(() => (picking ? null : onlyOne(type, services, moving)));
-  const [picked, setPicked] = useState<OfferedService | null>(
+  const [picked, setPicked] = useState<SheetService | null>(
     () => services.find((service) => service.tier === tier) ?? null,
   );
   const [busy, once] = useOneAtATime();

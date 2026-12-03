@@ -14,6 +14,11 @@ export const requireSelfServe = createMiddleware<AppEnv>(async (c, next) => {
   return next();
 });
 
-/** Whether the client books, moves and cancels this kind of visit themselves. */
-export const servesItself = (c: Context<AppEnv>, kind: VisitType): boolean =>
-  selfServeKinds(c.var.config.settings).includes(kind);
+/**
+ * Whether the client books, moves and cancels this kind of visit themselves; a consultation and fit in one visit,
+ * which begins as the consultation, where they book both.
+ */
+export function servesItself(c: Context<AppEnv>, kind: VisitType, oneVisit = false): boolean {
+  const kinds = selfServeKinds(c.var.config.settings);
+  return kinds.includes(kind) && (!oneVisit || kinds.includes("consultation"));
+}

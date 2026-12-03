@@ -11,6 +11,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import type { App } from "../../../src/http/context.ts";
 import { appFor, fakeDependencies, markDatabase, request } from "../helpers.ts";
 import { aHairSystemOf, aPackage } from "../fixtures/index.ts";
+import { offeredServices } from "../../../src/domain/booking/services.ts";
 import { NEXT_VISIT_DAYS } from "../../../src/policy/next-visit.ts";
 
 let ops: App;
@@ -212,11 +213,8 @@ describe("retiring and deleting a package", () => {
   it("stops selling it from the day given and sells it again once restored, its service visit sold throughout", async () => {
     expect((await send("POST", "/api/packages/essential/retire", { from: "2026-09-21" })).status).toBe(200);
     expect(await packageCoded("essential")).toMatchObject({ retired_date: "2026-09-21", offered: false });
-    const site = appFor("local", fakeDependencies());
-    const sold = await (
-      await request(site, "/api/published-prices")
-    ).json<{ services: { type: string; tier: string }[] }>();
-    expect(sold.services.filter((each) => each.tier === "essential").map((each) => each.type)).toEqual([
+    const sold = await offeredServices(env.DB, "2026-09-21");
+    expect(sold.filter((each) => each.tier === "essential").map((each) => each.kind)).toEqual([
       "service",
       "replacement",
     ]);

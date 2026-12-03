@@ -44,6 +44,7 @@ import { termsInForce } from "../visits/visit-changes.ts";
 import { REMAKE_TERMS, remakeBookedStatement, remakesOwed, type Remake } from "./remakes.ts";
 import { packageWanted } from "../clients/client-package.ts";
 import { pricedFor } from "./client-prices.ts";
+import { asOneVisit } from "./site-visit.ts";
 import type { LinkHold } from "./booked-hold.ts";
 import { cityOfPerson } from "../cities/cities.ts";
 import type { DriveCheck } from "./drive-check.ts";
@@ -232,9 +233,7 @@ export async function saleFor(
   now: Date,
 ): Promise<{ ok: true; sale: Sale } | Refused> {
   if (!(await isClient(db, asked.personId))) return refused({ code: "not_found" });
-  if (asked.oneVisit && asked.kind !== "first_fit") {
-    return refused({ code: "invalid_request", fields: ["one_visit"] });
-  }
+  if (asked.oneVisit && asked.kind !== "first_fit") return refused({ code: "invalid_request", fields: ["one_visit"] });
   if (asked.oneVisit && !(ONE_VISIT_WINDOWS as readonly BookingWindow[]).includes(asked.window)) {
     return refused({ code: "invalid_request", fields: ["window"] });
   }
@@ -247,7 +246,8 @@ export async function saleFor(
   const wanted = { kind: asked.kind, tier: asked.tier, on: asked.date, onPackage, city, personId: asked.personId };
   const offered = await bookableService(db, wanted);
   if (offered === null) return refused({ code: await noServiceRefusal(db, asked) });
-  const service = (await pricedFor(db, [offered], { personId: asked.personId, on: asked.date, city }))[0] ?? offered;
+  const priced = (await pricedFor(db, [offered], { personId: asked.personId, on: asked.date, city }))[0] ?? offered;
+  const service = asked.oneVisit ? await asOneVisit(db, priced, { date: asked.date, city }) : priced;
   if (asked.covers !== undefined) {
     const covers = await remakeAsked(db, asked);
     if (covers === false) return refused({ code: "invalid_request", fields: ["covers"] });

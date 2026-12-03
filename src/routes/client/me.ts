@@ -62,6 +62,8 @@ import { offeredTo, retiredPackagesOn } from "../../policy/services.ts";
 import { partsOf } from "../../policy/packages.ts";
 import { cityOfPerson } from "../../domain/cities/cities.ts";
 import { selfServeKinds } from "../../policy/self-serve.ts";
+import { servesItself } from "../../http/self-serve.ts";
+import { oneVisitOn } from "../../domain/booking/site-visit.ts";
 import { unreadClientAlerts } from "../../domain/clients/app-alerts.ts";
 import { careHoursForClients } from "../../policy/care-hours.ts";
 import { openIssueCount } from "../../domain/care/issue-log.ts";
@@ -205,6 +207,17 @@ async function offeredServices(
   }));
 }
 
+/** A consultation and fit in one visit, offered to a client who may book a consultation, where the app books both. */
+async function oneVisitOffered(
+  c: Context<AppEnv>,
+  types: readonly VisitType[],
+  on: { readonly date: string; readonly city: string | null },
+) {
+  if (!types.includes("consultation") || !servesItself(c, "first_fit", true)) return null;
+  const visit = await oneVisitOn(c.env.DB, on);
+  return visit === null ? null : { minutes: visit.minutes };
+}
+
 export function registerClientMe(app: App): void {
   app.openapi(meRoute, async (c) => {
     const personId = clientOf(c).subjectId;
@@ -279,6 +292,7 @@ export function registerClientMe(app: App): void {
           self_serve_kinds: [...selfServeKinds(c.var.config.settings)],
           types,
           services: offered,
+          one_visit: await oneVisitOffered(c, types, { date: tomorrow, city: sold.city }),
           next: offer,
         },
         ...promisesOf(await inputsRead),

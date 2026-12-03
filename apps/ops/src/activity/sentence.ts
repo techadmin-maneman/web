@@ -62,6 +62,8 @@ function phraseOf(entry: Entry): string {
   const calls = CALLS[entry.action];
   if (calls !== undefined) {
     const call = routeOf(entry.detail);
+    // A call that only asked what it would do read the terms, and changed nothing.
+    if (entry.detail?.asks === true) return readOf(entry);
     const said = call === null ? undefined : calls[`${call.method} ${call.route}`];
     if (said !== undefined) return said;
     if (call?.method === "GET" || /\/(find|search)$/.test(call?.route ?? "")) return readOf(entry);
@@ -104,6 +106,7 @@ export function recordNamed(subject: Entry["subject"]): Named | null {
   if (kind === "technician") return { words: label ?? copy.someTechnician, opens: { kind: "technician", id } };
   if (kind === "conversation" || kind === "grievance") return { words: label ?? copy.someClient, opens: null };
   if (kind === "leave_request") return { words: label ?? copy.someTechnician, opens: null };
+  if (kind === "staff") return { words: label ?? staffName(id), opens: null };
   const words = label ?? (RANDOM.test(id) ? null : id);
   return words === null ? null : { words, opens: null };
 }

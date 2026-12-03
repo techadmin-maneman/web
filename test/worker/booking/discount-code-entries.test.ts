@@ -108,6 +108,17 @@ describe("the client, at the app's pay step", () => {
     expect((await uses()).results).toEqual([]);
   });
 
+  // Its hair system, and so its price, is chosen at the visit: the code is entered as the fit is approved.
+  it("takes no code on a consultation and fit in one visit", async () => {
+    await make({ code: "FT25", covers: ["first_fit"] });
+    const hold = await heldService(PERSON);
+    await env.DB.prepare("UPDATE slot_holds SET type = 'first_fit', one_visit = 1 WHERE id = ?1").bind(hold.id).run();
+
+    const answer = await enter(PERSON, hold.id, "FT25");
+    expect((await answer.json<{ error: { code: string } }>()).error.code).toBe("code_not_applicable");
+    expect((await uses()).results).toEqual([]);
+  });
+
   it("takes one code a booking, and gives the price back when the code comes off", async () => {
     await make();
     await make({ code: "FVEPC", value: 5 });

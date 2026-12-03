@@ -61,7 +61,7 @@ test("a fitted client reschedules through WhatsApp, and asks ops for a time to b
   await selfServeOff(page, { next_visit: null });
   // Home offers the next visit with what it costs, which ops book on WhatsApp.
   await page.goto("/");
-  await expect(page.getByText(appCopy.booking.withOps(appCopy.withGst(PRICE.service)))).toBeVisible();
+  await expect(page.getByText(appCopy.booking.withOps(PRICE.service))).toBeVisible();
   await page.route("**/api/visits", async (route) => {
     const answer = await route.fetch({
       url: `http://127.0.0.1:${String(PORTS.app)}/api/visits`,

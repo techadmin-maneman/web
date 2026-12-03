@@ -341,19 +341,13 @@ test("an invite that cannot be fetched is neither refused nor promised", async (
   await expect(page.getByText(/is told when you are fitted/)).toHaveCount(0);
 });
 
-// The site gives no prices (ADR 0103): the invite gives none, and asks for none.
-test("the invite gives no price, and never asks the price book", async ({ page }) => {
+// The site gives no prices (ADR 0103): the invite gives none.
+test("the invite gives no price", async ({ page }) => {
   await mockApi(page);
-  let asked = 0;
-  await page.route("**/api/published-prices", (route) => {
-    asked += 1;
-    return route.fulfill({ status: 503, json: { error: { code: "unavailable", request_id: "r" } } });
-  });
   await visit(page, `/r/${CODE}`);
 
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await expect(page.getByText(/Rs\. \d/)).toHaveCount(0);
-  expect(asked).toBe(0);
 });
 
 // With self-serve booking off, the API records the day asked for and answers

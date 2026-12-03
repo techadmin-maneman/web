@@ -51,7 +51,7 @@ The referral landing's copy (`referral.ts`) is Phase 2's, and marks a line still
 
 ## Prices
 
-The site and the landing give no prices (`docs/decisions/0103-the-home-pages-first-copy-round.md`), and the pipeline that once wrote the price book's figures into them is gone (`docs/decisions/0204-the-sites-price-pipeline-removed.md`). A price is quoted at the free consultation. If prices return, they are fetched from `GET /api/published-prices` as the site is built, and give the amount a client pays, GST included, as the terms promise.
+The site and the landing give no prices (`docs/decisions/0103-the-home-pages-first-copy-round.md`), and the pipeline that once wrote the price book's figures into them is gone (`docs/decisions/0204-the-sites-price-pipeline-removed.md`). A price is quoted at the free consultation. No price is given before the consultation, and the API publishes none (`docs/decisions/0361-prices-after-the-consultation.md`).
 
 - **Never type a figure into a sentence.** A production build names any rupee figure in `site.ts` or `referral.ts` and stops; only what a transplant and medication cost elsewhere, in the comparison, is allowed.
 

@@ -24,6 +24,7 @@ import { atStake, insideNotice, type AtStake } from "../late-change.ts";
 import { paysNothing } from "../pay.ts";
 import styles from "../booking.module.css";
 import { Frame, LastMinute, LateFee, minutesAndSeconds, useHoldLeft, type StepAt } from "./shared.tsx";
+import { OneVisitPayment } from "./OneVisitPayment.tsx";
 
 /** What the review names: the service booked, or, for a move, the visit moved or its late fee. */
 function itemName(hold: Hold, moving: MoveTerms | undefined): string {
@@ -219,6 +220,7 @@ function Fact({ name, children }: { name: string; children: ReactNode }) {
  */
 function PriceFacts({ hold, moving }: { hold: Hold; moving: MoveTerms | undefined }) {
   const copy = booking.pay;
+  if (hold.one_visit) return <OneVisitPayment />;
   const covered = hold.credit !== null;
   const free = paysNothing(hold);
   const listPrice = hold.discount?.list_price ?? null;
@@ -412,8 +414,9 @@ export function PayStep(
   const stake = atStake(hold, inPlace ? moving : undefined);
   // Read on every tick of the hold's count, so a visit that passes into its notice while the client decides says so.
   const late = insideNotice(hold, apiNow());
-  // A code is for a visit sold, never a move, nor one a credit pays for, nor a consultation, which costs nothing.
-  const takesACode = moving === undefined && hold.credit === null && hold.type !== "consultation";
+  // A code is for a visit sold, never a move, nor one a credit pays for, nor a consultation, which costs nothing, nor a
+  // one visit, whose code is entered once its hair system is chosen and priced.
+  const takesACode = moving === undefined && hold.credit === null && hold.type !== "consultation" && !hold.one_visit;
   // A code being applied or taken off may change the price: Pay waits for it, so the order is for the price shown.
   const [codeSending, setCodeSending] = useState(false);
   // A new booking agrees to the terms by a tick of the client's own; a move keeps the booking it moves.

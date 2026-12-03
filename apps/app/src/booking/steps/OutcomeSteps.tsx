@@ -10,7 +10,7 @@ import { addDays, shortDate, todayInIndia, weekdayDate } from "@maneman/web-kit/
 import { rupees } from "@maneman/web-kit/money";
 import { useState, type ReactNode } from "react";
 import type { Address, Hold, MoveTerms } from "../../api.ts";
-import { arrivalHours, booking, messages, VISIT_TYPES } from "../../content.ts";
+import { arrivalHours, booking, home, messages, ONE_VISIT, VISIT_TYPES } from "../../content.ts";
 import { AddToCalendar } from "../../visits/index.ts";
 import { whatsappWith } from "../../lib/whatsapp.ts";
 import { NoteSheet } from "../NoteSheet.tsx";
@@ -84,6 +84,8 @@ function Fact({ name, children }: { name: string; children: ReactNode }) {
 function paymentOf(hold: Hold, moving: MoveTerms | undefined): string {
   const copy = booking.confirmed;
   if (hold.credit !== null) return copy.credit;
+  // A one visit has no price before it: paid only once the client goes ahead.
+  if (hold.one_visit) return home.oneVisit.unpriced;
   if (hold.price.amount > 0) return copy.paid(rupees(hold.price.amount));
   return moving !== undefined && (moving.paid > 0 || moving.credit !== null) ? copy.carriedOver : copy.free;
 }
@@ -103,6 +105,7 @@ export function ConfirmedStep(props: {
   const { hold, reminded } = props;
   const copy = booking.confirmed;
   const technician = hold.technician === null ? null : firstNameOf(hold.technician.name);
+  const label = hold.one_visit ? copy.oneVisit : copy.label[hold.type];
   const remindsTheDayBefore = reminded && hold.date > addDays(todayInIndia(Date.now()), 1);
   return (
     <div className={styles.confirmed} role="status">
@@ -112,7 +115,7 @@ export function ConfirmedStep(props: {
         </span>
         {/* What was booked names the sheet; the day beneath it is drawn the larger, as the design draws it. */}
         <h2 className={styles.confirmedLabel} id={TITLE_ID}>
-          {props.moving === undefined ? copy.label[hold.type] : copy.moved}
+          {props.moving === undefined ? label : copy.moved}
         </h2>
         <p className={styles.confirmedDate}>{weekdayDate(hold.date)}</p>
         <p className={styles.arrives}>{copy.arrives(arrivalHours(hold))}</p>
@@ -132,7 +135,7 @@ export function ConfirmedStep(props: {
               starts_at: hold.starts_at,
               ends_at: hold.ends_at,
               arrives_by: hold.arrives_by,
-              name: VISIT_TYPES[hold.type],
+              name: hold.one_visit ? ONE_VISIT : VISIT_TYPES[hold.type],
               technician,
             }}
             onInk
@@ -155,7 +158,7 @@ export function ConfirmedStep(props: {
  */
 function ConfirmedNote({ hold, technician }: { hold: Hold; technician: string | null }) {
   const [open, setOpen] = useState(false);
-  const message = messages.note(VISIT_TYPES[hold.type], shortDate(hold.date));
+  const message = messages.note(hold.one_visit ? ONE_VISIT : VISIT_TYPES[hold.type], shortDate(hold.date));
   if (hold.visit_id === null) {
     return (
       <TextLink tone="ink" className={styles.note} href={whatsappWith(message)}>

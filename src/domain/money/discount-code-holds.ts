@@ -1,6 +1,6 @@
 // A discount code on a hold (docs/decisions/0108-discount-codes.md): the client's, entered at the app's pay step
-// before anything is paid, so Checkout's order is made for what is left; or the hold the site's form makes for a
-// consultation and fit in one visit, whose product, and so its price, is chosen only at the visit, so what the code
+// before anything is paid, so Checkout's order is made for what is left; or the hold the site's form or the app makes
+// for a consultation and fit in one visit, whose product, and so its price, is chosen only at the visit, so what the code
 // takes off waits for the payment link (src/domain/money/payment-links.ts). Uses are src/domain/money/discount-code-uses.ts.
 
 import type { VisitType } from "../../config/visit-types.ts";
@@ -29,6 +29,7 @@ interface HoldRow {
   gst_percent: number;
   use_credit: number;
   moves_appointment_id: string | null;
+  one_visit: number;
   state: HoldState;
   confirmed_at: string | null;
   razorpay_order_id: string | null;
@@ -38,8 +39,8 @@ interface HoldRow {
 async function clientHoldOf(db: D1Database, holdId: string, personId: string): Promise<HoldRow | null> {
   return db
     .prepare(
-      `SELECT id, type, amount_ex_gst, amount, gst_percent, use_credit, moves_appointment_id, state, confirmed_at,
-              razorpay_order_id, expires_at
+      `SELECT id, type, amount_ex_gst, amount, gst_percent, use_credit, moves_appointment_id, one_visit, state,
+              confirmed_at, razorpay_order_id, expires_at
        FROM slot_holds WHERE id = ?1 AND person_id = ?2`,
     )
     .bind(holdId, personId)
@@ -124,6 +125,8 @@ export async function enterOnHold(
 ): Promise<Entered> {
   const hold = await clientHoldOf(db, entry.holdId, entry.personId);
   if (hold === null) return { kind: "not_found" };
+  // A one visit's hair system, and so its price, is chosen at the visit: its code is entered as the fit is approved.
+  if (hold.one_visit === 1) return { kind: "not_applicable", reason: "not_covered" };
   const closed = await holdClosed(hold, payments, now);
   if (closed !== null) return closed;
   if ((await codeOnHold(db, hold.id)) !== null) return { kind: "already_discounted" };
@@ -251,8 +254,9 @@ export async function checkForOneVisit({
 }
 
 /**
- * The use of a code entered on the site's form, for the hold the same batch makes: written only while the code still
- * has a use left for this client, and what it takes off waits for the payment link.
+ * The use of a code for a one visit's hold the same batch makes, entered on the site's form or a partner's or link's
+ * code the app's booking carries: written only while the code still has a use left for this client, and what it takes
+ * off waits for the payment link.
  */
 export function useOnNewHold(
   db: D1Database,

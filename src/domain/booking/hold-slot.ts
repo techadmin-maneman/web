@@ -94,7 +94,7 @@ export interface HoldInput {
   pincode?: string | null;
   /** Paid for with a service-visit credit instead of money (ADR 0033). */
   useCredit?: boolean;
-  /** A consultation and fit in one visit, booked from the site with nothing paid (ADR 0105). */
+  /** A consultation and fit in one visit, booked from the site or the app with nothing paid (ADR 0105). */
   oneVisit?: boolean;
   /** A move in place, which keeps the visit's technician; or a new visit replacing it. */
   moves?: { readonly visit: Moving; readonly kind: "move" | "replace" };
@@ -114,7 +114,7 @@ export interface HoldInput {
   atTheDoor?: string;
   /** Written in the same batch, so they stand or fall with the hold: the person and their consent, from the site. */
   alongside?: readonly D1PreparedStatement[];
-  /** Written after the hold, in its batch, given its ID: the site's discount code (docs/decisions/0108-discount-codes.md). */
+  /** Written after the hold, in its batch, given its ID: a one visit's discount code (docs/decisions/0108-discount-codes.md). */
   afterHold?: (holdId: string) => readonly D1PreparedStatement[];
 }
 
