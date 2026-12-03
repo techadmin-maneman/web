@@ -114,11 +114,13 @@ export const home = {
     /** "7 am that day": a hold ending on its visit's own day. */
     thatDay: (clock: string) => `${clock} that day`,
     pay: (amount: string) => `Pay ${amount} to confirm`,
+    newTab: "opens in a new tab",
   },
   /** A hair system made to their profile, as it comes to them (docs/decisions/0177-custom-orders-in-the-app.md). */
   customOrder: {
     awaitingPayment: "Your hair system, made to your profile, is ready to order.",
     pay: (amount: string) => `Pay ${amount}`,
+    newTab: "opens in a new tab",
     paid: "Paid in full. We’re placing your order.",
     ordered: (date: string | null) =>
       date === null ? "Your hair system is being made." : `Your hair system is being made, due by ${date}.`,

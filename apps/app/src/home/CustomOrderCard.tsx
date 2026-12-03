@@ -3,6 +3,7 @@
 // so Home never waits on it; nothing shows where it cannot be read.
 
 import { TextLink } from "@maneman/ui/TextLink";
+import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { useLoad } from "@maneman/ui/useLoad";
 import { shortDate } from "@maneman/web-kit/dates";
 import { rupees } from "@maneman/web-kit/money";
@@ -23,6 +24,7 @@ function Line({ order }: { order: Order }) {
           {order.pay_url !== null && (
             <TextLink tone="brass" className={styles.promptLink} href={order.pay_url} newTab>
               <span>{copy.pay(rupees(order.amount))}</span>
+              <VisuallyHidden>{`, ${copy.newTab}`}</VisuallyHidden>
             </TextLink>
           )}
         </>

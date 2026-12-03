@@ -179,7 +179,7 @@ export const booking = {
     /** Whatever is to pay, the total says GST is in it. */
     totalWithGst: "Total, including GST",
     payment: "Payment",
-    razorpay: "Pay by UPI, card, netbanking or wallet.",
+    razorpay: "Pay by UPI, card, net banking or wallet.",
     /** Checkout closed with nothing paid. */
     notCompleted: "Payment not completed. Your time is still held.",
     /** What changing the visit later costs, and when it starts to. */

@@ -65,7 +65,7 @@ describe("a custom order on Home", () => {
     );
     expect(page.textContent).toContain(copy.awaitingPayment);
     expect(page.querySelector("a")?.getAttribute("href")).toBe("https://rzp.io/i/abc");
-    expect(page.textContent).toContain(copy.pay("Rs. 45,000"));
+    expect(page.querySelector("a")?.textContent).toBe(`${copy.pay("Rs. 45,000")}, ${copy.newTab}`);
     expect(page.textContent).toContain(copy.paid);
     expect(page.textContent).toContain("Your hair system is being made, due by");
     expect(page.textContent).toContain(copy.ordered(null));

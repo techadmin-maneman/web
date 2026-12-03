@@ -138,7 +138,7 @@ export const ONE_VISIT = "Consultation and fit";
 /** How long a visit takes, or took, word for word as the site says it: "90 minutes", "3 hours". */
 export const visitLength = lengthWords;
 
-/** A price in a sentence, GST in it: "Pay Rs. 1,180 including GST at the visit". */
+/** A price in a sentence, GST in it, as the pay step's late fee says it: "costs Rs. 1,180 including GST". */
 export const withGst = (amount: string) => `${amount} including GST`;
 
 /** Beneath a price that stands as a figure of its own, saying GST is in it. */

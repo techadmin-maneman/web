@@ -3,6 +3,7 @@
 // waits on it; nothing shows where it cannot be read.
 
 import { TextLink } from "@maneman/ui/TextLink";
+import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { useLoad } from "@maneman/ui/useLoad";
 import { indiaClock, indiaDate, shortDate } from "@maneman/web-kit/dates";
 import { rupees } from "@maneman/web-kit/money";
@@ -37,6 +38,7 @@ export function HeldBookingCard() {
           </p>
           <TextLink tone="brass" className={styles.promptLink} href={held.pay_url} newTab>
             <span>{copy.pay(rupees(held.amount))}</span>
+            <VisuallyHidden>{`, ${copy.newTab}`}</VisuallyHidden>
           </TextLink>
         </div>
       ))}

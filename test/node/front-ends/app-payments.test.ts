@@ -121,8 +121,12 @@ describe("a visit’s payment the client was not home for", () => {
   it("names the visit's own day beside the day it was paid, when they differ", () => {
     expect(entryMeta(payment({}), 2030)).toBe("10 Sep · UPI · for 19 Sep");
     expect(entryMeta(payment({ date: "2030-09-19" }), 2030)).toBe("19 Sep · UPI");
-    // Paid by UPI at the visit, which ops recorded by its bank reference: never through Razorpay.
+    // Paid by UPI at the visit, which ops recorded by its bank reference: named alike.
     expect(entryMeta(payment({ date: "2030-09-19", utr: "412345678901" }), 2030)).toBe("19 Sep · UPI");
+  });
+
+  it("names the method by its short form, as every meta line does, never how it was taken", () => {
+    expect(entryMeta(payment({ date: "2030-09-19", method: "card" }), 2030)).toBe("19 Sep · card");
   });
 
   it("says nobody was home and how long we waited, in place of the method", () => {

@@ -40,11 +40,9 @@ export function refundDestination(method: string | null): string | null {
   return payments.refundTo[method] ?? methodName(method, "short");
 }
 
-/** A payment's method as the list names it: "UPI", "Card"; one paid by UPI at the visit, by its short name. */
+/** A payment's method as the list's meta line names it: "UPI", "card". */
 function methodLine(entry: PaymentEntry): string | null {
-  if (entry.method === null) return null;
-  if (entry.utr !== null) return methodName(entry.method, "short");
-  return methodName(entry.method, "long") ?? entry.method;
+  return methodName(entry.method, "short");
 }
 
 /**
