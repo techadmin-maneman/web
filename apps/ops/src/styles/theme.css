@@ -34,6 +34,8 @@
   --ui-strong: var(--console-dark-ink);
   --outline-edge: var(--console-dark-control);
   --ui-on-strong: var(--ink);
+  --ui-on-strong-soft: var(--ink);
+  --ui-on-strong-warning: var(--error-on-paper);
   --ui-strong-pressed: var(--console-dark-ink-2);
   --ui-error: var(--console-dark-red);
   --ui-attention: var(--console-dark-amber);
@@ -94,6 +96,8 @@
     --ui-strong: var(--console-dark-ink);
     --outline-edge: var(--console-dark-control);
     --ui-on-strong: var(--ink);
+    --ui-on-strong-soft: var(--ink);
+    --ui-on-strong-warning: var(--error-on-paper);
     --ui-strong-pressed: var(--console-dark-ink-2);
     --ui-error: var(--console-dark-red);
     --ui-attention: var(--console-dark-amber);

@@ -160,6 +160,17 @@
     border-left-color: var(--visit-one-visit-edge, var(--visit-consultation-edge));
   }
 
+  /* What a visit holds is drawn in the page's words; on the strong fill, in the fill's own: the client's name, and
+     the line beneath it softer, as the redesign draws a first fit. */
+  .cell.fit:not(.done),
+  .cell.oneVisit:not(.done) {
+    --ui-text: var(--ui-on-strong);
+    --ui-text-muted: var(--ui-on-strong-soft);
+    --focus-colour: var(--ui-on-strong);
+    /* Its own edge where it ends, over the next step's dashed one, which would fray the fill. */
+    border-right: var(--hairline) solid var(--ui-strong);
+  }
+
   /* Done, whatever its kind: set back. A late one keeps its kind's fill on the warning's rule. */
   .done.consultation,
   .done.service,
@@ -173,10 +184,15 @@
 
   .late.consultation,
   .late.service,
-  .late.replacement,
-  .late.fit,
-  .late.oneVisit {
+  .late.replacement {
     border-left-color: var(--status-warning);
+  }
+
+  /* Late on the strong fill: its rule and its time in the warning that reads on it. */
+  .cell.late.fit,
+  .cell.late.oneVisit {
+    border-left-color: var(--ui-on-strong-warning);
+    --ui-text-muted: var(--ui-on-strong-warning);
   }
 
   /* A visit nobody is on: dashed, in the warning's tone. */
@@ -197,6 +213,12 @@
   /* The step it is now: a rule down the day in the warning's tone. */
   .now {
     box-shadow: inset var(--rule-strong) 0 0 0 var(--status-warning);
+  }
+
+  /* On the strong fill, in the warning that reads on it. */
+  .now.fit:not(.done),
+  .now.oneVisit:not(.done) {
+    box-shadow: inset var(--rule-strong) 0 0 0 var(--ui-on-strong-warning);
   }
 
   .free,
