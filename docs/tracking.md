@@ -9,17 +9,17 @@ the working reference.
 Each event has one `event_id`. Where a browser copy and a server copy are both sent, they carry the same ID, so Meta
 counts the two once.
 
-| Event                           | Fired from                                                 | Goes to                                                                                                 |
-| ------------------------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `page_view`                     | the browser, every page                                    | GA4                                                                                                     |
-| `tryon_complete`                | the browser, when a try-on look is made                    | GA4                                                                                                     |
-| `whatsapp_click`                | the browser, any link to our WhatsApp                      | GA4; Meta Pixel as `Contact`                                                                            |
-| `call_click`                    | the browser, any `tel:` link                               | GA4 (a key event); Google Ads, imported from GA4 (primary); Meta Pixel as `Contact`                     |
-| `generate_lead` (`lead_submit`) | the browser, /book's first step sent; the server, its lead | GA4 (a key event); Google Ads, imported from GA4 (secondary); Meta Pixel and Conversions API as `Lead`  |
-| `consult_booked`                | the server, a client's first consultation booked           | Meta Conversions API as `Schedule` (`LeadSubmitted` for a chat ad's client); Google Ads (Data Manager)  |
-| `consult_done`                  | the server, a client's first consultation done             | Meta Conversions API as `ConsultationDone` (`QualifiedLead` for a chat ad's client); Google Ads         |
-| `first_fit_paid`                | the server, a first fit's payment captured                 | Meta Conversions API as `Purchase` (physical store, or a chat ad's), its value; Google Ads, its value   |
-| `service_paid`                  | the server, any other payment captured                     | Meta Conversions API as `ServicePaid` (physical store), its value; Google Ads (Data Manager), its value |
+| Event                           | Fired from                                                                                           | Goes to                                                                                                 |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `page_view`                     | the browser, every page                                                                              | GA4                                                                                                     |
+| `tryon_complete`                | the browser, when a try-on look is made                                                              | GA4                                                                                                     |
+| `whatsapp_click`                | the browser, any link to our WhatsApp                                                                | GA4; Meta Pixel as `Contact`                                                                            |
+| `call_click`                    | the browser, any `tel:` link                                                                         | GA4 (a key event); Google Ads, imported from GA4 (primary); Meta Pixel as `Contact`                     |
+| `generate_lead` (`lead_submit`) | the browser, /book's Book for a proved number in a pincode we serve (ADR 0362); the server, its lead | GA4 (a key event); Google Ads, imported from GA4 (secondary); Meta Pixel and Conversions API as `Lead`  |
+| `consult_booked`                | the server, a client's first consultation booked                                                     | Meta Conversions API as `Schedule` (`LeadSubmitted` for a chat ad's client); Google Ads (Data Manager)  |
+| `consult_done`                  | the server, a client's first consultation done                                                       | Meta Conversions API as `ConsultationDone` (`QualifiedLead` for a chat ad's client); Google Ads         |
+| `first_fit_paid`                | the server, a first fit's payment captured                                                           | Meta Conversions API as `Purchase` (physical store, or a chat ad's), its value; Google Ads, its value   |
+| `service_paid`                  | the server, any other payment captured                                                               | Meta Conversions API as `ServicePaid` (physical store), its value; Google Ads (Data Manager), its value |
 
 Values are what was paid, before GST, in rupees. The server's events are recorded in `conversions` beside the write
 that brings them about, and sent every five minutes by the cron; a platform that is down is tried again, and never
