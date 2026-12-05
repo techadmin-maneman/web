@@ -279,10 +279,10 @@ describe("the second copy round", () => {
   it("says how long each choice on the booking form takes", () => {
     expect(referral.consultation.plan.options.map((option) => option.label)).toEqual([
       "Consultation · 60 minutes",
-      "Consultation and fit · 2.5 hours",
+      "Consultation and fit · 2 hours",
     ]);
     // The one visit holds the consultation and the fit, so it is said as long as both, never as the fit alone.
-    expect(referral.booked.ready.oneVisit).toMatch(/^2\.5 hours at home\./);
+    expect(referral.booked.ready.oneVisit).toMatch(/^2 hours at home\./);
   });
 
   // The site promised a refit or a refund within 14 days; the app's pay step, that the technician stops. The FAQ says

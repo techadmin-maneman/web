@@ -5,6 +5,7 @@
 import { HOUR_OF_DAY } from "../config/setting-units.ts";
 import { DRIVE_ESTIMATE, DRIVE_ESTIMATE_KEYS, driveEstimateConflicts } from "./drive-estimate.ts";
 import { TECHNICIAN_RADIUS_KM } from "./reach.ts";
+import { ONE_VISIT_MINUTES } from "./one-visit.ts";
 import { ALLOTMENT, ALLOTMENT_KEYS } from "./allotment.ts";
 import { STEERING, STEERING_KEYS } from "./steering.ts";
 import {
@@ -91,6 +92,17 @@ export const BOOKING_SETTINGS = [
     },
     fallback: DRIVE_ESTIMATE,
     conflicts: (value) => driveEstimateConflicts(value),
+  },
+  {
+    // docs/decisions/0105-a-consultation-and-fit-in-one-visit.md; the site's words follow it (ADR 0346).
+    name: "one_visit_minutes",
+    title: "Consultation and fit",
+    note: "How long a consultation and fit in one visit is booked for. The site says this length.",
+    unit: "minutes",
+    min: 60,
+    max: 300,
+    keys: null,
+    fallback: ONE_VISIT_MINUTES,
   },
   {
     // A technician's own radius, set on their page, comes first (docs/decisions/0289-who-takes-a-visit.md).

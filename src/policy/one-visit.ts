@@ -34,6 +34,12 @@ export const oneVisitLinkClosesAt = (sentAt: Date, days: number): Date => {
  */
 export const closedIfSentBy = (now: Date): Date => new Date(now.getTime() - PAYMENT_LINKS.pay_within_days * DAY_MS);
 
+/**
+ * How long a one visit is held for until ops set it in Settings (`one_visit_minutes`), whatever a consultation and a
+ * first fit are booked for: two hours. The site says it too.
+ */
+export const ONE_VISIT_MINUTES = 120;
+
 /** What the site's form books: the consultation alone, or the consultation and the fit in one visit. */
 export const PLANS = ["consultation", "one_visit"] as const;
 export type Plan = (typeof PLANS)[number];

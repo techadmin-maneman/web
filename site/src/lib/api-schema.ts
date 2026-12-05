@@ -3498,6 +3498,8 @@ export interface components {
                 opens: number;
                 closes: number;
             };
+            /** @description How long a consultation and fit in one visit is booked for, as ops set it. */
+            one_visit_minutes: number;
         };
         /** @description The code is on its way to the number on WhatsApp. */
         NumberCode: {

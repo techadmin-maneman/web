@@ -350,9 +350,9 @@ async function availability(c: Context<AppEnv>, query: AvailabilityQuery) {
   const theirs = offeredTo(offered, retiredPackagesOn(all, start), onPackage);
   const services = await pricedFor(db, theirs, { personId: client, on: start, city });
   const asked = serviceAsked(services, { tier, recommended: kind === "replacement" ? onPackage : recommended });
-  // A one visit is held for its consultation and its fit, as booking it holds it.
+  // A one visit is held for its own length, as booking it holds it.
   const oneVisit = asked !== undefined && kind === "first_fit" && query.one_visit === "true";
-  const service = oneVisit ? await asOneVisit(db, asked, { date: start, city }) : asked;
+  const service = oneVisit ? await asOneVisit(db, asked, start) : asked;
   if (service === undefined) {
     const refusal = kind === "first_fit" && services.length === 0 ? "no_product" : "not_bookable";
     return c.json(errorBody(refusal, c.var.requestId), 422);
