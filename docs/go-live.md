@@ -58,6 +58,19 @@ Nothing here needs a release. The first two have dates.
       dataset. `maneman.in` is verified for it.
 - [x] **Staging's Meta secrets** (22 November 2026): `META_DATASET_ID`, `META_CAPI_TOKEN`, and the **Offline** view's
       test code as `META_TEST_EVENT_CODE` (four of the five events are offline ones).
+- [ ] **Try-on looks shared** ([ADR 0362](decisions/0362-tryon-look-shared.md), [tracking](tracking.md), "A try-on
+      look shared"):
+  - **GA4's Measurement Protocol secret, production, done:** `GA4_MP_API_SECRET` is set (its name seen in the
+    Worker's secrets, 3 December 2026).
+  - **Owner, staging:** not set (3 December 2026). In GA4 property `565265106`, Admin › Data streams › the staging web
+    stream (`G-4FDVTM1EHH`) › Measurement Protocol API secrets, a secret named `mm-api`; set it as
+    `GA4_MP_API_SECRET` (`npx wrangler secret put GA4_MP_API_SECRET --env staging`). Until it is set staging's GA4
+    signals wait; Meta's go with the conversions' secrets.
+  - **Owner:** keep `tryon_look_shared` off GA4's key events, so Google Ads never imports it as a conversion.
+  - **The audiences, made:** Meta's "RT - Try-on look shared 30d, no lead" (`120262156356970370`) and GA4's "RT -
+    Try-on look shared 30d, no lead" ([tracking](tracking.md), "A try-on look shared"); targeted only once the owner
+    adds them to an ad set or campaign. Meta's "RT - Leads 180d (exclusion)" (`120262135714950370`) now covers `Lead`
+    or `Contact`.
 - [ ] **Click-to-WhatsApp ads' conversions** (ADR 0345):
   - **Meta's side, done** (owner, 2 December 2026): Page `1414059831782940` linked to +91 90345 72990, and the
     click-to-WhatsApp ad set `120262136366100370`, paused, optimising for conversations ([tracking](tracking.md),

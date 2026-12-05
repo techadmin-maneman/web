@@ -19,7 +19,7 @@ import {
 const NO_TAGS: AnalyticsIds = { ga4: null, googleAds: null, metaPixel: null };
 const EVERY_TAG: AnalyticsIds = {
   ga4: "G-TEST000000",
-  googleAds: { id: "AW-000000000", bookingLabel: "booking", tryOnLabel: "tryon" },
+  googleAds: { id: "AW-000000000", bookingLabel: "booking" },
   metaPixel: "000000000000000",
 };
 

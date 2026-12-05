@@ -175,6 +175,23 @@ export const PERSONAL_COLUMNS: Readonly<Record<string, PersonalTable>> = {
       why: "Kept, as the record of what Google and Meta were told, which named them only hashed; nothing more is sent of an erased client.",
     },
   },
+  retarget_signals: {
+    leftOut: [
+      "event_id",
+      "subject_id",
+      "person_id",
+      "meta_tries",
+      "meta_next_at",
+      "meta_error",
+      "ga4_tries",
+      "ga4_next_at",
+      "ga4_error",
+    ],
+    whyLeftOut: "Our keys, and how each send to Meta and GA4 went.",
+    erasure: {
+      why: "Kept, as the record of what Meta and GA4 were told, which named them only hashed or by GA4's cookie; nothing more is sent of an erased client.",
+    },
+  },
   audience_members: {
     leftOut: ["person_id", "member_hash", "tries", "next_at", "error"],
     whyLeftOut:
@@ -665,8 +682,8 @@ export const PERSONAL_COLUMNS: Readonly<Record<string, PersonalTable>> = {
     whyLeftOut:
       "How each look was made, by our and YouCam's keys; where the files are kept; and one-way hashes of the photograph and of the network address, which read as nothing.",
     erasure: {
-      blanks: ["result_key", "copy_key", "kept_look_key", "render_key"],
-      why: "The photograph and every look made from it are deleted; the job stays, as a count, with its one-way hash of the network address.",
+      blanks: ["result_key", "copy_key", "kept_look_key", "render_key", "ga_client_id", "ga_session_id"],
+      why: "The photograph and every look made from it are deleted, and Google Analytics' IDs for the browser blanked; the job stays, as a count, with its one-way hash of the network address and the gate's notice agreed to, as the record of what was agreed.",
     },
   },
   tryon_sessions: {

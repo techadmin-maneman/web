@@ -32,6 +32,8 @@ export const ROWS_AT_T: readonly string[] = [
      ip_hash, request_id)
      VALUES ('j1', '${AT}', 'uploads/j1', 'ready', 'p2', 'l1', 'photo-v1', '${AT}', 'a-hash', 'r1')`,
   `INSERT INTO tryon_sessions (id, person_id, created_at, expires_at) VALUES ('ts1', 'p2', '${AT}', '${LATER}')`,
+  `INSERT INTO retarget_signals (event_id, signal, subject_id, person_id, occurred_at, meta_state, ga4_state, created_at)
+     VALUES ('tryon_look_shared.j1', 'tryon_look_shared', 'j1', 'p2', '${AT}', 'sent', 'skipped', '${AT}')`,
   `INSERT INTO audit_log (id, at, surface, actor_kind, actor, action, subject_kind, subject_id)
      VALUES (1, '${AT}', 'ops', 'staff', 'ops@example.com', 'ops.call', 'person', 'p1')`,
   `INSERT INTO outbound_messages (id, created_at, person_id, kind, subject_kind, subject_id, state)

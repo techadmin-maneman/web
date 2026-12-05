@@ -4,9 +4,11 @@
 import { letAttributionGo, touchOldLeads } from "../domain/attribution/backfill.ts";
 import { sendAudiences } from "../domain/attribution/audiences.ts";
 import { sendConversions } from "../domain/attribution/conversion-sends.ts";
+import { sendSignals } from "../domain/attribution/retarget-signals.ts";
 import { PUBLIC_ORIGIN } from "../config/environments.ts";
 import { createAudienceLists } from "../providers/audiences/index.ts";
 import { createConversionPlatforms } from "../providers/conversions/index.ts";
+import { createSignalPlatforms } from "../providers/retarget/index.ts";
 import type { CronContext, CronJob } from "./cron.ts";
 
 async function conversionsJob({ env, deps, config, log, budget }: CronContext): Promise<void> {
@@ -43,6 +45,18 @@ async function audiencesJob({ env, deps, config, log, budget }: CronContext): Pr
   });
 }
 
+/** The try-on looks shared, for the retargeting audiences alone (ADR 0362): a job of their own, apart from the conversions. */
+async function signalsJob({ env, deps, config, log, budget }: CronContext): Promise<void> {
+  const platforms = createSignalPlatforms(config.providers, config.settings.conversions, { fetch: deps.fetch, log });
+  await sendSignals(env.DB, platforms, {
+    now: deps.now(),
+    budget,
+    log,
+    alerts: { alertOnce: deps.alertOnce, resolveAlert: deps.resolveAlert },
+    origin: PUBLIC_ORIGIN[config.environment],
+  });
+}
+
 async function attributionUpkeepJob({ env, deps, log }: CronContext): Promise<void> {
   const touched = await touchOldLeads(env.DB);
   if (touched > 0) log.info("old_leads_touched", { leads: touched });
@@ -56,5 +70,6 @@ async function attributionUpkeepJob({ env, deps, log }: CronContext): Promise<vo
 export const ATTRIBUTION_JOBS: readonly CronJob[] = [
   { name: "conversions", needs: "nothing", every: 5, at: 1, run: conversionsJob },
   { name: "audiences", needs: "nothing", every: 5, at: 0, run: audiencesJob },
+  { name: "retarget_signals", needs: "nothing", every: 5, at: 1, run: signalsJob },
   { name: "attribution_upkeep", needs: "nothing", every: 60, at: 16, run: attributionUpkeepJob },
 ];

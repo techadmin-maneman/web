@@ -7,7 +7,7 @@ import { mobileDigits } from "@maneman/web-kit/mobile";
 import { isPersonName } from "@maneman/web-kit/names";
 import type { TurnstileWidget } from "@maneman/web-kit/turnstile";
 import { looks, notices, tryOn } from "../../content/site.ts";
-import { track } from "../../lib/analytics.ts";
+import { gaIds, track } from "../../lib/analytics.ts";
 import { claimLook, jobStatus, type Code } from "../../lib/api.ts";
 import { startRender, type Outcome, type Uploaded } from "../../lib/tryon.ts";
 import { jobProblem, type Failure } from "../../lib/tryon-errors.ts";
@@ -70,6 +70,13 @@ async function uploaded(
   return upload;
 }
 
+/** GA4's IDs for the claim, so the look reaching WhatsApp, which the server alone learns of, is put on this visitor (ADR 0362). */
+function gaFields(): { ga_client_id?: string; ga_session_id?: string } {
+  const ga = gaIds();
+  if (ga === null) return {};
+  return { ga_client_id: ga.clientId, ...(ga.sessionId === null ? {} : { ga_session_id: ga.sessionId }) };
+}
+
 export function useGate({ state, send, uploading, jobId, turnstile, fail, refused }: TryOnWork) {
   const { demo, name, mobile } = state;
   // Sending, and, past a moment's wait on the photograph's upload, waiting for it.
@@ -118,13 +125,14 @@ export function useGate({ state, send, uploading, jobId, turnstile, fail, refuse
       number_code_id: numberCodeId,
       notice_version: notices.gate.version,
       ...(attribution === undefined ? {} : { attribution }),
+      ...gaFields(),
     };
     const answer = await claimLook(claim, keyFor(claim));
     if (!answer.ok) {
       await claimRefused(answer.code, answer.fields, upload.jobId);
       return;
     }
-    // A claim answered again is the same lead, and the same conversion.
+    // A claim answered again is the same claim, counted once.
     if (claimCounted.current !== upload.jobId) {
       claimCounted.current = upload.jobId;
       track({ name: "try_on_claimed" });
@@ -134,7 +142,6 @@ export function useGate({ state, send, uploading, jobId, turnstile, fail, refuse
     if (render.ok) {
       jobId.current = render.value;
       send({ type: "sent" });
-      track({ name: "tryon_complete" });
       return;
     }
     if (render.code === "network") setFailure(tryOn.gate.errors.other);

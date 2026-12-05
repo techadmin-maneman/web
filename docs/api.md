@@ -6638,6 +6638,18 @@ Frappe HR's webhook: employees and leave
     },
     "attribution": {
       "$ref": "#/components/schemas/Attribution"
+    },
+    "ga_client_id": {
+      "type": "string",
+      "pattern": "^\\d{1,12}\\.\\d{9,11}$",
+      "example": "1234567890.1764750000",
+      "description": "GA4's ID for this browser, from its _ga cookie, so GA4 is told of the look shared under the visitor who made it (docs/decisions/0362-tryon-look-shared.md). Left out where the visitor declined the cookie bar."
+    },
+    "ga_session_id": {
+      "type": "string",
+      "pattern": "^\\d{9,11}$",
+      "example": "1764750000",
+      "description": "GA4's ID for this visit's session, from its stream's cookie."
     }
   },
   "required": [

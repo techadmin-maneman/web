@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
+  AD_SHARING_GATE_NOTICES,
   BOOKING_NOTICES,
   CONSULTATION_NOTICES,
   CURRENT_NOTICE,
   NAMING_NOTICES,
   NOTICES,
   REMINDER_NOTICE,
+  NOTICE_SECTIONS,
   findNotice,
   switchNotice,
 } from "../../../src/config/notices.ts";
@@ -42,7 +44,7 @@ describe("consent notices", () => {
   it("shows the try-on's notices that send the look to WhatsApp, which keep a client's try-on", () => {
     const photo = findNotice(CURRENT_NOTICE.tryon_photo);
     const gate = findNotice(CURRENT_NOTICE.result_delivery);
-    expect([photo?.version, gate?.version]).toEqual(["photo-v7", "gate-v7"]);
+    expect([photo?.version, gate?.version]).toEqual(["photo-v8", "gate-v8"]);
     expect(photo?.text.join(" ")).toContain("we send to the WhatsApp number you give and show here once it’s ready");
     expect(gate?.text.join(" ")).toContain("show here once it’s ready");
     expect(gate?.text.join(" ")).not.toContain("next screen");
@@ -56,13 +58,44 @@ describe("consent notices", () => {
     const photo = findNotice(CURRENT_NOTICE.tryon_photo)?.text ?? [];
     const gate = findNotice(CURRENT_NOTICE.result_delivery)?.text ?? [];
     expect(photo).toContain(
-      "Shared with: YouCam (Perfect Corp), which makes the look and keeps its copy of your photo for 30 days, and WhatsApp, which delivers it.",
+      "Shared with: YouCam (Perfect Corp), which makes the look and keeps its copy of your photo for 30 days; WhatsApp, which delivers it; and Meta and Google, as below.",
     );
     expect(photo.find((line) => line.startsWith("Kept for: "))).toMatch(/^Kept for: An hour, then deleted/);
     expect(gate.join(" ")).toContain("The small copy stays with your look for 14 days at most.");
-    expect(gate.slice(1)).toEqual(photo.slice(1));
+    // The photo and the gate record the section /notices shows.
+    expect(gate.slice(1)).toEqual(NOTICE_SECTIONS["try-on"].rows.map((row) => `${row.label}: ${row.says}`));
+    expect(photo.slice(1)).toEqual(gate.slice(1));
     expect(photo.find((line) => line.startsWith("Kept for: "))).not.toMatch(/thirty days/);
     expect([...photo, ...gate].join(" ")).not.toMatch(/Nobody outside Mane Man/);
+  });
+
+  // The try-on's section changed with gate-v8, which counsel approved on 3 Dec 2026: every consent given before it
+  // keeps the words it was shown, and only gate-v8 tells of the look shared with Meta and Google (ADR 0362).
+  it("keeps gate-v7's and photo-v7's words as shown, and records gate-v8's and photo-v8's as counsel approved them", () => {
+    const v7Rows = [
+      "Used for: Making your look, which we send to the WhatsApp number you give and show here once it’s ready. If you book a visit, a small copy of your photo is kept in your Mane Man account as your before photo.",
+      "Kept for: An hour, then deleted automatically. The small copy stays with your look for 14 days at most. If you book a visit in that time, we keep it until you ask us to delete it, and the look until the photos of your first fit are taken.",
+      "Training: Never used to train any model.",
+      "Shared with: YouCam (Perfect Corp), which makes the look and keeps its copy of your photo for 30 days, and WhatsApp, which delivers it.",
+      "Marketing: None. No password and no account either.",
+      "To withdraw: Message us and it is deleted the same day.",
+    ];
+    expect(findNotice("gate-v7")?.text).toEqual(["By sending it, you agree to our try-on notice.", ...v7Rows]);
+    expect(findNotice("photo-v7")?.text).toEqual(["By using this photo, you agree to our try-on notice.", ...v7Rows]);
+    expect(findNotice("gate-v8")?.text).toEqual([
+      "By sending it, you agree to our try-on notice.",
+      ...v7Rows.slice(0, 3),
+      "Shared with: YouCam (Perfect Corp), which makes the look and keeps its copy of your photo for 30 days; WhatsApp, which delivers it; and Meta and Google, as below.",
+      "Marketing: Once your look reaches your WhatsApp, we tell Meta and Google, with your number hashed, so we can show you our ads. Your photo and your look are never shared with them. If you decline our cookies, your browser’s details are not sent. No password and no account.",
+      "To withdraw: Message us and your photo is deleted the same day, and nothing more of yours goes to Meta or Google.",
+    ]);
+    expect(findNotice("gate-v8")?.line).toEqual(findNotice("gate-v7")?.line);
+    expect(findNotice("photo-v8")?.text).toEqual([
+      "By using this photo, you agree to our try-on notice.",
+      ...(findNotice("gate-v8")?.text.slice(1) ?? []),
+    ]);
+    expect(findNotice("photo-v8")?.line).toEqual(findNotice("photo-v7")?.line);
+    expect(AD_SHARING_GATE_NOTICES).toEqual(["gate-v8"]);
   });
 
   it("records a consent given by booking on its own purpose's notice, and names a referrer on each card notice that says so", () => {

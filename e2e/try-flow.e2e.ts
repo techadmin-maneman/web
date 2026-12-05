@@ -24,6 +24,8 @@ const JOB = "11111111-1111-4111-8111-111111111111";
 const LEAD = "22222222-2222-4222-8222-222222222222";
 const CODE_ID = "33333333-3333-4333-8333-333333333333";
 const MOBILE = "9810000000";
+/** GA4's cookie for this browser, made up: the claim names it unless the visitor declined (ADR 0362). */
+const GA_COOKIE = { name: "_ga", value: "GA1.1.1234567890.1764750000" };
 
 type Call =
   | "availability"
@@ -139,7 +141,12 @@ test("the browser’s Back steps back through the try-on, and leaves it only fro
   await expect(page).toHaveURL(/\/$/);
 });
 
-test("the whole try-on: uploaded during the choices, the number given before the look is made", async ({ page }) => {
+test("the whole try-on: uploaded during the choices, the number given before the look is made", async ({
+  page,
+  baseURL,
+}) => {
+  // GA4's cookie is there, and the visitor declined the cookie bar: the claim leaves it out.
+  await page.context().addCookies([{ ...GA_COOKIE, url: baseURL ?? "" }]);
   const seen = await mockApi(page);
   await visit(page, "/try");
   await throughToGate(page);
@@ -149,7 +156,7 @@ test("the whole try-on: uploaded during the choices, the number given before the
   await expect.poll(() => named(seen, "upload").length).toBe(1);
   expect(named(seen, "uploadUrl")[0]?.postDataJSON()).toEqual({
     photo_consent: true,
-    notice_version: "photo-v7",
+    notice_version: "photo-v8",
     turnstile_token: DUMMY_TOKEN,
   });
   expect(await named(seen, "upload")[0]?.headerValue("content-type")).toBe("image/jpeg");
@@ -179,7 +186,7 @@ test("the whole try-on: uploaded during the choices, the number given before the
     name: "Test Visitor",
     mobile: "9810000000",
     number_code_id: CODE_ID,
-    notice_version: "gate-v7",
+    notice_version: "gate-v8",
     // The browser tests decline the cookie bar (e2e/support.ts), and the server is told so (ADR 0288).
     attribution: { landing_path: "/try", ad_consent: "denied" },
   });
@@ -207,9 +214,43 @@ test("the whole try-on: uploaded during the choices, the number given before the
     "try_on_started",
     "try_on_gate_shown",
     "try_on_claimed",
-    "tryon_complete",
   ]);
   await expectNoPersonalData(page, ["Test Visitor", "98100", "9810000000"]);
+});
+
+// A try-on is never a lead: its steps go to GA4 alone, and the look shared is told from the server, on the GA4 visitor
+// the claim names (ADR 0362).
+test("with the cookie bar accepted, the claim names GA4's visitor, and no try-on step reaches the Meta Pixel", async ({
+  page,
+  baseURL,
+}) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("mm-ad-consent", "granted");
+    const calls: unknown[][] = [];
+    Reflect.set(window, "fbqCalls", calls);
+    Reflect.set(window, "fbq", (...args: unknown[]) => calls.push(args));
+  });
+  await page.context().addCookies([{ ...GA_COOKIE, url: baseURL ?? "" }]);
+  const seen = await mockApi(page);
+  await visit(page, "/try");
+  await throughToGate(page);
+  await sendFromGate(page, MOBILE);
+  await screenIs(page, "sent");
+
+  const claim = named(seen, "claim")[0]?.postDataJSON() as Record<string, unknown>;
+  expect(claim).toMatchObject({
+    notice_version: "gate-v8",
+    ga_client_id: "1234567890.1764750000",
+    attribution: { ad_consent: "granted" },
+  });
+  // The local build has no GA4 stream, so no session cookie to read.
+  expect(claim).not.toHaveProperty("ga_session_id");
+  expect((await analyticsEvents(page)).map(([name]) => name)).toEqual([
+    "try_on_started",
+    "try_on_gate_shown",
+    "try_on_claimed",
+  ]);
+  expect(await page.evaluate(() => Reflect.get(window, "fbqCalls") as unknown)).toEqual([]);
 });
 
 // The look was on WhatsApp only; the page that proved the number now shows it too, once ready (ADR 0214).
@@ -477,7 +518,7 @@ test("a render request lost after the claim is asked again, with the same claim"
   expect(keys).toHaveLength(2);
   expect(keys[1]).toBe(keys[0]);
   expect(named(seen, "generate")).toHaveLength(2);
-  // The claim answered again is the same lead: one conversion.
+  // The claim answered again is the same claim: counted once.
   const claims = (await analyticsEvents(page)).filter(([name]) => name === "try_on_claimed");
   expect(claims).toHaveLength(1);
 });

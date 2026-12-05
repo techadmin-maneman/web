@@ -3,6 +3,7 @@
 // reached us before their first consultation was booked; and, kept apart, what they told ops when asked.
 
 import { audienceLeaveStatement } from "./audiences.ts";
+import { signalsLetGoStatements } from "./retarget-signals.ts";
 import { clientChannel, type ChannelCode, type TouchCode, type TouchVia } from "../../policy/channels.ts";
 import type { HeardFrom } from "../../policy/heard-from.ts";
 import { auditStatement, type AuditActor } from "../platform/audit.ts";
@@ -142,6 +143,7 @@ export async function stopSharing(
       .bind(change.personId, at, change.actor.id),
     letGo("meta"),
     letGo("google"),
+    ...signalsLetGoStatements(db, change.personId),
     audienceLeaveStatement(db, change.personId, "sharing_stopped"),
     auditStatement(
       db,
