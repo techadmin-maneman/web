@@ -35,7 +35,7 @@ test("an empty first step marks the name, the number and the terms, focuses the 
   const leads = await leadCalls(page);
   await visit(page, "/book");
   await expect(page.getByRole("checkbox", { name: CONSULTATION_CONSENT })).toBeChecked();
-  await page.getByRole("button", { name: siteCopy.booking.start }).click();
+  await page.getByRole("button", { name: siteCopy.booking.next }).click();
 
   await expect(page.getByText(referralCopy.referral.form.nameError)).toBeVisible();
   await expect(page.getByText(siteCopy.tryOn.gate.mobileError)).toBeVisible();
@@ -74,7 +74,7 @@ test("a number that is not a mobile is marked at its field, focused, and not sen
   await page.getByLabel(siteCopy.tryOn.gate.mobile).fill("5876543210");
   await expect(page.getByRole("checkbox", { name: CONSULTATION_CONSENT })).toBeChecked();
   await page.getByRole("checkbox", { name: AGREE_TERMS }).check();
-  await page.getByRole("button", { name: siteCopy.booking.start }).click();
+  await page.getByRole("button", { name: siteCopy.booking.next }).click();
 
   const mobile = page.getByLabel(siteCopy.tryOn.gate.mobile);
   await expect(mobile).toHaveAttribute("aria-invalid", "true");
@@ -93,7 +93,7 @@ test("a name that is not letters is marked at its field, focused, and not sent",
   await page.getByLabel(siteCopy.tryOn.gate.mobile).fill("9810000000");
   await expect(page.getByRole("checkbox", { name: CONSULTATION_CONSENT })).toBeChecked();
   await page.getByRole("checkbox", { name: AGREE_TERMS }).check();
-  await page.getByRole("button", { name: siteCopy.booking.start }).click();
+  await page.getByRole("button", { name: siteCopy.booking.next }).click();
 
   const name = page.getByLabel(siteCopy.tryOn.gate.name);
   await expect(name).toHaveAttribute("aria-invalid", "true");
@@ -103,7 +103,7 @@ test("a name that is not letters is marked at its field, focused, and not sent",
 
   // A digit is what is wrong, not a missing name.
   await name.fill("Ravi 2");
-  await page.getByRole("button", { name: siteCopy.booking.start }).click();
+  await page.getByRole("button", { name: siteCopy.booking.next }).click();
   await expect(name).toHaveAccessibleDescription(siteCopy.tryOn.gate.nameLetters);
   expect(leads).toHaveLength(0);
 });
@@ -121,7 +121,7 @@ test("the fields the API refuses are marked where they are, the first focused, a
   await page.getByLabel(siteCopy.tryOn.gate.mobile).fill("9810000000");
   await expect(page.getByRole("checkbox", { name: CONSULTATION_CONSENT })).toBeChecked();
   await page.getByRole("checkbox", { name: AGREE_TERMS }).check();
-  await page.getByRole("button", { name: siteCopy.booking.start }).click();
+  await page.getByRole("button", { name: siteCopy.booking.next }).click();
 
   const mobile = page.getByLabel(siteCopy.tryOn.gate.mobile);
   await expect(mobile).toHaveAttribute("aria-invalid", "true");
@@ -274,14 +274,11 @@ test("Back steps back through the page, and Forward returns to the confirmation"
   await openForm(page);
   await expect(page.getByRole("heading", { name: "We come to Sector 65" })).toBeVisible();
 
+  // The first step: the number proved and the pincode answered, Book there again (ADR 0362).
   await page.goBack();
   expect(new URL(page.url()).pathname).toMatch(/^\/book\/?$/);
-  await expect(page.getByLabel(referralCopy.referral.address.pincode)).toHaveValue(SERVED.pincode);
-  await expect(page.getByLabel(referralCopy.referral.address.pincode)).toBeFocused();
-  await page.goBack();
-  await expect(page.getByLabel(siteCopy.tryOn.gate.name)).toHaveValue("Test Visitor");
-  await page.goForward();
-  await expect(page.getByLabel(referralCopy.referral.address.pincode)).toBeFocused();
+  await expect(page.getByText("+91 98100 00000")).toBeVisible();
+  await expect(page.getByRole("button", { name: siteCopy.booking.start })).toBeVisible();
   await page.goForward();
   await expect(page.getByRole("heading", { name: "We come to Sector 65" })).toBeFocused();
 

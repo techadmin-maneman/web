@@ -49,7 +49,7 @@ test("a booking without the address is stopped at the form, each part it needs m
   await fillAddress(page);
   await page.getByLabel(referralCopy.referral.address.labels.city).fill("Gurugram");
   await page.getByLabel(referralCopy.referral.address.labels.accessNotes).fill("Gate 2, visitor parking");
-  await bookWithCode(page);
+  await page.getByRole("button", { name: referralCopy.referral.consultation.submit }).click();
   await expect(page.getByText(referralCopy.referral.booked.label, { exact: true })).toBeVisible();
   expect((requests[0]?.postDataJSON() as Record<string, unknown>).address).toEqual({
     // Typed in full, with no building chosen from the search: it books without a pin.
@@ -116,7 +116,7 @@ test("a pincode we do not serve lists the number kept, with the launch alert off
   const requests = await mockApi(page);
   await openWaitlist(page);
   await expect(page.getByText("We’re not in Bandra yet")).toBeVisible();
-  await expect(page.getByText("Step 3 · The list")).toBeVisible();
+  await expect(page.getByText("Step 2 · The list")).toBeVisible();
   await expect(page.getByLabel(siteCopy.tryOn.gate.name, { exact: true })).toHaveCount(0);
 
   await page.getByText(referralCopy.referral.waitlist.contactConsent.says).click();
@@ -135,13 +135,13 @@ test("a pincode we do not serve lists the number kept, with the launch alert off
   });
 });
 
-// The lead is the conversion paid campaigns are bought for, whichever answer the pincode gave.
+// The lead is the conversion paid campaigns are bought for: a proved number in a pincode we serve (ADR 0362). The
+// list is counted as itself.
 test("a booking and a waitlist are both counted, with nothing personal", async ({ page }) => {
   await mockApi(page);
   await openForm(page);
   await toAddress(page);
-  await fillAddress(page);
-  await bookWithCode(page);
+  await fillAndBook(page);
   await expect(page.getByText(referralCopy.referral.booked.label, { exact: true })).toBeVisible();
   expect(await analyticsEvents(page)).toEqual([
     ["generate_lead", { page: "book", event_id: expect.any(String) }],
@@ -153,10 +153,7 @@ test("a booking and a waitlist are both counted, with nothing personal", async (
   await page.getByText(referralCopy.referral.waitlist.contactConsent.says).click();
   await page.getByRole("button", { name: referralCopy.referral.waitlist.submit }).click();
   await expect(page.getByRole("heading", { name: "You are on the Bandra list" })).toBeVisible();
-  expect(await analyticsEvents(page)).toEqual([
-    ["generate_lead", { page: "book", event_id: expect.any(String) }],
-    ["waitlist_submitted", { page: "book" }],
-  ]);
+  expect(await analyticsEvents(page)).toEqual([["waitlist_submitted", { page: "book" }]]);
   await expectNoPersonalData(page, ["Test Visitor", "9810000000", "98100 00000"]);
 });
 

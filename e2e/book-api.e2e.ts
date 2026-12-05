@@ -4,7 +4,7 @@
 // answer the API can give, against a mocked one.
 
 import type { Page } from "@playwright/test";
-import { bookWithCode, expect, fakeTurnstile, randomMobile, test, visit } from "./support.ts";
+import { enterNumberCode, expect, fakeTurnstile, randomMobile, test, visit } from "./support.ts";
 import { AGREE_TERMS } from "./book-fixtures.ts";
 import { SERVED, UNSERVED } from "./booking-area.ts";
 import { fillAddress } from "./address-form.ts";
@@ -22,18 +22,23 @@ test.beforeEach(async ({ page }) => {
   await fakeTurnstile(page);
 });
 
-/** /book's first step against the real API: the name and number kept as a lead (ADR 0116). */
+/**
+ * /book's first step against the real API: the name and number kept as a lead (ADR 0116), then the WhatsApp code
+ * that proves the number and opens the pincode (ADR 0362).
+ */
 async function leaveDetails(page: Page, consent: string): Promise<void> {
   await page.getByLabel(siteCopy.tryOn.gate.name).fill("Test Visitor");
   await page.getByLabel(siteCopy.tryOn.gate.mobile).fill(randomMobile());
   await expect(page.getByRole("checkbox", { name: consent })).toBeChecked();
   await page.getByRole("checkbox", { name: AGREE_TERMS }).check();
   const kept = page.waitForResponse("**/api/lead");
-  await page.getByRole("button", { name: siteCopy.booking.start }).click();
+  await page.getByRole("button", { name: siteCopy.booking.next }).click();
   expect((await kept).status()).toBe(201);
+  await enterNumberCode(page, siteCopy.booking.confirmNumber);
+  await expect(page.getByLabel(referralCopy.referral.pincode.label)).toBeFocused();
 }
 
-test("a served pincode books a real date and window at the address given, once the number's code is entered, and goes on into the app signed in", async ({
+test("a served pincode books a real date and window at the address given, the number proved first, and goes on into the app signed in", async ({
   page,
 }) => {
   await visit(page, "/book");
@@ -41,12 +46,15 @@ test("a served pincode books a real date and window at the address given, once t
   await page.getByLabel(referralCopy.referral.pincode.label).fill(SERVED.pincode);
   await page.getByRole("button", { name: referralCopy.referral.pincode.check }).click();
   await expect(page.getByText(`We come to ${SERVED.area}`)).toBeVisible();
+  const counted = page.waitForResponse("**/api/lead/served");
+  await page.getByRole("button", { name: siteCopy.booking.start }).click();
+  expect((await counted).status()).toBe(201);
 
   await page.getByRole("button", { name: siteCopy.booking.next }).click();
   await fillAddress(page);
   const answered = page.waitForResponse("**/api/consultation");
   const leaving = page.waitForRequest((request) => request.isNavigationRequest() && request.url().includes("app."));
-  await bookWithCode(page);
+  await page.getByRole("button", { name: referralCopy.referral.consultation.submit }).click();
 
   // The form picks tomorrow first, and the API answers with the day it booked.
   expect(await (await answered).json()).toMatchObject({ state: "booked", date: tomorrow() });

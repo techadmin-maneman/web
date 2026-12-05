@@ -33,7 +33,7 @@ function personProblems(fields: PersonFields): PersonField[] {
 }
 
 /** What a form says when the API refuses it. */
-function refusal(code: Code): string {
+export function refusal(code: Code): string {
   const { errors } = referral;
   if (code === "rate_limited") return errors.rateLimited;
   if (code === "turnstile_failed") return errors.turnstile;

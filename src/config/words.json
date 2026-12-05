@@ -1592,14 +1592,6 @@
     "reviewed": false
   },
   {
-    "key": "site:pages/booking.steps.area",
-    "surface": "site",
-    "group": "Book",
-    "where": "booking",
-    "text": "Your area",
-    "reviewed": true
-  },
-  {
     "key": "site:pages/booking.steps.visit",
     "surface": "site",
     "group": "Book",
@@ -1638,6 +1630,22 @@
     "where": "booking",
     "text": "Continue",
     "reviewed": true
+  },
+  {
+    "key": "site:pages/booking.confirmNumber",
+    "surface": "site",
+    "group": "Book",
+    "where": "booking",
+    "text": "Confirm my number",
+    "reviewed": false
+  },
+  {
+    "key": "site:pages/booking.confirmed",
+    "surface": "site",
+    "group": "Book",
+    "where": "booking",
+    "text": "Confirmed",
+    "reviewed": false
   },
   {
     "key": "site:pages/booking.saving",
@@ -2909,22 +2917,6 @@
     "group": "Try-on",
     "where": "numberCode",
     "text": "WhatsApp code",
-    "reviewed": true
-  },
-  {
-    "key": "site:tryon/numberCode.sentTo",
-    "surface": "site",
-    "group": "Try-on",
-    "where": "numberCode",
-    "text": "Sent on WhatsApp to +91 ",
-    "reviewed": true
-  },
-  {
-    "key": "site:tryon/numberCode.hint",
-    "surface": "site",
-    "group": "Try-on",
-    "where": "numberCode",
-    "text": "It confirms the number is yours.",
     "reviewed": true
   },
   {

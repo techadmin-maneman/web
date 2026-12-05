@@ -15,6 +15,14 @@ const ACCESS_ENV_FILE = ".env.staging-access";
 if (process.env.CF_ACCESS_CLIENT_ID === undefined && existsSync(ACCESS_ENV_FILE)) {
   process.loadEnvFile(ACCESS_ENV_FILE);
 }
+// The code staging knows for a test record, which proves the lead's number on /book's first step (ADR 0362).
+const TEST_CODE_ENV_FILE = ".env.staging-test-code";
+if (process.env.STAGING_TEST_RECORD_CODE === undefined && existsSync(TEST_CODE_ENV_FILE)) {
+  process.loadEnvFile(TEST_CODE_ENV_FILE);
+}
+if (process.env.STAGING_TEST_RECORD_CODE === undefined) {
+  throw new Error(`no STAGING_TEST_RECORD_CODE: put it in ${TEST_CODE_ENV_FILE} or in the environment`);
+}
 if (process.env.CF_ACCESS_CLIENT_ID === undefined || process.env.CF_ACCESS_CLIENT_SECRET === undefined) {
   throw new Error(
     `no Access service token: put CF_ACCESS_CLIENT_ID and CF_ACCESS_CLIENT_SECRET in ${ACCESS_ENV_FILE} or in the environment`,

@@ -13,10 +13,8 @@ export function currentStep(): Step {
   return stepOf(history.state).step;
 }
 
-/** /book's pincode field, once the name and number are kept; or a step the pincode's answer opened. */
-export function pushStep(step: "pincode", answer: null): void;
-export function pushStep(step: "form" | "address" | "done", answer: PincodeAnswer): void;
-export function pushStep(step: Exclude<Step, "start">, answer: PincodeAnswer | null): void {
+/** A step the pincode's answer opened. */
+export function pushStep(step: Exclude<Step, "start">, answer: PincodeAnswer): void {
   const entry: StepEntry = { step, answer };
   history.pushState(entry, "");
 }

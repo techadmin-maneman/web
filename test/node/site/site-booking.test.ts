@@ -194,11 +194,12 @@ describe("the page’s steps in the browser’s history", () => {
     expect(stepOf({ step: "form", answer })).toEqual({ step: "form", answer });
     expect(stepOf({ step: "address", answer })).toEqual({ step: "address", answer });
     expect(stepOf({ step: "done", answer })).toEqual({ step: "done", answer });
-    expect(stepOf({ step: "pincode", answer })).toEqual({ step: "pincode", answer: null });
   });
 
   it("reads anything else as where the page opens", () => {
-    for (const state of [null, undefined, "form", { step: "form" }, { step: "elsewhere", answer }, { answer }]) {
+    // /book's pincode is on its first page now (ADR 0362): an entry from before then opens there.
+    const entries = [null, undefined, "form", { step: "form" }, { step: "elsewhere", answer }, { answer }];
+    for (const state of [...entries, { step: "pincode", answer: null }]) {
       expect(stepOf(state)).toEqual({ step: "start", answer: null });
     }
   });

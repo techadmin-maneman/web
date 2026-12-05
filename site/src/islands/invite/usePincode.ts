@@ -1,8 +1,8 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { referral } from "../../content/referral.ts";
 import { useSuggestions, type AddressSuggestion, type SearchAnswer } from "@maneman/ui/AddressSearch";
 import { checkPincode, servedPlaces, type PincodeAnswer, type ServedPlace } from "../../lib/api.ts";
-import { currentStep, pushStep } from "./history.ts";
+import { currentStep } from "./history.ts";
 import { takeBroughtPincode } from "../../lib/brought-pincode.ts";
 import { takeEarlyCheck } from "./page.ts";
 
@@ -103,8 +103,9 @@ function submitOf(field: HTMLInputElement | null): void {
  * What the box holds as the island wakes, which it does once the page is idle: digits typed before then are kept rather
  * than cleared, and with nothing typed a society's link brings its pincode (../../lib/brought-pincode.ts). A Check
  * tapped before then is answered once the field holds those digits; both run before the first paint, so the button the
- * page showed as checking never reads Check again in between. The link's pincode is checked once its field is drawn,
- * at /book's second step; what it answers checks a neighbourhood's chosen from the list.
+ * page showed as checking never reads Check again in between. The link's pincode is checked once its field is drawn:
+ * on /book, once the WhatsApp code opens it (`checkBrought`). `toCheck` checks the pincode of a neighbourhood chosen
+ * from the list.
  */
 function useWaking(field: { readonly current: HTMLInputElement | null }, setPincode: (pincode: string) => void) {
   const [checkedEarly, setCheckedEarly] = useState(false);
@@ -121,11 +122,13 @@ function useWaking(field: { readonly current: HTMLInputElement | null }, setPinc
     if (takeEarlyCheck()) setCheckedEarly(true);
   }, [field, setPincode]);
 
-  useEffect(() => {
+  // One function for the island's life, so an effect that runs it runs only when its own reasons change.
+  const checkBrought = useCallback((): void => {
     if (!brought.current || field.current === null) return;
     brought.current = false;
     submitOf(field.current);
-  });
+  }, [field]);
+  useEffect(checkBrought);
 
   useLayoutEffect(() => {
     if (checkedEarly) submitOf(field.current);
@@ -138,9 +141,35 @@ function useWaking(field: { readonly current: HTMLInputElement | null }, setPinc
     if (chosen > 0) submitOf(field.current);
   }, [chosen, field]);
 
-  return (pincode: string) => {
-    setPincode(pincode);
-    setChosen((count) => count + 1);
+  return {
+    toCheck: (pincode: string) => {
+      setPincode(pincode);
+      setChosen((count) => count + 1);
+    },
+    checkBrought,
+  };
+}
+
+/**
+ * Change: from the form the answer opened, the browser's Back, which is then told the field is asked again
+ * (`backForField`, once); before it, the field at once.
+ */
+function useChange(show: (next: PincodeAnswer | null) => void) {
+  const forField = useRef(false);
+  return {
+    change: () => {
+      if (currentStep() !== "form") {
+        show(null);
+        return;
+      }
+      forField.current = true;
+      history.back();
+    },
+    backForField: (): boolean => {
+      const wanted = forField.current;
+      forField.current = false;
+      return wanted;
+    },
   };
 }
 
@@ -155,7 +184,8 @@ export function usePincode() {
   const field = useRef<HTMLInputElement>(null);
   // Where focus goes once the pincode's answer has drawn, or gone again.
   const focusNext = useRef<"answer" | "field" | null>(null);
-  const toCheck = useWaking(field, setPincode);
+  const { toCheck, checkBrought } = useWaking(field, setPincode);
+  const changing = useChange(show);
 
   // The answer is read out by moving focus to it, and the page brings it, with the form beneath, into view.
   useEffect(() => {
@@ -170,21 +200,22 @@ export function usePincode() {
 
   const placesFound = usePlaces(toCheck);
 
-  async function check(event: Event) {
+  /** Checks what is typed; the answer shown, or null where there is none. Where it leads is the page's (PincodePanel). */
+  async function check(event: Event): Promise<PincodeAnswer | null> {
     event.preventDefault();
-    if (checking) return;
+    if (checking) return null;
     placesFound.close();
     const onCheck = await onCheckOf(pincode, placesFound.matching);
     if (onCheck?.kind === "pincode") {
       toCheck(onCheck.pincode);
-      return;
+      return null;
     }
     if (onCheck !== null) {
       setError(onCheck.kind === "say" ? onCheck.words : null);
       setAnswer(null);
       if (onCheck.kind === "list") placesFound.searchAfterTyping(pincode);
       field.current?.focus();
-      return;
+      return null;
     }
     setChecking(true);
     setError(null);
@@ -192,25 +223,16 @@ export function usePincode() {
     setChecking(false);
     if (!found.ok) {
       setError(referral.pincode.failed);
-      return;
+      return null;
     }
     show(found.body);
-    pushStep("form", found.body);
+    return found.body;
   }
 
   /** An answer, with focus moved to it; or, for none, the field again. */
   function show(next: PincodeAnswer | null) {
     focusNext.current = next === null ? "field" : "answer";
     setAnswer(next);
-  }
-
-  /** Back to the field, from the form the answer opened: the same as the browser's Back. */
-  function change() {
-    if (currentStep() === "form") {
-      history.back();
-      return;
-    }
-    show(null);
   }
 
   return {
@@ -222,7 +244,8 @@ export function usePincode() {
     checking,
     check,
     show,
-    change,
+    checkBrought,
+    ...changing,
     panel,
     answerHeading,
     field,

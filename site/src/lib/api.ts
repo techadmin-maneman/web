@@ -41,6 +41,8 @@ type PublicConsultationRequest = Body<"/api/consultation">;
 type PublicWaitlistRequest = Body<"/api/waitlist">;
 type LeadRequest = Body<"/api/lead">;
 type LeadLeft = Schemas["LeadLeft"];
+type LeadServedRequest = Body<"/api/lead/served">;
+type LeadServed = Schemas["LeadServed"];
 type ConsultationRequest = Body<"/api/r/{code}/consultation">;
 type WaitlistRequest = Body<"/api/r/{code}/waitlist">;
 
@@ -247,6 +249,11 @@ export function bookPublicConsultation(
 /** /book's first step: the name and number, kept as a lead before the visit is chosen. */
 export function leaveLead(request: LeadRequest, idempotencyKey: string): Promise<Answer<LeadLeft>> {
   return post<LeadLeft>("/api/lead", request, idempotencyKey);
+}
+
+/** /book's Book, for a proved number in a pincode we serve: the lead's Lead (ADR 0362). */
+export function leadServed(request: LeadServedRequest, idempotencyKey: string): Promise<Answer<LeadServed>> {
+  return post<LeadServed>("/api/lead/served", request, idempotencyKey);
 }
 
 export function joinPublicWaitlist(request: PublicWaitlistRequest, idempotencyKey: string): Promise<Answer<Waitlist>> {

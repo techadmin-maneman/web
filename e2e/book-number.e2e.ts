@@ -1,0 +1,275 @@
+// /book's first step against a mocked API (docs/decisions/0362-the-number-proved-and-the-area-first.md): Continue
+// keeps the name and number as a lead, the WhatsApp code proves the number and opens the pincode, and Book, for a
+// pincode we serve, is the one Lead the ads hear of. The rest of the page is ./book.e2e.ts.
+
+import { axeViolations } from "./a11y.ts";
+import { fillAddress } from "./address-form.ts";
+import * as siteCopy from "../site/src/content/site.ts";
+import * as referralCopy from "../site/src/content/referral.ts";
+import { bookWithCode, enterNumberCode, expect, NUMBER_CODE, NUMBER_CODE_ID, test, visit } from "./support.ts";
+import {
+  SERVED,
+  UNSERVED,
+  BOOKED,
+  mockApi,
+  keepAndProve,
+  checkPincode,
+  bookServed,
+  openAtPincode,
+  openForm,
+  toAddress,
+  leadCalls,
+  servedCalls,
+  AGREE_TERMS,
+  leadsCounted,
+  fillFirstStep,
+} from "./book-fixtures.ts";
+
+/** A phone's width, where /book draws the client app's frame (ADR 0265). */
+const narrow = (width: number | undefined) => (width ?? 0) <= 760;
+
+// Only a pincode we serve is a Lead the ads should hear of; one we do not goes to the list, as it always has.
+test("Book shows only for a served pincode; one we do not serve goes to the list", async ({ page }) => {
+  await mockApi(page);
+  const served = await servedCalls(page);
+  await openAtPincode(page);
+  await checkPincode(page, UNSERVED.pincode);
+
+  await expect(page.getByText("Step 2 · The list")).toBeVisible();
+  await expect(page.getByText("We’re not in Bandra yet")).toBeVisible();
+  await expect(page.getByRole("button", { name: siteCopy.booking.start })).toHaveCount(0);
+  expect(served).toHaveLength(0);
+  expect(await leadsCounted(page)).toEqual([]);
+
+  // Back to the first step, the pincode is asked again, and a served one offers Book.
+  await page.goBack();
+  await expect(page.getByLabel(referralCopy.referral.pincode.label)).toBeVisible();
+  await checkPincode(page, SERVED.pincode);
+  await expect(page.getByRole("button", { name: siteCopy.booking.start })).toBeVisible();
+});
+
+// A code proves one number: another number typed after it needs its own, and the area waits for it.
+test("changing the number after the code closes the pincode, and sends a code to the new one", async ({ page }) => {
+  await mockApi(page);
+  const leads = await leadCalls(page);
+  const asked: unknown[] = [];
+  await page.route("**/api/number-code", (route) => {
+    asked.push(route.request().postDataJSON());
+    return route.fulfill({ status: 202, json: { code_id: NUMBER_CODE_ID } });
+  });
+  await openAtPincode(page);
+  await checkPincode(page, SERVED.pincode);
+
+  await page.getByRole("button", { name: siteCopy.booking.changeYouLabel }).click();
+  await expect(page.getByLabel(siteCopy.tryOn.gate.mobile)).toBeFocused();
+  await expect(page.getByLabel(siteCopy.tryOn.gate.name)).toHaveValue("Test Visitor");
+  await expect(page.getByRole("checkbox", { name: AGREE_TERMS })).toBeChecked();
+  await expect(page.getByLabel(referralCopy.referral.pincode.label)).toHaveCount(0);
+  await expect(page.getByRole("button", { name: siteCopy.booking.start })).toHaveCount(0);
+
+  await page.getByLabel(siteCopy.tryOn.gate.mobile).fill("9810000001");
+  await keepAndProve(page);
+  await expect(page.getByText("+91 98100 00001")).toBeVisible();
+  expect(leads.map((call) => (call.postDataJSON() as { mobile: string }).mobile)).toEqual(["9810000000", "9810000001"]);
+  expect(asked).toMatchObject([{ mobile: "9810000000" }, { mobile: "9810000001" }]);
+});
+
+// A code entered more than 30 minutes before Book no longer proves the number (ADR 0362).
+test("an expired proof asks for a new code at Book, and keeps the area", async ({ page }) => {
+  await mockApi(page);
+  const notProved = { status: 403, body: { error: { code: "number_not_proved", request_id: "r" } } };
+  const served = await servedCalls(page, [notProved, { status: 201, body: {} }]);
+  await openAtPincode(page);
+  await checkPincode(page, SERVED.pincode);
+  await page.getByRole("button", { name: siteCopy.booking.start }).click();
+
+  await expect(page.getByLabel(siteCopy.numberCode.label)).toBeFocused();
+  expect(await leadsCounted(page)).toEqual([]);
+  await enterNumberCode(page, siteCopy.booking.confirmNumber);
+  await expect(page.getByRole("heading", { level: 2, name: new RegExp(SERVED.area) })).toBeFocused();
+  await bookServed(page);
+  expect(served).toHaveLength(2);
+  await expect.poll(async () => (await leadsCounted(page)).length).toBe(1);
+});
+
+// Back from the visit and Book again with nothing changed counted the same lead twice.
+test("back to the first step and Book again sends no second lead", async ({ page }) => {
+  await mockApi(page);
+  const leads = await leadCalls(page);
+  const served = await servedCalls(page);
+  await openForm(page);
+  await expect.poll(async () => (await leadsCounted(page)).length).toBe(1);
+
+  await page.goBack();
+  await expect(page.getByText("Step 1 · About you")).toBeFocused();
+  await expect(page.getByText("+91 98100 00000")).toBeVisible();
+  await bookServed(page);
+  expect(leads).toHaveLength(1);
+  expect(served).toHaveLength(1);
+  expect(await leadsCounted(page)).toHaveLength(1);
+});
+
+// The lead is ours once Continue is pressed, whether or not the code can be sent.
+test("a refused code still leaves the lead, and says why", async ({ page }) => {
+  await mockApi(page);
+  const leads = await leadCalls(page);
+  await page.route("**/api/number-code", (route) =>
+    route.fulfill({ status: 429, json: { error: { code: "rate_limited", request_id: "r" } } }),
+  );
+  await visit(page, "/book");
+  await fillFirstStep(page);
+  await page.getByRole("button", { name: siteCopy.booking.next }).click();
+
+  await expect(page.getByText(referralCopy.referral.errors.rateLimited)).toBeVisible();
+  expect(leads).toHaveLength(1);
+  await expect(page.getByLabel(siteCopy.numberCode.label)).toHaveCount(0);
+  await expect(page.getByLabel(referralCopy.referral.pincode.label)).toHaveCount(0);
+});
+
+test("Change returns to the name and number as typed, and the same again is not kept twice", async ({ page }) => {
+  await mockApi(page);
+  const leads = await leadCalls(page);
+  // A laptop's visit step names who it is for; a phone's opens on its banner, so it changes them on the first step.
+  if (narrow(page.viewportSize()?.width)) await openAtPincode(page);
+  else {
+    await openForm(page);
+    await page.getByRole("button", { name: siteCopy.booking.changeYouLabel }).click();
+    await expect(page.getByText("Step 1 · About you")).toBeFocused();
+  }
+
+  await page.getByRole("button", { name: siteCopy.booking.changeYouLabel }).click();
+  await expect(page.getByLabel(siteCopy.tryOn.gate.name)).toHaveValue("Test Visitor");
+  await expect(page.getByLabel(siteCopy.tryOn.gate.mobile)).toHaveValue("98100 00000");
+  await keepAndProve(page);
+  expect(leads).toHaveLength(1);
+
+  await page.getByRole("button", { name: siteCopy.booking.changeYouLabel }).click();
+  await page.getByLabel(siteCopy.tryOn.gate.mobile).fill("9810000001");
+  await keepAndProve(page);
+  await expect(page.getByText("+91 98100 00001")).toBeVisible();
+  expect(leads).toHaveLength(2);
+});
+
+test("opens the pincode only with the right WhatsApp code", async ({ page }) => {
+  await mockApi(page);
+  const verified: unknown[] = [];
+  await page.route("**/api/number-code/verify", (route) => {
+    verified.push(route.request().postDataJSON());
+    const right = verified.length > 1;
+    return route.fulfill({ json: right ? { verified: true } : { verified: false, attempts_left: 4 } });
+  });
+  await visit(page, "/book");
+  await fillFirstStep(page);
+  await page.getByRole("button", { name: siteCopy.booking.next }).click();
+
+  await page.getByLabel(siteCopy.numberCode.label).fill("111111");
+  await page.getByRole("button", { name: siteCopy.booking.confirmNumber }).click();
+  await expect(page.getByText("That code didn’t match. 4 tries left.")).toBeVisible();
+  await expect(page.getByLabel(referralCopy.referral.pincode.label)).toHaveCount(0);
+  expect(await axeViolations(page)).toEqual([]);
+
+  await page.getByLabel(siteCopy.numberCode.label).fill(NUMBER_CODE);
+  await page.getByRole("button", { name: siteCopy.booking.confirmNumber }).click();
+  await expect(page.getByLabel(referralCopy.referral.pincode.label)).toBeFocused();
+  expect(verified).toEqual([
+    { code_id: NUMBER_CODE_ID, code: "111111" },
+    { code_id: NUMBER_CODE_ID, code: NUMBER_CODE },
+  ]);
+});
+
+// Someone who gave their name and number at the try-on was asked for them again, and a booking left them to sign in
+// to the app with another code (ADR 0214).
+test("starts from the try-on's name and number, and a booking for the number it proved goes on into the app signed in", async ({
+  page,
+}) => {
+  const challenge = "3f2b8c1e-9a4d-4e7b-8c2a-1d5e6f7a8b9c";
+  await page.addInitScript(() => {
+    const visitor = { name: "Test Visitor", mobile: "9810000000", proof: "5a1e0000-0000-4000-8000-00000000c0de" };
+    sessionStorage.setItem("mm_visitor", JSON.stringify(visitor));
+  });
+  await mockApi(page);
+  const handedOver: unknown[] = [];
+  await page.route("**/api/number-code/sign-in", (route) => {
+    handedOver.push(route.request().postDataJSON());
+    return route.fulfill({ status: 201, json: { challenge_id: challenge, code: "123456" } });
+  });
+  await visit(page, "/book");
+  await expect(page.getByLabel(siteCopy.tryOn.gate.name)).toHaveValue("Test Visitor");
+  await expect(page.getByLabel(siteCopy.tryOn.gate.mobile)).toHaveValue("98100 00000");
+  await page.getByRole("checkbox", { name: AGREE_TERMS }).check();
+  const asked: unknown[] = [];
+  await page.route("**/api/number-code", (route) => {
+    asked.push(route.request().postDataJSON());
+    return route.fulfill({ status: 202, json: { code_id: NUMBER_CODE_ID } });
+  });
+
+  // The number the try-on proved is sent no code, and its proof goes with Book.
+  const served = await servedCalls(page);
+  await keepAndProve(page);
+  expect(asked).toEqual([]);
+  await checkPincode(page, SERVED.pincode);
+  await bookServed(page);
+  expect(served[0]?.postDataJSON()).toMatchObject({ number_code_id: "5a1e0000-0000-4000-8000-00000000c0de" });
+  const leaving = page.waitForRequest((request) => request.isNavigationRequest() && request.url().includes("app."));
+  await toAddress(page);
+  await fillAddress(page);
+  // The number the try-on proved is not asked for again.
+  await page.getByRole("button", { name: referralCopy.referral.consultation.submit }).click();
+  expect(new URL((await leaving).url()).origin).toMatch(/^http:\/\/app\.localhost:\d+$/);
+  expect(handedOver).toEqual([{ code_id: "5a1e0000-0000-4000-8000-00000000c0de", mobile: "9810000000" }]);
+});
+
+// A proof the tab kept that the API no longer takes is forgotten, so the next press asks a new code (ADR 0285). The
+// try-on's proof is refused at Book (ADR 0362); one that runs out on the way to the address, at the booking.
+test("a kept proof that has run out is refused once, then a new code is asked and books", async ({ page }) => {
+  await page.addInitScript(() => {
+    if (sessionStorage.getItem("seeded") !== null) return;
+    sessionStorage.setItem("seeded", "1");
+    const visitor = { name: "Test Visitor", mobile: "9810000000", proof: "5a1e0000-0000-4000-8000-00000000c0de" };
+    sessionStorage.setItem("mm_visitor", JSON.stringify(visitor));
+  });
+  await mockApi(page);
+  const refused = { error: { code: "number_not_proved", request_id: "r" } };
+  const served = await servedCalls(page, [
+    { status: 403, body: refused },
+    { status: 201, body: {} },
+  ]);
+  const sent: { number_code_id?: string }[] = [];
+  await page.route("**/api/consultation", (route) => {
+    sent.push(route.request().postDataJSON() as { number_code_id?: string });
+    if (sent.length > 1) return route.fulfill({ status: 201, json: BOOKED });
+    return route.fulfill({ status: 403, json: refused });
+  });
+  await visit(page, "/book");
+  await page.getByRole("checkbox", { name: AGREE_TERMS }).check();
+  await keepAndProve(page);
+  await checkPincode(page, SERVED.pincode);
+  await page.getByRole("button", { name: siteCopy.booking.start }).click();
+  await enterNumberCode(page, siteCopy.booking.confirmNumber);
+  await bookServed(page);
+  expect(served.map((call) => (call.postDataJSON() as { number_code_id: string }).number_code_id)).toEqual([
+    "5a1e0000-0000-4000-8000-00000000c0de",
+    NUMBER_CODE_ID,
+  ]);
+
+  await toAddress(page);
+  await fillAddress(page);
+  await page.getByRole("button", { name: referralCopy.referral.consultation.submit }).click();
+  await expect(page.getByText(referralCopy.referral.errors.notProved)).toBeVisible();
+  await bookWithCode(page);
+  await expect(page.getByText(referralCopy.referral.booked.label, { exact: true })).toBeVisible();
+  expect(sent.map((body) => body.number_code_id)).toEqual([NUMBER_CODE_ID, NUMBER_CODE_ID]);
+});
+
+// On staging the fields stayed empty: hydrating keeps the server's empty fields, and only the referral reward's answer
+// drawing the form again put the remembered name in them here. Held, it draws nothing.
+test("shows the try-on's name and number in its fields as soon as the page is drawn", async ({ page }) => {
+  await page.route("**/api/referral-reward", () => undefined);
+  await page.addInitScript(() => {
+    const visitor = { name: "Test Visitor", mobile: "9810000000", proof: "5a1e0000-0000-4000-8000-00000000c0de" };
+    sessionStorage.setItem("mm_visitor", JSON.stringify(visitor));
+  });
+  await visit(page, "/book");
+  await expect(page.getByLabel(siteCopy.tryOn.gate.name)).toHaveValue("Test Visitor");
+  await expect(page.getByLabel(siteCopy.tryOn.gate.mobile)).toHaveValue("98100 00000");
+});
