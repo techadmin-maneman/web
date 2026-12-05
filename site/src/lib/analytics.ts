@@ -71,8 +71,11 @@ declare global {
   }
 }
 
-/** Query parameters a page address may keep: the campaign tags, and outside production the preview switches. */
-const CAMPAIGN_TAGS = /^(utm_[a-z]+|gclid|gbraid|wbraid|fbclid)$/;
+/**
+ * Query parameters a page address may keep: the campaign tags, and outside production the preview switches. Google's
+ * own (gad_*, _gl, dclid) stay for gtag to read, or GA4 loses the campaign of an ad's visit.
+ */
+const CAMPAIGN_TAGS = /^(utm_[a-z]+|gclid|gbraid|wbraid|dclid|fbclid|gad_[a-z_]+|_gl)$/;
 const PREVIEW_SWITCHES = new Set(["state", "kind"]);
 const kept = (key: string) => CAMPAIGN_TAGS.test(key) || (ENVIRONMENT !== "production" && PREVIEW_SWITCHES.has(key));
 
