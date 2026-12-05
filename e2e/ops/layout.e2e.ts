@@ -6,6 +6,7 @@ import { expect, test } from "../support.ts";
 import { answer, json, TASKS, TASKS_READ_ON } from "./fixtures.ts";
 import { open } from "./settings-fixtures.ts";
 import { tasks, shell } from "../../apps/ops/src/content.ts";
+import { staffName } from "../../apps/ops/src/lib/who.ts";
 
 /** Whether the element the keyboard is on draws a ring: an outline wider than nothing. Null on nothing. */
 const ringDrawn = (page: Page) =>
@@ -33,8 +34,9 @@ test("draws where the keyboard is on the navigation and the Tasks board, in the 
   expect(seen).toBeGreaterThan(20);
 });
 
-// A record named by a member of staff's e-mail runs to a second line rather than past the row.
-test("keeps a long e-mail in Activity's sentence inside its row", async ({ page }) => {
+// A member of staff the log has only by their e-mail is named as the redesign names them, and a long name runs to a
+// second line rather than past the row.
+test("keeps a long name in Activity's sentence inside its row", async ({ page }) => {
   const email = "gurgaon.operations.head@maneman.in";
   const entry = {
     id: 1,
@@ -47,12 +49,12 @@ test("keeps a long e-mail in Activity's sentence inside its row", async ({ page 
   } as const;
   await answer(page, { "GET /api/activity": json({ entries: [entry], next_cursor: null }) });
   await page.goto("/activity");
-  const row = page.getByRole("listitem").filter({ hasText: email });
+  const row = page.getByRole("listitem").filter({ hasText: staffName(email) });
   await expect(row).toBeVisible();
   const rightEdge = (element: Element) => element.getBoundingClientRect().right;
   const [rowEnds, textEnds] = await Promise.all([
     row.evaluate(rightEdge),
-    row.getByText(email, { exact: false }).evaluate(rightEdge),
+    row.getByText(staffName(email), { exact: false }).evaluate(rightEdge),
   ]);
   expect(textEnds).toBeLessThanOrEqual(rowEnds);
 });

@@ -22,6 +22,7 @@ import type { Hold } from "../../domain/booking/hold-slot.ts";
 import { remakesOwed, type Remake } from "../../domain/booking/remakes.ts";
 import { offeredAmong, servicesOnDay, type PricedService } from "../../domain/booking/services.ts";
 import { loadSlotSchedule } from "../../domain/booking/slot-times.ts";
+import { asOneVisit } from "../../domain/booking/site-visit.ts";
 import {
   atTheVisit,
   bookableRange,
@@ -52,7 +53,14 @@ import { windowTimesOf } from "../../policy/slot-times.ts";
 import { ServiceSchema } from "../schemas/booking.ts";
 import { fittingOf } from "../../domain/booking/occupancy.ts";
 import { cityOfPerson } from "../../domain/cities/cities.ts";
-import { OpsAvailabilitySchema, PaysSchema, PriceSchema, TechnicianSchema } from "./visits.schemas.ts";
+import {
+  type AvailabilityQuery,
+  AvailabilityQuerySchema,
+  OpsAvailabilitySchema,
+  PaysSchema,
+  PriceSchema,
+  TechnicianSchema,
+} from "./visits.schemas.ts";
 import { driveCheckOf } from "../../http/drive-check.ts";
 
 const OUTCOMES = ["booked", "being_booked", "awaiting_payment"] as const;
@@ -98,17 +106,6 @@ const OpsBookingSchema = z
   })
   .strict()
   .openapi("OpsBooking");
-
-const AvailabilityQuerySchema = z.object({
-  client: z.uuid(),
-  kind: z.enum(VISIT_TYPES),
-  tier: z.string().regex(PRICE_TIER).optional().openapi({
-    description:
-      "The service; left out, the one the client's profile recommends for a first fit, else the standard one.",
-  }),
-  from: z.iso.date().optional().openapi({ description: "The first day; tomorrow if left out, or if earlier." }),
-});
-type AvailabilityQuery = z.infer<typeof AvailabilityQuerySchema>;
 
 const availabilityRoute = opsRoute({
   method: "get",
@@ -352,7 +349,10 @@ async function availability(c: Context<AppEnv>, query: AvailabilityQuery) {
   const offered = offeredAmong(all, start, [kind]);
   const theirs = offeredTo(offered, retiredPackagesOn(all, start), onPackage);
   const services = await pricedFor(db, theirs, { personId: client, on: start, city });
-  const service = serviceAsked(services, { tier, recommended: kind === "replacement" ? onPackage : recommended });
+  const asked = serviceAsked(services, { tier, recommended: kind === "replacement" ? onPackage : recommended });
+  // A one visit is held for its consultation and its fit, as booking it holds it.
+  const oneVisit = asked !== undefined && kind === "first_fit" && query.one_visit === "true";
+  const service = oneVisit ? await asOneVisit(db, asked, { date: start, city }) : asked;
   if (service === undefined) {
     const refusal = kind === "first_fit" && services.length === 0 ? "no_product" : "not_bookable";
     return c.json(errorBody(refusal, c.var.requestId), 422);

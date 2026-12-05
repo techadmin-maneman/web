@@ -63,7 +63,7 @@ export function useAvailability(clientId: string, choice: Choice, tier: string |
   const [round, setRound] = useState(0);
   const [refused, setRefused] = useState<ReadonlySet<string>>(new Set());
   const kind = kindOf(choice);
-  const asked = `${kind}|${tier ?? ""}|${from ?? ""}|${String(round)}`;
+  const asked = `${choice}|${tier ?? ""}|${from ?? ""}|${String(round)}`;
   const load = useCallback(
     () =>
       clientsApi
@@ -72,9 +72,11 @@ export function useAvailability(clientId: string, choice: Choice, tier: string |
           kind,
           ...(tier === undefined ? {} : { tier }),
           ...(from === undefined ? {} : { from }),
+          // A one visit is held for its consultation and its fit: its times are its own.
+          ...(choice === "one_visit" ? { one_visit: "true" as const } : {}),
         })
         .then((answer) => (answer.ok ? { ...answer, body: { ...answer.body, asked, askedKind: kind } } : answer)),
-    [clientId, kind, tier, from, asked],
+    [clientId, kind, choice, tier, from, asked],
   );
   const [loaded, retry] = useLoad(load);
   const finding = loaded.state === "loaded" && loaded.value.asked !== asked;

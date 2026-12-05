@@ -40,8 +40,8 @@ export const hairSystems = {
   lasts: "Lasts",
   months: (months: number) => `${String(months)} months`,
   service: "Service",
-  /** A service visit's price, on Your hair system: "Rs. 2,000 a visit, including GST". */
-  perVisit: (amount: string) => `${amount} a visit, including GST`,
+  /** A service visit's price, on Your hair system: "Rs. 2,000 a visit". */
+  perVisit: (amount: string) => `${amount} a visit`,
   every,
   /** A service visit's interval with no price beside it, before the consultation: "Every 4 weeks". */
   everyAlone: (days: number) => capitalised(every(days)),

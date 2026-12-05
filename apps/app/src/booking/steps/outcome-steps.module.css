@@ -73,7 +73,8 @@
   color: var(--mist-300);
 }
 
-.confirmedDate {
+/* Within the card, so their margins outweigh the sheet's own for a paragraph (../booking.module.css). */
+.confirmedBody .confirmedDate {
   margin: var(--sp-4) 0;
   font-size: var(--fs-30);
   line-height: var(--lh-115);
@@ -109,7 +110,7 @@
   text-align: right;
 }
 
-.told {
+.confirmedBody .told {
   margin: var(--sp-16) 0 0;
   font-size: var(--fs-14);
   line-height: var(--lh-145);

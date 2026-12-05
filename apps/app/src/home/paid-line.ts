@@ -3,10 +3,10 @@
 
 import { rupees } from "@maneman/web-kit/money";
 import type { VisitSummary } from "../api.ts";
-import { home, visits, withGst } from "../content.ts";
+import { home, visits } from "../content.ts";
 
-/** What is left to pay at a visit, GST in it: "Pay Rs. 2,200 including GST at the visit". */
-export const payAtVisitLine = (amount: number): string => visits.payAtVisit(withGst(rupees(amount)));
+/** What is left to pay at a visit: "Pay Rs. 2,200 at the visit". GST is said where it is paid. */
+export const payAtVisitLine = (amount: number): string => visits.payAtVisit(rupees(amount));
 
 export function paidLine(visit: Pick<VisitSummary, "pay_at_visit" | "prepaid" | "type">): string | null {
   if (visit.pay_at_visit !== null) return payAtVisitLine(visit.pay_at_visit);

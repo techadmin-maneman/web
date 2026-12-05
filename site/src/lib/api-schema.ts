@@ -49,60 +49,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/published-prices": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** The prices the site publishes, from the price book, in force today. Cacheable for a minute. */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description The prices */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["PublishedPrices"];
-                    };
-                };
-                /** @description unavailable: the book lacks the standard service visit, so the site shows its own */
-                503: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ErrorResponse"] & ({
-                            error: {
-                                /** @enum {string} */
-                                code: "unavailable";
-                            } & {
-                                [key: string]: unknown;
-                            };
-                        } & {
-                            [key: string]: unknown;
-                        });
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/served-cities": {
         parameters: {
             query?: never;
@@ -3525,39 +3471,6 @@ export interface components {
             d1: "ok" | "unmarked" | "mismatch" | "unreachable";
             /** @description When the cron last finished a run; null before its first, or when the database is not this environment's. Information only: status does not depend on it. */
             cron_completed_at: string | null;
-        };
-        PublishedPrices: {
-            /**
-             * Format: date
-             * @description The day in India these are in force.
-             */
-            on: string;
-            /**
-             * @description The tier of the two figures below: each kind's standard.
-             * @enum {string}
-             */
-            tier: "standard";
-            service: components["schemas"]["Price"];
-            /** @description The standard package's replacement: a new hair system and its service visit, as a first fit is (ADR 0348); null where that package sells no hair system. */
-            replacement: components["schemas"]["Price"] | null;
-            /** @description Every service offered and priced today, a kind at a time, in the console's order. A first fit's are the hair systems ops offer; none while ops offer none. */
-            services: components["schemas"]["PublishedService"][];
-        };
-        Price: {
-            /** @description In paise, before GST: the main figure. */
-            amount_ex_gst: number;
-            /** @description In paise, GST included: what the client pays. */
-            amount: number;
-            gst_percent: number;
-        };
-        PublishedService: {
-            /** @enum {string} */
-            type: "consultation" | "first_fit" | "service" | "replacement";
-            /** @description Its code within its kind. */
-            tier: string;
-            name: string;
-            minutes: number;
-            price: components["schemas"]["Price"];
         };
         ServedCities: {
             /** @description Each city with a pincode ops serve, in the console's order. */

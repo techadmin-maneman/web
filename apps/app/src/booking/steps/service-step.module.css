@@ -6,7 +6,7 @@
   text-align: right;
 }
 
-/* Once, under the choices: prices include GST. */
+/* Once, above the choices, read before any price: prices include GST. */
 .gst {
   margin: 0;
   font-size: var(--fs-13);

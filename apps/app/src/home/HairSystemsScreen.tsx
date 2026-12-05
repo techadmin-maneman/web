@@ -56,11 +56,14 @@ function Package({ offered, me }: { offered: Offered; me: Me }) {
 /** Whether the client is given prices: once consulted. */
 const priced = (packages: readonly Offered[]): boolean => packages.some((offered) => offered.first_fit !== null);
 
-/** The screen's opening line: before the consultation, that the price is quoted there; after it, what comes next. */
+/**
+ * The screen's opening line: before the consultation, that the price is quoted there; after it, what comes next, and
+ * that the prices include GST, read before any figure.
+ */
 function ledeOf(me: Me, packages: readonly Offered[]): string {
   const copy = hairSystems;
   if (!priced(packages)) return `${copy.lede} ${copy.ledeUnpriced}`;
-  return `${copy.lede} ${me.state === "fitted" ? copy.ledeFitted : copy.ledeConsulted}`;
+  return `${copy.lede} ${me.state === "fitted" ? copy.ledeFitted : copy.ledeConsulted} ${pricesIncludeGst}`;
 }
 
 export function HairSystemsScreen() {
@@ -78,7 +81,6 @@ export function HairSystemsScreen() {
               {packages.map((offered) => (
                 <Package key={offered.code} offered={offered} me={me} />
               ))}
-              {priced(packages) && <p className={styles.gst}>{pricesIncludeGst}</p>}
             </>
           ),
         })}

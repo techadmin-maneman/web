@@ -138,7 +138,7 @@ interface NewUse {
 const STILL_OPEN = {
   // The client's hold at the pay step.
   unpaid_hold: (hold: string) => unpaidHold(hold),
-  // The hold the site's form makes in the same batch, which nothing has priced yet.
+  // A one visit's hold, made in the same batch on the site's form or in the app, which nothing has priced yet.
   new_hold: () => "1 = 1",
   // A visit, entered on by the technician or ops.
   open_visit: (_hold: string, visit: string) => openVisit(visit),

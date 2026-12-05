@@ -987,6 +987,8 @@ export interface paths {
                     tier?: string;
                     /** @description The first day; tomorrow if left out, or if earlier. */
                     from?: string;
+                    /** @description A first fit booked as a consultation and fit in one visit: held for both. */
+                    one_visit?: "true" | "false";
                 };
                 header?: never;
                 path?: never;

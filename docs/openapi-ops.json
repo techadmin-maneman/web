@@ -29361,6 +29361,20 @@
             "description": "The first day; tomorrow if left out, or if earlier.",
             "name": "from",
             "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ],
+              "description": "A first fit booked as a consultation and fit in one visit: held for both."
+            },
+            "required": false,
+            "description": "A first fit booked as a consultation and fit in one visit: held for both.",
+            "name": "one_visit",
+            "in": "query"
           }
         ],
         "responses": {

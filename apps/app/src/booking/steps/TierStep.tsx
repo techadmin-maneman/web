@@ -146,6 +146,7 @@ export function TierChoices(props: {
       <ChoiceGroup legend={copy.title} legendLook="title">
         {/* Under the title, as the design draws it: the hair system worn and when it is due. */}
         {props.worn !== null && <p className={styles.tierDue}>{dueLine(props.worn, props.today)}</p>}
+        <p className={styles.gst}>{pricesIncludeGst}</p>
         {props.services.map((service) => (
           <TierChoice
             key={service.tier}
@@ -168,7 +169,7 @@ export function TierChoices(props: {
         </p>
       )}
       <p className={styles.tierNote}>
-        {`${pricesIncludeGst} ${copy.carries} `}
+        {`${copy.carries} `}
         <TextLink inline href={whatsappWith(copy.asking)}>
           {copy.ask}
         </TextLink>
