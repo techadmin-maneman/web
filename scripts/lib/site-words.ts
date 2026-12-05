@@ -3,7 +3,7 @@
 // build that cannot read them stops, so a deploy never puts the code's wording back over what was published. With
 // them come Customer Care's times, which the site gives as its opening hours; the cities ops serve, which have the
 // site's city pages (docs/decisions/0325-search-pages-and-opening-hours.md); and how long ops book a consultation and
-// fit in one visit for, which becomes the site's line for its length where no words were published for it
+// fit in one visit for, which becomes the site's line for its length, over any words published for it
 // (docs/decisions/0346-the-sites-visit-lengths.md).
 
 import { lengthWords } from "../../packages/web-kit/visit-length.ts";
@@ -64,7 +64,7 @@ export async function fetchSiteBuild(
     Object.entries(body.words).filter((entry): entry is [string, string] => typeof entry[1] === "string"),
   );
   return {
-    words: { ...oneVisitLine(body.one_visit_minutes), ...words },
+    words: { ...words, ...oneVisitLine(body.one_visit_minutes) },
     careTimes: careTimesOf(body.care_times),
     cities: await servedCities(origin, env, fetcher),
   };

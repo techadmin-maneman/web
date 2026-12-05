@@ -27,7 +27,7 @@ The owner ruled on 1 December 2026 that the site's lengths stand apart from the 
 4. **The one visit's length is the console's** (6 December 2026). Ops set how long a consultation and fit in one visit
    is booked for in Settings › Booking (`one_visit_minutes`, two hours to begin with), and the site, the app and the
    console hold it for that. `/api/site-words` answers it, each build lays it over the site's own line
-   (`visitLength.oneVisit`) where the Words page published none, and the site-words job rebuilds the site when it
+   (`visitLength.oneVisit`), which the Words page does not list, and the site-words job rebuilds the site when it
    changes, as for Care's times.
 
 ## Consequences

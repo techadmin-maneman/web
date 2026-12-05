@@ -91,9 +91,11 @@ describe("the visit lengths", () => {
     expect((await fetchSiteBuild("production", {}, fetcher)).words).toEqual({ [ONE_VISIT]: "2 hours 30 minutes" });
   });
 
-  it("keep words published for the one visit's length over the console's, and the site's own where none came", async () => {
-    const published = answering({ id: null, words: { [ONE_VISIT]: "two hours" }, one_visit_minutes: 120 });
-    expect((await fetchSiteBuild("staging", {}, published.fetcher)).words).toEqual({ [ONE_VISIT]: "two hours" });
+  it("say the console's length over words once published for it, and the site's own where none came", async () => {
+    const published = answering({ id: null, words: { [ONE_VISIT]: "two hours" }, one_visit_minutes: 150 });
+    expect((await fetchSiteBuild("staging", {}, published.fetcher)).words).toEqual({
+      [ONE_VISIT]: "2 hours 30 minutes",
+    });
     for (const one_visit_minutes of [undefined, 0, 90.5, "120"]) {
       const { fetcher } = answering({ id: null, words: {}, one_visit_minutes });
       expect((await fetchSiteBuild("staging", {}, fetcher)).words).toEqual({});

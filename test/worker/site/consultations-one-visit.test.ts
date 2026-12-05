@@ -6,6 +6,8 @@ import { aGenericFirstFit, aPackage } from "../fixtures/index.ts";
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { openSession } from "../../../src/domain/sign-in/sessions.ts";
+import { loadDayPlans } from "../../../src/domain/booking/day-plans.ts";
+import { readOpsInputs } from "../../../src/domain/platform/ops-settings.ts";
 import { appFor, fakeDependencies, fakeQueue, markDatabase, NOW, provedNumberCode, request } from "../helpers.ts";
 import { ADDRESS, pincode, VISITOR, post, site, BOOKED_MORNING } from "./consultations-fixtures.ts";
 
@@ -78,7 +80,7 @@ describe("a consultation and fit in one visit", () => {
     expect(await count("SELECT COUNT(*) AS n FROM people")).toBe(0);
   });
 
-  it("holds the consultation's hour and the fit's three with nothing paid, costing nothing if missed or moved", async () => {
+  it("holds the one visit's two hours with nothing paid, costing nothing if missed or moved", async () => {
     const answer = await book({ one_visit: true });
     expect(answer.status).toBe(201);
     expect(await answer.json()).toEqual({
@@ -205,7 +207,7 @@ describe("a consultation and fit in one visit", () => {
     ]);
   });
 
-  it("leaves nothing behind when its three hours are not free", async () => {
+  it("leaves nothing behind when its two hours are not free", async () => {
     await env.DB.prepare("UPDATE technicians SET active = 0").run();
     expect((await book({ one_visit: true })).status).toBe(409);
     expect(await count("SELECT COUNT(*) AS n FROM people")).toBe(0);
@@ -254,5 +256,25 @@ describe("a consultation and fit in one visit", () => {
       .run();
     expect((await book({ one_visit: true })).status).toBe(201);
     expect(await env.DB.prepare("SELECT minutes FROM slot_holds").first()).toEqual({ minutes: 150 });
+  });
+
+  it("takes its own two hours of the technician's day once booked, though its first fit is booked for three", async () => {
+    const fit = await env.DB.prepare(
+      "SELECT minutes FROM services WHERE kind = 'first_fit' AND tier = 'standard'",
+    ).first();
+    expect(fit).toEqual({ minutes: 180 });
+    expect((await book({ one_visit: true })).status).toBe(201);
+
+    const plans = await loadDayPlans({
+      db: env.DB,
+      technicianIds: ["t1"],
+      from: "2026-09-23",
+      to: "2026-09-23",
+      now: NOW,
+      inputs: readOpsInputs(env.DB, NOW),
+    });
+    expect(plans.booked("t1", "2026-09-23").map(({ start, end }) => ({ start, end }))).toEqual([
+      { start: 9 * 60, end: 11 * 60 },
+    ]);
   });
 });

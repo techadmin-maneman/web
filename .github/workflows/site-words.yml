@@ -43,7 +43,7 @@ jobs:
       CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
     steps:
       # The publish, Care's hours and the cities served together, so a change to any is built as a publish is.
-      - name: Staging's latest publish, Care's hours and the cities served
+      - name: Staging's latest publish, Care's hours, the one visit's length and the cities served
         id: latest
         run: |
           answer=$(curl -fsS --retry 3 \
@@ -136,7 +136,7 @@ jobs:
       url: https://maneman.in
     steps:
       # Production's publish may be none: its served cities and Care's hours are built all the same.
-      - name: Production's latest publish, Care's hours and the cities served
+      - name: Production's latest publish, Care's hours, the one visit's length and the cities served
         id: latest
         run: |
           answer=$(curl -fsS --retry 3 https://maneman.in/api/site-words)

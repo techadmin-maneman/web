@@ -244,9 +244,9 @@ class Component extends DCLogic {
       confirm: () => set({ step: 'done' }),
       doneWhen: WDL[dd.wd] + ' ' + dd.n + ' October, ' + (s.slot === null ? '' : tmR(s.slot)),
       doneLine: fit ? '2 hours at home. You pay by UPI at the visit, once fitted.' : '60 minutes at home, and free. Nothing is fitted.',
-      gcal: (() => { const st = s.slot === null ? 600 : s.slot, en = st + (fit ? 150 : 60), p = (m) => String(Math.floor(m / 60)).padStart(2, '0') + String(m % 60).padStart(2, '0') + '00', d = '202610' + String(dd.n).padStart(2, '0');
+      gcal: (() => { const st = s.slot === null ? 600 : s.slot, en = st + (fit ? 120 : 60), p = (m) => String(Math.floor(m / 60)).padStart(2, '0') + String(m % 60).padStart(2, '0') + '00', d = '202610' + String(dd.n).padStart(2, '0');
         return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(fit ? 'Mane Man consultation and fit' : 'Mane Man home consultation') + '&dates=' + d + 'T' + p(st) + '/' + d + 'T' + p(en) + '&ctz=Asia/Kolkata&location=' + encodeURIComponent((s.flat || 'Flat 402') + ', ' + (s.bld || 'Palm Grove Society') + ', ' + (s.sector || 'Sector 65') + ', Gurgaon ' + (s.pin || '122018')); })(),
-      outlook: (() => { const st = s.slot === null ? 600 : s.slot, en = st + (fit ? 150 : 60), t = (m) => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0') + ':00', d = '2026-10-' + String(dd.n).padStart(2, '0');
+      outlook: (() => { const st = s.slot === null ? 600 : s.slot, en = st + (fit ? 120 : 60), t = (m) => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0') + ':00', d = '2026-10-' + String(dd.n).padStart(2, '0');
         return 'https://outlook.live.com/calendar/0/deeplink/compose?path=/calendar/action/compose&rru=addevent&subject=' + encodeURIComponent(fit ? 'Mane Man consultation and fit' : 'Mane Man home consultation') + '&startdt=' + d + 'T' + t(st) + '%2B05:30&enddt=' + d + 'T' + t(en) + '%2B05:30'; })(),
       contact: s.contact, toggleContact: () => set({ contact: !s.contact }), launch: s.launch, toggleLaunch: () => set({ launch: !s.launch }),
       contactErr: s.triedList && !s.contact, contactCls: s.triedList && !s.contact ? 'ck err' : 'ck',

@@ -5752,14 +5752,6 @@
     "reviewed": false
   },
   {
-    "key": "site:service/visitLength.oneVisit",
-    "surface": "site",
-    "group": "Every page",
-    "where": "visitLength",
-    "text": "2 hours",
-    "reviewed": false
-  },
-  {
     "key": "message:tryon_result_v1",
     "surface": "message",
     "group": "Messages",

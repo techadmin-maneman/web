@@ -24,6 +24,11 @@ describe("the Words page's lines", () => {
     expect(lines.some((line) => /^\{[a-zA-Z]+\}$/.test(line.text))).toBe(false);
   });
 
+  it("leave out the one visit's length, which Settings sets", () => {
+    expect(lines.map((line) => line.key)).not.toContain("site:service/visitLength.oneVisit");
+    expect(lines.map((line) => line.key)).toContain("site:service/visitLength.consultation");
+  });
+
   it("hold the site's copy and every message to a client", () => {
     expect(lines.filter((line) => line.surface === "site").length).toBeGreaterThan(400);
     expect(lines.filter((line) => line.surface === "message").length).toBeGreaterThan(40);
