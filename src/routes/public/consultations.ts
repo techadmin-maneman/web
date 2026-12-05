@@ -56,12 +56,7 @@ import { AddressSaveSchema, RequiredFlatSchema } from "../schemas/address.ts";
 import { AttributionSchema } from "../schemas/attribution.ts";
 import { bookedWithCode, bookFromForm, joinWaitlistFromForm } from "./forms.ts";
 import { FormStartSchema, startOnDate } from "../schemas/booking.ts";
-
-/** Six digits, and never starting with 0 or 9: India's pincodes. */
-export const PincodeSchema = z
-  .string()
-  .regex(/^[1-8]\d{5}$/)
-  .openapi({ description: "A six-digit Indian pincode." });
+import { PincodeSchema } from "../schemas/service-area.ts";
 
 const Person = {
   name: PersonNameSchema,

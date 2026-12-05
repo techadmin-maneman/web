@@ -50,9 +50,8 @@ async function leftOneToday(db: D1Database, personId: string, now: Date): Promis
 
 /**
  * The lead the person left here in the last day, now that their number is proved and their pincode served: it takes
- * the pincode's city, and its ID is returned for the ads' Lead
- * (docs/decisions/0362-the-number-proved-and-the-area-first.md). Null for a client, followed up already, or with no
- * such lead.
+ * the pincode's city, and its ID is returned for the ads' Lead. Null for a client, followed up already, or with no such
+ * lead.
  */
 export async function servedLead(
   db: D1Database,

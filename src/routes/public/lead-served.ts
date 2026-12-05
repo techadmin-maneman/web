@@ -15,7 +15,7 @@ import { answerKeyed, IdempotencyKeyHeaderSchema, onceForKey } from "../../http/
 import { provedNumber } from "../../http/number-proof.ts";
 import { indiaDate } from "../../lib/india-time.ts";
 import { toE164 } from "../../lib/mobile.ts";
-import { PincodeSchema } from "./consultations.ts";
+import { PincodeSchema } from "../schemas/service-area.ts";
 
 const LeadServedRequestSchema = z
   .object({

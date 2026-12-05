@@ -5,6 +5,7 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { fakeQueue, markDatabase, NOW, provedNumberCode, request } from "../helpers.ts";
+import { aPerson } from "../fixtures/index.ts";
 import { pincode, post, site } from "./consultations-fixtures.ts";
 
 const LEFT = { name: "Karan Bhatia", mobile: "9810000002", consent: true, terms: true, turnstile_token: "token" };
@@ -172,11 +173,13 @@ describe("POST /api/lead/served", () => {
   });
 
   it("answers a client's number as any other, and records nothing", async () => {
-    await env.DB.prepare(
-      "INSERT INTO people (id, created_at, mobile_e164, name, contactable) VALUES ('p1', ?1, ?2, 'Karan Bhatia', 1)",
-    )
-      .bind(NOW.toISOString(), MOBILE)
-      .run();
+    await aPerson({
+      id: "p1",
+      created_at: NOW.toISOString(),
+      mobile_e164: MOBILE,
+      name: "Karan Bhatia",
+      contactable: 1,
+    });
     await env.DB.prepare(
       `INSERT INTO consultation_requests (id, person_id, pincode, requested_date, requested_window, created_at)
        VALUES ('r1', 'p1', '122018', '2026-09-25', 'afternoon', ?1)`,
