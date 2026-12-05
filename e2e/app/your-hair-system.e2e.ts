@@ -100,7 +100,7 @@ test("a lead compares the four with no price, quoted at the consultation, each w
   expect(await axeViolations(page)).toEqual([]);
 });
 
-test("Your hair system gives its service visit's price, GST in it", async ({ page }) => {
+test("Your hair system gives its service visit's price", async ({ page }) => {
   await wearing(page);
   const me = await page.evaluate(
     async () => (await fetch("/api/me")).json() as Promise<{ booking: { services: { type: string; tier: string }[] } }>,

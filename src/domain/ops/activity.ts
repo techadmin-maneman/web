@@ -104,7 +104,10 @@ const ACTIVITY_SQL = `
       WHEN 'discount_code' THEN COALESCE(
         (SELECT code FROM discount_codes WHERE id = a.subject_id),
         (SELECT min(code) || ' and ' || (count(*) - 1) || ' more' FROM discount_codes WHERE batch_id = a.subject_id
-          HAVING count(*) > 1))
+          HAVING count(*) > 1),
+        json_extract(a.detail, '$.code'))
+      WHEN 'campaign_link' THEN COALESCE((SELECT name FROM campaign_links WHERE id = a.subject_id),
+                                         json_extract(a.detail, '$.name'), json_extract(a.detail, '$.slug'))
       WHEN 'service' THEN ${SERVICE_NAME}
       WHEN 'price' THEN ${SERVICE_NAME}
       WHEN 'pay_grade' THEN (SELECT name FROM pay_grades WHERE id = a.subject_id)
@@ -137,6 +140,8 @@ const ACTIVITY_SQL = `
                                                   WHERE t.request_id = a.request_id AND t.action = 'count_task.count'))
     AND (?10 = 1 OR a.action NOT IN ('ops.call', 'client.call', 'tech.call')
          OR (COALESCE(json_extract(a.detail, '$.method'), '') <> 'GET'
+             -- A call that only asked what it would do, cancelling a visit or launching a pincode, changed nothing.
+             AND json_extract(a.detail, '$.asks') IS NULL
              AND COALESCE(json_extract(a.detail, '$.path'), '') NOT GLOB '*/find'
              AND COALESCE(json_extract(a.detail, '$.path'), '') NOT GLOB '*/search'
              -- A link to upload a photograph to changes nothing until the photograph is recorded.

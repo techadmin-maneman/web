@@ -138,7 +138,7 @@ export const ONE_VISIT = "Consultation and fit";
 /** How long a visit takes, or took, word for word as the site says it: "90 minutes", "3 hours". */
 export const visitLength = lengthWords;
 
-/** A price in a sentence, GST in it: "Pay Rs. 1,180 including GST at the visit". */
+/** A price in a sentence, GST in it, as the pay step's late fee says it: "costs Rs. 1,180 including GST". */
 export const withGst = (amount: string) => `${amount} including GST`;
 
 /** Beneath a price that stands as a figure of its own, saying GST is in it. */
@@ -188,7 +188,7 @@ export const empty = {
   // A consultation and fit in one visit, booked with nothing paid.
   paymentsOneVisit: {
     title: "Payments",
-    lines: ["Nothing to pay yet.", "Paid through a Razorpay link once you’re fitted."],
+    lines: ["Nothing to pay yet.", "Paid once you’re fitted."],
   },
   // The same, where the client approves and pays for the fit in the app before it starts (ADR 0358).
   paymentsOneVisitInApp: {
@@ -233,7 +233,8 @@ export const states = {
 /** What a disabled action waits for, one line beneath it (docs/prompts/client-redesign.md, "Copy"). */
 export const missing = {
   pickDate: "Pick a date first.",
-  pickService: "Choose a service first.",
+  pickVisit: "Choose a visit first.",
+  pickHairSystem: "Choose your hair system first.",
   pickTime: "Pick a start time first.",
   agreeTerms: "Tick the box to agree to the terms first.",
   disputeWhy: "Say why the charge is wrong first.",

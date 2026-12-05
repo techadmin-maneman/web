@@ -9,6 +9,7 @@ import { startBooking } from "../domain/booking/bookings.ts";
 import { checkoutHold } from "../domain/booking/holds.ts";
 import type { Moving } from "../domain/booking/occupancy.ts";
 import { bookableService } from "../domain/booking/bookable-service.ts";
+import { oneVisitOn } from "../domain/booking/site-visit.ts";
 import { type PricedService, offeredProducts, serviceOf } from "../domain/booking/services.ts";
 import { type Price, lateFeeOn } from "../domain/money/price-book.ts";
 import type { OpsInputs } from "../domain/platform/ops-settings.ts";
@@ -23,6 +24,7 @@ import {
   termsInForce,
 } from "../domain/visits/visit-changes.ts";
 import { type SoldTerms, LATE_FEES } from "../policy/moving-a-visit.ts";
+import { ONE_VISIT_TERMS } from "../policy/one-visit.ts";
 import { bookHold } from "./book-hold.ts";
 import type { AppEnv } from "./context.ts";
 import { errorBody, refuse } from "./errors.ts";
@@ -112,15 +114,24 @@ export async function stockedRange(
  * The service a client may book, offered that day with its price then: of a kind they may book now, the tier named,
  * or the kind's standard one where they name none. Else why not: made_to_order for a fit whose hair system no stock
  * code is made to the client's size, which ops order and book on WhatsApp; no_product for a first fit on a day the
- * console offers no hair system; not_bookable for anything else.
+ * console offers no hair system; not_bookable for anything else. A consultation and fit in one visit is offered to
+ * a client who may book a consultation, held as `oneVisitOn` holds it.
  */
 export async function bookable(
   c: Context<AppEnv>,
   personId: string,
-  wanted: { readonly type: VisitType; readonly tier: string | undefined },
+  wanted: { readonly type: VisitType; readonly tier: string | undefined; readonly oneVisit?: boolean },
   on: string,
 ): Promise<PricedService | "made_to_order" | "no_product" | "not_bookable"> {
   const db = c.env.DB;
+  if (wanted.oneVisit === true) {
+    const [types, city] = await Promise.all([
+      bookableTypes(db, personId, c.var.deps.now()),
+      cityOfPerson(db, personId),
+    ]);
+    if (wanted.type !== "first_fit" || !types.includes("consultation")) return "not_bookable";
+    return (await oneVisitOn(db, { date: on, city })) ?? "no_product";
+  }
   const [onPackage, city] = await Promise.all([
     packageWanted(db, { kind: wanted.type, tier: wanted.tier, personId }),
     cityOfPerson(db, personId),
@@ -175,7 +186,8 @@ export async function movedService(c: Context<AppEnv>, visit: ChangeableVisit) {
 /**
  * What a hold is sold under: a move in place carries the moved visit's own terms and late fee to its new time, since
  * it is the same visit, sold once; any other hold, a new booking or a charged move's new visit, is sold under the
- * terms in force and its kind's late fee on its day (docs/decisions/0088-every-policy-in-the-console.md).
+ * terms in force and its kind's late fee on its day (docs/decisions/0088-every-policy-in-the-console.md). A
+ * consultation and fit in one visit is sold as the site sells it, under its own terms with no late fee.
  */
 export async function soldAs(
   c: Context<AppEnv>,
@@ -185,9 +197,11 @@ export async function soldAs(
     move: ChangeTerms | null;
     kind: "move" | "replace" | null;
     personId: string;
+    oneVisit?: boolean;
   },
   inputs: OpsInputs,
 ): Promise<{ terms: SoldTerms; lateFee: Price | null }> {
+  if (hold.oneVisit === true) return { terms: ONE_VISIT_TERMS, lateFee: null };
   if (hold.move !== null && hold.kind === "move") return { terms: hold.move.sold, lateFee: hold.move.lateFee };
   const lateFeeItem = LATE_FEES[hold.type];
   return {

@@ -12,7 +12,7 @@ export const profileMenu = {
   hairSystem: "Your hair system",
   hairSystemMeta: (name: string) => `${name} · every one you’ve worn`,
   payments: "Payments and invoices",
-  paymentsMeta: "Paid through Razorpay",
+  paymentsMeta: "Receipts and refunds",
   issues: "Issues",
   issuesMeta: (open: number) => `${String(open)} open`,
   issuesNone: "Anything off with a visit, your hair system or a payment",

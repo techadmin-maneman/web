@@ -114,11 +114,13 @@ export const home = {
     /** "7 am that day": a hold ending on its visit's own day. */
     thatDay: (clock: string) => `${clock} that day`,
     pay: (amount: string) => `Pay ${amount} to confirm`,
+    newTab: "opens in a new tab",
   },
   /** A hair system made to their profile, as it comes to them (docs/decisions/0177-custom-orders-in-the-app.md). */
   customOrder: {
     awaitingPayment: "Your hair system, made to your profile, is ready to order.",
     pay: (amount: string) => `Pay ${amount}`,
+    newTab: "opens in a new tab",
     paid: "Paid in full. We’re placing your order.",
     ordered: (date: string | null) =>
       date === null ? "Your hair system is being made." : `Your hair system is being made, due by ${date}.`,
@@ -195,11 +197,11 @@ export const home = {
     unpriced: "You pay only if you go ahead",
     covered: (code: string) => `Nothing to pay: code ${code} covers it`,
     code: (code: string) => `Code ${code} applied`,
-    paidBy: "By a Razorpay link, once fitted",
+    paidBy: "Paid once fitted",
     expect: [
       "Your scalp measured and your colour matched.",
       "Choose your hair system, fitted there and then.",
-      "Decide before it’s fitted: go ahead and pay through a Razorpay link once fitted, or decide against it and pay nothing.",
+      "Decide before it’s fitted: go ahead and pay once fitted, or decide against it and pay nothing.",
     ],
     /** Where the client approves and pays for the fit in the app before it starts (ADR 0358). */
     paidInApp: "Pay in the app before your fit",
@@ -222,7 +224,7 @@ export const home = {
     label: "To pay",
     line: (product: string, amount: string) => `${product} · ${amount}`,
     pay: "Pay now",
-    newTab: "opens Razorpay in a new tab",
+    newTab: "opens in a new tab",
     /** No link to pay by: Razorpay could not make one, or online payment is off. Ops are told, and settle it. */
     onItsWay: "We’ll message you to settle this.",
   },

@@ -6,6 +6,7 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { visitPriceOf } from "../../../src/domain/booking/client-prices.ts";
+import { offeredProducts } from "../../../src/domain/booking/services.ts";
 import { createLogger } from "../../../src/log.ts";
 import { createPaymentsProvider } from "../../../src/providers/payments/index.ts";
 import { appFor, captureLogs, fakeDependencies, markDatabase, request } from "../helpers.ts";
@@ -65,12 +66,8 @@ describe("a client's first fit", () => {
     await aHairSystemOf({ code: "essential", firstFit: 2_700_000, spec: SMALLER });
 
     // Sold from the cheaper hair system, Rohit's first fit costs the one made to their profile.
-    const site = await (
-      await request(appFor("local", fakeDependencies()), "/api/published-prices")
-    ).json<{
-      services: { type: string; tier: string; price: { amount_ex_gst: number } }[];
-    }>();
-    expect(site.services.find((each) => each.tier === "essential")?.price.amount_ex_gst).toBe(2_700_000);
+    const sold = await offeredProducts(env.DB, "2026-09-21");
+    expect(sold.find((each) => each.tier === "essential")?.price.amount_ex_gst).toBe(2_700_000);
     expect((await offered("first_fit", "essential")).services).toEqual([
       expect.objectContaining({
         tier: "essential",

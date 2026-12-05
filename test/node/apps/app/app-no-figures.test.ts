@@ -46,4 +46,17 @@ describe("the client app's words", () => {
     });
     expect(figures).toEqual([]);
   });
+
+  // The app never says a payment goes through Razorpay. Checkout's error report names it, and the client never reads
+  // that.
+  it("never name Razorpay", () => {
+    const named = filesUnder(ROOT).flatMap((path) => {
+      const file = relative(ROOT, path).replace(/\\/g, "/");
+      if (GENERATED.has(file)) return [];
+      return wordsIn(path)
+        .filter((text) => text.includes("Razorpay"))
+        .map((text) => `${file}: ${text}`);
+    });
+    expect(named).toEqual(["booking/checkout.ts: Checkout did not load: Razorpay missing"]);
+  });
 });

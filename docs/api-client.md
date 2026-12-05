@@ -6280,6 +6280,10 @@ Request body:
       "type": "string",
       "format": "uuid",
       "description": "One of the client's visits, to move instead."
+    },
+    "one_visit": {
+      "type": "boolean",
+      "description": "A consultation and fit in one visit, held as a first fit by a client who may book a consultation, with nothing paid until they are fitted (docs/decisions/0105-a-consultation-and-fit-in-one-visit.md)."
     }
   },
   "required": [
@@ -6298,7 +6302,7 @@ Request body:
 }
 ```
 
-**400**: invalid_request: a window and a start both, or neither, or a start on another day
+**400**: invalid_request: a window and a start both, or neither, or a start on another day; or a one visit not a first fit, or in the evening
 
 ```json
 {
@@ -9702,6 +9706,27 @@ Request body:
           },
           "description": "Every service of those kinds offered and priced now, a kind at a time, in the console's order. A first fit's are the hair systems ops offer; with none, a first fit cannot be booked yet."
         },
+        "one_visit": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "minutes": {
+                  "type": "integer",
+                  "description": "How long it is held: both visits'."
+                }
+              },
+              "required": [
+                "minutes"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "A consultation and fit in one visit, offered beside the consultation while a hair system is offered tomorrow, with nothing paid until the client is fitted (docs/decisions/0105-a-consultation-and-fit-in-one-visit.md); null where it is not."
+        },
         "next": {
           "anyOf": [
             {
@@ -9770,6 +9795,7 @@ Request body:
         "self_serve_kinds",
         "types",
         "services",
+        "one_visit",
         "next"
       ],
       "additionalProperties": false

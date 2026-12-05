@@ -2,8 +2,8 @@
 // could come.
 
 import { z } from "@hono/zod-openapi";
-import { BOOKING_DAYS, BOOKING_WINDOWS } from "../../config/scheduling.ts";
-import { VISIT_TYPES } from "../../config/visit-types.ts";
+import { BOOKING_DAYS, BOOKING_WINDOWS, type BookingWindow } from "../../config/scheduling.ts";
+import { VISIT_TYPES, type VisitType } from "../../config/visit-types.ts";
 import { availability } from "../../domain/booking/availability.ts";
 import { loadSlotSchedule } from "../../domain/booking/slot-times.ts";
 import type { Price } from "../../domain/money/price-book.ts";
@@ -26,13 +26,14 @@ import type { OpsInputs } from "../../domain/platform/ops-settings.ts";
 import { selfServeRoute } from "../../http/session-routes.ts";
 import { servesItself } from "../../http/self-serve.ts";
 import { addDays, indiaInstant } from "../../lib/india-time.ts";
-import { changeChargedOnBooking } from "../../policy/moving-a-visit.ts";
+import { type SoldTerms, changeChargedOnBooking } from "../../policy/moving-a-visit.ts";
 import { stripStart } from "../../policy/next-visit.ts";
-import { windowTimesOf } from "../../policy/slot-times.ts";
+import { type SlotTimes, windowAt, windowTimesOf } from "../../policy/slot-times.ts";
 import { PriceSchema, ServiceSchema, StartSchema, Tier } from "../schemas/booking.ts";
 import { startGrid } from "../../policy/start-times.ts";
 import { MINUTE_MS } from "../../lib/durations.ts";
-import { fittingOf } from "../../domain/booking/occupancy.ts";
+import { ONE_VISIT_FIT, fittingOf } from "../../domain/booking/occupancy.ts";
+import { ONE_VISIT_TERMS, planStartsIn } from "../../policy/one-visit.ts";
 import { cityOfPerson } from "../../domain/cities/cities.ts";
 
 const AvailabilitySchema = z
@@ -136,11 +137,16 @@ async function openDays(
   return { open, first: open === asked.range ? asked.start : stripStart(asked.from, open, BOOKING_DAYS) };
 }
 
-/** One day of the strip: its windows with their hours and its starts, shut before the days open or past the last. */
+/**
+ * One day of the strip: its windows with their hours and its starts, shut before the days open or past the last. A one
+ * visit starts in the morning or the afternoon, as the site's form and the console book it (src/policy/one-visit.ts):
+ * its evening is left out, as a first fit's is.
+ */
 function stripDay(
   day: Awaited<ReturnType<typeof availability>>[number],
   at: {
-    readonly hours: ReturnType<typeof windowTimesOf>;
+    readonly times: SlotTimes;
+    readonly oneVisit: boolean;
     readonly open: { readonly opens: string; readonly last: string };
     readonly minutes: number;
     readonly inputs: OpsInputs;
@@ -149,13 +155,36 @@ function stripDay(
   },
 ) {
   const shut = day.date < at.open.opens || day.date > at.open.last;
-  const windows = day.windows.map((each) => {
-    const times = at.hours[each.window];
-    const changeCharged = changeChargedOnBooking(indiaInstant(day.date, times.start), at.now, at.terms);
-    return { ...each, ...times, open: !shut && each.open, change_charged: changeCharged };
-  });
-  const starts = startsOfDay({ day, minutes: at.minutes, shut, inputs: at.inputs, terms: at.terms, now: at.now });
+  const hours = windowTimesOf(at.times);
+  const startsIn = (window: BookingWindow) => !at.oneVisit || planStartsIn("one_visit", window);
+  const windows = day.windows
+    .filter((each) => startsIn(each.window))
+    .map((each) => {
+      const times = hours[each.window];
+      const changeCharged = changeChargedOnBooking(indiaInstant(day.date, times.start), at.now, at.terms);
+      return { ...each, ...times, open: !shut && each.open, change_charged: changeCharged };
+    });
+  const starts = startsOfDay({
+    day,
+    minutes: at.minutes,
+    shut,
+    inputs: at.inputs,
+    terms: at.terms,
+    now: at.now,
+  }).filter((start) => startsIn(windowAt(start.time, at.times)));
   return { date: day.date, windows, starts };
+}
+
+/**
+ * What a visit booked from the strip is sold under: a move in place keeps its visit's terms, as its hold will
+ * (soldAs); a one visit is sold under its own; anything else under those in force.
+ */
+async function stripTerms(
+  c: Parameters<typeof opsInputs>[0],
+  sold: { readonly kept: SoldTerms | null; readonly oneVisit: boolean; readonly type: VisitType },
+): Promise<SoldTerms> {
+  if (sold.kept !== null) return sold.kept;
+  return sold.oneVisit ? ONE_VISIT_TERMS : termsInForce(await opsInputs(c), sold.type);
 }
 
 /** A service as the API names it. */
@@ -182,6 +211,14 @@ const availabilityRoute = selfServeRoute({
             "visit may be booked, and a day outside it, or before a first fit may be booked, has no window open.",
         }),
       moving: z.uuid().optional().openapi({ description: "One of the client's visits, to move: its own type." }),
+      one_visit: z
+        .enum(["true", "false"])
+        .optional()
+        .openapi({
+          description:
+            "A consultation and fit in one visit, asked as a first fit by a client who may book a consultation: " +
+            "held for both, with nothing paid until they are fitted (docs/decisions/0105-a-consultation-and-fit-in-one-visit.md).",
+        }),
     }),
   },
   responses: {
@@ -199,24 +236,24 @@ const availabilityRoute = selfServeRoute({
 
 export function registerClientAvailability(app: App): void {
   app.openapi(availabilityRoute, async (c) => {
-    const session = clientOf(c);
-    const { type, tier, from, moving: movingId } = c.req.valid("query");
-    if (!servesItself(c, type)) return refuse(c, "ops_assisted");
+    const personId = clientOf(c).subjectId;
+    const { type, tier, from, moving: movingId, one_visit: asked } = c.req.valid("query");
+    const oneVisit = asked === "true";
+    if (!servesItself(c, type, oneVisit)) return refuse(c, "ops_assisted");
+    if (oneVisit && movingId !== undefined) return refuse(c, "not_bookable");
     const now = c.var.deps.now();
     const db = c.env.DB;
     // Where the client lives is read beside the days they may book, rather than after what they may book.
     const [range, outside, city] = await Promise.all([
-      rangeFor(c, session.subjectId, type),
-      addressOutsideArea(db, session.subjectId),
-      cityOfPerson(db, session.subjectId),
+      rangeFor(c, personId, oneVisit ? "consultation" : type),
+      addressOutsideArea(db, personId),
+      cityOfPerson(db, personId),
     ]);
     const start = stripStart(from, range, BOOKING_DAYS);
     const move =
-      movingId === undefined
-        ? null
-        : await moveTermsFor({ c, personId: session.subjectId, visitId: movingId, type, on: start });
+      movingId === undefined ? null : await moveTermsFor({ c, personId, visitId: movingId, type, on: start });
     if (movingId !== undefined && move === null) return refuse(c, "not_changeable");
-    const offered = move === null ? await bookable(c, session.subjectId, { type, tier }, start) : null;
+    const offered = move === null ? await bookable(c, personId, { type, tier, oneVisit }, start) : null;
     if (typeof offered === "string") return notOffered(c, offered, outside ? "not_served" : null);
     const service = move === null ? offered : await movedService(c, move.terms.visit);
     const price = move === null ? (offered?.price ?? null) : move.terms.move.price;
@@ -224,35 +261,33 @@ export function registerClientAvailability(app: App): void {
     if (outside) return refuse(c, "not_served");
     // A replacement opens no sooner than its hair system can be fitted, of the package it is sold as; the strip starts
     // there where that is later than the day asked for.
-    const { open, first } = await openDays(c, session.subjectId, { type, tier: service.tier }, { range, from, start });
+    const { open, first } = await openDays(c, personId, { type, tier: service.tier }, { range, from, start });
     // A move in place keeps the visit's technician; a charged move books a new visit with anyone.
     const moving = move === null || move.terms.move.cost === "charged" ? null : move.moving;
-    // A move in place keeps its visit's terms, as its hold will (soldAs); anything else is sold under those in force.
-    const terms = move !== null && moving !== null ? move.terms.sold : termsInForce(await opsInputs(c), type);
+    const kept = move !== null && moving !== null ? move.terms.sold : null;
+    const terms = await stripTerms(c, { kept, oneVisit, type });
     const until = offered?.retired_date ?? null;
     // A charged move books a new visit in place of the old, which stands beside it no longer.
     const placing = {
-      personId: session.subjectId,
+      personId,
       moving,
       replacing: move?.moving.visitId ?? null,
       ownUnpaid: true,
-      // A new visit's window the client is already paying for stays open to them: picking it gives their hold back.
-      atCheckout: move === null ? { type, tier: service.tier } : null,
+      // A new visit's window the client is paying for stays open to them, its hold given back; a one visit pays at none.
+      atCheckout: move === null && !oneVisit ? { type, tier: service.tier } : null,
     };
     // A free or late-fee move costs the same whichever day it goes to; a new visit costs that day's price, in the
     // client's city. Each day's price is read beside the days themselves, not after them.
     const priceOn = async (date: string): Promise<Price> => {
-      if (move !== null && move.terms.move.cost !== "charged") return price;
-      return (
-        (await visitPriceOf(db, { type, tier: service.tier, on: date, city, personId: session.subjectId })) ?? price
-      );
+      if (oneVisit || (move !== null && move.terms.move.cost !== "charged")) return price;
+      return (await visitPriceOf(db, { type, tier: service.tier, on: date, city, personId })) ?? price;
     };
     const dates = Array.from({ length: BOOKING_DAYS }, (_, index) => addDays(first, index));
     const [days, schedule, prices] = await Promise.all([
       availability({
         db,
         placing,
-        visit: { minutes: service.minutes, until, fitting: fittingOf(type, service.tier) },
+        visit: { minutes: service.minutes, until, fitting: oneVisit ? ONE_VISIT_FIT : fittingOf(type, service.tier) },
         from: first,
         days: BOOKING_DAYS,
         now,
@@ -266,7 +301,8 @@ export function registerClientAvailability(app: App): void {
     const inputs = await opsInputs(c);
     const strip = days.map((day) =>
       stripDay(day, {
-        hours: windowTimesOf(schedule.on(day.date)),
+        times: schedule.on(day.date),
+        oneVisit,
         open,
         minutes: service.minutes,
         inputs,

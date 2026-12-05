@@ -185,9 +185,8 @@ describe("the site Worker at /r/:code", () => {
   });
 
   // The site gives no prices (docs/decisions/0103-the-home-pages-first-copy-round.md).
-  it("asks for no price book, and writes no prices into the page", async () => {
+  it("writes no prices into the page", async () => {
     const page = await open(() => Response.json(VALID));
-    expect(page.asked.map((request) => new URL(request.url).pathname)).not.toContain("/api/published-prices");
     expect(page.html).not.toContain("data-prices");
   });
 });

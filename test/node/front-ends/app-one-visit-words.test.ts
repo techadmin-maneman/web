@@ -1,5 +1,5 @@
 // What the client app's card says of a consultation and fit in one visit (apps/app/src/home/one-visit-words.ts), and
-// what it calls the visit and how long it says it is. It is paid through a Razorpay link, never UPI at the visit (ADR
+// what it calls the visit and how long it says it is. It is paid once fitted, by a link, never UPI at the visit (ADR
 // 0272), or in the app before the fit (ADR 0358), and it says no price before the consultation (ADR 0361).
 
 import { describe, expect, it } from "vitest";
@@ -12,14 +12,14 @@ const PRICE = { covered: false, code: null };
 
 describe("a one visit’s card", () => {
   it("says no price before the visit, only that it is paid if the client goes ahead, once fitted (ADR 0361)", () => {
-    expect(oneVisitLines(PRICE, false)).toEqual(["You pay only if you go ahead", "By a Razorpay link, once fitted"]);
+    expect(oneVisitLines(PRICE, false)).toEqual(["You pay only if you go ahead", "Paid once fitted"]);
   });
 
   it("names the code on it, and gives no amount off", () => {
     expect(oneVisitLines({ covered: false, code: "TENPC" }, false)).toEqual([
       "You pay only if you go ahead",
       "Code TENPC applied",
-      "By a Razorpay link, once fitted",
+      "Paid once fitted",
     ]);
   });
 

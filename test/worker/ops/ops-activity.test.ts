@@ -185,6 +185,15 @@ describe("the activity log", () => {
     ]);
   });
 
+  it("lists asking what a change would do only with the pages opened: it changed nothing", async () => {
+    const cancel = { method: "POST", route: "/api/visits/{id}/cancel", path: `/api/visits/${VISIT}/cancel` };
+    await logged([
+      { surface: "ops", actor: staff("care@maneman.in"), action: "ops.call", detail: { ...cancel, asks: true } },
+    ]);
+    expect((await read()).entries).toEqual([]);
+    expect((await read("?reads=include")).entries.map((entry) => entry.detail?.asks)).toEqual([true]);
+  });
+
   it("lists a change once: the call its own action stands for is left out", async () => {
     const at = new Date("2026-09-21T03:30:00.000Z");
     const care = staff("care@maneman.in");
@@ -309,6 +318,27 @@ describe("the activity log", () => {
       "WELCOME",
       "Looks Salon",
     ]);
+  });
+
+  it("names a deleted discount code and a deleted campaign link by what their entries kept", async () => {
+    const admin = staff("admin@maneman.in");
+    await logged([
+      {
+        surface: "ops",
+        actor: admin,
+        action: "discount_code.delete",
+        subject: { kind: "discount_code", id: "dc-gone" },
+        detail: { code: "P9BG9ZEC" },
+      },
+      {
+        surface: "ops",
+        actor: admin,
+        action: "campaign_link.delete",
+        subject: { kind: "campaign_link", id: "cl-gone" },
+        detail: { slug: "m3m-heights", name: "M3M Heights", visits: 5 },
+      },
+    ]);
+    expect((await read()).entries.map((entry) => entry.subject?.label)).toEqual(["M3M Heights", "P9BG9ZEC"]);
   });
 
   it("leaves out the links a technician's phone asks for to upload photographs to", async () => {

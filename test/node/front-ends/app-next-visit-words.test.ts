@@ -56,7 +56,7 @@ describe("the next visit card's money line", () => {
   const visit = { pay_at_visit: null, prepaid: false, type: "service" } as const;
 
   it("says what is left to pay at the visit, that it is paid ahead, or a consultation's nothing", () => {
-    expect(paidLine({ ...visit, pay_at_visit: 220000 })).toBe("Pay Rs. 2,200 including GST at the visit");
+    expect(paidLine({ ...visit, pay_at_visit: 220000 })).toBe("Pay Rs. 2,200 at the visit");
     expect(paidLine({ ...visit, prepaid: true })).toBe("Paid");
     expect(paidLine({ ...visit, type: "consultation" })).toBe("Free");
   });
@@ -66,8 +66,8 @@ describe("the next visit card's money line", () => {
   });
 
   // The one line the next visit's card, the live card and Visits' list all give.
-  it("says GST is in what is left to pay at the visit", () => {
-    expect(payAtVisitLine(220000)).toBe("Pay Rs. 2,200 including GST at the visit");
+  it("says what is left to pay at the visit with no GST beside it: that is said where it is paid", () => {
+    expect(payAtVisitLine(220000)).toBe("Pay Rs. 2,200 at the visit");
   });
 });
 

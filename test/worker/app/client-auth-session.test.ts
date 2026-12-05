@@ -109,6 +109,8 @@ describe("the session", () => {
             parts: null,
           },
         ],
+        // The consultation and fit in one visit beside it, held for both: the consultation's hour and the fit's three.
+        one_visit: { minutes: 240 },
         next: null,
         pay_before_fit: false,
       },
