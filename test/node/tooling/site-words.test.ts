@@ -76,11 +76,30 @@ describe("the published words a build reads", () => {
 });
 
 describe("the visit lengths", () => {
+  const ONE_VISIT = "site:service/visitLength.oneVisit";
+
   // A build once laid the console's lengths over the site's, so the site said 3 hours for a first fit.
   it("are the site's own, whatever the API sends", async () => {
     const lengths = { consultation: 45, first_fit: 180, service: 120, replacement: 135 };
     const { fetcher } = answering({ id: null, words: {}, lengths });
     expect((await fetchSiteBuild("production", {}, fetcher)).words).toEqual({});
+  });
+
+  // But the one visit's, which /book says as long as the console books one for.
+  it("say the one visit as long as ops book it for", async () => {
+    const { fetcher } = answering({ id: null, words: {}, one_visit_minutes: 150 });
+    expect((await fetchSiteBuild("production", {}, fetcher)).words).toEqual({ [ONE_VISIT]: "2 hours 30 minutes" });
+  });
+
+  it("say the console's length over words once published for it, and the site's own where none came", async () => {
+    const published = answering({ id: null, words: { [ONE_VISIT]: "two hours" }, one_visit_minutes: 150 });
+    expect((await fetchSiteBuild("staging", {}, published.fetcher)).words).toEqual({
+      [ONE_VISIT]: "2 hours 30 minutes",
+    });
+    for (const one_visit_minutes of [undefined, 0, 90.5, "120"]) {
+      const { fetcher } = answering({ id: null, words: {}, one_visit_minutes });
+      expect((await fetchSiteBuild("staging", {}, fetcher)).words).toEqual({});
+    }
   });
 });
 

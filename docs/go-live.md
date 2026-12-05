@@ -78,17 +78,18 @@ Nothing here needs a release. The first two have dates.
   - **Owner:**
     - a Meta app of type Business in the Mane Man portfolio, asking for `whatsapp_business_management` and
       `whatsapp_business_manage_events`;
-    - a system user given the WhatsApp account `1801537914505774` ("Mane Man - MSG91"), the dataset
-      `4633949850213113` and the app;
+    - a system user given the WhatsApp account `1801537914505774` ("Mane Man - MSG91"), the chats dataset
+      `1643288730812622` and the app;
     - two tokens from it, in `.env.meta-conversions`: one with `whatsapp_business_management` for the dataset lookup,
       used once and then revoked; and one with `whatsapp_business_manage_events` alone, never expiring, for the
       Worker, so a leak of the Worker's cannot change our WhatsApp account;
     - Meta's own reading of events from our chats turned off, or each sale counts twice.
   - **Developer:**
-    - `GET`, then if needed `POST`, `/{waba}/dataset` for the dataset linked to the account, `4633949850213113`
-      unless the lookup says otherwise;
-    - a test event through our own code;
-    - `META_WABA_ID`, `META_CHATS_DATASET_ID` and `META_CHATS_TOKEN` in the same bulk set as Meta's others.
+    - done: `POST /1801537914505774/dataset` made the dataset linked to the account, `1643288730812622` ("Mane Man -
+      WhatsApp chats", 3 December 2026; [tracking](tracking.md)), as the account had none;
+    - done: `META_WABA_ID`, `META_CHATS_DATASET_ID` and `META_CHATS_TOKEN` set on production with Meta's others;
+    - a test event through our own code: the chats dataset has had none yet. Where the chats token cannot reach it,
+      Meta refuses the send, the event goes the main way and ops are told once.
   - **Check:** a ₹100 click-to-WhatsApp ad, tapped from a phone that never wrote to us, shows its click ID in MSG91's
     webhook log and on the chat's touch.
 - [ ] **Converted clients lists** ([ADR 0355](decisions/0355-converted-clients-audiences.md)):

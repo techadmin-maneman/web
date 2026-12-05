@@ -1,7 +1,6 @@
 // The visit the site books on a day, for the forms (./public-consultation.ts) and the windows they offer
 // (./open-windows.ts).
 
-import { VISIT_BLOCKS } from "../../config/scheduling.ts";
 import { ONE_VISIT_NAME } from "../../config/visit-types.ts";
 import type { SoldTerms } from "../../policy/moving-a-visit.ts";
 import { type Plan, ONE_VISIT_TERMS } from "../../policy/one-visit.ts";
@@ -10,6 +9,8 @@ import type { HeldService } from "./hold-slot.ts";
 import { bookableService } from "./bookable-service.ts";
 import { type PricedService, offeredProducts } from "./services.ts";
 import { cityOfPincode } from "../cities/cities.ts";
+import { readOpsInputs } from "../platform/ops-settings.ts";
+import { indiaInstant } from "../../lib/india-time.ts";
 
 /** What the site holds a slot for: the service, what is paid for it now, and the terms it is sold under. */
 export interface SiteVisit {
@@ -19,17 +20,14 @@ export interface SiteVisit {
   readonly terms: SoldTerms | undefined;
 }
 
-/**
- * A fit as a consultation and fit in one visit holds it: for the consultation's length and the fit's, one after the
- * other; the consultation's kind's own length where the day offers none.
- */
+/** A fit as a consultation and fit in one visit holds it for as long as ops book a one visit for (`one_visit_minutes`). */
 export async function asOneVisit<Fit extends { readonly minutes: number }>(
   db: D1Database,
   fit: Fit,
-  on: { readonly date: string; readonly city: string | null },
+  date: string,
 ): Promise<Fit> {
-  const consultation = await bookableService(db, { kind: "consultation", tier: undefined, on: on.date, city: on.city });
-  return { ...fit, minutes: (consultation?.minutes ?? VISIT_BLOCKS.consultation.minutes) + fit.minutes };
+  const { oneVisitMinutes } = await readOpsInputs(db, indiaInstant(date, "00:00"));
+  return { ...fit, minutes: oneVisitMinutes };
 }
 
 /** Nothing paid now, at the service's own rate of GST. */
@@ -37,7 +35,7 @@ const nothingPaid = (price: Price): Price => ({ amount: 0, amount_ex_gst: 0, gst
 
 /**
  * A consultation and fit in one visit on a day, in the city: held as the first hair system the console offers, for the
- * consultation's length and its own, with nothing paid until the client chooses theirs and is fitted
+ * one visit's length, with nothing paid until the client chooses theirs and is fitted
  * (docs/decisions/0105-a-consultation-and-fit-in-one-visit.md). Null when the day offers no hair system.
  */
 export async function oneVisitOn(
@@ -46,7 +44,7 @@ export async function oneVisitOn(
 ): Promise<PricedService | null> {
   const [fit] = await offeredProducts(db, on.date, on.city);
   if (fit === undefined) return null;
-  const held = await asOneVisit(db, fit, on);
+  const held = await asOneVisit(db, fit, on.date);
   return { ...held, name: ONE_VISIT_NAME, description: null, price: nothingPaid(fit.price) };
 }
 

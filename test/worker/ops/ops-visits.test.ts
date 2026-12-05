@@ -149,10 +149,10 @@ describe("POST /api/visits: what is booked at once", () => {
     expect(answer.status).toBe(201);
     const body = await answer.json<{ hold_id: string } & Record<string, unknown>>();
     expect(body).toMatchObject({ outcome: "booked", pays: "nothing", price: { amount: 0 } });
-    // Held for the consultation's hour and the fit's three.
+    // Held for the one visit's two hours.
     expect(await holdOf(body.hold_id)).toMatchObject({
       one_visit: 1,
-      minutes: 240,
+      minutes: 120,
       amount: 0,
       no_show_charge: "nothing",
       tier: NATURAL.tier,

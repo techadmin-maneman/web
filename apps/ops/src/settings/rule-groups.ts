@@ -37,6 +37,7 @@ export const RULE_GROUPS = [
       "drive_learning",
       "payment_hold",
       "booking_days",
+      "one_visit_minutes",
       "payment_links",
     ],
   },

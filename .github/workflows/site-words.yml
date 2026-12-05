@@ -1,5 +1,6 @@
 # Rebuilds staging's site once the Words page publishes new words (docs/decisions/0127-publishing-the-words.md), or ops
-# change Customer Care's hours, its opening hours, or the cities served, each with its page
+# change Customer Care's hours, its opening hours, how long a consultation and fit in one visit takes, which /book says
+# (docs/decisions/0346-the-sites-visit-lengths.md), or the cities served, each with its page
 # (docs/decisions/0327-a-city-switched-off.md): on a ten-minute schedule, which GitHub
 # runs about every half hour, it asks staging for each of them, and builds and deploys mm-site only for a set other
 # than the one it shipped last. It builds the commit staging's mm-api runs, as
@@ -42,7 +43,7 @@ jobs:
       CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
     steps:
       # The publish, Care's hours and the cities served together, so a change to any is built as a publish is.
-      - name: Staging's latest publish, Care's hours and the cities served
+      - name: Staging's latest publish, Care's hours, the one visit's length and the cities served
         id: latest
         run: |
           answer=$(curl -fsS --retry 3 \
@@ -52,7 +53,7 @@ jobs:
             -H "CF-Access-Client-Id: $CF_ACCESS_CLIENT_ID" -H "CF-Access-Client-Secret: $CF_ACCESS_CLIENT_SECRET" \
             https://staging.maneman.in/api/served-cities | jq -c '.cities // []')
           publish=$(echo "$answer" | jq -r '.id // "none"')
-          read_in=$(echo "$answer" | jq -c --argjson cities "$cities" '[.care_times // {}, $cities]')
+          read_in=$(echo "$answer" | jq -c --argjson cities "$cities" '[.care_times // {}, .one_visit_minutes, $cities]')
           echo "id=$publish-$(echo "$read_in" | sha256sum | cut -c1-12)" >> "$GITHUB_OUTPUT"
 
       - name: The commit staging runs
@@ -135,13 +136,13 @@ jobs:
       url: https://maneman.in
     steps:
       # Production's publish may be none: its served cities and Care's hours are built all the same.
-      - name: Production's latest publish, Care's hours and the cities served
+      - name: Production's latest publish, Care's hours, the one visit's length and the cities served
         id: latest
         run: |
           answer=$(curl -fsS --retry 3 https://maneman.in/api/site-words)
           cities=$(curl -fsS --retry 3 https://maneman.in/api/served-cities | jq -c '.cities // []')
           publish=$(echo "$answer" | jq -r '.id // "none"')
-          read_in=$(echo "$answer" | jq -c --argjson cities "$cities" '[.care_times // {}, $cities]')
+          read_in=$(echo "$answer" | jq -c --argjson cities "$cities" '[.care_times // {}, .one_visit_minutes, $cities]')
           echo "id=$publish-$(echo "$read_in" | sha256sum | cut -c1-12)" >> "$GITHUB_OUTPUT"
 
       - name: The commit production runs, while no release is running
