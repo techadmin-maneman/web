@@ -1123,6 +1123,134 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/lead/served": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Book pressed: the lead's number proved, in a pincode we serve */
+        post: {
+            parameters: {
+                query?: never;
+                header?: {
+                    "idempotency-key"?: string;
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        mobile: string;
+                        /**
+                         * Format: uuid
+                         * @description The WhatsApp code that proved the number (POST /api/number-code/verify) in the last 30 minutes.
+                         */
+                        number_code_id: string;
+                        /** @description A six-digit Indian pincode. */
+                        pincode: string;
+                        /**
+                         * Format: uuid
+                         * @description The ID the page's own Meta Pixel Lead carried, so Meta counts the browser's and the server's once.
+                         */
+                        event_id: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Counted. Every proved number gets this answer, a client's too, for whom nothing is written. */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LeadServed"];
+                    };
+                };
+                /** @description invalid_request: fields names what was refused */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_request";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description number_not_proved: no WhatsApp code that proved the number in the last 30 minutes */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "number_not_proved";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description idempotency_in_progress: the first request with this key is still running */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "idempotency_in_progress";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description not_bookable: the pincode takes no new clients; idempotency_key_reused: the key was used with a different body */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "idempotency_key_reused" | "not_bookable";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/landings": {
         parameters: {
             query?: never;
@@ -3709,6 +3837,7 @@ export interface components {
             pincode?: string;
         };
         LeadLeft: Record<string, never>;
+        LeadServed: Record<string, never>;
         VisitAnswer: {
             /**
              * @description What the visitor's WhatsApp message ends with, "Ref M7K2Q9XP"; null where nothing was kept.

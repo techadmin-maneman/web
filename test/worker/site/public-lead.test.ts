@@ -4,13 +4,27 @@
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
-import { fakeQueue, markDatabase, NOW, request } from "../helpers.ts";
-import { post, site } from "./consultations-fixtures.ts";
+import { fakeQueue, markDatabase, NOW, provedNumberCode, request } from "../helpers.ts";
+import { pincode, post, site } from "./consultations-fixtures.ts";
 
 const LEFT = { name: "Karan Bhatia", mobile: "9810000002", consent: true, terms: true, turnstile_token: "token" };
+const MOBILE = "+919810000002";
+const EVENT = "5b2f7a1e-0c3d-4e8b-9a6f-2d1c0b9e8a7f";
 
 const leave = (body: object = LEFT, crm = fakeQueue()) =>
   request(site(), "/api/lead", post(body), { CRM_QUEUE: crm, MESSAGE_QUEUE: fakeQueue() });
+
+const serve = (body: object) =>
+  request(site(), "/api/lead/served", post(body), { CRM_QUEUE: fakeQueue(), MESSAGE_QUEUE: fakeQueue() });
+
+/** Book pressed for 122018 with a code entered at NOW, unless `over` says otherwise. */
+const bookPressed = async (over: object = {}) => ({
+  mobile: LEFT.mobile,
+  number_code_id: await provedNumberCode(MOBILE),
+  pincode: "122018",
+  event_id: EVENT,
+  ...over,
+});
 
 const rows = (sql: string) =>
   env.DB.prepare(sql)
@@ -89,5 +103,92 @@ describe("POST /api/lead", () => {
     const unagreed = await leave(withoutConsent);
     expect(unagreed.status).toBe(400);
     expect(await rows("SELECT COUNT(*) AS n FROM people")).toEqual([{ n: 0 }]);
+  });
+
+  // /book's first press, before the code: the lead is kept, and the ads hear of it only at Book (ADR 0362).
+  it("keeps the name and number with no conversion when no event_id is sent", async () => {
+    const answer = await leave();
+
+    expect(answer.status).toBe(201);
+    expect(await rows("SELECT COUNT(*) AS n FROM leads")).toEqual([{ n: 1 }]);
+    expect(await rows("SELECT COUNT(*) AS n FROM conversions")).toEqual([{ n: 0 }]);
+  });
+});
+
+describe("POST /api/lead/served", () => {
+  beforeEach(async () => {
+    await pincode("122018", "Sector 65", "Gurgaon", true);
+    await pincode("400050", "Bandra", "Mumbai", false);
+  });
+
+  it("refuses a number no code proved, and changes nothing", async () => {
+    await leave();
+    const answer = await serve(await bookPressed({ number_code_id: crypto.randomUUID() }));
+
+    expect(answer.status).toBe(403);
+    expect(await answer.json()).toMatchObject({ error: { code: "number_not_proved" } });
+    expect(await rows("SELECT city FROM leads")).toEqual([{ city: null }]);
+    expect(await rows("SELECT COUNT(*) AS n FROM conversions")).toEqual([{ n: 0 }]);
+  });
+
+  it("refuses a proof older than 30 minutes", async () => {
+    await leave();
+    const old = await provedNumberCode(MOBILE, new Date(NOW.getTime() - 31 * 60_000));
+    const answer = await serve(await bookPressed({ number_code_id: old }));
+
+    expect(answer.status).toBe(403);
+    expect(await answer.json()).toMatchObject({ error: { code: "number_not_proved" } });
+  });
+
+  it("refuses a pincode that takes no new clients: one not served, and one paused", async () => {
+    await leave();
+    await pincode("122019", "Sector 66", "Gurgaon", true);
+    await env.DB.prepare("UPDATE serviceable_pincodes SET paused_until = '2026-10-01' WHERE pincode = '122019'").run();
+
+    for (const pin of ["400050", "122019"]) {
+      const answer = await serve(await bookPressed({ pincode: pin }));
+      expect(answer.status).toBe(422);
+      expect(await answer.json()).toMatchObject({ error: { code: "not_bookable" } });
+    }
+    expect(await rows("SELECT city FROM leads")).toEqual([{ city: null }]);
+    expect(await rows("SELECT COUNT(*) AS n FROM conversions")).toEqual([{ n: 0 }]);
+  });
+
+  it("sets the day's lead's city and records one lead_submit with the event_id", async () => {
+    await leave();
+    const answer = await serve(await bookPressed());
+
+    expect(answer.status).toBe(201);
+    expect(await answer.json()).toEqual({});
+    const [lead] = await rows("SELECT id, city FROM leads");
+    expect(lead).toEqual({ id: expect.any(String) as string, city: "Gurgaon" });
+    expect(await rows("SELECT event_id, event, subject_id FROM conversions")).toEqual([
+      { event_id: EVENT, event: "lead_submit", subject_id: lead?.id },
+    ]);
+
+    // Back, then Book again: the lead's Lead is counted once.
+    await serve(await bookPressed({ event_id: crypto.randomUUID() }));
+    expect(await rows("SELECT COUNT(*) AS n FROM conversions")).toEqual([{ n: 1 }]);
+  });
+
+  it("answers a client's number as any other, and records nothing", async () => {
+    await env.DB.prepare(
+      "INSERT INTO people (id, created_at, mobile_e164, name, contactable) VALUES ('p1', ?1, ?2, 'Karan Bhatia', 1)",
+    )
+      .bind(NOW.toISOString(), MOBILE)
+      .run();
+    await env.DB.prepare(
+      `INSERT INTO consultation_requests (id, person_id, pincode, requested_date, requested_window, created_at)
+       VALUES ('r1', 'p1', '122018', '2026-09-25', 'afternoon', ?1)`,
+    )
+      .bind(NOW.toISOString())
+      .run();
+
+    const answer = await serve(await bookPressed());
+
+    expect(answer.status).toBe(201);
+    expect(await answer.json()).toEqual({});
+    expect(await rows("SELECT COUNT(*) AS n FROM leads")).toEqual([{ n: 0 }]);
+    expect(await rows("SELECT COUNT(*) AS n FROM conversions")).toEqual([{ n: 0 }]);
   });
 });

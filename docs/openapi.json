@@ -1152,6 +1152,11 @@
         "properties": {},
         "additionalProperties": false
       },
+      "LeadServed": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
       "VisitAnswer": {
         "type": "object",
         "properties": {
@@ -3737,6 +3742,226 @@
                               "type": "string",
                               "enum": [
                                 "unavailable"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "code"
+                          ],
+                          "additionalProperties": {}
+                        }
+                      },
+                      "required": [
+                        "error"
+                      ],
+                      "additionalProperties": {}
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/lead/served": {
+      "post": {
+        "summary": "Book pressed: the lead's number proved, in a pincode we serve",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 8,
+              "maxLength": 200
+            },
+            "required": false,
+            "name": "idempotency-key",
+            "in": "header"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "mobile": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "number_code_id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "description": "The WhatsApp code that proved the number (POST /api/number-code/verify) in the last 30 minutes."
+                  },
+                  "pincode": {
+                    "type": "string",
+                    "pattern": "^[1-8]\\d{5}$",
+                    "description": "A six-digit Indian pincode."
+                  },
+                  "event_id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "description": "The ID the page's own Meta Pixel Lead carried, so Meta counts the browser's and the server's once."
+                  }
+                },
+                "required": [
+                  "mobile",
+                  "number_code_id",
+                  "pincode",
+                  "event_id"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Counted. Every proved number gets this answer, a client's too, for whom nothing is written.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeadServed"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid_request: fields names what was refused",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string",
+                              "enum": [
+                                "invalid_request"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "code"
+                          ],
+                          "additionalProperties": {}
+                        }
+                      },
+                      "required": [
+                        "error"
+                      ],
+                      "additionalProperties": {}
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "number_not_proved: no WhatsApp code that proved the number in the last 30 minutes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string",
+                              "enum": [
+                                "number_not_proved"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "code"
+                          ],
+                          "additionalProperties": {}
+                        }
+                      },
+                      "required": [
+                        "error"
+                      ],
+                      "additionalProperties": {}
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "idempotency_in_progress: the first request with this key is still running",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string",
+                              "enum": [
+                                "idempotency_in_progress"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "code"
+                          ],
+                          "additionalProperties": {}
+                        }
+                      },
+                      "required": [
+                        "error"
+                      ],
+                      "additionalProperties": {}
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "not_bookable: the pincode takes no new clients; idempotency_key_reused: the key was used with a different body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string",
+                              "enum": [
+                                "idempotency_key_reused",
+                                "not_bookable"
                               ]
                             }
                           },
