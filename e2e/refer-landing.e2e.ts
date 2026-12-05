@@ -700,7 +700,7 @@ test("offers the consultation alone or with the fit in one visit, and asks ops f
 
   const plan = page.getByRole("group", { name: referralCopy.referral.consultation.plan.legend });
   await expect(plan.getByRole("radio", { name: "Consultation · 60 minutes" })).toBeChecked();
-  await plan.getByRole("radio", { name: "Consultation and fit · 2.5 hours" }).check();
+  await plan.getByRole("radio", { name: "Consultation and fit · 2 hours" }).check();
   await expect(plan.getByText(/^Starts in the morning/)).toBeVisible({
     visible: (page.viewportSize()?.width ?? 0) > 760,
   });

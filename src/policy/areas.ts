@@ -39,6 +39,7 @@ export const SETTING_AREAS: Readonly<Record<OpsSettingName, Area>> = {
   working_hours: "settings_scheduling",
   drive_estimate: "settings_scheduling",
   technician_radius_km: "settings_scheduling",
+  one_visit_minutes: "settings_scheduling",
   allotment: "settings_scheduling",
   steering: "settings_scheduling",
   drive_times: "settings_scheduling",

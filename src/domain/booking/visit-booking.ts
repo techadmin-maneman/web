@@ -247,7 +247,7 @@ export async function saleFor(
   const offered = await bookableService(db, wanted);
   if (offered === null) return refused({ code: await noServiceRefusal(db, asked) });
   const priced = (await pricedFor(db, [offered], { personId: asked.personId, on: asked.date, city }))[0] ?? offered;
-  const service = asked.oneVisit ? await asOneVisit(db, priced, { date: asked.date, city }) : priced;
+  const service = asked.oneVisit ? await asOneVisit(db, priced, asked.date) : priced;
   if (asked.covers !== undefined) {
     const covers = await remakeAsked(db, asked);
     if (covers === false) return refused({ code: "invalid_request", fields: ["covers"] });

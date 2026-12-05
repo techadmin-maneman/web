@@ -1,6 +1,7 @@
 # 0346. The site's visit lengths are its own
 
-- Status: accepted, on the owner's ruling of 1 December 2026
+- Status: accepted, on the owner's ruling of 1 December 2026. Amended 6 December 2026, on the owner's ruling: the
+  consultation and fit in one visit is as long as ops set it in the console, and the site says that (decision 4)
 - Amends [0102](0102-window-times.md), [0213](0213-the-sites-second-copy-round.md) (decision 6) and [0325](0325-search-pages-and-opening-hours.md) (decision 3), which had the site's lengths the console's
 - Date: 2026-12-01
 - Topic: The site
@@ -23,8 +24,14 @@ The owner ruled on 1 December 2026 that the site's lengths stand apart from the 
    over the site's, and staging's site-words job no longer rebuilds the site when one changes. The Words page can
    still publish other words for the same lines, as for any line.
 3. What the console books each service for is unchanged: the booking, the schedule and the app keep reading it.
+4. **The one visit's length is the console's** (6 December 2026). Ops set how long a consultation and fit in one visit
+   is booked for in Settings › Booking (`one_visit_minutes`, two hours to begin with), and the site, the app and the
+   console hold it for that. `/api/site-words` answers it, each build lays it over the site's own line
+   (`visitLength.oneVisit`), which the Words page does not list, and the site-words job rebuilds the site when it
+   changes, as for Care's times.
 
 ## Consequences
 
-- A changed length in the console no longer reaches the site. Changing what the site says is a change here.
+- A changed length in the console no longer reaches the site, but the one visit's. Changing what the site says of
+  the others is a change here.
 - The site can say a length a package is not booked for; the owner chose the site's words to stand.

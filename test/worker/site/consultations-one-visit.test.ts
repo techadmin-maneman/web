@@ -6,6 +6,8 @@ import { aGenericFirstFit, aPackage } from "../fixtures/index.ts";
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { openSession } from "../../../src/domain/sign-in/sessions.ts";
+import { loadDayPlans } from "../../../src/domain/booking/day-plans.ts";
+import { readOpsInputs } from "../../../src/domain/platform/ops-settings.ts";
 import { appFor, fakeDependencies, fakeQueue, markDatabase, NOW, provedNumberCode, request } from "../helpers.ts";
 import { ADDRESS, pincode, VISITOR, post, site, BOOKED_MORNING } from "./consultations-fixtures.ts";
 
@@ -20,7 +22,7 @@ beforeEach(async () => {
 });
 
 // A consultation and fit in one visit (docs/decisions/0105-a-consultation-and-fit-in-one-visit.md):
-// the form books the consultation alone, or the consultation and the first fit in one visit, held for both, with
+// the form books the consultation alone, or the consultation and the first fit in one visit, held for two hours, with
 // nothing paid until the client is fitted. It replaces the consultation with the first fit to follow (item 68), whose
 // request the form no longer writes, so the tests of that request went with it.
 describe("a consultation and fit in one visit", () => {
@@ -78,7 +80,7 @@ describe("a consultation and fit in one visit", () => {
     expect(await count("SELECT COUNT(*) AS n FROM people")).toBe(0);
   });
 
-  it("holds the consultation's hour and the fit's three with nothing paid, costing nothing if missed or moved", async () => {
+  it("holds the one visit's two hours with nothing paid, costing nothing if missed or moved", async () => {
     const answer = await book({ one_visit: true });
     expect(answer.status).toBe(201);
     expect(await answer.json()).toEqual({
@@ -103,7 +105,7 @@ describe("a consultation and fit in one visit", () => {
       {
         type: "first_fit",
         tier: "standard",
-        minutes: 240,
+        minutes: 120,
         amount: 0,
         one_visit: 1,
         late_fee_ex_gst: null,
@@ -121,7 +123,7 @@ describe("a consultation and fit in one visit", () => {
     ]);
   });
 
-  it("is booked for four hours, marked as one visit, and its client told so", async () => {
+  it("is booked for two hours, marked as one visit, and its client told so", async () => {
     await book({ one_visit: true });
 
     const visit = await env.DB.prepare("SELECT type, one_visit, window_start, window_end FROM appointments").first();
@@ -129,7 +131,7 @@ describe("a consultation and fit in one visit", () => {
       type: "first_fit",
       one_visit: "booked",
       window_start: "2026-09-23T03:30:00.000Z",
-      window_end: "2026-09-23T07:30:00.000Z",
+      window_end: "2026-09-23T05:30:00.000Z",
     });
     const told = await env.DB.prepare("SELECT kind FROM outbound_messages").all();
     expect(told.results).toEqual([{ kind: "consultation_confirmation" }]);
@@ -205,7 +207,7 @@ describe("a consultation and fit in one visit", () => {
     ]);
   });
 
-  it("leaves nothing behind when its three hours are not free", async () => {
+  it("leaves nothing behind when its two hours are not free", async () => {
     await env.DB.prepare("UPDATE technicians SET active = 0").run();
     expect((await book({ one_visit: true })).status).toBe(409);
     expect(await count("SELECT COUNT(*) AS n FROM people")).toBe(0);
@@ -237,12 +239,42 @@ describe("a consultation and fit in one visit", () => {
     });
   });
 
-  it("holds the first hair system ops offer, for the consultation's length and its own, the client choosing at the visit", async () => {
+  it("holds the first hair system ops offer, for the one visit's two hours, the client choosing at the visit", async () => {
     await env.DB.prepare("UPDATE services SET retired_date = '2026-09-01' WHERE kind = 'first_fit'").run();
     await aPackage({ code: "essential", name: "Mane Man Essential", firstFit: 3_200_000 });
 
     expect((await book({ one_visit: true })).status).toBe(201);
     const held = await env.DB.prepare("SELECT type, tier, minutes, amount FROM slot_holds").first();
-    expect(held).toEqual({ type: "first_fit", tier: "essential", minutes: 240, amount: 0 });
+    expect(held).toEqual({ type: "first_fit", tier: "essential", minutes: 120, amount: 0 });
+  });
+
+  it("holds it for as long as ops set in the console", async () => {
+    await env.DB.prepare(
+      "INSERT INTO ops_settings (name, value, set_by, set_at) VALUES ('one_visit_minutes', '150', 'ops@localhost', ?1)",
+    )
+      .bind(NOW.toISOString())
+      .run();
+    expect((await book({ one_visit: true })).status).toBe(201);
+    expect(await env.DB.prepare("SELECT minutes FROM slot_holds").first()).toEqual({ minutes: 150 });
+  });
+
+  it("takes its own two hours of the technician's day once booked, though its first fit is booked for three", async () => {
+    const fit = await env.DB.prepare(
+      "SELECT minutes FROM services WHERE kind = 'first_fit' AND tier = 'standard'",
+    ).first();
+    expect(fit).toEqual({ minutes: 180 });
+    expect((await book({ one_visit: true })).status).toBe(201);
+
+    const plans = await loadDayPlans({
+      db: env.DB,
+      technicianIds: ["t1"],
+      from: "2026-09-23",
+      to: "2026-09-23",
+      now: NOW,
+      inputs: readOpsInputs(env.DB, NOW),
+    });
+    expect(plans.booked("t1", "2026-09-23").map(({ start, end }) => ({ start, end }))).toEqual([
+      { start: 9 * 60, end: 11 * 60 },
+    ]);
   });
 });

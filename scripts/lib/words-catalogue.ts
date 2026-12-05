@@ -56,6 +56,9 @@ const PAGES: Readonly<Record<string, string>> = {
 /** Exports that hold no copy to change: structured details, and the staging-only placeholder tag. */
 const LOCKED_EXPORTS: ReadonlySet<string> = new Set(["contact/business", "home/placeholderTag"]);
 
+/** Lines a console setting says, so the Words page lists none of them: the one visit's length (Settings › Booking). */
+const SETTING_LINES: ReadonlySet<string> = new Set(["site:service/visitLength.oneVisit"]);
+
 /**
  * Keys whose values are not copy to change here: links, files, slugs, numerals and settings, the lists of our cities,
  * and a consent's one line, whose words are its notice's (src/config/notices.ts).
@@ -73,8 +76,8 @@ function isCopy(text: string): boolean {
 
 function linesOf(prefix: string, group: string, where: string, value: unknown): WordLine[] {
   if (typeof value === "string") {
-    if (NOT_COPY.test(prefix) || !isCopy(value)) return [];
     const key = `site:${prefix}`;
+    if (NOT_COPY.test(prefix) || !isCopy(value) || SETTING_LINES.has(key)) return [];
     return [{ key, surface: "site", group, where, text: value, reviewed: isReviewed(key, value) }];
   }
   if (Array.isArray(value))

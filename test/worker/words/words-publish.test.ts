@@ -32,6 +32,7 @@ const siteWords = async () =>
     id: string | null;
     words: object;
     care_times: { opens: number; closes: number };
+    one_visit_minutes: number;
   }>();
 
 beforeEach(async () => {
@@ -90,8 +91,18 @@ describe("publishing the site's words", () => {
     expect(await onSite(HERO)).toBe(true);
   });
 
-  // The site says its own visit lengths, whatever the console books a kind of visit for.
-  it("tells the site's build no visit lengths", async () => {
-    expect(Object.keys(await siteWords())).toEqual(["id", "published_at", "words", "care_times"]);
+  // The site says its own visit lengths, whatever the console books a kind of visit for, but the one visit's.
+  it("tells the site's build how long ops book a one visit for, and no other length", async () => {
+    expect(Object.keys(await siteWords())).toEqual(["id", "published_at", "words", "care_times", "one_visit_minutes"]);
+    expect((await siteWords()).one_visit_minutes).toBe(120);
+  });
+
+  it("gives the site's build the one visit's length as ops set it in the console", async () => {
+    await env.DB.prepare(
+      "INSERT INTO ops_settings (name, value, set_by, set_at) VALUES ('one_visit_minutes', '150', 'ops@localhost', ?1)",
+    )
+      .bind(NOW.toISOString())
+      .run();
+    expect((await siteWords()).one_visit_minutes).toBe(150);
   });
 });
