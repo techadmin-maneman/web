@@ -195,6 +195,37 @@ describe("POST /api/lead/served", () => {
     expect(await rows("SELECT COUNT(*) AS n FROM conversions")).toEqual([{ n: 0 }]);
   });
 
+  // Someone who asked that nothing more of theirs go to Google or Meta: the lead is recorded, and the page sends none.
+  it("counts no Lead for the ads where the number stopped sharing", async () => {
+    await leave();
+    await env.DB.prepare(
+      `INSERT INTO person_attribution (person_id, sharing_stopped_at, sharing_stopped_by, updated_at)
+       SELECT id, ?1, 'care@maneman.in', ?1 FROM people WHERE true
+       ON CONFLICT (person_id) DO UPDATE SET sharing_stopped_at = excluded.sharing_stopped_at`,
+    )
+      .bind(NOW.toISOString())
+      .run();
+
+    const answer = await serve(await bookPressed());
+
+    expect(await answer.json()).toEqual({ counted: false });
+    expect(await rows("SELECT meta_state, meta_error FROM conversions")).toEqual([
+      { meta_state: "skipped", meta_error: "sharing_stopped" },
+    ]);
+  });
+
+  it("refuses an eleventh Book in a day for one number", async () => {
+    await leave();
+    for (let press = 0; press < 10; press++) {
+      const answer = await serve(await bookPressed({ event_id: crypto.randomUUID() }));
+      expect(answer.status).toBe(201);
+    }
+
+    const eleventh = await serve(await bookPressed({ event_id: crypto.randomUUID() }));
+    expect(eleventh.status).toBe(429);
+    expect(await eleventh.json()).toMatchObject({ error: { code: "rate_limited" } });
+  });
+
   // A visit asked for after the lead was left, in the app, by ops or through an invite: they are followed up already.
   it("counts no Lead for a number that has asked for a visit since its lead, and answers it as any other", async () => {
     await leave();

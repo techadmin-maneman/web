@@ -23,6 +23,9 @@ interface RateLimit {
 /** Address suggestions one asker may have in a day, so no one asker can spend the day's geocode ceiling. */
 const SUGGESTIONS_PER_DAY = 120;
 
+/** The times one proved number may press /book's Book in a day: Back and Book again, and another pincode, many times over. */
+const BOOK_PRESSES_PER_DAY = 10;
+
 /** The times one client may hold in an hour. */
 export const HOLDS_PER_HOUR = 30;
 
@@ -44,6 +47,8 @@ export const RATE_LIMITS = {
   // puts many people behind one address (docs/decisions/0285-every-site-booking-is-a-sign-in.md).
   "form:code:ip": { per: "day", limit: (settings) => settings.leadIpDailyLimit },
   "form:code:mobile": { per: "day", limit: (settings) => settings.login.codeMobileDailyLimit },
+  // /book's Book, by the proved number (docs/decisions/0362-the-number-proved-and-the-area-first.md).
+  "lead_served:mobile": { per: "day", limit: BOOK_PRESSES_PER_DAY },
 
   // The try-on (docs/decisions/0014-try-on-api.md), and its result messages to one number (ADR 0104).
   "tryon:upload:ip": { per: "hour", limit: (settings) => settings.tryon.uploadIpHourlyLimit },

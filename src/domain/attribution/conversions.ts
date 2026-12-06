@@ -3,7 +3,11 @@
 // browser, so its server copy is not for Google. The others are recorded beside the writes that bring them about
 // (./conversion-upkeep.ts).
 
-/** Records the lead's conversion, once, and whether this was the once; a test record's is never sent. */
+/**
+ * Records the lead's conversion, once; a test record's is never sent. Whether the ads are to hear of it from this
+ * record: not where it was recorded already, nor for a test record, nor for someone who asked that nothing more of
+ * theirs go to Google or Meta.
+ */
 export async function recordLeadConversion(
   db: D1Database,
   lead: {
@@ -26,9 +30,10 @@ export async function recordLeadConversion(
          CASE WHEN p.test_record = 1 THEN 'test_record' WHEN pa.sharing_stopped_at IS NOT NULL THEN 'sharing_stopped' END,
          ?4, 'skipped', 'browser_only', ?4
        FROM people p LEFT JOIN person_attribution pa ON pa.person_id = p.id WHERE p.id = ?3
-       ON CONFLICT DO NOTHING`,
+       ON CONFLICT DO NOTHING
+       RETURNING meta_state`,
     )
     .bind(lead.eventId, lead.leadId, lead.personId, at, lead.sourceUrl)
-    .run();
-  return written.meta.changes > 0;
+    .first<{ meta_state: string }>();
+  return written?.meta_state === "pending";
 }

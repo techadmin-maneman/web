@@ -1798,6 +1798,42 @@ Request body:
 }
 ```
 
+**429**: rate_limited: this number has pressed Book too many times today
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "rate_limited"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
 ### POST /api/landings
 
 A page's report of its visitor's landing, kept where it is their first or a campaign's
@@ -5950,7 +5986,7 @@ Frappe HR's webhook: employees and leave
   "properties": {
     "counted": {
       "type": "boolean",
-      "description": "Whether this Book was the lead's Lead, so the page sends its own with the same event_id. False for a lead counted already, for a client's number, and where no lead was left in the last day."
+      "description": "Whether this Book was the lead's Lead for the ads, so the page sends its own with the same event_id. False for a lead counted already, for a client's number, where no lead was left in the last day, and for a test record or a number that stopped sharing with Google and Meta."
     }
   },
   "required": [
