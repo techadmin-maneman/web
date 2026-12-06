@@ -47,7 +47,8 @@ const COHORT_SENDS_PART: Part = {
   fields: {
     name: words("Group"),
     template: named("Message", COHORT_TEMPLATE_NAMES),
-    created_at: time("Sent"),
+    created_at: time("Written"),
+    sent_at: time("Sent"),
   },
 };
 

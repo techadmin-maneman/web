@@ -19,7 +19,7 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 | Usage measurement turned off or on | `usage_choices` | Someone who turned it off since `<T>` is measured again | Adding the rows since `<T>`: they are only ever added |
 | The keys PostHog measures people under | `usage_keys` | A key made since `<T>` is made again, the same, when next asked for | Adding the rows since `<T>` from the copy |
 | The PostHog cohorts the console shows, and who is in each | `usage_cohorts`, `usage_cohort_members` | A cohort's members are as they stood at `<T>` until PostHog next calculates it | Nothing: the hourly sync reads each cohort again once PostHog has calculated it again |
-| The milestones PostHog hears of | `usage_events` | A visit booked or done, a payment, a refund, a visit missed or an issue raised since is never sent | Adding the rows since `<T>` from the copy |
+| The milestones PostHog hears of | `usage_events` | A visit booked or done, a payment, a refund, a visit missed, an issue raised or a cohort message sent since is never sent | Adding the rows since `<T>` from the copy |
 | Terms agreed to | `terms_acceptances` | A booking made since `<T>` has no record of the terms its client agreed to | Adding the rows since `<T>`: they are only ever added |
 | Erasures still to finish in the CRM | `erasure_follow_ups` | An erasure made since `<T>` is not on Tasks for Care to finish in Zoho, and one finished since is again | Adding a row for each erasure since `<T>` from `people.erased_at`; close again any finished since |
 | Revoked sessions and phones | `sessions`, `technician_devices` | A lost phone, or a session that was ended, works again | Revoking again: a phone in the console, a client's session with `sessions.revoked_at` |

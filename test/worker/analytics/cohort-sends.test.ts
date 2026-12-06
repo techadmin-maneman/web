@@ -55,6 +55,9 @@ async function sent(personId: string, template: string, at = NOW.toISOString()):
   return id;
 }
 
+/** Their cohort messages, as the copy of their data gives them. */
+const copyOf = async (personId: string) => (await readPersonData(env.DB, env.BACKUPS, personId)).cohort_sends;
+
 beforeEach(async () => {
   await markDatabase();
 });
@@ -112,8 +115,8 @@ describe("a client's cohort messages", () => {
     const asha = await client("Asha Rao");
     await sent(asha, "cohort_app_v1");
 
-    expect((await readPersonData(env.DB, env.BACKUPS, asha)).cohort_sends).toEqual([
-      { name: "Booked, never paid", template: "cohort_app_v1", created_at: NOW.toISOString() },
+    expect(await copyOf(asha)).toEqual([
+      { name: "Booked, never paid", template: "cohort_app_v1", created_at: NOW.toISOString(), sent_at: null },
     ]);
     await erasePerson({ env, personId: asha, now: NOW, log: createLogger() });
     const left = await env.DB.prepare("SELECT COUNT(*) AS n FROM cohort_sends WHERE person_id = ?1")
@@ -317,5 +320,8 @@ describe("a cohort's message, once its turn comes", () => {
         state: "pending",
       },
     ]);
+    // Their own copy says the same: written for both, sent to the one it left for.
+    expect(await copyOf(asha)).toMatchObject([{ sent_at: LEFT.toISOString() }]);
+    expect(await copyOf(neha)).toMatchObject([{ sent_at: null }]);
   });
 });

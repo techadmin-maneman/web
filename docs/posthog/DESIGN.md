@@ -259,7 +259,7 @@ As built in PR 2, the decision is [ADR 0366](../decisions/0366-posthog-cohorts-i
   STOP or withdrew any WhatsApp consent, anyone marked not to be contacted, erased clients and test records. Those
   who asked us to stop sharing with Google and Meta stay on it: that is about ads, not calls. The list says the call
   is about the person's own visit, quote or problem, never a sales pitch (India's telemarketing rules, TRAI).
-- Each send is an Activity entry and a PostHog event ("Sent a cohort message"), so Growth can see whether the message
+- Each send is an Activity entry and a PostHog event ("Cohort message sent"), so Growth can see whether the message
   moved the cohort.
 
 ## 6. Phases

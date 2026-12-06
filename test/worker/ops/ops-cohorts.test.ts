@@ -20,6 +20,7 @@ import {
 } from "../helpers.ts";
 import { aConsent, anAddress } from "../fixtures/index.ts";
 import { writeRow } from "../fixtures/rows.ts";
+import { racedBy } from "../booking/raced-db.ts";
 import { OTHER, PERSON, MOBILE, person } from "./ops-clients-fixtures.ts";
 import { enforce, listStaff, opsAs, person as staff } from "./staff-fixtures.ts";
 
@@ -201,6 +202,42 @@ describe("POST /api/cohorts/{id}/sends", () => {
     expect(await again.json()).toMatchObject({ error: { code: "nobody_to_send" } });
     expect(queue.sent).toHaveLength(1);
     expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM audit_log WHERE action = 'cohort.send'").first("n")).toBe(1);
+  });
+
+  // Another confirm's rows come between this one's plan and its batch, which then writes only who they left.
+  it.each([
+    ["to some of them", [PERSON], { status: 200, sent: 1 }],
+    ["to them all", [PERSON, OTHER], { status: 409, sent: 0 }],
+  ])("sends and logs only those left where another send just went %s", async (_which, had, expected) => {
+    await twoMembers();
+    await aConsent(OTHER, { purpose: "whatsapp_launches", notice_version: "whatsapp-launches-v1" });
+    const queue = fakeQueue();
+    const sentFirst = () =>
+      env.DB.batch(
+        had.map((id) =>
+          env.DB.prepare(
+            `INSERT INTO cohort_sends (id, cohort_id, person_id, template, created_at)
+             VALUES (?1, 41, ?2, 'cohort_app_v1', ?3)`,
+          ).bind(`first-${id}`, id, AT),
+        ),
+      );
+    const res = await sendTo(
+      ops,
+      41,
+      { template: "cohort_app_v1", confirm: true },
+      { MESSAGE_QUEUE: queue, DB: racedBy(sentFirst, "INSERT INTO cohort_sends") },
+    );
+
+    expect(res.status).toBe(expected.status);
+    const body = await res.json();
+    expect(body).toMatchObject(
+      expected.sent === 0 ? { error: { code: "nobody_to_send" } } : { sending: expected.sent, sent: true },
+    );
+    expect(queue.sent).toHaveLength(expected.sent);
+    const logged = await env.DB.prepare(
+      "SELECT json_extract(detail, '$.sent') AS sent FROM audit_log WHERE action = 'cohort.send'",
+    ).all();
+    expect(logged.results).toEqual(expected.sent === 0 ? [] : [{ sent: expected.sent }]);
   });
 
   it("reaches only the caller's own places", async () => {

@@ -41,7 +41,8 @@ export const RESTORE_GROUPS: readonly RestoreGroup[] = [
   {
     what: "The milestones PostHog hears of",
     tables: ["usage_events"],
-    leftAtT: "A visit booked or done, a payment, a refund, a visit missed or an issue raised since is never sent",
+    leftAtT:
+      "A visit booked or done, a payment, a refund, a visit missed, an issue raised or a cohort message sent since is never sent",
     putBackBy: "Adding the rows since `<T>` from the copy",
   },
   {

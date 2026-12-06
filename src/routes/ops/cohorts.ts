@@ -233,7 +233,7 @@ function registerCohortSends(app: App): void {
     );
     await db.batch([...statements, auditStatementCountingSends(db, entry, now, ids)]);
     const written = await writtenSends(db, sends);
-    // Confirmed at once by another, or a second tap: this one wrote no one, and logged nothing.
+    // Confirmed at once by another, or a second tap: this one wrote no one, so it has no entry of its own.
     if (written.length === 0) return refuse(c, "nobody_to_send");
     await queuePacedMessages(
       c,

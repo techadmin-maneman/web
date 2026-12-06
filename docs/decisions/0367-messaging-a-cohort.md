@@ -22,7 +22,9 @@ one: a WhatsApp message to the members who agreed to hear from us, and a list of
    then: one withdrawn meanwhile stops it, and an erased client's row is gone. A cohort's message is WhatsApp's alone,
    as the nudges are: no alert is written beside it in the app.
 3. **A client's cohort messages are theirs.** The data export gives them as "Our messages to the groups you were in",
-   by group and message; erasure deletes them, the messages keeping their kind and date.
+   by group and message, with when it was written and, once it left, when it was sent; erasure deletes them, the
+   messages keeping their kind and date. They outlive turning measurement off, which deletes the client's groups: the
+   gap is counted from them.
 4. **A STOP reply is a no.** A STOP withdraws what the client gave and records their no to each WhatsApp purpose they
    had said nothing on (`stopByReply`, `src/domain/messages/stop-messages.ts`), so a client who replied STOP is never
    on a call list, whatever they had agreed to; it is answered only where it withdrew a yes. The withdrawals and the
@@ -41,9 +43,9 @@ one: a WhatsApp message to the members who agreed to hear from us, and a list of
    places: without `confirm` it answers who the template would reach and writes nothing; with it, it writes each
    member's row and message in one batch, with a `cohort.send` audit entry (the template, the sends written, counted
    from the rows the batch wrote, and the number to call), then queues the messages in the paced line. A confirm with no
-   one left to send to, or that wrote no one because another was confirmed at once, is refused (`nobody_to_send`) and
-   logs nothing. Where MSG91 sends, a template still in `AWAITING_APPROVAL` is
-   refused (`template_awaiting`): MSG91 would skip every message while the rows held their members back for the gap.
+   one left to send to, or that wrote no one because another was confirmed at once, is refused (`nobody_to_send`), with
+   no `cohort.send` entry. Where MSG91 sends, a template still in `AWAITING_APPROVAL` is refused (`template_awaiting`):
+   MSG91 would skip every message while the rows held their members back for the gap.
    `GET /api/cohorts/{id}/calls`, for Growth and Customer Care, lists those to call, in their own places: each one's
    name, city and number.
 8. **PostHog is told of a message as it leaves**, by the queue that sends it (`src/queues/messaging.ts`), as "Cohort
