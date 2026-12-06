@@ -51,9 +51,10 @@ approved on 6 December 2026: `design/site-redesign/boards/PhoneCity.dc.html` and
    one could be sent takes three lines; 175 px on a laptop, where Book refused for want of a connection takes two.
    What went wrong wraps within its row, so a long line never widens a step and moves what is beside it, and beneath
    the code's boxes one line shows at a time: a new code refused takes the place of the note that one was sent. A
-   wrong field that is on screen gets the focus without a scroll (`site/src/islands/useInvalidFocus.ts`). A step's
-   button keeps its width while it sends, and Cloudflare's box, which holds its token from the first focus, takes no
-   room.
+   wrong field that is on screen gets the focus without a scroll (`site/src/islands/useInvalidFocus.ts`). While a
+   step's button sends, /book's sending mark takes its word's place, as in a phone's square, so the button keeps its
+   width. Cloudflare's box, which holds its token from the first focus, takes room only while a challenge asks the
+   visitor to act: Turnstile then marks it `data-challenge` (`packages/web-kit/turnstile.ts`).
 8. **The cookie bar waits for the hero.** On a phone it covered the form's line and its errors. On a page whose hero
    books, the bar asks once the hero has scrolled away, as the foot bar shows (owner, 6 December 2026). Tracking starts
    as it does on every page, and Cookie choices in the footer still brings the bar back at once.

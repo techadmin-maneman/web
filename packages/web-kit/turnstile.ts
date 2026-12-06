@@ -1,7 +1,8 @@
 // Cloudflare Turnstile, the check the site's forms and the client app's login
 // carry. Neither design has a slot for it, so the managed widget renders with
 // appearance "interaction-only": invisible unless Cloudflare needs the visitor
-// to act. Each front end keeps its own site keys (docs/turnstile.md).
+// to act, when its container carries data-challenge, for a screen to make room.
+// Each front end keeps its own site keys (docs/turnstile.md).
 
 import { scriptAddress } from "./trusted-scripts.ts";
 
@@ -20,6 +21,8 @@ interface TurnstileApi {
       callback: (token: string) => void;
       "expired-callback": () => void;
       "error-callback": () => void;
+      "before-interactive-callback": () => void;
+      "after-interactive-callback": () => void;
     },
   ): string;
   reset(widget: string): void;
@@ -92,6 +95,12 @@ export function turnstileWidget(container: HTMLElement, siteKey: string, ground:
           },
           "error-callback": () => {
             settle(null);
+          },
+          "before-interactive-callback": () => {
+            container.toggleAttribute("data-challenge", true);
+          },
+          "after-interactive-callback": () => {
+            container.toggleAttribute("data-challenge", false);
           },
         });
         return turnstile;

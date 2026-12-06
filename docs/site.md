@@ -59,7 +59,7 @@ The site and the landing give no prices (`docs/decisions/0103-the-home-pages-fir
 
 The site shows six consent notices, each the backend's, in `src/config/notices.ts`: the try-on's photograph and gate notices, the booking form's agreement on `/book` and `/r/:code`, the waitlist's agreement and its optional launch alert, and the one line a city page's hero form is agreed under, `landing-line-v1` (ADR 0364) (`notices` in `site/src/content/site.ts`). The page shows that text, and a consent row records its version. The try-on's two, `photo-v5` and `gate-v5`, send its look to WhatsApp only, name YouCam and WhatsApp as the services the photograph and the look pass through, and keep a client's try-on (ADR 0104, ADR 0084); every build shows them, with the privacy page's try-on sentences to match, so production's build refuses until counsel approves them (`docs/open-points.md`, item 146).
 
-- **Once counsel approves a notice,** add its version to `APPROVED_NOTICES` in `site.ts`.
+- **Once a notice is approved,** by counsel or, as for the city hero's `landing-line-v1` (ADR 0364), by the owner, add its version to `APPROVED_NOTICES` in `site/src/content/site/notices.ts`.
 - **To change the wording,** add a new version in `src/config/notices.ts`, point `CURRENT_NOTICE` at it, and approve that version. A published version is never edited.
 
 The privacy and terms pages (`legalPages` in `site.ts`) carry `approved` too. Their Phase 2 wording is a draft, so production's build refuses until counsel approves it.

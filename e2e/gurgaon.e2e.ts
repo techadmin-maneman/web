@@ -418,6 +418,29 @@ test("holds a step's button at its width while it sends, so nothing beside it mo
   await expect(form.code).toBeFocused();
 });
 
+// Cloudflare's box holds its hidden token from the first focus and takes no room; should Cloudflare ask the visitor to
+// act, its challenge sits beneath the step as far as /book draws it.
+test("leaves room beneath the step only for a challenge Cloudflare shows", async ({ page }) => {
+  await mockApi(page);
+  await openGurgaon(page);
+  const form = heroForm(page);
+  await form.name.click();
+  const box = form.part.locator("div:has(> div > input[name=cf-turnstile-response])");
+  await expect(box).toBeAttached();
+  // Measured each time: a challenge showing is the one state that moves the hero.
+  const gap = async () => {
+    const line = await form.part.getByText(/^By booking/).boundingBox();
+    return Math.round(((await box.boundingBox())?.y ?? 0) - ((line?.y ?? 0) + (line?.height ?? 0)));
+  };
+  expect(await gap()).toBe(0);
+
+  await page.evaluate(() => {
+    (window as unknown as { turnstileChallenge: () => void }).turnstileChallenge();
+  });
+  await expect(box).toHaveAttribute("data-challenge");
+  expect(await gap()).toBe(8);
+});
+
 // A visitor who knows their area by its name sees every area it matches, below the hero, and can pick the last.
 test("drops a typed name's areas below the hero, each one there to pick", async ({ page }) => {
   await mockApi(page);

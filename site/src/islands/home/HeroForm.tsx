@@ -47,8 +47,8 @@ function goToBook(person: PersonFields, answer: PincodeAnswer): void {
 }
 
 /**
- * What a step's button says: its word, or while it sends, what /book's says then. A laptop's holds both in one place,
- * the other hidden, so it keeps the wider one's width and nothing beside it moves.
+ * What a step's button says: its word, or while it sends, /book's sending mark in the word's place, the button named as
+ * /book's is then. It keeps the word's width, so nothing beside it moves.
  */
 function Go(props: { label: string; sending: boolean; sendingLabel: string; tall?: boolean }) {
   const words = props.sending ? props.sendingLabel : props.label;
@@ -64,10 +64,7 @@ function Go(props: { label: string; sending: boolean; sendingLabel: string; tall
       <span class={styles.arrow}>{props.sending ? <Icon d={ICONS.sending} size="xs" /> : ARROW}</span>
       <span class={styles.words}>
         <span class={props.sending ? styles.hidden : undefined}>{props.label}</span>
-        <span class={props.sending ? undefined : styles.hidden}>
-          <Icon d={ICONS.sending} size="xs" />
-          {props.sendingLabel}
-        </span>
+        {props.sending && <Icon d={ICONS.sending} size="xs" />}
       </span>
     </Button>
   );
@@ -366,8 +363,7 @@ export default function HeroForm(props: { turnstileSiteKey: string }) {
             }}
           />
         )}
-        {/* No margin: Cloudflare's box holds its token from the first focus, so a margin would push past the floor. */}
-        <div ref={first.form.box} />
+        <div ref={first.form.box} class={styles.turnstile} />
       </form>
       {at === "pincode" && <PincodeStep pincode={pincode} />}
       {at === "answer" && pincode.answer !== null && (
