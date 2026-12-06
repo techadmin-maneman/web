@@ -182,8 +182,9 @@ export function usePincode() {
   const panel = useRef<HTMLElement>(null);
   const answerHeading = useRef<HTMLHeadingElement>(null);
   const field = useRef<HTMLInputElement>(null);
-  // Where focus goes once the pincode's answer has drawn, or gone again.
+  // Where focus goes once the pincode's answer has drawn, or gone again, or drawn on the next step.
   const focusNext = useRef<"answer" | "field" | null>(null);
+  const [revealed, setRevealed] = useState(0);
   const { toCheck, checkBrought } = useWaking(field, setPincode);
   const changing = useChange(show);
 
@@ -196,7 +197,7 @@ export function usePincode() {
     }
     if (focusNext.current === "field") field.current?.focus();
     focusNext.current = null;
-  }, [answer]);
+  }, [answer, revealed]);
 
   const placesFound = usePlaces(toCheck);
 
@@ -235,6 +236,12 @@ export function usePincode() {
     setAnswer(next);
   }
 
+  /** The answer as the page moves on to the step it leads to, /book's Book: focus and the view go to it there. */
+  function reveal() {
+    focusNext.current = "answer";
+    setRevealed((count) => count + 1);
+  }
+
   return {
     pincode,
     setPincode,
@@ -244,6 +251,7 @@ export function usePincode() {
     checking,
     check,
     show,
+    reveal,
     checkBrought,
     ...changing,
     panel,

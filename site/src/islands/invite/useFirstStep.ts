@@ -7,6 +7,7 @@ import { AD_NOTICE } from "@rules/config/notices.ts";
 import { phoneHash, track } from "../../lib/analytics.ts";
 import { leadServed, leaveLead, type PincodeAnswer } from "../../lib/api.ts";
 import { readAttribution } from "../../lib/visit.ts";
+import { booking as words } from "../../content/site.ts";
 import { useNumberCode } from "../useNumberCode.ts";
 import { PERSON_START } from "./person.ts";
 import type { PincodeCheck } from "./usePincode.ts";
@@ -31,13 +32,18 @@ const sameAs = (kept: PersonFields, fields: PersonFields): boolean =>
   fields.terms === true;
 
 /**
- * Focus follows the step: to the pincode, or its answer, as the code opens it, a society link's pincode checked then;
- * to the number as Change brings it back.
+ * Focus follows the step: to the code as one is sent; to the pincode, or its answer, as the code opens it, a society
+ * link's pincode checked then; to the number as Change brings it back.
  */
 function useFocusFollows(pincode: PincodeCheck, element: { readonly current: HTMLFormElement | null }) {
+  const [sent, setSent] = useState(0);
   const [opened, setOpened] = useState(0);
   const [changed, setChanged] = useState(0);
   const { field, answerHeading, checkBrought } = pincode;
+
+  useEffect(() => {
+    if (sent > 0) element.current?.querySelector<HTMLInputElement>("#book-you-code")?.focus();
+  }, [sent, element]);
 
   useEffect(() => {
     if (opened === 0) return;
@@ -51,6 +57,9 @@ function useFocusFollows(pincode: PincodeCheck, element: { readonly current: HTM
   }, [changed, element]);
 
   return {
+    toCode: () => {
+      setSent((count) => count + 1);
+    },
     toPincode: () => {
       setOpened((count) => count + 1);
     },
@@ -89,15 +98,20 @@ function useBook(
     );
     setSending(false);
     if (sent.ok) {
-      void phoneHash(mobile).then((hash) => {
-        track({ name: "generate_lead", page: "book", event_id: eventId, phone_hash: hash });
-      });
+      // Only the press that counted the lead is the ads' Lead: not one after a reload, another pincode, or a client's.
+      if (sent.body.counted) {
+        void phoneHash(mobile).then((hash) => {
+          track({ name: "generate_lead", page: "book", event_id: eventId, phone_hash: hash });
+        });
+      }
       props.onKept(fields, answer);
       return;
     }
     // A code entered more than 30 minutes ago no longer proves the number: a new one is sent to it.
-    if (sent.code === "number_not_proved") onNotProved(event);
-    else setFailure(refusal(sent.code));
+    if (sent.code === "number_not_proved") {
+      setFailure(words.codeRenewed);
+      onNotProved(event);
+    } else setFailure(refusal(sent.code));
   }
 
   return { sending, failure, setFailure, book };
@@ -113,24 +127,16 @@ export function useFirstStep(props: FirstStepProps) {
   const digits = mobileToSend(fields);
   const isLeft = left !== null && sameAs(left, fields);
   const proof = isLeft ? numberCode.proofFor(digits) : null;
-  const codeWaiting = isLeft && proof === null && numberCode.waitingFor(digits);
+  // The code waits for the number it went to, whatever else changes meanwhile.
+  const codeWaiting = left !== null && mobileToSend(left) === digits && numberCode.waitingFor(digits);
 
   function askCode(event: Event) {
     const name = fields.name.trim();
-    void form.submit(
-      event,
-      (token) => numberCode.ask(digits, name, token),
-      () => undefined,
-    );
+    void form.submit(event, (token) => numberCode.ask(digits, name, token), focus.toCode);
   }
 
-  /** Continue: keeps the name and number as a lead, then sends the code, unless this tab has proved the number. */
-  function keepAndAsk(event: Event) {
-    // The same name and number again, after Change: kept already, so only a new code.
-    if (isLeft) {
-      askCode(event);
-      return;
-    }
+  /** Keeps the name and number as typed, with both boxes ticked, as a lead; then `then`. */
+  function keep(event: Event, then: () => void) {
     const attribution = readAttribution();
     const request = {
       name: fields.name.trim(),
@@ -145,16 +151,32 @@ export function useFirstStep(props: FirstStepProps) {
       (token, keyFor) => leaveLead({ ...request, turnstile_token: token }, keyFor(request)),
       () => {
         setLeft(fields);
-        if (numberCode.proofFor(digits) === null) askCode(event);
-        else focus.toPincode();
+        then();
       },
     );
   }
 
-  async function confirmCode(event: Event) {
+  /** Continue: keeps the name and number as a lead, then sends the code, unless this tab has proved the number. */
+  function keepAndAsk(event: Event) {
+    // The same name and number again, after Change: kept already, so only a new code.
+    if (isLeft) askCode(event);
+    else {
+      keep(event, () => {
+        if (numberCode.proofFor(digits) === null) askCode(event);
+        else focus.toPincode();
+      });
+    }
+  }
+
+  /** Confirm my number: a name or box changed while the code waited is kept first, and asks no new code. */
+  function confirmCode(event: Event) {
     event.preventDefault();
     form.clearFailure();
-    if ((await numberCode.confirm()) !== null) focus.toPincode();
+    const confirmed = async () => {
+      if ((await numberCode.confirm()) !== null) focus.toPincode();
+    };
+    if (isLeft) void confirmed();
+    else keep(event, () => void confirmed());
   }
 
   const booking = useBook(props, fields, proof, (event) => {
@@ -171,8 +193,10 @@ export function useFirstStep(props: FirstStepProps) {
     booking,
     submit: (event: Event) => {
       if (proof !== null) event.preventDefault();
-      else if (codeWaiting) void confirmCode(event);
-      else keepAndAsk(event);
+      else if (codeWaiting) {
+        booking.setFailure(null);
+        confirmCode(event);
+      } else keepAndAsk(event);
     },
     /** A pincode we serve waits for Book; one we do not goes on to the list. */
     answered: (checked: PincodeAnswer) => {

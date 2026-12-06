@@ -31,6 +31,8 @@ export const booking = {
   confirmNumber: "Confirm my number",
   /** Beside the number once its code is entered. */
   confirmed: "Confirmed",
+  /** Book, once the code entered no longer proves the number: a new one is on its way. */
+  codeRenewed: "Your WhatsApp code has expired. We’ve sent a new one.",
   saving: "One moment…",
   /** The name and number the first step kept, and the way back to them. */
   bookingFor: "For {name}, +91 {mobile}",

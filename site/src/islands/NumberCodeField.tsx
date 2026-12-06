@@ -8,8 +8,9 @@ import { TextButton } from "@maneman/ui/TextLink";
 import { useEffect, useRef } from "preact/hooks";
 import { numberCode as words } from "../content/site.ts";
 
-/** A page's classes for what is wrong beneath the field, and for where "Send again" stands. */
+/** A page's classes for the boxes, for what is wrong beneath them, and for where "Send again" stands. */
 export interface CodeFieldClasses {
+  readonly field: string | undefined;
   readonly error: string | undefined;
   readonly again: string | undefined;
 }
@@ -22,6 +23,8 @@ export function NumberCodeField(props: {
   classes: CodeFieldClasses;
   onInput: (code: string) => void;
   onAgain: (event: Event) => void;
+  /** False where the page moves focus to the field itself, as each code is sent, rather than as the field appears. */
+  focusOnShow?: boolean;
 }) {
   const { idPrefix, onInk, classes, failure } = props;
   const field = useRef<HTMLInputElement>(null);
@@ -29,9 +32,10 @@ export function NumberCodeField(props: {
   const errorId = `${idPrefix}-code-error`;
 
   // The field appears once the code is on its way, and is where the visitor goes next.
+  const focusOnShow = props.focusOnShow ?? true;
   useEffect(() => {
-    field.current?.focus();
-  }, []);
+    if (focusOnShow) field.current?.focus();
+  }, [focusOnShow]);
 
   return (
     <div data-ground={onInk ? "ink" : undefined}>
@@ -41,6 +45,7 @@ export function NumberCodeField(props: {
       <CodeField
         id={`${idPrefix}-code`}
         ref={field}
+        className={classes.field}
         label={words.label}
         value={props.code}
         invalid={bad}

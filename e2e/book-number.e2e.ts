@@ -23,6 +23,7 @@ import {
   AGREE_TERMS,
   leadsCounted,
   fillFirstStep,
+  COUNTED,
 } from "./book-fixtures.ts";
 
 /** A phone's width, where /book draws the client app's frame (ADR 0265). */
@@ -78,15 +79,17 @@ test("changing the number after the code closes the pincode, and sends a code to
 test("an expired proof asks for a new code at Book, and keeps the area", async ({ page }) => {
   await mockApi(page);
   const notProved = { status: 403, body: { error: { code: "number_not_proved", request_id: "r" } } };
-  const served = await servedCalls(page, [notProved, { status: 201, body: {} }]);
+  const served = await servedCalls(page, [notProved, COUNTED]);
   await openAtPincode(page);
   await checkPincode(page, SERVED.pincode);
   await page.getByRole("button", { name: siteCopy.booking.start }).click();
 
   await expect(page.getByLabel(siteCopy.numberCode.label)).toBeFocused();
+  await expect(page.getByText(siteCopy.booking.codeRenewed)).toBeVisible();
   expect(await leadsCounted(page)).toEqual([]);
   await enterNumberCode(page, siteCopy.booking.confirmNumber);
   await expect(page.getByRole("heading", { level: 2, name: new RegExp(SERVED.area) })).toBeFocused();
+  await expect(page.getByText(siteCopy.booking.codeRenewed)).toHaveCount(0);
   await bookServed(page);
   expect(served).toHaveLength(2);
   await expect.poll(async () => (await leadsCounted(page)).length).toBe(1);
@@ -107,6 +110,64 @@ test("back to the first step and Book again sends no second lead", async ({ page
   expect(leads).toHaveLength(1);
   expect(served).toHaveLength(1);
   expect(await leadsCounted(page)).toHaveLength(1);
+});
+
+// Book took focus nowhere as it went on, so a keyboard or a screen reader was left at the top of the page.
+test("Book takes focus to the area the visit is for", async ({ page }) => {
+  await mockApi(page);
+  await openForm(page);
+  await expect(page.getByRole("heading", { level: 2, name: new RegExp(SERVED.area) })).toBeFocused();
+});
+
+// A reload forgot the pincode Book went on with, so Back and Book again counted the lead twice (ADR 0362). The API
+// says which press counted it; the page tells the ads of that one alone.
+test("a Book the API had counted already tells the ads nothing", async ({ page }) => {
+  await mockApi(page);
+  const served = await servedCalls(page, [COUNTED, { status: 201, body: { counted: false } }]);
+  await openForm(page);
+  await expect.poll(async () => (await leadsCounted(page)).length).toBe(1);
+
+  await page.reload();
+  await expect(page.getByText("Step 2 · Your visit")).toBeVisible();
+  await page.goBack();
+  await bookServed(page);
+  expect(served).toHaveLength(2);
+  expect(await leadsCounted(page)).toEqual([]);
+});
+
+// Any change to the name or a box took the code's field away, and the next press sent a second code; the field coming
+// back took focus from where the visitor was typing.
+test("the code waits through a changed name, which is kept as the code is confirmed", async ({ page }) => {
+  await mockApi(page);
+  const leads = await leadCalls(page);
+  const asked: unknown[] = [];
+  await page.route("**/api/number-code", (route) => {
+    asked.push(route.request().postDataJSON());
+    return route.fulfill({ status: 202, json: { code_id: NUMBER_CODE_ID } });
+  });
+  await visit(page, "/book");
+  await fillFirstStep(page);
+  await page.getByRole("button", { name: siteCopy.booking.next }).click();
+  const code = page.getByLabel(siteCopy.numberCode.label);
+  await expect(code).toBeFocused();
+
+  await page.getByLabel(siteCopy.tryOn.gate.name).fill("Test Visitor Two");
+  await expect(code).toBeVisible();
+  const mobile = page.getByLabel(siteCopy.tryOn.gate.mobile);
+  await mobile.fill("981000000");
+  await expect(code).toHaveCount(0);
+  await mobile.pressSequentially("0");
+  await expect(code).toBeVisible();
+  await expect(mobile).toBeFocused();
+
+  await enterNumberCode(page, siteCopy.booking.confirmNumber);
+  await expect(page.getByLabel(referralCopy.referral.pincode.label)).toBeFocused();
+  await expect(page.getByText("Test Visitor Two")).toBeVisible();
+  expect(asked).toHaveLength(1);
+  expect(leads.map((call) => (call.postDataJSON() as { name: string }).name)).toEqual([
+    "Test Visitor",
+    "Test Visitor Two",
+  ]);
 });
 
 // The lead is ours once Continue is pressed, whether or not the code can be sent.
@@ -230,10 +291,7 @@ test("a kept proof that has run out is refused once, then a new code is asked an
   });
   await mockApi(page);
   const refused = { error: { code: "number_not_proved", request_id: "r" } };
-  const served = await servedCalls(page, [
-    { status: 403, body: refused },
-    { status: 201, body: {} },
-  ]);
+  const served = await servedCalls(page, [{ status: 403, body: refused }, COUNTED]);
   const sent: { number_code_id?: string }[] = [];
   await page.route("**/api/consultation", (route) => {
     sent.push(route.request().postDataJSON() as { number_code_id?: string });

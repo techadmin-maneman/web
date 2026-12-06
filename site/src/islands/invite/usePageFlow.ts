@@ -66,6 +66,7 @@ export function usePageFlow(invited: boolean, allowStateSwitch: boolean) {
       dispatch({ type: "kept", person, answer: checked });
       keepForReload(person);
       pushStep("form", checked);
+      pincode.reveal();
     },
     /** Back to the name and number, as the browser's Back would go. */
     changePerson: () => {

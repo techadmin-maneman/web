@@ -20,8 +20,8 @@ import styles from "./Invite.module.css";
 import { useFirstStep, type FirstStepProps } from "./useFirstStep.ts";
 import type { PersonFields } from "./useTurnstileForm.ts";
 
-/** The WhatsApp code's field, on the step's paper. */
-const CODE_FIELD: CodeFieldClasses = { error: styles.error, again: undefined };
+/** The WhatsApp code's field, on the step's paper, as the board draws it. */
+const CODE_FIELD: CodeFieldClasses = { field: styles.codeField, error: styles.error, again: undefined };
 
 type FirstStep = ReturnType<typeof useFirstStep>;
 
@@ -71,6 +71,7 @@ function PersonPart(props: { step: FirstStep }) {
               classes={CODE_FIELD}
               onInput={numberCode.setCode}
               onAgain={props.step.askCode}
+              focusOnShow={false}
             />
           )
         }
@@ -87,7 +88,7 @@ function PersonSend(props: { step: FirstStep }) {
   return (
     <>
       <Send
-        failure={form.failure}
+        failure={form.failure ?? props.step.booking.failure}
         marked={form.personBad.length}
         sending={form.sending || numberCode.checking}
         label={codeWaiting ? booking.confirmNumber : booking.next}

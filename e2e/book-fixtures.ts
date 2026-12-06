@@ -95,7 +95,7 @@ export async function mockApi(
     return route.fulfill({ json: pincode === SERVED.pincode ? SERVED : UNSERVED });
   });
   await page.route("**/api/lead", (route) => route.fulfill({ status: 201, json: {} }));
-  await page.route("**/api/lead/served", (route) => route.fulfill({ status: 201, json: {} }));
+  await page.route("**/api/lead/served", (route) => route.fulfill({ status: 201, json: COUNTED.body }));
   await page.route("**/api/consultation", (route) => {
     requests.push(route.request());
     const answer = answers.consultation ?? { status: 201, body: BOOKED };
@@ -225,11 +225,14 @@ export async function leadCalls(page: Page): Promise<Request[]> {
 }
 
 /** Book's calls for a served pincode, answered in turn by `answers`, the last for every call after it. */
-export async function servedCalls(page: Page, answers: readonly Answer[] = [{ status: 201, body: {} }]) {
+/** Book's answer for the press that counted the lead. */
+export const COUNTED = { status: 201, body: { counted: true } };
+
+export async function servedCalls(page: Page, answers: readonly Answer[] = [COUNTED]) {
   const calls: Request[] = [];
   await page.route("**/api/lead/served", (route) => {
     calls.push(route.request());
-    const answer = answers[Math.min(calls.length, answers.length) - 1] ?? { status: 201, body: {} };
+    const answer = answers[Math.min(calls.length, answers.length) - 1] ?? COUNTED;
     return route.fulfill({ status: answer.status, json: answer.body });
   });
   return calls;
