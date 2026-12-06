@@ -518,6 +518,7 @@
     }
 
     .unruled .checkLine {
+      min-height: var(--tap);
       padding-block: calc((var(--tap) - 1lh) / 2);
     }
 

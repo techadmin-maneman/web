@@ -9,6 +9,7 @@ import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { answer, fails, IMRAN, json, STOCK, type Answers, type OpsReply } from "./fixtures.ts";
 import { expectNoBoxInATable } from "./no-box-in-a-table.ts";
+import { expectFingerLines } from "./finger-lines.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
 import { stock } from "../../apps/ops/src/content/stock.ts";
 import { stockPlaces } from "../../apps/ops/src/content/stock-places.ts";
@@ -582,18 +583,23 @@ async function catchPrints(page: Page): Promise<() => Promise<string[]>> {
   return () => page.evaluate(() => (window as unknown as { printed: string[] }).printed);
 }
 
-test("opens a hair system’s labels after its delivery, the latest batch ticked, and prints them", async ({ page }) => {
+/** Stock opened, and a delivery of two of the hair system recorded from its head. */
+async function deliverTwo(page: Page): Promise<void> {
   await open(page, {
     "GET /api/stock": json(withPieces),
     "POST /api/stock/deliveries": json(withPieces),
     "GET /api/stock/units": json(UNITS),
   });
-  const printed = await catchPrints(page);
   const form = await recording(page);
   await form.getByLabel(stock.record.consumable).selectOption({ label: HAIR.name });
   await form.getByLabel(stock.record.quantity).fill("2");
   await form.getByRole("button", { name: stock.record.check }).click();
   await form.getByRole("button", { name: review.send }).click();
+}
+
+test("opens a hair system’s labels after its delivery, the latest batch ticked, and prints them", async ({ page }) => {
+  await deliverTwo(page);
+  const printed = await catchPrints(page);
 
   await showView(page, stock.views.names.labels);
   const labels = page.getByRole("region", { name: stockLabels.title });
@@ -756,4 +762,18 @@ test("meets WCAG 2.2 AA, no box in a table, with a movement being checked as wel
   await form.getByRole("button", { name: stock.record.check }).click();
   await expect(form.getByRole("group", { name: review.title })).toBeVisible();
   expect(await axeViolations(page)).toEqual([]);
+});
+
+test.describe("under a finger", () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 1440, height: 900 } });
+
+  test("ticks a batch of labels by a press anywhere on its line, each line a finger's height", async ({ page }) => {
+    await deliverTwo(page);
+
+    await showView(page, stock.views.names.labels);
+    const labels = page.getByRole("region", { name: stockLabels.title });
+    // Its views are tabs on a desk; the lines are measured on a phone.
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expectFingerLines(labels.getByRole("group", { name: stockLabels.batchesLegend }));
+  });
 });
