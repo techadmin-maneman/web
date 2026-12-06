@@ -101,6 +101,43 @@ test("an expired proof asks for a new code at Book, and keeps the area", async (
   await expect.poll(async () => (await leadsCounted(page)).length).toBe(1);
 });
 
+// The new code could not be sent: the form is open again, and says both why and what went wrong.
+test("an expired proof whose new code is refused says the code expired, and why no new one came", async ({ page }) => {
+  await mockApi(page);
+  await servedCalls(page, [{ status: 403, body: { error: { code: "number_not_proved", request_id: "r" } } }]);
+  let asked = 0;
+  await page.route("**/api/number-code", (route) =>
+    ++asked === 1
+      ? route.fulfill({ status: 202, json: { code_id: NUMBER_CODE_ID } })
+      : route.fulfill({ status: 429, json: { error: { code: "rate_limited", request_id: "r" } } }),
+  );
+  await openAtPincode(page);
+  await checkPincode(page, SERVED.pincode);
+  await page.getByRole("button", { name: siteCopy.booking.start }).click();
+
+  await expect(
+    page.getByText(`${siteCopy.booking.codeExpired} ${referralCopy.referral.errors.rateLimited}`),
+  ).toBeVisible();
+  await expect(page.getByLabel(siteCopy.numberCode.label)).toHaveCount(0);
+  await expect(page.getByLabel(siteCopy.tryOn.gate.mobile)).toBeFocused();
+  expect(asked).toBe(2);
+  expect(await leadsCounted(page)).toEqual([]);
+});
+
+// The eleventh Book in a day for one number is refused, and the step stays (ADR 0362).
+test("a refused Book says why, keeps the step, and tells the ads nothing", async ({ page }) => {
+  await mockApi(page);
+  await servedCalls(page, [{ status: 429, body: { error: { code: "rate_limited", request_id: "r" } } }]);
+  await openAtPincode(page);
+  await checkPincode(page, SERVED.pincode);
+  await page.getByRole("button", { name: siteCopy.booking.start }).click();
+
+  await expect(page.getByText(referralCopy.referral.errors.rateLimited)).toBeVisible();
+  await expect(page.getByText("Step 2 · Your visit")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: siteCopy.booking.start })).toBeVisible();
+  expect(await leadsCounted(page)).toEqual([]);
+});
+
 // Back from the visit and Book again with nothing changed counted the same lead twice.
 test("back to the first step and Book again sends no second lead", async ({ page }) => {
   await mockApi(page);
@@ -174,6 +211,29 @@ test("the code waits through a changed name, which goes on with it and leaves no
   // The tab keeps the number with the name as it now stands, for a reload and the try-on.
   const kept = await page.evaluate(() => sessionStorage.getItem("mm_visitor"));
   expect(JSON.parse(kept ?? "{}")).toMatchObject({ name: "Test Visitor Two", mobile: "9810000000" });
+});
+
+// The code waits for its number alone, so Confirm checks the boxes as Continue does: one unticked stops it there.
+test("an agreement unticked while the code waits stops Confirm at the box", async ({ page }) => {
+  await mockApi(page);
+  const checked: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().includes("/api/number-code/verify")) checked.push(request.url());
+  });
+  await visit(page, "/book");
+  await fillFirstStep(page);
+  await page.getByRole("button", { name: siteCopy.booking.next }).click();
+  await expect(page.getByLabel(siteCopy.numberCode.label)).toBeFocused();
+
+  const terms = page.getByRole("checkbox", { name: AGREE_TERMS });
+  await terms.uncheck();
+  await enterNumberCode(page, siteCopy.booking.confirmNumber);
+
+  await expect(terms).toHaveAttribute("aria-invalid", "true");
+  await expect(page.getByText(referralCopy.referral.form.agreeError)).toBeVisible();
+  await expect(page.getByLabel(siteCopy.numberCode.label)).toBeVisible();
+  await expect(page.getByLabel(referralCopy.referral.pincode.label)).toHaveCount(0);
+  expect(checked).toEqual([]);
 });
 
 // The lead is ours once Continue is pressed, whether or not the code can be sent.

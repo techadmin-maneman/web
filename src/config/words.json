@@ -1648,6 +1648,14 @@
     "reviewed": false
   },
   {
+    "key": "site:pages/booking.codeExpired",
+    "surface": "site",
+    "group": "Book",
+    "where": "booking",
+    "text": "Your WhatsApp code has expired.",
+    "reviewed": false
+  },
+  {
     "key": "site:pages/booking.codeRenewed",
     "surface": "site",
     "group": "Book",

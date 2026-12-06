@@ -86,10 +86,12 @@ function PersonPart(props: { step: FirstStep }) {
 /** The button that keeps the name and number and sends the code, then confirms it; and what the details are used for. */
 function PersonSend(props: { step: FirstStep }) {
   const { form, numberCode, codeWaiting } = props.step;
+  // Book found the code had run out and no new one could be sent: why the form is open again, then why no code came.
+  const unsent = props.step.booking.renewed && !codeWaiting && form.failure !== null;
   return (
     <>
       <Send
-        failure={form.failure}
+        failure={unsent ? `${booking.codeExpired} ${form.failure}` : form.failure}
         marked={form.personBad.length}
         sending={form.sending || numberCode.checking}
         label={codeWaiting ? booking.confirmNumber : booking.next}
