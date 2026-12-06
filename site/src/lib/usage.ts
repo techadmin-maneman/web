@@ -5,13 +5,18 @@
 // Recordings hide what is typed and anything marked NOT_RECORDED, and leave our own words. A friend's invite names the
 // friend in its heading, its card and its confirmation, so there every word and picture is hidden, as in the app.
 //
+// Once a WhatsApp code proves the visitor's number, what they do is joined to them under the key the API gave, which
+// names nobody, and the key is kept for the pages after; each later page asks the API whether it may still be used, and
+// goes on as nobody in particular where it may not, or no answer comes in time.
+//
 // An event holds only the fields below: none can hold a name, a number, an area or an address
 // (test/dom/site-usage.test.ts).
 
-import { captureUsage, startUsage, stopUsage } from "@maneman/web-kit/usage";
+import { captureUsage, forgetUsage, identifyUsage, startUsage, stopUsage } from "@maneman/web-kit/usage";
 import { USAGE_PROJECTS } from "@maneman/web-kit/usage-ids";
 import type { BookingWindow } from "@rules/config/scheduling.ts";
 import { CONSENT_KEY, consentAnswer, tagsStartHere } from "./analytics.ts";
+import { checkUsageKey } from "./api.ts";
 import { ENVIRONMENT } from "./build.ts";
 import { INVITE_PATH_IN_URL } from "./invite.ts";
 
@@ -46,11 +51,58 @@ export function usage(event: SiteUsageEvent): void {
 /** The booking page this is: a friend's invite, or /book. */
 export const bookingPage = (): BookingPage => (INVITE_PATH_IN_URL.test(location.pathname) ? "invite" : "book");
 
+/** Where the key a proved number is measured under is kept, for the pages after. */
+const KEY_KEPT = "mm-usage-key";
+
+/** How long a page waits to hear whether the key it kept may still be used, before it goes on without it. */
+const KEY_CHECK_MS = 3_000;
+
+function keptKey(): string | null {
+  try {
+    return localStorage.getItem(KEY_KEPT);
+  } catch {
+    return null;
+  }
+}
+
+function keep(key: string | null): void {
+  try {
+    if (key === null) localStorage.removeItem(KEY_KEPT);
+    else localStorage.setItem(KEY_KEPT, key);
+  } catch {
+    // Storage refused, as in a private window: the key lasts this page alone.
+  }
+}
+
+/**
+ * The visitor's number is proved: they are joined to the key the API gave, kept for the pages after. No key, for a
+ * test record or someone who turned measurement off, and nothing more is sent from this page.
+ */
+export function provedVisitor(key: string | null): void {
+  keep(key);
+  if (key === null) stopUsage();
+  else identifyUsage(key);
+}
+
 export function startSiteUsage(): void {
   if (!tagsStartHere()) return;
   window.addEventListener("storage", (event) => {
     if (event.key === CONSENT_KEY && event.newValue === "denied") stopUsage();
   });
   if (consentAnswer() === "denied") return;
-  startUsage({ project: USAGE_PROJECTS[ENVIRONMENT], maskAllText: bookingPage() === "invite" });
+  const start = () => {
+    startUsage({ project: USAGE_PROJECTS[ENVIRONMENT], maskAllText: bookingPage() === "invite" });
+  };
+  const kept = keptKey();
+  if (kept === null) {
+    start();
+    return;
+  }
+  void checkUsageKey(kept, KEY_CHECK_MS).then((answer) => {
+    if (!answer.ok) {
+      keep(null);
+      forgetUsage();
+    }
+    start();
+  });
 }

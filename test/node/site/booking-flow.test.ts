@@ -18,6 +18,7 @@ const BOOKING: Booking = {
     credits: false,
     invite: "valid",
     one_visit: false,
+    person_key: null,
   },
   mobile: "98100 00002",
   code: null,

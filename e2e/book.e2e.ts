@@ -26,6 +26,7 @@ import {
   AGREE_TERMS,
   answerOpen,
   openDays,
+  PERSON_KEY,
 } from "./book-fixtures.ts";
 
 /** A phone's width, where /book draws the client app's frame (ADR 0265). */
@@ -579,7 +580,7 @@ const KNOWN = {
 } as const;
 for (const [reason, consultation] of Object.entries(KNOWN)) {
   test(`a number we know is told why nothing was booked: ${reason}`, async ({ page }) => {
-    const known = { state: "not_booked", reason, consultation };
+    const known = { state: "not_booked", reason, consultation, person_key: PERSON_KEY };
     await mockApi(page, { consultation: { status: 201, body: known } });
     await bookHere(page);
     const words = referralCopy.referral.known[reason as keyof typeof KNOWN];

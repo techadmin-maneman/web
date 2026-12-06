@@ -3461,6 +3461,98 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/usage/key": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Whether a page may measure its visitor again under the key it kept */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["UsageKeyCheck"];
+                };
+            };
+            responses: {
+                /** @description In use: the page goes on measuring its visitor under it */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description invalid_request: not a key */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_request";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description not_found: no key in use by that name: never handed out, forgotten, or its person erased, a test record or measured no longer */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "not_found";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description rate_limited: this address has sent as many calls as it may this minute */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "rate_limited";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/hooks/evolution": {
         parameters: {
             query?: never;
@@ -3937,6 +4029,8 @@ export interface components {
             one_visit: boolean;
             /** @description The code given, as it stands on the booking or on the request ops book from; null when none was given, or another booking took the code's last use a moment before, and the booking stands without it. */
             discount_code: components["schemas"]["StandingCode"] | null;
+            /** @description The key the page measures this person under in PostHog, the reporting copy's key for them, which names nobody. Null where PostHog is off, for a test record, and for someone who turned measurement off. */
+            person_key: string | null;
         };
         StandingCode: {
             /** @description In capitals, as it is kept. */
@@ -3966,6 +4060,8 @@ export interface components {
                 starts_at: string | null;
                 arrives_by: string | null;
             } | null;
+            /** @description The key the page measures this person under in PostHog, the reporting copy's key for them, which names nobody. Null where PostHog is off, for a test record, and for someone who turned measurement off. */
+            person_key: string | null;
         };
         Attribution: {
             utm_source?: string;
@@ -4138,6 +4234,8 @@ export interface components {
             invite: "valid" | "expired" | "unknown";
             /** @description true: the consultation and the first fit in one visit were booked, or asked for. */
             one_visit: boolean;
+            /** @description The key the page measures this person under in PostHog, the reporting copy's key for them, which names nobody. Null where PostHog is off, for a test record, and for someone who turned measurement off. */
+            person_key: string | null;
         };
         ReferralWaitlist: {
             /** @description Null until ops have named the area, and for a pincode we do not know. */
@@ -4226,6 +4324,8 @@ export interface components {
         ClaimResponse: {
             /** Format: uuid */
             lead_id: string;
+            /** @description The key the page measures this person under in PostHog, the reporting copy's key for them, which names nobody. Null where PostHog is off, for a test record, and for someone who turned measurement off. */
+            person_key: string | null;
         };
         ClaimRequest: {
             /** Format: uuid */
@@ -4316,6 +4416,10 @@ export interface components {
         };
         UsageConfig: {
             [key: string]: unknown;
+        };
+        UsageKeyCheck: {
+            /** @example 3f2a9c0b7d4e1f6a8b5c2d9e0f1a7b3c */
+            key: string;
         };
     };
     responses: never;

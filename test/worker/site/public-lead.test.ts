@@ -5,7 +5,7 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { fakeQueue, markDatabase, NOW, request } from "../helpers.ts";
-import { post, site } from "./consultations-fixtures.ts";
+import { pincode, post, site, VISITOR } from "./consultations-fixtures.ts";
 
 const LEFT = { name: "Karan Bhatia", mobile: "9810000002", consent: true, terms: true, turnstile_token: "token" };
 
@@ -78,6 +78,20 @@ describe("POST /api/lead", () => {
     expect(await rows("SELECT name, contactable FROM people")).toEqual([{ name: "Karan Bhatia", contactable: 0 }]);
     expect(await rows("SELECT COUNT(*) AS n FROM leads")).toEqual([{ n: 0 }]);
     expect(await rows("SELECT COUNT(*) AS n FROM consents")).toEqual([{ n: 0 }]);
+  });
+
+  // No code proved the number, so the page goes on measuring an anonymous visitor (docs/posthog/DESIGN.md).
+  it("answers a lead, and a place on the waitlist, with no key for PostHog", async () => {
+    expect(await (await leave()).json()).not.toHaveProperty("person_key");
+    await pincode("400050", "Bandra", "Mumbai", false);
+    const listed = await request(
+      site(),
+      "/api/waitlist",
+      post({ ...VISITOR, pincode: "400050", contact_consent: true, launch_alert: true }),
+      { CRM_QUEUE: fakeQueue(), MESSAGE_QUEUE: fakeQueue() },
+    );
+    expect(listed.status).toBe(201);
+    expect(await listed.json()).not.toHaveProperty("person_key");
   });
 
   it("refuses a number that is not a mobile, and goes nowhere without the agreement", async () => {

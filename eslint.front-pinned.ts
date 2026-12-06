@@ -10,7 +10,7 @@ export const FRONT_PINNED: Readonly<Record<string, { readonly lines?: number; re
   "apps/app/src/login/CodeScreen.tsx": { fn: 85 },
   "apps/app/src/login/Login.tsx": { fn: 113 },
   "apps/app/src/profile/AddressForm.tsx": { fn: 118 },
-  "apps/app/src/profile/ConsentList.tsx": { fn: 87 },
+  "apps/app/src/profile/ConsentList.tsx": { fn: 82 },
   "apps/app/src/profile/NumberChangeCard.tsx": { fn: 86 },
   "apps/app/src/refer/share-flow.ts": { fn: 98 },
   "apps/ops/src/areas/Served.tsx": { fn: 88 },
@@ -29,5 +29,5 @@ export const FRONT_PINNED: Readonly<Record<string, { readonly lines?: number; re
   "site/src/islands/invite/Consultation.tsx": { fn: 142 },
   "site/src/islands/invite/Waitlist.tsx": { fn: 95 },
   "site/src/islands/tryon/TryOn.tsx": { fn: 118 },
-  "site/src/islands/tryon/useGate.ts": { fn: 139 },
+  "site/src/islands/tryon/useGate.ts": { fn: 136 },
 };

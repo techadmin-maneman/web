@@ -4605,6 +4605,128 @@ Send PostHog a batch of usage
 }
 ```
 
+### POST /api/usage/key
+
+Whether a page may measure its visitor again under the key it kept
+
+Request body:
+
+```json
+{
+  "$ref": "#/components/schemas/UsageKeyCheck"
+}
+```
+
+**204**: In use: the page goes on measuring its visitor under it
+
+**400**: invalid_request: not a key
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: no key in use by that name: never handed out, forgotten, or its person erased, a test record or measured no longer
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**429**: rate_limited: this address has sent as many calls as it may this minute
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "rate_limited"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
 ### POST /api/hooks/evolution
 
 Evolution's delivery receipts (messages.update) for the WhatsApp messages we sent, and the messages on our number (messages.upsert), where a STOP reply stops our messages; the token as "Authorization: Bearer <token>"
@@ -5737,6 +5859,18 @@ Frappe HR's webhook: employees and leave
         }
       ],
       "description": "The code given, as it stands on the booking or on the request ops book from; null when none was given, or another booking took the code's last use a moment before, and the booking stands without it."
+    },
+    "person_key": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[0-9a-f]{32}$"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The key the page measures this person under in PostHog, the reporting copy's key for them, which names nobody. Null where PostHog is off, for a test record, and for someone who turned measurement off."
     }
   },
   "required": [
@@ -5750,7 +5884,8 @@ Frappe HR's webhook: employees and leave
     "credits",
     "invite",
     "one_visit",
-    "discount_code"
+    "discount_code",
+    "person_key"
   ],
   "additionalProperties": false
 }
@@ -5877,12 +6012,25 @@ Frappe HR's webhook: employees and leave
         }
       ],
       "description": "The consultation still to come, for consultation_exists; null otherwise."
+    },
+    "person_key": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[0-9a-f]{32}$"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The key the page measures this person under in PostHog, the reporting copy's key for them, which names nobody. Null where PostHog is off, for a test record, and for someone who turned measurement off."
     }
   },
   "required": [
     "state",
     "reason",
-    "consultation"
+    "consultation",
+    "person_key"
   ],
   "additionalProperties": false
 }
@@ -6580,6 +6728,18 @@ Frappe HR's webhook: employees and leave
     "one_visit": {
       "type": "boolean",
       "description": "true: the consultation and the first fit in one visit were booked, or asked for."
+    },
+    "person_key": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[0-9a-f]{32}$"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The key the page measures this person under in PostHog, the reporting copy's key for them, which names nobody. Null where PostHog is off, for a test record, and for someone who turned measurement off."
     }
   },
   "required": [
@@ -6592,7 +6752,8 @@ Frappe HR's webhook: employees and leave
     "area",
     "credits",
     "invite",
-    "one_visit"
+    "one_visit",
+    "person_key"
   ],
   "additionalProperties": false
 }
@@ -6879,10 +7040,23 @@ Frappe HR's webhook: employees and leave
     "lead_id": {
       "type": "string",
       "format": "uuid"
+    },
+    "person_key": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[0-9a-f]{32}$"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The key the page measures this person under in PostHog, the reporting copy's key for them, which names nobody. Null where PostHog is off, for a test record, and for someone who turned measurement off."
     }
   },
   "required": [
-    "lead_id"
+    "lead_id",
+    "person_key"
   ],
   "additionalProperties": false,
   "description": "Saved: the look goes to this number on WhatsApp once it is made."
@@ -7145,5 +7319,24 @@ Frappe HR's webhook: employees and leave
 {
   "type": "object",
   "additionalProperties": {}
+}
+```
+
+### UsageKeyCheck
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "key": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{32}$",
+      "example": "3f2a9c0b7d4e1f6a8b5c2d9e0f1a7b3c"
+    }
+  },
+  "required": [
+    "key"
+  ],
+  "additionalProperties": false
 }
 ```

@@ -61,6 +61,9 @@ export const ROWS_AT_T: readonly string[] = [
      VALUES ('c1', 'p1', 'contact', 'contact-v1', 1, '${AT}')`,
   `INSERT INTO terms_acceptances (id, person_id, terms_version, privacy_version, source, created_at)
      VALUES ('ta1', 'p1', '1.00', '1.00', 'site_booking', '${AT}')`,
+  // The client turned measurement off; the friend proved their number, and was given the key PostHog measures them under.
+  `INSERT INTO usage_choices (id, person_id, measured, source, created_at) VALUES ('uc1', 'p1', 0, 'app_profile', '${AT}')`,
+  `INSERT INTO usage_keys (person_id, usage_key, created_at) VALUES ('p2', '0123456789abcdef0123456789abcdef', '${AT}')`,
   `INSERT INTO erasure_follow_ups (person_id, erased_at) VALUES ('p2', '${AT}')`,
   // A society activation's link, a visitor it brought, and their touch and attribution (ADR 0288).
   `INSERT INTO campaign_links (id, kind, slug, code, name, utm_source, utm_medium, utm_campaign, pincode, held_date,

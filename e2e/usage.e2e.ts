@@ -7,7 +7,7 @@ import { USAGE_SETTLE_MS } from "../packages/web-kit/usage.ts";
 import { usageChunkOf } from "../packages/web-kit/usage-chunk.ts";
 import { consentBar } from "../site/src/content/site.ts";
 import { fillAddress } from "./address-form.ts";
-import { checkPincode, leaveDetails, mockApi, SERVED, toAddress } from "./book-fixtures.ts";
+import { checkPincode, leaveDetails, mockApi, PERSON_KEY, SERVED, toAddress } from "./book-fixtures.ts";
 import {
   bookWithCode,
   expect,
@@ -117,6 +117,9 @@ test("each step of /book reaches PostHog with nothing personal", async ({ page }
   const confirmed = sent.find(({ event }) => event === "booking_confirmed")?.properties ?? {};
   expect(confirmed).toMatchObject({ page: "book", state: "booked", window: "morning" });
   expect(confirmed).not.toHaveProperty("area");
+  // The code proved the number, so the visitor is joined to the key the booking answered with, which names nobody.
+  const identified = () => usageEvents(traffic).find(({ event }) => event === "$identify")?.properties.distinct_id;
+  await expect.poll(identified).toBe(PERSON_KEY);
 
   // Recorded to the end: the booked page's own heading, which holds nothing of theirs, has been sent.
   const recorded = () => traffic.filter(({ path }) => path === "/s/").some(({ body }) => body.includes("25 September"));

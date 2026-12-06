@@ -26,6 +26,7 @@ export const EXPORT_QUERIES = {
   consents: `SELECT purpose, granted, notice_version, source, created_at FROM consents WHERE person_id = ?1
     ORDER BY created_at, rowid`,
   usage_choices: `SELECT measured, source, created_at FROM usage_choices WHERE person_id = ?1 ORDER BY created_at, rowid`,
+  usage_keys: `SELECT usage_key, created_at, forgotten_at FROM usage_keys WHERE person_id = ?1`,
   terms_acceptances: `SELECT terms_version, privacy_version, source, created_at FROM terms_acceptances WHERE person_id = ?1
     ORDER BY created_at, rowid`,
   visits: `SELECT a.type, (${HAIR_SYSTEM("a")}) AS hair_system, a.window_start, a.window_end, a.status, a.one_visit,

@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { usageMeasured } from "../../../src/domain/analytics/usage-choice.ts";
 import { openSession } from "../../../src/domain/sign-in/sessions.ts";
 import type { App } from "../../../src/http/context.ts";
+import { aPerson } from "../fixtures/index.ts";
 import { appFor, fakeDependencies, markDatabase, NOW, request } from "../helpers.ts";
 import { OLD, ORIGIN, servedPincode } from "./client-profile-fixtures.ts";
 
@@ -16,11 +17,7 @@ let cookie: string;
 beforeEach(async () => {
   client = appFor("local", fakeDependencies(), {}, "client");
   await markDatabase();
-  await env.DB.prepare(
-    "INSERT INTO people (id, created_at, mobile_e164, name, contactable) VALUES ('p1', ?1, ?2, 'Rohit Malhotra', 1)",
-  )
-    .bind(NOW.toISOString(), OLD)
-    .run();
+  await aPerson({ id: "p1", mobile_e164: OLD, contactable: 1 });
   await servedPincode("122018", "Gurgaon");
   cookie = `mm_app=${await openSession(env.DB, { kind: "client", subjectId: "p1", deviceLabel: null, now: NOW })}`;
 });
@@ -42,21 +39,21 @@ const choices = async () =>
     ).all<{ measured: number; source: string }>()
   ).results;
 
-describe("PUT /api/me/usage-measurement", () => {
+describe("PATCH /api/me/usage-measurement", () => {
   it("reads usage measurement as on until the client turns it off", async () => {
     expect((await me()).usage_measured).toBe(true);
     expect(await usageMeasured(env.DB, "p1")).toBe(true);
-    const answer = await send("PUT", "/api/me/usage-measurement", { measured: false });
+    const answer = await send("PATCH", "/api/me/usage-measurement", { measured: false });
     expect(answer.status).toBe(200);
-    expect(await answer.json()).toEqual({ measured: false });
+    expect(await answer.json()).toEqual({ measured: false, since: NOW.toISOString() });
     expect(await usageMeasured(env.DB, "p1")).toBe(false);
     expect((await me()).usage_measured).toBe(false);
   });
 
   it("keeps every change, never overwriting one, and no repeat of the state it holds", async () => {
-    await send("PUT", "/api/me/usage-measurement", { measured: false });
-    await send("PUT", "/api/me/usage-measurement", { measured: false });
-    await send("PUT", "/api/me/usage-measurement", { measured: true });
+    await send("PATCH", "/api/me/usage-measurement", { measured: false });
+    await send("PATCH", "/api/me/usage-measurement", { measured: false });
+    await send("PATCH", "/api/me/usage-measurement", { measured: true });
     expect(await choices()).toEqual([
       { measured: 0, source: "app_profile" },
       { measured: 1, source: "app_profile" },
@@ -65,23 +62,25 @@ describe("PUT /api/me/usage-measurement", () => {
   });
 
   it("turns a repeat of on, while it was never turned off, into no row", async () => {
-    expect((await send("PUT", "/api/me/usage-measurement", { measured: true })).status).toBe(200);
+    const answer = await send("PATCH", "/api/me/usage-measurement", { measured: true });
+    expect(answer.status).toBe(200);
+    expect(await answer.json()).toEqual({ measured: true, since: null });
     expect(await choices()).toEqual([]);
   });
 
   it("refuses a change written over or taken back", async () => {
-    await send("PUT", "/api/me/usage-measurement", { measured: false });
+    await send("PATCH", "/api/me/usage-measurement", { measured: false });
     await expect(env.DB.prepare("UPDATE usage_choices SET measured = 1").run()).rejects.toThrow(/append-only/);
     await expect(env.DB.prepare("DELETE FROM usage_choices").run()).rejects.toThrow(/append-only/);
   });
 
   it("refuses a caller with no session, and a body that is not a yes or no", async () => {
     const none = await request(client, "/api/me/usage-measurement", {
-      method: "PUT",
+      method: "PATCH",
       headers: { Origin: ORIGIN, "Content-Type": "application/json" },
       body: JSON.stringify({ measured: false }),
     });
     expect(none.status).toBe(401);
-    expect((await send("PUT", "/api/me/usage-measurement", { measured: "no" })).status).toBe(400);
+    expect((await send("PATCH", "/api/me/usage-measurement", { measured: "no" })).status).toBe(400);
   });
 });

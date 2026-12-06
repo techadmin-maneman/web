@@ -1,9 +1,11 @@
 // The site's use measured by PostHog (site/src/lib/usage.ts): it follows the cookie bar, starting unless the visitor
 // declined, and a Decline stops it at once, in this tab and in any other open on the site. It never starts on /stop or
-// a payment link's page, and what the tags are told of an event reaches it without the area or the number.
+// a payment link's page, and what the tags are told of an event reaches it without the area or the number. Once a
+// number is proved the visitor is joined to the key the API gave, and a later page asks before it uses that key again.
 
 import { afterEach, beforeEach, describe, expect, expectTypeOf, it, vi } from "vitest";
 import type { SiteUsageEvent } from "../../site/src/lib/usage.ts";
+import { contractChecked } from "./contract-fetch.ts";
 
 /** Every key of every member of a union. */
 type KeysOf<T> = T extends unknown ? keyof T : never;
@@ -20,7 +22,27 @@ const usage = vi.hoisted(() => ({
 vi.mock("@maneman/web-kit/usage", () => usage);
 
 const { answerConsent, CONSENT_KEY, track } = await import("../../site/src/lib/analytics.ts");
-const { startSiteUsage } = await import("../../site/src/lib/usage.ts");
+const { provedVisitor, startSiteUsage } = await import("../../site/src/lib/usage.ts");
+
+/** A key as the API hands one out. */
+const KEY = "0123456789abcdef0123456789abcdef";
+/** Where the site keeps it for the pages after. */
+const KEY_KEPT = "mm-usage-key";
+
+/** The API's answer to the key check: 204 while the key is in use, not_found once it is not. */
+const answered = (measured: boolean) =>
+  Promise.resolve(
+    measured
+      ? new Response(null, { status: 204 })
+      : Response.json({ error: { code: "not_found", request_id: "r1" } }, { status: 404 }),
+  );
+
+/** The order the facade was called in, by name. */
+const called = () =>
+  (["forgetUsage", "identifyUsage", "startUsage"] as const)
+    .flatMap((name) => usage[name].mock.invocationCallOrder.map((order) => ({ name, order })))
+    .sort((a, b) => a.order - b.order)
+    .map(({ name }) => name);
 
 function at(path: string) {
   history.replaceState(null, "", path);
@@ -67,6 +89,85 @@ describe("startSiteUsage", () => {
     startSiteUsage();
     window.dispatchEvent(new StorageEvent("storage", { key: CONSENT_KEY, newValue: "denied" }));
     expect(usage.stopUsage).toHaveBeenCalled();
+  });
+});
+
+describe("a visitor whose number was proved", () => {
+  it("is joined to the key the API gave, which is kept for the pages after", () => {
+    provedVisitor(KEY);
+    expect(usage.identifyUsage).toHaveBeenCalledWith(KEY);
+    expect(localStorage.getItem(KEY_KEPT)).toBe(KEY);
+  });
+
+  it("is measured no further where the API gave no key, and none is kept", () => {
+    localStorage.setItem(KEY_KEPT, KEY);
+    provedVisitor(null);
+    expect(usage.stopUsage).toHaveBeenCalled();
+    expect(usage.identifyUsage).not.toHaveBeenCalled();
+    expect(localStorage.getItem(KEY_KEPT)).toBeNull();
+  });
+
+  it("is measured under the key on a later page once the API says it still may be", async () => {
+    localStorage.setItem(KEY_KEPT, KEY);
+    const asked = vi.fn((_path: string, _init: RequestInit) => answered(true));
+    vi.stubGlobal("fetch", contractChecked("public", asked));
+    startSiteUsage();
+    expect(usage.startUsage).not.toHaveBeenCalled();
+    await vi.waitFor(() => {
+      expect(usage.startUsage).toHaveBeenCalled();
+    });
+    expect(asked).toHaveBeenCalledWith("/api/usage/key", expect.objectContaining({ method: "POST" }));
+    expect(asked.mock.calls[0]?.[1].body).toBe(JSON.stringify({ key: KEY }));
+    expect(usage.forgetUsage).not.toHaveBeenCalled();
+    expect(localStorage.getItem(KEY_KEPT)).toBe(KEY);
+  });
+
+  it.each([
+    ["it may not be", () => answered(false)],
+    [
+      "the check is refused",
+      () => Promise.resolve(Response.json({ error: { code: "rate_limited", request_id: "r1" } }, { status: 429 })),
+    ],
+    ["the check never arrives", () => Promise.reject(new TypeError("Failed to fetch"))],
+  ])("goes on as nobody in particular where %s, forgetting the key before PostHog loads", async (_why, answer) => {
+    localStorage.setItem(KEY_KEPT, KEY);
+    vi.stubGlobal("fetch", contractChecked("public", answer));
+    startSiteUsage();
+    await vi.waitFor(() => {
+      expect(usage.startUsage).toHaveBeenCalled();
+    });
+    expect(called()).toEqual(["forgetUsage", "startUsage"]);
+    expect(localStorage.getItem(KEY_KEPT)).toBeNull();
+  });
+
+  it("goes on as nobody in particular where the check has no answer in three seconds", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      localStorage.setItem(KEY_KEPT, KEY);
+      const never = (_path: string, init: RequestInit) =>
+        new Promise<Response>((_resolve, reject) => {
+          init.signal?.addEventListener("abort", () => {
+            reject(new DOMException("aborted", "AbortError"));
+          });
+        });
+      vi.stubGlobal("fetch", contractChecked("public", never));
+      startSiteUsage();
+      await vi.advanceTimersByTimeAsync(2_900);
+      expect(usage.startUsage).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(200);
+      expect(called()).toEqual(["forgetUsage", "startUsage"]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("asks nothing of the API once the visitor has declined", () => {
+    localStorage.setItem(KEY_KEPT, KEY);
+    localStorage.setItem(CONSENT_KEY, "denied");
+    const asked = vi.fn();
+    vi.stubGlobal("fetch", contractChecked("public", asked));
+    startSiteUsage();
+    expect(asked).not.toHaveBeenCalled();
   });
 });
 

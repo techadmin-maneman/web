@@ -5,7 +5,7 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { fakeQueue, leaseRefused, markDatabase, NOW, request, withProof } from "../helpers.ts";
-import { ADDRESS, pincode, VISITOR, post, site, BOOKED_MORNING } from "./consultations-fixtures.ts";
+import { ADDRESS, pincode, VISITOR, post, site, BOOKED_MORNING, PERSON_KEY } from "./consultations-fixtures.ts";
 
 beforeEach(async () => {
   await markDatabase();
@@ -73,6 +73,7 @@ describe("an invite the browser remembered", () => {
       invite: "valid",
       one_visit: false,
       discount_code: null,
+      person_key: PERSON_KEY,
     });
     expect((await attributions()).results).toEqual([
       {
@@ -213,7 +214,7 @@ describe("a number the site already knows", () => {
   };
 
   /** What a client past their consultation is answered: their visits are booked in the app. */
-  const IN_THE_APP = { state: "not_booked", reason: "book_in_app", consultation: null };
+  const IN_THE_APP = { state: "not_booked", reason: "book_in_app", consultation: null, person_key: PERSON_KEY };
 
   async function fittedClient() {
     await env.DB.prepare(
@@ -244,11 +245,20 @@ describe("a number the site already knows", () => {
       state: "not_booked",
       reason: "consultation_exists",
       consultation: { date, window, hours, starts_at: startsAt, arrives_by: arrivesBy },
+      person_key: PERSON_KEY,
     });
     expect(await count(`SELECT COUNT(*) AS n FROM slot_holds WHERE person_id = ${karans}`)).toBe(1);
     expect(await count(`SELECT COUNT(*) AS n FROM consents WHERE person_id = ${karans}`)).toBe(1);
     expect(await count(`SELECT COUNT(*) AS n FROM leads WHERE person_id = ${karans}`)).toBe(1);
     expect(await told()).toEqual(["consultation_confirmation", "consultation_exists"]);
+  });
+
+  // Its WhatsApp code proved the number, so the page may measure it as the person it is (docs/posthog/DESIGN.md).
+  it("is answered with the key PostHog measures it under, booked or not", async () => {
+    const first = await (await book({ date: "2026-09-23", window: "morning" })).json<{ person_key: string }>();
+    expect(first.person_key).toMatch(/^[0-9a-f]{32}$/);
+    const again = await book({ date: "2026-09-24", window: "evening" });
+    expect(await again.json()).toMatchObject({ state: "not_booked", person_key: first.person_key });
   });
 
   it("is told why whatever start it asked for, today's included", async () => {

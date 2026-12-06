@@ -11,10 +11,14 @@
 // It calls fetch itself, not vendorFetch: a recorded visit sends a batch every few seconds, and a vendor_call line
 // for each would bury the log. A call it answers leaves out its request line too (src/app.ts); a failure is one
 // usage_forward_failed line, which says PostHog's status or the error's kind, never an address.
+//
+// Beside it, on the public host alone, the check a site page makes before it measures a visitor again under the key it
+// kept (src/domain/analytics/usage-key.ts), held to the same rate.
 
 import { createRoute, z } from "@hono/zod-openapi";
 import type { Context } from "hono";
 import { USAGE_MOST_BYTES, USAGE_PATHS, USAGE_STUB_CONFIG, type UsagePath } from "../../config/usage.ts";
+import { keyStillMeasured, USAGE_KEY_PATTERN } from "../../domain/analytics/usage-key.ts";
 import type { App, AppEnv } from "../../http/context.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
 import { visitorOf } from "../../http/visitor.ts";
@@ -108,4 +112,35 @@ async function forward(c: Context<AppEnv>, usage: UsagePath): Promise<Response> 
 
 export function registerUsageForward(app: App): void {
   for (const usage of USAGE_PATHS) app.openapi(routeOf(usage), (c) => forward(c, usage));
+}
+
+const UsageKeyCheckSchema = z
+  .object({ key: z.string().regex(USAGE_KEY_PATTERN).openapi({ example: "3f2a9c0b7d4e1f6a8b5c2d9e0f1a7b3c" }) })
+  .strict()
+  .openapi("UsageKeyCheck");
+
+const keyCheckRoute = createRoute({
+  method: "post",
+  path: `${PREFIX}/key`,
+  summary: "Whether a page may measure its visitor again under the key it kept",
+  request: { body: { required: true, content: { "application/json": { schema: UsageKeyCheckSchema } } } },
+  responses: {
+    204: { description: "In use: the page goes on measuring its visitor under it" },
+    400: errorResponse("invalid_request: not a key"),
+    404: errorResponse(
+      "not_found: no key in use by that name: never handed out, forgotten, or its person erased, a test record or " +
+        "measured no longer",
+    ),
+    429: errorResponse("rate_limited: this address has sent as many calls as it may this minute"),
+  },
+});
+
+export function registerUsageKeyCheck(app: App): void {
+  app.openapi(keyCheckRoute, async (c) => {
+    const { ipHash } = await visitorOf(c);
+    const { success } = await c.env.USAGE_FORWARD_LIMIT.limit({ key: ipHash });
+    if (!success) return refuse(c, "rate_limited");
+    if (!(await keyStillMeasured(c.env.DB, c.req.valid("json").key))) return refuse(c, "not_found");
+    return c.body(null, 204);
+  });
 }

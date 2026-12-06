@@ -2,6 +2,7 @@
 // prompts, and what they may book. Kept apart from the route so the route reads as what it does.
 
 import { z } from "@hono/zod-openapi";
+import { PersonKeySchema } from "./usage.ts";
 import { WINDOW_LABELS } from "../../config/booking.ts";
 import { BOOKING_WINDOWS } from "../../config/scheduling.ts";
 import { VISIT_TYPES } from "../../config/visit-types.ts";
@@ -246,8 +247,9 @@ export const MeSchema = z
     usage_measured: z.boolean().openapi({
       description:
         "Whether the client's use of the app is measured: on until they turn it off in Profile › Privacy " +
-        "(PUT /api/me/usage-measurement).",
+        "(PATCH /api/me/usage-measurement).",
     }),
+    person_key: PersonKeySchema,
   })
   .strict()
   .openapi("Me");

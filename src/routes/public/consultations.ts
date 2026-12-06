@@ -56,6 +56,7 @@ import { AddressSaveSchema, RequiredFlatSchema } from "../schemas/address.ts";
 import { AttributionSchema } from "../schemas/attribution.ts";
 import { bookedWithCode, bookFromForm, joinWaitlistFromForm } from "./forms.ts";
 import { FormStartSchema, startOnDate } from "../schemas/booking.ts";
+import { PersonKeySchema } from "../schemas/usage.ts";
 
 /** Six digits, and never starting with 0 or 9: India's pincodes. */
 const PincodeSchema = z
@@ -214,6 +215,7 @@ const ConsultationSchema = z
         "The code given, as it stands on the booking or on the request ops book from; null when none was given, " +
         "or another booking took the code's last use a moment before, and the booking stands without it.",
     }),
+    person_key: PersonKeySchema,
   })
   .strict()
   .openapi("Consultation");
@@ -244,6 +246,7 @@ export const NotBookedSchema = z
         z.null(),
       ])
       .openapi({ description: "The consultation still to come, for consultation_exists; null otherwise." }),
+    person_key: PersonKeySchema,
   })
   .strict()
   .openapi("NotBooked");

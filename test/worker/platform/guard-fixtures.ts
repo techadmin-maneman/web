@@ -18,6 +18,7 @@ export const REAL = {
   GA4_MP_PROVIDER: "none",
   GOOGLE_ADS_PROVIDER: "none",
   HR_PROVIDER: "none",
+  POSTHOG_PROVIDER: "none",
 };
 
 export const STUBS = {
@@ -35,6 +36,7 @@ export const STUBS = {
   GA4_MP_PROVIDER: "stub",
   GOOGLE_ADS_PROVIDER: "stub",
   HR_PROVIDER: "stub",
+  POSTHOG_PROVIDER: "stub",
 };
 
 /** Vars and secrets every environment needs, with valid values. */

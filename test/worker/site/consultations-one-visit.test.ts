@@ -9,7 +9,7 @@ import { openSession } from "../../../src/domain/sign-in/sessions.ts";
 import { loadDayPlans } from "../../../src/domain/booking/day-plans.ts";
 import { readOpsInputs } from "../../../src/domain/platform/ops-settings.ts";
 import { appFor, fakeDependencies, fakeQueue, markDatabase, NOW, provedNumberCode, request } from "../helpers.ts";
-import { ADDRESS, pincode, VISITOR, post, site, BOOKED_MORNING } from "./consultations-fixtures.ts";
+import { ADDRESS, pincode, VISITOR, post, site, BOOKED_MORNING, PERSON_KEY } from "./consultations-fixtures.ts";
 
 beforeEach(async () => {
   await markDatabase();
@@ -95,6 +95,7 @@ describe("a consultation and fit in one visit", () => {
       invite: "unknown",
       one_visit: true,
       discount_code: null,
+      person_key: PERSON_KEY,
     });
     expect(await count("SELECT COUNT(*) AS n FROM appointments")).toBe(1);
     const held = await env.DB.prepare(
@@ -196,6 +197,7 @@ describe("a consultation and fit in one visit", () => {
         state: "not_booked",
         reason: "consultation_exists",
         consultation: { date, window, hours, starts_at: startsAt, arrives_by: arrivesBy },
+        person_key: PERSON_KEY,
       });
     }
     expect(await count("SELECT COUNT(*) AS n FROM slot_holds")).toBe(1);

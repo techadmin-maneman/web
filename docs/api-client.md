@@ -1756,7 +1756,7 @@ Request body:
 }
 ```
 
-### PUT /api/me/usage-measurement
+### PATCH /api/me/usage-measurement
 
 Turn the measurement of the client's use of the app on or off
 
@@ -1768,11 +1768,11 @@ Request body:
 }
 ```
 
-**200**: The state it now holds
+**200**: The state it now holds, and since when
 
 ```json
 {
-  "$ref": "#/components/schemas/UsageMeasurement"
+  "$ref": "#/components/schemas/UsageMeasurementNow"
 }
 ```
 
@@ -10497,7 +10497,19 @@ Request body:
     },
     "usage_measured": {
       "type": "boolean",
-      "description": "Whether the client's use of the app is measured: on until they turn it off in Profile › Privacy (PUT /api/me/usage-measurement)."
+      "description": "Whether the client's use of the app is measured: on until they turn it off in Profile › Privacy (PATCH /api/me/usage-measurement)."
+    },
+    "person_key": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[0-9a-f]{32}$"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The key the page measures this person under in PostHog, the reporting copy's key for them, which names nobody. Null where PostHog is off, for a test record, and for someone who turned measurement off."
     }
   },
   "required": [
@@ -10526,7 +10538,8 @@ Request body:
     "hair_system",
     "referral_reward",
     "pending_invite",
-    "usage_measured"
+    "usage_measured",
+    "person_key"
   ],
   "additionalProperties": false
 }
@@ -12231,6 +12244,36 @@ Request body:
   },
   "required": [
     "granted"
+  ],
+  "additionalProperties": false
+}
+```
+
+### UsageMeasurementNow
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "measured": {
+      "type": "boolean"
+    },
+    "since": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "date-time"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "When the client last turned it on or off; null while they never have, and it is on."
+    }
+  },
+  "required": [
+    "measured",
+    "since"
   ],
   "additionalProperties": false
 }

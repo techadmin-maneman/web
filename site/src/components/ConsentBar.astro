@@ -5,10 +5,9 @@
 // Brought back, it says the answer in force, and takes the focus itself, so neither answer is the one a key presses.
 import { buttonLook } from "@maneman/ui/Button";
 import { textLinkLook } from "@maneman/ui/TextLink";
+// A Decline is not measured: PostHog would take the click before the bar could stop it (site/src/lib/usage.ts).
 import { NOT_RECORDED } from "@maneman/web-kit/usage";
 import { consentBar as words } from "../content/site.ts";
-// A Decline is not measured: PostHog would take the click before the bar could stop it (site/src/lib/usage.ts).
-const DECLINE = `${buttonLook({ variant: "outlineOnInk", size: "small" })} ${NOT_RECORDED}`;
 ---
 
 <div
@@ -32,7 +31,11 @@ const DECLINE = `${buttonLook({ variant: "outlineOnInk", size: "small" })} ${NOT
     <button type="button" class={buttonLook({ variant: "light", size: "small" })} data-consent="granted">
       {words.accept}
     </button>
-    <button type="button" class={DECLINE} data-consent="denied">
+    <button
+      type="button"
+      class={buttonLook({ variant: "outlineOnInk", size: "small", className: NOT_RECORDED })}
+      data-consent="denied"
+    >
       {words.decline}
     </button>
   </div>

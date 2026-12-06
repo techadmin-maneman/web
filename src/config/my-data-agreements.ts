@@ -1,7 +1,7 @@
 // The readable copy's parts for what a client agreed to: each consent, and each time they agreed to the terms
 // (./my-data.ts).
 
-import { text, time, words, yesNo, type Part } from "./my-data-fields.ts";
+import { code, text, time, words, yesNo, type Part } from "./my-data-fields.ts";
 
 export const CONSENTS_PART: Part = {
   title: "What you agreed to",
@@ -20,6 +20,15 @@ export const USAGE_CHOICES_PART: Part = {
     measured: yesNo("Measured"),
     source: words("Where"),
     created_at: time("When"),
+  },
+};
+
+export const USAGE_KEYS_PART: Part = {
+  title: "The key your use of our site and app is measured under",
+  fields: {
+    usage_key: code("Key"),
+    created_at: time("Made"),
+    forgotten_at: time("Forgotten"),
   },
 };
 

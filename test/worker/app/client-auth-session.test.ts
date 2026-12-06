@@ -121,6 +121,9 @@ describe("the session", () => {
       hair_system: null,
       referral_reward: { referrer_visits: 3, friend_visits: 3, valid_days: 365 },
       pending_invite: null,
+      // Measured until they turn it off, under the key PostHog knows them by (docs/posthog/DESIGN.md).
+      usage_measured: true,
+      person_key: expect.stringMatching(/^[0-9a-f]{32}$/) as unknown,
     });
   });
 

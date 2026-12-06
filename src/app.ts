@@ -77,7 +77,7 @@ import { registerRazorpayHook } from "./routes/hooks/razorpay.ts";
 import { registerFrappeHook } from "./routes/hooks/frappe.ts";
 import { registerStopMessages } from "./routes/public/stop-messages.ts";
 import { registerCspReports } from "./routes/public/csp-reports.ts";
-import { registerUsageForward } from "./routes/public/usage-forward.ts";
+import { registerUsageForward, registerUsageKeyCheck } from "./routes/public/usage-forward.ts";
 import { OPS_ROUTES } from "./routes/ops/routes.ts";
 import { registerHealth } from "./routes/health.ts";
 import { registerServedCities } from "./routes/public/served-cities.ts";
@@ -130,8 +130,10 @@ const SURFACE_ROUTES: Readonly<Record<Surface, readonly ((app: App) => void)[]>>
     registerClientErrors,
     // What the site's pages' content security policy refused.
     registerCspReports,
-    // PostHog's calls from the site's pages, forwarded to its EU hosts (docs/posthog/DESIGN.md).
+    // PostHog's calls from the site's pages, forwarded to its EU hosts (docs/posthog/DESIGN.md), and whether a key a
+    // page kept may still be used.
     registerUsageForward,
+    registerUsageKeyCheck,
     // Webhooks sit on the public host.
     registerEvolutionHook,
     registerMsg91Hook,

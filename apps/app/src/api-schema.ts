@@ -1379,11 +1379,16 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
         /**
          * Turn the measurement of the client's use of the app on or off
          * @description On until the client turns it off. Each change is kept, with its date; a repeat of the state it holds is not one.
          */
-        put: {
+        patch: {
             parameters: {
                 query?: never;
                 header?: never;
@@ -1396,13 +1401,13 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description The state it now holds */
+                /** @description The state it now holds, and since when */
                 200: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["UsageMeasurement"];
+                        "application/json": components["schemas"]["UsageMeasurementNow"];
                     };
                 };
                 /** @description invalid_request: measured is not true or false */
@@ -1443,11 +1448,6 @@ export interface paths {
                 };
             };
         };
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
         trace?: never;
     };
     "/api/number-change": {
@@ -7175,8 +7175,10 @@ export interface components {
                 /** @description Who sent it, exactly where the invite's own page names them; null where it does not. */
                 referrer_first_name: string | null;
             } | null;
-            /** @description Whether the client's use of the app is measured: on until they turn it off in Profile › Privacy (PUT /api/me/usage-measurement). */
+            /** @description Whether the client's use of the app is measured: on until they turn it off in Profile › Privacy (PATCH /api/me/usage-measurement). */
             usage_measured: boolean;
+            /** @description The key the page measures this person under in PostHog, the reporting copy's key for them, which names nobody. Null where PostHog is off, for a test record, and for someone who turned measurement off. */
+            person_key: string | null;
         };
         /** @description The window's hours on its day, India's clock, as ops set them (ADR 0102). */
         WindowHours: {
@@ -7580,6 +7582,11 @@ export interface components {
              * @enum {string}
              */
             source?: "app_profile" | "app_booking" | "app_share_sheet";
+        };
+        UsageMeasurementNow: {
+            measured: boolean;
+            /** @description When the client last turned it on or off; null while they never have, and it is on. */
+            since: string | null;
         };
         UsageMeasurement: {
             measured: boolean;
