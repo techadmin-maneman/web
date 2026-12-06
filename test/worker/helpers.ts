@@ -112,6 +112,7 @@ export const LOCAL_CONFIG: StaticConfig = {
     META_CAPI_PROVIDER: "stub",
     GOOGLE_ADS_PROVIDER: "stub",
     HR_PROVIDER: "stub",
+    POSTHOG_PROVIDER: "stub",
   },
   settings: LOCAL_SETTINGS,
 };

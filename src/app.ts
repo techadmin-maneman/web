@@ -76,6 +76,7 @@ import { registerRazorpayHook } from "./routes/hooks/razorpay.ts";
 import { registerFrappeHook } from "./routes/hooks/frappe.ts";
 import { registerStopMessages } from "./routes/public/stop-messages.ts";
 import { registerCspReports } from "./routes/public/csp-reports.ts";
+import { registerUsageForward } from "./routes/public/usage-forward.ts";
 import { OPS_ROUTES } from "./routes/ops/routes.ts";
 import { registerHealth } from "./routes/health.ts";
 import { registerServedCities } from "./routes/public/served-cities.ts";
@@ -128,6 +129,8 @@ const SURFACE_ROUTES: Readonly<Record<Surface, readonly ((app: App) => void)[]>>
     registerClientErrors,
     // What the site's pages' content security policy refused.
     registerCspReports,
+    // PostHog's calls from the site's pages, forwarded to its EU hosts (docs/posthog/DESIGN.md).
+    registerUsageForward,
     // Webhooks sit on the public host.
     registerEvolutionHook,
     registerMsg91Hook,
@@ -140,6 +143,8 @@ const SURFACE_ROUTES: Readonly<Record<Surface, readonly ((app: App) => void)[]>>
     registerClientErrors,
     // What the app's content security policy refused: Razorpay Checkout's frame or scripts among them.
     registerCspReports,
+    // PostHog's calls from the app's pages, which need no session.
+    registerUsageForward,
     registerClientAuth,
     registerClientMe,
     registerClientProfile,
@@ -318,6 +323,8 @@ function requestContext({
     // Only to a caller who signed in: before that, how long D1 took could tell a number we know from a new one.
     if (signedIn(c)) c.header("Server-Timing", serverTiming(waits));
 
+    // A recorded visit sends PostHog a batch every few seconds: a call the forwarder answered has no line of its own.
+    if (c.var.forwarded === true) return;
     log.info("request", {
       method: c.req.method,
       route: routePath(c, -1), // the pattern, e.g. /api/result/:token; never the path, which can hold a token

@@ -154,6 +154,9 @@ export const PROVIDER_VARS = {
   // Frappe HR, for staff records, leave and payroll (docs/hr/frappe-hr-design.md). "none" in production until the
   // owner's go: staging and production share the one site.
   HR_PROVIDER: ["frappe", "stub", "none"],
+  // PostHog, which the site's and the app's usage is forwarded to (src/routes/public/usage-forward.ts). There is one
+  // project, production's: the stand-in answers the library locally and on staging and forwards nothing.
+  POSTHOG_PROVIDER: ["posthog", "stub", "none"],
 } as const;
 export type ProviderVar = keyof typeof PROVIDER_VARS;
 
