@@ -1,6 +1,7 @@
-// The cron's PostHog job (docs/posthog/DESIGN.md): the milestones from our own records, sent each run under each
-// client's key, with their facts.
+// The cron's PostHog jobs (docs/posthog/DESIGN.md): the milestones from our own records, sent each run under each
+// client's key, with their facts; and each night, the facts of each client whose facts changed.
 
+import { sendChangedFacts } from "../domain/analytics/usage-facts.ts";
 import { sendUsageEvents } from "../domain/analytics/usage-sends.ts";
 import { createUsagePlatform } from "../providers/posthog/index.ts";
 import type { CronContext, CronJob } from "./cron.ts";
@@ -20,6 +21,14 @@ async function usageEventsJob({ env, deps, config, log, budget, inputs }: CronCo
   });
 }
 
+async function usageFactsJob({ env, deps, config, log, budget, inputs }: CronContext): Promise<void> {
+  const platform = createUsagePlatform(config.providers, config.settings.usage, { fetch: deps.fetch, log });
+  if (platform === null) return;
+  await sendChangedFacts(env.DB, platform, { now: deps.now(), budget, log, inputs: await inputs() });
+}
+
 export const USAGE_JOBS: readonly CronJob[] = [
   { name: "usage_events", needs: "usage", every: 5, at: 1, run: usageEventsJob },
+  // At 4 am, India's time, when the day's stages and standings have turned.
+  { name: "usage_facts", needs: "usage", every: 60, at: 23, slot: { hour: 4 }, run: usageFactsJob },
 ];

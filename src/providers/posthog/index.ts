@@ -35,7 +35,8 @@ export interface UsageProperties {
 export interface UsageEventToSend {
   /** Our row's ID, so PostHog counts one sent twice once. */
   readonly uuid: string;
-  readonly event: ServerUsageEvent;
+  /** A milestone; or `$set`, which only sets the client's facts, as the nightly pass sends. */
+  readonly event: ServerUsageEvent | "$set";
   /** The client's key (src/domain/analytics/usage-key.ts). */
   readonly distinctId: string;
   readonly timestamp: string;
