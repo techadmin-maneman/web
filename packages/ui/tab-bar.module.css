@@ -50,7 +50,7 @@
   .tab[aria-current="page"]::before {
     content: "";
     position: absolute;
-    inset: 0 var(--sp-16) auto;
+    inset: 0 var(--tab-mark-inset) auto;
     border-top: var(--rule-strong) solid var(--tab-mark);
   }
 

@@ -231,10 +231,12 @@
     --nav-group-size: var(--fs-14);
     --nav-urgent-ground: var(--error-on-ink);
     --nav-urgent-text: var(--ink);
-    /* The tab bar's mark on its current tab (./TabBar.tsx): none, unless the app draws one. Its counts in the label's
+    /* The tab bar's mark on its current tab (./TabBar.tsx), and how far in from the tab's sides it is drawn: none,
+       unless the app draws one. Its counts in the label's
        tone on the bar's ground, unless the app boxes them; the side navigation's in the same tone, which a box's
        figures may leave (--tab-count-text). */
     --tab-mark: transparent;
+    --tab-mark-inset: var(--sp-16);
     --nav-count-ground: var(--nav-ground);
     --nav-count-text: var(--nav-label);
     --nav-count-weight: var(--weight-regular);

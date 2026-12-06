@@ -82,6 +82,9 @@
   --nav-text-current: var(--navy-900);
   --nav-label: var(--ink-500);
   --tab-mark: var(--navy-900);
+  --tab-mark-inset: 30%;
+  /* A toast clears the tab bar, and a page's action bar, as the design sets it. */
+  --toast-lift: calc(2 * var(--sp-48) + env(safe-area-inset-bottom));
   /* A tab's count boxed in navy, as the bell's is. */
   --nav-count-ground: var(--navy-900);
   --nav-count-text: var(--white-000);

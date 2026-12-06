@@ -107,6 +107,7 @@
   --nav-text-current: var(--navy-900);
   --nav-label: var(--ink-500);
   --tab-mark: var(--navy-900);
+  --tab-mark-inset: 30%;
   --sheet-ground: var(--white-000);
   --sheet-text: var(--ink-900);
   /* Rows run the column's width under hairlines, with no box, their words on the gutter's line, at the prototype's
