@@ -1,6 +1,7 @@
 // Growth · Cohorts in the console (apps/ops/src/cohorts/; ADR 0366): the cohorts marked for the console with their
-// clients, one opened to its members and how each is reached; and a client's use of the site and the app, on their page
-// (apps/ops/src/clients/SiteUse.tsx) and beside their chat (apps/ops/src/care/ClientPanel.tsx). Every name is made up.
+// clients, one opened to its members and how each is reached, a WhatsApp message to them and the list of those to call
+// (ADR 0367); and a client's use of the site and the app, on their page (apps/ops/src/clients/SiteUse.tsx) and beside
+// their chat (apps/ops/src/care/ClientPanel.tsx). Every name and number is made up.
 
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -54,9 +55,24 @@ const USAGE = {
 
 const links = () => [...page.querySelectorAll("a")].map((link) => [link.textContent, link.href, link.target]);
 
+const CALLS = { calls: [{ id: OTHER, name: "Ravi Kumar", city: null, mobile: "+919810000002" }] };
+
+/** What a send would do, or did: Asha takes it, and had the app's message lately; Ravi is to call. */
+const reachOf = (template: string, confirm: boolean) => ({
+  members: 3,
+  sending: template === "cohort_app_v1" ? 0 : 1,
+  to_call: 1,
+  had_it: template === "cohort_app_v1" ? 1 : 0,
+  sent: confirm,
+});
+
 let page: HTMLDivElement;
 let root: Root;
 let answers: Record<string, unknown>;
+/** Each send asked for, as the console sent it. */
+let sends: { template: string; confirm: boolean }[];
+/** The send's answer, where a test makes the API refuse it. */
+let refusing: string | null;
 
 beforeEach(() => {
   Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
@@ -66,12 +82,26 @@ beforeEach(() => {
   answers = {
     "/api/cohorts": COHORTS,
     "/api/cohorts/41": MEMBERS,
+    "/api/cohorts/41/calls": CALLS,
     [`/api/clients/${CLIENT}/usage`]: USAGE,
   };
+  sends = [];
+  refusing = null;
   vi.stubGlobal(
     "fetch",
-    contractChecked("ops", (url: string) => {
+    contractChecked("ops", (url: string, init: RequestInit) => {
       const { pathname } = new URL(url, "https://ops.maneman.test");
+      if (pathname === "/api/cohorts/41/sends") {
+        const asked = JSON.parse(typeof init.body === "string" ? init.body : "{}") as {
+          template: string;
+          confirm: boolean;
+        };
+        sends.push(asked);
+        if (refusing !== null) {
+          return Promise.resolve(Response.json({ error: { code: refusing, request_id: "r-2" } }, { status: 409 }));
+        }
+        return Promise.resolve(Response.json(reachOf(asked.template, asked.confirm)));
+      }
       const answer = answers[pathname];
       if (answer !== undefined) return Promise.resolve(Response.json(answer));
       return Promise.resolve(Response.json({ error: { code: "unavailable", request_id: "r-1" } }, { status: 503 }));
@@ -96,6 +126,23 @@ async function show(element: ReturnType<typeof createElement>) {
     root.render(element);
   });
   await answered();
+}
+
+const drawer = () => document.querySelector("dialog");
+const buttonIn = (where: ParentNode | null, words: string) =>
+  [...(where?.querySelectorAll("button") ?? [])].find((button) => button.textContent.includes(words));
+
+async function press(button: HTMLElement | undefined | null) {
+  await act(async () => {
+    button?.click();
+    await answered();
+  });
+}
+
+/** The Cohorts page, with "Booked, never paid" open beside it. */
+async function openCohort() {
+  await show(createElement(CohortsScreen));
+  await press(page.querySelector<HTMLButtonElement>(`button[aria-label="${copy.open("Booked, never paid")}"]`));
 }
 
 describe("the Cohorts page", () => {
@@ -150,6 +197,77 @@ describe("the Cohorts page", () => {
     await show(createElement(CohortsScreen));
     expect(page.textContent).toContain(copy.none);
     expect(page.textContent).toContain(copy.noneHow);
+  });
+});
+
+describe("a cohort's WhatsApp message", () => {
+  it("says how many each template reaches and how many to call, and sends only the chosen one once confirmed", async () => {
+    await openCohort();
+    await press(buttonIn(drawer(), copy.send.open));
+
+    expect(drawer()?.textContent).toContain(copy.send.question);
+    expect(drawer()?.textContent).toContain(copy.send.reach(1, 3, 1));
+    expect(drawer()?.textContent).toContain("Hi {first name}, still thinking it over?");
+    expect(sends).toEqual([
+      { template: "cohort_consultation_v1", confirm: false },
+      { template: "cohort_app_v1", confirm: false },
+    ]);
+
+    await press(drawer()?.querySelector<HTMLInputElement>('input[type="radio"]:not(:checked)'));
+    expect(drawer()?.textContent).toContain(copy.send.reach(0, 3, 1));
+    expect(drawer()?.textContent).toContain(copy.send.hadIt(1));
+    expect(buttonIn(drawer(), "Confirm")?.disabled).toBe(true);
+
+    await press(drawer()?.querySelector<HTMLInputElement>('input[type="radio"]:not(:checked)'));
+    await press(buttonIn(drawer(), "Confirm"));
+    expect(sends.at(-1)).toEqual({ template: "cohort_consultation_v1", confirm: true });
+    expect(drawer()?.textContent).toContain(copy.send.done(1));
+    expect(drawer()?.querySelectorAll("tbody tr")).toHaveLength(3);
+    expect(document.activeElement).toBe(buttonIn(drawer(), copy.send.open));
+  });
+
+  it("says why a template cannot go yet, and sends nothing", async () => {
+    refusing = "template_awaiting";
+    await openCohort();
+    await press(buttonIn(drawer(), copy.send.open));
+
+    expect(drawer()?.textContent).toContain(copy.send.errors.template_awaiting);
+    expect(buttonIn(drawer(), "Confirm")?.disabled).toBe(true);
+    expect(sends.every((each) => !each.confirm)).toBe(true);
+  });
+
+  it("goes back to the members on Cancel, its button given the keyboard again", async () => {
+    await openCohort();
+    await press(buttonIn(drawer(), copy.send.open));
+    await press(buttonIn(drawer(), "Cancel"));
+
+    expect(drawer()?.querySelectorAll("tbody tr")).toHaveLength(3);
+    expect(document.activeElement).toBe(buttonIn(drawer(), copy.send.open));
+  });
+});
+
+describe("a cohort's call list", () => {
+  it("says a call is about their own visit, quote or problem, and gives each member to call with their number", async () => {
+    await openCohort();
+    await press(buttonIn(drawer(), copy.calls.open));
+
+    expect(drawer()?.textContent).toContain(copy.calls.rule);
+    const call = drawer()?.querySelector<HTMLAnchorElement>('a[href^="tel:"]');
+    expect(call?.getAttribute("href")).toBe("tel:+919810000002");
+    expect(call?.textContent).toBe("+91 98100 00002");
+    expect(call?.getAttribute("aria-label")).toBe("Call Ravi Kumar on +91 98100 00002");
+    expect(drawer()?.querySelector("tbody th")?.textContent).toBe("Ravi Kumar");
+
+    await press(buttonIn(drawer(), "Back"));
+    expect(drawer()?.querySelectorAll("tbody tr")).toHaveLength(3);
+    expect(document.activeElement).toBe(buttonIn(drawer(), copy.calls.open));
+  });
+
+  it("says when there is no one to call", async () => {
+    answers["/api/cohorts/41/calls"] = { calls: [] };
+    await openCohort();
+    await press(buttonIn(drawer(), copy.calls.open));
+    expect(drawer()?.textContent).toContain(copy.calls.none);
   });
 });
 

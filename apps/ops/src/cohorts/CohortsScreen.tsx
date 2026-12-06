@@ -1,7 +1,10 @@
 // Growth · Cohorts (ADR 0366): the PostHog cohorts Growth marked for the console, each with the clients in it now and
-// those who joined today; a cohort opens beside the list to its members and how each is reached. Cohorts are built in
-// PostHog; the hourly sync brings them here.
+// those who joined today; a cohort opens beside the list to its members and how each is reached, with a WhatsApp
+// message to those who take one and the list of those to call (ADR 0367). Cohorts are built in PostHog; the hourly sync
+// brings them here.
 
+import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { Button } from "@maneman/ui/Button";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { FormDrawer } from "@maneman/ui/FormDrawer";
 import { NoValue } from "@maneman/ui/NoValue";
@@ -11,18 +14,22 @@ import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { FIGURE, Table, TableScroll } from "@maneman/ui/Table";
 import { Narrowing, SortHeads, TableEnd } from "@maneman/ui/TableTools";
 import { TextButton, textLinkLook } from "@maneman/ui/TextLink";
+import { Toast } from "@maneman/ui/Toast";
 import { useLoad } from "@maneman/ui/useLoad";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
 import { apiNow } from "@maneman/web-kit/clock";
 import { indiaClock, indiaDate, listDate, todayInIndia, yearInIndia } from "@maneman/web-kit/dates";
 import { quantity } from "@maneman/web-kit/figures";
-import { useCallback, useId, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import form from "@maneman/ui/forms.module.css";
 import { clients } from "../content/clients.ts";
 import { cohorts as copy } from "../content/cohorts.ts";
 import { useHeaderSub } from "../frame/PageHead.tsx";
 import { OpsLink } from "../frame/Shell.tsx";
+import { useAccess } from "../lib/access.ts";
 import { clientPath } from "../route.ts";
+import { CohortCalls } from "./CohortCalls.tsx";
+import { CohortSend } from "./CohortSend.tsx";
 import { cohortsApi, type Cohort, type CohortMember } from "./cohorts-api.ts";
 import styles from "./cohorts.module.css";
 
@@ -124,16 +131,86 @@ function MembersTable({ members, titleId }: { members: readonly CohortMember[]; 
   );
 }
 
-/** A cohort's members, beside the list. */
+/** What the drawer shows: the cohort's members, the check before its message, or those to call. */
+type View = "members" | "send" | "calls";
+
+/** A cohort's members, beside the list, with its message and its call list where the caller may reach them. */
 function OpenCohort(props: { cohort: Cohort; onClose: () => void }) {
   const read = useCallback(() => cohortsApi.members(props.cohort.id), [props.cohort.id]);
   const [loaded, retry] = useLoad(read);
   const titleId = useId();
+  const access = useAccess();
+  const [view, setView] = useState<View>("members");
+  const [said, setSaid] = useState<string | null>(null);
+  // The view the members came back from gives the keyboard again to the button that opened it, drawn anew with them.
+  const openedBy = useRef<Exclude<View, "members"> | null>(null);
+  const buttons = useRef<Partial<Record<Exclude<View, "members">, HTMLButtonElement | null>>>({});
+  useEffect(() => {
+    if (view !== "members" || openedBy.current === null) return;
+    buttons.current[openedBy.current]?.focus();
+    openedBy.current = null;
+  }, [view]);
+  const open = (next: Exclude<View, "members">) => () => {
+    openedBy.current = next;
+    setSaid(null);
+    setView(next);
+  };
+  const back = () => {
+    setView("members");
+  };
+  const mayMessage = access.mayCall("POST /api/cohorts/{id}/sends");
+  const mayList = access.mayCall("GET /api/cohorts/{id}/calls");
   return (
     <FormDrawer title={props.cohort.name} titleId={titleId} onClose={props.onClose}>
-      {loaded.state === "loading" && <PanelLoading />}
-      {loaded.state === "failed" && <PanelFailed onRetry={retry} requestId={loaded.requestId} />}
-      {loaded.state === "loaded" && <MembersTable members={loaded.value.members} titleId={titleId} />}
+      {view === "send" && (
+        <CohortSend
+          cohortId={props.cohort.id}
+          onSent={(words) => {
+            setSaid(words);
+            back();
+          }}
+          onBack={back}
+        />
+      )}
+      {view === "calls" && <CohortCalls cohortId={props.cohort.id} titleId={titleId} onBack={back} />}
+      {view === "members" && (
+        <>
+          {loaded.state === "loading" && <PanelLoading />}
+          {loaded.state === "failed" && <PanelFailed onRetry={retry} requestId={loaded.requestId} />}
+          {loaded.state === "loaded" && <MembersTable members={loaded.value.members} titleId={titleId} />}
+          {loaded.state === "loaded" && (mayMessage || mayList) && (
+            <div className={form.recordFoot}>
+              {mayMessage && (
+                <Button
+                  ref={(button) => {
+                    buttons.current.send = button;
+                  }}
+                  icon={ACTION_ICONS.send}
+                  variant="outline"
+                  size="small"
+                  onClick={open("send")}
+                >
+                  {copy.send.open}
+                </Button>
+              )}
+              {mayList && (
+                <Button
+                  ref={(button) => {
+                    buttons.current.calls = button;
+                  }}
+                  icon={ACTION_ICONS.phone}
+                  variant="outline"
+                  size="small"
+                  onClick={open("calls")}
+                >
+                  {copy.calls.open}
+                </Button>
+              )}
+            </div>
+          )}
+          {said !== null && <Toast>{said}</Toast>}
+        </>
+      )}
     </FormDrawer>
   );
 }
