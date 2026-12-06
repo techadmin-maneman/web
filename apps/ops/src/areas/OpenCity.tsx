@@ -84,7 +84,7 @@ function ChooseDistricts({ onShown }: { onShown: (pincodes: readonly DirectoryPi
         )}
       </Field>
       {districts !== null && (
-        <ChoiceGroup legend={copy.districts} inline>
+        <ChoiceGroup legend={copy.districts} inline className={shared.field}>
           {districts.map((each) => (
             <Checkbox
               key={each.district}
