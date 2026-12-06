@@ -50,6 +50,10 @@ const structuredData = [organization(), localBusiness(), faqPage(), breadcrumbs(
   sections={["faq"]}
   home
 >
+  {/* The first frame waits until the hero's form is in (#hero-sending follows it). The hero's words sit at its foot,
+       so drawn before then they would stand lower, and jump up as the form came in. A browser without the hint draws
+       as before. */}
+  <link slot="head" rel="expect" href="#hero-sending" blocking="render" />
   <Hero footage={media?.hero} area={words(cityPage.area)} form />
   {media !== undefined && <Films films={media.films} />}
   <GuaranteeFounder film={isShown(founderFilm) ? founderFilm : undefined} />

@@ -46,8 +46,10 @@ approved on 6 December 2026: `design/site-redesign/boards/PhoneCity.dc.html` and
    Back shows its first step with the number proved and the pincode answered, its boxes ticked under the hero's line.
    A name or number changed there makes a new lead: the terms' box clears for the visitor to tick themselves, and the
    lead and its booking are agreed under /book's boxes.
-7. **Nothing moves.** The form holds its tallest state's height (`--hero-form-min-h`), so no step and no error moves
-   the field or the words above it: 206 px on a phone, where the number asked again after a code ran out and no new
+7. **Nothing moves.** The hero's words sit at its foot, so the page's first frame waits until the form is in
+   (`<link rel="expect" blocking="render">`; a browser without it draws as before); drawn before it, they stood 230 px
+   lower and jumped up as it came in (Lighthouse's phone, 0.145 of shift). The form holds its tallest state's height
+   (`--hero-form-min-h`), so no step and no error moves the field or the words above it: 206 px on a phone, where the number asked again after a code ran out and no new
    one could be sent takes three lines; 175 px on a laptop, where Book refused for want of a connection takes two.
    What went wrong wraps within its row, so a long line never widens a step and moves what is beside it, and beneath
    the code's boxes one line shows at a time: a new code refused takes the place of the note that one was sent. A

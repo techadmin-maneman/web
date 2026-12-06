@@ -582,6 +582,21 @@ test("shows the first field and its button on a 360 × 640 screen", async ({ pag
   await expect(form.part.getByRole("button", { name: booking.next })).toBeInViewport({ ratio: 1 });
 });
 
+// The hero's words sit at its foot: a first frame drawn before its form is in shows them lower, and they jump up as it
+// comes in (site/src/pages/areas/[city].astro).
+test("holds its first frame until the hero's form is in", async ({ page }) => {
+  await openGurgaon(page);
+  const heldUntilTheForm = await page.evaluate(() => {
+    const expecting = document.head.querySelector<HTMLLinkElement>('link[rel="expect"][blocking="render"]');
+    const until = expecting === null ? null : document.getElementById(new URL(expecting.href).hash.slice(1));
+    const form = document.querySelector("[data-hero-books] form");
+    return (
+      until !== null && form !== null && (form.compareDocumentPosition(until) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0
+    );
+  });
+  expect(heldUntilTheForm).toBe(true);
+});
+
 // The hero's form wakes once the page is idle (site/src/components/home/Hero.astro): until then a Next tapped is drawn
 // sending and reloads nothing, and the form answers it as it wakes.
 
