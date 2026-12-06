@@ -25,11 +25,11 @@ Both run the Workers on the earlier database for a minute or two, so:
   W d1 execute maneman-<env> --env <env> --remote --command "DELETE FROM maintenance"   # off
   ```
 
-- **Pause the queues** as well, and resume them at the end. Paused, a message waits; handed back, it spends one of its few retries.
+- **Pause the queues** as well, all five mm-api consumes (`wrangler.jsonc`), and resume them at the end. Paused, a message waits; handed back, it spends one of its few retries.
 
   ```sh
-  for queue in render crm-sync messaging; do W queues pause-delivery mm-$queue-<t>; done
-  for queue in render crm-sync messaging; do W queues resume-delivery mm-$queue-<t>; done
+  for queue in render crm-sync messaging razorpay dead-letters; do W queues pause-delivery mm-$queue-<t>; done
+  for queue in render crm-sync messaging razorpay dead-letters; do W queues resume-delivery mm-$queue-<t>; done
   ```
 
 - **Start just after a cron run.** The cron runs at every minute that ends in 0 or 5; start at one ending in 1 or 6, so no run falls in the seconds between going back and the switch coming on again.
@@ -94,7 +94,8 @@ W d1 time-travel restore maneman-<env> --env <env> --timestamp <T> --json && W d
 W d1 execute maneman-<env> --env <env> --remote --file private/restore/carry.sql
 # 6. Check the database is still this environment's.
 node scripts/release/mark-database.ts <env> --check
-# 7. Switch maintenance off, resume the queues, and run the smoke suite.
+# 7. Switch maintenance off, resume the queues, and run the smoke suite. On staging, load an Access service token
+#    first (.env.staging-access), or the suite reads Access's sign-in page and fails.
 ```
 
 `scripts/release/restore-carry.ts` reads the tables and their triggers from the export itself, and prints how it treats each. Its file makes each table as it was a moment ago: rows changed since `<T>` put back, rows added since added, rows gone since deleted. Except that:

@@ -373,8 +373,8 @@ test("offers the consultation and fit in one visit, and says what it holds", asy
 
   const plan = page.getByRole("group", { name: referralCopy.referral.consultation.plan.legend });
   await expect(plan.getByRole("radio")).toHaveCount(2);
-  await plan.getByRole("radio", { name: "Consultation and fit · 2 hours" }).check();
-  await expect(plan.getByRole("radio", { name: "Consultation and fit · 2 hours" })).toBeChecked();
+  await plan.getByRole("radio", { name: "Consultation and fit" }).check();
+  await expect(plan.getByRole("radio", { name: "Consultation and fit" })).toBeChecked();
   await expect(page.getByText(referralCopy.referral.consultation.plan.oneVisitNote)).toBeVisible();
   // When it starts, a laptop's alone; a phone's note says only how it is paid (ADR 0269).
   const when = page.getByText(/^Starts in the morning or the afternoon\./);
@@ -404,7 +404,7 @@ test("says the one visit is paid in the app before the fit, where it is", async 
   const words = referralCopy.referral;
   await page
     .getByRole("group", { name: words.consultation.plan.legend })
-    .getByRole("radio", { name: "Consultation and fit · 2 hours" })
+    .getByRole("radio", { name: "Consultation and fit" })
     .check();
   await expect(page.getByText(words.consultation.plan.oneVisitInAppNote)).toBeVisible();
   await expect(page.getByText(words.consultation.plan.oneVisitNote)).toHaveCount(0);
@@ -420,7 +420,7 @@ async function bookOneVisitWithCode(page: Page, code: string): Promise<void> {
   await openForm(page);
   await page
     .getByRole("group", { name: referralCopy.referral.consultation.plan.legend })
-    .getByRole("radio", { name: "Consultation and fit · 2 hours" })
+    .getByRole("radio", { name: "Consultation and fit" })
     .check();
   await toAddress(page);
   await page.getByLabel(referralCopy.referral.consultation.code.label).fill(code);
@@ -491,7 +491,7 @@ test("offers the one visit the morning and the afternoon, never the evening, and
   const windows = page.getByRole("group", { name: referralCopy.referral.consultation.window });
   await windows.getByRole("radio", { name: /Evening/ }).check();
 
-  await plan.getByRole("radio", { name: "Consultation and fit · 2 hours" }).check();
+  await plan.getByRole("radio", { name: "Consultation and fit" }).check();
   await expect(windows.getByRole("radio")).toHaveCount(2);
   await expect(windows.getByText("Evening")).toHaveCount(0);
   await expect(windows.getByRole("radio", { name: /Morning/ })).toBeChecked();

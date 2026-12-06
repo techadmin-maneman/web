@@ -276,13 +276,14 @@ describe("the second copy round", () => {
     expect(site.lookPictures([...six.slice(1), { picture: undefined }])).toBeNull();
   });
 
-  it("says how long each choice on the booking form takes", () => {
+  it("says how long the consultation takes, and the one visit without a length ops may change", () => {
     expect(referral.consultation.plan.options.map((option) => option.label)).toEqual([
       "Consultation · 60 minutes",
-      "Consultation and fit · 2 hours",
+      "Consultation and fit",
     ]);
-    // The one visit holds the consultation and the fit, so it is said as long as both, never as the fit alone.
-    expect(referral.booked.ready.oneVisit).toMatch(/^2 hours at home\./);
+    expect(referral.booked.ready.oneVisit).toBe(
+      "Consultation and fit at home. Paid through a Razorpay link once you’re fitted.",
+    );
   });
 
   // The site promised a refit or a refund within 14 days; the app's pay step, that the technician stops. The FAQ says
@@ -333,6 +334,16 @@ describe("the legal pages", () => {
       expect(page.version, page.title).toEqual({ number: versions.get(page), date: expect.any(String) as string });
     }
     expect(textOf(site.legalPages.privacy)).toContain("YouCam (Perfect Corp), for the virtual try-on");
+  });
+
+  it("say Customer Care may read a message's tone with automated tools, and be told of messages on their phones", () => {
+    const privacy = textOf(site.legalPages.privacy);
+    expect(privacy).toContain(
+      "for which we may use automated tools, including artificial intelligence, to assess a message’s tone",
+    );
+    expect(privacy).toContain(
+      "may be notified of the messages you send us, with a preview of their content, on the phones they use for their work",
+    );
   });
 
   it("name the Grievance Officer, how to reach them, and how soon a complaint is answered", () => {

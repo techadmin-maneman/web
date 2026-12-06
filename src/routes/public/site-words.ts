@@ -1,7 +1,7 @@
 // The site's words as the Words page last published them (docs/decisions/0127-publishing-the-words.md), which each
 // build of this environment's site fetches and lays over its copy (scripts/build/build-site.ts); when Customer Care are
 // on, which its business details give as opening hours (docs/decisions/0325-search-pages-and-opening-hours.md); and how
-// long a consultation and fit in one visit is booked for, which /book says (docs/decisions/0346-the-sites-visit-lengths.md).
+// long a consultation and fit in one visit is booked for, which no line names now (docs/decisions/0346-the-sites-visit-lengths.md).
 // Published words and these settings are the site's own text and the console's, so nothing here is private; staging's
 // hosts sit behind Access as ever.
 
