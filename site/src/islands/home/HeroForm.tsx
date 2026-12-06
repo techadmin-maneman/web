@@ -15,6 +15,7 @@ import { MobileInput } from "@maneman/ui/MobileInput";
 import { TextButton, TextLink } from "@maneman/ui/TextLink";
 import { formatMobileField } from "@maneman/web-kit/mobile";
 import { isPersonName, MOST_NAME_LENGTH } from "@maneman/web-kit/names";
+import { NOT_RECORDED } from "@maneman/web-kit/usage";
 import { LANDING_LINE } from "@rules/config/notices.ts";
 import type { ComponentChildren } from "preact";
 import { useEffect, useState } from "preact/hooks";
@@ -190,7 +191,8 @@ function CodeStep(props: { first: FirstStep; onChange: () => void }) {
           {codeWords.label}
         </Label>
         <span class={styles.number}>
-          {`+91 ${form.fields.mobile} · `}
+          <span class={NOT_RECORDED}>{`+91 ${form.fields.mobile}`}</span>
+          {" · "}
           <TextButton tone="ink" aria-label={booking.changeYouLabel} onClick={props.onChange}>
             {booking.changeYou}
           </TextButton>
