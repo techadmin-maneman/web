@@ -24,7 +24,7 @@ test.beforeEach(async ({ page }) => {
 
 /**
  * /book's first step against the real API: the name and number kept as a lead (ADR 0116), then the WhatsApp code
- * that proves the number and opens the pincode (ADR 0362).
+ * that proves the number and opens the pincode (ADR 0363).
  */
 async function leaveDetails(page: Page, consent: string): Promise<void> {
   await page.getByLabel(siteCopy.tryOn.gate.name).fill("Test Visitor");

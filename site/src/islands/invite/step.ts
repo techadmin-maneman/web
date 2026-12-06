@@ -5,7 +5,7 @@ import type { PincodeAnswer } from "../../lib/api.ts";
 /**
  * Where the page opens, then the steps after it. The invite's page opens at the pincode field; /book opens at the
  * name and number, whose code opens the pincode on the same page
- * (docs/decisions/0362-the-number-proved-and-the-area-first.md). Then the form the pincode's answer opened, which /book
+ * (docs/decisions/0363-the-number-proved-and-the-area-first.md). Then the form the pincode's answer opened, which /book
  * splits into the visit and the address, and the confirmation.
  */
 export type Step = "start" | "form" | "address" | "done";

@@ -274,7 +274,7 @@ test("Back steps back through the page, and Forward returns to the confirmation"
   await openForm(page);
   await expect(page.getByRole("heading", { name: "We come to Sector 65" })).toBeVisible();
 
-  // The first step: the number proved and the pincode answered, Book there again (ADR 0362).
+  // The first step: the number proved and the pincode answered, Book there again (ADR 0363).
   await page.goBack();
   expect(new URL(page.url()).pathname).toMatch(/^\/book\/?$/);
   await expect(page.getByText("+91 98100 00000")).toBeVisible();

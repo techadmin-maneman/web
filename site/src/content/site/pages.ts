@@ -23,7 +23,7 @@ export const booking = {
   introShort: `${capitalised(visitLength.consultation)} at your home, completely free.`,
   /**
    * The page's steps. The first proves the number with its code, then asks the pincode
-   * (docs/decisions/0362-the-number-proved-and-the-area-first.md).
+   * (docs/decisions/0363-the-number-proved-and-the-area-first.md).
    */
   step: "Step {at} · {name}",
   steps: { you: "About you", visit: "Your visit", address: "Your address", list: "The list" },

@@ -251,7 +251,7 @@ export function leaveLead(request: LeadRequest, idempotencyKey: string): Promise
   return post<LeadLeft>("/api/lead", request, idempotencyKey);
 }
 
-/** /book's Book, for a proved number in a pincode we serve: the lead's Lead (ADR 0362). */
+/** /book's Book, for a proved number in a pincode we serve: the lead's Lead (ADR 0363). */
 export function leadServed(request: LeadServedRequest, idempotencyKey: string): Promise<Answer<LeadServed>> {
   return post<LeadServed>("/api/lead/served", request, idempotencyKey);
 }

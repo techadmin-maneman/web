@@ -128,7 +128,7 @@ export const AGREE_TERMS = Object.values(referralCopy.referral.form.agree).join(
 export const CONSULTATION_CONSENT = referralCopy.referral.consultation.consent.says;
 
 /**
- * Continue, which keeps the name and number, then the WhatsApp code it sends: the pincode opens (ADR 0362). A number
+ * Continue, which keeps the name and number, then the WhatsApp code it sends: the pincode opens (ADR 0363). A number
  * this tab proved already, at the try-on or an earlier booking, is not sent a code.
  */
 export async function keepAndProve(page: Page): Promise<void> {

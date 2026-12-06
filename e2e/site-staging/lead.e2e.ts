@@ -1,5 +1,5 @@
 // A lead from a campaign's landing, on staging as a visitor leaves it (ADR 0288; docs/tracking.md): /book's Book
-// pressed once, the number proved with staging's code for a test record and the pincode one staging serves (ADR 0362),
+// pressed once, the number proved with staging's code for a test record and the pincode one staging serves (ADR 0363),
 // and what each side recorded of it under one event ID. GA4 is told `generate_lead` with the event ID, after
 // the hashed number for Google's enhanced conversions; the Pixel `Lead` with the same eventID (staging loads no Pixel,
 // so a recorder stands where it would be and is handed what it would be); and mm-api keeps the lead's `lead_submit`

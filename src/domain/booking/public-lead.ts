@@ -8,7 +8,7 @@
 // record (src/queues/crm-sync.ts).
 //
 // Once a code has proved the number and the pincode is one we serve, the same lead takes the pincode's city, and only
-// then do the ads hear of it as a Lead (docs/decisions/0362-the-number-proved-and-the-area-first.md).
+// then do the ads hear of it as a Lead (docs/decisions/0363-the-number-proved-and-the-area-first.md).
 
 import { CONSULTATION_NOTICES } from "../../config/notices.ts";
 import { DAY_MS } from "../../lib/durations.ts";

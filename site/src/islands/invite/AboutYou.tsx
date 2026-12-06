@@ -1,4 +1,4 @@
-// /book's first step (docs/decisions/0362-the-number-proved-and-the-area-first.md): the name and number, with the
+// /book's first step (docs/decisions/0363-the-number-proved-and-the-area-first.md): the name and number, with the
 // agreement the consultation asks for. Continue keeps them as a lead before anything else is asked
 // (docs/decisions/0116-book-asks-for-the-name-and-number-first.md), so someone who stops later has left what we need to
 // call them, and sends the WhatsApp code. Once the code proves the number, the name and number read as set and the

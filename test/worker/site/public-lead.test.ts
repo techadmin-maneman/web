@@ -105,7 +105,7 @@ describe("POST /api/lead", () => {
     expect(await rows("SELECT COUNT(*) AS n FROM people")).toEqual([{ n: 0 }]);
   });
 
-  // /book's first press, before the code: the lead is kept, and the ads hear of it only at Book (ADR 0362).
+  // /book's first press, before the code: the lead is kept, and the ads hear of it only at Book (ADR 0363).
   it("keeps the name and number with no conversion when no event_id is sent", async () => {
     const answer = await leave();
 

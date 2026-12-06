@@ -66,7 +66,7 @@ control with `aria-pressed`. Without JavaScript the first option shows, and ever
   each flow's top bar): `/book` and `/try` fill the screen under the client app's top bar (back, title, close) and step
   bar, with no site header or footer; until then a phone keeps the site header and slim footer there. ADR 0265.
 
-### `/book` states (ADR 0081, 0116, 0118, 0217, 0362)
+### `/book` states (ADR 0081, 0116, 0118, 0217, 0363)
 
 | Screen           | State in code                                                                                 | Notes                                                                                                                                                                          |
 | ---------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |

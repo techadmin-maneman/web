@@ -48,7 +48,7 @@ export async function siteBooking(sim: Sim, wave: string, pincode: string, city:
       const kept = page.waitForResponse("**/api/lead");
       await page.getByRole("button", { name: siteCopy.booking.next }).click();
       check((await kept).status() === 201, "the lead was not kept");
-      // The code proves the number on the first step, and the pincode opens (ADR 0362).
+      // The code proves the number on the first step, and the pincode opens (ADR 0363).
       await page.getByLabel(siteCopy.numberCode.label).fill(LOGIN_CODE);
       await page.getByRole("button", { name: siteCopy.booking.confirmNumber }).click();
       await page.getByLabel(referral.pincode.label).fill(pincode);

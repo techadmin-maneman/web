@@ -42,7 +42,7 @@ export function usePageFlow(invited: boolean, allowStateSwitch: boolean) {
       dispatch({ type: "historyMoved", step: entry.step });
       if (confirmation) return;
       // Back to /book's first page keeps a served pincode's answer, so Book is there again, unless its Change asked
-      // for the field (ADR 0362).
+      // for the field (ADR 0363).
       const forField = pincode.backForField();
       if (!invited && entry.step === "start" && !forField && pincode.answer?.served === true) return;
       pincode.show(entry.answer);

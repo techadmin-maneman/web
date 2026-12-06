@@ -1,4 +1,4 @@
-# 0362. The number proved and the area on /book's first page
+# 0363. The number proved and the area on /book's first page
 
 - Status: accepted, on the owner's approval of 4 December 2026
 - Date: 2026-12-06

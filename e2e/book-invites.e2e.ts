@@ -135,7 +135,7 @@ test("a pincode we do not serve lists the number kept, with the launch alert off
   });
 });
 
-// The lead is the conversion paid campaigns are bought for: a proved number in a pincode we serve (ADR 0362). The
+// The lead is the conversion paid campaigns are bought for: a proved number in a pincode we serve (ADR 0363). The
 // list is counted as itself.
 test("a booking and a waitlist are both counted, with nothing personal", async ({ page }) => {
   await mockApi(page);

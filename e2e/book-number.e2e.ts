@@ -1,4 +1,4 @@
-// /book's first step against a mocked API (docs/decisions/0362-the-number-proved-and-the-area-first.md): Continue
+// /book's first step against a mocked API (docs/decisions/0363-the-number-proved-and-the-area-first.md): Continue
 // keeps the name and number as a lead, the WhatsApp code proves the number and opens the pincode, and Book, for a
 // pincode we serve, is the one Lead the ads hear of. The rest of the page is ./book.e2e.ts.
 
@@ -75,7 +75,7 @@ test("changing the number after the code closes the pincode, and sends a code to
   expect(asked).toMatchObject([{ mobile: "9810000000" }, { mobile: "9810000001" }]);
 });
 
-// A code entered more than 30 minutes before Book no longer proves the number (ADR 0362).
+// A code entered more than 30 minutes before Book no longer proves the number (ADR 0363).
 test("an expired proof asks for a new code at Book, and keeps the area", async ({ page }) => {
   await mockApi(page);
   const notProved = { status: 403, body: { error: { code: "number_not_proved", request_id: "r" } } };
@@ -126,7 +126,7 @@ test("an expired proof whose new code is refused says the code expired, and why 
   expect(await leadsCounted(page)).toEqual([]);
 });
 
-// The eleventh Book in a day for one number is refused, and the step stays (ADR 0362).
+// The eleventh Book in a day for one number is refused, and the step stays (ADR 0363).
 test("a refused Book says why, keeps the step, and tells the ads nothing", async ({ page }) => {
   await mockApi(page);
   await servedCalls(page, [{ status: 429, body: { error: { code: "rate_limited", request_id: "r" } } }]);
@@ -164,7 +164,7 @@ test("Book takes focus to the area the visit is for", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 2, name: new RegExp(SERVED.area) })).toBeFocused();
 });
 
-// A reload forgot the pincode Book went on with, so Back and Book again counted the lead twice (ADR 0362). The API
+// A reload forgot the pincode Book went on with, so Back and Book again counted the lead twice (ADR 0363). The API
 // says which press counted it; the page tells the ads of that one alone.
 test("a Book the API had counted already tells the ads nothing", async ({ page }) => {
   await mockApi(page);
@@ -349,7 +349,7 @@ test("starts from the try-on's name and number, and a booking for the number it 
 });
 
 // A proof the tab kept that the API no longer takes is forgotten, so the next press asks a new code (ADR 0285). The
-// try-on's proof is refused at Book (ADR 0362); one that runs out on the way to the address, at the booking.
+// try-on's proof is refused at Book (ADR 0363); one that runs out on the way to the address, at the booking.
 test("a kept proof that has run out is refused once, then a new code is asked and books", async ({ page }) => {
   await page.addInitScript(() => {
     if (sessionStorage.getItem("seeded") !== null) return;

@@ -18,6 +18,8 @@ const VENDOR_NAMES = {
   // Conversions for the ad platforms (docs/decisions/0288-attribution-and-conversions.md).
   meta: "Meta Conversions API",
   "google-data-manager": "Google Data Manager",
+  // What only the server knows of a site visitor, for GA4 (docs/decisions/0362-tryon-look-shared.md).
+  "ga4-mp": "GA4 Measurement Protocol",
   turnstile: "Turnstile",
   "cloudflare-access": "Cloudflare Access",
   "cloudflare-analytics": "Cloudflare analytics",

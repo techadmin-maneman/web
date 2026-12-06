@@ -47,7 +47,7 @@ export const RATE_LIMITS = {
   // puts many people behind one address (docs/decisions/0285-every-site-booking-is-a-sign-in.md).
   "form:code:ip": { per: "day", limit: (settings) => settings.leadIpDailyLimit },
   "form:code:mobile": { per: "day", limit: (settings) => settings.login.codeMobileDailyLimit },
-  // /book's Book, by the proved number (docs/decisions/0362-the-number-proved-and-the-area-first.md).
+  // /book's Book, by the proved number (docs/decisions/0363-the-number-proved-and-the-area-first.md).
   "lead_served:mobile": { per: "day", limit: BOOK_PRESSES_PER_DAY },
 
   // The try-on (docs/decisions/0014-try-on-api.md), and its result messages to one number (ADR 0104).

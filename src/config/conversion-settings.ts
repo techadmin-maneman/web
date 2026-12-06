@@ -4,6 +4,8 @@
 
 import {
   AUDIENCE_IDS,
+  GA4_MEASUREMENT_IDS,
+  type Ga4Settings,
   GOOGLE_ACTION_SECRETS,
   type ConversionSettings,
   type GoogleEvent,
@@ -145,6 +147,17 @@ function startOfDay(read: Reader, day: string): string {
   return indiaInstant(day, "00:00").toISOString();
 }
 
+/** GA4's Measurement Protocol: on in production and on staging once its secret is set; never locally. */
+function readGa4(read: Reader, environment?: EnvironmentName): Ga4Settings | null {
+  const apiSecret = read.optionalText("GA4_MP_API_SECRET");
+  if (apiSecret === null) return null;
+  if (environment !== "production" && environment !== "staging") {
+    read.problems.push("GA4_MP_API_SECRET is set where no GA4 stream is ours: only staging and production send");
+    return null;
+  }
+  return { measurementId: GA4_MEASUREMENT_IDS[environment], apiSecret };
+}
+
 export function readConversions(
   read: Reader,
   providers: ProvidersRead,
@@ -160,5 +173,6 @@ export function readConversions(
   if (day === null && (meta !== null || google !== null)) {
     read.problems.push("CONVERSIONS_FROM is not set: the day sending began, before which nothing is sent");
   }
-  return { testMode, meta, google, sendsFrom: day === null ? null : startOfDay(read, day) };
+  const ga4 = providers.GA4_MP_PROVIDER === "ga4" ? readGa4(read, environment) : null;
+  return { testMode, meta, google, ga4, sendsFrom: day === null ? null : startOfDay(read, day) };
 }

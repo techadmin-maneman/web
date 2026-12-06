@@ -41,7 +41,7 @@ describe("the booking pages' flow", () => {
     expect(OPENED).toMatchObject({ view: "arrival", step: "start", kept: null, plan: "consultation" });
   });
 
-  // The first step proves the number and asks the pincode; Book keeps them and goes on (ADR 0362).
+  // The first step proves the number and asks the pincode; Book keeps them and goes on (ADR 0363).
   it("keeps /book’s name and number at Book, then goes on to the visit and the address", () => {
     const kept = after({ type: "kept", person: PERSON, answer: SERVED });
     expect(kept).toMatchObject({ step: "form", kept: PERSON, keptFor: "122018" });

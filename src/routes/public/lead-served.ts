@@ -1,6 +1,6 @@
 // POST /api/lead/served: /book's Book, pressed once the WhatsApp code has proved the number and the pincode is one we
 // serve. The lead the first press kept (POST /api/lead) takes the pincode's city, and goes to the ads as their Lead
-// (docs/decisions/0362-the-number-proved-and-the-area-first.md). It asks no Turnstile: the code was asked with one, and
+// (docs/decisions/0363-the-number-proved-and-the-area-first.md). It asks no Turnstile: the code was asked with one, and
 // the proof is the check.
 
 import { createRoute, z } from "@hono/zod-openapi";

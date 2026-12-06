@@ -197,7 +197,7 @@ describe("the page’s steps in the browser’s history", () => {
   });
 
   it("reads anything else as where the page opens", () => {
-    // /book's pincode is on its first page now (ADR 0362): an entry from before then opens there.
+    // /book's pincode is on its first page now (ADR 0363): an entry from before then opens there.
     const entries = [null, undefined, "form", { step: "form" }, { step: "elsewhere", answer }, { answer }];
     for (const state of [...entries, { step: "pincode", answer: null }]) {
       expect(stepOf(state)).toEqual({ step: "start", answer: null });

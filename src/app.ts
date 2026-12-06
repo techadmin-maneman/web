@@ -110,7 +110,7 @@ const SURFACE_ROUTES: Readonly<Record<Surface, readonly ((app: App) => void)[]>>
     registerConsultations,
     registerBuildingSuggestions,
     registerLead,
-    // Book on /book's first page: the lead's number proved, in a pincode we serve (ADR 0362).
+    // Book on /book's first page: the lead's number proved, in a pincode we serve (ADR 0363).
     registerLeadServed,
     // A page's landing kept as its visitor's touch, and where a campaign link sends them (ADR 0288).
     registerVisits,

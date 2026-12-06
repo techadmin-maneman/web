@@ -13,7 +13,7 @@ export type Plan = OpenWindows["plan"];
 
 /**
  * /book's steps: the first page, which proves the number and asks the pincode
- * (docs/decisions/0362-the-number-proved-and-the-area-first.md), then the visit or the list, and the address.
+ * (docs/decisions/0363-the-number-proved-and-the-area-first.md), then the visit or the list, and the address.
  */
 export const BOOK_STEPS = 3;
 

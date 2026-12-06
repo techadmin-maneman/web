@@ -66,7 +66,7 @@ test("asks Cloudflare for nothing until the visitor starts on the form", async (
 // Twelve fields stood between the visitor and the button, the name and number last, so anyone who stopped halfway
 // left nothing behind (docs/decisions/0116-book-asks-for-the-name-and-number-first.md). Then the ads counted every
 // number as a Lead, wherever it was: now the pincode opens once the WhatsApp code proves the number, and Book, for a
-// pincode we serve, is the Lead (docs/decisions/0362-the-number-proved-and-the-area-first.md).
+// pincode we serve, is the Lead (docs/decisions/0363-the-number-proved-and-the-area-first.md).
 test("keeps the name and number at Continue, proves the number, then asks the area; the visit and the address follow", async ({
   page,
 }) => {
