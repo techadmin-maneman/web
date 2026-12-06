@@ -120,15 +120,20 @@
   border-top: var(--hairline) solid var(--site-line);
 }
 
+/* The numeral on the title's baseline, whatever size each is drawn at. */
 .step {
   display: grid;
   grid-template-columns: calc(var(--sp-20) + var(--sp-2)) minmax(0, 1fr);
+  align-items: baseline;
   gap: var(--sp-4);
   padding: calc(var(--sp-12) + var(--sp-2)) 0;
   border-bottom: var(--hairline) solid var(--site-line);
 }
 
+/* The title's size and line, as the board's numeral inherits them, so the two share a baseline. */
 .stepNumber {
+  font-size: var(--fs-16);
+  line-height: var(--lh-150);
   color: var(--site-text-muted);
 }
 
