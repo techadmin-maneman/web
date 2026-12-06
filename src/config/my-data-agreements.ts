@@ -14,7 +14,7 @@ export const CONSENTS_PART: Part = {
   },
 };
 
-export const USAGE_CHOICES_PART: Part = {
+const USAGE_CHOICES_PART: Part = {
   title: "Measuring how you use the app",
   fields: {
     measured: yesNo("Measured"),
@@ -23,13 +23,32 @@ export const USAGE_CHOICES_PART: Part = {
   },
 };
 
-export const USAGE_KEYS_PART: Part = {
+const USAGE_KEYS_PART: Part = {
   title: "The key your use of our site and app is measured under",
   fields: {
     usage_key: code("Key"),
     created_at: time("Made"),
     forgotten_at: time("Forgotten"),
   },
+};
+
+const USAGE_EVENTS_PART: Part = {
+  title: "What PostHog was told of your visits and payments",
+  fields: {
+    event: words("What happened"),
+    occurred_at: time("When"),
+    by_link: yesNo("Paid by a payment link"),
+    state: words("Sent"),
+    sent_at: time("Sent at"),
+    created_at: time("Recorded"),
+  },
+};
+
+/** Measuring their use of our site and app: whether they are, the key it is under, and what PostHog was told. */
+export const USAGE_PARTS = {
+  usage_choices: USAGE_CHOICES_PART,
+  usage_keys: USAGE_KEYS_PART,
+  usage_events: USAGE_EVENTS_PART,
 };
 
 export const TERMS_PART: Part = {

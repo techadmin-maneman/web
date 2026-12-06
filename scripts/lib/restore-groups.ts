@@ -33,6 +33,12 @@ export const RESTORE_GROUPS: readonly RestoreGroup[] = [
     putBackBy: "Nothing: each key is made again from the person it is for",
   },
   {
+    what: "The milestones PostHog hears of",
+    tables: ["usage_events"],
+    leftAtT: "A visit booked or done, a payment, a refund, a visit missed or an issue raised since is never sent",
+    putBackBy: "Adding the rows since `<T>` from the copy",
+  },
+  {
     what: "Terms agreed to",
     tables: ["terms_acceptances"],
     leftAtT: "A booking made since `<T>` has no record of the terms its client agreed to",

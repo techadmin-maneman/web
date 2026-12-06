@@ -33,6 +33,7 @@ import {
   type Waits,
 } from "../../policy/no-show.ts";
 import { auditStatementIfRuled, type AuditEntry } from "../platform/audit.ts";
+import { usageEventUpkeep } from "../attribution/usage-events.ts";
 import type { Ruled } from "./after-a-ruling.ts";
 import type { LatestArrival } from "../visits/check-ins.ts";
 import { reachBinding, withinReach } from "../clients/places.ts";
@@ -184,8 +185,8 @@ export function noShowReadiness(
 }
 
 /**
- * Opens the case ops rule on, once the close has landed. The case is keyed on
- * the check-in, so a replay of the same close lands once. Returns its ID.
+ * Opens the case ops rule on, once the close has landed, and records the visit as missed for PostHog. The case is
+ * keyed on the check-in, so a replay of the same close lands once. Returns its ID.
  */
 export async function openNoShowCase(
   db: D1Database,
@@ -193,7 +194,7 @@ export async function openNoShowCase(
 ): Promise<string> {
   const message = await evidenceMessage(db, input.appointmentId);
   const at = input.now.toISOString();
-  await db
+  const opened = db
     .prepare(
       `INSERT INTO no_show_cases (id, checkin_id, appointment_id, wait_started_at, wait_ends_at, closed_at,
          message_id, message_delivered_at, decision, created_at)
@@ -212,8 +213,9 @@ export async function openNoShowCase(
       at,
       message?.id ?? null,
       message?.delivered_at ?? null,
-    )
-    .run();
+    );
+  const whose = "SELECT person_id FROM appointments WHERE id IN (SELECT value FROM json_each(?1))";
+  await db.batch([opened, ...usageEventUpkeep(db, whose, JSON.stringify([input.appointmentId]), at)]);
   const stored = await db
     .prepare("SELECT id FROM no_show_cases WHERE checkin_id = ?1")
     .bind(input.checkIn.id)

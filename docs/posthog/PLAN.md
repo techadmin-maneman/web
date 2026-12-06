@@ -117,7 +117,7 @@ PostHog after an erasure or a switch-off.
 | `migrations/0254_usage_choices.sql`, `src/domain/analytics/usage-choice.ts`, `src/routes/client/usage-choice.ts` (new)                                                                                      | The app switch: its table, its reads, its route                                                                          |
 | `migrations/0255_usage_keys.sql`, `src/domain/analytics/usage-key.ts` (new)                                                                                                                                 | Key per person, kept for the way back; given or withheld                                                                 |
 | `src/routes/public/{tryon-claim,forms,consultations,referral-landing}.ts`, `src/domain/booking/public-consultation.ts`, `src/routes/client/me.ts`, `src/routes/schemas/me.ts`                               | `person_key` in their answers                                                                                            |
-| `migrations/0256_usage_events.sql`, `src/config/usage-events.ts`, `src/domain/analytics/usage-events.ts` (new)                                                                                              | The milestone outbox and its upkeep                                                                                      |
+| `migrations/0256_usage_events.sql`, `src/config/usage-events.ts`, `src/domain/attribution/usage-events.ts` (new)                                                                                            | The milestone outbox and its upkeep                                                                                      |
 | `src/domain/visits/visit-upkeep.ts`, `src/domain/money/{payments,upi-payments}.ts`, `src/domain/care/app-reports.ts`, `src/domain/no-shows/no-show-disputes.ts`, `src/domain/privacy/erasure-statements.ts` | Upkeep beside the writes; erasure removes rows                                                                           |
 | `src/providers/posthog/{index,posthog,stub}.ts` (new), `src/providers/vendor-fetch.ts`                                                                                                                      | The vendor: batch capture, forget                                                                                        |
 | `src/domain/analytics/{usage-sends,usage-facts,usage-forget}.ts` (new)                                                                                                                                      | Sender, nightly facts, deletions                                                                                         |
@@ -529,7 +529,7 @@ expect(exposed).toEqual([]);
 
 ### Task 9: The milestone outbox
 
-**Files:** Create `migrations/0256_usage_events.sql`, `src/config/usage-events.ts`, `src/domain/analytics/usage-events.ts`,
+**Files:** Create `migrations/0256_usage_events.sql`, `src/config/usage-events.ts`, `src/domain/attribution/usage-events.ts`,
 `test/worker/analytics/usage-events.test.ts`. Modify `src/domain/visits/visit-upkeep.ts:77`,
 `src/domain/money/payments.ts:70` and `recordRefund` (:266), `src/domain/money/upi-payments.ts:99` (spread
 `usageEventUpkeep` after `conversionUpkeep`), `src/domain/care/app-reports.ts:157` (`reportProblem` batch) and

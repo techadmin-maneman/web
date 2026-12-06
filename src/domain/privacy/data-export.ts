@@ -27,6 +27,8 @@ export const EXPORT_QUERIES = {
     ORDER BY created_at, rowid`,
   usage_choices: `SELECT measured, source, created_at FROM usage_choices WHERE person_id = ?1 ORDER BY created_at, rowid`,
   usage_keys: `SELECT usage_key, created_at, forgotten_at FROM usage_keys WHERE person_id = ?1`,
+  usage_events: `SELECT event, occurred_at, by_link, state, sent_at, created_at FROM usage_events WHERE person_id = ?1
+    ORDER BY occurred_at`,
   terms_acceptances: `SELECT terms_version, privacy_version, source, created_at FROM terms_acceptances WHERE person_id = ?1
     ORDER BY created_at, rowid`,
   visits: `SELECT a.type, (${HAIR_SYSTEM("a")}) AS hair_system, a.window_start, a.window_end, a.status, a.one_visit,

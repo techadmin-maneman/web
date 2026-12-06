@@ -169,6 +169,11 @@ export const PERSONAL_COLUMNS: Readonly<Record<string, PersonalTable>> = {
       "Our own key to the record, and what PostHog was last told of them, each drawn from rows given already.",
     erasure: { why: "Kept: the key names nobody, and is how PostHog is told to forget them." },
   },
+  usage_events: {
+    leftOut: ["id", "subject_id", "person_id", "tries", "next_at", "error"],
+    whyLeftOut: "Our keys, and how each send to PostHog went.",
+    erasure: { deletes: true, why: "Deleted: nothing more of theirs goes to PostHog, which is told to forget them." },
+  },
   conversions: {
     leftOut: [
       "event_id",

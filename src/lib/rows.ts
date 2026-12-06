@@ -2172,6 +2172,20 @@ export interface Rows {
     readonly source: string;
     readonly created_at: string;
   };
+  readonly usage_events: {
+    readonly id: string;
+    readonly event: string;
+    readonly subject_id: string;
+    readonly person_id: string;
+    readonly occurred_at: string;
+    readonly by_link: number | null;
+    readonly state: string;
+    readonly tries: number;
+    readonly next_at: string | null;
+    readonly error: string | null;
+    readonly sent_at: string | null;
+    readonly created_at: string;
+  };
   readonly usage_keys: {
     readonly person_id: string;
     readonly usage_key: string;
