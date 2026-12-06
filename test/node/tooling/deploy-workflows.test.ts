@@ -108,8 +108,8 @@ describe("the production release", () => {
   });
 });
 
-// Each site is rebuilt when what it says from the console changes: the words, Care's hours, the one visit's length and
-// the cities served (docs/decisions/0346-the-sites-visit-lengths.md).
+// Each site is rebuilt when what its build reads from the console changes: the words, Care's hours, the one visit's
+// length, which no line names now, and the cities served (docs/decisions/0346-the-sites-visit-lengths.md).
 describe.each([
   ["publish", "Staging's latest publish, Care's hours, the one visit's length and the cities served"],
   ["publish-production", "Production's latest publish, Care's hours, the one visit's length and the cities served"],

@@ -2,7 +2,7 @@
 //
 // Each length is the site's own, whatever the console books a kind of visit for
 // (docs/decisions/0346-the-sites-visit-lengths.md), but the consultation and fit in one visit's: a deploy's build lays
-// over it the length ops book one for (scripts/lib/site-words.ts), so /book says what is held. The area is the client app's too
+// over it the length ops book one for (scripts/lib/site-words.ts), though no line names it now. The area is the client app's too
 // (packages/web-kit/service-area.ts), until its wording is settled.
 
 import { SERVICE_AREA } from "@maneman/web-kit/service-area";

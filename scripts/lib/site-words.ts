@@ -3,8 +3,8 @@
 // build that cannot read them stops, so a deploy never puts the code's wording back over what was published. With
 // them come Customer Care's times, which the site gives as its opening hours; the cities ops serve, which have the
 // site's city pages (docs/decisions/0325-search-pages-and-opening-hours.md); and how long ops book a consultation and
-// fit in one visit for, which becomes the site's line for its length, over any words published for it
-// (docs/decisions/0346-the-sites-visit-lengths.md).
+// fit in one visit for, which the build lays over the site's own length for it, though no line names it now
+// (docs/decisions/0346-the-sites-visit-lengths.md, decision 4).
 
 import { lengthWords } from "../../packages/web-kit/visit-length.ts";
 
