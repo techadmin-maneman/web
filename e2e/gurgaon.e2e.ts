@@ -3,10 +3,11 @@
 // keeps its own hero and has no founder's film. The hero books, one field at a time, and /book goes on from it
 // (docs/decisions/0364-the-form-in-the-city-hero.md).
 import type { Locator, Page } from "@playwright/test";
-import { expect, NUMBER_CODE, test } from "./support.ts";
+import { expect, NUMBER_CODE, NUMBER_CODE_ID, test } from "./support.ts";
 import { booking, founderFilm, founderNote, gurgaonFilms, hero, numberCode, tryOn } from "../site/src/content/site.ts";
 import { referral } from "../site/src/content/referral.ts";
 import {
+  AGREE_TERMS,
   bookServed,
   checkPincode,
   continueAndBook,
@@ -159,6 +160,20 @@ function heroForm(page: Page) {
   };
 }
 
+/** Through the hero's steps to the answer for a pincode: the name, the number, its code, then the pincode checked. */
+async function heroToAnswer(page: Page, pincode: string) {
+  const form = heroForm(page);
+  await form.name.fill("Test Visitor");
+  await form.press(booking.next);
+  await form.mobile.fill("9810000000");
+  await form.press(booking.next);
+  await form.code.fill(NUMBER_CODE);
+  await form.press(booking.confirmNumber);
+  await form.pincode.fill(pincode);
+  await form.press(referral.pincode.check);
+  return form;
+}
+
 // The space the two buttons had books: each field takes the one before's place, an error shows beneath it, and the
 // form holds its tallest step's height, so neither moves the field or the words above it.
 test("books in the hero one field at a time, moving nothing, and /book goes on at the visit", async ({ page }) => {
@@ -180,6 +195,7 @@ test("books in the hero one field at a time, moving nothing, and /book goes on a
 
   await form.press(booking.next);
   await expect(form.part.getByText(referral.form.nameError)).toBeVisible();
+  await expect(form.name).toBeFocused();
   await stays(booking.next);
   await form.name.fill("Test Visitor");
   await form.press(booking.next);
@@ -240,26 +256,23 @@ test("books in the hero one field at a time, moving nothing, and /book goes on a
   expect(sent[0]?.postDataJSON()).toMatchObject({ name: "Test Visitor", notice: "landing-line-v1" });
 });
 
-// /book's own boxes are what a number changed there was agreed under, and its booking records them too.
+// /book's own boxes are what a number changed there was agreed under, the terms' ticked by the visitor themselves, and
+// its booking records them too.
 test("a number changed on /book after the hero is booked under /book's agreement", async ({ page }) => {
   const sent = await mockApi(page);
   const leads = await leadCalls(page);
   await openGurgaon(page);
-  const form = heroForm(page);
-  await form.name.fill("Test Visitor");
-  await form.press(booking.next);
-  await form.mobile.fill("9810000000");
-  await form.press(booking.next);
-  await form.code.fill(NUMBER_CODE);
-  await form.press(booking.confirmNumber);
-  await form.pincode.fill(SERVED.pincode);
-  await form.press(referral.pincode.check);
+  const form = await heroToAnswer(page, SERVED.pincode);
   await form.press(booking.start);
   await expect(page.getByText("Step 2 · Your visit")).toBeVisible();
 
   await page.goBack();
   await page.getByRole("button", { name: booking.changeYouLabel }).click();
+  const terms = page.getByRole("checkbox", { name: AGREE_TERMS });
+  await expect(terms).toBeChecked();
   await page.getByLabel(tryOn.gate.mobile).fill("9810000001");
+  await expect(terms).not.toBeChecked();
+  await terms.check();
   await keepAndProve(page);
   await checkPincode(page, SERVED.pincode);
   await bookServed(page);
@@ -276,6 +289,52 @@ test("a number changed on /book after the hero is booked under /book's agreement
 test("sends a pincode we do not serve on to /book's list", async ({ page }) => {
   await mockApi(page);
   await openGurgaon(page);
+  const form = await heroToAnswer(page, UNSERVED.pincode);
+  await expect(form.part.getByText("We’re not in Bandra yet")).toBeVisible();
+
+  await form.press(booking.waitlistTitle);
+  await expect(page).toHaveURL(/\/book$/);
+  await expect(page.getByText("Step 2 · The list")).toBeVisible();
+});
+
+// The form's floor is its tallest state's: Book finding the code ran out, and no new one sent, asks for the number
+// again with three lines of why (as /book says it), and still nothing above the field moves.
+test("asks for the number again when its code ran out and none could be sent, moving nothing", async ({ page }) => {
+  await mockApi(page);
+  await servedCalls(page, [{ status: 403, body: { error: { code: "number_not_proved", request_id: "r" } } }]);
+  let asked = 0;
+  await page.route("**/api/number-code", (route) =>
+    ++asked === 1
+      ? route.fulfill({ status: 202, json: { code_id: NUMBER_CODE_ID } })
+      : route.fulfill({ status: 429, json: { error: { code: "rate_limited", request_id: "r" } } }),
+  );
+  await openGurgaon(page);
+  const form = heroForm(page);
+  const rowAt = await top(form.button(booking.next));
+  const titleAt = await top(form.title);
+  await heroToAnswer(page, SERVED.pincode);
+  await form.press(booking.start);
+
+  await expect(form.part.getByText(`${booking.codeExpired} ${referral.errors.rateLimited}`)).toBeVisible();
+  await expect(form.mobile).toBeVisible();
+  expect(await top(form.button(booking.next))).toBe(rowAt);
+  expect(await top(form.title)).toBe(titleAt);
+});
+
+// A visitor who knows their area by its name sees every area it matches, below the hero, and can pick the last.
+test("drops a typed name's areas below the hero, each one there to pick", async ({ page }) => {
+  await mockApi(page);
+  const places = Array.from({ length: 8 }, (_, at) => ({ name: `Sector ${String(40 + at)}`, pincode: "122010" }));
+  await page.route("**/api/served-cities", (route) =>
+    route.fulfill({
+      json: {
+        cities: ["Gurgaon"],
+        areas: { Gurgaon: places.map((place) => place.name) },
+        places: [...places.slice(0, 7), { name: "Sector 47", pincode: SERVED.pincode }],
+      },
+    }),
+  );
+  await openGurgaon(page);
   const form = heroForm(page);
   await form.name.fill("Test Visitor");
   await form.press(booking.next);
@@ -283,13 +342,26 @@ test("sends a pincode we do not serve on to /book's list", async ({ page }) => {
   await form.press(booking.next);
   await form.code.fill(NUMBER_CODE);
   await form.press(booking.confirmNumber);
-  await form.pincode.fill(UNSERVED.pincode);
-  await form.press(referral.pincode.check);
-  await expect(form.part.getByText("We’re not in Bandra yet")).toBeVisible();
+  await form.pincode.fill("Sector");
+  const areas = page.getByRole("listbox", { name: referral.pincode.places });
+  await expect(areas.getByRole("option")).toHaveCount(8);
+  // A click lands only where the option is drawn, so one the hero cut off could not be picked.
+  await areas.getByRole("option").last().click();
+  await expect(form.part.getByText(`We come to ${SERVED.area}`)).toBeVisible();
+});
 
-  await form.press(booking.waitlistTitle);
-  await expect(page).toHaveURL(/\/book$/);
-  await expect(page.getByText("Step 2 · The list")).toBeVisible();
+// The whole booking, from the hero to /book's visit, on a small phone (the plan's 360, 390 and 1440).
+test("books from the hero on a 360 × 640 screen", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "390", "a phone's own width");
+  await page.setViewportSize({ width: 360, height: 640 });
+  const sent = await mockApi(page);
+  await openGurgaon(page);
+  const form = await heroToAnswer(page, SERVED.pincode);
+  await form.press(booking.start);
+  await expect(page.getByText("Step 2 · Your visit")).toBeVisible();
+  await continueAndBook(page);
+  await expect.poll(() => sent.length).toBe(1);
+  expect(sent[0]?.postDataJSON()).toMatchObject({ name: "Test Visitor", notice: "landing-line-v1" });
 });
 
 // An ad's visitor on a small phone sees the first field and its button without scrolling.

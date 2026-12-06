@@ -1,6 +1,6 @@
-// POST /api/lead: the name and number /book asks for first, kept as a lead before the visit is chosen
-// (docs/decisions/0116-book-asks-for-the-name-and-number-first.md). Checked as a booking is, with Turnstile and the
-// day's limits per number and address, which the booking that follows shares.
+// POST /api/lead: the name and number /book asks for first, or a city page's hero (ADR 0364), kept as a lead before the
+// visit is chosen (docs/decisions/0116-book-asks-for-the-name-and-number-first.md). Checked as a booking is, with
+// Turnstile and the day's limits per number and address, which the booking that follows shares.
 
 import { createRoute, z } from "@hono/zod-openapi";
 import type { App } from "../../http/context.ts";
@@ -32,7 +32,12 @@ const LeadRequestSchema = z
         "The ID the page's own Meta Pixel event carried, so Meta counts the browser's and the server's once.",
     }),
   })
-  .strict();
+  .strict()
+  // A city page's hero shows its one line and no ad line: a lead names the line it was shown, not both.
+  .refine((body) => body.notice === undefined || body.ad_notice === undefined, {
+    message: "name the hero's line or the ad line, not both",
+    path: ["notice"],
+  });
 
 const LeadLeftSchema = z.object({}).strict().openapi("LeadLeft");
 

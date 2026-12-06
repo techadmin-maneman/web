@@ -1,6 +1,6 @@
-// The name and number /book asks for first, kept as a lead before the visit is chosen
-// (docs/decisions/0116-book-asks-for-the-name-and-number-first.md). Someone who stops before the slot or the address
-// has left what ops need to call them, and the CRM has them as a lead with no date yet.
+// The name and number /book asks for first, or a city page's hero (ADR 0364), kept as a lead before the visit is
+// chosen (docs/decisions/0116-book-asks-for-the-name-and-number-first.md). Someone who stops before the slot or the
+// address has left what ops need to call them, and the CRM has them as a lead with no date yet.
 //
 // This step asks no code, so it answers every number alike and tells nobody whether a number is a client's. Nothing is written for
 // someone who has had a visit, or booked or asked for one: they are followed up already. Nor is a second lead for

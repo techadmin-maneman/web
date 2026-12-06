@@ -37,7 +37,7 @@ export function byDoor<R extends object>(request: R, door: Door) {
 
 /**
  * Once sent: the invite this browser held let go of, and, on an invite's page, which has no first step of its own, the
- * lead reported. /book reported its lead when its first step was kept (./AboutYou.tsx).
+ * lead reported. /book's lead, and a city page's hero's, is reported at Book on the first step (./useFirstStep.ts).
  */
 export function leadSent(door: Door): "invite" | "book" {
   const page = door.invited ? "invite" : "book";

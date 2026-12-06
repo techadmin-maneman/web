@@ -5,12 +5,18 @@ import { useEffect, useState } from "preact/hooks";
 
 export type FormRef = { current: HTMLFormElement | null };
 
-/** Whether the whole field is on the screen, with nothing over its foot, such as a bar fixed at the screen's. */
+/**
+ * Whether the whole field is on the screen, with nothing over its top or its foot: the site's header fixed at the
+ * screen's top, or a bar fixed at its foot.
+ */
 function inSight(field: HTMLElement): boolean {
   const box = field.getBoundingClientRect();
   if (box.top < 0 || box.bottom > innerHeight) return false;
-  const seen = document.elementFromPoint(box.left + box.width / 2, box.bottom - 1);
-  return seen !== null && (field.contains(seen) || seen.contains(field));
+  const middle = box.left + box.width / 2;
+  return [box.top + 1, box.bottom - 1].every((y) => {
+    const seen = document.elementFromPoint(middle, y);
+    return seen !== null && (field.contains(seen) || seen.contains(field));
+  });
 }
 
 /**

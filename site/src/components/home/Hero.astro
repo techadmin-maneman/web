@@ -179,10 +179,11 @@ const showFootage = isShown(footage);
 </script>
 
 <style>
+  /* Unclipped, so the areas a city's form suggests can drop below the hero, as /book's do over its page; the footage
+     clips itself. */
   .hero {
     position: relative;
     background: var(--site-navy);
-    overflow: hidden;
     min-height: var(--hero-min-h);
     display: flex;
     align-items: flex-end;
@@ -206,6 +207,7 @@ const showFootage = isShown(footage);
   .footage {
     position: absolute;
     inset: 0;
+    overflow: hidden;
     background: var(--site-scrim);
   }
   .poster,

@@ -323,8 +323,9 @@
   --hero-pad-bottom: clamp(32px, calc(20.11px + 3.048vw), 64px); /* the words, above the room kept for the bar */
   --hero-title-gap: clamp(18px, calc(15.77px + 0.571vw), 24px); /* the turning line to the title */
   --hero-actions-gap: clamp(24px, calc(19.54px + 1.143vw), 36px); /* the words to the buttons */
-  /* A city's hero form at its tallest step, a wrong WhatsApp code: every step keeps it, so none moves the hero. */
-  --hero-form-min-h: 168px;
+  /* A city's hero form at its tallest: every step and error keeps it, so none moves the hero. On a phone, the number
+     asked again when its code ran out and no new one could be sent, three lines of why; on a laptop, a wrong code. */
+  --hero-form-min-h: 206px;
 
   /* The results' before and after at its tallest. */
   --result-picture-max: 540px; /* a result's pair at its widest, at its photographs' own 4:5 */
@@ -341,4 +342,10 @@
   --try-look-ratio: 648 / 467; /* the look beside the photograph, as the boards draw it */
   --try-title: clamp(26px, calc(23.77px + 0.5714vw), 32px); /* a step's title: 26 on a phone, 32 on a laptop */
   --try-lead: clamp(15px, calc(14.63px + 0.0952vw), 16px);
+}
+
+@media (min-width: 761px) {
+  :root {
+    --hero-form-min-h: 168px; /* a laptop's errors take a line, so its tallest is a wrong WhatsApp code */
+  }
 }

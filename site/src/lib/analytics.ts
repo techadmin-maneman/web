@@ -39,7 +39,10 @@ type AnalyticsEvent =
   | { readonly name: "try_on_started" | "try_on_gate_shown" | "try_on_claimed" }
   | { readonly name: "try_on_failed"; readonly failure_code: string }
   | {
-      /** A lead: /book's first step sent, or a booking on an invite's page, which has no first step of its own. */
+      /**
+       * A lead: Book pressed for a pincode we serve, on /book's first step or a city page's hero, or a booking on an
+       * invite's page, which has no first step of its own.
+       */
       readonly name: "generate_lead";
       readonly page: BookingPage;
       /** Where on the page the form was: a city page's hero (docs/decisions/0364-the-form-in-the-city-hero.md). */

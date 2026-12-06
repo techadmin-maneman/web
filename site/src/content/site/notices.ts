@@ -3,6 +3,7 @@
 import {
   CURRENT_NOTICE,
   findNotice,
+  LANDING_LINE,
   LANDING_NOTICES,
   NOTICE_SECTIONS,
   type NoticeLayout,
@@ -71,7 +72,8 @@ function notice(version: string): Notice {
 /**
  * Every notice the site shows, which the production build refuses unless each is approved. The try-on's two say its
  * look goes to WhatsApp only (docs/decisions/0104-the-try-ons-look-on-whatsapp-only.md), and every build shows them,
- * so production's build waits for counsel to approve them.
+ * so production's build waited for counsel to approve them; a city page's hero shows its one line (ADR 0364), so
+ * production's build waits for that line's approval.
  */
 export const notices = {
   /** The try-on's photo, agreed to by using it. */
@@ -84,6 +86,8 @@ export const notices = {
   waitlist: notice(LANDING_NOTICES.waitlist),
   /** The waitlist's optional launch alert. */
   launchAlert: notice(CURRENT_NOTICE.whatsapp_launches),
+  /** The one line a city page's hero form is agreed under, its words laid out by ../../islands/home/HeroForm.tsx. */
+  hero: notice(LANDING_LINE.version),
 } as const;
 
 /**

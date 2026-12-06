@@ -1,10 +1,15 @@
 /* What ./HeroForm.tsx draws on the hero's navy: /book's fields, buttons, banner and errors, only their colours changed
    for the ground (docs/decisions/0364-the-form-in-the-city-hero.md). */
 
-/* Where the hero's two buttons were, holding its tallest step's height, so the next step or an error moves nothing. */
+/* Where the hero's two buttons were, as tall as its tallest step with its longest error, so neither moves anything. */
 .form {
   margin-top: var(--hero-actions-gap);
   min-height: var(--hero-form-min-h);
+}
+
+/* The fields are white boxes on the navy: their placeholders are paper's, as on /book, not the ink's. */
+.form ::placeholder {
+  color: var(--site-text-muted);
 }
 
 /* A field's name, white on the navy. */

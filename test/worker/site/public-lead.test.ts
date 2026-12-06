@@ -114,6 +114,15 @@ describe("POST /api/lead", () => {
 
     const other = await leave({ ...LEFT, mobile: "9810000003", notice: "site-consultation-v2" });
     expect(other.status).toBe(400);
+    // The hero shows no ad line, so a lead naming both lines was shown neither as it says.
+    const both = await leave({
+      ...LEFT,
+      mobile: "9810000004",
+      notice: "landing-line-v1",
+      ad_notice: "ad-measurement-v1",
+    });
+    expect(both.status).toBe(400);
+    expect(await both.json()).toMatchObject({ error: { code: "invalid_request", fields: ["notice"] } });
     expect(await rows("SELECT COUNT(*) AS n FROM people")).toEqual([{ n: 1 }]);
   });
 

@@ -126,9 +126,11 @@ function NameStep(props: { first: FirstStep; tried: boolean }) {
 }
 
 function MobileStep(props: { first: FirstStep; onBack: () => void }) {
-  const { form } = props.first;
+  const { form, booking: press, codeWaiting } = props.first;
   const bad = form.personBad.includes("mobile");
   const problem = bad ? referral.form.mobileError : form.failure;
+  // Book found the code had run out and no new one could be sent: why the number is asked again, then why, as /book.
+  const unsent = !bad && press.renewed && !codeWaiting && form.failure !== null;
   return (
     <>
       <div class={styles.labelRow}>
@@ -154,7 +156,14 @@ function MobileStep(props: { first: FirstStep; onBack: () => void }) {
         />
         <Go label={booking.next} sending={form.sending} sendingLabel={booking.saving} />
       </div>
-      <Problem id="book-you-mobile-error">{problem === null ? null : <FailureWords line={problem} onInk />}</Problem>
+      <Problem id="book-you-mobile-error">
+        {problem === null ? null : (
+          <>
+            {unsent && `${booking.codeExpired} `}
+            <FailureWords line={problem} onInk />
+          </>
+        )}
+      </Problem>
       <AgreeLine />
     </>
   );
@@ -203,7 +212,7 @@ function CodeStep(props: { first: FirstStep; onChange: () => void }) {
   );
 }
 
-/** The pincode, checked against the areas we serve: its own form, as on /book, since the person's holds no field now. */
+/** The pincode, checked against the areas we serve: its own form, as on /book, as the person's holds no field now. */
 function PincodeStep(props: { pincode: ReturnType<typeof usePincode> }) {
   const { pincode } = props;
   return (
@@ -259,6 +268,7 @@ function AnswerStep(props: { first: FirstStep; pincode: ReturnType<typeof usePin
         className={styles.answerGo}
         type="submit"
         aria-disabled={press.sending}
+        icon={press.sending ? ICONS.sending : undefined}
       >
         {press.sending ? booking.saving : booking.start}
       </Button>
@@ -307,7 +317,9 @@ export default function HeroForm(props: { turnstileSiteKey: string }) {
     if (at === "name") {
       event.preventDefault();
       setNameTried(true);
+      // A name refused keeps the visitor at its field, as /book's marked fields do.
       if (isPersonName(first.form.fields.name)) moveTo("mobile", "book-you-mobile");
+      else setFocusTo({ id: "book-you-name" });
       return;
     }
     // The number its code waits for, again: back to the code, with nothing sent twice.

@@ -1,6 +1,6 @@
 // Each step of the page is an entry in the browser's history, at the same address, so Back returns to the step
 // before rather than leaving the page and everything typed on it. A reload keeps the entries, and the name and number
-// /book's first step kept are this tab's own note, so a reload resumes where it was.
+// /book's first step kept, or a city page's hero handed on, are this tab's own note, so a reload resumes where it was.
 
 import type { PincodeAnswer } from "../../lib/api.ts";
 import { stepOf, type Step, type StepEntry } from "./step.ts";

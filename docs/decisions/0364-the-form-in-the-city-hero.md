@@ -7,6 +7,8 @@
   buttons
 - Amends [0363](0363-the-number-proved-and-the-area-first.md): the first step also runs in a city's hero, agreed to
   under one line, and hands /book what it kept
+- Amends [0219](0219-one-line-consents.md): the hero's line links the Terms and the Privacy Policy, not a section of
+  /notices
 
 ## Context
 
@@ -25,22 +27,27 @@ approved on 6 December 2026: `design/site-redesign/boards/PhoneCity.dc.html` and
 3. **/book's first step, run as it is.** `useFirstStep` and `usePincode` (`site/src/islands/home/HeroForm.tsx`): Continue
    at the number keeps the lead and sends the code (ADR 0363, point 2); the code's button confirms it; the pincode is
    /book's check. The parts and words are /book's. Only colours change for the navy: gold buttons, white labels, the
-   quieter white for the line, errors in the ink's error colour. Where the board drew /book's board, sizes follow the
-   site's own rules (`site/src/styles/global.css`): lines of what went wrong at 14 px, buttons' words 32 px from their
-   edges.
+   quieter white for the line, errors in the ink's error colour; the fields stay white boxes, their placeholders
+   /book's. Where the board drew /book's board, sizes follow the site's own: lines of what went wrong at 14 px
+   (`site/src/styles/global.css`), and on a laptop the step buttons' words as far from their edges as /book's Check,
+   the answer's buttons as its Book. The areas a typed name suggests drop below the hero, over the page, as /book's
+   do.
 4. **One line is the agreement.** Under the first two steps: "By booking, you agree to our Terms and Privacy Policy,
    and to WhatsApp updates." Its version, `landing-line-v1` (`src/config/notices.ts`), goes as `notice` with
    `POST /api/lead` and with the booking (`POST /api/consultations`), and the consent is recorded under it rather than
    under the boxes' `site-consultation-v2`. The API takes no other value there. No ad-measurement line shows, and the
    lead carries no `ad_notice`: the Privacy Policy says it.
-5. **Book is the Lead, as on /book.** `POST /api/lead/served`; when it counts, `generate_lead` and the Pixel's `Lead` go
-   with `page: "city"` and `form_location: "hero"`, sent before the page leaves for /book.
+5. **Book is the Lead, as on /book.** `POST /api/lead/served`; when it counts, `generate_lead` goes with `page: "city"`
+   and `form_location: "hero"`, and the Pixel's `Lead` with its event ID, as on /book, both sent before the page leaves
+   for /book.
 6. **/book goes on from there.** The hero keeps the person (`mm_book_person`) and the answer (`mm_book_handed`) in the
    tab and opens /book. /book takes the answer once, as its first step's, and opens at step 2: the visit, or the list.
-   Back shows its first step with the number proved and the pincode answered. A lead kept from /book's own form after
-   that, a number changed there, is agreed under /book's boxes, and so is its booking.
-7. **Nothing moves.** The form holds its tallest step's height, a wrong code's (`--hero-form-min-h`), so no step and no
-   error moves the field or the words above it. A wrong field that is on screen gets the focus without a scroll
+   Back shows its first step with the number proved and the pincode answered, its boxes ticked under the hero's line.
+   A name or number changed there makes a new lead: the terms' box clears for the visitor to tick themselves, and the
+   lead and its booking are agreed under /book's boxes.
+7. **Nothing moves.** The form holds its tallest state's height (`--hero-form-min-h`), so no step and no error moves
+   the field or the words above it: 206 px on a phone, where the number asked again after a code ran out and no new
+   one could be sent takes three lines; 168 px on a laptop, a wrong code's. A wrong field that is on screen gets the focus without a scroll
    (`site/src/islands/useInvalidFocus.ts`).
 8. **The cookie bar waits for the hero.** On a phone it covered the form's line and its errors. On a page whose hero
    books, the bar asks once the hero has scrolled away, as the foot bar shows (owner, 6 December 2026). Tracking starts
@@ -48,7 +55,11 @@ approved on 6 December 2026: `design/site-redesign/boards/PhoneCity.dc.html` and
 
 ## Consequences
 
-- An ad's visitor books from the first screen; /book is unchanged for anyone who opens it.
+- An ad's visitor books from the first screen; /book is unchanged for anyone who opens it, but for one thing: a wrong
+  field already in sight, its top clear of the header and its foot of any bar, is focused where it is, not scrolled
+  to the screen's middle.
+- `landing-line-v1` is one of the site's notices (`site/src/content/site/notices.ts`), so production's build refuses
+  until it is approved (`docs/site.md`, "Approving a notice"); staging shows it.
 - The consent row says which line was agreed to.
 - The server's copy of the Lead for Meta names /book as its page (`src/routes/public/lead.ts`), while the browser's
   names the city page. Meta pairs them by event ID; sending the page the press came from is a follow-up.

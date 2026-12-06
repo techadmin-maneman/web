@@ -1,6 +1,7 @@
-// What /book's first step does (./AboutYou.tsx, docs/decisions/0363-the-number-proved-and-the-area-first.md): Continue
-// keeps the name and number as a lead and sends the WhatsApp code, the code proves the number and opens the pincode,
-// and Book tells the ads of the lead for a pincode we serve.
+// What /book's first step does (./AboutYou.tsx, docs/decisions/0363-the-number-proved-and-the-area-first.md), and a
+// city page's hero, which runs it one field at a time (../home/HeroForm.tsx): Continue keeps the name and number as a
+// lead and sends the WhatsApp code, the code proves the number and opens the pincode, and Book tells the ads of the
+// lead for a pincode we serve.
 
 import { useEffect, useState } from "preact/hooks";
 import { AD_NOTICE, LANDING_LINE } from "@rules/config/notices.ts";
@@ -73,6 +74,22 @@ function useFocusFollows(pincode: PincodeCheck, element: { readonly current: HTM
   };
 }
 
+/**
+ * On /book, a person a city page's hero handed on agreed under its one line. A name or number changed here makes a new
+ * lead, agreed under /book's own boxes: the line goes, and the terms' box clears for the visitor to tick themselves.
+ */
+function useAgreedHere(form: ReturnType<typeof useTurnstileForm>, left: PersonFields | null, inHero: boolean) {
+  const { fields, setFields } = form;
+  const changed =
+    !inHero &&
+    left !== null &&
+    fields.notice !== undefined &&
+    (left.name.trim() !== fields.name.trim() || mobileToSend(left) !== mobileToSend(fields));
+  useEffect(() => {
+    if (changed) setFields({ ...agreedHere(fields), terms: false });
+  }, [changed, fields, setFields]);
+}
+
 /** Book, for a pincode we serve: the ads hear of the lead once, and the page goes on to the visit. */
 function useBook(
   props: FirstStepProps,
@@ -132,6 +149,7 @@ export function useFirstStep(props: FirstStepProps) {
   const numberCode = useNumberCode();
   // The name and number Continue kept: the code is for them, and the pincode opens once it proves them.
   const [left, setLeft] = useState<PersonFields | null>(props.kept);
+  useAgreedHere(form, left, inHero);
   const focus = useFocusFollows(props.pincode, form.element);
   const { fields } = form;
   const digits = mobileToSend(fields);
@@ -165,7 +183,6 @@ export function useFirstStep(props: FirstStepProps) {
       event,
       (token, keyFor) => leaveLead({ ...request, turnstile_token: token }, keyFor(request)),
       () => {
-        if (!inHero && fields.notice !== undefined) form.setFields(agreedHere(fields));
         setLeft(fields);
         if (numberCode.proofFor(digits) === null) askCode(event);
         else focus.toPincode();
