@@ -134,6 +134,11 @@
     color: var(--text-muted);
   }
 
+  /* Why a choice cannot be taken ("Full") is read on its shaded ground, chosen before or not: the soft words. */
+  .card:has(.radio:disabled) .note {
+    color: var(--ui-text-soft);
+  }
+
   .box {
     display: flex;
     flex-shrink: 0;

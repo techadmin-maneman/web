@@ -74,6 +74,11 @@
   text-align: end;
 }
 
+/* Need and Have, each a figure's width; the item and how it stands take the rest. */
+.figureHead {
+  width: var(--tech-column-figure);
+}
+
 .forecast tbody th,
 .forecast td {
   padding: var(--sp-8) 0;

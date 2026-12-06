@@ -30,7 +30,8 @@
   }
 
   /* A picker's button: a box as a select is, showing what is chosen, its arrow at the end. */
-  .field {
+  .field,
+  .box {
     display: inline-flex;
     align-items: center;
     gap: var(--sp-8);
@@ -44,6 +45,23 @@
     font-size: var(--fs-14);
     text-align: left;
     cursor: pointer;
+  }
+
+  /* The field's box without its arrow, as wide as its words: the header's Mine, beside the search. */
+  .box {
+    width: auto;
+  }
+
+  /* How many are new, beside the box's words, drawn as the navigation's counts are. */
+  .count {
+    min-width: var(--sp-20);
+    padding: 0 var(--sp-4);
+    background: var(--ui-strong);
+    color: var(--ui-on-strong);
+    font-size: var(--fs-13);
+    font-variant-numeric: tabular-nums;
+    line-height: var(--lh-145);
+    text-align: center;
   }
 
   /* Words on the navigation's ink, a row of the column's width, as the account in its foot. */
@@ -198,7 +216,8 @@
       border-color: var(--ui-line-control);
     }
 
-    .field:hover {
+    .field:hover,
+    .box:hover {
       border-color: var(--ui-strong);
     }
 

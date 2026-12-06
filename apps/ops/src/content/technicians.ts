@@ -34,8 +34,6 @@ export const technicians = {
     onTime: (share: string) => `${share} on time`,
     leaveFrom: (date: string) => `Leave from ${date}`,
   },
-  /** A zone a technician has none of, written as the design's tables write a gap. */
-  unknown: "—",
   // The board draws no console without technicians.
   empty: "No active technicians.",
   /** The two columns counted from the jobs themselves (src/domain/dispatch/technician-work.ts). */
@@ -159,7 +157,9 @@ export const technicians = {
     cityHours: "City’s hours",
     /** Today's name in the week, said as well as drawn in brass. */
     today: (day: string) => `${day}, today`,
-    visit: (time: string, client: string, kind: string) => `${time} · ${client} · ${kind}`,
+    /** "10:30 am · Rohit Malhotra · Service visit", a part the visit does not record left out. */
+    visit: (time: string, client: string | null, kind: string | null) =>
+      [time, client, kind].filter((part) => part !== null).join(" · "),
     /** Beside the week: how long their visit takes; their jobs and how often on time are the page's figures. */
     average: (time: string) => `Average visit ${time}`,
     runsOver: "Runs over the planned length",

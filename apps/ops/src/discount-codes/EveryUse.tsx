@@ -11,7 +11,8 @@ import { ViewRows } from "@maneman/ui/ListRow";
 import { Panel } from "@maneman/ui/Panel";
 import { SearchInput } from "@maneman/ui/SearchInput";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
-import { Table } from "@maneman/ui/Table";
+import { classes } from "@maneman/ui/classes";
+import { columnWidth, type ColumnWidth, Table } from "@maneman/ui/Table";
 import { Toolbar } from "@maneman/ui/Toolbar";
 import { useLoad } from "@maneman/ui/useLoad";
 import { fullMonth, shortDate, todayInIndia } from "@maneman/web-kit/dates";
@@ -28,9 +29,12 @@ import { clientPath, mayFollow } from "../route.ts";
 import { discountCodesApi } from "./discount-codes-api.ts";
 import { FIND_AFTER_MS } from "./FindCode.tsx";
 import styles from "./discount-codes.module.css";
+import { NoValue } from "@maneman/ui/NoValue";
 
 const copy = settings.discountCodes.uses;
 const cols = copy.columns;
+/** The first four columns by what each holds: the day with its weekday, the code, the client and the visit. */
+const USE_WIDTHS: readonly (ColumnWidth | undefined)[] = ["amount", "short", undefined, "short"];
 
 type Use = DiscountCodeUses["uses"][number];
 
@@ -61,15 +65,17 @@ function UsesTable({ uses }: { uses: readonly Use[] }) {
     <Table>
       <thead>
         <tr>
-          {[cols.date, cols.code, cols.client, cols.visit].map((head) => (
-            <th key={head} scope="col">
+          {[cols.date, cols.code, cols.client, cols.visit].map((head, at) => (
+            <th key={head} scope="col" className={columnWidth(USE_WIDTHS[at])}>
               {head}
             </th>
           ))}
-          <th scope="col" className={styles.figure}>
+          <th scope="col" className={classes(styles.figure, columnWidth("amount"))}>
             {cols.discount}
           </th>
-          <th scope="col">{cols.by}</th>
+          <th scope="col" className={columnWidth("short")}>
+            {cols.by}
+          </th>
         </tr>
       </thead>
       <tbody>
@@ -78,7 +84,7 @@ function UsesTable({ uses }: { uses: readonly Use[] }) {
             <td>{dateOf(use)}</td>
             <td>{use.code}</td>
             <th scope="row">
-              <OpsLink to={clientPath(use.person_id, "visits")}>{use.client ?? clients.unknown}</OpsLink>
+              <OpsLink to={clientPath(use.person_id, "visits")}>{use.client ?? <NoValue />}</OpsLink>
             </th>
             <td>{visitOf(use) ?? copy.notBooked}</td>
             <td className={styles.figure}>{discountOf(use) ?? copy.notPriced}</td>
@@ -104,7 +110,7 @@ function UsesRows({ uses }: { uses: readonly Use[] }) {
         const unpriced = visit === null ? undefined : copy.notPriced;
         return {
           key: use.id,
-          title: use.client ?? clients.unknown,
+          title: use.client ?? <NoValue />,
           meta: copy.line(use.code, dateOf(use), visit ?? copy.notBooked),
           end: discountOf(use) ?? unpriced,
           to: mayFollow(mayCall, to) ? to : undefined,

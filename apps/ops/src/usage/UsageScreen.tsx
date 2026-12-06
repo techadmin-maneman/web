@@ -23,11 +23,16 @@ import { usage as copy } from "../content/usage.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import { RowHead } from "@maneman/ui/RowHead";
 import { usageApi } from "./usage-api.ts";
+import { NoValue } from "@maneman/ui/NoValue";
 
 type Usage = Success<paths["/api/stock/usage"]["get"]>;
 type Technician = Usage["technicians"][number];
 
 const loadUsage = () => usageApi.usage();
+
+/** "+30%" and "12%", or NoValue where there is nothing to measure by. */
+const overOf = (percent: number | null) => (percent === null ? <NoValue /> : copy.over(percent));
+const percentOf = (percent: number | null) => (percent === null ? <NoValue /> : copy.percent(percent));
 
 type Item = Technician["items"][number];
 type Place = Usage["places"][number];
@@ -48,9 +53,9 @@ const [itemHead, itemExpected, itemUsed, itemOver] = copy.itemColumns;
 function Items({ technician }: { technician: Technician }) {
   const view = useTableView(technician.items, [
     { label: itemHead, sort: (item: Item) => item.name },
-    { label: itemExpected, sort: (item: Item) => item.expected, figure: true },
-    { label: itemUsed, sort: (item: Item) => item.used, figure: true },
-    { label: itemOver, sort: (item: Item) => item.over_percent ?? -Infinity, figure: true },
+    { label: itemExpected, sort: (item: Item) => item.expected, figure: true, width: "count" },
+    { label: itemUsed, sort: (item: Item) => item.used, figure: true, width: "count" },
+    { label: itemOver, sort: (item: Item) => item.over_percent ?? -Infinity, figure: true, width: "count" },
   ]);
   return (
     <Table>
@@ -61,7 +66,7 @@ function Items({ technician }: { technician: Technician }) {
             <RowHead>{item.name}</RowHead>
             <td className={FIGURE}>{quantity(item.expected)}</td>
             <td className={FIGURE}>{quantity(item.used)}</td>
-            <td className={FIGURE}>{copy.over(item.over_percent)}</td>
+            <td className={FIGURE}>{overOf(item.over_percent)}</td>
           </tr>
         ))}
       </tbody>
@@ -73,10 +78,10 @@ const [techHead, visitsHead, expectedHead, usedHead, overHead] = copy.technician
 
 const TECHNICIAN_COLUMNS: readonly Column<Technician>[] = [
   { label: techHead, sort: (row) => row.name },
-  { label: visitsHead, sort: (row) => row.visits, figure: true },
-  { label: expectedHead, sort: (row) => row.expected_value, figure: true },
-  { label: usedHead, sort: (row) => row.used_value, figure: true },
-  { label: overHead, sort: (row) => row.over_percent ?? -Infinity, figure: true },
+  { label: visitsHead, sort: (row) => row.visits, figure: true, width: "count" },
+  { label: expectedHead, sort: (row) => row.expected_value, figure: true, width: "amount" },
+  { label: usedHead, sort: (row) => row.used_value, figure: true, width: "amount" },
+  { label: overHead, sort: (row) => row.over_percent ?? -Infinity, figure: true, width: "count" },
 ];
 
 function TechnicianTable({ usage, onOpen }: { usage: Usage; onOpen: (id: string) => void }) {
@@ -95,7 +100,7 @@ function TechnicianTable({ usage, onOpen }: { usage: Usage; onOpen: (id: string)
             meta: [copy.phone.visits(technician.visits), technician.flagged ? copy.flagged : null]
               .filter((part) => part !== null)
               .join(" · "),
-            end: copy.over(technician.over_percent),
+            end: overOf(technician.over_percent),
             endTone: technician.flagged ? "warning" : "plain",
             label: copy.items(technician.name),
             onClick: () => {
@@ -126,9 +131,9 @@ function TechnicianTable({ usage, onOpen }: { usage: Usage; onOpen: (id: string)
                 <td className={FIGURE}>
                   {/* Flagged, the figure is a pill in the warning's tone, as the redesign draws it. */}
                   {technician.flagged ? (
-                    <Badge tone="warning">{copy.over(technician.over_percent)}</Badge>
+                    <Badge tone="warning">{overOf(technician.over_percent)}</Badge>
                   ) : (
-                    copy.over(technician.over_percent)
+                    overOf(technician.over_percent)
                   )}
                 </td>
               </tr>
@@ -171,11 +176,11 @@ const [placeHead, leftHead, lostHead, shrinkHead, writeOffsHead, countsHead] = c
 
 const PLACE_COLUMNS: readonly Column<Place>[] = [
   { label: placeHead, sort: (row) => row.place },
-  { label: leftHead, sort: (row) => row.left_value, figure: true },
-  { label: lostHead, sort: (row) => row.lost_value, figure: true },
-  { label: shrinkHead, sort: (row) => row.shrinkage_percent ?? -1, figure: true },
-  { label: writeOffsHead, sort: (row) => row.write_offs, figure: true },
-  { label: countsHead, sort: (row) => row.count_accuracy_percent ?? -1, figure: true },
+  { label: leftHead, sort: (row) => row.left_value, figure: true, width: "amount" },
+  { label: lostHead, sort: (row) => row.lost_value, figure: true, width: "amount" },
+  { label: shrinkHead, sort: (row) => row.shrinkage_percent ?? -1, figure: true, width: "count" },
+  { label: writeOffsHead, sort: (row) => row.write_offs, figure: true, width: "count" },
+  { label: countsHead, sort: (row) => row.count_accuracy_percent ?? -1, figure: true, width: "count" },
 ];
 
 function PlaceTable({ usage }: { usage: Usage }) {
@@ -194,7 +199,7 @@ function PlaceTable({ usage }: { usage: Usage }) {
             meta: [copy.phone.lost(roundRupees(place.lost_value)), place.flagged ? copy.flagged : null]
               .filter((part) => part !== null)
               .join(" · "),
-            end: copy.percent(place.shrinkage_percent),
+            end: percentOf(place.shrinkage_percent),
             endTone: place.flagged ? "warning" : "plain",
           })}
         />
@@ -207,9 +212,9 @@ function PlaceTable({ usage }: { usage: Usage }) {
                 <RowHead meta={place.flagged ? copy.flagged : undefined}>{place.place}</RowHead>
                 <td className={FIGURE}>{roundRupees(place.left_value)}</td>
                 <td className={FIGURE}>{roundRupees(place.lost_value)}</td>
-                <td className={FIGURE}>{copy.percent(place.shrinkage_percent)}</td>
+                <td className={FIGURE}>{percentOf(place.shrinkage_percent)}</td>
                 <td className={FIGURE}>{place.write_offs}</td>
-                <td className={FIGURE}>{copy.percent(place.count_accuracy_percent)}</td>
+                <td className={FIGURE}>{percentOf(place.count_accuracy_percent)}</td>
               </tr>
             ))}
           </tbody>

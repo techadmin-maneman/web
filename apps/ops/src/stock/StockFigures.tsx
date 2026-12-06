@@ -12,6 +12,7 @@ import { itemsApi } from "../items/index.ts";
 import { useAccess } from "../lib/access.ts";
 import type { Showing } from "./OnHand.tsx";
 import { stateOf } from "./stock-state.tsx";
+import { NoValue } from "@maneman/ui/NoValue";
 
 /** The items short where the table looks: one place's, or, across every place or a total, any place's. */
 function toReorder(stock: Stock, showing: Showing): number {
@@ -30,7 +31,7 @@ function StockValue({ stock }: { stock: Stock }) {
         }, 0)
       : null;
   if (loaded.state === "failed") {
-    return <StatTile label={copy.figures.value} value={copy.figures.noValue} note={copy.figures.unread} />;
+    return <StatTile label={copy.figures.value} value={<NoValue />} note={copy.figures.unread} />;
   }
   return (
     <StatTile
@@ -53,7 +54,7 @@ export function StockFigures(props: { stock: Stock; showing: Showing; demand: Lo
     <StatTiles>
       <StatTile label={copy.figures.reorder} value={reorder} tone={reorder > 0 ? "warning" : "plain"} note="" />
       {demand.state === "failed" ? (
-        <StatTile label={copy.figures.kitsShort} value={copy.figures.noValue} note={copy.figures.unreadKits} />
+        <StatTile label={copy.figures.kitsShort} value={<NoValue />} note={copy.figures.unreadKits} />
       ) : (
         <StatTile
           label={copy.figures.kitsShort}

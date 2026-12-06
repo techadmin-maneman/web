@@ -49,22 +49,22 @@ function Figures({ row }: { row: DriveRow }) {
 
 function figureColumns<Row extends DriveRow>(): Column<Row>[] {
   return [
-    { label: copy.drives, sort: (row) => row.drives, figure: true },
-    { label: copy.planned, sort: (row) => row.planned_minutes, figure: true },
-    { label: copy.actual, sort: (row) => row.actual_minutes, figure: true },
-    { label: copy.gap, sort: gapOf, figure: true },
+    { label: copy.drives, sort: (row) => row.drives, figure: true, width: "count" },
+    { label: copy.planned, sort: (row) => row.planned_minutes, figure: true, width: "short" },
+    { label: copy.actual, sort: (row) => row.actual_minutes, figure: true, width: "short" },
+    { label: copy.gap, sort: gapOf, figure: true, width: "short" },
   ];
 }
 
 /** A city column, with a list to narrow by only where the header shows every city: one picked there, the report keeps to. */
 function cityColumn<Row extends { city: string }>(label: string, everyCity: boolean): Column<Row> {
   const sort = (row: Row) => row.city;
-  return everyCity ? { label, sort, choice: sort } : { label, sort };
+  return everyCity ? { label, sort, choice: sort, width: "short" } : { label, sort, width: "short" };
 }
 
 /** The day or week a row counts: the column's head says which. */
 function periodColumn<Row extends DriveRow>(by: DrivingBy): Column<Row> {
-  return { label: by === "day" ? copy.columns.day : copy.columns.week, sort: (row) => row.period };
+  return { label: by === "day" ? copy.columns.day : copy.columns.week, sort: (row) => row.period, width: "amount" };
 }
 
 function Totals({ report }: { report: Driving }) {
@@ -177,11 +177,12 @@ function Learned({ report, everyCity }: Omit<Shown, "by">) {
       label: copy.learnedColumns.days,
       sort: (row) => row.day_kind,
       choice: (row) => copy.dayKinds[row.day_kind],
+      width: "short",
     },
-    { label: copy.learnedColumns.hour, sort: (row) => row.hour },
-    { label: copy.learnedColumns.pace, sort: (row) => row.factor_pct, figure: true },
-    { label: copy.learnedColumns.drives, sort: (row) => row.drives, figure: true },
-    { label: copy.learnedColumns.enough, sort: (row) => (enough(row) ? 1 : 0) },
+    { label: copy.learnedColumns.hour, sort: (row) => row.hour, width: "short" },
+    { label: copy.learnedColumns.pace, sort: (row) => row.factor_pct, figure: true, width: "count" },
+    { label: copy.learnedColumns.drives, sort: (row) => row.drives, figure: true, width: "count" },
+    { label: copy.learnedColumns.enough, sort: (row) => (enough(row) ? 1 : 0), width: "short" },
   ];
   const view = useTableView(report.factors, columns);
   const note = report.learning.use === "estimate" ? copy.estimateOnly(minimum) : copy.used(minimum);

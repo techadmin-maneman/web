@@ -8,7 +8,8 @@ import { ChoiceOptions, Field, Select } from "@maneman/ui/Field";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Note } from "@maneman/ui/Note";
 import { RowHead } from "@maneman/ui/RowHead";
-import { FIGURE, Table, TableScroll } from "@maneman/ui/Table";
+import { classes } from "@maneman/ui/classes";
+import { columnWidth, FIGURE, Table, TableScroll } from "@maneman/ui/Table";
 import { SortHeads } from "@maneman/ui/TableTools";
 import { ViewRows, type EndTone } from "@maneman/ui/ListRow";
 import { useIsPhone } from "../lib/media.ts";
@@ -23,6 +24,7 @@ import { placeChoices, placeName } from "./StockForm.tsx";
 import { holdingOf, unitOf } from "./holdings.ts";
 import { isEnough, PlaceState, reorderAt, StateBadge, stateOf, type Consumable } from "./stock-state.tsx";
 import styles from "./stock.module.css";
+import { NoValue } from "@maneman/ui/NoValue";
 
 /** Past this many places, every place side by side grows too wide to read: one place at a time, then. */
 const SIDE_BY_SIDE = 6;
@@ -77,7 +79,7 @@ function Held({ stock, consumable, place }: { stock: Stock; consumable: Consumab
   const holding = holdingOf(stock, consumable.code, place);
   const state = stateOf(stock, consumable, place);
   return (
-    <td className={styles.held}>
+    <td className={classes(FIGURE, styles.held)}>
       {copy.held(holding?.quantity ?? 0, unitOf(stock, consumable.code))}
       {(holding?.reserved ?? 0) > 0 && <span className={styles.reserved}>{copy.reserved(holding?.reserved ?? 0)}</span>}
       {state !== null && (
@@ -92,7 +94,12 @@ function Held({ stock, consumable, place }: { stock: Stock; consumable: Consumab
 function Expires({ stock, holding }: { stock: Stock; holding: Holding | undefined }) {
   // The lots come soonest to expire first.
   const soonest = holding?.lots.find((lot) => lot.expires_on !== null)?.expires_on ?? null;
-  if (soonest === null) return <td>{copy.noExpiry}</td>;
+  if (soonest === null)
+    return (
+      <td>
+        <NoValue />
+      </td>
+    );
   const year = Number(stock.today.slice(0, 4));
   const soon = soonest <= addDays(stock.today, stock.expiry_warning_days);
   return (
@@ -293,7 +300,7 @@ function PlaceTable({ stock, place, shown, year }: { stock: Stock; place: string
 /** The level an item is low at in the place, in its unit; a gap where none is set. */
 function ReorderAt({ stock, consumable, place }: { stock: Stock; consumable: Consumable; place: string }) {
   const level = reorderAt(stock, consumable, place);
-  return <td className={FIGURE}>{level === null ? copy.noLevel : copy.held(level, unitOf(stock, consumable.code))}</td>;
+  return <td className={FIGURE}>{level === null ? <NoValue /> : copy.held(level, unitOf(stock, consumable.code))}</td>;
 }
 
 /** Every place side by side: each item's figure there. */
@@ -304,7 +311,7 @@ function EveryPlace({ stock }: { stock: Stock }) {
         <tr>
           <th scope="col">{copy.consumable}</th>
           {stock.places.map((place) => (
-            <th scope="col" key={place.id} className={FIGURE}>
+            <th scope="col" key={place.id} className={classes(FIGURE, columnWidth("count"))}>
               {placeName(stock, place.id)}
             </th>
           ))}

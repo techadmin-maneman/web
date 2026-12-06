@@ -152,11 +152,6 @@
   flex-wrap: wrap;
 }
 
-/* The step back: the step on's chevron, turned to point back, as the shared pager turns its own. */
-.back svg {
-  transform: rotate(180deg);
-}
-
 /* Who could take a visit nobody is on (./Suggestions.tsx): the choices one over another in from the panel's edges,
    then Assign. */
 .suggest {

@@ -39,6 +39,15 @@
     max-width: 100%;
   }
 
+  /* The title and its count on one baseline, the two at the middle of the head as its buttons are. */
+  .titleLine {
+    display: flex;
+    flex: 1;
+    align-items: baseline;
+    gap: var(--sp-16);
+    min-width: 0;
+  }
+
   .title {
     flex: 1;
     min-width: 0;
@@ -46,7 +55,9 @@
     color: var(--ui-text);
   }
 
+  /* At the head's end, by its buttons, a title read aloud only included. */
   .count {
+    margin-left: auto;
     font-size: var(--fs-14);
     color: var(--ui-text-muted);
     font-variant-numeric: tabular-nums;

@@ -41,9 +41,7 @@ export const ledger = {
     refunded: "Refunded",
     partially_refunded: "Partly refunded",
   } as Readonly<Record<string, string | undefined>>,
-  books: { applied: "Synced", waiting: "Not yet", none: "—" },
-  /** A client erased since, or a payment no client of ours made. */
-  noClient: "—",
+  books: { applied: "Synced", waiting: "Not yet" },
   links: {
     title: "Payment links not paid",
     columns: ["Made", "Reference", "Client", "Amount", "State"],

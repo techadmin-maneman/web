@@ -69,13 +69,10 @@ export const supplyPlan = {
     /** Above the table: how far off each period was, a bar each. */
     chart: "How far off each period was",
     itemColumns: ["Item", "Expected", "Used", "Off by", "Bias"],
-    /** "18%", or a dash where nothing was used */
-    percent: (value: number | null) => (value === null ? "—" : `${String(value)}%`),
+    /** "18%" */
+    percent: (value: number) => `${String(value)}%`,
     /** "+4%", "−7%" */
-    bias: (value: number | null) => {
-      if (value === null) return "—";
-      return value < 0 ? `−${String(-value)}%` : `+${String(value)}%`;
-    },
+    bias: (value: number) => (value < 0 ? `−${String(-value)}%` : `+${String(value)}%`),
   },
   events: {
     title: "Events that change demand",

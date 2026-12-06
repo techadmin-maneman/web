@@ -812,8 +812,8 @@ export const clients = {
     none: "No hair profile yet.",
     /** "21 Sep 2026 · Imran, at the consultation", as each version is headed. */
     version: (date: string, by: string) => `${date} · ${by}`,
-    /** What a field was in the version before, beside what it is now. */
-    was: (value: string) => `was ${value}`,
+    /** What a field was in the version before, beside what it is now: "was 4", or "was blank" where it had none. */
+    was: (value: string | null) => (value === null ? "was blank" : `was ${value}`),
     atVisit: (name: string, visit: string) => `${name}, at the ${visit.toLowerCase()}`,
     byOps: (staff: string) => `${staff}, correction`,
     unnamed: "A technician",
@@ -887,8 +887,9 @@ export const clients = {
     angles: { front: "Front", top: "Top", left: "Left", right: "Right", hair: "Hair" },
     // The board draws one visit's five angles; a visit has a set before and a set after.
     phases: { before: "Before", after: "After" },
-    /** The board's caption beneath a visit's photographs: "22 Aug 2027 · service visit · Imran". */
-    caption: (date: string, type: string, technician: string) => `${date} · ${type} · ${technician}`,
+    /** The board's caption beneath a visit's photographs: "22 Aug 2027 · service visit · Imran", a part not recorded left out. */
+    caption: (date: string, type: string | null, technician: string | null) =>
+      [date, type, technician].filter((part) => part !== null).join(" · "),
     // The four visit types, as the board's caption writes one.
     types: {
       consultation: "consultation",

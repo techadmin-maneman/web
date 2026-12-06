@@ -10,12 +10,14 @@ import type { BookingWindow, Unassigned } from "../api.ts";
 import { dispatch } from "../content.ts";
 import styles from "./tray.module.css";
 import { nameOf, type Job, windowWord } from "./job.ts";
+import { NoValue } from "@maneman/ui/NoValue";
 
-const windowOrUnknown = (window: BookingWindow | null) => (window === null ? dispatch.unknown : windowWord(window));
-
-/** "Sat, evening", as the tray writes the day and window offered. */
-export const offeredWord = (date: string | null, window: BookingWindow | null) =>
-  date === null ? windowOrUnknown(window) : `${shortDate(date).slice(0, 3)}, ${windowOrUnknown(window)}`;
+/** "Sat, evening", as the tray writes the day and window offered; either alone where only one is known, else null. */
+export function offeredWord(date: string | null, window: BookingWindow | null): string | null {
+  const known = [date === null ? null : shortDate(date).slice(0, 3), window === null ? null : windowWord(window)];
+  const parts = known.filter((part) => part !== null);
+  return parts.length === 0 ? null : parts.join(", ");
+}
 
 /** The asked window, or the tray's words for a booking that recorded none. */
 export const askedWord = (each: Unassigned) =>
@@ -26,18 +28,21 @@ const isOtherThanAsked = (each: Unassigned) => each.asked_window !== null && eac
 
 function TrayLines({ each }: { each: Unassigned }) {
   const referredBy = each.person === null ? null : each.person.referred_by;
+  const offered = offeredWord(each.date, each.offered_window);
   return (
     <>
       <span className={styles.trayTop}>
         <span>{each.person?.name ?? nameOf({ kind: "unassigned", job: each })}</span>
         <span className={capsLook(styles.trayType)}>
-          {each.type === null ? dispatch.unknown : dispatch.typeNames[each.type]}
+          {each.type === null ? <NoValue /> : dispatch.typeNames[each.type]}
         </span>
       </span>
       <span className={styles.trayLine}>{askedWord(each)}</span>
-      <span className={isOtherThanAsked(each) ? styles.trayOffered : styles.trayLine}>
-        {dispatch.tray.offered(offeredWord(each.date, each.offered_window))}
-      </span>
+      {offered !== null && (
+        <span className={isOtherThanAsked(each) ? styles.trayOffered : styles.trayLine}>
+          {dispatch.tray.offered(offered)}
+        </span>
+      )}
       {referredBy !== null && <span className={styles.trayLine}>{dispatch.tray.referred(referredBy)}</span>}
       {each.was_technician !== null && (
         <span className={styles.trayWas}>{dispatch.tray.was(each.was_technician.name)}</span>

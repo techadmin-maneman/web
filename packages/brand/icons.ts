@@ -1,6 +1,16 @@
 // The design's line icons, as path data in a 24 × 24 box, drawn with round caps at one of two strokes and one of
 // five sizes, and WhatsApp's own mark, drawn filled. All are drawn in currentColor, so a component sets their colour
 // through CSS. Every glyph a surface draws is here.
+//
+// Four glyphs are Lucide's, each joined into one path and drawn at the set's strokes: copy, flag, more and wrench
+// (docs/decisions/0364-glyphs-from-lucide.md).
+// Lucide 1.70.0. ISC License. Copyright (c) 2026 Lucide Icons and Contributors. Permission to use, copy, modify,
+// and/or distribute this software for any purpose with or without fee is hereby granted, provided that the above
+// copyright notice and this permission notice appear in all copies. THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR
+// DISCLAIMS ALL WARRANTIES WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND
+// FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY
+// DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR
+// OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
 /** The sizes an icon is drawn at, in pixels: a surface names one, and never a number of its own. */
 export const ICON_SIZES = { xs: 14, sm: 18, md: 21, lg: 24, xl: 28 } as const;
@@ -86,34 +96,23 @@ export const GLYPHS = {
   otherApps:
     "M8 7 H6 A2 2 0 0 0 4 9 V18 A2 2 0 0 0 6 20 H18 A2 2 0 0 0 20 18 V9 A2 2 0 0 0 18 7 H16 M12 3 V13 M8.5 6.5 L12 3 L15.5 6.5",
   copyLink: "M9.5 13.5 L14.5 8.5 M8 11 L6 13 A3.5 3.5 0 0 0 11 18 L13 16 M11 8 L13 6 A3.5 3.5 0 0 1 18 11 L16 13",
-  /** Copy, beside the way in on a technician's job: one sheet over another. */
-  copy: "M9 9 H19 V19 H9 Z M15 9 V5 H5 V15 H9",
+  /** Copy, beside the way in on a technician's job: one sheet over another (Lucide's copy). */
+  copy: "M10 8h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H10a2 2 0 0 1-2-2V10a2 2 0 0 1 2-2zM4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2",
   /** A label tied to a piece, beside the field it is typed in: typed, never scanned, so no barcode. */
   tag: "M3.5 3.5 H12 L20.5 12 L12 20.5 L3.5 12 Z M8 6.8 A1.2 1.2 0 0 1 8 9.2 A1.2 1.2 0 0 1 8 6.8",
   /** Safety, in a visit's header: the SOS, ops' line and 112. */
   shield: "M12 3 L19.5 6 V11.5 C19.5 16 16.3 19.7 12 21 C7.7 19.7 4.5 16 4.5 11.5 V6 Z",
   /** Navigate, on the address. */
   pin: "M12 21 C7 16 4.5 12.6 4.5 9.5 A7.5 7.5 0 0 1 19.5 9.5 C19.5 12.6 17 16 12 21 Z M12 7 A2.6 2.6 0 0 1 12 12.2 A2.6 2.6 0 0 1 12 7",
-  /** The ops console's navigation, an entry each, and its search, its menu and its fold. */
-  tasks:
-    "M10 6.5 H20 M10 12 H20 M10 17.5 H20 M4 6.5 L5.2 7.7 L7.2 5.3 M4 12 L5.2 13.2 L7.2 10.8 M4 17.5 L5.2 18.7 L7.2 16.3",
-  board: "M3.5 4.5 H20.5 V19.5 H3.5 Z M3.5 9.5 H20.5 M9 9.5 V19.5 M14.5 9.5 V19.5",
+  /** The technician's tabs: Me and Kit. The console draws Lucide's (./action-icons.ts). */
   person: "M12 4 A4 4 0 0 1 12 12 A4 4 0 0 1 12 4 M4.5 20 C5.5 16.2 8.4 14.2 12 14.2 C15.6 14.2 18.5 16.2 19.5 20",
-  people:
-    "M9 5 A3.5 3.5 0 0 1 9 12 A3.5 3.5 0 0 1 9 5 M2.5 20 C3.3 16.6 5.8 14.6 9 14.6 C12.2 14.6 14.7 16.6 15.5 20 M15.5 5.2 A3.3 3.3 0 0 1 16 11.8 M17.6 14.8 C19.6 15.5 21 17.3 21.5 20",
   box: "M3.5 7.5 L12 3.5 L20.5 7.5 V16.5 L12 20.5 L3.5 16.5 Z M3.5 7.5 L12 11.5 L20.5 7.5 M12 11.5 V20.5",
-  tray: "M3.5 13 L6.5 5 H17.5 L20.5 13 V19.5 H3.5 Z M3.5 13 H8.5 L10 15.5 H14 L15.5 13 H20.5",
-  rise: "M3.5 17.5 L9.5 11.5 L13 15 L20.5 7.5 M15 7.5 H20.5 V13",
-  bars: "M4 20 H20 M7.5 20 V12 M12 20 V5 M16.5 20 V9",
-  sliders: "M4 7 H13 M17 7 H20 M15 5 V9 M4 17 H7 M11 17 H20 M9 15 V19",
+  /** A search, in the shared search box and menu. */
   search: "M10.5 4 A6.5 6.5 0 0 1 10.5 17 A6.5 6.5 0 0 1 10.5 4 M15.3 15.3 L20 20",
-  fold: "M4 4.5 H20 V19.5 H4 Z M9.5 4.5 V19.5 M15.5 9.5 L13 12 L15.5 14.5",
-  more: "M6 12 H6.01 M12 12 H12.01 M18 12 H18.01",
+  /** Three dots (Lucide's ellipsis), each a ring that a stroke of 1.6 or 2 fills. */
+  more: "M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0M18 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0M4 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0",
   /** A value the console changes where it reads. */
   edit: "M4.5 19.5 L5.5 15 L15.5 5 L19 8.5 L9 18.5 Z M13.5 7 L17 10.5",
-  /** A list item's moves in the console: a place up, a place down. */
-  up: "M6 15 L12 9 L18 15",
-  down: "M6 9 L12 15 L18 9",
   /** The technician's alerts, at the head of Today, with how many are new. */
   bell: "M6 16.5 V11 A6 6 0 0 1 18 11 V16.5 L19.5 18.5 H4.5 Z M10 20.5 A2 2 0 0 0 14 20.5",
   /** The technician's Navigate, on the next job: the arrow a map's directions draw. */
@@ -130,6 +129,8 @@ export const GLYPHS = {
   /** A notice's icon (packages/ui/Notice.tsx), the redesign's own: a ringed i, and a warning triangle. */
   info: "M3 12 A9 9 0 1 0 21 12 A9 9 0 1 0 3 12 M12 11 V17 M12 7.5 V7.51",
   warning: "M12 3 L2 20 H22 Z M12 10 V14 M12 17.5 V17.51",
+  /** The plus's upright alone (ICONS.plus less ICONS.minus): a disclosure's sign turns it away to leave the minus. */
+  upright: "M12 6 V18",
 } as const;
 
 /** The client app's tab bar (design/phase2/Client App, the tabs() data). */
@@ -160,10 +161,11 @@ export const CLIENT_ICONS = {
   help: "M12 3 A9 9 0 0 1 12 21 A9 9 0 0 1 12 3 M9.5 9.5 A2.5 2.5 0 1 1 13 11.8 C12.4 12.1 12 12.6 12 13.3 V14 M12 17 V17.3",
   /** Something that failed, or a missed visit. */
   alert: "M12 3 A9 9 0 0 1 12 21 A9 9 0 0 1 12 3 M12 7.5 V13 M12 16.2 V16.5",
-  /** Reporting an issue. */
-  wrench: "M14.5 6.5 A4 4 0 0 0 19.5 11.5 L12 19 A2.1 2.1 0 0 1 9 16 L16.5 8.5 Z M14.5 6.5 L17 4",
-  /** An issue raised. */
-  flag: "M5 21 V4 H16 L14.5 8 L16 12 H5",
+  /** Reporting an issue (Lucide's wrench). */
+  wrench:
+    "M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z",
+  /** An issue raised (Lucide's flag). */
+  flag: "M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528",
   /** A rating's star. */
   star: "M12 3 L14.7 8.6 L20.8 9.4 L16.3 13.6 L17.4 19.7 L12 16.8 L6.6 19.7 L7.7 13.6 L3.2 9.4 L9.3 8.6 Z",
   /** Only the client and their technician see a photograph. */

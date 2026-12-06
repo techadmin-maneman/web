@@ -47,8 +47,6 @@ export const packagesCopy = {
   serviceEvery: (price: string, days: number) => `${price} every ${String(days)} days`,
   /** When a replacement falls due: "After 6 months". Its price is a first fit's (ADR 0348). */
   replacementAfter: (months: number) => `After ${String(months)} months`,
-  /** A figure not set yet, in a column of figures. */
-  gap: "—",
   open: (name: string) => `Open ${name}`,
   status: {
     sold: "On sale",

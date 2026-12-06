@@ -97,7 +97,6 @@ export const areas = {
     columns: ["Pincode", "Area", "District", "Post offices", "Held"],
     /** A pincode the service area holds already: its city. */
     held: (city: string) => `In ${city}`,
-    notHeld: "—",
     all: "Tick every pincode not held",
     tick: (pincode: string, area: string) => `Add ${pincode}, ${area}`,
     city: "Add them to",
@@ -390,8 +389,6 @@ export const waitlist = {
   waitingCount: (count: number, more: boolean) => `${quantity(count)}${more ? "+" : ""} waiting`,
   columns: ["Pincode", "Area", "Waiting", "Oldest", "Referred", "Opted in"],
   narrow: "Filter the waitlist",
-  /** An area or a date the pincode table has nothing for, written as the design's tables write a gap. */
-  unknown: "—",
   /** A pincode the service area does not hold, which is added before it is marked live. */
   notHeld: "Not in service area",
   /** A pincode we already come to. Our words: the board draws only those waiting. */

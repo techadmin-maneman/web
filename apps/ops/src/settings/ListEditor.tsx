@@ -4,7 +4,7 @@
 // step only the technician needs.
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
-import { GLYPHS, ICONS } from "@maneman/brand/icons";
+import { ICONS } from "@maneman/brand/icons";
 import { Toast } from "@maneman/ui/Toast";
 import { Button } from "@maneman/ui/Button";
 import { EditableRow } from "@maneman/ui/EditableRow";
@@ -218,8 +218,8 @@ function Moves(props: {
   onRemove: () => void;
 }) {
   const buttons = [
-    [copy.up(props.name), GLYPHS.up, props.first, props.onUp],
-    [copy.down(props.name), GLYPHS.down, props.last, props.onDown],
+    [copy.up(props.name), ACTION_ICONS.chevronUp, props.first, props.onUp],
+    [copy.down(props.name), ACTION_ICONS.chevronDown, props.last, props.onDown],
     [copy.remove(props.name), ICONS.cross, false, props.onRemove],
   ] as const;
   return (

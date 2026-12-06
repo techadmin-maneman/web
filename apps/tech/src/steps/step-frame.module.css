@@ -83,6 +83,11 @@
   text-decoration: none;
 }
 
+/* Drawn inside, since the bar runs to the frame's edges, where a ring outside would be cut. */
+.bar:focus-visible {
+  outline-offset: var(--focus-inset);
+}
+
 .barLine {
   display: flex;
   gap: var(--sp-12);

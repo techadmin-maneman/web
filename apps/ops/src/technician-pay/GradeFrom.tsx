@@ -4,7 +4,7 @@
 
 import { EditableRow } from "@maneman/ui/EditableRow";
 import { DateInput, Select } from "@maneman/ui/Field";
-import { Table, TableScroll } from "@maneman/ui/Table";
+import { columnWidth, Table, TableScroll } from "@maneman/ui/Table";
 import { fullDate, indiaDate } from "@maneman/web-kit/dates";
 import { rupees } from "@maneman/web-kit/money";
 import { errorText } from "@maneman/web-kit/refusal";
@@ -120,8 +120,12 @@ export function GradeHistory({ pay, technicianId }: { readonly pay: TechnicianPa
           <thead>
             <tr>
               <th scope="col">{words.from}</th>
-              <th scope="col">{copy.grade}</th>
-              <th scope="col">{words.setBy}</th>
+              <th scope="col" className={columnWidth("short")}>
+                {copy.grade}
+              </th>
+              <th scope="col" className={columnWidth("short")}>
+                {words.setBy}
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -154,10 +158,18 @@ export function RateHistory({ pay, gradeId }: { readonly pay: TechnicianPay; rea
           <thead>
             <tr>
               <th scope="col">{words.from}</th>
-              <th scope="col">{words.kind}</th>
-              <th scope="col">{words.city}</th>
-              <th scope="col">{words.amount}</th>
-              <th scope="col">{copy.history.setBy}</th>
+              <th scope="col" className={columnWidth("amount")}>
+                {words.kind}
+              </th>
+              <th scope="col" className={columnWidth("short")}>
+                {words.city}
+              </th>
+              <th scope="col" className={columnWidth("amount")}>
+                {words.amount}
+              </th>
+              <th scope="col" className={columnWidth("short")}>
+                {copy.history.setBy}
+              </th>
             </tr>
           </thead>
           <tbody>

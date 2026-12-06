@@ -54,7 +54,6 @@ export const today = {
   care: {
     median: "Median first reply",
     minutes: (minutes: number) => `${String(minutes)} min`,
-    none: "—",
   },
   /** Yours first, then the rest of what waits, the longest overdue first. */
   needs: "Needs you",

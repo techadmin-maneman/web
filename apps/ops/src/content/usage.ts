@@ -23,11 +23,10 @@ export const usage = {
     visits: (count: number) => `${String(count)} ${count === 1 ? "visit" : "visits"}`,
     lost: (value: string) => `${value} lost`,
   },
-  /** "+30%", "−20%", "0%" where it was just as expected, or a dash */
-  over: (percent: number | null) => {
-    if (percent === null) return "—";
+  /** "+30%", "−20%", "0%" where it was just as expected */
+  over: (percent: number) => {
     if (percent === 0) return "0%";
     return percent < 0 ? `−${String(-percent)}%` : `+${String(percent)}%`;
   },
-  percent: (percent: number | null) => (percent === null ? "—" : `${String(percent)}%`),
+  percent: (percent: number) => `${String(percent)}%`,
 };

@@ -3,7 +3,7 @@
 // from those its key may take; an open-keyed rule's new key; and, for a person who may only look, each value as it
 // reads, with nothing to press. A row saves its own figure, the rule's others as they stand.
 
-import { SubmitButton } from "@maneman/ui/SubmitButton";
+import { Button } from "@maneman/ui/Button";
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { EditableRow } from "@maneman/ui/EditableRow";
 import { SettingPairs } from "@maneman/ui/SettingsLayout";
@@ -223,9 +223,9 @@ function AddKey({ rule, onSaved }: { readonly rule: NumberRule; readonly onSaved
           setText(event.target.value);
         }}
       />
-      <SubmitButton icon={ACTION_ICONS.plus} variant="outline" busy={busy}>
+      <Button type="submit" variant="outline" size="control" icon={ACTION_ICONS.plus} busy={busy}>
         {copy.add}
-      </SubmitButton>
+      </Button>
       {refused !== null && <Refusal className={styles.refusal} said={refused} />}
     </form>
   );

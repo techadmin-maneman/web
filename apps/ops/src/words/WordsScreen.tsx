@@ -66,10 +66,14 @@ const searchedFor = (word: Word): string =>
   `${placeOf(word)} ${word.now} ${word.text}${word.reviewed ? "" : ` ${copy.review.notReviewed}`}`;
 
 const TABLE_COLUMNS: readonly Column<Word>[] = [
-  { label: copy.columns.page, choice: (word) => word.group, sort: (word) => word.group },
+  { label: copy.columns.page, choice: (word) => word.group, sort: (word) => word.group, width: "short" },
   { label: copy.columns.where, sort: (word) => placeOf(word) },
   { label: copy.columns.wording },
-  { label: copy.columns.review, choice: (word) => (word.reviewed ? copy.review.reviewed : copy.review.notReviewed) },
+  {
+    label: copy.columns.review,
+    choice: (word) => (word.reviewed ? copy.review.reviewed : copy.review.notReviewed),
+    width: "state",
+  },
 ];
 
 /** The table of lines, found by page or by what they say, a page at a time. */

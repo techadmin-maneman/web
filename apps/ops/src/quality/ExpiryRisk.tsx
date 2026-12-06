@@ -29,13 +29,13 @@ const todo = (lot: Lot) =>
 const [placeHead, itemHead, lotHead, expiresHead, leftHead, valueHead, todoHead] = copy.riskColumns;
 
 const COLUMNS: readonly Column<Lot>[] = [
-  { label: placeHead, sort: (lot) => lot.place, choice: (lot) => lot.place },
+  { label: placeHead, sort: (lot) => lot.place, choice: (lot) => lot.place, width: "amount" },
   { label: itemHead, sort: (lot) => lot.name, choice: (lot) => lot.name },
-  { label: lotHead, sort: (lot) => lot.lot_code },
-  { label: expiresHead, sort: (lot) => lot.expires_on },
-  { label: leftHead, sort: (lot) => lot.quantity, figure: true },
-  { label: valueHead, sort: (lot) => lot.value, figure: true },
-  { label: todoHead, sort: todo, choice: todo },
+  { label: lotHead, sort: (lot) => lot.lot_code, width: "short" },
+  { label: expiresHead, sort: (lot) => lot.expires_on, width: "short" },
+  { label: leftHead, sort: (lot) => lot.quantity, figure: true, width: "count" },
+  { label: valueHead, sort: (lot) => lot.value, figure: true, width: "amount" },
+  { label: todoHead, sort: todo, choice: todo, width: "state" },
 ];
 
 function LotTable({ lots }: { lots: readonly Lot[] }) {

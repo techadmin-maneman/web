@@ -5,7 +5,8 @@
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Panel } from "@maneman/ui/Panel";
 import { RowHead } from "@maneman/ui/RowHead";
-import { FIGURE, Table, TableScroll } from "@maneman/ui/Table";
+import { classes } from "@maneman/ui/classes";
+import { columnWidth, type ColumnWidth, FIGURE, Table, TableScroll } from "@maneman/ui/Table";
 import { quantity } from "@maneman/web-kit/figures";
 import { roundRupees } from "@maneman/web-kit/money";
 import { channelNamed } from "@rules/policy/channels.ts";
@@ -14,6 +15,19 @@ import { funnel } from "../content/funnel.ts";
 import type { Acquisition } from "./funnel-api.ts";
 
 const copy = funnel.toFitted;
+
+/** The columns by what each holds: the channel, counts and rates, the first reply, what each fit cost, the tiers, and
+ * why the rest were lost. */
+const WIDTHS: readonly (ColumnWidth | undefined)[] = [
+  undefined,
+  "count",
+  "count",
+  "count",
+  "short",
+  "count",
+  "amount",
+  "state",
+];
 
 type Row = Acquisition["totals"];
 
@@ -53,7 +67,11 @@ export function ToFitted({ figures }: { figures: Acquisition }) {
             <thead>
               <tr>
                 {copy.columns.map((head, index) => (
-                  <th key={head} scope="col" className={index === 0 || index > 6 ? undefined : FIGURE}>
+                  <th
+                    key={head}
+                    scope="col"
+                    className={classes(index === 0 || index > 6 ? undefined : FIGURE, columnWidth(WIDTHS[index]))}
+                  >
                     {head}
                   </th>
                 ))}

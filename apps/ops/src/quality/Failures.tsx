@@ -17,6 +17,7 @@ import { quality as copy } from "../content/quality.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import { RowHead } from "@maneman/ui/RowHead";
 import { qualityApi } from "./quality-api.ts";
+import { NoValue } from "@maneman/ui/NoValue";
 
 type Rates = Success<paths["/api/quality/failures"]["get"]>;
 type Way = "code" | "lot" | "supplier" | "technician" | "reason";
@@ -64,9 +65,9 @@ function GroupTable({ groups, way }: { groups: readonly Group[]; way: Way }) {
   const [, fitted, failed, rate] = copy.failureColumns;
   const view = useTableView(groups, [
     { label: copy.ways[way], sort: (group: Group) => group.name },
-    { label: fitted, sort: (group: Group) => group.fitted, figure: true },
-    { label: failed, sort: (group: Group) => group.failed, figure: true },
-    { label: rate, sort: (group: Group) => group.rate_percent ?? -1, figure: true },
+    { label: fitted, sort: (group: Group) => group.fitted, figure: true, width: "count" },
+    { label: failed, sort: (group: Group) => group.failed, figure: true, width: "count" },
+    { label: rate, sort: (group: Group) => group.rate_percent ?? -1, figure: true, width: "count" },
   ]);
   return (
     <Table>
@@ -81,7 +82,7 @@ function GroupTable({ groups, way }: { groups: readonly Group[]; way: Way }) {
             <RowHead>{group.name}</RowHead>
             <td className={FIGURE}>{group.fitted}</td>
             <td className={FIGURE}>{group.failed}</td>
-            <td className={FIGURE}>{copy.rate(group.rate_percent)}</td>
+            <td className={FIGURE}>{group.rate_percent === null ? <NoValue /> : copy.rate(group.rate_percent)}</td>
           </tr>
         ))}
       </tbody>

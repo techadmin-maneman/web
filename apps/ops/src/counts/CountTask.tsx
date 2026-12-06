@@ -8,7 +8,7 @@ import type { Success } from "@maneman/web-kit/api";
 import { Button } from "@maneman/ui/Button";
 import { Field, TextInput } from "@maneman/ui/Field";
 import { Note } from "@maneman/ui/Note";
-import { FIGURE, Table } from "@maneman/ui/Table";
+import { columnWidth, FIGURE, Table } from "@maneman/ui/Table";
 import { useLoad } from "@maneman/ui/useLoad";
 import { errorText, type Failure } from "@maneman/web-kit/refusal";
 import { useCallback, useState } from "react";
@@ -122,8 +122,8 @@ function SignOff({ task, onAnswer }: { task: Task; onAnswer: (answer: Answer, sa
       <Table controls>
         <thead>
           <tr>
-            {copy.differencesColumns.map((column) => (
-              <th key={column} scope="col">
+            {copy.differencesColumns.map((column, at) => (
+              <th key={column} scope="col" className={at === 0 ? undefined : columnWidth("count")}>
                 {column}
               </th>
             ))}

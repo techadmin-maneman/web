@@ -1,11 +1,12 @@
 // The ops console's table: rows of --ops-row, the head's names small and muted over a rule and held in view as the
 // rows scroll, a row marked under the pointer, and a figure set right in figures of one width. A row opens where its
-// name does, a page or a drawer. A caller's class sets the columns. On a phone each row is a card, every value beside
-// its column's name (./table.module.css).
+// name does, a page or a drawer. Each column's head says how wide it is by what it holds (ColumnWidth). On a phone each
+// row is a card, every value beside its column's name (./table.module.css).
 
 import { useEffect, useRef, type ReactNode } from "react";
 import { classes } from "./classes.ts";
 import styles from "./table.module.css";
+import type { ColumnWidth } from "./useTableView.ts";
 
 /** What a cell's head says aloud: its words, less any hidden from a screen reader, as a sort's arrow is. */
 function spokenText(node: Node): string {
@@ -162,13 +163,27 @@ export function CellDetail({ children }: { readonly children: ReactNode }) {
 /** A column of figures, right aligned, as every board sets a count or an amount. */
 export const FIGURE = styles.figure;
 
-/** The cell of a row's own buttons, as a payment's Refund: on a phone's card it stands at the edge, unnamed. */
+/** The cell of a row's own buttons, as a payment's Refund: as wide as they are; on a phone's card at the edge, unnamed. */
 export const ACTIONS = styles.actions;
+
+export type { ColumnWidth };
+
+const WIDTHS: Record<ColumnWidth, string | undefined> = {
+  count: styles.widthCount,
+  short: styles.widthShort,
+  amount: styles.widthAmount,
+  state: styles.widthState,
+  fit: styles.widthFit,
+};
+
+/** A head cell's class for its column's width, none for the column that takes what is left: `columnWidth("amount")`. */
+export const columnWidth = (width: ColumnWidth | undefined): string | undefined =>
+  width === undefined ? undefined : WIDTHS[width];
 
 /** A body row that cannot be chosen, its words muted, as a pincode already added: `<tr className={MUTED_ROW}>`. */
 export const MUTED_ROW = styles.muted;
 
-/** A row's buttons, side by side at the row's end, running on to a second line where they must; in an ACTIONS cell. */
+/** A row's buttons, side by side at the row's end, in an ACTIONS cell; on a phone's card they run on where they must. */
 export function RowActions({ children }: { readonly children: ReactNode }) {
   return <span className={styles.rowActions}>{children}</span>;
 }

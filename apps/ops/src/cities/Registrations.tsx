@@ -6,7 +6,7 @@ import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Toast } from "@maneman/ui/Toast";
 import { Panel } from "@maneman/ui/Panel";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
-import { ACTIONS, Table } from "@maneman/ui/Table";
+import { ACTIONS, Table, TableScroll } from "@maneman/ui/Table";
 import { SortHeads, TableEnd } from "@maneman/ui/TableTools";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
@@ -115,8 +115,8 @@ type Registration = Cities["registrations"][number];
 
 const COLUMNS: readonly Column<Registration>[] = [
   { label: copy.columns.state, sort: (row) => row.state_code },
-  { label: copy.columns.gstin, sort: (row) => row.gstin },
-  { label: copy.columns.branch, sort: (row) => row.books_branch_id ?? "" },
+  { label: copy.columns.gstin, sort: (row) => row.gstin, width: "amount" },
+  { label: copy.columns.branch, sort: (row) => row.books_branch_id ?? "", width: "amount" },
 ];
 
 /** A state's registration a row, each column sorting, each removable where access allows. */
@@ -125,37 +125,39 @@ function RegistrationTable({ cities, onRemoved }: { cities: Cities; onRemoved: (
   const view = useTableView(cities.registrations, COLUMNS);
   return (
     <>
-      <Table>
-        <thead>
-          <tr>
-            <SortHeads view={view} />
-            <th scope="col">
-              <VisuallyHidden>{copy.columns.remove}</VisuallyHidden>
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {view.shown.map((registration) => (
-            <tr key={registration.state_code}>
-              <RowHead>{registration.state_code}</RowHead>
-              <td>{registration.gstin}</td>
-              <td>{registration.books_branch_id ?? copy.noBranch}</td>
-              <td className={ACTIONS}>
-                {mayRemove && (
-                  <DeleteAction
-                    beside
-                    name={registration.state_code}
-                    words={copy.removing}
-                    send={() => citiesApi.removeGstRegistration(registration.state_code)}
-                    refusal={(code) => errorText(copy.errors, { code })}
-                    onDeleted={onRemoved}
-                  />
-                )}
-              </td>
+      <TableScroll labelledBy="gst-registrations">
+        <Table>
+          <thead>
+            <tr>
+              <SortHeads view={view} />
+              <th scope="col">
+                <VisuallyHidden>{copy.columns.remove}</VisuallyHidden>
+              </th>
             </tr>
-          ))}
-        </tbody>
-      </Table>
+          </thead>
+          <tbody>
+            {view.shown.map((registration) => (
+              <tr key={registration.state_code}>
+                <RowHead>{registration.state_code}</RowHead>
+                <td>{registration.gstin}</td>
+                <td>{registration.books_branch_id ?? copy.noBranch}</td>
+                <td className={ACTIONS}>
+                  {mayRemove && (
+                    <DeleteAction
+                      beside
+                      name={registration.state_code}
+                      words={copy.removing}
+                      send={() => citiesApi.removeGstRegistration(registration.state_code)}
+                      refusal={(code) => errorText(copy.errors, { code })}
+                      onDeleted={onRemoved}
+                    />
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </Table>
+      </TableScroll>
       <TableEnd view={view} />
     </>
   );

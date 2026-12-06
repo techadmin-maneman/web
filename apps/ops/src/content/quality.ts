@@ -42,8 +42,8 @@ export const quality = {
   /** Reason: of every piece fitted, how many failed for each (docs/decisions/0273-why-a-hair-system-failed.md). */
   ways: { code: "Stock code", lot: "Lot", supplier: "Supplier", technician: "Technician", reason: "Reason" },
   failureColumns: ["", "Fitted", "Failed", "Rate"] as const,
-  /** "12.5%", or a dash */
-  rate: (percent: number | null) => (percent === null ? "—" : `${String(percent)}%`),
+  /** "12.5%" */
+  rate: (percent: number) => `${String(percent)}%`,
   risk: "Value at risk",
   findLot: "Find a lot, item or place",
   /** "Rs. 1,234 will expire before it is used." */

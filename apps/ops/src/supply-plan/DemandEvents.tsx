@@ -10,7 +10,7 @@ import { Panel } from "@maneman/ui/Panel";
 import { Button } from "@maneman/ui/Button";
 import { Field, Select, TextInput } from "@maneman/ui/Field";
 import { EmptyState } from "@maneman/ui/EmptyState";
-import { FIGURE, Table } from "@maneman/ui/Table";
+import { columnWidth, type ColumnWidth, FIGURE, Table } from "@maneman/ui/Table";
 import { boxError, type Failure } from "@maneman/web-kit/refusal";
 import { useState } from "react";
 import type { paths } from "../api-schema.ts";
@@ -29,6 +29,9 @@ type Answer =
   | { readonly ok: false; readonly code: string; readonly fields: readonly string[] };
 
 const copy = supplyPlan.events;
+
+/** The events' columns by what each holds: the event, its city, its days, the change, and its buttons. */
+const WIDTHS: readonly (ColumnWidth | undefined)[] = [undefined, "short", "amount", "count", "fit"];
 
 const EMPTY = { name: "", city: "", startsOn: "", endsOn: "", percent: "" };
 
@@ -229,8 +232,8 @@ export function EventsPanel({ calendar }: { calendar: Calendar }) {
         <Table controls>
           <thead>
             <tr>
-              {copy.columns.map((column) => (
-                <th key={column} scope="col">
+              {copy.columns.map((column, at) => (
+                <th key={column} scope="col" className={columnWidth(WIDTHS[at])}>
                   {column}
                 </th>
               ))}

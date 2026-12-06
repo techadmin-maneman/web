@@ -27,6 +27,11 @@
 }
 
 /* The letterhead not yet set: a line above the orders, its way to the form beside it. */
+/* One line and its button, which is taller than the line: the notice's icon at their middle, as the words are. */
+.letterheadNotice {
+  align-items: center;
+}
+
 .letterheadNote {
   display: flex;
   flex-wrap: wrap;

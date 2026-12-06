@@ -2,7 +2,7 @@
 // how many wait there, as SideNav's entries carry. The app draws it where SideNav is off the page.
 //
 //   <TabBar label={copy.title}>
-//     <TabBarItem to="/tasks" icon={GLYPHS.tasks} name="Tasks" current count={8} urgent />
+//     <TabBarItem to="/tasks" icon={ACTION_ICONS.listChecks} name="Tasks" current count={8} urgent />
 //   </TabBar>
 
 import type { ReactNode } from "react";

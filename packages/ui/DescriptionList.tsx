@@ -44,11 +44,29 @@ export function DescriptionList({
   return (
     <dl className={look}>
       {items.map((item) => (
-        <div key={item.term} className={styles.item}>
-          <dt className={styles.term}>{item.term}</dt>
-          <dd className={styles.details}>{item.details}</dd>
-        </div>
+        <Fact key={item.term} term={item.term} details={item.details} />
       ))}
     </dl>
+  );
+}
+
+/** The `ends` list's own look, for a list whose facts come and go one by one: `<dl className={endsLook}>` of Facts. */
+export const endsLook = classes(styles.facts, styles.ends);
+
+/** One fact, its name and its value, in a DescriptionList or a list drawn with `endsLook`. */
+export function Fact({
+  term,
+  details,
+  className,
+}: {
+  readonly term: string;
+  readonly details: ReactNode;
+  readonly className?: string | undefined;
+}) {
+  return (
+    <div className={classes(styles.item, className)}>
+      <dt className={styles.term}>{term}</dt>
+      <dd className={styles.details}>{details}</dd>
+    </div>
   );
 }

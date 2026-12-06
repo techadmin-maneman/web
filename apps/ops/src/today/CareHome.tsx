@@ -17,6 +17,7 @@ import { AsideList, HomeLayout, pendingFigure, type AsideRow, type Shown } from 
 import { countOf } from "./homes.ts";
 import { useReadState, type Read } from "./reads.ts";
 import { todayApi } from "./today-api.ts";
+import { NoValue } from "@maneman/ui/NoValue";
 
 /** Since when the chat has waited on us; one that has not waited, from its last message. */
 const waitedSince = (chat: Conversation): string => chat.waiting_since ?? chat.last_message_at;
@@ -60,7 +61,7 @@ function numberFigures(read: Read<CareNumbers>): readonly [Shown, Shown] {
     { label: care.numbers.overdue, value: numbers.backlog.overdue, tone: "warning", page: "messages" },
     {
       label: copy.care.median,
-      value: median === null ? copy.care.none : copy.care.minutes(median),
+      value: median === null ? <NoValue /> : copy.care.minutes(median),
       note: copy.notes.lastWeek,
       page: "care-numbers",
     },

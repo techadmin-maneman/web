@@ -9,7 +9,8 @@ import { Panel } from "@maneman/ui/Panel";
 import { Field, Select } from "@maneman/ui/Field";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Note } from "@maneman/ui/Note";
-import { FIGURE, Table, TableScroll } from "@maneman/ui/Table";
+import { classes } from "@maneman/ui/classes";
+import { columnWidth, FIGURE, Table, TableScroll } from "@maneman/ui/Table";
 import { useLoad } from "@maneman/ui/useLoad";
 import { useCallback, useState } from "react";
 import type { paths } from "../api-schema.ts";
@@ -56,7 +57,7 @@ function Periods({ forecast, city }: { forecast: Forecast; city: string }) {
             <tr>
               <th scope="col">{copy.item}</th>
               {periods.map((period) => (
-                <th key={period} scope="col" className={FIGURE}>
+                <th key={period} scope="col" className={classes(FIGURE, columnWidth("count"))}>
                   {dayAfter(run.run_on, period * run.period_days)}
                 </th>
               ))}

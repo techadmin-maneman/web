@@ -30,8 +30,7 @@ export const stock = {
     kitsShort: "Kits short for booked visits",
     value: "Stock value",
     atCost: "At cost",
-    /** The costs, or the weeks ahead, did not come: the figure is a gap, and the line says why. */
-    noValue: "—",
+    /** The costs, or the weeks ahead, did not come: the figure is NoValue, and this line says why. */
     unread: "Couldn’t load the costs.",
     /** Short enough for a phone's half-width tile, its line one line. */
     unreadKits: "Couldn’t load.",
@@ -75,9 +74,6 @@ export const stock = {
   },
   /** More than the place's level, as the redesign's On hand writes it. */
   enough: "Enough",
-  /** No level set for the item in that kind of place. */
-  noLevel: "—",
-  noExpiry: "—",
   neverCounted: "Not yet",
   /** A phone's row, where the columns' names are not there to say what each date is. */
   phone: {

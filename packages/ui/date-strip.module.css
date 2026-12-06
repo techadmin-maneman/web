@@ -16,10 +16,12 @@
     align-items: center;
     justify-content: center;
     gap: var(--sp-4);
-    /* As wide as its column; as tall as the look gives, or by the ratio where it gives none. */
+    /* As wide as its column; as tall as the look gives, or by the ratio where it gives none, and then as tall as the
+       row's tallest, so a day with a word beneath its number stands no taller than the rest. */
     width: 100%;
     aspect-ratio: 1 / 1.15;
     height: var(--strip-day-height);
+    align-self: stretch;
     padding: 0;
     border: var(--hairline) solid var(--pick-edge);
     background: var(--white);
@@ -87,8 +89,13 @@
     cursor: default;
   }
 
-  .day:has(.radio:disabled) :is(.weekday, .note) {
+  .day:has(.radio:disabled) .weekday {
     color: var(--strip-off-text);
+  }
+
+  /* Why the day cannot be taken ("Full") is read, so it is set in the soft words, not the day's grey. */
+  .day:has(.radio:disabled) .note {
+    color: var(--ui-text-soft);
   }
 
   /* A word beneath the number: how many starts are free, in its day's own colour, chosen or not. */

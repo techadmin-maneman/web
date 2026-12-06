@@ -83,17 +83,15 @@ export function Needs({ board }: { readonly board: Tasks }) {
     <Panel
       titleId="needs"
       title={copy.needs}
+      count={<span className={styles.open}>{taskWords.openCount(count)}</span>}
       actions={
-        <>
-          <span className={styles.open}>{taskWords.openCount(count)}</span>
-          <OpsLink
-            to={sectionOf("tasks").path}
-            className={buttonLook({ variant: "outline", size: "small", iconOnly: true })}
-            icon={ACTION_ICONS.arrowUpRight}
-          >
-            {copy.allTasks}
-          </OpsLink>
-        </>
+        <OpsLink
+          to={sectionOf("tasks").path}
+          className={buttonLook({ variant: "outline", size: "small", iconOnly: true })}
+          icon={ACTION_ICONS.arrowUpRight}
+        >
+          {copy.allTasks}
+        </OpsLink>
       }
     >
       {kinds.length === 0 ? (

@@ -24,6 +24,7 @@ import {
   type SelectHTMLAttributes,
   type TextareaHTMLAttributes,
 } from "react";
+import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { ICONS } from "@maneman/brand/icons";
 import { capsLook } from "./Caps.tsx";
 import { Icon } from "./Icon.tsx";
@@ -32,6 +33,7 @@ import { VisuallyHidden } from "./VisuallyHidden.tsx";
 // The field's own styles first, then the ruled list's, so a ruled list's gap of none wins over the choices' 8 px.
 import styles from "./field.module.css";
 import list from "./choice-list.module.css";
+import { useGlyph } from "./icon-actions.ts";
 
 /** What a field gives its control. */
 export interface FieldControl {
@@ -320,6 +322,7 @@ export function Checkbox({
   readonly label?: ReactNode;
   readonly onInk?: boolean;
 }) {
+  const tick = useGlyph(ICONS.tick, ACTION_ICONS.check);
   const box = (
     <span
       className={classes(
@@ -330,7 +333,7 @@ export function Checkbox({
       )}
     >
       <input {...rest} className={styles.tickInput} type="checkbox" />
-      <Icon className={styles.tickMark} d={ICONS.tick} size="xs" />
+      <Icon className={styles.tickMark} d={tick} size="xs" />
     </span>
   );
   if (label === undefined) return box;
@@ -355,15 +358,15 @@ export function Radio({
   readonly label: ReactNode;
   readonly detail?: ReactNode;
 }) {
-  const id = useId();
+  // The whole line is the label, as a box to tick's is: a press anywhere on it chooses.
   return (
-    <div className={classes(styles.checkLine, className)}>
-      <input {...rest} className={styles.check} type="radio" id={id} />
-      <label className={styles.checkLabel} htmlFor={id}>
+    <label className={classes(styles.checkLine, className)}>
+      <input {...rest} className={styles.check} type="radio" />
+      <span className={styles.checkLabel}>
         {label}
         {detail !== undefined && <span className={styles.checkDetail}>{detail}</span>}
-      </label>
-    </div>
+      </span>
+    </label>
   );
 }
 

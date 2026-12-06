@@ -58,9 +58,11 @@ const isMark = (cell: ComparisonCell): cell is boolean => typeof cell === "boole
   .four {
     --columns: 4;
   }
+  /* A row's label, smaller than its cells, sits on their first line's baseline. */
   .row {
     display: grid;
     grid-template-columns: var(--comparison-label-w) repeat(var(--columns), minmax(0, 1fr));
+    align-items: baseline;
     border-bottom: var(--hairline) solid var(--site-line);
   }
   .head {
@@ -84,7 +86,9 @@ const isMark = (cell: ComparisonCell): cell is boolean => typeof cell === "boole
   .theirs {
     color: var(--site-text-muted);
   }
+  /* Its ground runs the row's height; its words start at the top, as the baseline-aligned cells do. */
   .ours {
+    align-self: stretch;
     background: var(--site-ground);
     font-weight: var(--weight-semibold);
     color: var(--site-navy);

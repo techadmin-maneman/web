@@ -34,6 +34,7 @@ import { ChannelFigures, Cohorts, Heard } from "./FunnelTables.tsx";
 import { funnelCsvRows } from "./funnel-csv.ts";
 import { ToFitted } from "./ToFitted.tsx";
 import { funnelApi, type Acquisition, type ChannelBy, type ChannelCode, type Period } from "./funnel-api.ts";
+import { NoValue } from "@maneman/ui/NoValue";
 
 function Steps({ figures }: { figures: Acquisition }) {
   const { totals } = figures;
@@ -78,9 +79,9 @@ function Returns({ figures }: { figures: Acquisition }) {
   return (
     <StatTiles layout={crores ? "stacked" : "pairs"}>
       <StatTile label={words.spend} value={rupees(spend)} />
-      <StatTile label={words.perFit} value={fits === 0 ? words.none : roundRupees(spend / fits)} />
+      <StatTile label={words.perFit} value={fits === 0 ? <NoValue /> : roundRupees(spend / fits)} />
       <StatTile label={words.revenue} value={rupees(revenue)} />
-      <StatTile label={words.roas} value={spend === 0 ? words.none : copy.roas(revenue, spend)} />
+      <StatTile label={words.roas} value={spend === 0 ? <NoValue /> : copy.roas(revenue, spend)} />
     </StatTiles>
   );
 }

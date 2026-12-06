@@ -220,11 +220,26 @@
 
   /* ---- A box to tick ------------------------------------------------------- */
 
+  /* A box and its words, drawn as they are, but a finger's press at least the tap's height: an area laid under the
+     box and the words, out from the line's middle where the line is shorter. The line is the label, so a press on
+     the area chooses; the box, the words and a link among them stay above it, pressed as themselves. */
   .checkLine {
+    position: relative;
     display: flex;
     align-items: flex-start;
     gap: var(--sp-12);
     cursor: pointer;
+  }
+
+  .checkLine::before {
+    content: "";
+    position: absolute;
+    inset: min(0%, calc((100% - var(--tap)) / 2)) 0;
+  }
+
+  .check,
+  .checkLabel {
+    position: relative;
   }
 
   .tick {

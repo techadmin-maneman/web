@@ -33,6 +33,10 @@ export function Loading({
   );
 }
 
+/** Failed's box and its line, for a page whose way on is not a retry (the client app's NotFound). */
+export const failedLook = styles.failed;
+export const failedLineLook = styles.message;
+
 /** One line saying the data did not come, said at once, and a way to try again. */
 export function Failed({
   message,
@@ -62,14 +66,23 @@ export function Failed({
   also?: ReactNode;
 }) {
   const retryIcon = useActionIcon(ACTION_ICONS.refreshCw);
+  const retryButton = (
+    <Button variant={button} size="small" className={retryClassName} icon={retryIcon} onClick={onRetry}>
+      {retry}
+    </Button>
+  );
   return (
     <div className={classes(styles.failed, className)} role={polite ? "status" : "alert"}>
       <p className={classes(styles.message, messageClassName)}>{message}</p>
       {reference}
-      <Button variant={button} size="small" className={retryClassName} icon={retryIcon} onClick={onRetry}>
-        {retry}
-      </Button>
-      {also}
+      {also === null ? (
+        retryButton
+      ) : (
+        <div className={styles.ways}>
+          {retryButton}
+          {also}
+        </div>
+      )}
     </div>
   );
 }

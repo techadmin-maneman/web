@@ -12,7 +12,7 @@ import form from "@maneman/ui/forms.module.css";
 import { settings } from "../content/settings.ts";
 import { useAccess } from "../lib/access.ts";
 import { Button } from "@maneman/ui/Button";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { ChangeCodeForm } from "./DiscountCodeForm.tsx";
 import { discountCodesApi } from "./discount-codes-api.ts";
 
@@ -22,7 +22,7 @@ const columns = copy.columns;
 export function CodeRecord(props: {
   readonly code: DiscountCode;
   /** What it takes off, what it covers, when it ends, how far it is used and when last: as its row reads them. */
-  readonly reads: Readonly<Record<"discount" | "covers" | "ends" | "uses" | "lastUsed" | "offOn", string>>;
+  readonly reads: Readonly<Record<"discount" | "covers" | "ends" | "uses" | "lastUsed" | "offOn", ReactNode>>;
   readonly onDone: (said: string) => Promise<void>;
   /** India's date today, the earliest a changed code may end. */
   readonly today: string;
@@ -42,7 +42,7 @@ export function CodeRecord(props: {
       />
     );
   }
-  const rows: readonly (readonly [string, string])[] = [
+  const rows: readonly (readonly [string, ReactNode])[] = [
     [columns.discount, reads.discount],
     [columns.covers, reads.covers],
     [columns.ends, reads.ends],

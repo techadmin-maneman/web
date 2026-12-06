@@ -62,3 +62,9 @@
   color: var(--ink-500);
   font-size: var(--fs-13);
 }
+
+/* Each a finger's width, its word at the middle: "Terms" alone is narrower than a tap. */
+.legal a {
+  justify-content: center;
+  min-width: var(--tap);
+}

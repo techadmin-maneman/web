@@ -12,7 +12,9 @@
     display: grid;
     grid-template-columns: var(--setting-label-width) minmax(0, 1fr);
     column-gap: var(--sp-16);
-    align-items: center;
+    /* The name on the value's first line, a value that runs on included; the line in the middle of the row. */
+    align-content: center;
+    align-items: baseline;
     /* As high as a row with its Change, so a record's rows read alike whether or not each may be changed. */
     min-height: calc(var(--tap) + 2 * var(--sp-8));
     padding: var(--sp-8) var(--sp-20);
@@ -109,7 +111,9 @@
     flex: none;
   }
 
+  /* At the value's middle, as its words are, so the two share a line. */
   .saved {
+    align-self: center;
     margin: 0;
   }
 

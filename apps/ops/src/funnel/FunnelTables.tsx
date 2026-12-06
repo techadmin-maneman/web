@@ -5,7 +5,8 @@
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Panel } from "@maneman/ui/Panel";
 import { RowHead } from "@maneman/ui/RowHead";
-import { FIGURE, Table, TableScroll } from "@maneman/ui/Table";
+import { classes } from "@maneman/ui/classes";
+import { columnWidth, type ColumnWidth, FIGURE, Table, TableScroll } from "@maneman/ui/Table";
 import { quantity } from "@maneman/web-kit/figures";
 import { roundRupees, rupees } from "@maneman/web-kit/money";
 import { channelNamed } from "@rules/policy/channels.ts";
@@ -14,6 +15,24 @@ import { funnel as copy } from "../content/funnel.ts";
 import type { Acquisition, ChannelCode } from "./funnel-api.ts";
 
 type Figures = Acquisition["totals"];
+
+/** The channels' columns by what each holds: the channel, then spend, counts and what each cost, revenue and return. */
+const CHANNEL_WIDTHS: readonly (ColumnWidth | undefined)[] = [
+  undefined,
+  "amount",
+  "count",
+  "amount",
+  "count",
+  "count",
+  "amount",
+  "count",
+  "amount",
+  "amount",
+  "count",
+];
+
+/** The cohorts' columns: the channel, the clients fitted, then what they paid by 30, 90 and 180 days. */
+const COHORT_WIDTHS: readonly (ColumnWidth | undefined)[] = [undefined, "count", "amount", "amount", "amount"];
 
 /** What each of something cost, to the rupee as a worked-out figure is: the spend over the count, or nothing. */
 const costOf = (spend: number, count: number) => (count === 0 ? "" : roundRupees(spend / count));
@@ -46,7 +65,11 @@ export function ChannelFigures({ figures }: { figures: Acquisition }) {
             <thead>
               <tr>
                 {copy.channels.columns.map((head, index) => (
-                  <th key={head} scope="col" className={index === 0 ? undefined : FIGURE}>
+                  <th
+                    key={head}
+                    scope="col"
+                    className={classes(index === 0 ? undefined : FIGURE, columnWidth(CHANNEL_WIDTHS[index]))}
+                  >
                     {head}
                   </th>
                 ))}
@@ -85,7 +108,11 @@ export function Cohorts({ figures }: { figures: Acquisition }) {
             <thead>
               <tr>
                 {copy.cohorts.columns.map((head, index) => (
-                  <th key={head} scope="col" className={index === 0 ? undefined : FIGURE}>
+                  <th
+                    key={head}
+                    scope="col"
+                    className={classes(index === 0 ? undefined : FIGURE, columnWidth(COHORT_WIDTHS[index]))}
+                  >
                     {head}
                   </th>
                 ))}
@@ -127,7 +154,7 @@ export function Heard({ figures }: { figures: Acquisition }) {
               <tr>
                 <th scope="col">{copy.heard.told}</th>
                 {channels.map((channel) => (
-                  <th key={channel} scope="col" className={FIGURE}>
+                  <th key={channel} scope="col" className={classes(FIGURE, columnWidth("count"))}>
                     {channelNamed(channel)}
                   </th>
                 ))}

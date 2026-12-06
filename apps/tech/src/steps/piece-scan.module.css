@@ -19,30 +19,9 @@
   margin: 0;
 }
 
-/* A row of the prototype's: 11 px above and below its 15 px line, ruled beneath but for the last. */
-.row,
+/* The prototype's rows (DescriptionList's ends), ruled beneath but for the last. */
 .lastRow {
-  display: flex;
-  gap: var(--sp-16);
-  justify-content: space-between;
-  padding: calc(var(--sp-12) - var(--hairline)) 0;
-  font-size: var(--fs-15);
-  line-height: var(--lh-145);
-}
-
-.row {
-  border-bottom: var(--hairline) solid var(--ui-line);
-}
-
-.key {
-  color: var(--ui-text-soft);
-}
-
-.value {
-  margin: 0;
-  color: var(--ui-text);
-  text-align: right;
-  font-variant-numeric: tabular-nums;
+  border-bottom: 0;
 }
 
 /* The scanner's band, 160 px high, its links beneath. */

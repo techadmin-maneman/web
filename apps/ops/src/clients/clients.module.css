@@ -151,14 +151,15 @@
   color: var(--ui-text-muted);
 }
 
-/* One row of six, each with room for a name and its pill, scrolling sideways where six do not fit. */
+/* One row of six, each with room for a name and its pill, scrolling sideways where six do not fit; a ring's room
+   inside its edge, given back outside, so a card's ring is not cut and the cards stand where they did. */
 .recentList {
   display: grid;
   grid-template-columns: repeat(6, minmax(calc(var(--sp-8) * 22), 1fr));
   overflow-x: auto;
   gap: var(--sp-8);
-  margin: 0;
-  padding: 0;
+  margin: calc(-1 * (var(--focus-width) + var(--focus-offset)));
+  padding: calc(var(--focus-width) + var(--focus-offset));
   list-style: none;
 }
 
@@ -248,8 +249,10 @@
   margin: 0;
 }
 
+/* A name and its value on one baseline, a link's words at its tap height included. */
 .addressRow {
   display: flex;
+  align-items: baseline;
   gap: var(--sp-16);
   padding: var(--sp-8) 0;
   font-size: var(--fs-14);
@@ -271,6 +274,7 @@
 
 .asideRows .addressRow {
   flex-direction: column;
+  align-items: stretch;
   gap: var(--sp-2);
 }
 

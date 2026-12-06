@@ -5,10 +5,12 @@
 // middle. In a narrow card at a page's side, as the redesign's side cards say it: one muted line.
 
 import type { ReactNode } from "react";
+import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { ICONS } from "@maneman/brand/icons";
 import { classes } from "./classes.ts";
 import { Icon } from "./Icon.tsx";
 import styles from "./empty-state.module.css";
+import { useGlyph } from "./icon-actions.ts";
 
 export function EmptyState(
   props:
@@ -30,12 +32,13 @@ export function EmptyState(
       }
     | { readonly look: "line"; readonly line: ReactNode },
 ) {
+  const tick = useGlyph(ICONS.tick, ACTION_ICONS.check);
   if (props.look === "line") return <p className={styles.quiet}>{props.line}</p>;
   if (props.look === "panel" || props.look === "next") {
     return (
       <div className={styles.empty}>
         <span className={styles.ring}>
-          <Icon d={props.icon ?? ICONS.tick} size="sm" />
+          <Icon d={props.icon ?? tick} size="sm" />
         </span>
         <p className={styles.title}>{props.line}</p>
         {props.look === "next" && props.detail !== undefined && <p className={styles.detail}>{props.detail}</p>}

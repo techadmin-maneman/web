@@ -5,6 +5,13 @@ import { useState } from "react";
 
 type Direction = "ascending" | "descending";
 
+/**
+ * How wide a column is drawn (./Table.tsx's columnWidth), by what it holds: a count or a percent; a date, a city or a
+ * short name; an amount or a date with its weekday; a state's badge; or a row's own buttons, as wide as they stand.
+ * The column given none, a row's name or its free words, takes what is left.
+ */
+export type ColumnWidth = "count" | "short" | "amount" | "state" | "fit";
+
 /** A column of a table: its head, and what of a row it sorts and narrows by. */
 export interface Column<Row> {
   readonly label: string;
@@ -16,6 +23,8 @@ export interface Column<Row> {
   readonly all?: string;
   /** A column of figures, set right. */
   readonly figure?: boolean;
+  /** How wide the column is drawn, by what it holds; the row's name, or a column of free words, has none. */
+  readonly width?: ColumnWidth;
   /** The head's own class, where the table styles its columns. */
   readonly className?: string;
 }

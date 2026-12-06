@@ -121,7 +121,6 @@ export const care = {
     waitingOnClient: "Waiting on the client now",
     /** "42 min", in Care hours. */
     minutes: (value: number) => `${String(value)} min`,
-    nothing: "—",
     reasons: "What chats were about",
     noReasons: "No chats in these days.",
     remedies: "Remedies given",

@@ -3,7 +3,7 @@
 // number, technicians by name, then the pages the person may open, Settings' among them; before anything is typed,
 // the clients opened this session. Enter goes to the result moved to, or the first.
 
-import { GLYPHS } from "@maneman/brand/icons";
+import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Drawer } from "@maneman/ui/Drawer";
 import { IconButton } from "@maneman/ui/IconButton";
 import { go, usePath } from "@maneman/ui/router";
@@ -204,7 +204,7 @@ export function PhoneSearch() {
   return (
     <>
       <IconButton
-        d={GLYPHS.search}
+        d={ACTION_ICONS.search}
         size="md"
         label={shell.search}
         onClick={() => {

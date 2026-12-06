@@ -53,7 +53,9 @@
     line-height: var(--lh-145);
   }
 
+  /* The name keeps to its line; a long value wraps beside it. */
   .ends .term {
+    flex-shrink: 0;
     font-size: inherit;
     color: var(--ui-text-soft);
   }

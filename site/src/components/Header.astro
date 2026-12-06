@@ -199,4 +199,12 @@ const appOrigin = clientAppOrigin(ENVIRONMENT);
       color: var(--site-navy);
     }
   }
+
+  /* Short of a laptop the sections no longer fit beside the lockup, Sign in and the free consultation on one line:
+     the bar is the phone's, without them. */
+  @media (max-width: 1023px) {
+    .sections {
+      display: none;
+    }
+  }
 </style>

@@ -25,7 +25,6 @@ export const technicianPay = {
     technicians: "Technicians",
     /** A row's name, read as what pressing it does. */
     open: (grade: string) => `Open ${grade}`,
-    empty: "—",
     /** A city's cell with no rate of its own: every city's stands in. */
     inherited: (amount: string) => `${amount} (every city)`,
     later: (amount: string, date: string) => `${amount} from ${date}`,

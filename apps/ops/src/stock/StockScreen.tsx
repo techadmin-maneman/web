@@ -60,12 +60,12 @@ function Movements({ stock }: { stock: Stock }) {
   const who = (row: Movement) => (row.reason === "used" ? placeName(stock, row.by) : recordedBy(row.by));
   const [when, what, where, change, reason, by] = words.columns;
   const columns: readonly Column<Movement>[] = [
-    { label: when, sort: (row) => row.at },
+    { label: when, sort: (row) => row.at, width: "amount" },
     { label: what, sort: consumable, choice: consumable },
-    { label: where, sort: place, choice: place },
-    { label: change, sort: (row) => row.quantity },
-    { label: reason, sort: why, choice: why },
-    { label: by, sort: who },
+    { label: where, sort: place, choice: place, width: "amount" },
+    { label: change, sort: (row) => row.quantity, width: "count" },
+    { label: reason, sort: why, choice: why, width: "state" },
+    { label: by, sort: who, width: "short" },
   ];
   const view = useTableView(stock.movements, columns, {
     search: (row) => [consumable(row), place(row), why(row), who(row)].join(" "),

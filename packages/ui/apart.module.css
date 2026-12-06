@@ -32,6 +32,15 @@
     margin: 0;
   }
 
+  /* With no line beneath it, the name and its count on one baseline, the two at the middle of the head. */
+  .head:not(:has(> .line)) {
+    align-content: center;
+  }
+
+  .head:not(:has(> .line)) > :is(.heading, .count) {
+    align-self: baseline;
+  }
+
   .line {
     grid-column: 1;
     margin: var(--sp-2) 0 0;

@@ -51,7 +51,6 @@ export const funnel = {
     perFit: "Per first fit",
     revenue: "Fit revenue",
     roas: "Return on spend",
-    none: "—",
   },
   /** Each channel's steps from lead to fitted (docs/decisions/0324-the-weekly-dashboard.md). */
   toFitted: {

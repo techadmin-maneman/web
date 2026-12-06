@@ -123,6 +123,17 @@
   inset: 0;
 }
 
+/* Its ring marks the block a press opens, drawn inside it: the words are cut to the block's width, so a ring round
+   them would be cut too. */
+.drive[href]:focus-visible {
+  outline: none;
+}
+
+.drive[href]:focus-visible::after {
+  outline: var(--focus-width) solid var(--focus-colour);
+  outline-offset: var(--focus-inset);
+}
+
 .driveIcon {
   flex-shrink: 0;
 }

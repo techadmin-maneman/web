@@ -9,7 +9,7 @@ import { TextLink } from "@maneman/ui/TextLink";
 import { Table } from "@maneman/ui/Table";
 import { useLoad } from "@maneman/ui/useLoad";
 import { longDate } from "@maneman/web-kit/dates";
-import { useCallback } from "react";
+import { useCallback, type ReactNode } from "react";
 import { type Consent } from "../api.ts";
 import { clients } from "../content.ts";
 import { useAccess } from "../lib/access.ts";
@@ -18,6 +18,7 @@ import shared from "./clients.module.css";
 import styles from "./consents.module.css";
 import { Erase } from "./Erase.tsx";
 import { clientsApi } from "./clients-api.ts";
+import { NoValue } from "@maneman/ui/NoValue";
 
 const copy = clients.consents;
 
@@ -28,8 +29,8 @@ const COLUMNS = ["purpose", "state", "date", "source"] as const;
 const UNASKED: ReadonlySet<Consent["purpose"]> = new Set(["photos_own_record"]);
 
 /** Where the consent was given; the board's dash for one never given, and "Not recorded" where nothing says. */
-function sourceOf(consent: Consent): string {
-  if (consent.state === "not_given") return clients.unknown;
+function sourceOf(consent: Consent): ReactNode {
+  if (consent.state === "not_given") return <NoValue />;
   if (consent.source === null) return copy.notRecorded;
   return copy.sources[consent.source];
 }
@@ -48,7 +49,7 @@ function ConsentRow({ consent }: { consent: Consent }) {
         {copy.purposes[consent.purpose]}
       </th>
       <td className={classes(styles.state, TONE[consent.state])}>{copy.states[consent.state]}</td>
-      <td className={styles.date}>{consent.at === null ? clients.unknown : longDate(consent.at)}</td>
+      <td className={styles.date}>{consent.at === null ? <NoValue /> : longDate(consent.at)}</td>
       <td className={styles.source}>{sourceOf(consent)}</td>
     </tr>
   );

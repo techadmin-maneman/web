@@ -10,7 +10,7 @@ import { plainDate } from "@maneman/web-kit/plain-date";
 import { indiaDate } from "@maneman/web-kit/dates";
 import { Panel } from "@maneman/ui/Panel";
 import { EmptyState } from "@maneman/ui/EmptyState";
-import { FIGURE, Table } from "@maneman/ui/Table";
+import { FIGURE, Table, TableScroll } from "@maneman/ui/Table";
 import { Narrowing, SortHeads, TableEnd } from "@maneman/ui/TableTools";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
 import { Badge, type BadgeTone } from "@maneman/ui/Badge";
@@ -54,12 +54,17 @@ function OrdersTable({ orders, opener }: { orders: Orders; opener: RowOpener }) 
   const supplierOf = (id: string) => orders.suppliers.find((each) => each.id === id)?.name ?? id;
   const [order, supplier, drafted, state, total, expected] = copy.columns;
   const columns: readonly Column<Order>[] = [
-    { label: order, sort: (row) => row.number },
+    { label: order, sort: (row) => row.number, width: "short" },
     { label: supplier, sort: (row) => supplierOf(row.supplier_id), choice: (row) => supplierOf(row.supplier_id) },
-    { label: drafted, sort: (row) => row.drafted_at },
-    { label: state, sort: (row) => copy.states[row.state], choice: (row) => copy.states[row.state] },
-    { label: total, sort: (row) => row.total, figure: true },
-    { label: expected, sort: (row) => row.expected_on ?? "" },
+    { label: drafted, sort: (row) => row.drafted_at, width: "short" },
+    {
+      label: state,
+      sort: (row) => copy.states[row.state],
+      choice: (row) => copy.states[row.state],
+      width: "state",
+    },
+    { label: total, sort: (row) => row.total, figure: true, width: "amount" },
+    { label: expected, sort: (row) => row.expected_on ?? "", width: "short" },
   ];
   const view = useTableView(orders.orders, columns, {
     search: (row) =>
@@ -71,37 +76,39 @@ function OrdersTable({ orders, opener }: { orders: Orders; opener: RowOpener }) 
   return (
     <>
       <Narrowing view={view} label={copy.find} />
-      <Table>
-        <thead>
-          <tr>
-            <SortHeads view={view} />
-          </tr>
-        </thead>
-        <tbody>
-          {view.shown.map((row) => (
-            <tr key={row.id}>
-              <RowHead
-                meta={
-                  row.custom_order === null
-                    ? undefined
-                    : copy.customFor(row.custom_order.number, row.custom_order.person_name)
-                }
-              >
-                <TextButton compact aria-label={copy.open(copy.number(row.number))} {...opener(row.id)}>
-                  {copy.number(row.number)}
-                </TextButton>
-              </RowHead>
-              <td>{supplierOf(row.supplier_id)}</td>
-              <td>{plainDate(indiaDate(row.drafted_at))}</td>
-              <td>
-                <Badge tone={STATE_TONES[row.state]}>{copy.states[row.state]}</Badge>
-              </td>
-              <td className={FIGURE}>{inCurrency(row.total, row.currency)}</td>
-              <td>{row.expected_on === null ? <NoValue /> : plainDate(row.expected_on)}</td>
+      <TableScroll labelledBy="orders">
+        <Table>
+          <thead>
+            <tr>
+              <SortHeads view={view} />
             </tr>
-          ))}
-        </tbody>
-      </Table>
+          </thead>
+          <tbody>
+            {view.shown.map((row) => (
+              <tr key={row.id}>
+                <RowHead
+                  meta={
+                    row.custom_order === null
+                      ? undefined
+                      : copy.customFor(row.custom_order.number, row.custom_order.person_name)
+                  }
+                >
+                  <TextButton compact aria-label={copy.open(copy.number(row.number))} {...opener(row.id)}>
+                    {copy.number(row.number)}
+                  </TextButton>
+                </RowHead>
+                <td>{supplierOf(row.supplier_id)}</td>
+                <td>{plainDate(indiaDate(row.drafted_at))}</td>
+                <td>
+                  <Badge tone={STATE_TONES[row.state]}>{copy.states[row.state]}</Badge>
+                </td>
+                <td className={FIGURE}>{inCurrency(row.total, row.currency)}</td>
+                <td>{row.expected_on === null ? <NoValue /> : plainDate(row.expected_on)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </Table>
+      </TableScroll>
       <TableEnd view={view} />
     </>
   );

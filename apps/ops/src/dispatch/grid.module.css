@@ -10,6 +10,13 @@
   font-size: var(--fs-13);
 }
 
+/* At a desk, the technician's column is as wide as the prototype's week draws it, so a name stays on one line. */
+@media (min-width: 1024px) {
+  .grid {
+    --local-tech: var(--ops-column-person);
+  }
+}
+
 .corner,
 .tech {
   width: var(--local-tech);
@@ -239,6 +246,11 @@
 
 .dayMap {
   margin-top: var(--sp-4);
+}
+
+/* At the scrolling board's top edge short of a desk, so its ring is drawn inside it. */
+.dayMap:focus-visible {
+  outline-offset: var(--focus-inset);
 }
 
 /* The key beneath the board: each kind of block's edge, and each state a block may wear. */

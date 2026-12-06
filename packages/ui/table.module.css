@@ -156,13 +156,38 @@
   /* A row's own buttons, at its end (ACTIONS): set right, over the cells' own left. */
   .actions,
   .table :is(th, td).actions {
+    width: var(--table-column-fit);
     white-space: nowrap;
     text-align: right;
   }
 
+  /* A column's width by what it holds (./Table.tsx's ColumnWidth), each the app's own (./base.css), on its head's cell.
+     The column given none, a row's name or its free words, takes what is left. */
+  .widthCount {
+    width: var(--table-column-count);
+  }
+
+  .widthShort {
+    width: var(--table-column-short);
+  }
+
+  .widthAmount {
+    width: var(--table-column-amount);
+  }
+
+  .widthState {
+    width: var(--table-column-state);
+  }
+
+  .widthFit {
+    width: var(--table-column-fit);
+    white-space: nowrap;
+  }
+
+  /* On one line, so the column is as wide as its buttons; on a phone's card they run on where they must. */
   .rowActions {
     display: inline-flex;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     justify-content: flex-end;
     gap: var(--sp-8);
   }
@@ -217,6 +242,17 @@
       scroll;
 }
 
+/* Its ring is drawn inside: the region runs to the edges of what holds it, where a ring outside would be cut. */
+.scroll:focus-visible {
+  outline-offset: var(--focus-inset);
+}
+
+/* So is every control's in it: a head's sort at its top edge, or a row's last button at its side, would lose a ring
+   drawn outside. */
+.scroll :is(button, a):focus-visible {
+  outline-offset: var(--focus-inset);
+}
+
 /*
  * A scrolled table whose last column holds its rows' buttons keeps that column in view at the panel's edge, the
  * figures scrolling beneath it, so no row's action is past the edge on a narrow screen. The console's tables alone: a
@@ -244,8 +280,8 @@
 /*
  * On a phone a row is a card: its first cell its title, every other value on a line of its own beside its column's
  * name (Table's data-label), and the heads a line of their own above where they tick every row; other heads are read
- * aloud only, since each card names its values, and the order is chosen in the bar above (TableTools' Sort by). Outside the layer and named closely, so a
- * screen's column widths, room and unbroken lines give way to the card's.
+ * aloud only, since each card names its values, and the order is chosen in the bar above (TableTools' Sort by).
+ * Outside the layer and named closely, so a screen's column widths, room and unbroken lines give way to the card's.
  */
 @media (max-width: 600px) {
   /* On a phone a column's sort takes a thumb's tap, as the rest of the page's controls do. */
@@ -265,6 +301,10 @@
     min-width: 0;
   }
 
+  .table[data-cards] .rowActions {
+    flex-wrap: wrap;
+  }
+
   .table[data-cards] thead tr {
     display: flex;
     flex-wrap: wrap;
@@ -281,13 +321,19 @@
     border: 0;
   }
 
-  .table[data-cards] thead:not(:has(input)) {
+  .table[data-cards] thead:not(:has(input)),
+  .table[data-cards] thead:has(input) th:not(:has(input)) {
     position: absolute;
     width: var(--sr-only-size);
     height: var(--sr-only-size);
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
+  }
+
+  /* A head's sort is not shown, so the keys pass it by: the bar's Sort by orders the cards (TableTools). */
+  .table[data-cards] thead .sort {
+    visibility: hidden;
   }
 
   .table[data-cards] tbody tr {
@@ -323,6 +369,11 @@
     position: static;
     box-shadow: none;
     background: revert-layer;
+  }
+
+  /* Its head, where the heads hold a box, is read aloud only, as the other heads are, out of the line of boxes. */
+  .scroll .table[data-cards]:has(td:last-child :is(button, a)) thead:has(input) th:not(:has(input)):last-child {
+    position: absolute;
   }
 
   .table[data-cards] tbody :is(th, td)::before {

@@ -40,7 +40,7 @@ export function FindForm({ finding, onFind }: { finding: string | null; onFind: 
         <Button
           icon={ACTION_ICONS.eye}
           variant="outline"
-          size="small"
+          size="control"
           narrow
           onClick={() => {
             setText("");

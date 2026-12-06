@@ -21,6 +21,7 @@ import { dispatch } from "../content.ts";
 import label from "@maneman/ui/label.module.css";
 import styles from "./grid.module.css";
 import { begunWord, isMovable, nameOf, windowWord, type Job } from "./job.ts";
+import { NoValue } from "@maneman/ui/NoValue";
 
 /** "Fri 19", as a column is headed. */
 const dayHead = (date: string) => shortDate(date).split(" ").slice(0, 2).join(" ");
@@ -156,7 +157,9 @@ const BlockButton = memo(function BlockButton({ block, technician, date, matched
       }}
     >
       <span className={styles.who}>
-        <span className={styles.name}>{block.client ?? dispatch.unknown}</span>
+        <span className={styles.name} title={block.client ?? undefined}>
+          {block.client ?? <NoValue />}
+        </span>
         <span className={styles.at}>{startOf(block)}</span>
       </span>
       <span className={styles.what}>{whatOf(block)}</span>
@@ -183,7 +186,9 @@ const GhostButton = memo(function GhostButton({ ghost, onOpen }: { ghost: Ghost;
       }}
     >
       <span className={styles.who}>
-        <span className={styles.name}>{block.client ?? dispatch.unknown}</span>
+        <span className={styles.name} title={block.client ?? undefined}>
+          {block.client ?? <NoValue />}
+        </span>
         <span className={styles.at}>{at}</span>
       </span>
       <span className={styles.what}>{whatOf(block)}</span>

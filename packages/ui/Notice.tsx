@@ -4,22 +4,20 @@
 // say it all; the icon is for the eye, so a screen reader hears the words alone.
 
 import type { ReactNode } from "react";
+import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { GLYPHS } from "@maneman/brand/icons";
 import { classes } from "./classes.ts";
 import { Icon } from "./Icon.tsx";
 import styles from "./notice.module.css";
+import { useGlyph } from "./icon-actions.ts";
 
 export type NoticeTone = "info" | "warning" | "bad";
 
 /** A notice's two glyphs: the ringed i, and the warning triangle. */
-const NOTICE_GLYPHS = { info: GLYPHS.info, alert: GLYPHS.warning } as const;
+type NoticeGlyph = "info" | "alert";
 
 /** Each tone's glyph; a notice may draw the ringed i on a warm wash, where its words inform rather than warn. */
-const ICON_OF: Readonly<Record<NoticeTone, string>> = {
-  info: NOTICE_GLYPHS.info,
-  warning: NOTICE_GLYPHS.alert,
-  bad: NOTICE_GLYPHS.alert,
-};
+const GLYPH_OF: Readonly<Record<NoticeTone, NoticeGlyph>> = { info: "info", warning: "alert", bad: "alert" };
 
 export function Notice({
   tone = "info",
@@ -28,14 +26,18 @@ export function Notice({
   children,
 }: {
   readonly tone?: NoticeTone;
-  readonly icon?: keyof typeof NOTICE_GLYPHS;
+  readonly icon?: NoticeGlyph;
   readonly className?: string | undefined;
   /** Its words, and where it leads, as a link to set what it says is missing. */
   readonly children: ReactNode;
 }) {
+  const glyphs: Readonly<Record<NoticeGlyph, string>> = {
+    info: useGlyph(GLYPHS.info, ACTION_ICONS.info),
+    alert: useGlyph(GLYPHS.warning, ACTION_ICONS.triangleExclamationPoint),
+  };
   return (
     <div className={classes(styles.notice, styles[tone], className)}>
-      <Icon d={icon === undefined ? ICON_OF[tone] : NOTICE_GLYPHS[icon]} size="sm" />
+      <Icon d={glyphs[icon ?? GLYPH_OF[tone]]} size="sm" />
       <div className={styles.words}>{children}</div>
     </div>
   );

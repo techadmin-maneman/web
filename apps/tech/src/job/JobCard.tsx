@@ -5,6 +5,7 @@
 // client until the day before, so the job says when they open.
 
 import { GLYPHS } from "@maneman/brand/icons";
+import { DescriptionList } from "@maneman/ui/DescriptionList";
 import { Icon } from "@maneman/ui/Icon";
 import { IconButton } from "@maneman/ui/IconButton";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
@@ -89,14 +90,11 @@ function blockOf(job: Job): Block | null {
 
 function Rows({ lines }: { lines: readonly Line[] }) {
   return (
-    <dl className={styles.rows}>
-      {lines.map((line) => (
-        <div className={styles.row} key={line.key}>
-          <dt className={styles.rowKey}>{line.key}</dt>
-          <dd className={styles.rowValue}>{line.value}</dd>
-        </div>
-      ))}
-    </dl>
+    <DescriptionList
+      layout="ends"
+      items={lines.map((line) => ({ term: line.key, details: line.value }))}
+      className={styles.rows}
+    />
   );
 }
 

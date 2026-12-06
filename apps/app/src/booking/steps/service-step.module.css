@@ -13,9 +13,11 @@
   color: var(--ink-500);
 }
 
-/* The line ops wrote for a service, under its name: a row that carries one grows to hold it. */
+/* The line ops wrote for a service, under its name: a row that carries one grows to hold it. Its price stands on the
+   name's line, as the prototype's choice tops both. */
 
 .serviceCard {
+  align-items: baseline;
   padding-block: var(--sp-12);
 }
 

@@ -7,7 +7,7 @@ import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Badge } from "@maneman/ui/Badge";
 import { Button } from "@maneman/ui/Button";
 import { EmptyState } from "@maneman/ui/EmptyState";
-import { FIGURE, Table, TableScroll } from "@maneman/ui/Table";
+import { columnWidth, type ColumnWidth, FIGURE, Table, TableScroll } from "@maneman/ui/Table";
 import { TextButton } from "@maneman/ui/TextLink";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { paiseFromRupees, rupees } from "@maneman/web-kit/money";
@@ -25,6 +25,9 @@ import type { Package, PackageHairSystem } from "./packages-api.ts";
 import styles from "./packages.module.css";
 
 const copy = packagesCopy.hairSystems;
+
+/** The hair systems' columns by what each holds: what it is, its price, its cost and its state. */
+const WIDTHS: readonly (ColumnWidth | undefined)[] = [undefined, "amount", "amount", "state"];
 const errors = packagesCopy.errors;
 
 const specOf = (piece: PackageHairSystem) => copy.spec(piece);
@@ -159,8 +162,8 @@ function HairSystemTable(props: {
       <Table>
         <thead>
           <tr>
-            {Object.values(copy.columns).map((column) => (
-              <th key={column} scope="col">
+            {Object.values(copy.columns).map((column, at) => (
+              <th key={column} scope="col" className={columnWidth(WIDTHS[at])}>
                 {column}
               </th>
             ))}

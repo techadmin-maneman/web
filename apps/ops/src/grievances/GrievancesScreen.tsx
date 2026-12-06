@@ -12,7 +12,7 @@ import { EmptyState } from "@maneman/ui/EmptyState";
 import { InlineMessage } from "@maneman/ui/InlineMessage";
 import { Panel } from "@maneman/ui/Panel";
 import { RowHead } from "@maneman/ui/RowHead";
-import { Table, TableScroll } from "@maneman/ui/Table";
+import { columnWidth, Table, TableScroll } from "@maneman/ui/Table";
 import { TextButton } from "@maneman/ui/TextLink";
 import { Toast } from "@maneman/ui/Toast";
 import { useLoad } from "@maneman/ui/useLoad";
@@ -122,8 +122,12 @@ function ConcernRows(props: { items: readonly Grievance[]; now: Date; onOpen: (i
           <tr>
             <th scope="col">{client}</th>
             <th scope="col">{concern}</th>
-            <th scope="col">{raised}</th>
-            <th scope="col">{answerBy}</th>
+            <th scope="col" className={columnWidth("amount")}>
+              {raised}
+            </th>
+            <th scope="col" className={columnWidth("amount")}>
+              {answerBy}
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -140,7 +144,9 @@ function ConcernRows(props: { items: readonly Grievance[]; now: Date; onOpen: (i
                   {each.name}
                 </TextButton>
               </RowHead>
-              <td className={styles.concern}>{each.text}</td>
+              <td className={styles.concern} title={each.text}>
+                {each.text}
+              </td>
               <td>{shortDate(indiaDate(each.raised_at))}</td>
               <td>
                 <span className={styles.due}>{shortDate(indiaDate(each.due))}</span>

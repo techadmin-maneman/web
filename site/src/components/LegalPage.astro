@@ -74,9 +74,11 @@ const anchorOf = (heading: string): string =>
 </TextPage>
 
 <style>
+  /* Columns at the widths given here, whatever a cell holds. */
   table {
     width: 100%;
     border-collapse: collapse;
+    table-layout: fixed;
   }
   th,
   td {
@@ -97,11 +99,26 @@ const anchorOf = (heading: string): string =>
     font-weight: var(--weight-regular);
     color: var(--site-text-muted);
   }
+  /* The annex as the boards draw it: its head on navy, each cell 10 px by 12 px from its edges. The charge's column
+     is two fifths of the table, its figures of one width. */
   .annex {
     margin: 0 0 var(--site-gap-paragraph);
     font-size: var(--fs-15);
   }
+  .annex th,
+  .annex td {
+    padding: calc(var(--sp-8) + var(--sp-2)) var(--sp-12);
+  }
   .annex th {
+    border-bottom: 0;
+    background: var(--site-navy);
+    color: var(--site-on-navy);
+    font-size: var(--fs-14);
     font-weight: var(--weight-semibold);
+  }
+  .annex th:last-child,
+  .annex td:last-child {
+    width: 40%;
+    font-variant-numeric: tabular-nums;
   }
 </style>

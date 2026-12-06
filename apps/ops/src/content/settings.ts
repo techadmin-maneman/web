@@ -152,7 +152,6 @@ export const settings = {
     noEnd: "No end",
     ends: (day: string) => day,
     ended: (day: string) => `Ended ${day}`,
-    never: "—",
     narrow: "Filter codes",
     switchedOff: "Switched off.",
     deleted: "Deleted.",

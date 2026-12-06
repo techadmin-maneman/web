@@ -34,6 +34,7 @@ import { DrawerButton } from "@maneman/ui/DrawerButton";
 import { Segmented } from "@maneman/ui/Segmented";
 import { Toolbar } from "@maneman/ui/Toolbar";
 import { EveryUse } from "./EveryUse.tsx";
+import { NoValue } from "@maneman/ui/NoValue";
 
 const copy = settings.discountCodes;
 const columns = copy.columns;
@@ -43,7 +44,7 @@ const discountOf = (code: DiscountCode): string =>
     ? rupees(code.value)
     : copy.percentOff(code.value, code.cap === null ? null : rupees(code.cap));
 const coversOf = (code: DiscountCode): string => code.covers.map((kind) => copy.coverShort[kind]).join(", ");
-const dayOf = (instant: string | null): string => (instant === null ? copy.never : shortDate(indiaDate(instant)));
+const dayOf = (instant: string | null): ReactNode => (instant === null ? <NoValue /> : shortDate(indiaDate(instant)));
 const usesOf = (code: DiscountCode): string =>
   code.max_uses === null ? String(code.uses) : copy.usesOf(code.uses, code.max_uses);
 
@@ -135,12 +136,14 @@ function CodeRow({ code, today, onOpen }: { code: DiscountCode; today: string; o
   return (
     <tr>
       <CodeHead code={code} onOpen={onOpen} />
-      <td>{discountOf(code)}</td>
+      <td className={styles.figure}>{discountOf(code)}</td>
       <td>{coversOf(code)}</td>
       <td>{endsOf(code, today)}</td>
       <td>
         <Badge tone={STATE_TONES[stateOf(code, today)]}>
-          {code.switched_off === null ? copy.states[stateOf(code, today)] : copy.offSince(dayOf(code.switched_off.at))}
+          {code.switched_off === null
+            ? copy.states[stateOf(code, today)]
+            : copy.offSince(shortDate(indiaDate(code.switched_off.at)))}
         </Badge>
       </td>
       <td className={styles.figure}>{usesOf(code)}</td>
@@ -166,15 +169,15 @@ function CodesTable({
 }) {
   const tableColumns: readonly Column<DiscountCode>[] = [
     { label: columns.code, sort: (code) => code.code },
-    { label: columns.discount },
-    { label: columns.covers, choice: coversOf },
-    { label: columns.ends, sort: (code) => code.expires_on ?? "9999-12-31" },
-    { label: columns.state },
-    { label: columns.uses, sort: (code) => code.uses, figure: true },
-    { label: columns.clients, sort: (code) => code.clients, figure: true },
-    { label: columns.given, sort: (code) => code.given, figure: true },
-    { label: columns.paid, sort: (code) => code.paid, figure: true },
-    { label: columns.lastUsed, sort: (code) => code.last_used ?? "" },
+    { label: columns.discount, figure: true, width: "amount" },
+    { label: columns.covers, choice: coversOf, width: "state" },
+    { label: columns.ends, sort: (code) => code.expires_on ?? "9999-12-31", width: "short" },
+    { label: columns.state, width: "state" },
+    { label: columns.uses, sort: (code) => code.uses, figure: true, width: "count" },
+    { label: columns.clients, sort: (code) => code.clients, figure: true, width: "count" },
+    { label: columns.given, sort: (code) => code.given, figure: true, width: "amount" },
+    { label: columns.paid, sort: (code) => code.paid, figure: true, width: "amount" },
+    { label: columns.lastUsed, sort: (code) => code.last_used ?? "", width: "short" },
   ];
   const view = useTableView(codes, tableColumns);
   return (

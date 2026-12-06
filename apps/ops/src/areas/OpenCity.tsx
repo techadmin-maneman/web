@@ -7,7 +7,7 @@ import { AreaSection } from "./AreaSection.tsx";
 import { Button } from "@maneman/ui/Button";
 import { describedBy, Missing } from "@maneman/ui/Missing";
 import { Checkbox, ChoiceGroup, Field, Select } from "@maneman/ui/Field";
-import { MUTED_ROW, Table } from "@maneman/ui/Table";
+import { columnWidth, type ColumnWidth, FIGURE, MUTED_ROW, Table } from "@maneman/ui/Table";
 import { Toast } from "@maneman/ui/Toast";
 import { useLoad } from "@maneman/ui/useLoad";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
@@ -22,8 +22,12 @@ import { areasApi } from "./areas-api.ts";
 import type { CsvRow } from "./csv.ts";
 import { AREA_NAME } from "./rules.ts";
 import { readUpload, type Upload } from "./served-draft.ts";
+import { NoValue } from "@maneman/ui/NoValue";
 
 const copy = areas.directory;
+
+/** The directory's columns by what each holds: the pincode, its area, district, post offices and where it is held. */
+const WIDTHS: readonly (ColumnWidth | undefined)[] = ["short", undefined, "short", undefined, "short"];
 /** The API adds this many a call, so each stays one short batch; a state's districts can hold many times as many. */
 const PER_CALL = 300;
 
@@ -123,7 +127,7 @@ function PincodeTicks(props: {
     <Table className={shared.ticks}>
       <thead>
         <tr>
-          <th scope="col">
+          <th scope="col" className={columnWidth("fit")}>
             <Checkbox
               aria-label={copy.all}
               disabled={free.length === 0}
@@ -133,8 +137,8 @@ function PincodeTicks(props: {
               }}
             />
           </th>
-          {copy.columns.map((each) => (
-            <th key={each} scope="col">
+          {copy.columns.map((each, at) => (
+            <th key={each} scope="col" className={columnWidth(WIDTHS[at])}>
               {each}
             </th>
           ))}
@@ -156,8 +160,8 @@ function PincodeTicks(props: {
             <th scope="row">{each.pincode}</th>
             <td>{each.area}</td>
             <td>{titled(each.district)}</td>
-            <td>{each.offices.length}</td>
-            <td>{each.held === null ? copy.notHeld : copy.held(each.held.city)}</td>
+            <td className={FIGURE}>{each.offices.length}</td>
+            <td>{each.held === null ? <NoValue /> : copy.held(each.held.city)}</td>
           </tr>
         ))}
       </tbody>

@@ -14,12 +14,13 @@ import { Drawer } from "@maneman/ui/Drawer";
 import { whatsappChat } from "@maneman/web-kit/whatsapp";
 import type { BoardRow, Unassigned } from "../api.ts";
 import { OpsLink } from "../frame/Shell.tsx";
-import { dispatch, CLOSE } from "../content.ts";
+import { CLOSE, dispatch, hoursAndMinutes } from "../content.ts";
 import { clientPath } from "../route.ts";
 import styles from "./dispatch.module.css";
 import { minutesOf, nameOf } from "./job.ts";
 import { askedWord, offeredWord } from "./Tray.tsx";
 import { firstNameOf } from "@rules/lib/names.ts";
+import { NoValue } from "@maneman/ui/NoValue";
 
 interface Props {
   readonly each: Unassigned;
@@ -35,11 +36,13 @@ export function TrayDrawer({ each, onAssign, onAssignTo, technicians, onClose }:
   const copy = dispatch.drawer;
   const person = each.person;
   const referredBy = person === null ? null : person.referred_by;
-  const typeName = each.type === null ? dispatch.unknown : dispatch.typeNames[each.type];
+  const offered = offeredWord(each.date, each.offered_window);
   const rows = [
-    { key: copy.rows.type, value: copy.type(typeName, minutesOf(each.slots)) },
+    each.type === null
+      ? { key: copy.rows.length, value: hoursAndMinutes(minutesOf(each.slots)) }
+      : { key: copy.rows.type, value: copy.type(dispatch.typeNames[each.type], minutesOf(each.slots)) },
     ...(each.service === null ? [] : [{ key: copy.rows.service, value: each.service }]),
-    { key: copy.rows.area, value: each.sector === null ? dispatch.unknown : copy.area(each.sector, each.pincode) },
+    { key: copy.rows.area, value: each.sector === null ? <NoValue /> : copy.area(each.sector, each.pincode) },
     ...(referredBy === null ? [] : [{ key: copy.rows.referred, value: referredBy }]),
   ];
 
@@ -55,7 +58,8 @@ export function TrayDrawer({ each, onAssign, onAssignTo, technicians, onClose }:
       }
       sub={
         <>
-          {askedWord(each)} · {dispatch.tray.offered(offeredWord(each.date, each.offered_window))}
+          {askedWord(each)}
+          {offered !== null && ` · ${dispatch.tray.offered(offered)}`}
         </>
       }
       aside={<span className={badgeLook("brass", styles.badge)}>{copy.badges[each.badge]}</span>}

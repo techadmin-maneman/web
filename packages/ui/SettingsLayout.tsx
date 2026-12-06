@@ -7,11 +7,13 @@ import { StackedRows } from "./stacked-rows.ts";
 import { ChangeInDialog } from "./change-in-dialog.ts";
 import { capsLook } from "./Caps.tsx";
 import { classes } from "./classes.ts";
+import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { GLYPHS } from "@maneman/brand/icons";
 import { useContext, useId, useState, type ReactNode } from "react";
 import { Icon } from "./Icon.tsx";
 import { Link } from "./router.tsx";
 import styles from "./settings-layout.module.css";
+import { useGlyph } from "./icon-actions.ts";
 
 export function SettingsLayout({ menu, children }: { readonly menu?: ReactNode; readonly children: ReactNode }) {
   return (
@@ -36,11 +38,12 @@ function Group({
   readonly open: boolean;
   readonly onToggle: () => void;
 }) {
+  const chevron = useGlyph(GLYPHS.chevron, ACTION_ICONS.chevronRight);
   const id = useId();
   return (
     <div className={styles.group}>
       <button type="button" className={styles.groupName} aria-expanded={open} aria-controls={id} onClick={onToggle}>
-        <Icon className={styles.fold} d={GLYPHS.chevron} size="xs" />
+        <Icon className={styles.fold} d={chevron} size="xs" />
         {group.name}
       </button>
       <ul id={id} className={styles.items} hidden={!open}>

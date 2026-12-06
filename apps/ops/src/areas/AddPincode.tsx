@@ -13,7 +13,6 @@ import { type ReactNode, useState } from "react";
 import { type ServedPincode } from "../api.ts";
 import { areas } from "../content.ts";
 import shared from "./areas.module.css";
-import styles from "./add-pincode.module.css";
 import form from "@maneman/ui/forms.module.css";
 import { AREA_NAME, PINCODE } from "./rules.ts";
 import { Refusal } from "@maneman/ui/Refusal";
@@ -54,7 +53,7 @@ function CityChoice(props: { cities: readonly string[]; city: string; onCity: (c
       {(control) => (
         <Select
           {...control}
-          className={styles.box}
+          width="area"
           value={props.city}
           onChange={(event) => {
             props.onCity(event.target.value);
@@ -111,7 +110,7 @@ export function AddPincode({ pincode, cities, onAdded, onCancel }: Props) {
             {(control) => (
               <TextInput
                 {...control}
-                className={styles.box}
+                width="area"
                 inputMode="numeric"
                 maxLength={6}
                 value={typed}
@@ -126,7 +125,7 @@ export function AddPincode({ pincode, cities, onAdded, onCancel }: Props) {
           {(control) => (
             <TextInput
               {...control}
-              className={styles.box}
+              width="area"
               maxLength={40}
               value={area}
               onChange={(event) => {

@@ -57,10 +57,13 @@
   left: var(--sp-12);
 }
 
-/* Five angles in a row, each as wide as its word; past the width, the row scrolls. */
+/* Five angles in a row, each as wide as its word; past the width, the row scrolls. A scroller cuts what reaches past
+   its edge, so the row keeps a focus ring's reach inside it and gives the same back outside: the angles stay put. */
 .angles {
   display: flex;
   gap: var(--sp-8);
+  padding: calc(var(--focus-width) + var(--focus-offset));
+  margin: calc(-1 * (var(--focus-width) + var(--focus-offset)));
   overflow-x: auto;
   scrollbar-width: none;
 }

@@ -67,7 +67,7 @@ function Service({ figures }: { figures: TechnicianWork | undefined }) {
   const planned = figures?.average_planned_minutes ?? null;
   // Under a minute is a job closed as it was started, not a visit's length.
   if (figures === undefined || average === null || planned === null || average < 1) {
-    return <None />;
+    return <NoValue />;
   }
 
   return (
@@ -88,17 +88,17 @@ const onTimeShare = (figures: TechnicianWork | undefined): number | null =>
   figures === undefined || figures.jobs === 0 ? null : figures.on_time_jobs / figures.jobs;
 
 /** The jobs a technician has finished, grouped as every figure is, or a gap where none are counted. */
-const jobsOf = (jobs: number | undefined): ReactNode => (jobs === undefined ? <None /> : quantity(jobs));
+const jobsOf = (jobs: number | undefined): ReactNode => (jobs === undefined ? <NoValue /> : quantity(jobs));
 
 function OnTime({ figures }: { figures: TechnicianWork | undefined }) {
-  if (figures === undefined || figures.jobs === 0) return <None />;
+  if (figures === undefined || figures.jobs === 0) return <NoValue />;
   return <>{technicians.work.onTime(figures.on_time_jobs, figures.jobs)}</>;
 }
 
 /** The Leave column: away today and until when, the first day of leave still to come, or a gap. */
 function LeaveCell({ leave, today }: { leave: readonly Leave[]; today: string }) {
   const next = leave[0];
-  if (next === undefined) return <None />;
+  if (next === undefined) return <NoValue />;
   const year = Number(today.slice(0, 4));
   if (next.from <= today)
     return <span className={capsLook(shared.away)}>{technicians.away(listDate(next.to, year))}</span>;
@@ -263,9 +263,6 @@ function TechnicianTable({
     </Table>
   );
 }
-
-/** A figure or a date not there to give. */
-const None = () => <span className={shared.none}>{technicians.unknown}</span>;
 
 /** The periods offered beside the one shown: a month, a quarter and a year. */
 const PERIODS = [30, 90, 365];

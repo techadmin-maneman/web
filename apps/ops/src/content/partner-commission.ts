@@ -25,7 +25,6 @@ export const partnerCommission = {
     owed: "Owed",
     actions: "Actions",
   },
-  empty: "—",
   paid: (amount: string, day: string) => `${amount} · ${day}`,
   statement: "Statement",
   statementLabel: (name: string) => `Download the statement for ${name}`,

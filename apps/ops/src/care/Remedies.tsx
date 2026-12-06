@@ -183,10 +183,20 @@ const [client, visits, why, given, status, note] = copy.columns;
 /** Each column sorts; why and where it stands narrow the list. */
 const COLUMNS: readonly Column<Remedy>[] = [
   { label: client, sort: (remedy) => remedy.person.name },
-  { label: visits, sort: (remedy) => remedy.visits, figure: true },
-  { label: why, sort: (remedy) => copy.reasons[remedy.reason], choice: (remedy) => copy.reasons[remedy.reason] },
-  { label: given, sort: (remedy) => remedy.given_at },
-  { label: status, sort: (remedy) => copy.states[remedy.state], choice: (remedy) => copy.states[remedy.state] },
+  { label: visits, sort: (remedy) => remedy.visits, figure: true, width: "count" },
+  {
+    label: why,
+    sort: (remedy) => copy.reasons[remedy.reason],
+    choice: (remedy) => copy.reasons[remedy.reason],
+    width: "state",
+  },
+  { label: given, sort: (remedy) => remedy.given_at, width: "short" },
+  {
+    label: status,
+    sort: (remedy) => copy.states[remedy.state],
+    choice: (remedy) => copy.states[remedy.state],
+    width: "state",
+  },
   { label: note, sort: (remedy) => remedy.note ?? "" },
 ];
 

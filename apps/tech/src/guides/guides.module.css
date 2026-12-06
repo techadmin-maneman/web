@@ -82,6 +82,11 @@
   text-decoration: none;
 }
 
+/* A row as wide as the column, so its ring is drawn inside it, where the column's edge cannot cut it. */
+.howDone:focus-visible {
+  outline-offset: var(--focus-inset);
+}
+
 .howDoneTitle {
   font-size: var(--fs-15);
   font-weight: var(--weight-semibold);

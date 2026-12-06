@@ -1,11 +1,10 @@
 // Stock · totals by zone or city (docs/decisions/0159-stock-views-and-expiry.md): what every place within reach holds
 // of each consumable, added up for all of them and for each zone or city, a kit counted in its technician's city.
 
-import { Table, TableScroll } from "@maneman/ui/Table";
+import { columnWidth, FIGURE, Table, TableScroll } from "@maneman/ui/Table";
 import type { Stock } from "../api.ts";
 import { stock as copy } from "../content/stock.ts";
 import { stockViews } from "../content/stock-views.ts";
-import styles from "./stock.module.css";
 import { RowHead } from "@maneman/ui/RowHead";
 
 export type Grouping = "zone" | "city";
@@ -33,9 +32,11 @@ export function Totals({ stock, by }: { stock: Stock; by: Grouping }) {
         <thead>
           <tr>
             <th scope="col">{copy.consumable}</th>
-            <th scope="col">{stockViews.totals.national}</th>
+            <th scope="col" className={columnWidth("count")}>
+              {stockViews.totals.national}
+            </th>
             {groups.map((group) => (
-              <th scope="col" key={group}>
+              <th scope="col" key={group} className={columnWidth("count")}>
                 {group}
               </th>
             ))}
@@ -45,9 +46,9 @@ export function Totals({ stock, by }: { stock: Stock; by: Grouping }) {
           {stock.consumables.map((consumable) => (
             <tr key={consumable.code}>
               <RowHead>{consumable.name}</RowHead>
-              <td className={styles.held}>{copy.held(sum(consumable.code, null), consumable.unit)}</td>
+              <td className={FIGURE}>{copy.held(sum(consumable.code, null), consumable.unit)}</td>
               {groups.map((group) => (
-                <td className={styles.held} key={group}>
+                <td className={FIGURE} key={group}>
                   {copy.held(sum(consumable.code, group), consumable.unit)}
                 </td>
               ))}

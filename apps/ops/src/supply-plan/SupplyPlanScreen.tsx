@@ -10,7 +10,8 @@ import { Button } from "@maneman/ui/Button";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Note } from "@maneman/ui/Note";
 import { Notice } from "@maneman/ui/Notice";
-import { FIGURE, Table } from "@maneman/ui/Table";
+import { classes } from "@maneman/ui/classes";
+import { columnWidth, type ColumnWidth, FIGURE, Table, TableScroll } from "@maneman/ui/Table";
 import { TextButton } from "@maneman/ui/TextLink";
 import { useLoad } from "@maneman/ui/useLoad";
 import { errorText, type Failure } from "@maneman/web-kit/refusal";
@@ -64,6 +65,18 @@ function LineRow({ line, kind, onOpen }: { line: Line; kind: "transfer" | "order
 const whereOf = (line: Line, kind: "transfer" | "order"): string =>
   (kind === "transfer" ? line.to : line.supplier) ?? copy.everyCity;
 
+/** A transfer's columns by what each holds: the item, where from and to, what for, the quantity and its state. */
+const TRANSFER_WIDTHS: readonly (ColumnWidth | undefined)[] = [
+  undefined,
+  "amount",
+  "amount",
+  "short",
+  "count",
+  "state",
+];
+/** An order's: the item, the supplier, what for, the quantity and its state. */
+const ORDER_WIDTHS: readonly (ColumnWidth | undefined)[] = [undefined, "amount", "short", "count", "state"];
+
 function Lines({
   lines,
   kind,
@@ -76,6 +89,7 @@ function Lines({
   const [open, setOpen] = useState<string | null>(null);
   const ofKind = lines.filter((line) => line.kind === kind);
   const columns = kind === "transfer" ? copy.transferColumns : copy.orderColumns;
+  const widths = kind === "transfer" ? TRANSFER_WIDTHS : ORDER_WIDTHS;
   const opened = ofKind.find((line) => line.id === open);
   if (ofKind.length === 0) return null;
   return (
@@ -86,31 +100,37 @@ function Lines({
         label={copy.find}
       >
         {(shown) => (
-          <Table>
-            <thead>
-              <tr>
-                {columns.map((column) => (
-                  <th key={column} scope="col" className={column === copy.quantityColumn ? FIGURE : undefined}>
-                    {column}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            {[...Map.groupBy(shown, (line) => whereOf(line, kind))].map(([where, group]) => (
-              <LineGroup key={where} where={where} lines={group} columns={columns.length} onAnswer={onAnswer}>
-                {group.map((line) => (
-                  <LineRow
-                    key={line.id}
-                    line={line}
-                    kind={kind}
-                    onOpen={() => {
-                      setOpen(line.id);
-                    }}
-                  />
-                ))}
-              </LineGroup>
-            ))}
-          </Table>
+          <TableScroll labelledBy={`plan-${kind}`}>
+            <Table>
+              <thead>
+                <tr>
+                  {columns.map((column, at) => (
+                    <th
+                      key={column}
+                      scope="col"
+                      className={classes(column === copy.quantityColumn ? FIGURE : undefined, columnWidth(widths[at]))}
+                    >
+                      {column}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              {[...Map.groupBy(shown, (line) => whereOf(line, kind))].map(([where, group]) => (
+                <LineGroup key={where} where={where} lines={group} columns={columns.length} onAnswer={onAnswer}>
+                  {group.map((line) => (
+                    <LineRow
+                      key={line.id}
+                      line={line}
+                      kind={kind}
+                      onOpen={() => {
+                        setOpen(line.id);
+                      }}
+                    />
+                  ))}
+                </LineGroup>
+              ))}
+            </Table>
+          </TableScroll>
         )}
       </ListTools>
       {opened !== undefined && (

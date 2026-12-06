@@ -7,8 +7,6 @@ export const dispatch = {
   title: "Dispatch",
   /** Beside the title, as the board heads the week: "19 to 25 Sep". */
   week: (from: string, to: string) => `${from} to ${to}`,
-  /** A cell, a zone or a sector the board has nothing for. */
-  unknown: "—",
   /** A block's state, where it is no longer simply booked: drawn on the block itself. */
   chips: { completed: "Done", terminated: "Not done", proposal: "Move proposed", proposed: "Proposed" },
   /** The key beneath the board: a block's edge by its kind of visit. */
@@ -79,11 +77,11 @@ export const dispatch = {
     choose: "Day",
     /** The timeline's name for a screen reader: "Visits on Thu 24 Sep". */
     label: (date: string) => `Visits on ${date}`,
-    /** Where the technician last got to, from their phone: "Arrived at Rohit Malhotra". */
+    /** Where the technician last got to, from their phone: "Arrived at Rohit Malhotra", or "Arrived" for no client. */
     at: {
-      arrived: (client: string) => `Arrived at ${client}`,
-      started: (client: string) => `Started at ${client}`,
-      closed: (client: string) => `Done at ${client}`,
+      arrived: (client: string | null) => (client === null ? "Arrived" : `Arrived at ${client}`),
+      started: (client: string | null) => (client === null ? "Started" : `Started at ${client}`),
+      closed: (client: string | null) => (client === null ? "Done" : `Done at ${client}`),
     },
     /** A start the job in hand could take, which places it there: "11:30 am", read as "Place at 11:30 am with Imran". */
     placeLabel: (time: string, technician: string) => `Place at ${time} with ${technician}`,
@@ -263,6 +261,8 @@ export const dispatch = {
     // The board draws no Service row; it names a first fit's hair system, say.
     rows: {
       type: "Type",
+      // A visit that records no type, its length alone.
+      length: "Length",
       service: "Service",
       area: "Area",
       state: "Status",

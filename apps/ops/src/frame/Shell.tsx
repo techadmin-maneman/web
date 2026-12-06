@@ -221,7 +221,7 @@ function Bar({ menu, crumbs }: { menu: ReturnType<typeof useMenu>; crumbs: Retur
     <header className={styles.bar}>
       <Button
         variant="quiet"
-        size="small"
+        size="control"
         className={styles.menu}
         icon={menu.open ? ACTION_ICONS.x : ACTION_ICONS.menu}
         aria-expanded={menu.open}

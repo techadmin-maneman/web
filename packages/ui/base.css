@@ -114,6 +114,8 @@
     --table-row-height: auto;
     --check-row-height: var(--tap-row);
     --check-box-size: var(--sp-36);
+    /* A day's column of hours (./DayColumn.tsx): as narrow as its widest time, unless the app gives its own. */
+    --day-column-hour: 0;
     /* A line of what just happened: the body's 15 px, which the console and the site set smaller and the technician
        app larger. */
     --message-size: var(--fs-15);
@@ -175,6 +177,13 @@
     --box-amount: 100%;
     --box-date: 100%;
     --box-area: 100%;
+    /* A table column's width by what it holds (./Table.tsx's ColumnWidth), which the console sets: elsewhere a column
+       is as wide as what it holds. */
+    --table-column-count: auto;
+    --table-column-short: auto;
+    --table-column-amount: auto;
+    --table-column-state: auto;
+    --table-column-fit: auto;
     /* The widest a line of words and a note may run, which the console caps: elsewhere they fill their room. */
     --box-text-max: none;
     --box-note-max: none;

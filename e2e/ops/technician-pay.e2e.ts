@@ -121,12 +121,12 @@ test("lists the grades and each one’s rates, every city’s first, then the he
   await open(page, { "GET /api/whoami": signedInLocally(["Gurgaon", "Delhi"]) });
   await expect(cellsOf(page, "Senior")).toHaveText([
     "1",
-    "—",
-    "—",
+    "—None",
+    "—None",
     "Rs. 1,000",
     "Rs. 300Rs. 350 from Thu 1 Oct",
-    "—",
-    "—",
+    "—None",
+    "—None",
   ]);
   await chooseCity(page, "Delhi");
   await expect(cellsOf(page, "Senior").nth(3)).toHaveText("Rs. 1,000 (every city)");

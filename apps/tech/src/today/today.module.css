@@ -19,6 +19,11 @@
   padding: var(--sp-16) var(--screen-gutter) var(--sp-12);
 }
 
+/* The date and the count take what the sync label and the bell leave, and wrap before the label does. */
+.headStart {
+  flex: 1 1 0;
+}
+
 /* The sync label and the bell, side by side at the head's right. */
 .headEnd {
   display: flex;
@@ -230,4 +235,9 @@
 
 .tomorrow strong {
   color: var(--ui-text);
+}
+
+/* Drawn inside, since the row runs to the frame's edges, where a ring outside would be cut. */
+.tomorrow:focus-visible {
+  outline-offset: var(--focus-inset);
 }

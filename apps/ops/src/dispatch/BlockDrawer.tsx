@@ -11,7 +11,7 @@ import { Drawer } from "@maneman/ui/Drawer";
 import { indiaClock, shortDate } from "@maneman/web-kit/dates";
 import { whatsappChat } from "@maneman/web-kit/whatsapp";
 import { OpsLink } from "../frame/Shell.tsx";
-import { dispatch, CLOSE } from "../content.ts";
+import { CLOSE, dispatch, hoursAndMinutes } from "../content.ts";
 import styles from "./dispatch.module.css";
 import { phoneWords } from "../lib/phone.ts";
 import { clientPath } from "../route.ts";
@@ -26,6 +26,7 @@ import {
 } from "./job.ts";
 import { firstNameOf } from "@rules/lib/names.ts";
 import { VisitStory } from "./VisitStory.tsx";
+import { NoValue } from "@maneman/ui/NoValue";
 
 /** Each action is null when the person's access does not let them take it. */
 interface Props {
@@ -65,11 +66,12 @@ const timeOf = ({ block }: BlockJob) => indiaClock(block.starts_at);
 function rowsOf(block: BlockJob["block"]) {
   const copy = dispatch.drawer;
   const referredBy = block.person === null ? null : block.person.referred_by;
-  const typeName = block.type === null ? dispatch.unknown : dispatch.typeNames[block.type];
   return [
-    { key: copy.rows.type, value: copy.type(typeName, minutesOf(block.slots)) },
+    block.type === null
+      ? { key: copy.rows.length, value: hoursAndMinutes(minutesOf(block.slots)) }
+      : { key: copy.rows.type, value: copy.type(dispatch.typeNames[block.type], minutesOf(block.slots)) },
     ...(block.service === null ? [] : [{ key: copy.rows.service, value: block.service }]),
-    { key: copy.rows.area, value: block.sector === null ? dispatch.unknown : copy.area(block.sector, block.pincode) },
+    { key: copy.rows.area, value: block.sector === null ? <NoValue /> : copy.area(block.sector, block.pincode) },
     { key: copy.rows.state, value: stateOf(block) },
     ...(referredBy === null ? [] : [{ key: copy.rows.referred, value: referredBy }]),
     ...(block.client_note === null ? [] : [{ key: copy.rows.note, value: block.client_note }]),

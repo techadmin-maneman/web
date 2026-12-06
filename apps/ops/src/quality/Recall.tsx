@@ -9,7 +9,7 @@ import { Button } from "@maneman/ui/Button";
 import { Field, Select, TextInput } from "@maneman/ui/Field";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Note } from "@maneman/ui/Note";
-import { ACTIONS, Table } from "@maneman/ui/Table";
+import { ACTIONS, columnWidth, Table } from "@maneman/ui/Table";
 import { NoValue } from "@maneman/ui/NoValue";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { SortHeads } from "@maneman/ui/TableTools";
@@ -41,7 +41,8 @@ type Line = readonly [string, ...string[]];
 function Rows({ columns, rows }: { columns: readonly string[]; rows: readonly Line[] }) {
   const view = useTableView(
     rows,
-    columns.map((label, at) => ({ label, sort: (row: Line) => row[at] ?? "" })),
+    // The first column names the row; the rest are short: what a place holds.
+    columns.map((label, at) => ({ label, sort: (row: Line) => row[at] ?? "", width: at === 0 ? undefined : "short" })),
   );
   return (
     <Table>
@@ -100,15 +101,15 @@ function WornRows({ worn, mayBook }: { worn: readonly Worn[]; mayBook: boolean }
   const [client, piece, due] = copy.wornColumns;
   const view = useTableView(worn, [
     { label: client, sort: (each: Worn) => each.person },
-    { label: piece, sort: (each: Worn) => each.piece_code },
-    { label: due, sort: (each: Worn) => each.due_on ?? "" },
+    { label: piece, sort: (each: Worn) => each.piece_code, width: "short" },
+    { label: due, sort: (each: Worn) => each.due_on ?? "", width: "short" },
   ]);
   return (
     <Table controls>
       <thead>
         <tr>
           <SortHeads view={view} />
-          <th scope="col">
+          <th scope="col" className={columnWidth("fit")}>
             <VisuallyHidden>{copy.bookFree}</VisuallyHidden>
           </th>
         </tr>
