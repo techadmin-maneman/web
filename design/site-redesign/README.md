@@ -2,7 +2,7 @@
 
 The approved prototype of the public site, from the design canvas https://claude.ai/artifact/XRXoLk736jQHLb2hVMqcfN. The brief that builds it is `docs/prompts/site-redesign.md`.
 
-- `boards/`: the 24 artboards in the canvas's `.dc.html` format. `Main` and `Phone*` are 390 × 844; `Laptop*` are 1440 × 900. Each is interactive in the canvas: the home pages' sliders, toggles and questions, the whole `/book` and `/try` flows, and every guide, city and stop page inside its board.
+- `boards/`: the 26 artboards in the canvas's `.dc.html` format. `Main` and `Phone*` are 390 × 844; `Laptop*` are 1440 × 900. Each is interactive in the canvas: the home pages' sliders, toggles and questions, the whole `/book` and `/try` flows, and every guide, city and stop page inside its board. `PhoneCity` and `LaptopCity` are Gurgaon's city page with the booking form in the hero, one field at a time.
 - `screens/`: full-page renders of every board and state with the real assets in place, `Phone-*` at 390 px and `Laptop-*` at 1440 px. Rendered outside the canvas, so a video shows its poster.
 
 ## Images
@@ -30,5 +30,9 @@ The boards point their images at the canvas's storage (`/_blob/<id>`), which doe
 | `639c2a63f11b7d0d6540cbeca2c04a5e` | `site/src/assets/step-consultation.jpg` |
 | `9163b1cbe05919d0f57a68586e3af776` | `site/src/assets/step-first-fit.jpg` |
 | `f4b4d4e26ae533e08364cff24ae8a856` | `site/src/assets/step-service.jpg` |
+| `a6fe8a4bbd290b30be940696d1468603` | `site/src/assets/gurgaon-hero-poster.jpg` |
+| `2e071704f0b1d6b4d3768e5d41ca2323` | `site/src/assets/gurgaon-hero.mp4` |
+| `4100df92ad1dd15452a9c1a7de4dcc24` | `site/src/assets/gurgaon-hero-phone-poster.jpg` |
+| `9fda7118c07b379b5cf875f15dade310` | `site/src/assets/gurgaon-hero-phone.mp4` |
 
 The guides' photographs, the try-on's six looks and the results' other three pairs are drawn in the boards as stand-ins; the build uses `content/guides.ts`, `look-*.jpg` and all four `resultPairs`. Lines starting "Prototype:" in the boards are test controls, not site copy.
