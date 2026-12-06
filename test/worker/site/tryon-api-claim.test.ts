@@ -114,17 +114,28 @@ describe("POST /api/tryon/claim, before the look is made", () => {
     )
       .bind(DECLINED, new Date().toISOString())
       .run();
+    const ga = { ga_client_id: "1234567890.1764750000", ga_session_id: "1764750000" };
     const claimFrom = async (visitorId: string, mobile: string, extra: Record<string, unknown>) => {
       const browser = visitor();
       browser.useCookie("mm_vid_local", visitorId);
       const job = await browser.uploaded();
-      expect((await browser.claim(job, mobile, {}, extra)).status).toBe(201);
-      return (await jobRow(job))?.ad_consent;
+      expect((await browser.claim(job, mobile, {}, { ...ga, ...extra })).status).toBe(201);
+      return jobRow(job);
     };
 
-    expect(await claimFrom(DECLINED, "98100 00001", {})).toBe("denied");
-    expect(await claimFrom(DECLINED, "98100 00002", { attribution: { ad_consent: "granted" } })).toBe("granted");
-    expect(await claimFrom("1c7e3d5f-9a2b-4c4d-8e6f-8b7a9f0e1d2c", "98100 00003", {})).toBeNull();
+    expect(await claimFrom(DECLINED, "98100 00001", {})).toMatchObject({
+      ad_consent: "denied",
+      ga_client_id: null,
+      ga_session_id: null,
+    });
+    expect(await claimFrom(DECLINED, "98100 00002", { attribution: { ad_consent: "granted" } })).toMatchObject({
+      ad_consent: "granted",
+      ...ga,
+    });
+    expect(await claimFrom("1c7e3d5f-9a2b-4c4d-8e6f-8b7a9f0e1d2c", "98100 00003", {})).toMatchObject({
+      ad_consent: null,
+      ...ga,
+    });
   });
 
   // The gate wrote a person, their consents and a lead for any number typed, and sent its look there.
