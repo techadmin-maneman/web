@@ -35,7 +35,8 @@ function useMenu(value: string, results: readonly SearchResult[], alwaysOpen: bo
   const root = useRef<HTMLDivElement>(null);
   const [opened, setOpened] = useState(false);
   const [active, setActive] = useState(-1);
-  const open = alwaysOpen || (opened && (value.trim() !== "" || results.length > 0));
+  // Open where it has something to show: a result, or the line that says none matches.
+  const open = (alwaysOpen || opened) && (value.trim() !== "" || results.length > 0);
   useEffect(() => {
     setActive(-1);
   }, [value]);
@@ -158,7 +159,7 @@ export function SearchMenu({
   readonly none: string;
   /** The key that takes the keyboard to the box, shown at its end while it is empty. */
   readonly keyHint?: string;
-  /** The panel stays open beneath the box, as on a phone's search sheet, where the results are the page. */
+  /** The panel stands beneath the box, as on a phone's search sheet, where the results are the page. */
   readonly open?: boolean;
   readonly inputRef?: Ref<HTMLInputElement>;
   readonly className?: string | undefined;

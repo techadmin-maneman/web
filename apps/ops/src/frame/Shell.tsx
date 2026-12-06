@@ -217,7 +217,9 @@ const CHIPS_ON: readonly Route["page"][] = ["today", "dispatch"];
 
 /** The bar over every page: the menu on a narrow window, where the page sits, the search, the city and Mine. */
 function Bar({ menu, crumbs }: { menu: ReturnType<typeof useMenu>; crumbs: ReturnType<typeof crumbsOf> }) {
-  // Short of a laptop the search is its button, as on a phone, so where the page sits keeps its line.
+  // Short of a laptop the search is its button, as on a phone, so where the page sits keeps its line. On a phone the
+  // bar is hidden and the search is the phone row's, so none is drawn here: one "/" opens one sheet.
+  const phone = useIsPhone();
   const narrow = useIsBelowWide();
   return (
     <header className={styles.bar}>
@@ -235,7 +237,7 @@ function Bar({ menu, crumbs }: { menu: ReturnType<typeof useMenu>; crumbs: Retur
       <div className={styles.crumbs}>
         <Breadcrumbs label={shell.crumbs} crumbs={crumbs} />
       </div>
-      {narrow ? <PhoneSearch /> : <HeaderSearch className={styles.search} />}
+      {!phone && (narrow ? <PhoneSearch /> : <HeaderSearch className={styles.search} />)}
       <CityPicker className={styles.city} />
       <Mine />
     </header>
