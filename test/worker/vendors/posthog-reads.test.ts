@@ -65,7 +65,7 @@ describe("PostHog's cohorts for the console", () => {
 
     expect(await platform.consoleCohorts()).toEqual({ kind: "held", error: "no_api_key" });
     expect(await platform.cohortKeys(41)).toEqual({ kind: "held", error: "no_api_key" });
-    expect(await platform.recentActions(KEY)).toEqual({ kind: "held", error: "no_api_key" });
+    expect(await platform.recentEvents(KEY)).toEqual({ kind: "held", error: "no_api_key" });
     expect(calls).toEqual([]);
   });
 
@@ -115,36 +115,51 @@ describe("a cohort's keys", () => {
   });
 });
 
-describe("a key's latest actions", () => {
-  it("are the ten newest, the key bound as a value and never written into the query", async () => {
+describe("a key's newest events", () => {
+  it("are the fifty newest pages and events of our own, the key bound as a value and never written into the query", async () => {
     const { fetch, calls } = fakeFetch({
       [`${API}/query/`]: () =>
         json({
-          columns: ["event", "timestamp", "$session_id"],
+          columns: ["event", "timestamp", "$session_id", "$current_url", "properties"],
           results: [
-            ["Booked a consultation", "2026-12-06T10:15:00.000000Z", "0193a7f0-0000-7000-8000-000000000001"],
-            ["$pageview", "2026-12-06T10:14:00.000000Z", null],
+            [
+              "booking_step",
+              "2026-12-06T10:15:00.000000Z",
+              "0193a7f0-0000-7000-8000-000000000001",
+              "https://maneman.in/book",
+              JSON.stringify({ step: "form", served: true, $session_id: "0193a7f0-0000-7000-8000-000000000001" }),
+            ],
+            ["$pageview", "2026-12-06T10:14:00.000000Z", null, "https://maneman.in/", "not json"],
           ],
         }),
     });
 
-    expect(await createPostHogUsage(SETTINGS, { fetch, log }).recentActions(KEY)).toEqual({
+    expect(await createPostHogUsage(SETTINGS, { fetch, log }).recentEvents(KEY)).toEqual({
       kind: "read",
       value: [
         {
-          event: "Booked a consultation",
+          event: "booking_step",
           at: "2026-12-06T10:15:00.000000Z",
           sessionId: "0193a7f0-0000-7000-8000-000000000001",
+          url: "https://maneman.in/book",
+          properties: { step: "form", served: true, $session_id: "0193a7f0-0000-7000-8000-000000000001" },
         },
-        { event: "$pageview", at: "2026-12-06T10:14:00.000000Z", sessionId: null },
+        {
+          event: "$pageview",
+          at: "2026-12-06T10:14:00.000000Z",
+          sessionId: null,
+          url: "https://maneman.in/",
+          properties: {},
+        },
       ],
     });
     const query = queried(calls);
     expect(query.values).toEqual({ key: KEY });
     expect(query.query).not.toContain(KEY);
     expect(query.query).toBe(
-      "SELECT event, timestamp, properties.$session_id FROM events WHERE distinct_id = {key} " +
-        "ORDER BY timestamp DESC LIMIT 10",
+      "SELECT event, timestamp, properties.$session_id, properties.$current_url, properties FROM events " +
+        "WHERE distinct_id = {key} AND (event = '$pageview' OR NOT startsWith(event, '$')) " +
+        "ORDER BY timestamp DESC LIMIT 50",
     );
   });
 });

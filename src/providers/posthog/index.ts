@@ -61,12 +61,15 @@ export interface UsageCohort {
   readonly calculating: boolean;
 }
 
-/** One thing a client did, as PostHog recorded it. */
-export interface UsageAction {
+/** A page a client opened, or an event of ours they sent, as PostHog recorded it. */
+export interface UsageRecent {
   readonly event: string;
   readonly at: string;
   /** The recording it falls in, where there is one. */
   readonly sessionId: string | null;
+  /** The page's address, as PostHog was told of it. */
+  readonly url: string | null;
+  readonly properties: Readonly<Record<string, unknown>>;
 }
 
 /** What PostHog answered; or, as a send's outcome, to try again later or held until someone puts the key right. */
@@ -80,8 +83,8 @@ export interface UsagePlatform {
   consoleCohorts(): Promise<UsageRead<readonly UsageCohort[]>>;
   /** The keys of everyone in a cohort; gone where PostHog no longer has it. */
   cohortKeys(id: number): Promise<UsageRead<readonly string[]> | { readonly kind: "gone" }>;
-  /** The ten newest things done under a key. */
-  recentActions(key: string): Promise<UsageRead<readonly UsageAction[]>>;
+  /** The fifty newest pages opened and events of ours sent under a key, newest first. */
+  recentEvents(key: string): Promise<UsageRead<readonly UsageRecent[]>>;
 }
 
 /** PostHog as POSTHOG_PROVIDER names it: the stub, none, or the real one where its token is there. */

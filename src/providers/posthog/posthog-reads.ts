@@ -1,14 +1,16 @@
 // Reading PostHog under the Worker's own key (docs/posthog/SPIKE.md, "PR 2"): the cohorts Growth marked for the
-// console, a cohort's keys and a key's newest actions. A key goes to PostHog's query as a bound value, never into its
+// console, a cohort's keys and a key's newest pages and events. A key goes to PostHog's query as a bound value, never into its
 // text; a cohort's number, checked whole, is the only thing of ours written there.
 
 import { POSTHOG_API } from "../../config/usage.ts";
 import type { UsageSettings } from "../../config/usage-settings.ts";
 import { vendorFetch, VendorUnreachable, type VendorFetchDependencies } from "../vendor-fetch.ts";
-import type { UsageAction, UsageCohort, UsagePlatform, UsageRead } from "./index.ts";
+import type { UsageCohort, UsagePlatform, UsageRead, UsageRecent } from "./index.ts";
 
 const TIMEOUT_MS = 10_000;
 const CONSOLE_MARK = "[console]";
+/** Enough of a client's newest pages and events to find their ten newest named actions in. */
+const RECENT = 50;
 /** More than all our clients; a cohort past it is read in part, and the log says so. */
 const MOST_KEYS = 10_000;
 
@@ -36,7 +38,7 @@ type Answer<T> = UsageRead<T> | { readonly kind: "refused"; readonly status: num
 export function createPostHogReads(
   settings: UsageSettings,
   deps: VendorFetchDependencies,
-): Pick<UsagePlatform, "consoleCohorts" | "cohortKeys" | "recentActions"> {
+): Pick<UsagePlatform, "consoleCohorts" | "cohortKeys" | "recentEvents"> {
   const project = `${POSTHOG_API}/api/projects/${String(settings.projectId)}`;
 
   async function read<T>(step: string, url: string, body?: unknown): Promise<Answer<T>> {
@@ -87,15 +89,17 @@ export function createPostHogReads(
       return { kind: "read", value: keys };
     },
 
-    async recentActions(key) {
+    async recentEvents(key) {
+      // Pages opened and our own events; PostHog's own, as clicks, autocapture and the like, are left in PostHog.
       const answer = await query(
-        "recent_actions",
-        "SELECT event, timestamp, properties.$session_id FROM events WHERE distinct_id = {key} " +
-          "ORDER BY timestamp DESC LIMIT 10",
+        "recent_events",
+        "SELECT event, timestamp, properties.$session_id, properties.$current_url, properties FROM events " +
+          "WHERE distinct_id = {key} AND (event = '$pageview' OR NOT startsWith(event, '$')) " +
+          `ORDER BY timestamp DESC LIMIT ${String(RECENT)}`,
         { key },
       );
       if (answer.kind !== "read") return failed(answer);
-      return { kind: "read", value: answer.value.results.map(actionOf) };
+      return { kind: "read", value: answer.value.results.map(recentOf) };
     },
   };
 }
@@ -128,7 +132,26 @@ function cohortOf(cohort: ApiCohort): UsageCohort {
   };
 }
 
-function actionOf(row: readonly unknown[]): UsageAction {
-  const [event, at, sessionId] = row;
-  return { event: String(event), at: String(at), sessionId: typeof sessionId === "string" ? sessionId : null };
+function recentOf(row: readonly unknown[]): UsageRecent {
+  const [event, at, sessionId, url, properties] = row;
+  return {
+    event: String(event),
+    at: String(at),
+    sessionId: typeof sessionId === "string" ? sessionId : null,
+    url: typeof url === "string" ? url : null,
+    properties: propertiesOf(properties),
+  };
+}
+
+/** An event's properties, which PostHog answers as JSON text; none where they do not read as an object. */
+function propertiesOf(text: unknown): Readonly<Record<string, unknown>> {
+  if (typeof text !== "string") return {};
+  try {
+    const value: unknown = JSON.parse(text);
+    return typeof value === "object" && value !== null && !Array.isArray(value)
+      ? (value as Record<string, unknown>)
+      : {};
+  } catch {
+    return {};
+  }
 }

@@ -120,6 +120,29 @@ export function usageActionSteps(action: UsageAction): readonly UsageActionStep[
   );
 }
 
+/** An event as PostHog recorded it: its name, the page's address and what it carried. */
+export interface RecordedEvent {
+  readonly event: string;
+  readonly url: string | null;
+  readonly properties: Readonly<Record<string, unknown>>;
+}
+
+/** The named action an event is, as PostHog would count it; where several are, the one that asks most of it. */
+export function usageActionNameOf(recorded: RecordedEvent): string | null {
+  let best: { readonly name: string; readonly asks: number } | null = null;
+  for (const action of USAGE_ACTIONS) {
+    for (const step of usageActionSteps(action)) {
+      const asks = step.properties ?? [];
+      const matches =
+        step.event === recorded.event &&
+        (step.url === undefined || new RegExp(step.url).test(recorded.url ?? "")) &&
+        asks.every(({ key, value }) => recorded.properties[key] === value);
+      if (matches && (best === null || asks.length > best.asks)) best = { name: action.name, asks: asks.length };
+    }
+  }
+  return best?.name ?? null;
+}
+
 /**
  * The project's own capture settings (docs/posthog/DESIGN.md, 5.2 and 5.5): recordings on our pages alone, over two
  * seconds; clicks and dead clicks; no console, network, errors, web vitals, heatmaps or surveys; no IP address kept.
