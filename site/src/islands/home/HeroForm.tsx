@@ -51,7 +51,7 @@ function goToBook(person: PersonFields, answer: PincodeAnswer): void {
  * What a step's button says: its word, or while it sends, /book's sending mark in the word's place, the button named as
  * /book's is then. It keeps the word's width, so nothing beside it moves.
  */
-function Go(props: { label: string; sending: boolean; sendingLabel: string; tall?: boolean }) {
+export function Go(props: { label: string; sending: boolean; sendingLabel: string; tall?: boolean }) {
   const words = props.sending ? props.sendingLabel : props.label;
   return (
     <Button
@@ -101,7 +101,7 @@ function AgreeLine() {
   );
 }
 
-function NameStep(props: { first: FirstStep; tried: boolean }) {
+function NameStep(props: { first: FirstStep; tried: boolean; sending: boolean }) {
   const { form } = props.first;
   const { name } = form.fields;
   const bad = (props.tried && !isPersonName(name)) || form.personBad.includes("name");
@@ -124,7 +124,7 @@ function NameStep(props: { first: FirstStep; tried: boolean }) {
             form.setFields({ ...form.fields, name: event.currentTarget.value });
           }}
         />
-        <Go label={booking.next} sending={false} sendingLabel={booking.saving} />
+        <Go label={booking.next} sending={props.sending} sendingLabel={booking.saving} />
       </div>
       <Problem id="book-you-name-error">{bad ? nameProblem(name, referral.form) : null}</Problem>
       <AgreeLine />
@@ -325,11 +325,13 @@ function stepAt(asking: "name" | "mobile" | "past", first: FirstStep, answer: Pi
 
 /**
  * What was done before the form woke, which it does once the page is idle (components/home/Hero.astro): a name typed
- * then is kept rather than cleared, and a Next tapped then, which reloads nothing and which the hero noted, is answered
- * once the name is in; both before the first paint, as /r/'s pincode is (../invite/usePincode.ts).
+ * then is kept rather than cleared, and a Next tapped then, which reloads nothing and which the hero drew as sending, is
+ * answered once the name is in, the button sending until it is, then drawn by the form again; all before the first
+ * paint, as /r/'s pincode is (../invite/usePincode.ts). `answering` is true while that tap is answered.
  */
 function useWaking(form: FirstStep["form"]) {
   const woken = useRef(false);
+  const answering = useRef(false);
   const [pressedEarly, setPressedEarly] = useState(false);
 
   useLayoutEffect(() => {
@@ -344,8 +346,14 @@ function useWaking(form: FirstStep["form"]) {
   }, [form]);
 
   useLayoutEffect(() => {
-    if (pressedEarly) form.element.current?.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+    if (!pressedEarly) return;
+    answering.current = true;
+    form.element.current?.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+    answering.current = false;
+    setPressedEarly(false);
   }, [pressedEarly, form.element]);
+
+  return { pressedEarly, answering };
 }
 
 export default function HeroForm(props: { turnstileSiteKey: string }) {
@@ -360,19 +368,20 @@ export default function HeroForm(props: { turnstileSiteKey: string }) {
   });
   const [asking, setAsking] = useState<"name" | "mobile" | "past">("name");
   const [nameTried, setNameTried] = useState(false);
-  // The field a press moved the form to, focused once it is drawn; /book's first step moves focus past the number.
-  const [focusTo, setFocusTo] = useState<{ id: string } | null>(null);
+  // The field a press moved the form to, focused once it is drawn; /book's first step moves focus past the number. A tap
+  // answered as the form wakes leaves the page where the visitor has since scrolled it.
+  const [focusTo, setFocusTo] = useState<{ id: string; keepScroll: boolean } | null>(null);
   const at = stepAt(asking, first, pincode.answer);
   useChallengeRoom(first.form.box);
-  useWaking(first.form);
+  const waking = useWaking(first.form);
 
   useEffect(() => {
-    if (focusTo !== null) document.getElementById(focusTo.id)?.focus();
+    if (focusTo !== null) document.getElementById(focusTo.id)?.focus({ preventScroll: focusTo.keepScroll });
   }, [focusTo]);
 
   const moveTo = (step: "name" | "mobile" | "past", id: string) => {
     setAsking(step);
-    setFocusTo({ id });
+    setFocusTo({ id, keepScroll: waking.answering.current });
   };
 
   function submit(event: Event) {
@@ -381,7 +390,7 @@ export default function HeroForm(props: { turnstileSiteKey: string }) {
       setNameTried(true);
       // A name refused keeps the visitor at its field, as /book's marked fields do.
       if (isPersonName(first.form.fields.name)) moveTo("mobile", "book-you-mobile");
-      else setFocusTo({ id: "book-you-name" });
+      else setFocusTo({ id: "book-you-name", keepScroll: waking.answering.current });
       return;
     }
     // The number its code waits for, again: back to the code, with nothing sent twice.
@@ -405,7 +414,7 @@ export default function HeroForm(props: { turnstileSiteKey: string }) {
         onSubmit={submit}
         noValidate
       >
-        {at === "name" && <NameStep first={first} tried={nameTried} />}
+        {at === "name" && <NameStep first={first} tried={nameTried} sending={waking.pressedEarly} />}
         {at === "mobile" && (
           <MobileStep
             first={first}

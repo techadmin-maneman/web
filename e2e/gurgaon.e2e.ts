@@ -574,11 +574,11 @@ test("shows the first field and its button on a 360 × 640 screen", async ({ pag
   await expect(form.part.getByRole("button", { name: booking.next })).toBeInViewport({ ratio: 1 });
 });
 
-// The hero's form wakes once the page is idle (site/src/components/home/Hero.astro).
-test("keeps a name typed before the hero's form has woken, and answers a Next tapped then as it wakes", async ({
-  page,
-}) => {
-  // The form's script is held until the visitor has typed and tapped.
+// The hero's form wakes once the page is idle (site/src/components/home/Hero.astro): until then a Next tapped is drawn
+// sending and reloads nothing, and the form answers it as it wakes.
+
+/** Gurgaon's page with the hero's form held asleep until `wake`; `stillThisPage` is false once the page reloads. */
+async function openAsleep(page: Page) {
   let wake: () => void = () => undefined;
   const held = new Promise<void>((resolve) => {
     wake = resolve;
@@ -587,23 +587,62 @@ test("keeps a name typed before the hero's form has woken, and answers a Next ta
     await held;
     await route.continue();
   });
-  // A mark on the page that only a reload would clear.
-  const stillThisPage = () => page.evaluate(() => (window as Window & { mark?: boolean }).mark === true);
-
   await page.goto("/areas/gurgaon");
   await page.evaluate(() => {
     (window as Window & { mark?: boolean }).mark = true;
   });
   const form = heroForm(page);
+  await expect(form.part.locator("astro-island[ssr]")).toHaveCount(1);
+  return {
+    form,
+    wake,
+    stillThisPage: () => page.evaluate(() => (window as Window & { mark?: boolean }).mark === true),
+  };
+}
+
+test("keeps a name typed before the hero's form has woken, and answers a Next tapped then, where the page then is", async ({
+  page,
+}) => {
+  const { form, wake, stillThisPage } = await openAsleep(page);
+  const width = (await size(form.button(booking.next))).width;
   await form.name.fill("Test Visitor");
   await form.press(booking.next);
+  await expect(form.button(booking.saving)).toBeVisible();
+  expect((await size(form.button(booking.saving))).width).toBe(width);
+  // A second tap: the button is marked disabled while it sends, which a tap still reaches.
+  await form.button(booking.saving).click({ force: true });
   await expect(form.name).toHaveValue("Test Visitor");
   expect(await stillThisPage()).toBe(true);
+  await expect(form.part.locator("astro-island[ssr]")).toHaveCount(1);
+  // The visitor reads on, the hero out of sight.
+  const below = await form.part.evaluate((hero) => Math.round(hero.getBoundingClientRect().bottom + scrollY + 200));
+  await page.evaluate((top) => {
+    window.scrollTo({ top, behavior: "instant" });
+  }, below);
+  const scrolled = await page.evaluate(() => scrollY);
+  expect(scrolled).toBe(below);
 
   wake();
   await expect(form.mobile).toBeFocused();
+  expect(await page.evaluate(() => scrollY)).toBe(scrolled);
+  await expect(form.button(booking.next)).toBeVisible();
   await form.press(tryOn.back);
   await expect(form.name).toHaveValue("Test Visitor");
+  expect(await stillThisPage()).toBe(true);
+});
+
+test("answers a Next pressed before the form wakes with no name as a tap would, and draws Next again", async ({
+  page,
+}) => {
+  const { form, wake, stillThisPage } = await openAsleep(page);
+  await form.name.press("Enter");
+  await expect(form.button(booking.saving)).toBeVisible();
+
+  wake();
+  await expect(form.part.getByText(referral.form.nameError)).toBeVisible();
+  await expect(form.name).toBeFocused();
+  await expect(form.button(booking.next)).toBeVisible();
+  await expect(form.button(booking.saving)).toHaveCount(0);
   expect(await stillThisPage()).toBe(true);
 });
 

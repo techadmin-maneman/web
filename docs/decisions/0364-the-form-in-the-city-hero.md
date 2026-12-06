@@ -63,7 +63,8 @@ approved on 6 December 2026: `design/site-redesign/boards/PhoneCity.dc.html` and
    as it does on every page, and Cookie choices in the footer still brings the bar back at once.
 9. **The form wakes once the page is idle.** Woken at once, its scripts queued ahead of the hero's poster, the largest
    paint, and held it past the site's 2.5 s on Lighthouse's phone (2.58 s, against 1.97 s without them). As on /r/, a
-   name typed before then is kept, and a Next tapped then is answered as the form wakes.
+   name typed before then is kept, and a Next tapped then is drawn sending at once, as the form draws it, reloads
+   nothing, and is answered as the form wakes, leaving the page where the visitor has since scrolled it.
 
 ## Consequences
 

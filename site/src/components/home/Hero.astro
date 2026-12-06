@@ -12,13 +12,13 @@
 // (docs/decisions/0364-the-form-in-the-city-hero.md).
 import { capsLook } from "@maneman/ui/Caps";
 import { buttonLook } from "@maneman/ui/Button";
-import { hero, heroFootage, type HeroFootage } from "../../content/site.ts";
+import { booking, hero, heroFootage, type HeroFootage } from "../../content/site.ts";
 import { ENVIRONMENT, isShown, isTaggedPlaceholder } from "../../lib/build.ts";
 import { PHONE_SCREEN } from "../../lib/hero-film.ts";
 import { heroPosters, PHONE_POSTER } from "../../lib/hero.ts";
 import { designMedia } from "../../lib/images.ts";
 import { TURNSTILE_SITE_KEYS } from "../../lib/turnstile.ts";
-import HeroForm from "../../islands/home/HeroForm.tsx";
+import HeroForm, { Go } from "../../islands/home/HeroForm.tsx";
 
 interface Props {
   footage?: HeroFootage | undefined;
@@ -85,10 +85,21 @@ const showFootage = isShown(footage);
       <>
         {/* It wakes once the page is idle: its scripts would otherwise queue ahead of the poster, the largest paint. */}
         <HeroForm client:idle turnstileSiteKey={TURNSTILE_SITE_KEYS[ENVIRONMENT]} />
+        <template id="hero-sending">
+          <Go label={booking.next} sending sendingLabel={booking.saving} />
+        </template>
         <script is:inline>
-          // A Next tapped before then is noted here, and answered as the form wakes (islands/home/HeroForm.tsx).
+          // A Next tapped before then is noted here and drawn sending, as the form draws it, until the form wakes and
+          // answers it (islands/home/HeroForm.tsx).
           document.querySelector("[data-hero-books]").addEventListener("submit", (event) => {
-            if (!event.defaultPrevented) event.currentTarget.dataset.pressed = "";
+            if (event.defaultPrevented) return;
+            event.currentTarget.dataset.pressed = "";
+            const go = event.submitter;
+            const sending = document.getElementById("hero-sending").content.querySelector("button");
+            if (!go || !sending) return;
+            go.setAttribute("aria-label", sending.getAttribute("aria-label"));
+            go.setAttribute("aria-disabled", "true");
+            go.replaceChildren(...sending.cloneNode(true).childNodes);
           });
         </script>
       </>
