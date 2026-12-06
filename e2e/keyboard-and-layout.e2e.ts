@@ -4,6 +4,7 @@
 // (1.4.10), and whether a button's words fit it on one line. Each of these can break while every axe run passes.
 
 import type { Locator, Page } from "@playwright/test";
+import { answerOpen, openDays, timesShown } from "./book-fixtures.ts";
 import { expect, fakeTurnstile, test, visit } from "./support.ts";
 import { wrappedButtons } from "./wrapped-buttons.ts";
 
@@ -41,8 +42,10 @@ async function drawnBeforeAndAfterFocus(page: Page, control: Locator, drawn: Loc
 
 test.describe("the booking form’s own controls show where the keyboard is", () => {
   for (const path of ["/book?state=served", "/r/RM4K7P?state=served"]) {
-    test(`on ${path}: every date and window`, async ({ page }) => {
+    test(`on ${path}: every date and time`, async ({ page }) => {
+      await answerOpen(page, () => openDays());
       await visit(page, path);
+      await timesShown(page);
       const controls = page.locator("form").locator('input[type="radio"], input[type="checkbox"]');
       await expect(controls.first()).toBeAttached();
       const seen = new Set<string>();

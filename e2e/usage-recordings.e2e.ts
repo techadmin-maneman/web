@@ -8,7 +8,7 @@ import { HOUSE_CARD } from "../src/config/house-card.ts";
 import * as referralCopy from "../site/src/content/referral.ts";
 import * as siteCopy from "../site/src/content/site.ts";
 import { fillAddress } from "./address-form.ts";
-import { AGREE_TERMS, PERSON_KEY, SERVED } from "./book-fixtures.ts";
+import { AGREE_TERMS, answerOpen, openDays, PERSON_KEY, SERVED, timesShown } from "./book-fixtures.ts";
 import {
   bookWithCode,
   consentGranted,
@@ -54,10 +54,7 @@ const BOOKED = {
 async function mockInvite(page: Page): Promise<void> {
   await fakeTurnstile(page);
   await mockNumberCode(page);
-  // The API cannot say which days are open, so the form draws every window open.
-  await page.route(/\/api\/availability\/public\?/, (route) =>
-    route.fulfill({ status: 503, json: { error: { code: "unavailable", request_id: "r" } } }),
-  );
+  await answerOpen(page, () => openDays());
   await page.route(`**/api/r/${CODE}`, (route) => route.fulfill({ json: INVITE }));
   await page.route("**/api/og/*", (route) => route.fulfill({ status: 302, headers: { location: HOUSE_CARD } }));
   await page.route("**/api/pincodes/*", (route) => route.fulfill({ json: SERVED }));
@@ -74,6 +71,7 @@ test("a booking through an invite is recorded with nothing of the friend’s or 
   await expect(page.getByText("Rohit sent you this")).toBeVisible();
   await page.getByLabel(referralCopy.referral.pincode.label).fill(SERVED.pincode);
   await page.getByRole("button", { name: referralCopy.referral.pincode.check }).click();
+  await timesShown(page);
   await fillAddress(page);
   await page.getByLabel(siteCopy.tryOn.gate.name).fill("Test Friend");
   await page.getByLabel(siteCopy.tryOn.gate.mobile).fill("9810000000");

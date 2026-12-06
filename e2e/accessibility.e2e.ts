@@ -7,6 +7,7 @@ import { expect, fakeTurnstile, test, visit } from "./support.ts";
 import { atRest, WCAG_22_AA } from "./a11y.ts";
 import * as siteCopy from "../site/src/content/site.ts";
 import * as referralCopy from "../site/src/content/referral.ts";
+import { answerOpen, openDays, timesShown } from "./book-fixtures.ts";
 import { SCROLLED_TO } from "./site-screens.ts";
 
 const PAGES = [
@@ -84,7 +85,9 @@ test("the forms' error states meet WCAG 2.2 AA", async ({ page }) => {
   await expect(page.getByText(referralCopy.referral.form.nameError)).toBeVisible();
   expect(await violations(page)).toEqual([]);
 
+  await answerOpen(page, () => openDays());
   await visit(page, "/book?state=served");
+  await timesShown(page);
   await page.getByRole("button", { name: siteCopy.booking.next }).click();
   await page.getByRole("button", { name: referralCopy.referral.consultation.submit }).click();
   await expect(page.getByText(referralCopy.referral.address.errors.line1)).toBeVisible();

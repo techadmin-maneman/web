@@ -10,7 +10,15 @@ import { axeViolations } from "./a11y.ts";
 import { HOUSE_CARD } from "../src/config/house-card.ts";
 import type { Page, Request } from "@playwright/test";
 import { fillAddress } from "./address-form.ts";
-import { AGREE_TERMS, CONSULTATION_CONSENT as CONSENT, PERSON_KEY } from "./book-fixtures.ts";
+import {
+  AGREE_TERMS,
+  answerOpen,
+  CONSULTATION_CONSENT as CONSENT,
+  openDays,
+  PERSON_KEY,
+  startTimes,
+  timesShown,
+} from "./book-fixtures.ts";
 import {
   analyticsCommands,
   analyticsEvents,
@@ -41,6 +49,21 @@ const INVITE = {
 const SERVED = { pincode: "122018", served: true, area: "Sector 65", city: "Gurgaon" };
 const UNSERVED = { pincode: "400050", served: false, area: "Bandra", city: "Mumbai" };
 
+/** A consultation booked through the invite. */
+const BOOKED = {
+  state: "booked",
+  date: "2026-09-25",
+  window: "morning",
+  hours: { start: "09:00", end: "12:00" },
+  starts_at: null,
+  arrives_by: null,
+  area: SERVED.area,
+  credits: true,
+  invite: "valid",
+  one_visit: false,
+  person_key: PERSON_KEY,
+};
+
 interface Answers {
   invite?: Invite;
   consultation?: { status: number; body: unknown };
@@ -52,10 +75,7 @@ async function mockApi(page: Page, answers: Answers = {}): Promise<Request[]> {
   const requests: Request[] = [];
   await fakeTurnstile(page);
   await mockNumberCode(page);
-  // The days and windows open: the API cannot say, so the form draws every window open (e2e/book.e2e.ts answers).
-  await page.route(/\/api\/availability\/public\?/, (route) =>
-    route.fulfill({ status: 503, json: { error: { code: "unavailable", request_id: "r" } } }),
-  );
+  await answerOpen(page, () => openDays());
   await page.route(`**/api/r/${CODE}`, (route) => route.fulfill({ json: answers.invite ?? INVITE }));
   // The invite's card: the API sends an unknown code's browser to the house card (src/routes/public/referral-landing.ts).
   await page.route("**/api/og/*", (route) => route.fulfill({ status: 302, headers: { location: HOUSE_CARD } }));
@@ -65,22 +85,7 @@ async function mockApi(page: Page, answers: Answers = {}): Promise<Request[]> {
   });
   await page.route(`**/api/r/${CODE}/consultation`, (route) => {
     requests.push(route.request());
-    const answer = answers.consultation ?? {
-      status: 201,
-      body: {
-        state: "booked",
-        date: "2026-09-25",
-        window: "morning",
-        hours: { start: "09:00", end: "12:00" },
-        starts_at: null,
-        arrives_by: null,
-        area: SERVED.area,
-        credits: true,
-        invite: "valid",
-        one_visit: false,
-        person_key: PERSON_KEY,
-      },
-    };
+    const answer = answers.consultation ?? { status: 201, body: BOOKED };
     return route.fulfill({ status: answer.status, json: answer.body });
   });
   await page.route(`**/api/r/${CODE}/waitlist`, (route) => {
@@ -93,6 +98,7 @@ async function mockApi(page: Page, answers: Answers = {}): Promise<Request[]> {
 
 /** Everything a consultation needs but the agreement: the address, the name and the number. */
 async function fillForm(page: Page): Promise<void> {
+  await timesShown(page);
   await fillAddress(page);
   await page.getByLabel(siteCopy.tryOn.gate.name).fill("Test Friend");
   await page.getByLabel(siteCopy.tryOn.gate.mobile).fill("9810000000");
@@ -125,8 +131,8 @@ test("the invite names the referrer, and a served pincode opens the consultation
 
   await fillForm(page);
   // The radio lies unseen over its card, where a person's tap lands.
-  await page.getByRole("radio", { name: /Afternoon/ }).check();
-  await expect(page.getByRole("radio", { name: /Afternoon/ })).toBeChecked();
+  await page.getByRole("radio", { name: "12:30 pm" }).check();
+  await expect(page.getByRole("radio", { name: "12:30 pm" })).toBeChecked();
   await agree(page);
   await bookWithCode(page);
 
@@ -134,6 +140,7 @@ test("the invite names the referrer, and a served pincode opens the consultation
   await expect(page.getByText("The 3 service visits land when you are fitted.")).toBeVisible();
   const sent = requests[0]?.postDataJSON() as Record<string, unknown>;
   expect(sent).toMatchObject({ pincode: SERVED.pincode, window: "afternoon", consent: true, mobile: "9810000000" });
+  expect(sent.starts_at).toBe("2026-10-03T07:00:00.000Z");
   // The form said who is told of the fit, and says so.
   expect(sent.invite_told).toBe(true);
   expect(sent.address).toMatchObject({ line1: "Palm Grove Society", city: SERVED.city, pincode: SERVED.pincode });
@@ -148,7 +155,6 @@ test("a booking through the invite is counted, with nothing personal and no code
   await page.getByLabel(referralCopy.referral.pincode.label).fill(SERVED.pincode);
   await page.getByRole("button", { name: referralCopy.referral.pincode.check }).click();
   await fillForm(page);
-  await page.getByRole("radio", { name: /Afternoon/ }).check();
   await agree(page);
   await bookWithCode(page);
   await expect(page.getByText(referralCopy.referral.booked.label, { exact: true })).toBeVisible();
@@ -444,6 +450,7 @@ test("the form will not send without the address, a name and a number", async ({
 
   await page.getByLabel(referralCopy.referral.pincode.label).fill(SERVED.pincode);
   await page.getByRole("button", { name: referralCopy.referral.pincode.check }).click();
+  await timesShown(page);
   await page.getByRole("button", { name: referralCopy.referral.consultation.submit }).click();
 
   await expect(page.getByText(referralCopy.referral.form.nameError)).toBeVisible();
@@ -508,12 +515,13 @@ function outlineOf(page: Page, drawn: "label" | "box"): Promise<string> {
 }
 
 // The radios and checkboxes are hidden and drawn, so the keyboard's focus must be drawn too.
-test("a keyboard user sees which day, window and agreement has focus", async ({ page }) => {
+test("a keyboard user sees which day, time and agreement has focus", async ({ page }) => {
   await mockApi(page);
   await visit(page, `/r/${CODE}`);
   await page.getByLabel(referralCopy.referral.pincode.label).fill(SERVED.pincode);
   await page.getByLabel(referralCopy.referral.pincode.label).press("Enter");
   await expect(page.getByRole("heading", { name: "We come to Sector 65" })).toBeFocused();
+  await timesShown(page);
 
   await page.keyboard.press("Tab"); // Change the pincode
   await page.keyboard.press("Tab"); // what to book (ADR 0086)
@@ -524,8 +532,8 @@ test("a keyboard user sees which day, window and agreement has focus", async ({ 
     page.getByRole("group", { name: referralCopy.referral.consultation.date }).getByRole("radio").first(),
   ).toBeFocused();
   expect(await outlineOf(page, "label")).toBe("solid 2px");
-  await page.keyboard.press("Tab"); // the windows
-  await expect(page.getByRole("radio", { name: /Morning/ })).toBeFocused();
+  await page.keyboard.press("Tab"); // the times
+  await expect(page.getByRole("radio", { name: "9 am" })).toBeFocused();
   expect(await outlineOf(page, "label")).toBe("solid 2px");
   // The address: the building search, flat, the button that unfolds the floor, tower and landmark, building, street,
   // area, city and access notes.
@@ -545,20 +553,7 @@ test("pressing again after a lost answer sends the same request key", async ({ p
   await page.route(`**/api/r/${CODE}/consultation`, (route) => {
     keys.push(route.request().headers()["idempotency-key"]);
     if (keys.length === 1) return route.abort("internetdisconnected");
-    const body = {
-      state: "booked",
-      date: "2026-09-25",
-      window: "morning",
-      hours: { start: "09:00", end: "12:00" },
-      starts_at: null,
-      arrives_by: null,
-      area: SERVED.area,
-      credits: true,
-      invite: "valid",
-      one_visit: false,
-      person_key: PERSON_KEY,
-    };
-    return route.fulfill({ status: 201, json: body });
+    return route.fulfill({ status: 201, json: BOOKED });
   });
   await visit(page, `/r/${CODE}`);
   await bookThrough(page);
@@ -580,20 +575,7 @@ test("gives up on a request that never answers, says so, and sends it again unde
     keys.push(route.request().headers()["idempotency-key"]);
     // The first is left hanging, as a request is when a phone loses its signal after sending.
     if (keys.length === 1) return;
-    const body = {
-      state: "booked",
-      date: "2026-09-25",
-      window: "morning",
-      hours: { start: "09:00", end: "12:00" },
-      starts_at: null,
-      arrives_by: null,
-      area: SERVED.area,
-      credits: true,
-      invite: "valid",
-      one_visit: false,
-      person_key: PERSON_KEY,
-    };
-    return route.fulfill({ status: 201, json: body });
+    return route.fulfill({ status: 201, json: BOOKED });
   });
   await visit(page, `/r/${CODE}`);
   await page.getByLabel(referralCopy.referral.pincode.label).fill(SERVED.pincode);
@@ -716,9 +698,7 @@ test("offers the consultation alone or with the fit in one visit, and asks ops f
     page.getByRole("heading", { level: 2, name: referralCopy.referral.consultation.titleOneVisit }),
   ).toBeVisible();
   // The morning or the afternoon: the first fit's three hours cannot start in the evening.
-  await expect(
-    page.getByRole("group", { name: referralCopy.referral.consultation.window }).getByRole("radio"),
-  ).toHaveCount(2);
+  await expect(startTimes(page).getByRole("radio")).toHaveCount(4);
   // The invite is this page's offer: no discount code here (docs/decisions/0108-discount-codes.md).
   await expect(page.getByLabel(referralCopy.referral.consultation.code.label)).toHaveCount(0);
   expect(await axeViolations(page)).toEqual([]);

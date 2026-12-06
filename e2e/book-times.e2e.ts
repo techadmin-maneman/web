@@ -1,0 +1,174 @@
+// The booking form's start times as they load, late or not at all, against a mocked API (./book-fixtures.ts): nothing is
+// booked without one (docs/decisions/0369-the-site-books-only-a-start-time.md).
+
+import { axeViolations } from "./a11y.ts";
+import { fillAddress } from "./address-form.ts";
+import { booking as bookingWords } from "../site/src/content/site.ts";
+import { referral } from "../site/src/content/referral.ts";
+import {
+  answerOpen,
+  BOOKED,
+  checkPincode,
+  CODE,
+  continueAndBook,
+  fillFirstStep,
+  FULL,
+  INVITE,
+  mockApi,
+  OPEN_WINDOWS,
+  openDays,
+  openForm,
+  SERVED,
+  startTimes,
+  toAddress,
+} from "./book-fixtures.ts";
+import { bookWithCode, expect, test, visit } from "./support.ts";
+
+// The form drew the morning, the afternoon and the evening to book by until the times loaded, or where they never did.
+test("times that fail to load say why, and Continue asks for them again", async ({ page }) => {
+  const requests = await mockApi(page);
+  let asked = 0;
+  let answer: () => void = () => undefined;
+  const held = new Promise<void>((resolve) => (answer = resolve));
+  // Two askings lost, and a third held until the test lets it go.
+  await page.route(OPEN_WINDOWS, async (route) => {
+    asked += 1;
+    if (asked < 3) return route.abort("internetdisconnected");
+    await held;
+    return route.fallback();
+  });
+  await openForm(page);
+  const why = page.getByText(referral.errors.network);
+  const next = page.getByRole("button", { name: bookingWords.next });
+  await expect(why).toBeVisible();
+  await expect(startTimes(page).getByRole("radio")).toHaveCount(0);
+  expect(await axeViolations(page)).toEqual([]);
+
+  await next.click();
+  await expect.poll(() => asked).toBe(2);
+  await expect(why).toBeVisible();
+  await expect(next).toBeFocused();
+
+  await next.click();
+  const waiting = page.getByRole("button", { name: bookingWords.saving });
+  await expect(waiting).toBeVisible();
+  await expect(why).toHaveCount(0);
+  await waiting.click({ force: true });
+  answer();
+  // The times are shown, not gone past: the one chosen is in sight, above a phone's pinned button.
+  const first = startTimes(page).getByRole("radio", { name: "9 am" });
+  await expect(first).toBeFocused();
+  await expect(first).toBeChecked();
+  await expect(page.locator("label", { has: page.getByRole("radio", { name: "9 am" }) })).toBeInViewport({ ratio: 1 });
+  await expect(why).toHaveCount(0);
+  expect(asked).toBe(3);
+  expect(await axeViolations(page)).toEqual([]);
+
+  await continueAndBook(page);
+  await expect(page.getByText(referral.booked.label, { exact: true })).toBeVisible();
+  expect(requests[0]?.postDataJSON()).toMatchObject({ starts_at: "2026-10-03T03:30:00.000Z" });
+});
+
+test("a Continue pressed while the times load waits for them, and times that never come are given up on", async ({
+  page,
+}) => {
+  await page.clock.install();
+  await mockApi(page);
+  let asked = 0;
+  // Never answered, as when a phone loses its signal after sending.
+  await page.route(OPEN_WINDOWS, () => {
+    asked += 1;
+  });
+  await openForm(page);
+  await page.getByRole("button", { name: bookingWords.next }).click();
+  const waiting = page.getByRole("button", { name: bookingWords.saving });
+  await expect(waiting).toBeVisible();
+  await waiting.click({ force: true });
+  expect(asked).toBe(1);
+
+  await page.clock.runFor(21_000);
+  await expect(page.getByText(referral.errors.network)).toBeVisible();
+  await expect(page.getByRole("button", { name: bookingWords.next })).toBeVisible();
+});
+
+// Forward goes to the address past a plan changed at the visit, whose times are still loading.
+test("an address reached with no time chosen goes back to the visit for one", async ({ page }) => {
+  const requests = await mockApi(page);
+  let answer: () => void = () => undefined;
+  const held = new Promise<void>((resolve) => (answer = resolve));
+  await page.route(OPEN_WINDOWS, async (route) => {
+    if (route.request().url().includes("one_visit")) await held;
+    return route.fallback();
+  });
+  await openForm(page);
+  await toAddress(page);
+  await fillAddress(page);
+  await page.goBack();
+  await page.getByRole("radio", { name: "Consultation and fit" }).check();
+  await expect(startTimes(page).getByRole("radio")).toHaveCount(0);
+  await page.goForward();
+  // Tapped twice, it still goes back one step.
+  await page.getByRole("button", { name: referral.consultation.submitOneVisit }).dblclick();
+
+  await expect(page.getByText("Step 2 · Your visit")).toBeVisible();
+  answer();
+  await expect(startTimes(page).getByRole("radio", { name: "9 am" })).toBeFocused();
+  expect(requests).toHaveLength(0);
+});
+
+// Continue goes with nothing to go on to, and would take the focus with it.
+test("with nothing open, a wait for the times ends at the line that says so", async ({ page }) => {
+  await mockApi(page);
+  let answer: () => void = () => undefined;
+  const held = new Promise<void>((resolve) => (answer = resolve));
+  await answerOpen(page, () => openDays({}, FULL));
+  await page.route(OPEN_WINDOWS, async (route) => {
+    await held;
+    return route.fallback();
+  });
+  await openForm(page);
+  await page.getByRole("button", { name: bookingWords.next }).click();
+  answer();
+  await expect(page.getByText(referral.consultation.noneOpen)).toBeFocused();
+  await expect(page.getByRole("button", { name: bookingWords.saving })).toHaveCount(0);
+});
+
+// The invite's form asks for everything at once, so its button is pressed with everything filled in.
+test("on an invite, Book before the times load sends no code, says why, and shows the times once they come", async ({
+  page,
+}) => {
+  await mockApi(page);
+  await page.route(`**/api/r/${CODE}`, (route) => route.fulfill({ json: INVITE }));
+  const sent: string[] = [];
+  let booking: unknown = null;
+  // An invite takes no discount code.
+  const { discount_code: _, ...booked } = BOOKED;
+  await page.route(`**/api/r/${CODE}/consultation`, (route) => {
+    booking = route.request().postDataJSON();
+    return route.fulfill({ status: 201, json: booked });
+  });
+  page.on("request", (request) => {
+    if (request.method() === "POST") sent.push(new URL(request.url()).pathname);
+  });
+  let reachable = false;
+  await page.route(OPEN_WINDOWS, (route) => (reachable ? route.fallback() : route.abort("internetdisconnected")));
+  await visit(page, `/r/${CODE}`);
+  await checkPincode(page, SERVED.pincode);
+  await fillAddress(page);
+  await fillFirstStep(page);
+  const book = page.getByRole("button", { name: referral.consultation.submit });
+  await book.click();
+  await expect(page.getByText(referral.errors.network)).toBeVisible();
+  await expect(startTimes(page).getByRole("radio")).toHaveCount(0);
+
+  reachable = true;
+  await book.click();
+  await expect(page.getByRole("radio", { name: "9 am" })).toBeFocused();
+  await expect(page.getByText(referral.errors.network)).toHaveCount(0);
+  expect(sent.filter((path) => path.startsWith("/api/"))).not.toContain("/api/number-code");
+  expect(booking).toBeNull();
+
+  await bookWithCode(page);
+  await expect(page.getByText(referral.booked.label, { exact: true })).toBeVisible();
+  expect(booking).toMatchObject({ starts_at: "2026-10-03T03:30:00.000Z" });
+});

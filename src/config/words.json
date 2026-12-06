@@ -4656,14 +4656,6 @@
     "reviewed": true
   },
   {
-    "key": "site:referral/referral.consultation.full",
-    "surface": "site",
-    "group": "Invite page",
-    "where": "referral",
-    "text": "Full",
-    "reviewed": true
-  },
-  {
     "key": "site:referral/referral.consultation.fullyBooked",
     "surface": "site",
     "group": "Invite page",

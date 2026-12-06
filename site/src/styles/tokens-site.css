@@ -245,12 +245,16 @@
   --flow-done-title: clamp(30px, calc(26.29px + 0.952vw), 40px); /* the day booked */
   --flow-done-max: 680px; /* a laptop's confirmation panel */
   --flow-action-min: 240px; /* a laptop's step button, at its narrowest */
+  /* Time and a whole day's starts, half an hour apart from 9 am to 6:30 pm, as the working hours first set give: kept
+     while they load, so nothing beneath them moves as they come in. */
+  --flow-times-h: 502px;
 }
 
 @media (min-width: 761px) {
   .app-look {
     --strip-day-height: var(--sp-72);
     --time-columns: 5;
+    --flow-times-h: 448px; /* five to a row */
   }
 }
 

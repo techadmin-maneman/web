@@ -112,14 +112,13 @@ test.describe("no paper or wash", () => {
   }
 });
 
-// A day full in every window draws its windows closed, a choice that cannot be chosen: in the site's pale grey, not the
-// apps' paper.
-test("a full window on /book draws no paper", async ({ page }) => {
+// A time taken is drawn as a choice that cannot be chosen: in the site's pale grey, not the apps' paper.
+test("a taken time on /book draws no paper", async ({ page }) => {
   await page.clock.setFixedTime(NOON_2_OCTOBER);
   await mockApi(page);
   await answerOpen(page, () => openDays({ "2026-10-03": { morning: false, afternoon: true, evening: true } }));
   await openForm(page);
-  await expect(page.getByRole("radio", { name: /^Morning/ })).toBeDisabled();
+  await expect(page.getByRole("radio", { name: "9 am" })).toBeDisabled();
   expect(await paperDrawn(page, page.locator("body *"))).toEqual([]);
 });
 
