@@ -17,6 +17,7 @@ import { DataCard } from "./DataCard.tsx";
 import { DeletionCard } from "./DeletionCard.tsx";
 import { NumberChangeCard } from "./NumberChangeCard.tsx";
 import { SessionsCard } from "./SessionsCard.tsx";
+import { UsageLine } from "./UsageLine.tsx";
 import { useProfile } from "./useProfile.ts";
 import styles from "./profile-screen.module.css";
 
@@ -69,6 +70,7 @@ export function PrivacyScreen() {
 
 /** The consents, with a switch the API recorded shown until the profile is next read, which then holds it. */
 function Consents({ consents }: { consents: readonly Consent[] }) {
+  const session = useSession();
   const [switched, setSwitched] = useState<readonly Consent[]>([]);
   useEffect(() => {
     setSwitched([]);
@@ -80,6 +82,7 @@ function Consents({ consents }: { consents: readonly Consent[] }) {
     <ConsentList
       consents={consents.map((each) => switched.find((one) => one.purpose === each.purpose) ?? each)}
       onSwitched={onSwitched}
+      after={<UsageLine measured={session.me.usage_measured} onSwitched={session.refresh} />}
     />
   );
 }

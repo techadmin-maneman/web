@@ -19,6 +19,20 @@ export async function usageMeasured(db: D1Database, personId: string): Promise<b
   return row?.measured !== 0;
 }
 
+/** Whether it is measured, and when the client last changed that: null while they never have. */
+export async function usageChoiceOf(
+  db: D1Database,
+  personId: string,
+): Promise<{ readonly measured: boolean; readonly at: string | null }> {
+  const latest = await db
+    .prepare(
+      "SELECT measured, created_at FROM usage_choices WHERE person_id = ?1 ORDER BY created_at DESC, rowid DESC LIMIT 1",
+    )
+    .bind(personId)
+    .first<{ measured: number; created_at: string }>();
+  return latest === null ? { measured: true, at: null } : { measured: latest.measured === 1, at: latest.created_at };
+}
+
 /** The change, written only where it changes what the latest row says: a repeat keeps no row. */
 export function recordUsageChoice(
   db: D1Database,

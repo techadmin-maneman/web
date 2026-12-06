@@ -149,6 +149,7 @@ export const api = {
     }),
   switchConsent: (purpose: ConsentPurpose, granted: boolean, source: ConsentScreen) =>
     client.patch("/api/consents/{purpose}", { path: { purpose }, body: { granted, source } }),
+  measureUsage: (measured: boolean) => client.put("/api/me/usage-measurement", { body: { measured } }),
   startNumberChange: (newMobile: string) => client.post("/api/number-change", { body: { new_mobile: newMobile } }),
   verifyNumberChange: (requestId: string, number: "old" | "new", code: string) =>
     client.post("/api/number-change/verify", { body: { request_id: requestId, number, code } }),

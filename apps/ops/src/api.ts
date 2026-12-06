@@ -48,6 +48,8 @@ export type PhotoVisit = Body<paths["/api/clients/{id}/photos"]["get"]>["visits"
 export type Photo = PhotoVisit["photos"][number];
 export type PhotoView = Body<paths["/api/clients/{id}/photos/view"]["post"]>;
 export type Consent = Body<paths["/api/clients/{id}/consents"]["get"]>["consents"][number];
+/** Whether the client's use of the app is measured, and when they last changed it. */
+export type UsageChoice = Body<paths["/api/clients/{id}/consents"]["get"]>["usage"];
 export type Piece = Body<paths["/api/clients/{id}/pieces"]["get"]>["pieces"][number];
 /** The client's hair profile, and every version of it (ADR 0106). */
 export type ClientHairProfile = Body<paths["/api/clients/{id}/hair-profile"]["get"]>;

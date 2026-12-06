@@ -100,6 +100,16 @@ export const profile = {
     photos_referral_cards: "Off. Friends see the Mane Man example card",
     photos_marketing: "Off unless you switch it on",
   } as Readonly<Partial<Record<string, string>>>,
+  /**
+   * Measuring how the app is used, beneath the consents: on until turned off, so not a consent (docs/posthog/DESIGN.md,
+   * 5.6). The recordings hide every word and picture.
+   */
+  usage: {
+    group: "This app",
+    name: "Help improve the app",
+    note: "Counts the screens you use. Recordings hide all text and photos.",
+    off: "Off. How you use the app isn’t measured.",
+  },
   /** Beneath the switches. */
   switchingOff: "Switching off a photo choice stops new uses. Invites already sent stay in those chats.",
   given: (date: string) => `Given ${date}`,

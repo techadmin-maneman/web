@@ -13,7 +13,7 @@ import { CLIENT_WORDS } from "@maneman/web-kit/client-words";
 import { Button } from "@maneman/ui/Button";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { longDate } from "@maneman/web-kit/dates";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { api, type ConsentPurpose, type Profile } from "../api.ts";
 import { profile } from "../content.ts";
 import { noticeUrl } from "../lib/notices.ts";
@@ -71,14 +71,15 @@ function CardsConfirm({ busy, onConfirm, onCancel }: { busy: boolean; onConfirm:
   );
 }
 
+interface ConsentListProps {
+  readonly consents: readonly Consent[];
+  readonly onSwitched: (consent: Consent) => void;
+  /** A group of its own beneath the consents' groups: measuring how the app is used (./UsageLine.tsx). */
+  readonly after?: ReactNode;
+}
+
 /** The consents as the profile holds them, which a switch the API recorded changes there. */
-export function ConsentList({
-  consents,
-  onSwitched,
-}: {
-  consents: readonly Consent[];
-  onSwitched: (consent: Consent) => void;
-}) {
+export function ConsentList({ consents, onSwitched, after }: ConsentListProps) {
   const copy = profile;
   const [confirming, setConfirming] = useState<ConsentPurpose | null>(null);
   const [failed, setFailed] = useState<ConsentPurpose | null>(null);
@@ -160,6 +161,7 @@ export function ConsentList({
         </h2>
         <ul className={shared.consents}>{group("whatsapp").map(row)}</ul>
       </section>
+      {after}
       <p className={styles.footnote}>{copy.switchingOff}</p>
     </div>
   );
