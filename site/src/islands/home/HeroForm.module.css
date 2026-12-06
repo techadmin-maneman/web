@@ -1,0 +1,175 @@
+/* What ./HeroForm.tsx draws on the hero's navy: /book's fields, buttons, banner and errors, only their colours changed
+   for the ground (docs/decisions/0364-the-form-in-the-city-hero.md). */
+
+/* Where the hero's two buttons were, as tall as its tallest step with its longest error, so neither moves anything. */
+.form {
+  margin-top: var(--hero-actions-gap);
+  min-height: calc(var(--hero-form-min-h) + var(--hero-challenge-room));
+}
+
+/* The fields are white boxes on the navy: their placeholders are paper's, as on /book, not the ink's. */
+.form ::placeholder {
+  color: var(--site-text-muted);
+}
+
+/* A field's name, white on the navy. */
+.label {
+  display: block;
+  margin: 0 0 calc(var(--sp-4) + var(--sp-2));
+  font-size: var(--fs-14);
+  font-weight: var(--label-weight);
+  line-height: var(--lh-150);
+  color: var(--site-on-navy);
+}
+
+/* The name beside the way back, on the line a name alone takes, so the field beneath keeps its place; the link's tap
+   reaches above and below the line. */
+.labelRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-12);
+  height: calc(var(--fs-14) * var(--lh-150));
+  margin-bottom: calc(var(--sp-4) + var(--sp-2));
+}
+
+.labelRow .label {
+  margin: 0;
+}
+
+/* The number the code went to, and its Change: one line of words, so the space before Change stays. */
+.number {
+  font-size: var(--fs-14);
+  white-space: nowrap;
+  color: var(--site-on-navy-muted);
+}
+
+/* The field, with its button beside it. */
+.row {
+  display: flex;
+  gap: var(--sp-8);
+}
+
+/* Each field's top on the row's, as the button's is: the name's line sets the gap above it. */
+.row > *,
+.row input {
+  margin: 0;
+}
+
+.field {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: var(--flow-code-max);
+}
+
+/* The number's field at the site's field height, as the name's is: the library's is an app's, which would grow the row
+   and move the line beneath it as the form moves on to the number. */
+.mobile {
+  height: var(--field-height);
+}
+
+.go {
+  flex: none;
+}
+
+/* The code's button, as tall as the boxes beside it. */
+.goTall {
+  height: var(--flow-code-box-h);
+}
+
+.row .boxes {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+}
+
+/* What went wrong wraps within its row: a long line never widens the step, so nothing beside it moves. */
+.problem {
+  margin-top: var(--sp-8);
+  contain: inline-size;
+}
+
+/* The one line agreed under, in the hero's quieter white. */
+.line {
+  margin: calc(var(--sp-8) + var(--sp-2)) 0 0;
+  font-size: var(--fs-13);
+  line-height: var(--lh-145);
+  color: var(--site-on-navy-muted);
+}
+
+/* "Send a new code", as far beneath the boxes as /book draws it. */
+.again {
+  margin-top: var(--sp-8);
+}
+
+/* Book, or Join the list, beneath the answer: on the button, since /book's rules set the banner's own margins. */
+.answerGo {
+  margin-top: calc(var(--sp-16) + var(--sp-2));
+}
+
+.answerWords {
+  flex: 1;
+}
+
+/* Cloudflare's challenge, should it ask the visitor to act, and its answer after, as far beneath the step as /book
+   draws it. Its box holds the hidden token from the first focus, so it takes no room until something is drawn; the
+   room it takes then, this gap with it, is kept from then on (--hero-challenge-room, from ./HeroForm.tsx). No margin
+   beneath: the form's foot would let it through. */
+.turnstile[data-challenge] {
+  margin-top: var(--sp-8);
+}
+
+/* A phone's buttons are squares holding the arrow; a laptop's carry their words. */
+@media (max-width: 760px) {
+  .go {
+    width: var(--site-button-h);
+    padding: 0;
+  }
+
+  .words {
+    display: none;
+  }
+
+  /* The answer's button takes the row, as /book's Book does on a phone (invite/fields.module.css). */
+  .answerGo {
+    width: 100%;
+  }
+}
+
+@media (min-width: 761px) {
+  /* A step is as wide as its row, so the name's line and the banner end where the button does. */
+  .step {
+    width: fit-content;
+    max-width: 100%;
+  }
+
+  /* Under the row, so /book's pincode field (Invite.module.css), bundled after these, does not set its width. Its
+     width too, as Safari sizes the step from widths, not from flex-basis. */
+  .row .field,
+  .row .boxes {
+    flex: 0 0 var(--flow-code-max);
+    width: var(--flow-code-max);
+  }
+
+  .go {
+    padding-inline: calc(var(--sp-20) + var(--sp-2));
+  }
+
+  .arrow {
+    display: none;
+  }
+
+  /* While the button sends, the mark in its word's place: the button keeps the word's width. */
+  .words {
+    display: grid;
+    place-items: center;
+  }
+
+  .words > * {
+    grid-area: 1 / 1;
+  }
+
+  .hidden {
+    visibility: hidden;
+  }
+}

@@ -668,6 +668,13 @@ Request body:
         true
       ],
       "description": "\"I agree to the Terms and Conditions and the Privacy Policy.\" Required, and recorded with their versions."
+    },
+    "notice": {
+      "type": "string",
+      "enum": [
+        "landing-line-v1"
+      ],
+      "description": "The line the visitor agreed under where it was not the form's own boxes: a city page's hero form's one line, \"By booking, you agree to our Terms and Privacy Policy, and to WhatsApp updates.\" Without it, the boxes."
     }
   },
   "required": [
@@ -1358,6 +1365,13 @@ Request body:
     },
     "attribution": {
       "$ref": "#/components/schemas/Attribution"
+    },
+    "notice": {
+      "type": "string",
+      "enum": [
+        "landing-line-v1"
+      ],
+      "description": "The line the visitor agreed under where it was not the form's own boxes: a city page's hero form's one line, \"By booking, you agree to our Terms and Privacy Policy, and to WhatsApp updates.\" Without it, the boxes."
     },
     "ad_notice": {
       "type": "string",

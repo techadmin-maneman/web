@@ -21,8 +21,8 @@ import { ENVIRONMENT } from "./build.ts";
 import { INVITE_PATH_IN_URL } from "./invite.ts";
 import { keep, keptKey } from "./usage-key-kept.ts";
 
-/** Which booking page: the site's own /book, or a friend's invite at /r/:code. */
-export type BookingPage = "book" | "invite";
+/** Which booking page: the site's own /book, a friend's invite at /r/:code, or a city's page, whose hero books. */
+export type BookingPage = "book" | "invite" | "city";
 
 export type SiteUsageEvent =
   | { readonly name: "try_on_started" | "try_on_gate_shown" | "try_on_claimed" }

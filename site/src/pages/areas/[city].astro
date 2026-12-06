@@ -1,7 +1,8 @@
 ---
 // A city's page, at /areas/<city>, for each city ops serve (src/lib/served-cities.ts): where a search for a hair system
 // in that city lands, and the city's paid ads too (docs/decisions/0326-one-page-per-city.md). The home page's own
-// sections, with no price: the hero, which names the city, and the city's own footage where it has some; its clients'
+// sections, with no price: the hero, which names the city and books there, /book's first step in place of its two
+// buttons (docs/decisions/0364-the-form-in-the-city-hero.md), and the city's own footage where it has some; its clients'
 // films where it has them; the guarantee and the founder's note, with his own fit; the three steps at home; the
 // try-on; the areas we cover there; the home page's questions; and the close. Built with the cities' page, so only
 // while that page is shown. The site's Worker lists the areas served there, and sends a city served nowhere to /areas.
@@ -49,7 +50,7 @@ const structuredData = [organization(), localBusiness(), faqPage(), breadcrumbs(
   sections={["faq"]}
   home
 >
-  <Hero footage={media?.hero} area={words(cityPage.area)} />
+  <Hero footage={media?.hero} area={words(cityPage.area)} form />
   {media !== undefined && <Films films={media.films} />}
   <GuaranteeFounder film={isShown(founderFilm) ? founderFilm : undefined} />
   <HowItWorks />

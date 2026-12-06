@@ -74,6 +74,21 @@ const BOOKING_OWN_RECORD_V2 = [
   "You can switch it off in Profile.",
 ];
 
+/**
+ * The one line under a city page's hero form (docs/decisions/0364-the-form-in-the-city-hero.md), in place of /book's
+ * two boxes and its line on our ads, which the Privacy Policy tells of: its words in parts, each document a link.
+ */
+export const LANDING_LINE = {
+  version: "landing-line-v1",
+  before: "By booking, you agree to our ",
+  terms: "Terms",
+  between: " and ",
+  privacy: "Privacy Policy",
+  after: ", and to WhatsApp updates.",
+} as const;
+const { before, terms, between, privacy, after } = LANDING_LINE;
+const LANDING_LINE_SAYS = before + terms + between + privacy + after;
+
 /** The booking form's line on /book and on an invite's page, as it was. */
 const CONSULTATION_LINE = "You may contact me on WhatsApp about this consultation.";
 
@@ -386,6 +401,8 @@ export const NOTICES = [
     text: [CONFIRMATION_LINE],
     line: { says: CONFIRMATION_LINE, link: null, section: "whatsapp" },
   },
+  // A city page's hero form: the line is the agreement, so the booking it hands to /book records it too.
+  { version: LANDING_LINE.version, purpose: "whatsapp_visits", text: [LANDING_LINE_SAYS] },
   {
     version: "waitlist-v1",
     purpose: "contact",

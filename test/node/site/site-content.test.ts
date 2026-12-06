@@ -407,8 +407,8 @@ describe("the legal pages", () => {
 
 describe("the publish gate", () => {
   // ADR 0104: production can no longer show the approved v1 pair, which promised the look on screen; the try-on's new
-  // notices, the privacy policy, the terms, the aftercare policy and the offer terms are approved, so nothing holds
-  // production's build.
+  // notices, the city hero's line, the privacy policy, the terms, the aftercare policy and the offer terms are
+  // approved, so nothing holds production's build.
   it("lets production build: every published block is real, and every notice and legal page approved", () => {
     expect(publishProblems()).toEqual([]);
     expect(publishProblems(undefined, APPROVED, undefined, LEGAL_APPROVED)).toEqual([]);

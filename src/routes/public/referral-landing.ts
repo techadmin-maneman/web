@@ -402,6 +402,7 @@ function registerReferralForms(app: App): void {
         invite: await invite(c, code),
         toldNotice: toldOnLanding(body.invite_told),
         source: "referral_landing",
+        notice: null,
         plan: planOf(body.one_visit),
         // An invite's page takes no discount code: the invite is its offer (docs/decisions/0108-discount-codes.md).
         discountCode: null,
