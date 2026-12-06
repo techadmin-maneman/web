@@ -6,15 +6,30 @@
 
 import { env } from "cloudflare:workers";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { ANALYTICS_IDS } from "../../../site/src/lib/analytics-ids.ts";
+import { GA4_MEASUREMENT_IDS } from "../../../src/config/conversions.ts";
 import type { Settings } from "../../../src/config/settings.ts";
+import { stopSharing } from "../../../src/domain/attribution/attribution.ts";
 import { sendSignals } from "../../../src/domain/attribution/retarget-signals.ts";
+import type { RaisedAlert } from "../../../src/domain/platform/alerts.ts";
 import { createCallBudget } from "../../../src/lib/call-budget.ts";
+import { DAY_MS } from "../../../src/lib/durations.ts";
 import { createLogger } from "../../../src/log.ts";
-import { metaSignalEvent } from "../../../src/providers/conversions/meta.ts";
-import { ga4Body } from "../../../src/providers/retarget/ga4.ts";
-import type { SignalPlatforms } from "../../../src/providers/retarget/index.ts";
+import { createMetaSignals, metaSignalEvent } from "../../../src/providers/conversions/meta.ts";
+import { createGa4Signals, ga4Body } from "../../../src/providers/retarget/ga4.ts";
+import type { SignalPlatforms, SignalToSend } from "../../../src/providers/retarget/index.ts";
 import { createStubSignals, STUB_SIGNAL_ANSWER, STUB_SIGNALS_SENT } from "../../../src/providers/retarget/stub.ts";
-import { appFor, fakeDependencies, fakeQueue, LOCAL_SETTINGS, markDatabase, NOW, request } from "../helpers.ts";
+import {
+  appFor,
+  eraseByMobile,
+  fakeDependencies,
+  fakeFetch,
+  fakeQueue,
+  LOCAL_SETTINGS,
+  markDatabase,
+  NOW,
+  request,
+} from "../helpers.ts";
 import { insertJob, insertPerson } from "../tryon-fixtures.ts";
 
 const TOKEN = "an-msg91-webhook-token-of-thirty-two-chars";
@@ -111,14 +126,36 @@ const signals = async () =>
 
 const stubs = (): SignalPlatforms => ({ meta: createStubSignals("meta", log), ga4: createStubSignals("ga4", log) });
 
-const run = (platforms: SignalPlatforms, now = NOW) =>
-  sendSignals(env.DB, platforms, {
-    now,
-    budget: createCallBudget(100),
-    log,
-    origin: "https://maneman.test",
-    alerts: { alertOnce: () => Promise.resolve(), resolveAlert: () => Promise.resolve() },
-  });
+/** What runs told ops: each alert's key as it was raised, and as it was settled. */
+function opsTold() {
+  const raised: string[] = [];
+  const resolved: string[] = [];
+  const alerts = {
+    alertOnce: (alert: RaisedAlert) => {
+      raised.push(alert.key);
+      return Promise.resolve();
+    },
+    resolveAlert: (key: string) => {
+      resolved.push(key);
+      return Promise.resolve();
+    },
+  };
+  return { raised, resolved, alerts };
+}
+
+const run = (platforms: SignalPlatforms, now = NOW, alerts = opsTold().alerts) =>
+  sendSignals(env.DB, platforms, { now, budget: createCallBudget(100), log, origin: "https://maneman.test", alerts });
+
+/** A second try-on of p1's, its look sent as `msg-look-2`, claimed under gate-v8 with no GA4 visitor. */
+async function anotherLookSent() {
+  await insertJob({ id: "job-2", state: "ready", person_id: "p1", gate_notice: "gate-v8" });
+  await env.DB.prepare(
+    `INSERT INTO outbound_messages (id, created_at, person_id, kind, subject_id, state, provider_message_id, sent_at)
+     VALUES ('m-look-2', ?1, 'p1', 'tryon_result', 'job-2', 'sent', 'msg-look-2', ?1)`,
+  )
+    .bind(NOW.toISOString())
+    .run();
+}
 
 beforeEach(async () => {
   await markDatabase();
@@ -251,20 +288,145 @@ describe("a try-on look shared", () => {
     await run(stubs(), new Date(Date.parse(waiting?.meta_next_at ?? "") + MINUTE));
     expect(await signals()).toMatchObject([{ meta_state: "failed", meta_error: "400 100 Invalid parameter" }]);
   });
+
+  it("holds every waiting send of a platform that refuses our account for an hour, tells ops once, and sends the other's", async () => {
+    await aLookSent();
+    await anotherLookSent();
+    await post([report("msg-look", "delivered"), report("msg-look-2", "delivered")]);
+    const ops = opsTold();
+    const at = new Date(NOW.getTime() + MINUTE);
+    const anHourOn = new Date(at.getTime() + 60 * MINUTE).toISOString();
+
+    STUB_SIGNAL_ANSWER.meta = { kind: "held", error: "401 190 Error validating access token" };
+    await run(stubs(), at, ops.alerts);
+    const held = await signals();
+    expect(held.map((row) => [row.meta_state, row.meta_tries, row.meta_next_at])).toEqual([
+      ["pending", 0, anHourOn],
+      ["pending", 0, anHourOn],
+    ]);
+    // The one tried says why; the other was not tried.
+    expect(held.map((row) => row.meta_error).sort()).toEqual(["401 190 Error validating access token", null]);
+    expect(ops.raised).toEqual(["signals_held:meta"]);
+    expect(ops.resolved).not.toContain("signals_held:meta");
+    expect(STUB_SIGNALS_SENT.map((sent) => sent.platform)).toEqual(["ga4"]);
+
+    // Nothing goes to Meta for the hour; then both go, and ops' alert is settled.
+    STUB_SIGNAL_ANSWER.meta = null;
+    await run(stubs(), new Date(at.getTime() + 30 * MINUTE), ops.alerts);
+    expect(STUB_SIGNALS_SENT.map((sent) => sent.platform)).toEqual(["ga4"]);
+    await run(stubs(), new Date(at.getTime() + 61 * MINUTE), ops.alerts);
+    expect((await signals()).map((row) => row.meta_state)).toEqual(["sent", "sent"]);
+    expect(ops.raised).toEqual(["signals_held:meta"]);
+    expect(ops.resolved).toContain("signals_held:meta");
+  });
+
+  // Meta takes a website's event for a week; GA4 backdates one by 72 hours, and we stop an hour short of that.
+  it.each([
+    [2, "sent", "sent"],
+    [4, "sent", "skipped"],
+    [8, "skipped", "skipped"],
+  ])("sent %i days after the receipt: to Meta %s, to GA4 %s", async (days, meta, ga4) => {
+    await aLookSent();
+    await post(report("msg-look", "delivered"));
+    await run(stubs(), new Date(NOW.getTime() + days * DAY_MS));
+    expect(await signals()).toMatchObject([
+      {
+        meta_state: meta,
+        meta_error: meta === "skipped" ? "too_old" : null,
+        ga4_state: ga4,
+        ga4_error: ga4 === "skipped" ? "too_old" : null,
+      },
+    ]);
+  });
+
+  it("is let go on both platforms when the person asks that nothing more go to Google or Meta", async () => {
+    await aLookSent();
+    await post(report("msg-look", "delivered"));
+    await stopSharing(env.DB, {
+      personId: "p1",
+      actor: { kind: "staff", id: "care@maneman.test" },
+      requestId: "r-1",
+      now: NOW,
+    });
+    expect(await signals()).toMatchObject([
+      {
+        meta_state: "skipped",
+        meta_error: "sharing_stopped",
+        meta_next_at: null,
+        ga4_state: "skipped",
+        ga4_error: "sharing_stopped",
+      },
+    ]);
+    await run(stubs(), new Date(NOW.getTime() + MINUTE));
+    expect(STUB_SIGNALS_SENT).toEqual([]);
+  });
+
+  it("is let go once the person is erased, their GA4 IDs blanked with them", async () => {
+    await aLookSent();
+    await post(report("msg-look", "delivered"));
+    await eraseByMobile(MOBILE, NOW);
+    await run(stubs(), new Date(NOW.getTime() + MINUTE));
+    expect(STUB_SIGNALS_SENT).toEqual([]);
+    expect(await signals()).toMatchObject([
+      { meta_state: "skipped", meta_error: "erased", ga4_state: "skipped", ga4_error: "erased" },
+    ]);
+    const ids = await env.DB.prepare("SELECT ga_client_id, ga_session_id FROM tryon_jobs WHERE id = 'job-1'").first();
+    expect(ids).toEqual({ ga_client_id: null, ga_session_id: null });
+  });
+});
+
+const signal: SignalToSend = {
+  eventId: "tryon_look_shared.job-1",
+  signal: "tryon_look_shared",
+  occurredAt: NOW,
+  sourceUrl: "https://maneman.test/try",
+  phone: "hashed-number",
+  externalId: "hashed-person",
+  browser: { fbc: null, fbp: "fb.1.1764750000000.1234567890", ip: "203.0.113.9", userAgent: "Mozilla/5.0" },
+  ga: { clientId: "1234567890.1764750000", sessionId: "1764750000" },
+};
+
+describe("each platform's answer", () => {
+  const noAnswer = (): Response => {
+    throw new DOMException("no answer", "TimeoutError");
+  };
+  const unreachable = (): Response => {
+    throw new TypeError("fetch failed");
+  };
+  const status = (code: number) => () => new Response(null, { status: code });
+  const ga4 = (answer: () => Response) =>
+    createGa4Signals({ measurementId: "G-TEST000000", apiSecret: "ga4-test-secret" }, false, {
+      fetch: fakeFetch({ "https://www.google-analytics.com/": answer }).fetch,
+      log,
+    }).send(signal);
+  const meta = (answer: () => Response) =>
+    createMetaSignals(
+      { datasetId: "1234567890", token: "meta-test-token", testEventCode: null, chats: null, audience: null },
+      false,
+      { fetch: fakeFetch({ "https://graph.facebook.com/": answer }).fetch, log },
+    ).send(signal);
+
+  it("GA4: one with no answer is given up, as GA4 would count it twice; GA4's own trouble is tried again", async () => {
+    expect(await ga4(noAnswer)).toMatchObject({
+      kind: "refused",
+      error: expect.stringContaining("not sent again") as string,
+    });
+    expect((await ga4(unreachable)).kind).toBe("retry");
+    for (const code of [500, 503, 429]) expect(await ga4(status(code))).toEqual({ kind: "retry", error: String(code) });
+  });
+
+  it("GA4: a 401 or 403, from in front of it, holds every send; any other refusal gives up the one", async () => {
+    for (const code of [401, 403]) expect(await ga4(status(code))).toEqual({ kind: "held", error: String(code) });
+    expect(await ga4(status(400))).toEqual({ kind: "refused", error: "400" });
+    expect(await ga4(status(204))).toEqual({ kind: "sent" });
+  });
+
+  it("Meta: one with no answer is tried again, as Meta counts an event once by its ID", async () => {
+    expect((await meta(noAnswer)).kind).toBe("retry");
+  });
 });
 
 describe("what each platform is told", () => {
-  const signal = {
-    eventId: "tryon_look_shared.job-1",
-    signal: "tryon_look_shared" as const,
-    occurredAt: NOW,
-    sourceUrl: "https://maneman.test/try",
-    phone: "hashed-number",
-    externalId: "hashed-person",
-    browser: { fbc: null, fbp: "fb.1.1764750000000.1234567890", ip: "203.0.113.9", userAgent: "Mozilla/5.0" },
-    ga: { clientId: "1234567890.1764750000", sessionId: "1764750000" },
-  };
-
   it("Meta: a custom event on the website, never a Lead", () => {
     const event = metaSignalEvent(signal);
     expect(event).toMatchObject({
@@ -286,5 +448,13 @@ describe("what each platform is told", () => {
       events: [{ name: "tryon_look_shared", params: { session_id: 1764750000 } }],
     });
     expect(ga4Body({ ...signal, ga: null })).toBeNull();
+  });
+
+  // The look shared lands in the stream the visitor's own pages sent to.
+  it("GA4: the stream each environment's pages send to", () => {
+    expect(GA4_MEASUREMENT_IDS).toEqual({
+      production: ANALYTICS_IDS.production.ga4,
+      staging: ANALYTICS_IDS.staging.ga4,
+    });
   });
 });

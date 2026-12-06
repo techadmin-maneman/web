@@ -219,6 +219,7 @@ const GA4_ONLY: ReadonlySet<AnalyticsEvent["name"]> = new Set([
   "try_on_started",
   "try_on_gate_shown",
   "try_on_claimed",
+  "try_on_failed",
 ]);
 
 /** Meta's standard event for each of ours that is one; the rest go to it as custom events. */

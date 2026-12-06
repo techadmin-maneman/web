@@ -4,6 +4,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { colourOf } from "../../../packages/brand/colours.ts";
+import { NOTICE_SECTIONS } from "../../../src/config/notice-sections.ts";
 import { myDataPage, PAGE_COLOURS } from "../../../src/domain/privacy/my-data-page.ts";
 
 const EXPORTED = new Date("2026-10-04T12:00:00.000Z");
@@ -109,6 +110,16 @@ describe("the readable copy of a client's data", () => {
     expect(page).toContain("Where it stands\n Declined");
     expect(page).not.toContain("Not signed");
     expect(page).not.toContain('{"hairline"');
+  });
+
+  // photo-v8 records the try-on section's words as gate-v8 shows them (ADR 0362): given twice, they read as two notices.
+  it("gives a try-on's notice section once, the gate's notice its line alone", () => {
+    const tryOn = { state: "ready", photo_consent_version: "photo-v8", gate_notice: "gate-v8" };
+    const page = read(myDataPage({ ...held, try_ons: [tryOn] }, EXPORTED));
+    const [first] = NOTICE_SECTIONS["try-on"].rows;
+    expect(page.split(`${first.label}: ${first.says}`)).toHaveLength(2);
+    expect(page).toContain("What you were shown\n By using this photo, you agree to our try-on notice. ");
+    expect(page).toContain("What you were shown on sending\n By sending it, you agree to our try-on notice. \n");
   });
 
   it("names a hair system by its name, leaving its code to the file", () => {

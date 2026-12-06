@@ -50,7 +50,9 @@ from WhatsApp's receipt for the message carrying it.
    who declined the cookie bar at the claim, whose GA4 IDs are never kept. Each platform's sends wait, are retried and
    are given up as the conversions' are, in a cron job of their own (`retarget_signals`, every five minutes). Meta
    takes one up to a week old, GA4 up to three days. In test mode Meta's go to Test Events and GA4's to its validation
-   server, so nothing counts.
+   server, so nothing counts. GA4's collect endpoint answers 2xx to every send it receives, with a wrong secret or
+   stream too, so a wrong GA4 secret is never refused or alerted: it is checked in GA4 itself (Realtime, or DebugView
+   on staging) once set.
 7. **The notice.** The signal goes only for a try-on whose first look was claimed under a notice that tells of it:
    `AD_SHARING_GATE_NOTICES` in `src/config/notices.ts`, `gate-v8` alone today, to which a later notice is added by
    name. The claim keeps its gate notice on the job (`tryon_jobs.gate_notice`); a look claimed under `gate-v7`, or

@@ -66,6 +66,8 @@ Nothing here needs a release. The first two have dates.
     stream (`G-4FDVTM1EHH`) › Measurement Protocol API secrets, a secret named `mm-api`; set it as
     `GA4_MP_API_SECRET` (`npx wrangler secret put GA4_MP_API_SECRET --env staging`). Until it is set staging's GA4
     signals wait; Meta's go with the conversions' secrets.
+  - **Developer, once each secret is set:** see the first `tryon_look_shared` in GA4 (Realtime on production,
+    DebugView on staging). GA4 answers a wrong secret as it does a right one, so nothing of ours notices one.
   - **Owner:** keep `tryon_look_shared` off GA4's key events, so Google Ads never imports it as a conversion.
   - **The audiences, made:** Meta's "RT - Try-on look shared 30d, no lead" (`120262156356970370`) and GA4's "RT -
     Try-on look shared 30d, no lead" ([tracking](tracking.md), "A try-on look shared"); targeted only once the owner

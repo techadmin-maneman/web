@@ -253,6 +253,25 @@ test("with the cookie bar accepted, the claim names GA4's visitor, and no try-on
   expect(await page.evaluate(() => Reflect.get(window, "fbqCalls") as unknown)).toEqual([]);
 });
 
+test("with the cookie bar accepted, a try-on that fails tells the Meta Pixel nothing", async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("mm-ad-consent", "granted");
+    const calls: unknown[][] = [];
+    Reflect.set(window, "fbqCalls", calls);
+    Reflect.set(window, "fbq", (...args: unknown[]) => calls.push(args));
+  });
+  await mockApi(page, {
+    status: { status: 200, json: { job_id: JOB, state: "failed", failure_code: "render_failed" } },
+  });
+  await visit(page, "/try");
+  await throughToGate(page);
+  await sendFromGate(page, MOBILE);
+  await page.clock.runFor(3_000);
+  await expect(page.getByRole("heading", { name: siteCopy.tryOn.error.kinds.renderFailed.title })).toBeVisible();
+  expect((await analyticsEvents(page)).map(([name]) => name)).toContain("try_on_failed");
+  expect(await page.evaluate(() => Reflect.get(window, "fbqCalls") as unknown)).toEqual([]);
+});
+
 // The look was on WhatsApp only; the page that proved the number now shows it too, once ready (ADR 0214).
 test("the look, once ready, is shown beside the photograph, and still goes to WhatsApp", async ({ page }) => {
   const look = "/api/result/signed-look";

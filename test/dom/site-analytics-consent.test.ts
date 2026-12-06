@@ -36,3 +36,15 @@ describe("a Meta Pixel already running", () => {
     expect(fbq).toHaveBeenCalledWith("track", "Contact");
   });
 });
+
+// A try-on reaches an ad platform only once its look is shared, from the server (ADR 0362): none of its steps on the page.
+describe("the try-on's steps, with the cookie bar accepted", () => {
+  it("go to GA4 alone, a failed try-on too", () => {
+    answerConsent("granted");
+    track({ name: "try_on_started" });
+    track({ name: "try_on_gate_shown" });
+    track({ name: "try_on_claimed" });
+    track({ name: "try_on_failed", failure_code: "render_failed" });
+    expect(fbq.mock.calls.filter(([command]) => command !== "consent")).toEqual([]);
+  });
+});

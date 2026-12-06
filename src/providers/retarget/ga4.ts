@@ -70,7 +70,8 @@ export function createGa4Signals(
           : { kind: "retry", error: answer.message };
       }
       if (answer.status >= 500 || answer.status === 429) return { kind: "retry", error: String(answer.status) };
-      // A wrong secret or stream is answered as any other bad request: every send would fail the same way.
+      // GA4 answers 2xx to every send it receives, a wrong secret too; a 401 or 403 comes from in front of it, and
+      // would refuse every send alike.
       if (answer.status === 401 || answer.status === 403) return { kind: "held", error: String(answer.status) };
       if (!answer.ok) return { kind: "refused", error: String(answer.status) };
       if (!testMode) return { kind: "sent" };
