@@ -25,16 +25,11 @@ pincode opens, and only a pincode we serve gets Book.
    try-on, is sent no code.
 3. **The proved number reads as set.** Once the code is entered, the name and number show as text, with "Confirmed ·
    Change", and the two agreements go: they were given with Continue. Change brings the form back, the agreements with
-   it, and the number needs a new code. The same name and number again sends only the code, and no second lead. While
-   the code waits, it stays for the number it went to: a name or an agreement changed meanwhile is kept as the code is
-   confirmed, and asks no new code.
+   it, and the number needs a new code. The same name and number again sends only the code, and no second lead. While the code waits, it stays for the number it went to: a name changed meanwhile goes on with it, with no second lead and no new code, and an agreement unticked stops it there.
 4. **Book is the Lead.** The pincode opens on the same step. For a pincode we serve, "Book your free consultation →"
    posts `POST /api/lead/served` with the proof, the pincode and an event ID. The lead takes the pincode's city, and
-   `lead_submit` is recorded under that ID, once for each lead. The answer says whether this press counted it, and only
-   then does the browser send `generate_lead` and the Pixel's `Lead` with the same ID: not after a reload, another
-   pincode or the list and back, nor for a client's number. It asks no Turnstile: the code was asked with one, and the
-   proof is the check. Its idempotency key is the event ID. Back and Book again with nothing changed sends nothing. A
-   proof more than 30 minutes old is refused; the page says so, and sends a new code with the area kept.
+   `lead_submit` is recorded under that ID, once for each lead. The answer says whether this press counted it for the ads, and only then does the browser send `generate_lead` and the Pixel's `Lead` with the same ID: not after a reload, another pincode or the list and back, nor for a client's number, a test record, or someone who asked that nothing more of theirs go to Google or Meta. One number may press Book ten times a day. It asks no Turnstile: the code was asked with one, and the
+   proof is the check. Its idempotency key is the event ID. Back and Book again with nothing changed sends nothing. A proof more than 30 minutes old is refused; a new code is sent with the area kept, and its field says why.
 5. **A pincode we do not serve goes to the list at once.** It is no ad Lead.
 6. **Words.** The page reuses its own: Continue, "Book your free consultation →", and the code's field. Three are
    new: "Confirm my number", "Confirmed", and "Your WhatsApp code has expired. We’ve sent a new one." for a proof Book
