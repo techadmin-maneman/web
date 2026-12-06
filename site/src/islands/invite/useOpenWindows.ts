@@ -19,7 +19,8 @@ export function useOpenWindows(pincode: string, plan: Plan) {
   const [answers, setAnswers] = useState<Partial<Record<Plan, OpenDays>>>({});
   const [failures, setFailures] = useState<Partial<Record<Plan, boolean>>>({});
   const [refused, setRefused] = useState<ReadonlySet<string>>(new Set());
-  const [paysInApp, setPaysInApp] = useState(false);
+  // As production takes it, until the API answers.
+  const [paysInApp, setPaysInApp] = useState(true);
 
   const load = useCallback(
     async (fresh: boolean) => {

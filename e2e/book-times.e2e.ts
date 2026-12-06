@@ -89,6 +89,12 @@ test("a Continue pressed while the times load waits for them, and times that nev
   await page.clock.runFor(21_000);
   await expect(page.getByText(referral.errors.network)).toBeVisible();
   await expect(page.getByRole("button", { name: bookingWords.next })).toBeVisible();
+
+  // The other plan asks for its own times, and says how it is paid for before they come.
+  await page.getByRole("radio", { name: "Consultation and fit" }).check();
+  await expect(page.getByText(referral.consultation.plan.oneVisitInAppNote)).toBeVisible();
+  await expect(page.getByText(referral.errors.network)).toHaveCount(0);
+  expect(asked).toBe(2);
 });
 
 // Forward goes to the address past a plan changed at the visit, whose times are still loading.

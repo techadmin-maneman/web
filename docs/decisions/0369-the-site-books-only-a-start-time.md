@@ -16,8 +16,8 @@ with no start, which the rest of the system no longer plans by. The owner approv
 ## Decision
 
 1. **Times only.** Nothing shows under Time until the times load, but the room a whole day's take is kept
-   (`--flow-times-h`), so the button and an invite's address keep their places as they come in. The windows remain only
-   as the headings the times are listed under.
+   (`--flow-times-h`, less the evening's for the one visit), so the button and an invite's address keep their places as
+   they come in. The windows remain only as the headings the times are listed under.
 2. **Times that fail to load say why.** The form's existing line, "We couldn't reach Mane Man. Check your connection
    and try again.", shows above the button as soon as they fail. An answer that takes longer than 20 seconds, as long as
    a booking waits, has failed.
@@ -36,5 +36,7 @@ with no start, which the rest of the system no longer plans by. The owner approv
 - The box Cloudflare's check sits in takes no room in the booking forms until its widget shows, as in a city's hero
   ([0364](0364-the-form-in-the-city-hero.md)): it moved the button 16 px as the form was first touched, which a button
   pressed to wait would show.
+- Until the times load, the one visit says it is paid for in the app, as production takes it
+  ([0358](0358-the-fit-is-paid-before-it-starts.md)): it said a payment link, and moved the page as it was corrected.
 - `WindowChoice` is deleted from `@maneman/ui`: the site was the last to draw it.
 - Tests: `e2e/book-times.e2e.ts`, `test/node/site/site-booking.test.ts`.

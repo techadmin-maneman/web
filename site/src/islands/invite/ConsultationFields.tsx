@@ -165,8 +165,9 @@ export function DayStarts({
   }));
   const any = periods.some((period) => period.times.length > 0);
   if (open !== null && !any) return null;
+  const roomToCome = windows.length < consultation.windows.length ? styles.oneVisitToCome : styles.timesToCome;
   return (
-    <Fieldset legend={consultation.window} legendLook="caps" className={any ? undefined : styles.timesToCome}>
+    <Fieldset legend={consultation.window} legendLook="caps" className={any ? undefined : roomToCome}>
       {any && (
         <TimeChoice
           name="start"

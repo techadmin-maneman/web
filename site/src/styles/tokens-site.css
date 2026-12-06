@@ -248,6 +248,7 @@
   /* Time and a whole day's starts, half an hour apart from 9 am to 6:30 pm, as the working hours first set give: kept
      while they load, so nothing beneath them moves as they come in. */
   --flow-times-h: 502px;
+  --flow-evening-h: 144px; /* the evening's, of those */
 }
 
 @media (min-width: 761px) {
