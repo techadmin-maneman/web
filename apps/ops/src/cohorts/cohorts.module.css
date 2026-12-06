@@ -15,7 +15,7 @@
 
 /* The day a member joined, "18 Sep", and a number to call, on one line however narrow the drawer leaves its column. */
 .members td:nth-child(4),
-.calls td:nth-child(3) {
+.calls td:nth-child(2) {
   white-space: nowrap;
 }
 

@@ -150,12 +150,16 @@ for (const size of [
     await expect(check).toContainText("Hi {first name}, still thinking it over?");
     expect(await axeViolations(page)).toEqual([]);
 
+    // Picking a template changes what it reaches, never where the choices stand: a second tap would pick the other.
+    const choice = check.getByRole("radio", { name: "Book a free consultation" });
+    const stood = await choice.boundingBox();
     await check.getByRole("radio", { name: "Back to the app" }).check();
     await expect(check).toContainText(copy.send.reach(0, 3, 1));
     await expect(check).toContainText(copy.send.hadIt(1));
+    expect(await choice.boundingBox()).toEqual(stood);
     await expect(check.getByRole("button", { name: review.send })).toBeDisabled();
 
-    await check.getByRole("radio", { name: "Book a free consultation" }).check();
+    await choice.check();
     const confirmed = page.waitForRequest((request) => request.method() === "POST");
     await check.getByRole("button", { name: review.send }).click();
     expect((await confirmed).postDataJSON()).toEqual({ template: "cohort_consultation_v1", confirm: true });
@@ -173,6 +177,28 @@ for (const size of [
     expect(await axeViolations(page)).toEqual([]);
     await drawer.getByRole("button", { name: DISMISS.back }).click();
     await expect(calls).toBeFocused();
+  });
+
+  test(`keeps a full cohort's message, its call list and the way back in view, at ${String(size.width)}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(size);
+    const ids = Array.from({ length: 50 }, (_each, at) => `55555555-5555-4555-8555-${String(at).padStart(12, "0")}`);
+    const members = ids.map((id) => ({ ...MEMBERS.members[0], id }));
+    const calls = ids.map((id) => ({ ...CALLS.calls[0], id }));
+    await answer(page, {
+      "GET /api/cohorts": json(COHORTS),
+      "GET /api/cohorts/{id}": json({ ...MEMBERS, members }),
+      "GET /api/cohorts/{id}/calls": json({ calls }),
+    });
+    await page.goto("/cohorts");
+    await page.getByRole("button", { name: copy.open("Booked, never paid") }).click();
+    const drawer = page.getByRole("dialog");
+    await expect(drawer.getByRole("link")).toHaveCount(50);
+    await expect(drawer.getByRole("button", { name: copy.send.open })).toBeInViewport({ ratio: 1 });
+    await drawer.getByRole("button", { name: copy.calls.open }).click();
+    await expect(drawer.getByRole("link")).toHaveCount(100);
+    await expect(drawer.getByRole("button", { name: DISMISS.back })).toBeInViewport({ ratio: 1 });
   });
 
   // The cross goes while a message is sent, and took its head's height with it: the check jumped up under the finger.

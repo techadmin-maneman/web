@@ -75,6 +75,8 @@ let sends: { template: string; confirm: boolean }[];
 /** The send's answer, where a test makes the API refuse it: every ask of it, or only its confirm. */
 let refusing: string | null;
 let refusingConfirm: string | null;
+/** What a preview gets in place of an answer, where a test has it fail. */
+let failing: (() => Promise<Response>) | null;
 /** What every send's answer waits for, where a test holds it back. */
 let held: Promise<unknown>;
 /** The reach every ask gives, where a test sets it. */
@@ -94,6 +96,7 @@ beforeEach(() => {
   sends = [];
   refusing = null;
   refusingConfirm = null;
+  failing = null;
   held = Promise.resolve();
   reach = null;
   vi.stubGlobal(
@@ -106,6 +109,7 @@ beforeEach(() => {
           confirm: boolean;
         };
         sends.push(asked);
+        if (failing !== null && !asked.confirm) return failing();
         const refusal = refusing ?? (asked.confirm ? refusingConfirm : null);
         return held.then(() =>
           refusal === null
@@ -327,6 +331,57 @@ describe("a cohort's WhatsApp message", () => {
     expect(buttonIn(drawer(), review.send)?.disabled).toBe(true);
     await press(buttonIn(drawer(), DISMISS.cancel));
     expect(namesIn(drawer())).toHaveLength(3);
+  });
+
+  it("says only why the cohort cannot be sent it, where counting again is refused too", async () => {
+    await openCohort();
+    await press(buttonIn(drawer(), copy.send.open));
+    refusingConfirm = "nobody_to_send";
+    failing = () =>
+      Promise.resolve(Response.json({ error: { code: "not_found", request_id: "r-3" } }, { status: 404 }));
+    await press(buttonIn(drawer(), review.send));
+
+    expect(drawer()?.textContent).toContain(copy.send.errors.not_found);
+    expect(drawer()?.textContent).not.toContain(copy.send.errors.nobody_to_send);
+  });
+
+  // Nothing is sent by asking, so an ask that gets no answer is not a send that may have gone through.
+  it.each([
+    ["the API gives none", () => Promise.reject(new TypeError("Failed to fetch"))],
+    [
+      "the API fails",
+      () => Promise.resolve(Response.json({ error: { code: "unavailable", request_id: "r-4" } }, { status: 503 })),
+    ],
+  ])("says who it reaches could not be read where %s, and reads it again on asking", async (_why, fails) => {
+    failing = fails;
+    await openCohort();
+    await press(buttonIn(drawer(), copy.send.open));
+    expect(drawer()?.textContent).toContain(states.failed);
+    expect(drawer()?.textContent).not.toContain(copy.send.errors.unconfirmed);
+    expect(buttonIn(drawer(), review.send)).toBeUndefined();
+    expect(buttonIn(drawer(), DISMISS.cancel)).toBeDefined();
+
+    failing = null;
+    const answer = holdAnswers();
+    await press(buttonIn(drawer(), states.retry));
+    expect(document.activeElement?.getAttribute("aria-label")).toBe(copy.send.open);
+    await answer.go();
+    expect(drawer()?.textContent).toContain(copy.send.reach(1, 3, 1));
+    expect(sends.every((each) => !each.confirm)).toBe(true);
+  });
+
+  // Above the choices, the figures pushed them down under the finger as one was picked.
+  it("gives a template's figures under the choices, said as one is picked", async () => {
+    await openCohort();
+    await press(buttonIn(drawer(), copy.send.open));
+    const figures = drawer()?.querySelector('[role="status"]');
+    expect(figures?.textContent).toBe(copy.send.reach(1, 3, 1));
+    const last = [...(drawer()?.querySelectorAll('input[type="radio"]') ?? [])].at(-1);
+    expect(last?.compareDocumentPosition(figures ?? document)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+
+    await press(drawer()?.querySelector<HTMLInputElement>('input[type="radio"]:not(:checked)'));
+    expect(drawer()?.querySelector('[role="status"]')).toBe(figures);
+    expect(figures?.textContent).toBe(`${copy.send.reach(0, 3, 1)}${copy.send.hadIt(1)}`);
   });
 
   it("says why a confirm was refused, and can be confirmed again", async () => {

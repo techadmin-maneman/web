@@ -14,6 +14,7 @@ export function FormDrawer({
   titleId,
   onClose,
   busy = false,
+  foot,
   children,
 }: {
   /** What it acts on: a row's name, "Rohit Malhotra", or what it makes. */
@@ -23,12 +24,14 @@ export function FormDrawer({
   readonly onClose: () => void;
   /** While what it sends is on its way, it stays open: neither the cross nor Escape closes it. */
   readonly busy?: boolean;
+  /** Its actions, pinned at its foot, where what it holds may run past the window: a long list (./Drawer.tsx). */
+  readonly foot?: ReactNode;
   readonly children: ReactNode;
 }) {
   const own = useId();
   const id = titleId ?? own;
   return createPortal(
-    <Drawer titleId={id} title={title} close={busy ? null : CLOSE} onDismiss={onClose}>
+    <Drawer titleId={id} title={title} close={busy ? null : CLOSE} onDismiss={onClose} foot={foot}>
       <InDrawer value>{children}</InDrawer>
     </Drawer>,
     document.body,

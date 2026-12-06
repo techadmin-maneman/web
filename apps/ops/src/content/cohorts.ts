@@ -53,6 +53,6 @@ export const cohorts = {
     open: "Call list",
     rule: "Call only about their own visit, quote or problem. Never a sales pitch.",
     none: "No one to call.",
-    columns: { name: "Client", city: "City", mobile: "Number" },
+    columns: { name: "Client", mobile: "Number", city: "City" },
   },
 } as const;

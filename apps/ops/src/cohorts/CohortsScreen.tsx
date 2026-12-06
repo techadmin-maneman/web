@@ -5,6 +5,7 @@
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
+import { BackButton } from "@maneman/ui/CancelButton";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { FormDrawer } from "@maneman/ui/FormDrawer";
 import { NoValue } from "@maneman/ui/NoValue";
@@ -15,13 +16,14 @@ import { FIGURE, Table, TableScroll } from "@maneman/ui/Table";
 import { Narrowing, SortHeads, TableEnd } from "@maneman/ui/TableTools";
 import { TextButton, textLinkLook } from "@maneman/ui/TextLink";
 import { Toast } from "@maneman/ui/Toast";
+import { useFocusOnMount } from "@maneman/ui/useFocusOnMount";
 import { useLoad } from "@maneman/ui/useLoad";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { useTableView, type Column, type TableView } from "@maneman/ui/useTableView";
 import { apiNow } from "@maneman/web-kit/clock";
 import { indiaClock, indiaDate, listDate, todayInIndia, yearInIndia } from "@maneman/web-kit/dates";
 import { quantity } from "@maneman/web-kit/figures";
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useId, useState, type ReactNode } from "react";
 import form from "@maneman/ui/forms.module.css";
 import { clients } from "../content/clients.ts";
 import { cohorts as copy } from "../content/cohorts.ts";
@@ -134,40 +136,35 @@ function MembersTable({ view, titleId }: { view: TableView<CohortMember>; titleI
 /** What the drawer opens in place of the members: the check before the cohort's message, or those to call. */
 type Opened = "send" | "calls";
 
+const WAYS = [
+  { opens: "send", route: "POST /api/cohorts/{id}/sends", icon: ACTION_ICONS.send, label: copy.send.open },
+  { opens: "calls", route: "GET /api/cohorts/{id}/calls", icon: ACTION_ICONS.phone, label: copy.calls.open },
+] as const;
+
 /**
- * Under the members, what opens in their place, as the caller may reach it. Drawn anew with the members, it gives the
- * keyboard to the one they came back from.
+ * At the drawer's foot under the members, what opens in their place. Drawn anew with the members, it gives the keyboard
+ * to the one they came back from.
  */
-function MembersFoot({ from, onOpen }: { from: Opened | null; onOpen: (opened: Opened) => void }) {
-  const access = useAccess();
-  const foot = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (from !== null) foot.current?.querySelector<HTMLButtonElement>(`[data-opens="${from}"]`)?.focus();
-  }, [from]);
-  const ways = [
-    { opens: "send", route: "POST /api/cohorts/{id}/sends", icon: ACTION_ICONS.send, label: copy.send.open },
-    { opens: "calls", route: "GET /api/cohorts/{id}/calls", icon: ACTION_ICONS.phone, label: copy.calls.open },
-  ] as const;
-  const open = ways.filter(({ route }) => access.mayCall(route));
-  if (open.length === 0) return null;
-  return (
-    <div className={form.recordFoot} ref={foot}>
-      {open.map(({ opens, icon, label }) => (
-        <Button
-          key={opens}
-          data-opens={opens}
-          icon={icon}
-          variant="outline"
-          size="small"
-          onClick={() => {
-            onOpen(opens);
-          }}
-        >
-          {label}
-        </Button>
-      ))}
-    </div>
-  );
+function MembersFoot(props: {
+  readonly ways: readonly (typeof WAYS)[number][];
+  readonly from: Opened | null;
+  readonly onOpen: (opened: Opened) => void;
+}) {
+  const cameFrom = useFocusOnMount<HTMLButtonElement>();
+  return props.ways.map(({ opens, icon, label }) => (
+    <Button
+      key={opens}
+      ref={opens === props.from ? cameFrom : null}
+      icon={icon}
+      variant="outline"
+      size="small"
+      onClick={() => {
+        props.onOpen(opens);
+      }}
+    >
+      {label}
+    </Button>
+  ));
 }
 
 /** Before its members have come. */
@@ -185,11 +182,23 @@ function OpenCohort(props: { cohort: Cohort; onClose: () => void }) {
   // Kept here, so the members come back from the message or the call list as they were searched and narrowed.
   const members = loaded.state === "loaded" ? loaded.value.members : NO_MEMBERS;
   const table = useTableView(members, MEMBER_COLUMNS, { search: (member) => member.name });
+  const access = useAccess();
+  const ways = WAYS.filter(({ route }) => access.mayCall(route));
   const back = () => {
     setOpened(null);
   };
+  const open = (next: Opened) => {
+    setFrom(next);
+    setSaid(null);
+    setOpened(next);
+  };
+  let foot: ReactNode;
+  if (opened === "calls") foot = <BackButton onClick={back} />;
+  else if (opened === null && members.length > 0 && ways.length > 0) {
+    foot = <MembersFoot ways={ways} from={from} onOpen={open} />;
+  }
   return (
-    <FormDrawer title={props.cohort.name} titleId={titleId} busy={sending[0]} onClose={props.onClose}>
+    <FormDrawer title={props.cohort.name} titleId={titleId} busy={sending[0]} foot={foot} onClose={props.onClose}>
       {opened === "send" && (
         <CohortSend
           cohortId={props.cohort.id}
@@ -201,22 +210,12 @@ function OpenCohort(props: { cohort: Cohort; onClose: () => void }) {
           onBack={back}
         />
       )}
-      {opened === "calls" && <CohortCalls cohortId={props.cohort.id} onBack={back} />}
+      {opened === "calls" && <CohortCalls cohortId={props.cohort.id} />}
       {opened === null && (
         <>
           {loaded.state === "loading" && <PanelLoading />}
           {loaded.state === "failed" && <PanelFailed onRetry={retry} requestId={loaded.requestId} />}
           {loaded.state === "loaded" && <MembersTable view={table} titleId={titleId} />}
-          {members.length > 0 && (
-            <MembersFoot
-              from={from}
-              onOpen={(next) => {
-                setFrom(next);
-                setSaid(null);
-                setOpened(next);
-              }}
-            />
-          )}
           {said !== null && <Toast>{said}</Toast>}
         </>
       )}

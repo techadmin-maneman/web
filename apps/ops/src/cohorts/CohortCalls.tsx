@@ -2,7 +2,6 @@
 // them and never turned our WhatsApp off, each with their number. A call is about their own visit, quote or problem,
 // never a sales pitch (India's telemarketing rules), and the list says so first.
 
-import { BackButton } from "@maneman/ui/CancelButton";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { NoValue } from "@maneman/ui/NoValue";
 import { Notice } from "@maneman/ui/Notice";
@@ -16,7 +15,6 @@ import { useFocusOnMount } from "@maneman/ui/useFocusOnMount";
 import { useLoad } from "@maneman/ui/useLoad";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
 import { useCallback, useId } from "react";
-import form from "@maneman/ui/forms.module.css";
 import { clients } from "../content/clients.ts";
 import { cohorts as words } from "../content/cohorts.ts";
 import { OpsLink } from "../frame/Shell.tsx";
@@ -29,8 +27,8 @@ const copy = words.calls;
 
 const COLUMNS: readonly Column<CohortCall>[] = [
   { label: copy.columns.name, sort: (call) => call.name },
-  { label: copy.columns.city, sort: (call) => call.city ?? "", choice: (call) => call.city ?? "" },
   { label: copy.columns.mobile },
+  { label: copy.columns.city, sort: (call) => call.city ?? "", choice: (call) => call.city ?? "" },
 ];
 
 function CallsTable({ calls, titleId }: { calls: readonly CohortCall[]; titleId: string }) {
@@ -56,12 +54,12 @@ function CallsTable({ calls, titleId }: { calls: readonly CohortCall[]; titleId:
                       {call.name}
                     </OpsLink>
                   </RowHead>
-                  <td>{call.city ?? <NoValue />}</td>
                   <td>
                     <TextLink compact href={`tel:${call.mobile}`} aria-label={clients.callLabel(call.name, mobile)}>
                       {mobile}
                     </TextLink>
                   </td>
+                  <td>{call.city ?? <NoValue />}</td>
                 </tr>
               );
             })}
@@ -73,7 +71,7 @@ function CallsTable({ calls, titleId }: { calls: readonly CohortCall[]; titleId:
   );
 }
 
-export function CohortCalls(props: { readonly cohortId: number; readonly onBack: () => void }) {
+export function CohortCalls(props: { readonly cohortId: number }) {
   const read = useCallback(() => cohortsApi.calls(props.cohortId), [props.cohortId]);
   const [loaded, retry] = useLoad(read);
   const heading = useFocusOnMount<HTMLHeadingElement>();
@@ -87,9 +85,6 @@ export function CohortCalls(props: { readonly cohortId: number; readonly onBack:
       {loaded.state === "loading" && <PanelLoading />}
       {loaded.state === "failed" && <PanelFailed onRetry={retry} requestId={loaded.requestId} />}
       {loaded.state === "loaded" && <CallsTable calls={loaded.value.calls} titleId={titleId} />}
-      <div className={form.recordFoot}>
-        <BackButton onClick={props.onBack} />
-      </div>
     </>
   );
 }

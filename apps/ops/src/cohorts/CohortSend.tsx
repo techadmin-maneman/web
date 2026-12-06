@@ -4,11 +4,11 @@
 // placeholder and a link WhatsApp draws as a button written out, as the launch panel's is.
 
 import { CancelButton } from "@maneman/ui/CancelButton";
-import { CheckPanel } from "@maneman/ui/CheckPanel";
+import { CheckLine, CheckPanel } from "@maneman/ui/CheckPanel";
 import { ChoiceGroup, Radio } from "@maneman/ui/Field";
 import { MessagePreview } from "@maneman/ui/MessagePreview";
 import { Refusal } from "@maneman/ui/Refusal";
-import { PanelLoading } from "@maneman/ui/States";
+import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { useFocusOnMount } from "@maneman/ui/useFocusOnMount";
 import { errorText } from "@maneman/web-kit/refusal";
 import { useEffect, useId, useState } from "react";
@@ -28,20 +28,30 @@ const copy = words.send;
 const bookingUrl = BOOKING_URL[import.meta.env.MM_ENV];
 const TEMPLATES = COHORT_TEMPLATES;
 
+/** Why the API would not send a template. Any other answer is a failure: what it would do is asked again. */
+const REFUSALS: readonly string[] = ["not_permitted", "not_found", "template_awaiting"];
+
 /** What a template would do, or why the API would not send it. */
 type Asked = CohortSendResult | { readonly code: string };
+
+type Preview =
+  | { readonly state: "asking" }
+  | { readonly state: "failed"; readonly requestId: string | null }
+  | { readonly state: "asked"; readonly each: ReadonlyMap<CohortTemplate, Asked> };
 
 const messageOf = (template: CohortTemplate) => renderMessage(template, ["{first name}", bookingUrl]) ?? "";
 
 /** What each template would do, asked at once, so choosing between them changes the figures at once. */
-async function askEach(cohortId: number): Promise<ReadonlyMap<CohortTemplate, Asked>> {
-  const answers = await Promise.all(TEMPLATES.map((template) => cohortsApi.send(cohortId, template, false)));
-  return new Map(
-    TEMPLATES.map((template, at) => {
-      const answer = answers[at];
-      return [template, answer?.ok === true ? answer.body : { code: answer?.code ?? "unknown" }];
-    }),
+async function askEach(cohortId: number): Promise<Preview> {
+  const answers = await Promise.all(
+    TEMPLATES.map(async (template) => ({ template, answer: await cohortsApi.send(cohortId, template, false) })),
   );
+  const each = new Map<CohortTemplate, Asked>();
+  for (const { template, answer } of answers) {
+    if (!answer.ok && !REFUSALS.includes(answer.code)) return { state: "failed", requestId: answer.requestId };
+    each.set(template, answer.ok ? answer.body : { code: answer.code });
+  }
+  return { state: "asked", each };
 }
 
 const linesOf = (asked: Asked) =>
@@ -52,14 +62,22 @@ const linesOf = (asked: Asked) =>
         ...(asked.had_it > 0 ? [copy.hadIt(asked.had_it)] : []),
       ];
 
-/** While what each template would do is asked: it takes the keyboard, and can be left. */
-function Asking({ onBack }: { onBack: () => void }) {
+/** While what each template would do is asked, or where it could not be: it takes the keyboard, and can be left. */
+function Asking(props: { readonly preview: Preview; readonly onRetry: () => void; readonly onBack: () => void }) {
   const panel = useFocusOnMount<HTMLDivElement>();
+  const retry = () => {
+    panel.current?.focus();
+    props.onRetry();
+  };
   return (
     <div ref={panel} tabIndex={-1} role="group" aria-label={copy.open}>
-      <PanelLoading />
+      {props.preview.state === "failed" ? (
+        <PanelFailed onRetry={retry} requestId={props.preview.requestId} />
+      ) : (
+        <PanelLoading />
+      )}
       <div className={form.recordFoot}>
-        <CancelButton onClick={onBack} />
+        <CancelButton onClick={props.onBack} />
       </div>
     </div>
   );
@@ -74,23 +92,29 @@ export function CohortSend(props: {
 }) {
   const { cohortId, onSent, onBack } = props;
   const [busy, once] = props.sending;
-  const [asked, setAsked] = useState<ReadonlyMap<CohortTemplate, Asked> | null>(null);
+  const [preview, setPreview] = useState<Preview>({ state: "asking" });
+  const [attempt, setAttempt] = useState(0);
   const [template, setTemplate] = useState<CohortTemplate>("cohort_consultation_v1");
   const [refused, setRefused] = useState<string | null>(null);
   const name = useId();
 
   useEffect(() => {
     let current = true;
-    void askEach(cohortId).then((each) => {
-      if (current) setAsked(each);
+    void askEach(cohortId).then((answer) => {
+      if (current) setPreview(answer);
     });
     return () => {
       current = false;
     };
-  }, [cohortId]);
+  }, [cohortId, attempt]);
 
-  const chosen = asked?.get(template);
-  if (chosen === undefined) return <Asking onBack={onBack} />;
+  const retry = () => {
+    setRefused(null);
+    setPreview({ state: "asking" });
+    setAttempt((count) => count + 1);
+  };
+  const chosen = preview.state === "asked" ? preview.each.get(template) : undefined;
+  if (chosen === undefined) return <Asking preview={preview} onRetry={retry} onBack={onBack} />;
 
   const send = () =>
     once(async () => {
@@ -102,14 +126,13 @@ export function CohortSend(props: {
       }
       setRefused(answer.code);
       // Sent by someone else meanwhile, or their reach changed: the figures it was confirmed on are counted again.
-      if (answer.code === "nobody_to_send") setAsked(await askEach(cohortId));
+      if (answer.code === "nobody_to_send") setPreview(await askEach(cohortId));
     });
 
   return (
     <>
       <CheckPanel
         question={copy.question}
-        lines={linesOf(chosen)}
         busy={busy}
         ready={!("code" in chosen) && chosen.sending > 0}
         onSend={() => void send()}
@@ -130,9 +153,17 @@ export function CohortSend(props: {
           ))}
         </ChoiceGroup>
         <MessagePreview>{messageOf(template)}</MessagePreview>
+        {/* Under the choices, so picking one never moves them, and said as it changes. */}
+        <div role="status">
+          {linesOf(chosen).map((line) => (
+            <CheckLine key={line}>{line}</CheckLine>
+          ))}
+        </div>
         {"code" in chosen && <Refusal className={form.error} said={errorText(copy.errors, chosen)} />}
       </CheckPanel>
-      {refused !== null && <Refusal className={form.error} said={errorText(copy.errors, { code: refused })} />}
+      {refused !== null && !("code" in chosen) && (
+        <Refusal className={form.error} said={errorText(copy.errors, { code: refused })} />
+      )}
     </>
   );
 }
