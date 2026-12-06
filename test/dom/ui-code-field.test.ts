@@ -7,12 +7,15 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { CodeField } from "../../packages/ui/CodeField.tsx";
 
-/** The selectors of the code field's rules. */
-const selectors = [
+/** The code field's rules, as their selectors and their declarations. */
+const rules = [
   ...readFileSync("packages/ui/code-field.module.css", "utf8")
     .replace(/\/\*[\s\S]*?\*\//g, "")
-    .matchAll(/([^{}@]+)\{[^{}]*\}/g),
-].map(([, selector = ""]) => selector.trim());
+    .matchAll(/([^{}@]+)\{([^{}]*)\}/g),
+].map(([, selector = "", body = ""]) => ({ selector: selector.trim(), body }));
+
+const WRONG = '[data-invalid="true"]';
+const NEXT = '[data-next="true"]';
 
 /** Which boxes are marked next, by their place. */
 function nextBoxes(value: string): number[] {
@@ -35,10 +38,28 @@ describe("CodeField", () => {
     expect(nextBoxes("123456")).toEqual([5]);
   });
 
+  // Gilt is for ink alone, and on paper reads at 2.3:1: under the 3:1 a focus indicator needs (WCAG 1.4.11).
+  it("marks the next box as every control's focus is ringed, unless an app sets its own", () => {
+    const field = rules.find((rule) => rule.selector === ".field");
+    expect(field?.body).toContain("--code-box-next: var(--focus-colour);");
+    expect(field?.body).toContain("--code-box-next-width: var(--focus-width);");
+  });
+
   // The designs draw every box of a wrong code in the error colour, the one typed last as well.
-  it("draws the next box as the others once the code is marked wrong", () => {
-    const next = selectors.filter((selector) => selector.includes('[data-next="true"]'));
-    expect(next.length).toBeGreaterThan(0);
-    for (const selector of next) expect(selector).toContain(':not([data-invalid="true"])');
+  it("draws a wrong code's next box in the error colour, never the cue's", () => {
+    const cue = rules.filter((rule) => rule.selector.includes(NEXT) && rule.body.includes("var(--code-box-next)"));
+    expect(cue.length).toBeGreaterThan(0);
+    for (const rule of cue) expect(rule.selector).toContain(`:not(${WRONG})`);
+  });
+
+  // A wrong code keeps its digits in the client app and on the site, so no caret shows where focus is.
+  it("still shows focus on a wrong code: its next box's line is drawn wider, in the error colour", () => {
+    const focused = rules.find(
+      (rule) =>
+        rule.selector.includes(`.field${WRONG}:focus-within`) &&
+        rule.selector.includes(NEXT) &&
+        rule.body.includes("var(--status-error)"),
+    );
+    expect(focused?.body).toContain("var(--code-box-next-width)");
   });
 });
