@@ -11,9 +11,11 @@ import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { Table, TableScroll } from "@maneman/ui/Table";
 import { Narrowing, SortHeads, TableEnd } from "@maneman/ui/TableTools";
 import { TextLink, textLinkLook } from "@maneman/ui/TextLink";
+import { typeLook } from "@maneman/ui/type";
+import { useFocusOnMount } from "@maneman/ui/useFocusOnMount";
 import { useLoad } from "@maneman/ui/useLoad";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
-import { useCallback } from "react";
+import { useCallback, useId } from "react";
 import form from "@maneman/ui/forms.module.css";
 import { clients } from "../content/clients.ts";
 import { cohorts as words } from "../content/cohorts.ts";
@@ -71,19 +73,20 @@ function CallsTable({ calls, titleId }: { calls: readonly CohortCall[]; titleId:
   );
 }
 
-export function CohortCalls(props: {
-  readonly cohortId: number;
-  readonly titleId: string;
-  readonly onBack: () => void;
-}) {
+export function CohortCalls(props: { readonly cohortId: number; readonly onBack: () => void }) {
   const read = useCallback(() => cohortsApi.calls(props.cohortId), [props.cohortId]);
   const [loaded, retry] = useLoad(read);
+  const heading = useFocusOnMount<HTMLHeadingElement>();
+  const titleId = useId();
   return (
     <>
+      <h3 className={typeLook("title-4", styles.callsTitle)} id={titleId} ref={heading} tabIndex={-1}>
+        {copy.open}
+      </h3>
       <Notice>{copy.rule}</Notice>
       {loaded.state === "loading" && <PanelLoading />}
       {loaded.state === "failed" && <PanelFailed onRetry={retry} requestId={loaded.requestId} />}
-      {loaded.state === "loaded" && <CallsTable calls={loaded.value.calls} titleId={props.titleId} />}
+      {loaded.state === "loaded" && <CallsTable calls={loaded.value.calls} titleId={titleId} />}
       <div className={form.recordFoot}>
         <BackButton onClick={props.onBack} />
       </div>

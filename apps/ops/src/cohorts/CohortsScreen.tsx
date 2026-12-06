@@ -16,7 +16,8 @@ import { Narrowing, SortHeads, TableEnd } from "@maneman/ui/TableTools";
 import { TextButton, textLinkLook } from "@maneman/ui/TextLink";
 import { Toast } from "@maneman/ui/Toast";
 import { useLoad } from "@maneman/ui/useLoad";
-import { useTableView, type Column } from "@maneman/ui/useTableView";
+import { useOneAtATime } from "@maneman/ui/useOneAtATime";
+import { useTableView, type Column, type TableView } from "@maneman/ui/useTableView";
 import { apiNow } from "@maneman/web-kit/clock";
 import { indiaClock, indiaDate, listDate, todayInIndia, yearInIndia } from "@maneman/web-kit/dates";
 import { quantity } from "@maneman/web-kit/figures";
@@ -96,9 +97,8 @@ function CohortsTable(props: { cohorts: readonly Cohort[]; onOpen: (id: number) 
 }
 
 /** A cohort's members, scrolled sideways where the drawer is narrower than its five columns. */
-function MembersTable({ members, titleId }: { members: readonly CohortMember[]; titleId: string }) {
-  const view = useTableView(members, MEMBER_COLUMNS, { search: (member) => member.name });
-  if (members.length === 0) return <EmptyState look="panel" line={copy.members.none} />;
+function MembersTable({ view, titleId }: { view: TableView<CohortMember>; titleId: string }) {
+  if (view.total === 0) return <EmptyState look="panel" line={copy.members.none} />;
   return (
     <>
       <Narrowing view={view} label={copy.members.find} />
@@ -131,40 +131,69 @@ function MembersTable({ members, titleId }: { members: readonly CohortMember[]; 
   );
 }
 
-/** What the drawer shows: the cohort's members, the check before its message, or those to call. */
-type View = "members" | "send" | "calls";
+/** What the drawer opens in place of the members: the check before the cohort's message, or those to call. */
+type Opened = "send" | "calls";
+
+/**
+ * Under the members, what opens in their place, as the caller may reach it. Drawn anew with the members, it gives the
+ * keyboard to the one they came back from.
+ */
+function MembersFoot({ from, onOpen }: { from: Opened | null; onOpen: (opened: Opened) => void }) {
+  const access = useAccess();
+  const foot = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (from !== null) foot.current?.querySelector<HTMLButtonElement>(`[data-opens="${from}"]`)?.focus();
+  }, [from]);
+  const ways = [
+    { opens: "send", route: "POST /api/cohorts/{id}/sends", icon: ACTION_ICONS.send, label: copy.send.open },
+    { opens: "calls", route: "GET /api/cohorts/{id}/calls", icon: ACTION_ICONS.phone, label: copy.calls.open },
+  ] as const;
+  const open = ways.filter(({ route }) => access.mayCall(route));
+  if (open.length === 0) return null;
+  return (
+    <div className={form.recordFoot} ref={foot}>
+      {open.map(({ opens, icon, label }) => (
+        <Button
+          key={opens}
+          data-opens={opens}
+          icon={icon}
+          variant="outline"
+          size="small"
+          onClick={() => {
+            onOpen(opens);
+          }}
+        >
+          {label}
+        </Button>
+      ))}
+    </div>
+  );
+}
+
+/** Before its members have come. */
+const NO_MEMBERS: readonly CohortMember[] = [];
 
 /** A cohort's members, beside the list, with its message and its call list where the caller may reach them. */
 function OpenCohort(props: { cohort: Cohort; onClose: () => void }) {
   const read = useCallback(() => cohortsApi.members(props.cohort.id), [props.cohort.id]);
   const [loaded, retry] = useLoad(read);
   const titleId = useId();
-  const access = useAccess();
-  const [view, setView] = useState<View>("members");
+  const [opened, setOpened] = useState<Opened | null>(null);
+  const [from, setFrom] = useState<Opened | null>(null);
   const [said, setSaid] = useState<string | null>(null);
-  // The view the members came back from gives the keyboard again to the button that opened it, drawn anew with them.
-  const openedBy = useRef<Exclude<View, "members"> | null>(null);
-  const buttons = useRef<Partial<Record<Exclude<View, "members">, HTMLButtonElement | null>>>({});
-  useEffect(() => {
-    if (view !== "members" || openedBy.current === null) return;
-    buttons.current[openedBy.current]?.focus();
-    openedBy.current = null;
-  }, [view]);
-  const open = (next: Exclude<View, "members">) => () => {
-    openedBy.current = next;
-    setSaid(null);
-    setView(next);
-  };
+  const sending = useOneAtATime();
+  // Kept here, so the members come back from the message or the call list as they were searched and narrowed.
+  const members = loaded.state === "loaded" ? loaded.value.members : NO_MEMBERS;
+  const table = useTableView(members, MEMBER_COLUMNS, { search: (member) => member.name });
   const back = () => {
-    setView("members");
+    setOpened(null);
   };
-  const mayMessage = access.mayCall("POST /api/cohorts/{id}/sends");
-  const mayList = access.mayCall("GET /api/cohorts/{id}/calls");
   return (
-    <FormDrawer title={props.cohort.name} titleId={titleId} onClose={props.onClose}>
-      {view === "send" && (
+    <FormDrawer title={props.cohort.name} titleId={titleId} busy={sending[0]} onClose={props.onClose}>
+      {opened === "send" && (
         <CohortSend
           cohortId={props.cohort.id}
+          sending={sending}
           onSent={(words) => {
             setSaid(words);
             back();
@@ -172,41 +201,21 @@ function OpenCohort(props: { cohort: Cohort; onClose: () => void }) {
           onBack={back}
         />
       )}
-      {view === "calls" && <CohortCalls cohortId={props.cohort.id} titleId={titleId} onBack={back} />}
-      {view === "members" && (
+      {opened === "calls" && <CohortCalls cohortId={props.cohort.id} onBack={back} />}
+      {opened === null && (
         <>
           {loaded.state === "loading" && <PanelLoading />}
           {loaded.state === "failed" && <PanelFailed onRetry={retry} requestId={loaded.requestId} />}
-          {loaded.state === "loaded" && <MembersTable members={loaded.value.members} titleId={titleId} />}
-          {loaded.state === "loaded" && (mayMessage || mayList) && (
-            <div className={form.recordFoot}>
-              {mayMessage && (
-                <Button
-                  ref={(button) => {
-                    buttons.current.send = button;
-                  }}
-                  icon={ACTION_ICONS.send}
-                  variant="outline"
-                  size="small"
-                  onClick={open("send")}
-                >
-                  {copy.send.open}
-                </Button>
-              )}
-              {mayList && (
-                <Button
-                  ref={(button) => {
-                    buttons.current.calls = button;
-                  }}
-                  icon={ACTION_ICONS.phone}
-                  variant="outline"
-                  size="small"
-                  onClick={open("calls")}
-                >
-                  {copy.calls.open}
-                </Button>
-              )}
-            </div>
+          {loaded.state === "loaded" && <MembersTable view={table} titleId={titleId} />}
+          {members.length > 0 && (
+            <MembersFoot
+              from={from}
+              onOpen={(next) => {
+                setFrom(next);
+                setSaid(null);
+                setOpened(next);
+              }}
+            />
           )}
           {said !== null && <Toast>{said}</Toast>}
         </>

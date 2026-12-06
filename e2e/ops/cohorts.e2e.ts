@@ -13,7 +13,7 @@ import { cohorts as copy } from "../../apps/ops/src/content/cohorts.ts";
 import { siteUse } from "../../apps/ops/src/content/site-use.ts";
 import { clients } from "../../apps/ops/src/content/clients.ts";
 import { leadStages } from "../../apps/ops/src/content/lead-stages.ts";
-import { DISMISS, review } from "../../packages/ui/words.ts";
+import { CLOSE, DISMISS, review } from "../../packages/ui/words.ts";
 
 const ASHA = "11111111-1111-4111-8111-111111111111";
 const SYNCED = "2026-09-21T05:41:00.000Z";
@@ -164,6 +164,7 @@ for (const size of [
 
     const calls = drawer.getByRole("button", { name: copy.calls.open });
     await calls.click();
+    await expect(drawer.getByRole("heading", { name: copy.calls.open })).toBeFocused();
     await expect(drawer.getByText(copy.calls.rule)).toBeVisible();
     await expect(drawer.getByRole("link", { name: "Call Ravi Kumar on +91 98100 00002" })).toHaveAttribute(
       "href",
@@ -172,6 +173,38 @@ for (const size of [
     expect(await axeViolations(page)).toEqual([]);
     await drawer.getByRole("button", { name: DISMISS.back }).click();
     await expect(calls).toBeFocused();
+  });
+
+  // The cross goes while a message is sent, and took its head's height with it: the check jumped up under the finger.
+  test(`holds a cohort's message still and open while it is sent, at ${String(size.width)}`, async ({ page }) => {
+    await page.setViewportSize(size);
+    const { promise: sent, resolve: letGo } = Promise.withResolvers<undefined>();
+    await answer(page, {
+      "GET /api/cohorts": json(COHORTS),
+      "GET /api/cohorts/{id}": json(MEMBERS),
+      "POST /api/cohorts/{id}/sends": async (route) => {
+        if ((route.request().postDataJSON() as { confirm: boolean }).confirm) await sent;
+        await sending(route);
+      },
+    });
+    await page.goto("/cohorts");
+    await page.getByRole("button", { name: copy.open("Booked, never paid") }).click();
+    const drawer = page.getByRole("dialog");
+    await drawer.getByRole("button", { name: copy.send.open }).click();
+    const check = drawer.getByRole("group", { name: copy.send.question });
+    await expect(check).toBeFocused();
+    const before = await check.boundingBox();
+
+    await check.getByRole("button", { name: review.send }).click();
+    await expect(check.getByRole("button", { name: review.sending })).toBeDisabled();
+    await expect(drawer.getByRole("button", { name: CLOSE })).toHaveCount(0);
+    expect(await check.boundingBox()).toEqual(before);
+    await page.keyboard.press("Escape");
+    await expect(check).toBeVisible();
+
+    letGo(undefined);
+    await expect(drawer.getByRole("status")).toHaveText(copy.send.done(1));
+    await expect(drawer.getByRole("button", { name: CLOSE })).toBeVisible();
   });
 
   test(`gives a client's site and app use on How they found us, at ${String(size.width)}`, async ({ page }) => {

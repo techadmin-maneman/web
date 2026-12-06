@@ -13,6 +13,7 @@ export function FormDrawer({
   title,
   titleId,
   onClose,
+  busy = false,
   children,
 }: {
   /** What it acts on: a row's name, "Rohit Malhotra", or what it makes. */
@@ -20,12 +21,14 @@ export function FormDrawer({
   /** Its title's id, where something in it is named by the title: a table scrolled sideways (TableScroll). */
   readonly titleId?: string;
   readonly onClose: () => void;
+  /** While what it sends is on its way, it stays open: neither the cross nor Escape closes it. */
+  readonly busy?: boolean;
   readonly children: ReactNode;
 }) {
   const own = useId();
   const id = titleId ?? own;
   return createPortal(
-    <Drawer titleId={id} title={title} close={CLOSE} onDismiss={onClose}>
+    <Drawer titleId={id} title={title} close={busy ? null : CLOSE} onDismiss={onClose}>
       <InDrawer value>{children}</InDrawer>
     </Drawer>,
     document.body,

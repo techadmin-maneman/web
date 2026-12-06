@@ -11,6 +11,7 @@ import { CohortsScreen } from "../../apps/ops/src/cohorts/CohortsScreen.tsx";
 import { SiteUse, whenOf } from "../../apps/ops/src/clients/SiteUse.tsx";
 import { cohorts as copy } from "../../apps/ops/src/content/cohorts.ts";
 import { siteUse } from "../../apps/ops/src/content/site-use.ts";
+import { CLOSE, DISMISS, review, states } from "../../packages/ui/words.ts";
 import { answered } from "./render-hook.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 import { contractChecked } from "./contract-fetch.ts";
@@ -71,8 +72,13 @@ let root: Root;
 let answers: Record<string, unknown>;
 /** Each send asked for, as the console sent it. */
 let sends: { template: string; confirm: boolean }[];
-/** The send's answer, where a test makes the API refuse it. */
+/** The send's answer, where a test makes the API refuse it: every ask of it, or only its confirm. */
 let refusing: string | null;
+let refusingConfirm: string | null;
+/** What every send's answer waits for, where a test holds it back. */
+let held: Promise<unknown>;
+/** The reach every ask gives, where a test sets it. */
+let reach: { sending: number; to_call: number; had_it: number } | null;
 
 beforeEach(() => {
   Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
@@ -87,6 +93,9 @@ beforeEach(() => {
   };
   sends = [];
   refusing = null;
+  refusingConfirm = null;
+  held = Promise.resolve();
+  reach = null;
   vi.stubGlobal(
     "fetch",
     contractChecked("ops", (url: string, init: RequestInit) => {
@@ -97,10 +106,12 @@ beforeEach(() => {
           confirm: boolean;
         };
         sends.push(asked);
-        if (refusing !== null) {
-          return Promise.resolve(Response.json({ error: { code: refusing, request_id: "r-2" } }, { status: 409 }));
-        }
-        return Promise.resolve(Response.json(reachOf(asked.template, asked.confirm)));
+        const refusal = refusing ?? (asked.confirm ? refusingConfirm : null);
+        return held.then(() =>
+          refusal === null
+            ? Response.json({ ...reachOf(asked.template, asked.confirm), ...reach })
+            : Response.json({ error: { code: refusal, request_id: "r-2" } }, { status: 409 }),
+        );
       }
       const answer = answers[pathname];
       if (answer !== undefined) return Promise.resolve(Response.json(answer));
@@ -139,11 +150,42 @@ async function press(button: HTMLElement | undefined | null) {
   });
 }
 
-/** The Cohorts page, with "Booked, never paid" open beside it. */
-async function openCohort() {
+/** The Cohorts page, with a cohort, "Booked, never paid" unless another is named, open beside it. */
+async function openCohort(name = "Booked, never paid") {
   await show(createElement(CohortsScreen));
-  await press(page.querySelector<HTMLButtonElement>(`button[aria-label="${copy.open("Booked, never paid")}"]`));
+  await press(page.querySelector<HTMLButtonElement>(`button[aria-label="${copy.open(name)}"]`));
 }
+
+/** The send's answers, held back until `go` is called. */
+function holdAnswers(): { go: () => Promise<void> } {
+  const { promise, resolve: release } = Promise.withResolvers<undefined>();
+  held = promise;
+  return {
+    go: async () => {
+      release(undefined);
+      await answered();
+    },
+  };
+}
+
+/** Escape, as the browser gives it an open dialog. */
+async function pressEscape() {
+  await act(async () => {
+    drawer()?.dispatchEvent(new Event("cancel", { cancelable: true }));
+    await answered();
+  });
+}
+
+async function type(input: HTMLInputElement | null | undefined, value: string) {
+  await act(async () => {
+    if (input) Reflect.set(HTMLInputElement.prototype, "value", value, input);
+    input?.dispatchEvent(new Event("input", { bubbles: true }));
+    await answered();
+  });
+}
+
+const namesIn = (where: ParentNode | null) =>
+  [...(where?.querySelectorAll("tbody th") ?? [])].map((name) => name.textContent);
 
 describe("the Cohorts page", () => {
   it("lists each cohort with its clients, and opens one to its members and how each is reached", async () => {
@@ -200,7 +242,105 @@ describe("the Cohorts page", () => {
   });
 });
 
+describe("a cohort's drawer", () => {
+  it("offers no message and no call list where no one is in it", async () => {
+    answers["/api/cohorts/42"] = {
+      cohort: { id: 42, name: "Paid, never fitted", posthog_count: 0, synced_at: null },
+      members: [],
+    };
+    await openCohort("Paid, never fitted");
+
+    expect(drawer()?.textContent).toContain(copy.members.none);
+    expect(buttonIn(drawer(), copy.send.open)).toBeUndefined();
+    expect(buttonIn(drawer(), copy.calls.open)).toBeUndefined();
+  });
+
+  it("keeps the members as they were searched, through the message and the call list and back", async () => {
+    await openCohort();
+    await type(drawer()?.querySelector<HTMLInputElement>('input[type="search"]'), "Asha");
+    expect(namesIn(drawer())).toEqual(["Asha Rao"]);
+
+    for (const [open, back] of [
+      [copy.send.open, DISMISS.cancel],
+      [copy.calls.open, DISMISS.back],
+    ] as const) {
+      await press(buttonIn(drawer(), open));
+      await press(buttonIn(drawer(), back));
+      expect(drawer()?.querySelector<HTMLInputElement>('input[type="search"]')?.value).toBe("Asha");
+      expect(namesIn(drawer())).toEqual(["Asha Rao"]);
+    }
+  });
+});
+
 describe("a cohort's WhatsApp message", () => {
+  it.each([
+    [{ sending: 2, to_call: 0, had_it: 0 }, "2 of 3 will get it."],
+    [{ sending: 0, to_call: 1, had_it: 1 }, "No one will get it; 1 to call."],
+    [{ sending: 0, to_call: 0, had_it: 2 }, "No one will get it."],
+  ])("says only what there is to say of %j", async (asked, line) => {
+    reach = asked;
+    await openCohort();
+    await press(buttonIn(drawer(), copy.send.open));
+    expect([...(drawer()?.querySelectorAll("p") ?? [])].map((each) => each.textContent)).toContain(line);
+  });
+
+  it("can be left before it has loaded, the keyboard on it meanwhile", async () => {
+    const answer = holdAnswers();
+    await openCohort();
+    await press(buttonIn(drawer(), copy.send.open));
+    expect(document.activeElement?.getAttribute("aria-label")).toBe(copy.send.open);
+
+    await press(buttonIn(drawer(), DISMISS.cancel));
+    expect(namesIn(drawer())).toHaveLength(3);
+    expect(document.activeElement).toBe(buttonIn(drawer(), copy.send.open));
+    await answer.go();
+    expect(namesIn(drawer())).toHaveLength(3);
+  });
+
+  it("keeps the drawer open while it sends, with no way to send it twice", async () => {
+    await openCohort();
+    await press(buttonIn(drawer(), copy.send.open));
+    const answer = holdAnswers();
+    await press(buttonIn(drawer(), review.send));
+
+    expect(buttonIn(drawer(), review.sending)?.disabled).toBe(true);
+    expect(drawer()?.querySelector(`button[aria-label="${CLOSE}"]`)).toBeNull();
+    await pressEscape();
+    expect(drawer()).not.toBeNull();
+
+    await answer.go();
+    expect(drawer()?.textContent).toContain(copy.send.done(1));
+    expect(sends.filter((each) => each.confirm)).toHaveLength(1);
+    await pressEscape();
+    expect(drawer()).toBeNull();
+  });
+
+  it("says when no one is left to send it to, and counts again", async () => {
+    await openCohort();
+    await press(buttonIn(drawer(), copy.send.open));
+    refusingConfirm = "nobody_to_send";
+    reach = { sending: 0, to_call: 1, had_it: 1 };
+    await press(buttonIn(drawer(), review.send));
+
+    expect(drawer()?.textContent).toContain(copy.send.errors.nobody_to_send);
+    expect(drawer()?.textContent).toContain(copy.send.reach(0, 3, 1));
+    expect(buttonIn(drawer(), review.send)?.disabled).toBe(true);
+    await press(buttonIn(drawer(), DISMISS.cancel));
+    expect(namesIn(drawer())).toHaveLength(3);
+  });
+
+  it("says why a confirm was refused, and can be confirmed again", async () => {
+    await openCohort();
+    await press(buttonIn(drawer(), copy.send.open));
+    refusingConfirm = "template_awaiting";
+    await press(buttonIn(drawer(), review.send));
+    expect(drawer()?.textContent).toContain(copy.send.errors.template_awaiting);
+
+    refusingConfirm = null;
+    await press(buttonIn(drawer(), review.send));
+    expect(drawer()?.textContent).toContain(copy.send.done(1));
+  });
+
   it("says how many each template reaches and how many to call, and sends only the chosen one once confirmed", async () => {
     await openCohort();
     await press(buttonIn(drawer(), copy.send.open));
@@ -216,10 +356,10 @@ describe("a cohort's WhatsApp message", () => {
     await press(drawer()?.querySelector<HTMLInputElement>('input[type="radio"]:not(:checked)'));
     expect(drawer()?.textContent).toContain(copy.send.reach(0, 3, 1));
     expect(drawer()?.textContent).toContain(copy.send.hadIt(1));
-    expect(buttonIn(drawer(), "Confirm")?.disabled).toBe(true);
+    expect(buttonIn(drawer(), review.send)?.disabled).toBe(true);
 
     await press(drawer()?.querySelector<HTMLInputElement>('input[type="radio"]:not(:checked)'));
-    await press(buttonIn(drawer(), "Confirm"));
+    await press(buttonIn(drawer(), review.send));
     expect(sends.at(-1)).toEqual({ template: "cohort_consultation_v1", confirm: true });
     expect(drawer()?.textContent).toContain(copy.send.done(1));
     expect(drawer()?.querySelectorAll("tbody tr")).toHaveLength(3);
@@ -232,14 +372,14 @@ describe("a cohort's WhatsApp message", () => {
     await press(buttonIn(drawer(), copy.send.open));
 
     expect(drawer()?.textContent).toContain(copy.send.errors.template_awaiting);
-    expect(buttonIn(drawer(), "Confirm")?.disabled).toBe(true);
+    expect(buttonIn(drawer(), review.send)?.disabled).toBe(true);
     expect(sends.every((each) => !each.confirm)).toBe(true);
   });
 
   it("goes back to the members on Cancel, its button given the keyboard again", async () => {
     await openCohort();
     await press(buttonIn(drawer(), copy.send.open));
-    await press(buttonIn(drawer(), "Cancel"));
+    await press(buttonIn(drawer(), DISMISS.cancel));
 
     expect(drawer()?.querySelectorAll("tbody tr")).toHaveLength(3);
     expect(document.activeElement).toBe(buttonIn(drawer(), copy.send.open));
@@ -258,9 +398,31 @@ describe("a cohort's call list", () => {
     expect(call?.getAttribute("aria-label")).toBe("Call Ravi Kumar on +91 98100 00002");
     expect(drawer()?.querySelector("tbody th")?.textContent).toBe("Ravi Kumar");
 
-    await press(buttonIn(drawer(), "Back"));
+    await press(buttonIn(drawer(), DISMISS.back));
     expect(drawer()?.querySelectorAll("tbody tr")).toHaveLength(3);
     expect(document.activeElement).toBe(buttonIn(drawer(), copy.calls.open));
+  });
+
+  it("takes the keyboard to its own heading, which names its table", async () => {
+    await openCohort();
+    await press(buttonIn(drawer(), copy.calls.open));
+
+    expect(document.activeElement?.tagName).toBe("H3");
+    expect(document.activeElement?.textContent).toBe(copy.calls.open);
+    const scroll = drawer()?.querySelector("table")?.parentElement;
+    expect(scroll?.getAttribute("aria-labelledby")).toBe(document.activeElement?.id);
+  });
+
+  it("says when it cannot be read, and is read again on asking", async () => {
+    const calls = answers["/api/cohorts/41/calls"];
+    Reflect.deleteProperty(answers, "/api/cohorts/41/calls");
+    await openCohort();
+    await press(buttonIn(drawer(), copy.calls.open));
+    expect(drawer()?.textContent).toContain(states.failed);
+
+    answers["/api/cohorts/41/calls"] = calls;
+    await press(buttonIn(drawer(), states.retry));
+    expect(namesIn(drawer())).toEqual(["Ravi Kumar"]);
   });
 
   it("says when there is no one to call", async () => {
