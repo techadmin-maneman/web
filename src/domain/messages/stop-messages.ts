@@ -1,7 +1,7 @@
 // Stopping our WhatsApp messages without signing in, as easily as agreeing to them: the signed link a reminder or
 // the launch alert ends with withdraws the consent it was sent under, and a STOP reply withdraws both WhatsApp
 // consents and is answered once. A withdrawal is written only while the purpose is given, with its audit entry in
-// the same batch.
+// the same batch; a STOP also records a no, in that batch, to each purpose its sender had not answered.
 
 import type { Composed } from "./visit-message-text.ts";
 import { DAY_MS } from "../../lib/durations.ts";
@@ -93,15 +93,21 @@ function withdrawalStatements(
   return { consent, audit };
 }
 
+type Write = ReturnType<typeof withdrawalStatements>;
+
+const statementsOf = (writes: readonly Write[]) => writes.flatMap(({ consent, audit }) => [consent.statement, audit]);
+
+/** The IDs of the consent rows a batch wrote, of the writes it began with: each write is its row, then its audit. */
+function writtenOf(writes: readonly Write[], results: readonly D1Result[]): string[] {
+  return writes
+    .filter((_write, index) => (results[index * 2]?.results.length ?? 0) > 0)
+    .map(({ consent }) => consent.id);
+}
+
 /** Withdraws each purpose the person still gives. Returns the IDs of the rows written: none if nothing was given. */
 export async function withdraw(db: D1Database, withdrawal: Withdrawal): Promise<string[]> {
   const writes = withdrawal.purposes.map((purpose) => withdrawalStatements(db, withdrawal, purpose));
-  const results = await db.batch(writes.flatMap(({ consent, audit }) => [consent.statement, audit]));
-  const written = writes.filter((_write, index) => {
-    const consentResult = results[index * 2];
-    return consentResult !== undefined && consentResult.results.length > 0;
-  });
-  return written.map(({ consent }) => consent.id);
+  return writtenOf(writes, await db.batch(statementsOf(writes)));
 }
 
 /**
@@ -128,9 +134,11 @@ export async function stopByReply(
     requestId: input.requestId,
     now: input.now,
   };
-  const withdrawn = await withdraw(db, stop);
+  // One batch, as the inbox files a message once: each no to a purpose not answered reads the withdrawals before it,
+  // so a purpose just withdrawn is not written twice.
+  const withdrawals = stop.purposes.map((purpose) => withdrawalStatements(db, stop, purpose));
   const undecided = stop.purposes.map((purpose) => withdrawalStatements(db, stop, purpose, "if_undecided"));
-  await db.batch(undecided.flatMap(({ consent, audit }) => [consent.statement, audit]));
+  const withdrawn = writtenOf(withdrawals, await db.batch([...statementsOf(withdrawals), ...statementsOf(undecided)]));
   const [firstWithdrawal] = withdrawn;
   if (firstWithdrawal === undefined) return null;
 

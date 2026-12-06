@@ -6,7 +6,7 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { signToken } from "../../../src/lib/signed-token.ts";
 import { createLogger } from "../../../src/log.ts";
-import { stopLink } from "../../../src/domain/messages/stop-messages.ts";
+import { stopByReply, stopLink } from "../../../src/domain/messages/stop-messages.ts";
 import type { MessagingProvider, OutboundMessage } from "../../../src/providers/messaging/index.ts";
 import { sendMessage } from "../../../src/queues/messaging.ts";
 import {
@@ -232,5 +232,35 @@ describe("the answer to a STOP reply", () => {
     });
 
     expect(sent).toEqual([{ to: MOBILE, template: "messages_stopped_v1", params: ["Karan"] }]);
+  });
+});
+
+describe("a STOP reply's writes", () => {
+  // The inbox files a message once, so a STOP half written is never written again: its withdrawals and its noes to
+  // what was never answered go together or not at all.
+  it("go in one batch, so a no that cannot be written leaves no withdrawal behind", async () => {
+    await insertPerson("55555555-5555-4555-8555-555555555552", "+919810000052", "Ritu Sen");
+    await env.DB.prepare(
+      `INSERT INTO consents (id, person_id, purpose, notice_version, granted, created_at, source)
+       VALUES ('ritu-visits', '55555555-5555-4555-8555-555555555552', 'whatsapp_visits', 'v1', 1,
+               '2026-09-01T00:00:00Z', 'site_booking')`,
+    ).run();
+    await env.DB.prepare(
+      `CREATE TRIGGER refuse_launches_no BEFORE INSERT ON consents
+       WHEN NEW.purpose = 'whatsapp_launches' AND NEW.source = 'whatsapp_stop'
+       BEGIN SELECT RAISE(ABORT, 'refused'); END`,
+    ).run();
+    try {
+      await expect(
+        stopByReply(env.DB, { mobileE164: "+919810000052", requestId: "r-half", now: NOW }),
+      ).rejects.toThrow();
+    } finally {
+      await env.DB.prepare("DROP TRIGGER refuse_launches_no").run();
+    }
+
+    const written = await env.DB.prepare(
+      "SELECT purpose FROM consents WHERE person_id = '55555555-5555-4555-8555-555555555552' AND source = 'whatsapp_stop'",
+    ).all();
+    expect(written.results).toEqual([]);
   });
 });
