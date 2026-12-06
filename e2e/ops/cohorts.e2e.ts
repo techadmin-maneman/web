@@ -1,11 +1,13 @@
 // Growth › Cohorts and a client's use of the site and the app (ADR 0366), at a desk and on a phone: a cohort's name
 // opens its members beside the list, each a way to their page and how they are reached; the client's page gives their
-// cohorts and newest actions, a recording and their PostHog page opening beside it.
+// cohorts and newest actions, a recording and their PostHog page opening beside it; and Care's panel beside their chat
+// gives them under its own title.
 
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { answer, CLIENT, json, type OpsReply } from "./fixtures.ts";
-import { openClient } from "./clients-fixtures.ts";
+import { clientRoutes, openClient } from "./clients-fixtures.ts";
+import { care } from "../../apps/ops/src/content/care.ts";
 import { cohorts as copy } from "../../apps/ops/src/content/cohorts.ts";
 import { siteUse } from "../../apps/ops/src/content/site-use.ts";
 import { clients } from "../../apps/ops/src/content/clients.ts";
@@ -56,6 +58,40 @@ const USAGE = {
   person_url: PERSON,
 } satisfies OpsReply<"/api/clients/{id}/usage">;
 
+/** A chat with the client, and the Care team to move them to. */
+const CHAT: OpsReply<"/api/conversations">["conversations"][number] = {
+  id: "8c1d9f4b-5e6a-4b7c-9d8e-3f4a5b6c7d8e",
+  person: { id: CLIENT.id, name: CLIENT.name },
+  mobile: "+919810000001",
+  state: "open",
+  care_person: "asha@maneman.test",
+  care_name: null,
+  covered_by: null,
+  technician: null,
+  last_message_at: "2026-09-21T05:12:00.000Z",
+  last_line: "Can I move tomorrow’s visit to the evening?",
+  waiting_since: "2026-09-21T05:12:00.000Z",
+  reply_by: "2026-09-21T06:12:00.000Z",
+};
+const TEAM = {
+  team: [
+    {
+      email: "asha@maneman.test",
+      on_team: true,
+      name: "Asha",
+      clients: 12,
+      weekly_off: [0],
+      leave: [],
+      off_today: false,
+      covered_by: null,
+      on_shift_since: "2026-09-21T03:30:00.000Z",
+      day_off: false,
+      open_chats: 1,
+    },
+  ],
+  me: "asha@maneman.test",
+} satisfies OpsReply<"/api/care-team">;
+
 for (const size of [
   { width: 1440, height: 900 },
   { width: 390, height: 844 },
@@ -105,6 +141,48 @@ for (const size of [
       [siteUse.title, [leadStages.title, clients.invite.title]] as const,
     );
     expect(after).toEqual([true, true]);
+    expect(await axeViolations(page)).toEqual([]);
+  });
+
+  test(`gives a client's use beside their chat, its title on it as a field's label on its box, at ${String(size.width)}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(size);
+    await clientRoutes(page, {
+      "GET /api/conversations": json({
+        conversations: [CHAT],
+        next_cursor: null,
+        counts: { open: 0, mine: 0, waiting: 0 },
+      }),
+      "GET /api/conversations/{id}": json({ conversation: CHAT, items: [], close_reason: null, piece_report: null }),
+      "GET /api/care-team": json(TEAM),
+      "GET /api/clients/{id}/usage": json(USAGE),
+    });
+    await page.goto("/messages");
+    await page
+      .getByRole("list", { name: care.chats })
+      .getByRole("button", { name: new RegExp(`^${CLIENT.name}`) })
+      .click();
+    const side = page.getByRole("complementary", { name: care.panel.title });
+    await expect(side.getByRole("heading", { name: siteUse.title })).toBeVisible();
+    await expect(side.getByRole("combobox", { name: care.carePerson.moveTo })).toBeVisible();
+    // The title sits on its facts as "Move to" sits on its box, nearer them than to what is above.
+    const gaps = await side.evaluate(
+      (panel, [title, moveTo]) => {
+        const heading = [...panel.querySelectorAll("h4")].find((each) => each.textContent === title);
+        const facts = heading === undefined ? null : panel.querySelector(`[aria-labelledby="${heading.id}"]`);
+        const label = [...panel.querySelectorAll("label")].find((each) => each.textContent.trim() === moveTo);
+        const box = label === undefined ? null : document.getElementById(label.htmlFor);
+        const between = (above: Element | null | undefined, below: Element | null) =>
+          above === null || above === undefined || below === null
+            ? null
+            : Math.round(below.getBoundingClientRect().top - above.getBoundingClientRect().bottom);
+        return { title: between(heading, facts), field: between(label, box) };
+      },
+      [siteUse.title, care.carePerson.moveTo] as const,
+    );
+    expect(gaps.field).not.toBeNull();
+    expect(gaps.title).toBe(gaps.field);
     expect(await axeViolations(page)).toEqual([]);
   });
 }

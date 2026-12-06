@@ -87,6 +87,13 @@
   margin: 0;
 }
 
+/* Their use of the site and the app on its title, as a field's box sits on its label (packages/ui/field.module.css). */
+.use {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-8);
+}
+
 /* Their use of the site and the app named over it, as a field's label names its box ("Move to" just above). */
 .useTitle {
   margin: 0;

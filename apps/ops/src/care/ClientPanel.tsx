@@ -86,19 +86,21 @@ export function ClientUse({ personId }: { readonly personId: string }) {
   const recorded = latest !== undefined && latest.recording_url !== null;
   return (
     <>
-      <h4 id={titleId} className={styles.useTitle}>
-        {siteUse.title}
-      </h4>
-      <dl className={styles.facts} aria-labelledby={titleId}>
-        <dt>{siteUse.cohorts}</dt>
-        <dd>{cohortLines(usage)}</dd>
-        <dt>{siteUse.latest}</dt>
-        <dd>
-          {usage.actions === null && siteUse.unread}
-          {usage.actions !== null &&
-            (latest === undefined ? siteUse.none : siteUse.action(latest.name, whenOf(latest.at)))}
-        </dd>
-      </dl>
+      <div className={styles.use}>
+        <h4 id={titleId} className={styles.useTitle}>
+          {siteUse.title}
+        </h4>
+        <dl className={styles.facts} aria-labelledby={titleId}>
+          <dt>{siteUse.cohorts}</dt>
+          <dd>{cohortLines(usage)}</dd>
+          <dt>{siteUse.latest}</dt>
+          <dd>
+            {usage.actions === null && siteUse.unread}
+            {usage.actions !== null &&
+              (latest === undefined ? siteUse.none : siteUse.action(latest.name, whenOf(latest.at)))}
+          </dd>
+        </dl>
+      </div>
       {(recorded || usage.person_url !== null) && (
         <div className={styles.panelLinks}>
           {latest !== undefined && <RecordingLink action={latest} />}
