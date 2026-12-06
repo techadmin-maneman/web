@@ -29,11 +29,11 @@ pincode opens, and only a pincode we serve gets Book.
 4. **Book is the Lead.** The pincode opens on the same step. For a pincode we serve, "Book your free consultation →"
    posts `POST /api/lead/served` with the proof, the pincode and an event ID. The lead takes the pincode's city, and
    `lead_submit` is recorded under that ID, once for each lead. The answer says whether this press counted it for the ads, and only then does the browser send `generate_lead` and the Pixel's `Lead` with the same ID: not after a reload, another pincode or the list and back, nor for a client's number or someone who asked that nothing more of theirs go to Google or Meta. One number may press Book ten times a day. It asks no Turnstile: the code was asked with one, and the
-   proof is the check. Its idempotency key is the event ID. Back and Book again with nothing changed sends nothing. A proof more than 30 minutes old is refused; a new code is sent with the area kept, and its field says why.
+   proof is the check. Its idempotency key is the event ID. Back and Book again with nothing changed sends nothing. A proof more than 30 minutes old is refused; a new code is sent with the area kept, and its field says why. If the new code cannot be sent, the form opens again, and the button says the code expired before it says why no new one came.
 5. **A pincode we do not serve goes to the list at once.** It is no ad Lead.
-6. **Words.** The page reuses its own: Continue, "Book your free consultation →", and the code's field. Three are
-   new: "Confirm my number", "Confirmed", and "Your WhatsApp code has expired. We’ve sent a new one." for a proof Book
-   finds run out. The code's line "Sent on WhatsApp to +91 … It confirms the number is yours." goes (owner, 4 December
+6. **Words.** The page reuses its own: Continue, "Book your free consultation →", and the code's field. Four are
+   new: "Confirm my number", "Confirmed", "Your WhatsApp code has expired. We’ve sent a new one." for a proof Book
+   finds run out, and "Your WhatsApp code has expired." said before why the new one could not be sent. The code's line "Sent on WhatsApp to +91 … It confirms the number is yours." goes (owner, 4 December
    2026); the field is shared, so it goes from the invite's page too. The code's digits stay their size.
 7. **The booking is unchanged.** It sends the first step's proof, so a second code is asked only if it ran out (ADR
    0285). The invite's page, `/r/:code`, is otherwise not changed.

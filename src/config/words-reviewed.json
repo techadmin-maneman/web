@@ -773,5 +773,7 @@
   "message:stop_link_v1": "Stop these messages: {{1}}",
   "message:app_link_v1": "Open the app: {{1}}",
   "message:messages_stopped_v1": "Done, {{1}}. We'll only message you here about payments and refunds.",
-  "message:care_after_hours_v1": "Thank you for your message.\nWe're back at {{1}} and will reply by {{2}}."
+  "message:care_after_hours_v1": "Thank you for your message.\nWe're back at {{1}} and will reply by {{2}}.",
+  "site:pages/booking.codeExpired": "Your WhatsApp code has expired.",
+  "site:pages/booking.codeRenewed": "Your WhatsApp code has expired. We’ve sent a new one."
 }

@@ -24,6 +24,7 @@ import {
   leadsCounted,
   fillFirstStep,
   COUNTED,
+  leaveDetails,
 } from "./book-fixtures.ts";
 
 /** A phone's width, where /book draws the client app's frame (ADR 0265). */
@@ -111,7 +112,10 @@ test("an expired proof whose new code is refused says the code expired, and why 
       ? route.fulfill({ status: 202, json: { code_id: NUMBER_CODE_ID } })
       : route.fulfill({ status: 429, json: { error: { code: "rate_limited", request_id: "r" } } }),
   );
-  await openAtPincode(page);
+  await visit(page, "/book");
+  // Pressed once with nothing typed, so from then on the form marks what is wrong as it is typed.
+  await page.getByRole("button", { name: siteCopy.booking.next }).click();
+  await leaveDetails(page);
   await checkPincode(page, SERVED.pincode);
   await page.getByRole("button", { name: siteCopy.booking.start }).click();
 
@@ -124,6 +128,14 @@ test("an expired proof whose new code is refused says the code expired, and why 
   await expect(page.getByLabel(siteCopy.tryOn.gate.mobile)).toBeFocused();
   expect(asked).toBe(2);
   expect(await leadsCounted(page)).toEqual([]);
+
+  // Three fields emptied: the button counts them, and says nothing more of the code.
+  await page.getByLabel(siteCopy.tryOn.gate.name).fill("");
+  await page.getByLabel(siteCopy.tryOn.gate.mobile).fill("");
+  await page.getByRole("checkbox", { name: AGREE_TERMS }).uncheck();
+  await expect(
+    page.getByText(referralCopy.referral.form.marked.replace("{count}", "3"), { exact: true }),
+  ).toBeVisible();
 });
 
 // The eleventh Book in a day for one number is refused, and the step stays (ADR 0363).

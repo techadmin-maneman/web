@@ -241,8 +241,8 @@
   --flow-done-title: clamp(30px, calc(26.29px + 0.952vw), 40px); /* the day booked */
   --flow-done-max: 680px; /* a laptop's confirmation panel */
   --flow-action-min: 240px; /* a laptop's step button, at its narrowest */
-  --flow-code-max: 420px; /* /book's first step: the WhatsApp code's boxes and the pincode's row, at their widest */
-  --flow-code-box-h: 58px; /* /book's first step: a WhatsApp code box */
+  --flow-code-max: 420px; /* a WhatsApp code's boxes, and /book's pincode row, at their widest */
+  --flow-code-box-h: 58px; /* a WhatsApp code box, wherever the site asks for one */
 }
 
 @media (min-width: 761px) {
