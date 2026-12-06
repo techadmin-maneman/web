@@ -41,7 +41,8 @@ export const RESTORE_GROUPS: readonly RestoreGroup[] = [
   {
     what: "The milestones PostHog hears of",
     tables: ["usage_events"],
-    leftAtT: "A visit booked or done, a payment, a refund, a visit missed or an issue raised since is never sent",
+    leftAtT:
+      "A visit booked or done, a payment, a refund, a visit missed, an issue raised or a cohort message sent since is never sent",
     putBackBy: "Adding the rows since `<T>` from the copy",
   },
   {
@@ -174,9 +175,9 @@ export const RESTORE_GROUPS: readonly RestoreGroup[] = [
   },
   {
     what: "Messages",
-    tables: ["outbound_messages", "pay_links"],
+    tables: ["outbound_messages", "pay_links", "cohort_sends"],
     leftAtT:
-      "The sweeper sends again what was sent since; a payment link sent since opens the closed page until it is sent again",
+      "The sweeper sends again what was sent since; a payment link sent since opens the closed page until it is sent again; a cohort's member sent a template since may be sent it again",
     putBackBy: "The rows since `<T>`, before the switch is turned off",
   },
   {

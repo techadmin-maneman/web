@@ -1,6 +1,7 @@
 // The Cohorts page's words (docs/posthog/DESIGN.md). No design draws it; every word here is ours.
 
 import { quantity } from "@maneman/web-kit/figures";
+import { FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
 
 export const cohorts = {
   title: "Cohorts",
@@ -23,5 +24,35 @@ export const cohorts = {
     none: "No clients in it now.",
     columns: { name: "Client", city: "City", stage: "Stage", joined: "Joined", reach: "Reach by" },
     reach: { whatsapp: "WhatsApp", call: "Call", none: "Don’t contact" },
+  },
+  /** A WhatsApp message to the members who take one (docs/decisions/0367-messaging-a-cohort.md). */
+  send: {
+    open: "Send WhatsApp message",
+    legend: "Message",
+    question: "Send this cohort a WhatsApp message?",
+    /** The check's line: "4 of 12 will get it; 8 to call."; "No one will get it." */
+    reach: (sending: number, members: number, toCall: number) => {
+      const getting = sending === 0 ? "No one" : `${quantity(sending)} of ${quantity(members)}`;
+      return `${getting} will get it${toCall === 0 ? "" : `; ${quantity(toCall)} to call`}.`;
+    },
+    /** Those held back, as they had it within the gap Settings › Growth › Cohorts sets. */
+    hadIt: (count: number) => `${quantity(count)} had it already.`,
+    done: (sent: number) => (sent === 1 ? "1 message sent." : `${quantity(sent)} messages sent.`),
+    errors: {
+      not_permitted: NOT_PERMITTED,
+      not_found: "This cohort is no longer in the console.",
+      template_awaiting: "WhatsApp hasn’t approved this message yet.",
+      nobody_to_send: "No one is left to send it to.",
+      offline: OFFLINE,
+      unconfirmed: UNCONFIRMED,
+      unknown: FAILED,
+    },
+  },
+  /** The members to call instead: only about their own visit, quote or problem (India's telemarketing rules). */
+  calls: {
+    open: "Call list",
+    rule: "Call only about their own visit, quote or problem. Never a sales pitch.",
+    none: "No one to call.",
+    columns: { name: "Client", mobile: "Number", city: "City" },
   },
 } as const;

@@ -770,25 +770,27 @@ actions script), `docs/env-files.md` (`.env.posthog`), `docs/open-points.md` (th
 - **3.1 Templates:** cohort templates in `src/config/message-templates.ts` and `src/config/approved-templates.ts`, words
   by the owner, submitted through `scripts/ops/whatsapp-templates.ts --submit`; built against the stub until WhatsApp
   approves.
-- **3.2 Migration (next free number):** `cohort_sends(id, cohort_id, template, person_id, outcome CHECK IN ('queued','to_call','skipped'), why, message_id, created_at)`,
-  indexed `(person_id, template, created_at)`; the new-table registrations.
+- **3.2 Migrations:** 0260 `cohort_sends(id, cohort_id, person_id, template, created_at)`, indexed
+  `(person_id, template, created_at)`, with the new-table registrations; 0261 widens `usage_events`' events; 0262 records
+  the STOP replies received before.
 - **3.3 Setting:** the gap between two sends of one cohort template to one person, an ops input (default 30 days;
   `npm run settings`).
-- **3.4 Plan:** `cohortSendPlan(db, cohortId, template, now): Promise<{ sending: string[]; toCall: CallRow[] }>`.
+- **3.4 Plan:** `cohortSendPlan(db, { cohortId, template, reach, gapDays, now }): Promise<CohortSendPlan | null>`.
   Sending: members holding `whatsapp_launches`, not erased, not test records, not asked us to stop, outside the gap.
   To call: every other contactable member, minus anyone who replied STOP or withdrew any WhatsApp consent, anyone
   marked not to be contacted, erased clients and test records; those who stopped sharing with Google/Meta stay. Worker
-  tests per rule. A STOP reply from a client who had given no WhatsApp consent withdraws nothing, so no consent row
-  records it (`stopByReply`, `src/domain/messages/stop-messages.ts`): the call list reads the reply itself as well.
-- **3.5 Send:** `sendToCohort(db, deps, plan, staff): Promise<SendCount>` through `queueMessageOnce` at the paced line
-  (`src/domain/messages/paced-line.ts`), each with its stop link; an Activity (audit_log) entry; a
-  `cohort_message_sent` row through `usageEventRow` (`SERVER_USAGE_EVENTS` and the CHECK widened); "Sent a cohort
-  message" added to `USAGE_ACTIONS`.
-- **3.6 Routes:** `POST /api/cohorts/{id}/sends` (Growth only, idempotency key, "4 of 12 will get it; 8 to call"
-  before the confirm) and `GET /api/cohorts/{id}/calls`; each call line says the call is about the person's own visit,
+  tests per rule. A STOP reply withdraws what the client gave and records their no to each WhatsApp purpose they had
+  said nothing on (`stopByReply`, `src/domain/messages/stop-messages.ts`), so "withdrew any WhatsApp consent" holds
+  every STOP.
+- **3.5 Send:** `cohortSendStatements` (`src/domain/analytics/cohort-sends.ts`) at the paced line
+  (`src/domain/messages/paced-line.ts`), each with its stop link; an Activity (audit_log) entry; a `cohort_message_sent`
+  row as each message leaves (`SERVER_USAGE_EVENTS` and the CHECK widened); "Cohort message sent" added to
+  `USAGE_ACTIONS`.
+- **3.6 Routes:** `POST /api/cohorts/{id}/sends` (Growth only, "4 of 12 will get it; 8 to call" before the confirm, a
+  second confirm reaching no one twice) and `GET /api/cohorts/{id}/calls`; each call line says the call is about the person's own visit,
   quote or problem, never a sales pitch (TRAI).
-- **3.7 Console UI:** a "Send WhatsApp message" drawer (template, count, confirm) and the call list; boards first; DOM
-  tests, e2e, screenshots.
+- **3.7 Console UI:** a "Send WhatsApp message" drawer (template, count, confirm) and the call list; DOM tests, e2e,
+  screenshots.
 - **3.8** ADR, docs, review, push; production only on the owner's go, after WhatsApp approves the templates.
 
 ## Risks

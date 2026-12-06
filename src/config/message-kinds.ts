@@ -58,5 +58,6 @@ export const MESSAGE_KINDS = [
   "fit_last_nudge",
   "review_request",
   "referral_nudge",
+  "cohort_message", // Growth's message to a PostHog cohort's members; its subject is the send (cohort_sends)
 ] as const;
 export type MessageKind = (typeof MESSAGE_KINDS)[number];

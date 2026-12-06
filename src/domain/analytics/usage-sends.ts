@@ -36,6 +36,7 @@ interface Due {
   readonly person_id: string;
   readonly occurred_at: string;
   readonly by_link: number | null;
+  readonly template: string | null;
   readonly created_at: string;
   readonly tries: number;
   readonly test_record: number;
@@ -44,10 +45,11 @@ interface Due {
   readonly measured: number;
 }
 
-const DUE = `SELECT e.id, e.event, e.person_id, e.occurred_at, e.by_link, e.created_at, e.tries,
+const DUE = `SELECT e.id, e.event, e.person_id, e.occurred_at, e.by_link, s.template, e.created_at, e.tries,
     p.test_record, p.erased_at, pa.sharing_stopped_at, ${usageMeasuredSql("p.id")} AS measured
   FROM usage_events e JOIN people p ON p.id = e.person_id
   LEFT JOIN person_attribution pa ON pa.person_id = e.person_id
+  LEFT JOIN cohort_sends s ON e.event = 'cohort_message_sent' AND s.id = e.subject_id
   WHERE e.state = 'pending' AND e.next_at <= ?1
   ORDER BY e.next_at LIMIT ?2`;
 
@@ -101,7 +103,10 @@ async function batchOf(db: D1Database, sendable: readonly Due[], run: UsageRun):
     event: due.event,
     distinctId: keys.get(due.person_id) ?? "",
     timestamp: due.occurred_at,
-    properties: due.by_link === null ? {} : { by_link: due.by_link === 1 },
+    properties: {
+      ...(due.by_link === null ? {} : { by_link: due.by_link === 1 }),
+      ...(due.template === null ? {} : { template: due.template }),
+    },
     facts: facts.get(due.person_id) ?? null,
   }));
 }

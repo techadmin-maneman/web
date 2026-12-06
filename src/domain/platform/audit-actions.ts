@@ -73,6 +73,8 @@ export const AUDIT_ACTIONS = [
   // A lead recorded as lost, or taken back (docs/decisions/0320-lead-stages.md).
   "client.lost",
   "client.lost_taken_back",
+  // A cohort's members sent a WhatsApp message (docs/decisions/0367-messaging-a-cohort.md).
+  "cohort.send",
   // Ops opening one of a client's photographs.
   "photo.view",
   // A client's rights over their data (docs/decisions/0049-dpdp.md).

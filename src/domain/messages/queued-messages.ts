@@ -46,6 +46,33 @@ export function queueMessageOnce(
 }
 
 /**
+ * A message held back to its turn in the paced line (./paced-line.ts), about a cohort send its batch has just written
+ * (src/domain/analytics/cohort-sends.ts): written only while that row is there, so a send its batch left unwritten has
+ * no message, and once.
+ */
+export function queueCohortMessage(
+  db: D1Database,
+  message: QueuedMessage & { readonly dueAt: string },
+): D1PreparedStatement {
+  return db
+    .prepare(
+      `INSERT INTO outbound_messages (id, created_at, person_id, kind, subject_kind, subject_id, state, queued_at, due_at)
+       SELECT ?1, ?2, ?3, ?4, ?5, subject.id, 'queued', ?2, ?7 FROM cohort_sends subject
+       WHERE subject.id = ?6
+         AND NOT EXISTS (SELECT 1 FROM outbound_messages m WHERE m.subject_id = ?6 AND m.kind = ?4)`,
+    )
+    .bind(
+      message.id,
+      message.at,
+      message.personId,
+      message.kind,
+      message.subject.kind,
+      message.subject.id,
+      message.dueAt,
+    );
+}
+
+/**
  * Messages sent before `before`, the oldest first, at most `limit` of them, deleted, unless a no-show or a move holds
  * one as its evidence, or a closed "Message not delivered" task names it, so erasing the client still finds Care's
  * words on it (src/policy/retention.ts).

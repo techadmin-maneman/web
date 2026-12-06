@@ -129,6 +129,7 @@
     "./FormActions": "./FormActions.tsx",
     "./FormDrawer": "./FormDrawer.tsx",
     "./ListTools": "./ListTools.tsx",
+    "./MessagePreview": "./MessagePreview.tsx",
     "./RecordRows": "./RecordRows.tsx",
     "./Refusal": "./Refusal.tsx",
     "./RowGroupTitle": "./RowGroupTitle.tsx",

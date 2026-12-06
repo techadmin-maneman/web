@@ -196,6 +196,11 @@ export const TEMPLATES = {
     "Hi {{1}}, thank you for choosing Mane Man.\nIf we've earned it, a short Google review helps others find us: {{2}}",
   referral_nudge_v1:
     "Hi {{1}}, thank you for staying with us.\nKnow someone who'd like the same? Invite them from the Mane Man app.",
+  // What Growth may send a cohort (COHORT_TEMPLATES below): to book a consultation, {{2}} the booking page, and back
+  // to the app. The first lines name no hair system, as the nudges' do.
+  cohort_consultation_v1:
+    "Hi {{1}}, still thinking it over?\nA free consultation at home answers every question. Book a time that suits you: {{2}}",
+  cohort_app_v1: "Hi {{1}}, pick up where you left off.\nEverything's waiting in the Mane Man app.",
   // The line a reminder or alert ends with, {{1}} the link that stops them (STOP_LINKS below).
   stop_link_v1: "Stop these messages: {{1}}",
   // The line every message that sends the client to the app ends with, {{1}} the app's address (sendsToApp below).
@@ -210,6 +215,16 @@ export const TEMPLATES = {
 
 /** A template's name: a misspelt one is a type error, never a message that does not go. */
 export type TemplateName = keyof typeof TEMPLATES;
+
+/** The templates Growth may send a cohort's members, each under the launch alert's consent (`cohort_message`). */
+export const COHORT_TEMPLATES = ["cohort_consultation_v1", "cohort_app_v1"] as const satisfies readonly TemplateName[];
+export type CohortTemplate = (typeof COHORT_TEMPLATES)[number];
+
+/** Each cohort template as the console and a client's data export name it. */
+export const COHORT_TEMPLATE_NAMES: Readonly<Record<CohortTemplate, string>> = {
+  cohort_consultation_v1: "Book a free consultation",
+  cohort_app_v1: "Back to the app",
+};
 
 /**
  * The words the Words page set for a message and for its stop line, where they differ from the code's
@@ -275,6 +290,8 @@ export const STOP_LINKS: Readonly<Partial<Record<MessageKind, MessagePurpose>>> 
   fit_last_nudge: "whatsapp_launches",
   review_request: "whatsapp_launches",
   referral_nudge: "whatsapp_launches",
+  // A cohort's message asks as a nudge does, under the same consent.
+  cohort_message: "whatsapp_launches",
 };
 
 /** The consent a kind's stop link withdraws, or null for a kind that carries none. */
@@ -349,6 +366,7 @@ export const MESSAGE_CLASSES: Readonly<Record<MessageKind, MessageClass>> = {
   fit_last_nudge: "automatic", // scheduled
   review_request: "automatic", // scheduled
   referral_nudge: "automatic", // scheduled
+  cohort_message: "automatic", // Growth's send to a cohort, not the client's own action
 };
 
 /** A kind's class, defaulting to automatic for one this table does not name, so an unsure case is never open. */
