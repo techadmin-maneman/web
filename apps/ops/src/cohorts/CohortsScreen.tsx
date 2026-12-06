@@ -1,0 +1,156 @@
+// Growth · Cohorts (docs/posthog/DESIGN.md): the PostHog cohorts Growth marked for the console, each with the clients
+// in it now and those who joined today; a cohort opens beside the list to its members, each to be sent WhatsApp or
+// called. Cohorts are built in PostHog; the hourly sync brings them here.
+
+import { EmptyState } from "@maneman/ui/EmptyState";
+import { FormDrawer } from "@maneman/ui/FormDrawer";
+import { NoValue } from "@maneman/ui/NoValue";
+import { Panel } from "@maneman/ui/Panel";
+import { RowHead } from "@maneman/ui/RowHead";
+import { PanelFailed, PanelLoading } from "@maneman/ui/States";
+import { FIGURE, Table, TableScroll } from "@maneman/ui/Table";
+import { Narrowing, SortHeads, TableEnd } from "@maneman/ui/TableTools";
+import { TextButton, textLinkLook } from "@maneman/ui/TextLink";
+import { useLoad } from "@maneman/ui/useLoad";
+import { useTableView, type Column } from "@maneman/ui/useTableView";
+import { apiNow } from "@maneman/web-kit/clock";
+import { indiaDate, listDate, yearInIndia } from "@maneman/web-kit/dates";
+import { quantity } from "@maneman/web-kit/figures";
+import { useCallback, useState } from "react";
+import form from "@maneman/ui/forms.module.css";
+import { clients } from "../content/clients.ts";
+import { cohorts as copy } from "../content/cohorts.ts";
+import { useHeaderSub } from "../frame/PageHead.tsx";
+import { OpsLink } from "../frame/Shell.tsx";
+import { clientPath } from "../route.ts";
+import { cohortsApi, type Cohort, type CohortMember } from "./cohorts-api.ts";
+
+const dayOf = (at: string) => listDate(indiaDate(at), yearInIndia(apiNow()));
+
+const COLUMNS: readonly Column<Cohort>[] = [
+  { label: copy.columns.name, sort: (cohort) => cohort.name },
+  { label: copy.columns.members, sort: (cohort) => cohort.members, figure: true },
+  { label: copy.columns.joined, sort: (cohort) => cohort.joined_today, figure: true },
+  { label: copy.columns.posthog, sort: (cohort) => cohort.posthog_count, figure: true },
+  { label: copy.columns.synced, sort: (cohort) => cohort.synced_at },
+];
+
+const MEMBER_COLUMNS: readonly Column<CohortMember>[] = [
+  { label: copy.members.columns.name, sort: (member) => member.name },
+  { label: copy.members.columns.city, sort: (member) => member.city ?? "", choice: (member) => member.city ?? "" },
+  { label: copy.members.columns.stage, choice: (member) => clients.stages[member.stage] },
+  { label: copy.members.columns.joined, sort: (member) => member.joined_at },
+  { label: copy.members.columns.reach, choice: (member) => copy.members.reach[member.reach] },
+];
+
+function CohortsTable(props: { cohorts: readonly Cohort[]; onOpen: (id: number) => void }) {
+  const view = useTableView(props.cohorts, COLUMNS, { search: (cohort) => cohort.name });
+  if (props.cohorts.length === 0) return <EmptyState look="panel" line={copy.none} />;
+  return (
+    <>
+      <Narrowing view={view} label={copy.find} />
+      <TableScroll labelledBy="cohorts">
+        <Table>
+          <thead>
+            <tr>
+              <SortHeads view={view} />
+            </tr>
+          </thead>
+          <tbody>
+            {view.shown.map((cohort) => (
+              <tr key={cohort.id}>
+                <RowHead>
+                  <TextButton
+                    compact
+                    aria-label={copy.open(cohort.name)}
+                    onClick={() => {
+                      props.onOpen(cohort.id);
+                    }}
+                  >
+                    {cohort.name}
+                  </TextButton>
+                </RowHead>
+                <td className={FIGURE}>{quantity(cohort.members)}</td>
+                <td className={FIGURE}>{quantity(cohort.joined_today)}</td>
+                <td className={FIGURE}>{quantity(cohort.posthog_count)}</td>
+                <td>{dayOf(cohort.synced_at)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </Table>
+      </TableScroll>
+      <TableEnd view={view} />
+    </>
+  );
+}
+
+function MembersTable({ members }: { members: readonly CohortMember[] }) {
+  const view = useTableView(members, MEMBER_COLUMNS, { search: (member) => member.name });
+  if (members.length === 0) return <EmptyState look="panel" line={copy.members.none} />;
+  return (
+    <>
+      <Narrowing view={view} label={copy.members.find} />
+      <Table>
+        <thead>
+          <tr>
+            <SortHeads view={view} />
+          </tr>
+        </thead>
+        <tbody>
+          {view.shown.map((member) => (
+            <tr key={member.id}>
+              <RowHead>
+                <OpsLink className={textLinkLook({ compact: true })} to={clientPath(member.id, "visits")}>
+                  {member.name}
+                </OpsLink>
+              </RowHead>
+              <td>{member.city ?? <NoValue />}</td>
+              <td>{clients.stages[member.stage]}</td>
+              <td>{dayOf(member.joined_at)}</td>
+              <td>{copy.members.reach[member.reach]}</td>
+            </tr>
+          ))}
+        </tbody>
+      </Table>
+      <TableEnd view={view} />
+    </>
+  );
+}
+
+/** A cohort's members, beside the list. */
+function OpenCohort(props: { cohort: Cohort; onClose: () => void }) {
+  const read = useCallback(() => cohortsApi.members(props.cohort.id), [props.cohort.id]);
+  const [loaded, retry] = useLoad(read);
+  return (
+    <FormDrawer title={props.cohort.name} onClose={props.onClose}>
+      {loaded.state === "loading" && <PanelLoading />}
+      {loaded.state === "failed" && <PanelFailed onRetry={retry} requestId={loaded.requestId} />}
+      {loaded.state === "loaded" && <MembersTable members={loaded.value.members} />}
+    </FormDrawer>
+  );
+}
+
+export function CohortsScreen() {
+  const [loaded, retry] = useLoad(cohortsApi.list);
+  const [open, setOpen] = useState<number | null>(null);
+  const list = loaded.state === "loaded" ? loaded.value.cohorts : [];
+  useHeaderSub(list.length === 0 ? undefined : copy.count(list.length));
+  const opened = list.find((cohort) => cohort.id === open);
+  return (
+    <div className={form.screen}>
+      <Panel titleId="cohorts" title={copy.title}>
+        {loaded.state === "loading" && <PanelLoading />}
+        {loaded.state === "failed" && <PanelFailed onRetry={retry} requestId={loaded.requestId} />}
+        {loaded.state === "loaded" && <CohortsTable cohorts={list} onOpen={setOpen} />}
+        {opened !== undefined && (
+          <OpenCohort
+            cohort={opened}
+            onClose={() => {
+              setOpen(null);
+            }}
+          />
+        )}
+      </Panel>
+    </div>
+  );
+}

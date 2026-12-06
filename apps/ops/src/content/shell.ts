@@ -75,6 +75,7 @@ export const shell = {
     waitlist: "Waitlist",
     spend: "Spend",
     "campaign-links": "Campaign links",
+    cohorts: "Cohorts",
     "care-numbers": "Care numbers",
     activity: "Activity",
     driving: "Driving",

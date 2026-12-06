@@ -7,6 +7,8 @@ import { useLoad } from "@maneman/ui/useLoad";
 import { indiaClock, shortDate } from "@maneman/web-kit/dates";
 import { useCallback } from "react";
 import { api, isErased, type ClientVisit } from "../api.ts";
+import { clientsApi, whenOf, type ClientUsage } from "../clients/index.ts";
+import { siteUse } from "../content/site-use.ts";
 import { OpsLink } from "../frame/Shell.tsx";
 import { care } from "../content/care.ts";
 import { dispatch } from "../content/dispatch.ts";
@@ -42,9 +44,28 @@ export function ClientLinks({ personId }: { readonly personId: string }) {
   ));
 }
 
+/** Their cohorts and newest named action, where their use is measured. */
+function SiteUseFacts({ usage }: { readonly usage: ClientUsage }) {
+  const [latest] = usage.actions ?? [];
+  return (
+    <>
+      <dt>{siteUse.cohorts}</dt>
+      <dd>{usage.cohorts.length === 0 ? siteUse.none : usage.cohorts.map(({ name }) => name).join(", ")}</dd>
+      <dt>{siteUse.latest}</dt>
+      <dd>
+        {usage.actions === null && siteUse.unread}
+        {usage.actions !== null &&
+          (latest === undefined ? siteUse.none : siteUse.action(latest.name, whenOf(latest.at)))}
+      </dd>
+    </>
+  );
+}
+
 export function ClientPanel({ personId, carePerson }: { readonly personId: string; readonly carePerson: string }) {
   const load = useCallback(() => api.client(personId), [personId]);
   const [loaded] = useLoad(load);
+  const loadUse = useCallback(() => clientsApi.usage(personId), [personId]);
+  const [use] = useLoad(loadUse);
   const record = loaded.state === "loaded" && !isErased(loaded.value) ? loaded.value : null;
   const [next] = record?.visits.upcoming ?? [];
   const [last] = record?.visits.past ?? [];
@@ -65,6 +86,7 @@ export function ClientPanel({ personId, carePerson }: { readonly personId: strin
       )}
       <dt>{care.carePerson.label}</dt>
       <dd>{carePerson}</dd>
+      {use.state === "loaded" && use.value.measured && <SiteUseFacts usage={use.value} />}
     </dl>
   );
 }

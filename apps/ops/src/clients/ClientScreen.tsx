@@ -6,6 +6,7 @@
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { FoundUs } from "./FoundUs.tsx";
 import { LeadStages } from "./LeadStages.tsx";
+import { SiteUse } from "./SiteUse.tsx";
 import { Button, ButtonLink } from "@maneman/ui/Button";
 import { BRAND_MARKS } from "@maneman/brand/icons";
 import { PageTitle } from "@maneman/ui/PageHeader";
@@ -167,6 +168,7 @@ function Tab(props: TabProps) {
     return (
       <>
         <FoundUs clientId={clientId} name={record.name} />
+        <SiteUse clientId={clientId} />
         <LeadStages clientId={clientId} reasons={record.lost_reasons} />
         <Invite
           clientId={clientId}
