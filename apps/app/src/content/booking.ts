@@ -123,9 +123,9 @@ export const booking = {
     done: "Done",
     questions: "Questions? Ask us",
     /** The WhatsApp message "Ask us" opens with: "Please order my Mane Man Essential replacement in my size." */
-    asking: (visit: string | null) => keptWhole(`Please order my ${visit ?? "hair system"} in my size.`),
+    asking: (visit: string | null) => `Please order my ${visit ?? "hair system"} in my size.`,
     /** The WhatsApp message "Questions? Ask us" opens with, once ops have the ask. */
-    about: (visit: string | null) => keptWhole(`About my ${visit ?? "hair system"} made to order: `),
+    about: (visit: string | null) => `About my ${visit ?? "hair system"} made to order: `,
   },
   /**
    * The day and the time on it, on one screen (design/client-redesign, "Pick a time"): the earliest open time to take

@@ -79,7 +79,7 @@ describe("telling the client from the card", () => {
     await press(copy.messageShort);
     await pressInSheet(copy.tell.minute(30));
     await pressInSheet(copy.tell.onTheWay(30));
-    expect(plain(queued)).toEqual([{ kind: "update", jobId: JOB.id, body: { preset: "on_the_way", minutes: 30 } }]);
+    expect(queued).toEqual([{ kind: "update", jobId: JOB.id, body: { preset: "on_the_way", minutes: 30 } }]);
     expect(plain(page.textContent)).toContain("Sent: on my way, 30 min");
 
     await press(copy.messageShort);

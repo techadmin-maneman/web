@@ -20,13 +20,13 @@ export const payments = {
   payment: "Payment",
   refund: "Refund",
   /** A refund as a WhatsApp asking for its voucher names it: "service visit refund on 2 Sep 2030". */
-  refundOf: (what: string) => keptWhole(`${what} refund`),
+  refundOf: (what: string) => `${what} refund`,
   /** A refund's figure: money coming back, never another charge. */
   moneyBack: (amount: string) => keptWhole(`+ ${amount}`),
   backTo: (method: string) => keptWhole(`back to your ${method}`),
   // A late fee's name, and a charge's row: what the client changed and when, "You cancelled at 9:14 am, for a visit
   // at 10 am", with the dates when the two fall on different days.
-  lateFeeOf: (what: string) => keptWhole(`${what} · late fee`),
+  lateFeeOf: (what: string) => `${what} · late fee`,
   /** The visit a payment was for, on its own day: "for 30 Aug". */
   forVisit: (date: string) => keptWhole(`for ${date}`),
   charge: { cancelled: "Late cancellation", moved: "Late move" },

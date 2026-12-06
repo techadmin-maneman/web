@@ -29,8 +29,14 @@ export interface WordLine {
   readonly reviewed: boolean;
 }
 
-/** Whether a copy review read a line in its wording now. */
-const isReviewed = (key: string, text: string): boolean => (REVIEWED as Readonly<Record<string, string>>)[key] === text;
+/** A line's words with its spaces all plain: one kept whole on the page (packages/web-kit/kept-whole.ts) reads the same. */
+const read = (text: string): string => text.replaceAll("\u00a0", " ");
+
+/** Whether a copy review read a line in its wording now, a space kept whole or not. */
+const isReviewed = (key: string, text: string): boolean => {
+  const reviewed = (REVIEWED as Readonly<Record<string, string>>)[key];
+  return reviewed !== undefined && read(reviewed) === read(text);
+};
 
 /** Each module of the site's copy, by the page it is read on; one with an export of its own pages is split below. */
 const MODULES: readonly (readonly [string, string, Readonly<Record<string, unknown>>])[] = [

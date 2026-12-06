@@ -38,7 +38,7 @@ export interface CareTimes {
 
 /** What a site's build reads from its environment. */
 export interface SiteBuild {
-  /** Each changed line's key and words, each value in them kept on one line as the copy's own are. */
+  /** Each changed line's key and words, each value in a drawn line kept on one line as the copy's own are. */
   readonly words: Record<string, string>;
   /** Care's times as ops set them; null where the API gives none it can read. */
   readonly careTimes: CareTimes | null;
@@ -64,7 +64,7 @@ export async function fetchSiteBuild(
   const words = Object.fromEntries(
     Object.entries(body.words)
       .filter((entry): entry is [string, string] => typeof entry[1] === "string")
-      .map(([key, text]) => [key, keptWhole(text)]),
+      .map(([key, text]) => [key, leavesThePage(key) ? text : keptWhole(text)]),
   );
   return {
     words: { ...words, ...oneVisitLine(body.one_visit_minutes) },
@@ -92,6 +92,9 @@ async function servedCities(
 
 const isMinuteOfDay = (value: unknown): value is number =>
   typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= 24 * 60;
+
+/** A chat's greeting, sent as WhatsApp's first message, and a page's description, read by search engines: as written. */
+const leavesThePage = (key: string): boolean => key.endsWith(".greeting") || key.includes("/pageDescriptions.");
 
 /** The one visit's length line, by its key in src/config/words.json, where the API gave a length; else none. */
 function oneVisitLine(minutes: unknown): Record<string, string> {

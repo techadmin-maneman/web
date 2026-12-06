@@ -89,16 +89,22 @@ test.describe("the service area", () => {
     await expect(row(page, "122018")).toHaveCount(0);
   });
 
-  // On a phone the table's head shows only its box that chooses every pincode; the bar's Sort by orders the cards
+  // On a phone the table's head shows only its box that chooses every pincode, its words beside it, since the heads
+  // that would say what it ticks are read aloud only; the bar's Sort by orders the cards
   // (docs/decisions/0236-second-design-pass.md), so the heads' sorts are not shown there.
-  test("shows only the box that chooses every pincode in the head on a phone, the order chosen in the bar", async ({
+  test("shows only the box that chooses every pincode in the head on a phone, its words beside it", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await open(page, "/settings/areas");
+    const words = page.locator("thead").getByText(opsCopy.areas.served.chosen.all);
     await expect(page.locator("thead input[type=checkbox]")).toBeVisible();
     await expect(page.getByRole("combobox", { name: tables.sortBy })).toBeVisible();
     for (const sort of await page.locator("thead button").all()) await expect(sort).toBeHidden();
+    await words.click();
+    await expect(page.getByRole("checkbox", { name: opsCopy.areas.served.chosen.all })).toBeChecked();
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await expect(words).toBeHidden();
   });
 
   test("narrows a city’s pincodes to those served or not, or by a search", async ({ page }) => {

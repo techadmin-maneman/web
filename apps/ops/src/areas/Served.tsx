@@ -7,10 +7,9 @@ import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
 import { Toast } from "@maneman/ui/Toast";
 import { PageActions } from "../frame/PageHead.tsx";
-import { Checkbox } from "@maneman/ui/Field";
 import { Panel } from "@maneman/ui/Panel";
 import { Button } from "@maneman/ui/Button";
-import { columnWidth, Table, TableScroll } from "@maneman/ui/Table";
+import { ChooseAll, columnWidth, Table, TableScroll } from "@maneman/ui/Table";
 import { useLoad } from "@maneman/ui/useLoad";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { todayInIndia } from "@maneman/web-kit/dates";
@@ -88,8 +87,8 @@ function PincodeTable(props: {
             <tr>
               {chosen !== null && (
                 <th scope="col" className={columnWidth("fit")}>
-                  <Checkbox
-                    aria-label={copy.chosen.all}
+                  <ChooseAll
+                    label={copy.chosen.all}
                     checked={shown.length > 0 && shown.every((each) => chosen.has(each))}
                     onChange={(event) => {
                       choose(shown, event.target.checked);

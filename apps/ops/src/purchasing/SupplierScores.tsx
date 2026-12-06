@@ -3,6 +3,7 @@
 
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Note } from "@maneman/ui/Note";
+import { NoValue } from "@maneman/ui/NoValue";
 import { Panel } from "@maneman/ui/Panel";
 import { FIGURE, Table, TableScroll } from "@maneman/ui/Table";
 import { SortHeads } from "@maneman/ui/TableTools";
@@ -17,6 +18,9 @@ import { RowHead } from "@maneman/ui/RowHead";
 import { purchasingApi } from "./purchasing-api.ts";
 
 const loadScores = () => purchasingApi.scorecard();
+
+/** A score with nothing to measure yet, as the console writes an empty value. */
+const orNone = (line: string) => (line === "" ? <NoValue /> : line);
 
 type Score = Success<paths["/api/supplier-scorecard"]["get"]>["suppliers"][number];
 
@@ -49,12 +53,14 @@ function ScoreTable({ scores }: { scores: readonly Score[] }) {
             <tr key={score.supplier_id}>
               <RowHead>{score.name}</RowHead>
               <td className={FIGURE}>{score.orders}</td>
-              <td className={FIGURE}>{copy.scorecard.percent(score.on_time_in_full_percent)}</td>
-              <td className={FIGURE}>{copy.scorecard.days(score.lead_days, score.promised_days)}</td>
-              <td className={FIGURE}>{copy.scorecard.percent(score.failed_check_percent)}</td>
-              <td className={FIGURE}>{copy.scorecard.percent(score.damaged_percent)}</td>
-              <td className={FIGURE}>{copy.scorecard.claims(score.claims_accepted, score.claims_settled)}</td>
-              <td className={FIGURE}>{score.credited > 0 ? inCurrency(score.credited, score.currency) : ""}</td>
+              <td className={FIGURE}>{orNone(copy.scorecard.percent(score.on_time_in_full_percent))}</td>
+              <td className={FIGURE}>{orNone(copy.scorecard.days(score.lead_days, score.promised_days))}</td>
+              <td className={FIGURE}>{orNone(copy.scorecard.percent(score.failed_check_percent))}</td>
+              <td className={FIGURE}>{orNone(copy.scorecard.percent(score.damaged_percent))}</td>
+              <td className={FIGURE}>{orNone(copy.scorecard.claims(score.claims_accepted, score.claims_settled))}</td>
+              <td className={FIGURE}>
+                {score.credited > 0 ? inCurrency(score.credited, score.currency) : <NoValue />}
+              </td>
             </tr>
           ))}
         </tbody>

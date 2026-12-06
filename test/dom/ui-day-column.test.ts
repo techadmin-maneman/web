@@ -50,7 +50,7 @@ describe("a day down the hours", () => {
     expect(rowsOf(markup, "Visit b")).toBe(6);
   });
 
-  // A 10-minute drive was two rows, its line "10 min · leave 1:50 pm" cut in half (UI polish, 6 Dec 2026).
+  // A 10-minute drive was two rows, its line "10 min · leave 1:50 pm" cut in half.
   it("draws a drive too short for its line as tall as the line, up into free time, never over the block before", () => {
     const drive = (start: number, minutes: number): DayBlock => ({
       key: `drive-${String(start)}`,

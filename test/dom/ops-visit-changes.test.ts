@@ -144,7 +144,7 @@ describe("cancelling a client’s visit from the console", () => {
     answers.push(() => Response.json(LATE_TERMS));
     await show(cancelPanel());
 
-    expect(plain(sent)).toEqual([{ path: `/api/visits/${VISIT}/cancel`, body: { confirm: false } }]);
+    expect(sent).toEqual([{ path: `/api/visits/${VISIT}/cancel`, body: { confirm: false } }]);
     expect(plain(text())).toContain("Paid Rs. 2,000 by UPI.");
     expect(plain(text())).toContain("Free cancellation: Rs. 2,000 refunded to their UPI.");
   });
@@ -158,13 +158,13 @@ describe("cancelling a client’s visit from the console", () => {
     answers.push(() => Response.json({ ...LATE_TERMS, cancelled: true }));
     await press("Confirm cancellation");
 
-    expect(plain(sent[1])).toEqual({
+    expect(sent[1]).toEqual({
       path: `/api/visits/${VISIT}/cancel`,
       body: { confirm: true, notice: "late", reason: "Client phoned: their father is unwell" },
     });
     expect(plain(text())).toContain("Cancelled. Rs. 2,000 refunded to their UPI.");
     await press(CLOSE);
-    expect(plain(closedWith)).toEqual([true]);
+    expect(closedWith).toEqual([true]);
   });
 
   it("applies the client’s late terms only when ops tick them, and says what is kept", async () => {

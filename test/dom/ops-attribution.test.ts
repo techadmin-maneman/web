@@ -200,7 +200,7 @@ describe("Campaign links", () => {
     fill(linksCopy.landing, "home");
     await click(linksCopy.make);
 
-    expect(plain(sent)).toEqual([
+    expect(sent).toEqual([
       {
         path: "/api/campaign-links",
         body: {

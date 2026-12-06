@@ -16,15 +16,15 @@ export const stock = {
     names: { "on-hand": "On hand", expiring: "Expiring", movements: "Movements", labels: "Labels", places: "Places" },
   },
   /** A technician who has left, whose kit still holds stock. */
-  left: (name: string) => keptWhole(`${name} (left)`),
+  left: (name: string) => `${name} (left)`,
   /** A hub or a stockroom closed while it still holds stock. */
-  closed: (name: string) => keptWhole(`${name} (closed)`),
+  closed: (name: string) => `${name} (closed)`,
   consumable: "Item",
   place: "Place",
   /** In a list of places, the kits of technicians who left and the places closed, still holding stock. */
   noLongerInUse: "No longer in use",
   /** A place whose name another shares, told apart by its city. */
-  inCity: (name: string, city: string) => keptWhole(`${name} (${city})`),
+  inCity: (name: string, city: string) => `${name} (${city})`,
   /** Above On hand, as the redesign draws them; the value only for those who may read unit costs. */
   figures: {
     reorder: "Items to reorder",

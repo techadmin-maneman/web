@@ -78,6 +78,13 @@ describe("the published words a build reads", () => {
     });
   });
 
+  // A greeting is a chat's first message and a description a search engine's: sent as written, plain spaces kept.
+  it("keep a greeting and a page's description as written", async () => {
+    const words = { "site:contact/whatsapp.greeting": "Hi, 2 of us", "site:pages/pageDescriptions.home": "In 60 min" };
+    const { fetcher } = answering({ words });
+    expect((await fetchSiteBuild("staging", {}, fetcher)).words).toEqual(words);
+  });
+
   it("stop the build when they cannot be read, so a deploy never drops them", async () => {
     await expect(fetchSiteBuild("staging", {}, answering({}, 503).fetcher)).rejects.toThrow("HTTP 503");
     await expect(fetchSiteBuild("staging", {}, answering({ words: "no" }).fetcher)).rejects.toThrow("shape");

@@ -59,7 +59,7 @@ export const campaignLinks = {
     areas: "Areas page",
   },
   /** "3 h × Rs. 1,500", what staff on the day cost, the rate as the money formatter writes it. */
-  staffNote: (hours: number, rate: string) => keptWhole(`${String(hours)} h × ${rate}`),
+  staffNote: (hours: number, rate: string) => `${String(hours)} h × ${rate}`,
   /** What Make link waits for, said beneath it. */
   missing: {
     name: "Type a name.",

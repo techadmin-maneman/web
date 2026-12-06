@@ -29,6 +29,12 @@ describe("the Words page's lines", () => {
     expect(lines.map((line) => line.key)).toContain("site:service/visitLength.consultation");
   });
 
+  // The page keeps "9–12 months" on one line; a review read the same words, so the line stays read.
+  it("count a line read in a review as read, its figure and word kept on one line since", () => {
+    const line = lines.find((each) => each.key === "site:home/comparison.rows.1.cells.0");
+    expect(line).toMatchObject({ text: "9–12\u00a0months", reviewed: true });
+  });
+
   it("hold the site's copy and every message to a client", () => {
     expect(lines.filter((line) => line.surface === "site").length).toBeGreaterThan(400);
     expect(lines.filter((line) => line.surface === "message").length).toBeGreaterThan(40);

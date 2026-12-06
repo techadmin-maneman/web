@@ -428,6 +428,17 @@ test("goes to a page by its name from anywhere, with / or the header's search", 
   await expect(page).toHaveURL(/\/settings\/packages$/);
 });
 
+// Short of a laptop the search is a button that opens a sheet: "/" opens it, as it goes to the header's box at a desk.
+test("opens the search with / short of a laptop, its box ready for words", async ({ page }) => {
+  await answer(page, { "GET /api/tasks": json(TASKS) });
+  await page.setViewportSize({ width: 900, height: 800 });
+  await page.goto("/tasks");
+  await expect(heading(page, opsCopy.shell.sections.tasks)).toBeVisible();
+  await page.keyboard.press("/");
+  await expect(page.getByRole("dialog", { name: opsCopy.shell.search })).toBeVisible();
+  await expect(page.getByRole("combobox", { name: opsCopy.shell.palette.label })).toBeFocused();
+});
+
 // Search found pages and clients only; arrow keys did nothing and Enter took the first alone.
 test("finds a technician by name, and moves through what it found with the arrow keys", async ({ page }) => {
   await answer(page, { "GET /api/tasks": json(TASKS), "GET /api/technicians": json(TECHNICIANS) });

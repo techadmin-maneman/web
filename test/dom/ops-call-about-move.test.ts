@@ -97,7 +97,7 @@ describe("a move the client has not heard of, on its task", () => {
   it("gives the number to call, as a link a phone dials", async () => {
     await show(UNTOLD);
     const call = page.querySelector("a");
-    expect(plain(call?.getAttribute("href"))).toBe("tel:+919810000001");
+    expect(call?.getAttribute("href")).toBe("tel:+919810000001");
     expect(plain(call?.textContent)).toBe("Call +91 98100 00001 · Rohit Malhotra");
   });
 

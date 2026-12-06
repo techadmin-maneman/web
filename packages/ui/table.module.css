@@ -269,6 +269,22 @@
     white-space: nowrap;
   }
 
+  /* A head's box that ticks every row (Table.tsx's ChooseAll): its words are drawn on a phone's cards alone, below. */
+  .chooseAll {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--sp-8);
+    cursor: pointer;
+  }
+
+  .chooseAll:has(input:disabled) {
+    cursor: default;
+  }
+
+  .chooseAllWords {
+    display: none;
+  }
+
   /* A column head that sorts: its name, in the head's own look, and the arrow of its order, a target 24 px tall at a desk. */
   .sort {
     display: inline-flex;
@@ -382,6 +398,11 @@
     height: auto;
     padding: 0;
     border: 0;
+  }
+
+  /* The heads are read aloud only on a card, so the box that ticks every card says beside it what it ticks. */
+  .table[data-cards] .chooseAllWords {
+    display: inline;
   }
 
   .table[data-cards] thead:not(:has(input)),

@@ -14,7 +14,7 @@ import { siteEnvironment } from "../../../site/src/lib/environment.ts";
 import { HOUSE_CARD, HOUSE_CARD_PAGE, HOUSE_CARD_VERSION } from "../../../site/src/lib/invite.ts";
 import { publishProblems } from "../../../site/src/lib/publish-gate.ts";
 import { headersFile, robotsFile } from "../../../site/src/lib/static-files.ts";
-import { fill } from "../../../site/src/lib/text.ts";
+import { fill, withLinks } from "../../../site/src/lib/text.ts";
 import { PRESETS } from "../../../src/config/presets.ts";
 import { COPY_LONG_EDGE_PX, MAX_COPY_BYTES } from "../../../src/config/tryon.ts";
 import { DELETION_DECIDED_WITHIN_DAYS } from "../../../src/policy/account-deletion.ts";
@@ -96,6 +96,17 @@ describe("content", () => {
       "g",
     );
     expect(copy.match(parted) ?? []).toEqual([]);
+  });
+
+  // The build keeps a published number whole (scripts/lib/site-words.ts): it is still a number to call.
+  it("links a number to call, written plain or kept whole", () => {
+    for (const number of ["+91 90345 72990", "+91\u00a090345\u00a072990"]) {
+      expect(withLinks(`Call ${number}.`)).toEqual([
+        { text: "Call " },
+        { text: number, href: "tel:+919034572990" },
+        { text: "." },
+      ]);
+    }
   });
 
   it("refers only to images and footage that exist in site/src/assets or design/assets", () => {

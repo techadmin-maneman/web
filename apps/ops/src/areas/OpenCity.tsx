@@ -7,7 +7,7 @@ import { AreaSection } from "./AreaSection.tsx";
 import { Button } from "@maneman/ui/Button";
 import { describedBy, Missing } from "@maneman/ui/Missing";
 import { Checkbox, ChoiceGroup, Field, Select } from "@maneman/ui/Field";
-import { columnWidth, type ColumnWidth, FIGURE, MUTED_ROW, Table } from "@maneman/ui/Table";
+import { ChooseAll, columnWidth, type ColumnWidth, FIGURE, MUTED_ROW, Table } from "@maneman/ui/Table";
 import { Toast } from "@maneman/ui/Toast";
 import { useLoad } from "@maneman/ui/useLoad";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
@@ -128,8 +128,8 @@ function PincodeTicks(props: {
       <thead>
         <tr>
           <th scope="col" className={columnWidth("fit")}>
-            <Checkbox
-              aria-label={copy.all}
+            <ChooseAll
+              label={copy.all}
               disabled={free.length === 0}
               checked={free.length > 0 && free.every((each) => ticked.has(each))}
               onChange={(event) => {

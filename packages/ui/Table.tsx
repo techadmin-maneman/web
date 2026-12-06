@@ -3,8 +3,9 @@
 // name does, a page or a drawer. Each column's head says how wide it is by what it holds (ColumnWidth). On a phone each
 // row is a card, every value beside its column's name (./table.module.css).
 
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, type ComponentProps, type ReactNode } from "react";
 import { classes } from "./classes.ts";
+import { Checkbox } from "./Field.tsx";
 import styles from "./table.module.css";
 import type { ColumnWidth } from "./useTableView.ts";
 
@@ -167,6 +168,24 @@ export const FIGURE = styles.figure;
 export const ACTIONS = styles.actions;
 
 export type { ColumnWidth };
+
+/**
+ * A head's box that ticks every row shown. At a desk its column says what it ticks, so it is named aloud alone; on a
+ * phone's cards the heads are read aloud only, so its words stand beside it, and a press on them ticks it too.
+ */
+export function ChooseAll({
+  label,
+  ...box
+}: Omit<ComponentProps<typeof Checkbox>, "label" | "aria-label"> & { readonly label: string }) {
+  return (
+    <label className={styles.chooseAll}>
+      <Checkbox {...box} aria-label={label} />
+      <span className={styles.chooseAllWords} aria-hidden="true">
+        {label}
+      </span>
+    </label>
+  );
+}
 
 const WIDTHS: Record<ColumnWidth, string | undefined> = {
   count: styles.widthCount,

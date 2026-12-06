@@ -261,7 +261,8 @@
   left: 0;
   max-width: 100cqi;
   caption-side: bottom;
-  padding: var(--sp-12) 0 0;
+  /* In from the board's edges as its notes are, so the first key's edge never lies on the board's. */
+  padding: var(--sp-12) var(--note-inset);
   text-align: left;
 }
 

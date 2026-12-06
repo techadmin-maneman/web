@@ -58,6 +58,15 @@ test("shows an action's words above it as the pointer rests, and takes them away
   await expect(tip(page)).toBeHidden();
 });
 
+// A window drawn narrower moves the action from under its words: they go, rather than stand over another part.
+test("takes an action's words away as the window is resized", async ({ page }) => {
+  await open(page);
+  await publish(page).hover();
+  await expect(tip(page)).toBeVisible();
+  await page.setViewportSize({ width: 1024, height: 700 });
+  await expect(tip(page)).toBeHidden();
+});
+
 test("shows no words for an action the pointer passed over without resting", async ({ page }) => {
   await open(page);
   await publish(page).hover();

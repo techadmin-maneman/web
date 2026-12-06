@@ -498,6 +498,11 @@
     gap: var(--sp-8) var(--sp-20);
   }
 
+  /* Lines a gap apart: each line's press stops halfway to the next one's, so a press picks the line nearest it. */
+  .choices .checkLine::before {
+    inset-block: max(calc(var(--sp-8) / -2), min(0%, calc((100% - var(--tap)) / 2)));
+  }
+
   /* ---- A file, and a value along a scale ------------------------------------ */
 
   /* A file to choose, or to drop: the browser takes a file dropped on its chooser, drawn here as a dashed box. */

@@ -26,7 +26,7 @@ export const live = {
   /** While the technician is on the way: a note for them, or a word with us. */
   messageUs: "Message us",
   /** The message WhatsApp opens with. */
-  aboutToday: (what: string) => keptWhole(`About my ${what.toLowerCase()} today: `),
+  aboutToday: (what: string) => `About my ${what.toLowerCase()} today: `,
   waits: (until: string) => keptWhole(`They wait until ${until}. If nobody answers, the visit is marked missed.`),
   inProgress: "Visit in progress",
   /** "Step 2 of 5: Hair system". */

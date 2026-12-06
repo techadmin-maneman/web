@@ -2,9 +2,11 @@
    notes beneath it on white. */
 
 .home {
+  --local-home-gap: var(--sp-24); /* between Home's parts; rows straight under rows take it back, below */
+
   display: flex;
   flex-direction: column;
-  gap: var(--sp-24);
+  gap: var(--local-home-gap);
   padding: var(--sp-4) var(--screen-gutter) var(--sp-28);
 }
 
@@ -249,7 +251,7 @@
 /* Rows straight under rows (a prompt's, an invoice's, Home's own): one list, a rule between them, not two rules a gap
    apart. */
 .home > ul + ul {
-  margin-top: calc(-1 * var(--sp-24));
+  margin-top: calc(-1 * var(--local-home-gap));
   border-top: 0;
 }
 
