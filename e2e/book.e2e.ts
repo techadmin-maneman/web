@@ -526,7 +526,7 @@ for (const [reason, consultation] of Object.entries(KNOWN)) {
     await expect(page.getByText(words.label, { exact: true })).toBeVisible();
     await expect(page.getByText(words.body)).toBeVisible();
     const heading = page.getByRole("heading", { level: 1 });
-    await expect(heading).toHaveText(consultation === null ? words.title : /^Wednesday 23 September, 9/);
+    await expect(heading).toHaveText(consultation === null ? words.title : /^Wednesday\s23\sSeptember, 9/);
     await expect(page.getByText(referralCopy.referral.booked.label, { exact: true })).toHaveCount(0);
     await expect(page.getByText(referralCopy.referral.booked.calendar.label)).toHaveCount(0);
     if (reason === "address_not_served") {

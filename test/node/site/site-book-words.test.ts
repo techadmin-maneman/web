@@ -2,6 +2,7 @@
 // typed into a line; and the one visit is paid through a Razorpay link (ADR 0269, ADR 0272), never by UPI or in cash.
 
 import { describe, expect, it } from "vitest";
+import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { lengthWords } from "@maneman/web-kit/visit-length";
 import { ONE_VISIT_MINUTES } from "../../../src/policy/one-visit.ts";
 import { referral } from "../../../site/src/content/referral.ts";
@@ -40,7 +41,7 @@ describe("/book's lengths", () => {
 
   // A deploy's build lays the console's length over it (scripts/lib/site-words.ts), though no line reads it.
   it("keep the one visit's length the console begins at, for a build to lay over", () => {
-    expect(visitLength.oneVisit).toBe(lengthWords(ONE_VISIT_MINUTES));
+    expect(visitLength.oneVisit).toBe(keptWhole(lengthWords(ONE_VISIT_MINUTES)));
   });
 
   it("are never typed into a line of the page, its form or How it works", () => {

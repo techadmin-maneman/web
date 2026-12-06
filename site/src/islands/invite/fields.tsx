@@ -9,6 +9,7 @@ import { TextButton, TextLink } from "@maneman/ui/TextLink";
 import { useEffect, useRef } from "preact/hooks";
 import { whatsappChat } from "@maneman/web-kit/whatsapp";
 import { CLIENT_WORDS } from "@maneman/web-kit/client-words";
+import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { NoticeLine } from "@maneman/ui/NoticeLine";
 import { hiddenOnPhoneLook } from "@maneman/ui/VisuallyHidden";
 import { ICONS } from "@maneman/brand/icons";
@@ -249,7 +250,7 @@ export function StepLine(props: { at: number; name: string; focus: boolean }) {
 export function BookingFor(props: { person: PersonFields; onChange: () => void }) {
   return (
     <p class={shared.forPincode}>
-      {fill(booking.bookingFor, { name: props.person.name.trim(), mobile: props.person.mobile })}
+      {keptWhole(fill(booking.bookingFor, { name: props.person.name.trim(), mobile: props.person.mobile }))}
       {" · "}
       <TextButton aria-label={booking.changeYouLabel} onClick={props.onChange}>
         {booking.changeYou}
@@ -325,7 +326,7 @@ export function Send(props: {
 export function RememberedInvite(props: { line: string; without: string; onWithout: () => void }) {
   return (
     <div class={shared.remembered}>
-      <p class={shared.told}>{props.line}</p>
+      <p class={shared.told}>{keptWhole(props.line)}</p>
       <TextButton onClick={props.onWithout}>{props.without}</TextButton>
     </div>
   );

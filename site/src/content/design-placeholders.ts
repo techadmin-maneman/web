@@ -8,7 +8,7 @@
 // notes did (ADR 0103).
 
 export const DESIGN_PLACEHOLDERS = {
-  whatsapp: ["919810040200", "WhatsApp · +91 98100 40200"],
+  whatsapp: ["919810040200", "WhatsApp · +91\u00a098100\u00a040200"],
   heroFootage: ["hero.mp4", "hero-phone.mp4", "hero-poster.jpg"],
   norwoodPhotos: ["nw-3.jpg", "nw-4.jpg", "nw-5.jpg", "nw-6.jpg", "nw-7.jpg"],
   teaserPair: ["ba-before.jpg", "ba-after.jpg"],

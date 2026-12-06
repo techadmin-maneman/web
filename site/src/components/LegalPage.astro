@@ -2,6 +2,7 @@
 // The privacy policy or the terms, as counsel's documents lay them out: the version, the opening paragraphs, the
 // numbered sections and their clauses, and a table after them where there is one.
 import { tableLook } from "@maneman/ui/Table";
+import { keptWhole } from "@maneman/web-kit/kept-whole";
 import type { LegalPage } from "../content/site.ts";
 import TextPage from "../layouts/TextPage.astro";
 import LegalBlocks from "./LegalBlocks.astro";
@@ -32,7 +33,7 @@ const anchorOf = (heading: string): string =>
       </tr>
       <tr>
         <th scope="row">Publication / Update Date</th>
-        <td>{page.version.date}</td>
+        <td>{keptWhole(page.version.date)}</td>
       </tr>
     </tbody>
   </table>
@@ -43,18 +44,18 @@ const anchorOf = (heading: string): string =>
   ))}
   {page.sections.map((section, index) => (
     <section>
-      <h2 id={anchorOf(section.heading)}>{`${String(index + 1)}. ${section.heading}`}</h2>
+      <h2 id={anchorOf(section.heading)}>{keptWhole(`${String(index + 1)}. ${section.heading}`)}</h2>
       <LegalBlocks blocks={section.blocks} depth={1} section={index + 1} />
     </section>
   ))}
   {page.annex !== undefined && (
     <section>
-      <h2>{page.annex.heading}</h2>
+      <h2>{keptWhole(page.annex.heading)}</h2>
       <table class={tableLook({ plain: true, className: "annex" })}>
         <thead>
           <tr>
             {page.annex.head.map((cell) => (
-              <th scope="col">{cell}</th>
+              <th scope="col">{keptWhole(cell)}</th>
             ))}
           </tr>
         </thead>
@@ -62,13 +63,13 @@ const anchorOf = (heading: string): string =>
           {page.annex.rows.map((row) => (
             <tr>
               {row.map((cell) => (
-                <td>{cell}</td>
+                <td>{keptWhole(cell)}</td>
               ))}
             </tr>
           ))}
         </tbody>
       </table>
-      <p>{page.annex.note}</p>
+      <p>{keptWhole(page.annex.note)}</p>
     </section>
   )}
 </TextPage>

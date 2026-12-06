@@ -6,6 +6,7 @@
 // fit in one visit for, which the build lays over the site's own length for it, though no line names it now
 // (docs/decisions/0346-the-sites-visit-lengths.md, decision 4).
 
+import { keptWhole } from "../../packages/web-kit/kept-whole.ts";
 import { lengthWords } from "../../packages/web-kit/visit-length.ts";
 
 /** Where each environment's site answers, mm-api behind it. A local build lays nothing over the copy. */
@@ -37,7 +38,7 @@ export interface CareTimes {
 
 /** What a site's build reads from its environment. */
 export interface SiteBuild {
-  /** Each changed line's key and words. */
+  /** Each changed line's key and words, each value in them kept on one line as the copy's own are. */
   readonly words: Record<string, string>;
   /** Care's times as ops set them; null where the API gives none it can read. */
   readonly careTimes: CareTimes | null;
@@ -61,7 +62,9 @@ export async function fetchSiteBuild(
     throw new Error(`the published words from ${url} came back in a shape the build does not know`);
   }
   const words = Object.fromEntries(
-    Object.entries(body.words).filter((entry): entry is [string, string] => typeof entry[1] === "string"),
+    Object.entries(body.words)
+      .filter((entry): entry is [string, string] => typeof entry[1] === "string")
+      .map(([key, text]) => [key, keptWhole(text)]),
   );
   return {
     words: { ...words, ...oneVisitLine(body.one_visit_minutes) },
@@ -93,7 +96,7 @@ const isMinuteOfDay = (value: unknown): value is number =>
 /** The one visit's length line, by its key in src/config/words.json, where the API gave a length; else none. */
 function oneVisitLine(minutes: unknown): Record<string, string> {
   return typeof minutes === "number" && Number.isInteger(minutes) && minutes > 0
-    ? { "site:service/visitLength.oneVisit": lengthWords(minutes) }
+    ? { "site:service/visitLength.oneVisit": keptWhole(lengthWords(minutes)) }
     : {};
 }
 

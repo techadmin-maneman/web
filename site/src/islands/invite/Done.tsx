@@ -9,6 +9,7 @@
 import { indiaClock, indiaTimeOf } from "@maneman/web-kit/dates";
 import { ButtonLink } from "@maneman/ui/Button";
 import { ICONS } from "@maneman/brand/icons";
+import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { rupees } from "@maneman/web-kit/money";
 import { TextLink } from "@maneman/ui/TextLink";
 import { WHATSAPP_NUMBER, whatsappChat } from "@maneman/web-kit/whatsapp";
@@ -80,7 +81,7 @@ function codeNote(booking: Booking): string | null {
   const standing = "discount_code" in booking.result ? booking.result.discount_code : null;
   const words = referral.booked.code;
   if (standing === null) return fill(words.notApplied, { code: booking.code.toUpperCase() });
-  return fill(words.applied, { code: standing.code, off: offOf(standing) });
+  return keptWhole(fill(words.applied, { code: standing.code, off: offOf(standing) }));
 }
 
 /**
@@ -130,7 +131,7 @@ function AddToCalendar(props: { result: Answered; ready: string }) {
 function headlineOf(result: Answered): { label: string; title: string; body: string } {
   if (result.state === "requested") return referral.requested;
   const { booked } = referral;
-  const title = fill(booked.when, { day: longDay(result.date), hours: hoursOf(result) });
+  const title = keptWhole(fill(booked.when, { day: longDay(result.date), hours: hoursOf(result) }));
   return { label: booked.label, title, body: booked.body };
 }
 
@@ -144,7 +145,7 @@ function Known(props: { known: NotBooked; mobile: string; heading: HeadingRef })
   const title =
     consultation === null
       ? words.title
-      : fill(referral.booked.when, { day: longDay(consultation.date), hours: hoursOf(consultation) });
+      : keptWhole(fill(referral.booked.when, { day: longDay(consultation.date), hours: hoursOf(consultation) }));
   const app = clientAppOrigin(ENVIRONMENT);
   const toWhatsapp = reason === "address_not_served";
   return (
@@ -225,7 +226,7 @@ export function Booked(props: { booking: Booking; reward: ReferralReward | null;
           <h1 ref={props.heading} tabIndex={-1} class={styles.title}>
             {copy.title}
           </h1>
-          <p class={styles.line}>{fill(copy.body, { mobile })}</p>
+          <p class={styles.line}>{keptWhole(fill(copy.body, { mobile }))}</p>
           {booked && <p class={styles.line}>{ready}</p>}
           {code !== null && <p class={styles.line}>{code}</p>}
           {credits !== null && <p class={styles.line}>{credits}</p>}

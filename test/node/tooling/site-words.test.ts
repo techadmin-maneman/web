@@ -24,6 +24,7 @@ function answering(
   return { fetcher, asked };
 }
 
+const NB = " ";
 const PUBLISHED = { id: "8c1d9f4b-5e6a-4b7c-9d8e-3f4a5b6c7d8e", words: { "site:home/hero.title": "Hair, at home." } };
 
 describe("the published words a build reads", () => {
@@ -69,6 +70,14 @@ describe("the published words a build reads", () => {
     expect((await fetchSiteBuild("staging", {}, fetcher)).words).toEqual({ "site:home/hero.title": "Hair." });
   });
 
+  // As the copy's own lines are: a narrow line breaks between words, never inside "60 minutes" or a number.
+  it("keep each value in a line on one line", async () => {
+    const { fetcher } = answering({ words: { "site:home/hero.title": "In 60 minutes. Call +91 90345 72990." } });
+    expect((await fetchSiteBuild("staging", {}, fetcher)).words).toEqual({
+      "site:home/hero.title": `In 60${NB}minutes. Call +91${NB}90345${NB}72990.`,
+    });
+  });
+
   it("stop the build when they cannot be read, so a deploy never drops them", async () => {
     await expect(fetchSiteBuild("staging", {}, answering({}, 503).fetcher)).rejects.toThrow("HTTP 503");
     await expect(fetchSiteBuild("staging", {}, answering({ words: "no" }).fetcher)).rejects.toThrow("shape");
@@ -88,13 +97,15 @@ describe("the visit lengths", () => {
   // But the one visit's, laid over the site's own as long as the console books one for, though no line names it.
   it("say the one visit as long as ops book it for", async () => {
     const { fetcher } = answering({ id: null, words: {}, one_visit_minutes: 150 });
-    expect((await fetchSiteBuild("production", {}, fetcher)).words).toEqual({ [ONE_VISIT]: "2 hours 30 minutes" });
+    expect((await fetchSiteBuild("production", {}, fetcher)).words).toEqual({
+      [ONE_VISIT]: `2${NB}hours 30${NB}minutes`,
+    });
   });
 
   it("say the console's length over words once published for it, and the site's own where none came", async () => {
     const published = answering({ id: null, words: { [ONE_VISIT]: "two hours" }, one_visit_minutes: 150 });
     expect((await fetchSiteBuild("staging", {}, published.fetcher)).words).toEqual({
-      [ONE_VISIT]: "2 hours 30 minutes",
+      [ONE_VISIT]: `2${NB}hours 30${NB}minutes`,
     });
     for (const one_visit_minutes of [undefined, 0, 90.5, "120"]) {
       const { fetcher } = answering({ id: null, words: {}, one_visit_minutes });
