@@ -325,13 +325,91 @@ export async function expectUsage(traffic: readonly UsageCall[], names: readonly
     .toEqual(expect.arrayContaining([...names]));
 }
 
-/** Fails if a name, a number or an address reached PostHog, in an event or a recording. */
-export function expectNothingPersonalSent(traffic: readonly UsageCall[], personal: readonly string[]): void {
+/**
+ * Fails if a name, a number or an address reached PostHog, in an event or a recording. A value too short to look for
+ * alone, as a pincode among a recording's timestamps, is given as a pattern (digitsAlone).
+ */
+export function expectNothingPersonalSent(traffic: readonly UsageCall[], personal: readonly (string | RegExp)[]): void {
   const sent = traffic.map((call) => call.body).join("\n");
   // Where it was found, not the whole recording.
   const found = personal.flatMap((value) => {
-    const at = sent.indexOf(value);
-    return at === -1 ? [] : [`"${value}" in …${sent.slice(Math.max(0, at - 200), at + value.length + 80)}…`];
+    const at = typeof value === "string" ? sent.indexOf(value) : sent.search(value);
+    return at === -1 ? [] : [`${String(value)} in …${sent.slice(Math.max(0, at - 200), at + 100)}…`];
   });
   expect(found, "PostHog was sent").toEqual([]);
+}
+
+/** The site opens with the visitor's answer to the cookie bar given as accepted, so PostHog runs and no bar covers it. */
+export async function consentGranted(page: Page): Promise<void> {
+  await page.addInitScript((key) => {
+    localStorage.setItem(key, "granted");
+  }, CONSENT_KEY);
+}
+
+/**
+ * The pointer, moved to and fro, as PostHog holds a recording until the visitor acts once it has started; under load
+ * it can start after the last click.
+ */
+function pointerMover(page: Page): () => Promise<void> {
+  let x = 20;
+  return async () => {
+    x = x === 20 ? 120 : 20;
+    await page.mouse.move(x, 160, { steps: 3 });
+  };
+}
+
+/**
+ * Waits until a recording has carried `text`, drawn once the page reached it, so all before it has been sent too. The
+ * pointer moves while it waits, and the running test is given that long more.
+ */
+export async function recordedThrough(page: Page, traffic: readonly UsageCall[], text: string): Promise<void> {
+  const wait = USAGE_SETTLE_MS + 20_000;
+  test.setTimeout(test.info().timeout + wait);
+  const move = pointerMover(page);
+  const recorded = async () => {
+    await move();
+    return traffic.some(({ path, body }) => path === "/s/" && body.includes(text));
+  };
+  await expect.poll(recorded, { timeout: wait }).toBe(true);
+}
+
+/**
+ * Waits until a recording has sent more than it had: what the page drew before has gone. For pages whose every word is
+ * masked, as the app's, where no text can be waited for. The pointer moves while it waits, and the running test is
+ * given that long more.
+ */
+export async function recordedOnward(page: Page, traffic: readonly UsageCall[]): Promise<void> {
+  const wait = USAGE_SETTLE_MS + 20_000;
+  test.setTimeout(test.info().timeout + wait);
+  const batches = () => traffic.filter(({ path }) => path === "/s/").length;
+  const before = batches();
+  const move = pointerMover(page);
+  const moved = async () => {
+    await move();
+    return batches();
+  };
+  await expect.poll(moved, { timeout: wait }).toBeGreaterThan(before);
+}
+
+/**
+ * A pincode, or any few digits, standing alone: never as part of a longer number, such as a timestamp, nor where they
+ * begin `besides`, the page's own example that names the same digits ("122018 or Sohna Road").
+ */
+export function digitsAlone(digits: string, besides = ""): RegExp {
+  const example = besides.startsWith(digits) ? besides.slice(digits.length).replace(/[.*+?^${}()|[\]\\]/g, "\\$&") : "";
+  return new RegExp(String.raw`(?<!\d)${digits}(?!\d)` + (example === "" ? "" : `(?!${example})`));
+}
+
+/**
+ * Fails if a recording carried a picture of theirs, or the way to one: an element's source, link or background that is
+ * a photograph the page holds as a blob, or one from the API.
+ */
+export function expectNoPictureRecorded(traffic: readonly UsageCall[]): void {
+  const recorded = traffic
+    .filter(({ path }) => path === "/s/")
+    .map(({ body }) => body)
+    .join("\n");
+  const attribute = /"(?:src|srcset|href|poster|style)":"[^"]{0,200}?(?:blob:|\/api\/)[^"]{0,80}"/g;
+  const pictures = [...recorded.matchAll(attribute)].map(([found]) => found);
+  expect(pictures, "a recording carried").toEqual([]);
 }

@@ -43,7 +43,8 @@ export interface FormProps {
 export function ForPincode(props: { text: string; onChange: () => void; wide?: boolean }) {
   return (
     <p class={props.wide === true ? `${shared.forPincode ?? ""} ${shared.forPincodeWide ?? ""}` : shared.forPincode}>
-      {props.text}
+      {/* Theirs, so never in a recording of the page (site/src/lib/usage.ts). */}
+      <span class={NOT_RECORDED}>{props.text}</span>
       {" · "}
       <TextButton aria-label={referral.pincode.changeLabel} onClick={props.onChange}>
         {referral.pincode.change}

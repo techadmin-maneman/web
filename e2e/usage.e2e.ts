@@ -5,13 +5,17 @@
 import type { Page, Request } from "@playwright/test";
 import { USAGE_SETTLE_MS } from "../packages/web-kit/usage.ts";
 import { usageChunkOf } from "../packages/web-kit/usage-chunk.ts";
+import { referral } from "../site/src/content/referral.ts";
 import { consentBar } from "../site/src/content/site.ts";
 import { fillAddress } from "./address-form.ts";
 import { checkPincode, leaveDetails, mockApi, PERSON_KEY, SERVED, toAddress } from "./book-fixtures.ts";
 import {
   bookWithCode,
+  digitsAlone,
   expect,
+  expectNoPictureRecorded,
   expectNothingPersonalSent,
+  recordedThrough,
   test,
   usageEvents,
   usageTraffic,
@@ -25,7 +29,16 @@ test.use({ consentBarAsks: true });
 test.describe.configure({ timeout: 60_000 });
 
 /** What the visitor typed, and what the page says back to them, that is theirs. */
-const PERSONAL = ["Test Visitor", "9810000000", "98100 00000", "Flat 402", "Palm Grove Society", SERVED.area];
+const PERSONAL = [
+  "Test Visitor",
+  "9810000000",
+  "98100 00000",
+  "Flat 402",
+  "Palm Grove Society",
+  SERVED.area,
+  // The pincode field's own example names the same one.
+  digitsAlone(SERVED.pincode, referral.pincode.placeholder),
+];
 
 /** Longer than PostHog gathers events, or a recording, before it sends them. */
 const FLUSH_MS = 4_000;
@@ -122,9 +135,9 @@ test("each step of /book reaches PostHog with nothing personal", async ({ page }
   await expect.poll(identified).toBe(PERSON_KEY);
 
   // Recorded to the end: the booked page's own heading, which holds nothing of theirs, has been sent.
-  const recorded = () => traffic.filter(({ path }) => path === "/s/").some(({ body }) => body.includes("25 September"));
-  await expect.poll(recorded, { timeout: 15_000 }).toBe(true);
+  await recordedThrough(page, traffic, "25 September");
   expectNothingPersonalSent(traffic, PERSONAL);
+  expectNoPictureRecorded(traffic);
 });
 
 test("a Decline stops capture at once and on the next page", async ({ page }) => {

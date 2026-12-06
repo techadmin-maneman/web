@@ -4,7 +4,14 @@
 // and each call the panel makes is answered as the API records it.
 
 import type { Page, Route } from "@playwright/test";
-import { expect, expectUsage, test } from "../support.ts";
+import {
+  expect,
+  expectNoPictureRecorded,
+  expectNothingPersonalSent,
+  expectUsage,
+  recordedOnward,
+  test,
+} from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { fakeCheckout } from "./checkout-fakes.ts";
 import { answerAgain, onTheDay, type Visit } from "./on-the-day.ts";
@@ -92,6 +99,10 @@ test("asks the client to approve and pay for the hair system chosen with the tec
   await expect(page.getByText(copy.paid("Imran"))).toBeVisible();
   await expect(page.getByRole("button", { name: copy.pay("Rs. 26,200") })).toHaveCount(0);
   await expectUsage(usage, ["fit_quote_opened", "payment_started", "payment_made", "fit_approved"]);
+  // The quote is recorded with nothing of the client's: the name Home and Checkout carry, and the number.
+  await recordedOnward(page, usage);
+  expectNothingPersonalSent(usage, ["Rohit Malhotra", CHECKOUT.prefill.contact]);
+  expectNoPictureRecorded(usage);
 });
 
 test("says a payment that didn't go through, and offers it again", async ({ page, usage }) => {

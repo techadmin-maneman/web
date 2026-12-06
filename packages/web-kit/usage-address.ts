@@ -68,15 +68,27 @@ function cleanSet(value: unknown, ownOrigin: string): unknown {
   return typeof value === "object" && value !== null ? cleanStrings(value as Properties, ownOrigin) : value;
 }
 
+/** Whether the event was on an invite's page, /r/<code>, whose title names who sent it. */
+function onInvite(properties: Properties, ownOrigin: string): boolean {
+  const address = properties.$current_url ?? properties.$pathname;
+  if (typeof address !== "string") return false;
+  try {
+    return new URL(address, ownOrigin).pathname.split("/")[1] === "r";
+  } catch {
+    return false;
+  }
+}
+
 /**
  * The event with every address it carries cleaned: its properties, what it sets on the person (inside its properties
- * and beside them, where PostHog keeps it), and its recording.
+ * and beside them, where PostHog keeps it), and its recording. An invite's page's title is left out.
  */
 export function cleanUsageEvent<E extends { properties: Properties; $set?: unknown; $set_once?: unknown }>(
   event: E,
   ownOrigin: string,
 ): E {
   const properties = cleanStrings(event.properties, ownOrigin);
+  if (onInvite(event.properties, ownOrigin)) delete properties.title;
   for (const key of ["$set", "$set_once"]) {
     if (key in properties) properties[key] = cleanSet(properties[key], ownOrigin);
   }

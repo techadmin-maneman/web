@@ -54,6 +54,19 @@ describe("cleanUsageEvent", () => {
     expect(JSON.stringify(cleanUsageEvent(event, SITE))).not.toContain("AB12CD");
   });
 
+  it("leaves out an invite's title, which names who sent it, and keeps every other page's", () => {
+    const invite = {
+      event: "$pageview",
+      properties: { $current_url: "https://maneman.in/r/AB12CD", title: "Rohit sent you a Mane Man invite" },
+    };
+    expect(cleanUsageEvent(invite, SITE).properties).not.toHaveProperty("title");
+    const book = {
+      event: "$pageview",
+      properties: { $current_url: "https://maneman.in/book", title: "Book a free consultation — Mane Man" },
+    };
+    expect(cleanUsageEvent(book, SITE).properties.title).toBe("Book a free consultation — Mane Man");
+  });
+
   it("leaves what is not an address as it was", () => {
     const event = { event: "booking_step", properties: { step: "form", served: true, page: "book", count: 2 } };
     expect(cleanUsageEvent(event, SITE)).toEqual(event);

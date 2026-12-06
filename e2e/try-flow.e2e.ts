@@ -7,12 +7,16 @@ import type { Page, Request } from "@playwright/test";
 import sharp from "sharp";
 import {
   analyticsEvents,
+  consentGranted,
   drawnHeadPhoto,
   DUMMY_TOKEN,
   expect,
   expectNoPersonalData,
+  expectNoPictureRecorded,
+  expectNothingPersonalSent,
   fakeTurnstile,
   NUMBER_CODE,
+  recordedThrough,
   sendFromGate,
   test,
   throughToGate,
@@ -626,4 +630,31 @@ test("a large photograph with a location in it is uploaded smaller and without i
   expect(Math.max(copyMeta.width, copyMeta.height)).toBeLessThanOrEqual(1600);
   expect(copy.length).toBeLessThanOrEqual(250 * 1024);
   expect(copyMeta.exif).toBeUndefined();
+});
+
+// PostHog records the try-on for a visitor who accepted the cookie bar: never the photograph or the look, nor what was
+// given at the gate. The page's clock runs on as it would (page.clock.install), so PostHog starts once the page settles.
+test.describe(() => {
+  test.use({ consentBarAsks: true });
+
+  test("the try-on is recorded with neither the photograph nor the look, nor the name and number given", async ({
+    page,
+    usage,
+  }) => {
+    await consentGranted(page);
+    await mockApi(page, {
+      status: [
+        { status: 200, json: { job_id: JOB, state: "rendering" } },
+        { status: 200, json: { job_id: JOB, state: "ready", look: "/api/result/signed-look" } },
+      ],
+    });
+    await visit(page, "/try");
+    await throughToGate(page);
+    await sendFromGate(page, MOBILE, "Ravi Testname");
+    await expect(page.getByRole("heading", { name: siteCopy.tryOn.sent.ready.title })).toBeVisible({ timeout: 20_000 });
+
+    await recordedThrough(page, usage, siteCopy.tryOn.sent.ready.title);
+    expectNothingPersonalSent(usage, ["Ravi Testname", MOBILE, "98100 00000"]);
+    expectNoPictureRecorded(usage);
+  });
 });
