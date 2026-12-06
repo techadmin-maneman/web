@@ -30,7 +30,15 @@ const LeadServedRequestSchema = z
   })
   .strict();
 
-const LeadServedSchema = z.object({}).strict().openapi("LeadServed");
+const LeadServedSchema = z
+  .object({
+    counted: z.boolean().openapi({
+      description:
+        "Whether this Book was the lead's Lead, so the page sends its own with the same event_id. False for a lead counted already, for a client's number, and where no lead was left in the last day.",
+    }),
+  })
+  .strict()
+  .openapi("LeadServed");
 
 const leadServedRoute = createRoute({
   method: "post",
@@ -42,7 +50,7 @@ const leadServedRoute = createRoute({
   },
   responses: {
     201: {
-      description: "Counted. Every proved number gets this answer, a client's too, for whom nothing is written.",
+      description: "Taken. A client's proved number gets this answer too, not counted, and nothing is written of them.",
       content: { "application/json": { schema: LeadServedSchema } },
     },
     400: errorResponse("invalid_request: fields names what was refused"),
@@ -72,16 +80,17 @@ export function registerLeadServed(app: App): void {
       }
       const personId = await personWithMobile(db, mobileE164);
       const leadId = personId === null ? null : await servedLead(db, { personId, pincode, now });
-      if (personId !== null && leadId !== null) {
-        await recordLeadConversion(db, {
+      const counted =
+        personId !== null &&
+        leadId !== null &&
+        (await recordLeadConversion(db, {
           eventId: body.event_id,
           leadId,
           personId,
           sourceUrl: `${PUBLIC_ORIGIN[c.var.config.environment]}/book`,
           now,
-        });
-      }
-      return { ok: true as const, body: {} };
+        }));
+      return { ok: true as const, body: { counted } };
     });
     return answerKeyed(c, run);
   });

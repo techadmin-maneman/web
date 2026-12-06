@@ -5,7 +5,6 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { fakeQueue, markDatabase, NOW, provedNumberCode, request } from "../helpers.ts";
-import { aPerson } from "../fixtures/index.ts";
 import { pincode, post, site } from "./consultations-fixtures.ts";
 
 const LEFT = { name: "Karan Bhatia", mobile: "9810000002", consent: true, terms: true, turnstile_token: "token" };
@@ -160,29 +159,48 @@ describe("POST /api/lead/served", () => {
     const answer = await serve(await bookPressed());
 
     expect(answer.status).toBe(201);
-    expect(await answer.json()).toEqual({});
+    expect(await answer.json()).toEqual({ counted: true });
     const [lead] = await rows("SELECT id, city FROM leads");
     expect(lead).toEqual({ id: expect.any(String) as string, city: "Gurgaon" });
     expect(await rows("SELECT event_id, event, subject_id FROM conversions")).toEqual([
       { event_id: EVENT, event: "lead_submit", subject_id: lead?.id },
     ]);
+  });
 
-    // Back, then Book again: the lead's Lead is counted once.
-    await serve(await bookPressed({ event_id: crypto.randomUUID() }));
+  // A reload, another served pincode, or the list and back: Book again is the same lead, so the page tells the ads
+  // nothing new.
+  it("counts a lead's Lead once, and says so when Book is pressed again", async () => {
+    await pincode("122019", "Sector 66", "Gurgaon", true);
+    await leave();
+    await serve(await bookPressed());
+
+    for (const pin of ["122018", "122019"]) {
+      const again = await serve(await bookPressed({ pincode: pin, event_id: crypto.randomUUID() }));
+      expect(again.status).toBe(201);
+      expect(await again.json()).toEqual({ counted: false });
+    }
     expect(await rows("SELECT COUNT(*) AS n FROM conversions")).toEqual([{ n: 1 }]);
   });
 
-  it("answers a client's number as any other, and records nothing", async () => {
-    await aPerson({
-      id: "p1",
-      created_at: NOW.toISOString(),
-      mobile_e164: MOBILE,
-      name: "Karan Bhatia",
-      contactable: 1,
-    });
+  it("counts no Lead for a lead left more than a day before", async () => {
+    await leave();
+    await env.DB.prepare("UPDATE leads SET created_at = ?1")
+      .bind(new Date(NOW.getTime() - 25 * 60 * 60_000).toISOString())
+      .run();
+
+    const answer = await serve(await bookPressed());
+
+    expect(await answer.json()).toEqual({ counted: false });
+    expect(await rows("SELECT city FROM leads")).toEqual([{ city: null }]);
+    expect(await rows("SELECT COUNT(*) AS n FROM conversions")).toEqual([{ n: 0 }]);
+  });
+
+  // A visit asked for after the lead was left, in the app, by ops or through an invite: they are followed up already.
+  it("counts no Lead for a number that has asked for a visit since its lead, and answers it as any other", async () => {
+    await leave();
     await env.DB.prepare(
       `INSERT INTO consultation_requests (id, person_id, pincode, requested_date, requested_window, created_at)
-       VALUES ('r1', 'p1', '122018', '2026-09-25', 'afternoon', ?1)`,
+       SELECT 'r1', id, '122018', '2026-09-25', 'afternoon', ?1 FROM people`,
     )
       .bind(NOW.toISOString())
       .run();
@@ -190,8 +208,8 @@ describe("POST /api/lead/served", () => {
     const answer = await serve(await bookPressed());
 
     expect(answer.status).toBe(201);
-    expect(await answer.json()).toEqual({});
-    expect(await rows("SELECT COUNT(*) AS n FROM leads")).toEqual([{ n: 0 }]);
+    expect(await answer.json()).toEqual({ counted: false });
+    expect(await rows("SELECT city FROM leads")).toEqual([{ city: null }]);
     expect(await rows("SELECT COUNT(*) AS n FROM conversions")).toEqual([{ n: 0 }]);
   });
 });

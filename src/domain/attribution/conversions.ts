@@ -3,7 +3,7 @@
 // browser, so its server copy is not for Google. The others are recorded beside the writes that bring them about
 // (./conversion-upkeep.ts).
 
-/** Records the lead's conversion, once; a test record's is never sent. */
+/** Records the lead's conversion, once, and whether this was the once; a test record's is never sent. */
 export async function recordLeadConversion(
   db: D1Database,
   lead: {
@@ -14,9 +14,9 @@ export async function recordLeadConversion(
     readonly sourceUrl: string | null;
     readonly now: Date;
   },
-): Promise<void> {
+): Promise<boolean> {
   const at = lead.now.toISOString();
-  await db
+  const written = await db
     .prepare(
       `INSERT INTO conversions (event_id, event, subject_id, person_id, occurred_at, attributed_channel,
          last_touch_channel, source_url, meta_state, meta_error, meta_next_at, google_state, google_error, created_at)
@@ -30,4 +30,5 @@ export async function recordLeadConversion(
     )
     .bind(lead.eventId, lead.leadId, lead.personId, at, lead.sourceUrl)
     .run();
+  return written.meta.changes > 0;
 }

@@ -1154,7 +1154,15 @@
       },
       "LeadServed": {
         "type": "object",
-        "properties": {},
+        "properties": {
+          "counted": {
+            "type": "boolean",
+            "description": "Whether this Book was the lead's Lead, so the page sends its own with the same event_id. False for a lead counted already, for a client's number, and where no lead was left in the last day."
+          }
+        },
+        "required": [
+          "counted"
+        ],
         "additionalProperties": false
       },
       "VisitAnswer": {
@@ -3819,7 +3827,7 @@
         },
         "responses": {
           "201": {
-            "description": "Counted. Every proved number gets this answer, a client's too, for whom nothing is written.",
+            "description": "Taken. A client's proved number gets this answer too, not counted, and nothing is written of them.",
             "content": {
               "application/json": {
                 "schema": {

@@ -1162,7 +1162,7 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description Counted. Every proved number gets this answer, a client's too, for whom nothing is written. */
+                /** @description Taken. A client's proved number gets this answer too, not counted, and nothing is written of them. */
                 201: {
                     headers: {
                         [name: string]: unknown;
@@ -3837,7 +3837,10 @@ export interface components {
             pincode?: string;
         };
         LeadLeft: Record<string, never>;
-        LeadServed: Record<string, never>;
+        LeadServed: {
+            /** @description Whether this Book was the lead's Lead, so the page sends its own with the same event_id. False for a lead counted already, for a client's number, and where no lead was left in the last day. */
+            counted: boolean;
+        };
         VisitAnswer: {
             /**
              * @description What the visitor's WhatsApp message ends with, "Ref M7K2Q9XP"; null where nothing was kept.

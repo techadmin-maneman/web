@@ -1645,7 +1645,7 @@ Request body:
 }
 ```
 
-**201**: Counted. Every proved number gets this answer, a client's too, for whom nothing is written.
+**201**: Taken. A client's proved number gets this answer too, not counted, and nothing is written of them.
 
 ```json
 {
@@ -5942,7 +5942,15 @@ Frappe HR's webhook: employees and leave
 ```json
 {
   "type": "object",
-  "properties": {},
+  "properties": {
+    "counted": {
+      "type": "boolean",
+      "description": "Whether this Book was the lead's Lead, so the page sends its own with the same event_id. False for a lead counted already, for a client's number, and where no lead was left in the last day."
+    }
+  },
+  "required": [
+    "counted"
+  ],
   "additionalProperties": false
 }
 ```
