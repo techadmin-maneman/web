@@ -190,7 +190,7 @@
   align-items: flex-end;
 }
 
-/* /book's first step draws the code's boxes and the pincode's row no wider than its board does. */
+/* /book's first step draws the pincode's row no wider than its board does. */
 .panelFirst .pincodeForm {
   max-width: var(--flow-code-max);
 }
