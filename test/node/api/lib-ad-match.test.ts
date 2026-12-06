@@ -131,6 +131,12 @@ describe("the WhatsApp reference", () => {
     expect(refIn("Can I use code SUMMER25?")).toBeNull();
   });
 
+  // Anyone can message the number: a long run of spaces after the word must not cost a second per message.
+  it("is none at once where a long run of spaces follows the word", { timeout: 1_000 }, () => {
+    expect(refIn(`(code${" ".repeat(65_536)}!`)).toBeNull();
+    expect(refIn(`ref${" ".repeat(65_536)}!`)).toBeNull();
+  });
+
   it("is none where the message carries none, or a code with letters we never use", () => {
     expect(refIn("Hi, I'd like to know more.")).toBeNull();
     expect(refIn("Ref M0K1Q9XP")).toBeNull();

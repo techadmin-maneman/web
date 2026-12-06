@@ -14,10 +14,12 @@ export const REF_PATTERN = new RegExp(`^[${REF_ALPHABET}]{${String(REF_LENGTH)}}
 export const refLine = (ref: string): string => `(code ${ref})`;
 
 const CODE = `([${REF_ALPHABET}]{${String(REF_LENGTH)}})`;
+/** The space between the word and the code, with its ":" if any: one way to read it, so spaces cost no retries. */
+const BETWEEN = String.raw`\s*(?:[:#-]\s*)?`;
 /** "(code M7K2Q9XP)", in its brackets: a client's own "code", as a discount's, is not one. */
-const IN_BRACKETS = new RegExp(`\\(\\s*code\\s*[:#-]?\\s*${CODE}\\s*\\)`, "i");
+const IN_BRACKETS = new RegExp(String.raw`\(\s*code${BETWEEN}${CODE}\s*\)`, "i");
 /** "Ref M7K2Q9XP", the line before it, which a page opened before the change still sends. */
-const AS_BEFORE = new RegExp(`\\bref\\s*[:#-]?\\s*${CODE}\\b`, "i");
+const AS_BEFORE = new RegExp(String.raw`\bref${BETWEEN}${CODE}\b`, "i");
 
 /** The reference a message carries, in capitals, or null; a client who retypes it in small letters is still read. */
 export function refIn(text: string): string | null {
