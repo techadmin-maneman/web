@@ -30,9 +30,10 @@ chat. Messaging a cohort is PR 3, under its own decision. The design is `docs/po
    costs a call a page of the list. A client who turns measurement off leaves every cohort at once: their rows are
    deleted as their choice is written (migration 0259's trigger).
 4. **A run out of calls stops where it is.** A cohort it did not reach keeps its members as they were, and is read on
-   the next run; a page of the list it could not read, or had no call for, closes nothing. Only a cohort PostHog no
-   longer has, or no longer marks, is closed. A cohort's "Updated" is the last run that found its members as PostHog
-   has them, by reading them or finding PostHog had not calculated it again; it is blank until the first.
+   the next run; a page of the list it could not read, or had no call for, closes nothing, nor does a list whose count
+   changed between its pages, since a cohort made or deleted meanwhile moves the rest across them. Only a cohort
+   PostHog no longer has, or no longer marks, is closed. A cohort's "Updated" is the last run that found its members
+   as PostHog has them, by reading them or finding PostHog had not calculated it again; it is blank until the first.
 5. **Three console routes**, each in `ROUTE_NEEDS`: `GET /api/cohorts` and `GET /api/cohorts/{id}` for Growth and
    Customer Care, a cohort's members only within the reader's own places; `GET /api/clients/{id}/usage` for Customer
    Care and Growth, for a client in their reach. A member is reached as PR 3 will send (`docs/posthog/PLAN.md`, 3.4):
@@ -58,9 +59,11 @@ chat. Messaging a cohort is PR 3, under its own decision. The design is `docs/po
 ## Consequences
 
 - Growth › Cohorts lists the marked cohorts with their clients now and those who joined today; a cohort opens beside
-  the list to its members. A client's page gives their use on How they found us, and Care's panel beside a chat their
-  cohorts and newest action, with its recording and their PostHog person.
+  the list to its members. A client's page gives their use last on How they found us, and Care's panel beside a chat,
+  last, their cohorts and newest action, with its recording and their PostHog person: each waits on PostHog, so
+  nothing above it moves when it lands.
 - Staging has no PostHog project: its cohorts list is empty and a client's use has no actions and no links. A test cohort marked
   `[console]` in production is checked by hand after the release.
-- PostHog's count of a cohort is shown beside ours: the difference is the people we do not know, or no longer measure.
+- PostHog's count of a cohort is shown beside ours: the difference is the people we do not know or no longer measure,
+  those in places beyond the reader's, and, for a cohort read in part, those past the cap.
 - Messaging a cohort's members (PR 3) reads the same tables.

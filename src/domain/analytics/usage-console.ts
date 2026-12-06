@@ -43,8 +43,9 @@ export interface ClientUsage {
 }
 
 /**
- * A member in the cohort now whom the caller reaches (?1: reachBinding): not erased, not a test record, and still
- * measured, as one who turned it off leaves only when PostHog next calculates the cohort.
+ * A member in the cohort now whom the caller reaches (?1: reachBinding): not erased; not a test record, who would
+ * otherwise stay until PostHog next calculates the cohort; and still measured, should a restore put back rows that
+ * turning it off deleted.
  */
 const IN_NOW = `m.left_at IS NULL AND client.erased_at IS NULL AND client.test_record = 0
   AND ${usageMeasuredSql("client.id")} = 1 AND ${withinReach("client", "client", "?1")}`;
@@ -112,7 +113,7 @@ export async function cohortMembers(
   return { cohort, members: results };
 }
 
-/** A client's cohorts and newest named actions, their events kept five minutes where a cache is given. */
+/** A client's cohorts and newest named actions, the actions kept five minutes where a cache is given. */
 export async function clientUsage(
   db: D1Database,
   platform: UsagePlatform | null,

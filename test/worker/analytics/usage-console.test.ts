@@ -1,7 +1,7 @@
 // What the console shows of the PostHog cohorts (src/domain/analytics/usage-console.ts): each open cohort with the
-// members the caller reaches; a cohort's members, each to be messaged on WhatsApp or called; and a client's cohorts
-// and newest named actions, with PostHog's pages for them (docs/posthog/DESIGN.md). NOW is Monday 21 September 2026,
-// 12 noon in India. Nothing here is a real person or number.
+// members the caller reaches; a cohort's members, each reached on WhatsApp, by a call or not at all; and a client's
+// cohorts and newest named actions, with PostHog's pages for them (docs/posthog/DESIGN.md). NOW is Monday 21 September
+// 2026, 12 noon in India. Nothing here is a real person or number.
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -128,12 +128,13 @@ describe("a cohort's members", () => {
     });
   });
 
-  // The sync lets them leave only when PostHog calculates the cohort again; until then they are not shown or counted.
-  it("leave out, at once, a client who turned measurement off since joining, and a test record", async () => {
+  // A test record leaves only at PostHog's next calculation; until then it is neither shown nor counted. Turning
+  // measurement off deletes a client's rows (0259's trigger); rows a restore puts back are left out all the same.
+  it("leave out, at once, a test record, and a client not measured whose rows a restore put back", async () => {
     const [asha, ravi, test] = [await client("Asha Rao"), await client("Ravi Kumar"), await client("Test Client")];
     await cohort(41, "Booked, never paid");
-    for (const id of [asha, ravi, test]) await member(41, id, EARLIER);
     await recordUsageChoice(env.DB, { personId: ravi, measured: false, source: "app_profile", at: NOW }).run();
+    for (const id of [asha, ravi, test]) await member(41, id, EARLIER);
     await env.DB.prepare("UPDATE people SET test_record = 1 WHERE id = ?1").bind(test).run();
 
     expect((await cohortMembers(env.DB, 41, { reach: null, days: DAYS }))?.members.map(({ id }) => id)).toEqual([asha]);
@@ -221,7 +222,7 @@ describe("a client's use", () => {
     });
   });
 
-  it("keeps a client's events five minutes, so their page opened again asks PostHog nothing", async () => {
+  it("keeps a client's named actions five minutes, so their page opened again asks PostHog nothing", async () => {
     const asha = await keyed("Asha Rao");
     const { platform, asked } = posthog([recent("service_paid", "2026-09-21T06:00:00.000Z")]);
     const cache = await caches.open(`usage-${asha.id}`);
