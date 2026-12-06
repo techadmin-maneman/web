@@ -344,6 +344,7 @@
 
   /* ---- Try-on ------------------------------------------------------------ */
   --try-picture-w: var(--measure-hero-body); /* a laptop's picture beside each step, 4:3: 600 px */
+  --try-camera-line: 1.2; /* the empty picture's camera, drawn at 64 px */
   --try-column-w: var(--measure-form); /* a laptop's step beside its picture: 440 px */
   --try-look-ratio: 648 / 467; /* the look beside the photograph, as the boards draw it */
   --try-title: clamp(26px, calc(23.77px + 0.5714vw), 32px); /* a step's title: 26 on a phone, 32 on a laptop */
