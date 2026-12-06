@@ -4589,13 +4589,13 @@ Made by `0259_usage_cohorts.sql`.
 
 Each client's milestones PostHog hears of: a consultation and first fit booked and done, a payment, a refund, a visit missed, an issue raised. Each is recorded beside the write that brings it about, once, and sent by the cron, or kept as skipped with why (docs/posthog/DESIGN.md).
 
-Made by `0257_usage_events.sql`.
+Made by `0257_usage_events.sql`; changed by `0261_usage_events_cohort_message.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
 | `id` | TEXT | no |  | primary key | The ID PostHog is sent, so a send tried again counts once. |
 | `event` | TEXT | no |  |  |  |
-| `subject_id` | TEXT | no |  |  | The visit, payment, refund, report or no-show case it is. |
+| `subject_id` | TEXT | no |  |  | The visit, payment, refund, report, no-show case or cohort send it is. |
 | `person_id` | TEXT | no |  | → `people.id` |  |
 | `occurred_at` | TEXT | no |  |  |  |
 | `by_link` | INTEGER | yes |  |  | A payment's: whether it came through a payment link. NULL for every other milestone. |

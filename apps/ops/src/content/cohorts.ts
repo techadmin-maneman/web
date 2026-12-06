@@ -24,4 +24,7 @@ export const cohorts = {
     columns: { name: "Client", city: "City", stage: "Stage", joined: "Joined", reach: "Reach by" },
     reach: { whatsapp: "WhatsApp", call: "Call", none: "Don’t contact" },
   },
+  send: {
+    errors: { template_awaiting: "WhatsApp hasn’t approved this message yet." },
+  },
 } as const;

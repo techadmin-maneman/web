@@ -271,6 +271,8 @@ export const ROUTE_NEEDS: Readonly<Record<string, RouteNeed | typeof SIGNED_IN>>
   // client (docs/posthog/DESIGN.md).
   "GET /api/cohorts": inOwnPlaces(["growth", "clients_care"], "view"),
   "GET /api/cohorts/{id}": inOwnPlaces(["growth", "clients_care"], "view"),
+  "GET /api/cohorts/{id}/calls": inOwnPlaces(["growth", "clients_care"], "view"),
+  "POST /api/cohorts/{id}/sends": inOwnPlaces("growth", "manage"),
   "GET /api/clients/{id}/usage": inOwnPlaces(["clients_care", "growth"], "view"),
   "POST /api/clients/{id}/heard-from": inOwnPlaces("clients_care", "act"),
   "POST /api/clients/{id}/lost": inOwnPlaces("clients_care", "act"),

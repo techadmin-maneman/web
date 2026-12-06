@@ -5,7 +5,12 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { PUBLIC_ORIGIN } from "../../../src/config/environments.ts";
-import { cohortSendPlan, composeCohortMessage } from "../../../src/domain/analytics/cohort-sends.ts";
+import {
+  cohortSendPlan,
+  cohortSendStatements,
+  composeCohortMessage,
+} from "../../../src/domain/analytics/cohort-sends.ts";
+import { cohortMessageUsageEvents } from "../../../src/domain/attribution/usage-events.ts";
 import { readPersonData } from "../../../src/domain/privacy/data-export.ts";
 import { stopByReply } from "../../../src/domain/messages/stop-messages.ts";
 import { erasePerson } from "../../../src/domain/privacy/erasure.ts";
@@ -163,5 +168,57 @@ describe("a send to a cohort, before it is confirmed", () => {
         await cohortSendPlan(env.DB, { cohortId, template: "cohort_app_v1", reach: null, gapDays: 30, now: NOW }),
       ).toBeNull();
     }
+  });
+});
+
+describe("a send to a cohort, confirmed", () => {
+  it("queues each member's message in the paced line and tells PostHog, and sends nothing again within the gap", async () => {
+    const [asha, kiran] = [await client("Asha Rao"), await client("Kiran Shah")];
+    await env.DB.prepare(
+      "INSERT INTO usage_cohorts (posthog_id, name, posthog_count, synced_at) VALUES (41, 'Booked, never paid', 2, ?1)",
+    )
+      .bind(NOW.toISOString())
+      .run();
+    const send = async () => {
+      const { sends, statements } = await cohortSendStatements(env.DB, {
+        cohortId: 41,
+        template: "cohort_consultation_v1",
+        sending: [asha, kiran],
+        gapDays: 30,
+        now: NOW,
+      });
+      const ids = sends.map((each) => each.id);
+      await env.DB.batch([...statements, cohortMessageUsageEvents(env.DB, ids, NOW.toISOString())]);
+      return sends;
+    };
+
+    const first = await send();
+    expect(first.map((each) => each.personId)).toEqual([asha, kiran]);
+    expect(first[1]?.delaySeconds).toBeGreaterThan(first[0]?.delaySeconds ?? 0);
+    const queued = await env.DB.prepare(
+      `SELECT m.id, m.person_id, m.kind, m.subject_kind, m.state, m.due_at, s.template, e.event, e.state AS told
+       FROM outbound_messages m JOIN cohort_sends s ON s.id = m.subject_id
+         JOIN usage_events e ON e.subject_id = s.id ORDER BY m.due_at`,
+    ).all();
+    expect(queued.results).toEqual(
+      first.map((each) => ({
+        id: each.messageId,
+        person_id: each.personId,
+        kind: "cohort_message",
+        subject_kind: "cohort_send",
+        state: "queued",
+        due_at: each.dueAt,
+        template: "cohort_consultation_v1",
+        event: "cohort_message_sent",
+        told: "pending",
+      })),
+    );
+
+    await send();
+    const counts = await env.DB.prepare(
+      `SELECT (SELECT COUNT(*) FROM cohort_sends) AS sends, (SELECT COUNT(*) FROM outbound_messages) AS messages,
+         (SELECT COUNT(*) FROM usage_events) AS events`,
+    ).first();
+    expect(counts).toEqual({ sends: 2, messages: 2, events: 2 });
   });
 });

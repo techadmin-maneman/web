@@ -53,6 +53,7 @@ const ASKING_CALLS = new Set([
   "POST /api/appointments/:id/cancel",
   "POST /api/visits/:id/cancel",
   "POST /api/pincodes/:pin/launch",
+  "POST /api/cohorts/:id/sends",
 ]);
 
 const ID = z.uuid();

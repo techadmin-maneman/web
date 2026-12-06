@@ -116,3 +116,19 @@ export function usageEventRow(
     )
     .bind(row.personId, row.at, row.event, row.subjectId);
 }
+
+/**
+ * "Cohort message sent", for each of the sends `sendIds` names that its batch wrote (src/domain/analytics/cohort-sends.ts),
+ * so PostHog can show whether a message moved its cohort.
+ */
+export function cohortMessageUsageEvents(db: D1Database, sendIds: readonly string[], at: string): D1PreparedStatement {
+  return db
+    .prepare(
+      `${INSERT}
+       SELECT ${UUID}, 'cohort_message_sent', s.id, s.person_id, s.created_at, NULL, ${REST}
+       FROM cohort_sends s JOIN people p ON p.id = s.person_id LEFT JOIN person_attribution pa ON pa.person_id = p.id
+       WHERE s.id IN (SELECT value FROM json_each(?1)) AND p.erased_at IS NULL
+       ON CONFLICT DO NOTHING`,
+    )
+    .bind(JSON.stringify(sendIds), at);
+}

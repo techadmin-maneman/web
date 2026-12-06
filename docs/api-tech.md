@@ -7722,6 +7722,7 @@ One of the client's try-on looks, under the card's own unlock, never cached
             "pincode_held",
             "already_served",
             "already_scheduled",
+            "template_awaiting",
             "service_exists",
             "last_of_kind",
             "service_retired",
