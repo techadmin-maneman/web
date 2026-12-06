@@ -63,11 +63,14 @@
   font-size: var(--fs-13);
 }
 
-/* Each a finger's width, its word at the middle: "Terms" alone is narrower than a tap. The room each gains at its
-   sides is given back in its margins, so the words stand where they would without it, "Terms" at the column's edge. */
+/* Each pressed anywhere in a finger's width about its words ("Terms" alone is narrower than a tap), the words where
+   they stand, "Terms" at the column's edge. */
 .legal a {
-  justify-content: center;
-  min-width: var(--tap);
-  padding-inline: var(--sp-4);
-  margin-inline: calc(var(--sp-4) * -1);
+  position: relative;
+}
+
+.legal a::after {
+  content: "";
+  position: absolute;
+  inset: 0 min(0%, calc((100% - var(--tap)) / 2));
 }

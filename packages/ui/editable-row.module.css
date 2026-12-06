@@ -73,8 +73,9 @@
   }
 
   :where([data-drawer-body]) .editing {
-    margin-inline: calc(-1 * var(--sp-20));
-    padding-inline: var(--sp-20);
+    box-shadow:
+      calc(-1 * var(--sp-20)) 0 var(--ui-raised),
+      var(--sp-20) 0 var(--ui-raised);
   }
 
   .label {
