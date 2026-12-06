@@ -93,6 +93,18 @@ describe("a cohort's members", () => {
     });
   });
 
+  // The sync lets them leave only when PostHog calculates the cohort again; until then they are not shown or counted.
+  it("leave out, at once, a client who turned measurement off since joining, and a test record", async () => {
+    const [asha, ravi, test] = [await client("Asha Rao"), await client("Ravi Kumar"), await client("Test Client")];
+    await cohort(41, "Booked, never paid");
+    for (const id of [asha, ravi, test]) await member(41, id, EARLIER);
+    await recordUsageChoice(env.DB, { personId: ravi, measured: false, source: "app_profile", at: NOW }).run();
+    await env.DB.prepare("UPDATE people SET test_record = 1 WHERE id = ?1").bind(test).run();
+
+    expect((await cohortMembers(env.DB, 41, { reach: null, days: DAYS }))?.members.map(({ id }) => id)).toEqual([asha]);
+    expect(await listCohorts(env.DB, { reach: null, todayFrom: TODAY })).toMatchObject([{ members: 1 }]);
+  });
+
   it("are none of a closed or unknown cohort", async () => {
     await cohort(42, "Closed", true);
 

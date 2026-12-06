@@ -9,7 +9,7 @@ import type { UsagePlatform, UsageRecent } from "../../providers/posthog/index.t
 import { stageSql, type ClientStage, type StageDays } from "../clients/client-stage.ts";
 import { clientCityOf, withinReach } from "../clients/places.ts";
 import { latestConsentSql } from "../privacy/consents.ts";
-import { usageMeasured } from "./usage-choice.ts";
+import { usageMeasured, usageMeasuredSql } from "./usage-choice.ts";
 
 const NAMED = 10;
 /** How long a client's newest events are kept, so a page opened again asks PostHog nothing. */
@@ -43,8 +43,12 @@ export interface ClientUsage {
   readonly person_url: string | null;
 }
 
-/** A member in the cohort now, of a client not erased whom the caller reaches (?1: reachBinding). */
-const IN_NOW = `m.left_at IS NULL AND client.erased_at IS NULL AND ${withinReach("client", "client", "?1")}`;
+/**
+ * A member in the cohort now whom the caller reaches (?1: reachBinding): not erased, not a test record, and still
+ * measured, as one who turned it off leaves only when PostHog next calculates the cohort.
+ */
+const IN_NOW = `m.left_at IS NULL AND client.erased_at IS NULL AND client.test_record = 0
+  AND ${usageMeasuredSql("client.id")} = 1 AND ${withinReach("client", "client", "?1")}`;
 
 const LISTED = `SELECT c.posthog_id AS id, c.name,
     (SELECT COUNT(*) FROM usage_cohort_members m JOIN people client ON client.id = m.person_id

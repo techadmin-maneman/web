@@ -30,7 +30,8 @@ chat. Messaging a cohort is PR 3, under its own decision. The design is `docs/po
 5. **Three console routes**, each in `ROUTE_NEEDS`: `GET /api/cohorts` and `GET /api/cohorts/{id}` for Growth and
    Customer Care, a cohort's members only within the reader's own places; `GET /api/clients/{id}/usage` for Customer
    Care and Growth, for a client in their reach. A member's way to be reached is WhatsApp when their latest
-   `whatsapp_launches` consent is yes, and a call otherwise, as PR 3 will send.
+   `whatsapp_launches` consent is yes, and a call otherwise, as PR 3 will send. A client erased, made a test record or
+   who turned measurement off is neither shown nor counted from that moment, before the sync lets them leave.
 6. **A client's use** is their open cohorts, their ten newest named actions (`usageActionNameOf`,
    `src/config/usage-actions.ts`, the match that asks most winning), each with its recording, and their PostHog
    person. The events are read from PostHog when the page asks, kept five minutes for each key in the Worker's cache.
