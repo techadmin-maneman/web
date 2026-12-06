@@ -8,5 +8,5 @@ export { CloseVisit } from "./CloseVisit.tsx";
 export { Reach } from "./Reach.tsx";
 export { RefundPayment } from "./RefundPayment.tsx";
 export { clientsApi, type ClientUsage } from "./clients-api.ts";
-export { whenOf } from "./SiteUse.tsx";
+export { cohortLines, PostHogLink, RecordingLink, whenOf } from "./SiteUse.tsx";
 export { default as visitDialogStyles } from "./visit-dialog.module.css";

@@ -15,7 +15,7 @@ import { useAccess } from "../lib/access.ts";
 import { technicianPath } from "../route.ts";
 import { CareMove, careWords, type Named } from "./CarePerson.tsx";
 import { CityMatter } from "./CityMatter.tsx";
-import { ClientLinks, ClientPanel } from "./ClientPanel.tsx";
+import { ClientLinks, ClientPanel, ClientUse } from "./ClientPanel.tsx";
 import { RemedyForm } from "./Remedies.tsx";
 import { ReportPhotos } from "./ReportPhotos.tsx";
 import { Stranger } from "./Stranger.tsx";
@@ -66,6 +66,7 @@ function ClientSide({ conversation, mayAct }: { conversation: Conversation; mayA
         {mayAct && <RemedyForm personId={personId} />}
         {mayAct && <CityMatter conversationId={conversation.id} />}
       </div>
+      <ClientUse personId={personId} />
       <ReportPhotos conversationId={conversation.id} />
       <CareMove personId={personId} now={carePerson} onMoved={setCarePerson} />
     </>

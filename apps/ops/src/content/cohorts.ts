@@ -8,7 +8,9 @@ export const cohorts = {
   count: (count: number) => (count === 1 ? "1 cohort" : `${quantity(count)} cohorts`),
   find: "Find a cohort",
   open: (name: string) => `Open ${name}`,
-  none: "No cohorts yet. In PostHog, add [console] to a cohort’s description.",
+  none: "No cohorts yet.",
+  /** Beneath it: how Growth bring one in. */
+  noneHow: "In PostHog, add [console] to a cohort’s description.",
   columns: {
     name: "Cohort",
     members: "Clients",
@@ -20,6 +22,6 @@ export const cohorts = {
     find: "Find a client",
     none: "No clients in it now.",
     columns: { name: "Client", city: "City", stage: "Stage", joined: "Joined", reach: "Reach by" },
-    reach: { whatsapp: "WhatsApp", call: "Call" },
+    reach: { whatsapp: "WhatsApp", call: "Call", none: "Don’t contact" },
   },
 } as const;

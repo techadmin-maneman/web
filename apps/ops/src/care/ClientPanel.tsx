@@ -1,5 +1,6 @@
 // The client beside their chat (docs/decisions/0140-the-client-panel.md): their next and last visit, free service
-// visits, city and Care person; and a link to each part of their page where Care book, move or take payment.
+// visits, city and Care person; a link to each part of their page where Care book, move or take payment; and their use
+// of the site and the app (ADR 0366).
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { buttonLook } from "@maneman/ui/Button";
@@ -7,7 +8,7 @@ import { useLoad } from "@maneman/ui/useLoad";
 import { indiaClock, shortDate } from "@maneman/web-kit/dates";
 import { useCallback } from "react";
 import { api, isErased, type ClientVisit } from "../api.ts";
-import { clientsApi, whenOf, type ClientUsage } from "../clients/index.ts";
+import { clientsApi, cohortLines, PostHogLink, RecordingLink, whenOf } from "../clients/index.ts";
 import { siteUse } from "../content/site-use.ts";
 import { OpsLink } from "../frame/Shell.tsx";
 import { care } from "../content/care.ts";
@@ -44,28 +45,9 @@ export function ClientLinks({ personId }: { readonly personId: string }) {
   ));
 }
 
-/** Their cohorts and newest named action, where their use is measured. */
-function SiteUseFacts({ usage }: { readonly usage: ClientUsage }) {
-  const [latest] = usage.actions ?? [];
-  return (
-    <>
-      <dt>{siteUse.cohorts}</dt>
-      <dd>{usage.cohorts.length === 0 ? siteUse.none : usage.cohorts.map(({ name }) => name).join(", ")}</dd>
-      <dt>{siteUse.latest}</dt>
-      <dd>
-        {usage.actions === null && siteUse.unread}
-        {usage.actions !== null &&
-          (latest === undefined ? siteUse.none : siteUse.action(latest.name, whenOf(latest.at)))}
-      </dd>
-    </>
-  );
-}
-
 export function ClientPanel({ personId, carePerson }: { readonly personId: string; readonly carePerson: string }) {
   const load = useCallback(() => api.client(personId), [personId]);
   const [loaded] = useLoad(load);
-  const loadUse = useCallback(() => clientsApi.usage(personId), [personId]);
-  const [use] = useLoad(loadUse);
   const record = loaded.state === "loaded" && !isErased(loaded.value) ? loaded.value : null;
   const [next] = record?.visits.upcoming ?? [];
   const [last] = record?.visits.past ?? [];
@@ -86,7 +68,40 @@ export function ClientPanel({ personId, carePerson }: { readonly personId: strin
       )}
       <dt>{care.carePerson.label}</dt>
       <dd>{carePerson}</dd>
-      {use.state === "loaded" && use.value.measured && <SiteUseFacts usage={use.value} />}
     </dl>
+  );
+}
+
+/** Their cohorts and newest named action, with its recording and their person in PostHog, where their use is measured. */
+export function ClientUse({ personId }: { readonly personId: string }) {
+  const read = useCallback(() => clientsApi.usage(personId), [personId]);
+  const [use] = useLoad(read);
+  if (use.state !== "loaded" || !use.value.measured) return null;
+  const usage = use.value;
+  const [latest] = usage.actions ?? [];
+  const recorded = latest !== undefined && latest.recording_url !== null;
+  return (
+    <>
+      <dl className={styles.facts} aria-label={siteUse.title}>
+        <dt>{siteUse.cohorts}</dt>
+        <dd>{cohortLines(usage)}</dd>
+        <dt>{siteUse.latest}</dt>
+        <dd>
+          {usage.actions === null && siteUse.unread}
+          {usage.actions !== null &&
+            (latest === undefined ? siteUse.none : siteUse.action(latest.name, whenOf(latest.at)))}
+        </dd>
+      </dl>
+      {(recorded || usage.person_url !== null) && (
+        <div className={styles.panelLinks}>
+          {latest !== undefined && <RecordingLink action={latest} />}
+          {usage.person_url !== null && (
+            <PostHogLink href={usage.person_url} icon={ACTION_ICONS.externalLink}>
+              {siteUse.posthog}
+            </PostHogLink>
+          )}
+        </div>
+      )}
+    </>
   );
 }

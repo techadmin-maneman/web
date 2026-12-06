@@ -1,6 +1,6 @@
-// Growth › Cohorts and a client's use of the site and the app (docs/posthog/DESIGN.md), at a desk and on a phone: a
-// cohort's name opens its members beside the list, each a way to their page and to be sent WhatsApp or called; the
-// client's page gives their cohorts and newest actions, a recording and their PostHog page opening beside it.
+// Growth › Cohorts and a client's use of the site and the app (ADR 0366), at a desk and on a phone: a cohort's name
+// opens its members beside the list, each a way to their page and how they are reached; the client's page gives their
+// cohorts and newest actions, a recording and their PostHog page opening beside it.
 
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
@@ -17,7 +17,7 @@ const PERSON = "https://eu.posthog.com/project/384810/person/0123456789abcdef012
 const COHORTS = {
   cohorts: [
     { id: 41, name: "Booked, never paid", posthog_count: 14, synced_at: SYNCED, members: 2, joined_today: 1 },
-    { id: 42, name: "Paid, never fitted", posthog_count: 3, synced_at: SYNCED, members: 0, joined_today: 0 },
+    { id: 42, name: "Paid, never fitted", posthog_count: 3, synced_at: null, members: 0, joined_today: 0 },
   ],
 } satisfies OpsReply<"/api/cohorts">;
 
@@ -32,6 +32,14 @@ const MEMBERS = {
       stage: "consulted",
       joined_at: "2026-09-18T05:41:00.000Z",
       reach: "call",
+    },
+    {
+      id: "33333333-3333-4333-8333-333333333333",
+      name: "Meera Shah",
+      city: "Pune",
+      stage: "lead",
+      joined_at: "2026-09-17T05:41:00.000Z",
+      reach: "none",
     },
   ],
 } satisfies OpsReply<"/api/cohorts/{id}">;
@@ -64,6 +72,7 @@ for (const size of [
     await expect(drawer.getByRole("heading", { name: "Booked, never paid" })).toBeVisible();
     await expect(drawer.getByRole("row").filter({ hasText: "Asha Rao" })).toContainText(copy.members.reach.whatsapp);
     await expect(drawer.getByRole("row").filter({ hasText: "Ravi Kumar" })).toContainText(copy.members.reach.call);
+    await expect(drawer.getByRole("row").filter({ hasText: "Meera Shah" })).toContainText(copy.members.reach.none);
     await expect(drawer.getByRole("link", { name: "Asha Rao" })).toHaveAttribute("href", `/clients/${ASHA}/visits`);
     expect(await axeViolations(page)).toEqual([]);
   });
@@ -72,17 +81,20 @@ for (const size of [
     await page.setViewportSize(size);
     await openClient(page, `/clients/${CLIENT.id}/referrals`, { "GET /api/clients/{id}/usage": json(USAGE) });
     await expect(page.getByRole("heading", { name: siteUse.title })).toBeVisible();
-    await expect(page.getByText("Entered a pincode")).toBeVisible();
-    const recording = page.getByRole("link", { name: siteUse.recordingOf("Entered a pincode") });
+    await expect(page.getByText("Entered a pincode", { exact: true })).toBeVisible();
+    // Told from the others by its action and time, which the page writes in its own year.
+    const named = `${siteUse.recording}${siteUse.recordingOf("Entered a pincode", "")}`.trimEnd();
+    const recording = page.getByRole("link", { name: named });
     await expect(recording).toHaveAttribute("href", RECORDING);
     await expect(recording).toHaveAttribute("target", "_blank");
-    await expect(page.getByRole("link", { name: siteUse.posthog })).toHaveAttribute("href", PERSON);
+    await expect(page.getByRole("link", { name: siteUse.posthog, exact: true })).toHaveAttribute("href", PERSON);
     expect(await axeViolations(page)).toEqual([]);
   });
 }
 
-test("says how a cohort comes to be listed while there is none", async ({ page }) => {
+test("says there is no cohort yet, and how Growth bring one in", async ({ page }) => {
   await answer(page, { "GET /api/cohorts": json({ cohorts: [] }) });
   await page.goto("/cohorts");
-  await expect(page.getByText(copy.none)).toBeVisible();
+  await expect(page.getByText(copy.none, { exact: true })).toBeVisible();
+  await expect(page.getByText(copy.noneHow)).toBeVisible();
 });
