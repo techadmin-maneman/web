@@ -23,8 +23,14 @@ export const PURPOSES: Readonly<Record<string, string>> = {
     "Whether each client's use of the app is measured: on until they turn it off in Profile › Privacy, each change its own row, only ever added (docs/posthog/DESIGN.md).",
   usage_keys:
     "The key each person is measured under in PostHog, the reporting copy's key for them, kept once a page is given it, so a page that kept it can ask whether it may still be used (docs/posthog/DESIGN.md).",
+  usage_cohorts:
+    "The PostHog cohorts Growth marks for the console, with how many PostHog counts in each and when it last calculated them, from the hourly sync (ADR 0366).",
+  usage_cohort_members:
+    "Which clients are in each console cohort, from when and until when, found by the key they are measured under; the hourly sync adds and closes the rows, and a client's go when they turn measurement off (ADR 0366).",
+  cohort_sends:
+    "Growth's WhatsApp messages to a PostHog cohort's members: a row for each member a send queued one for, with its template, so no one gets one twice within the gap (ADR 0367).",
   usage_events:
-    "Each client's milestones PostHog hears of: a consultation and first fit booked and done, a payment, a refund, a visit missed, an issue raised. Each is recorded beside the write that brings it about, once, and sent by the cron, or kept as skipped with why (docs/posthog/DESIGN.md).",
+    "Each client's milestones PostHog hears of: a consultation and first fit booked and done, a payment, a refund, a visit missed, an issue raised, a cohort's message sent. Each is recorded beside the write that brings it about, once, and sent by the cron, or kept as skipped with why (docs/posthog/DESIGN.md).",
   consultation_requests:
     "A consultation asked for while self-serve booking is off, for ops to fix the hour (ADR 0060).",
   consumable_usage:

@@ -8,6 +8,7 @@ import sharp from "sharp";
 import { gunzipSync } from "node:zlib";
 import { drawnHead, HEAD_HEIGHT, HEAD_WIDTH, type Rgb } from "../test/node/drawn-head.ts";
 import { contractErrors, type Surface } from "./contract.ts";
+import { plainSpaces } from "../packages/web-kit/kept-whole.ts";
 import { USAGE_SETTLE_MS } from "../packages/web-kit/usage.ts";
 export { randomMobile } from "./numbers.ts";
 import { booking, numberCode, tryOn } from "../site/src/content/site.ts";
@@ -156,7 +157,13 @@ export const DUMMY_TOKEN = "XXXX.DUMMY.TOKEN.XXXX";
 
 /**
  * Replaces Cloudflare's Turnstile script with one that hands out the dummy
- * token, so no test depends on reaching Cloudflare from the browser.
+ * token, so no test depends on reaching Cloudflare from the browser. It draws
+ * what the real widget draws while no challenge shows: an empty frame and the
+ * hidden token, so its box is never empty, as in production. A test calls
+ * `turnstileChallenge()` in the page for the challenge Cloudflare shows when it
+ * needs the visitor to act, `turnstileAnswer()` for the visitor's answer,
+ * which leaves the challenge drawn, as Cloudflare does, and `turnstileHide()`
+ * for a reset Cloudflare passes without asking, should it hide the widget again.
  */
 export async function fakeTurnstile(page: Page): Promise<void> {
   await page.route("https://challenges.cloudflare.com/turnstile/**", (route) =>
@@ -164,11 +171,32 @@ export async function fakeTurnstile(page: Page): Promise<void> {
       contentType: "text/javascript",
       body: `(() => {
         let options;
+        let widget;
         const issue = () => setTimeout(() => options.callback(${JSON.stringify(DUMMY_TOKEN)}), 20);
         window.turnstile = {
-          render(container, given) { options = given; issue(); return "fake"; },
+          render(container, given) {
+            options = given;
+            const token = document.createElement("input");
+            token.type = "hidden";
+            token.name = "cf-turnstile-response";
+            const frame = document.createElement("div");
+            widget = document.createElement("div");
+            widget.append(frame, token);
+            container.append(widget);
+            window.turnstileChallenge = () => {
+              frame.style.height = "65px";
+            };
+            window.turnstileAnswer = () => {
+              options.callback(${JSON.stringify(DUMMY_TOKEN)});
+            };
+            window.turnstileHide = () => {
+              frame.style.height = "";
+            };
+            issue();
+            return "fake";
+          },
           reset() { issue(); },
-          remove() {},
+          remove() { widget?.remove(); },
         };
       })();`,
     }),
@@ -265,7 +293,7 @@ export async function analyticsEvents(page: Page): Promise<[string, Record<strin
  * tags, or the address any tag would read.
  */
 export async function expectNoPersonalData(page: Page, personal: readonly string[]): Promise<void> {
-  const sent = JSON.stringify(await analyticsCommands(page)) + page.url();
+  const sent = plainSpaces(JSON.stringify(await analyticsCommands(page)) + page.url());
   for (const value of [...personal, "blob:", "/api/result", "/api/tryon/upload"]) {
     expect(sent, `analytics carried "${value}"`).not.toContain(value);
   }
@@ -330,7 +358,8 @@ export async function expectUsage(traffic: readonly UsageCall[], names: readonly
  * alone, as a pincode among a recording's timestamps, is given as a pattern (digitsAlone).
  */
 export function expectNothingPersonalSent(traffic: readonly UsageCall[], personal: readonly (string | RegExp)[]): void {
-  const sent = traffic.map((call) => call.body).join("\n");
+  // A recording holds the page as drawn, a number's groups kept whole (keptWhole): it is searched with plain spaces.
+  const sent = plainSpaces(traffic.map((call) => call.body).join("\n"));
   // Where it was found, not the whole recording.
   const found = personal.flatMap((value) => {
     const at = typeof value === "string" ? sent.indexOf(value) : sent.search(value);

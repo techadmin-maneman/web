@@ -8,28 +8,37 @@
 // until Pause stops it with the film; a screen reader hears the whole line
 // once, and reduced motion shows the last phrase alone. Restyled in Plex on the page's column, the area at the top
 // left and Pause at the top right, Book gold and first (ADR 0264). A city's page names its city at the top left, and
-// may give its own footage, as Gurgaon's gives its clients'.
+// may give its own footage, as Gurgaon's gives its clients'; in its two buttons' place, at the hero's foot, it books
+// (docs/decisions/0364-the-form-in-the-city-hero.md).
 import { capsLook } from "@maneman/ui/Caps";
 import { buttonLook } from "@maneman/ui/Button";
-import { hero, heroFootage, type HeroFootage } from "../../content/site.ts";
-import { isShown, isTaggedPlaceholder } from "../../lib/build.ts";
+import { booking, hero, heroFootage, type HeroFootage } from "../../content/site.ts";
+import { ENVIRONMENT, isShown, isTaggedPlaceholder } from "../../lib/build.ts";
 import { PHONE_SCREEN } from "../../lib/hero-film.ts";
 import { heroPosters, PHONE_POSTER } from "../../lib/hero.ts";
 import { designMedia } from "../../lib/images.ts";
+import { TURNSTILE_SITE_KEYS } from "../../lib/turnstile.ts";
+import HeroForm, { Go } from "../../islands/home/HeroForm.tsx";
 
 interface Props {
   footage?: HeroFootage | undefined;
   /** Where the service is, at the top left: the home page's own line unless a city's page names its city. */
   area?: string;
+  /** A city's page: the booking form in the buttons' place. */
+  form?: boolean;
 }
 
-const { area = hero.area } = Astro.props;
+const { area = hero.area, form = false } = Astro.props;
 const footage: HeroFootage = Astro.props.footage ?? heroFootage;
 const posters = await heroPosters(footage);
 const showFootage = isShown(footage);
 ---
 
-<section class="hero on-ink" data-section="hero">
+<section
+  class:list={["hero on-ink", { "hero--form": form }]}
+  data-section="hero"
+  data-hero-books={form ? "" : undefined}
+>
   {showFootage && posters !== undefined && (
     <div class="footage" data-subject={footage.subject}>
       <picture>
@@ -72,14 +81,38 @@ const showFootage = isShown(footage);
     </p>
     <h1>{hero.title}</h1>
     <p class="body">{hero.body}</p>
-    <div class="actions">
-      <a class={buttonLook({ variant: "goldOnNavy", size: "action", className: "act book" })} href="/book">
-        {hero.book}
-      </a>
-      <a class={buttonLook({ variant: "outlineOnNavy", size: "action", className: "act try" })} href="/try">
-        {hero.tryOn}
-      </a>
-    </div>
+    {form ? (
+      <>
+        {/* It wakes once the page is idle: its scripts would otherwise queue ahead of the poster, the largest paint. */}
+        <HeroForm client:idle turnstileSiteKey={TURNSTILE_SITE_KEYS[ENVIRONMENT]} />
+        <template id="hero-sending">
+          <Go label={booking.next} sending sendingLabel={booking.saving} />
+        </template>
+        <script is:inline>
+          // A Next tapped before then is noted here and drawn sending, as the form draws it, until the form wakes and
+          // answers it (islands/home/HeroForm.tsx).
+          document.querySelector("[data-hero-books]").addEventListener("submit", (event) => {
+            if (event.defaultPrevented) return;
+            event.currentTarget.dataset.pressed = "";
+            const go = event.submitter;
+            const sending = document.getElementById("hero-sending").content.querySelector("button");
+            if (!go || !sending) return;
+            go.setAttribute("aria-label", sending.getAttribute("aria-label"));
+            go.setAttribute("aria-disabled", "true");
+            go.replaceChildren(...sending.cloneNode(true).childNodes);
+          });
+        </script>
+      </>
+    ) : (
+      <div class="actions">
+        <a class={buttonLook({ variant: "goldOnNavy", size: "action", className: "act book" })} href="/book">
+          {hero.book}
+        </a>
+        <a class={buttonLook({ variant: "outlineOnNavy", size: "action", className: "act try" })} href="/try">
+          {hero.tryOn}
+        </a>
+      </div>
+    )}
   </div>
 </section>
 
@@ -179,10 +212,11 @@ const showFootage = isShown(footage);
 </script>
 
 <style>
+  /* Unclipped, so the areas a city's form suggests can drop below the hero, as /book's do over its page; the footage
+     clips itself. */
   .hero {
     position: relative;
     background: var(--site-navy);
-    overflow: hidden;
     min-height: var(--hero-min-h);
     display: flex;
     align-items: flex-end;
@@ -191,9 +225,24 @@ const showFootage = isShown(footage);
     padding-top: calc(var(--hero-tag-top) + var(--tap) + var(--sp-16));
     padding-bottom: var(--bar-reserve);
   }
+  /* A city's form sits at the hero's foot: the bar, down until the hero has gone, needs no room kept for it. Should
+     Cloudflare draw a challenge beneath the form, the hero grows by it as the form does, so the words keep their place. */
+  .hero--form {
+    min-height: calc(var(--hero-min-h) + var(--hero-challenge-room));
+    padding-bottom: var(--sp-12);
+  }
+  .hero--form .content {
+    padding-bottom: 0;
+  }
+  @media (min-width: 761px) {
+    .hero--form {
+      padding-bottom: var(--sp-16);
+    }
+  }
   .footage {
     position: absolute;
     inset: 0;
+    overflow: hidden;
     background: var(--site-scrim);
   }
   .poster,

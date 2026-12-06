@@ -18,7 +18,8 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 | Consents given and withdrawn | `consents` | Someone who said stop is messaged again | Adding the rows since `<T>`: they are only ever added |
 | Usage measurement turned off or on | `usage_choices` | Someone who turned it off since `<T>` is measured again | Adding the rows since `<T>`: they are only ever added |
 | The keys PostHog measures people under | `usage_keys` | A key made since `<T>` is made again, the same, when next asked for | Adding the rows since `<T>` from the copy |
-| The milestones PostHog hears of | `usage_events` | A visit booked or done, a payment, a refund, a visit missed or an issue raised since is never sent | Adding the rows since `<T>` from the copy |
+| The PostHog cohorts the console shows, and who is in each | `usage_cohorts`, `usage_cohort_members` | A cohort's members are as they stood at `<T>` until PostHog next calculates it | Nothing: the hourly sync reads each cohort again once PostHog has calculated it again |
+| The milestones PostHog hears of | `usage_events` | A visit booked or done, a payment, a refund, a visit missed, an issue raised or a cohort message sent since is never sent | Adding the rows since `<T>` from the copy |
 | Terms agreed to | `terms_acceptances` | A booking made since `<T>` has no record of the terms its client agreed to | Adding the rows since `<T>`: they are only ever added |
 | Erasures still to finish in the CRM | `erasure_follow_ups` | An erasure made since `<T>` is not on Tasks for Care to finish in Zoho, and one finished since is again | Adding a row for each erasure since `<T>` from `people.erased_at`; close again any finished since |
 | Revoked sessions and phones | `sessions`, `technician_devices` | A lost phone, or a session that was ended, works again | Revoking again: a phone in the console, a client's session with `sessions.revoked_at` |
@@ -34,7 +35,7 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 | Payments and refunds | `payments`, `refunds`, `razorpay_events`, `payment_links`, `fit_approvals`, `razorpay_settlements` | Money Razorpay took or gave back is unrecorded, and Razorpay does not send it again. A settlement since is read again from Razorpay within the week; one older is not. A payment link sent since has no row, though a payment on it still finds its visit; a hair system sent to a client to approve since is asked again by the technician, and one paid since is paid on the Payments tab though its fit waits | Adding the rows since `<T>`, checked against Razorpay's dashboard |
 | Discount codes | `discount_codes`, `discount_code_uses` | A code made or switched off since goes back, and a use since is forgotten, so a single-use code works again | Making or switching off the code again in the console. `discount_code_uses` is only ever added to |
 | Bookings and moves | `appointments`, `slot_holds`, `slot_claims`, `dispatch_moves`, `move_proposals`, `visit_changes`, `consultation_requests`, `first_fit_requests` | A visit booked, moved or cancelled since is lost, and its time can be booked again | The rows since `<T>`, before the switch is turned off |
-| Messages | `outbound_messages`, `pay_links` | The sweeper sends again what was sent since; a payment link sent since opens the closed page until it is sent again | The rows since `<T>`, before the switch is turned off |
+| Messages | `outbound_messages`, `pay_links`, `cohort_sends` | The sweeper sends again what was sent since; a payment link sent since opens the closed page until it is sent again; a cohort's member sent a template since may be sent it again | The rows since `<T>`, before the switch is turned off |
 | The Care inbox | `conversations`, `chat_messages`, `client_reports`, `client_report_photos`, `care_owners`, `care_weekly_off`, `care_leave`, `care_names`, `city_matters`, `quick_replies`, `remedies`, `technician_updates` | A message written since, the client's or ours, is gone from its thread | The rows since `<T>`; WhatsApp's own copy shows what was said |
 | Technicians' steps, pieces and photographs | `job_events`, `checkins`, `visit_outcomes`, `consumables_used`, `consumable_shortfalls`, `no_show_cases`, `no_show_disputes`, `no_show_refunds`, `pieces`, `photos`, `photo_sets` | Steps, check-ins, outcomes, pieces fitted, no-shows, disputes and the refunds they owe since are lost; a photograph's file is kept with no row | The rows since `<T>` |
 | Hair profiles | `hair_profiles` | A profile recorded since is lost, and one an erasure blanked since is whole again | Adding the rows since `<T>`: they are only ever added. Erasing again blanks the rest |
@@ -89,6 +90,7 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 - [client_push_subscriptions](#client_push_subscriptions): The session that takes a client's pushes, one subscription a session, by the push service's address; a session signed out, revoked or ended takes none (ADR 0255).
 - [client_report_photos](#client_report_photos): Up to three photographs a client sends with a report, each an object in the client photos bucket (ADR 0259).
 - [client_reports](#client_reports): Each issue a client reports from the app, numbered as MM-ISS-0032, with its category, their words, the Care chat it went into, and when Care closed it or the client marked it sorted or reopened it (ADR 0259).
+- [cohort_sends](#cohort_sends): Growth's WhatsApp messages to a PostHog cohort's members: a row for each member a send queued one for, with its template, so no one gets one twice within the gap (ADR 0367).
 - [consents](#consents): What each person agreed to, under which notice's version, and where (ADR 0094). Rows are only ever added (ADR 0042, ADR 0049).
 - [consultation_requests](#consultation_requests): A consultation asked for while self-serve booking is off, for ops to fix the hour (ADR 0060).
 - [consumable_shortfalls](#consumable_shortfalls): A job that used less than its service expects, or nothing where a visit always uses something, with the technician's reason; one row a visit, open until ops close its task (ADR 0222).
@@ -246,7 +248,9 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 - [tryon_jobs](#tryon_jobs): One try-on render: the photograph, the look, the provider's job and the result (ADR 0014, ADR 0015).
 - [tryon_sessions](#tryon_sessions): The try-on gate's session, which showed a visitor their result (ADR 0014); written no more since the look goes to WhatsApp only (ADR 0104).
 - [usage_choices](#usage_choices): Whether each client's use of the app is measured: on until they turn it off in Profile › Privacy, each change its own row, only ever added (docs/posthog/DESIGN.md).
-- [usage_events](#usage_events): Each client's milestones PostHog hears of: a consultation and first fit booked and done, a payment, a refund, a visit missed, an issue raised. Each is recorded beside the write that brings it about, once, and sent by the cron, or kept as skipped with why (docs/posthog/DESIGN.md).
+- [usage_cohort_members](#usage_cohort_members): Which clients are in each console cohort, from when and until when, found by the key they are measured under; the hourly sync adds and closes the rows, and a client's go when they turn measurement off (ADR 0366).
+- [usage_cohorts](#usage_cohorts): The PostHog cohorts Growth marks for the console, with how many PostHog counts in each and when it last calculated them, from the hourly sync (ADR 0366).
+- [usage_events](#usage_events): Each client's milestones PostHog hears of: a consultation and first fit booked and done, a payment, a refund, a visit missed, an issue raised, a cohort's message sent. Each is recorded beside the write that brings it about, once, and sent by the cron, or kept as skipped with why (docs/posthog/DESIGN.md).
 - [usage_keys](#usage_keys): The key each person is measured under in PostHog, the reporting copy's key for them, kept once a page is given it, so a page that kept it can ask whether it may still be used (docs/posthog/DESIGN.md).
 - [vendor_breakers](#vendor_breakers): Each vendor's failures in a row, and until when its work waits while it is held off (ADR 0203).
 - [visit_blackouts](#visit_blackouts): Days on which no visit is offered.
@@ -838,6 +842,24 @@ Indexes:
 - `client_reports_by_person`: on (`person_id`, `created_at`)
 - `client_reports_claims`: on (`claim_visit_id`), where `claim_visit_id IS NOT NULL`
 - A `UNIQUE` constraint: unique on (`number`)
+
+## cohort_sends
+
+Growth's WhatsApp messages to a PostHog cohort's members: a row for each member a send queued one for, with its template, so no one gets one twice within the gap (ADR 0367).
+
+Made by `0260_cohort_sends.sql`.
+
+| Column | Type | May be empty | Default | Key | What it holds |
+| --- | --- | --- | --- | --- | --- |
+| `id` | TEXT | no |  | primary key |  |
+| `cohort_id` | INTEGER | no |  | → `usage_cohorts.posthog_id` |  |
+| `person_id` | TEXT | no |  | → `people.id` |  |
+| `template` | TEXT | no |  |  | The cohort template sent (COHORT_TEMPLATES, src/config/message-templates.ts). |
+| `created_at` | TEXT | no |  |  |  |
+
+Indexes:
+
+- `cohort_sends_person_template`: on (`person_id`, `template`, `created_at`)
 
 ## consents
 
@@ -2304,7 +2326,7 @@ Indexes:
 
 Each WhatsApp message, from queued to sent, delivered and read (ADR 0041).
 
-Made by `0003_tryon.sql`; changed by `0006_outbound_messages_v2.sql`, `0044_hand_offs_and_messages.sql`, `0093_outbound_message_due_at.sql`, `0172_retention_reaches_every_table.sql`, `0211_client_app_alerts.sql`, `0221_refused_messages.sql`, `0233_pay_links.sql`, `0252_whatsapp_only_nudges.sql`.
+Made by `0003_tryon.sql`; changed by `0006_outbound_messages_v2.sql`, `0044_hand_offs_and_messages.sql`, `0093_outbound_message_due_at.sql`, `0172_retention_reaches_every_table.sql`, `0211_client_app_alerts.sql`, `0221_refused_messages.sql`, `0233_pay_links.sql`, `0252_whatsapp_only_nudges.sql`, `0260_cohort_sends.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -4514,7 +4536,7 @@ Indexes:
 
 Whether each client's use of the app is measured: on until they turn it off in Profile › Privacy, each change its own row, only ever added (docs/posthog/DESIGN.md).
 
-Made by `0255_usage_choices.sql`; changed by `0258_usage_forget.sql`.
+Made by `0255_usage_choices.sql`; changed by `0258_usage_forget.sql`, `0259_usage_cohorts.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -4528,19 +4550,52 @@ Indexes:
 
 - `usage_choices_person`: on (`person_id`, `created_at`)
 
-Triggers: `usage_choices_no_delete`, `usage_choices_no_update`, `usage_keys_forget_when_off`, `usage_keys_measured_again`.
+Triggers: `usage_choices_no_delete`, `usage_choices_no_update`, `usage_cohort_members_forget_when_off`, `usage_keys_forget_when_off`, `usage_keys_measured_again`.
+
+## usage_cohort_members
+
+Which clients are in each console cohort, from when and until when, found by the key they are measured under; the hourly sync adds and closes the rows, and a client's go when they turn measurement off (ADR 0366).
+
+Made by `0259_usage_cohorts.sql`.
+
+| Column | Type | May be empty | Default | Key | What it holds |
+| --- | --- | --- | --- | --- | --- |
+| `cohort_id` | INTEGER | no |  | primary key; → `usage_cohorts.posthog_id` |  |
+| `person_id` | TEXT | no |  | primary key; → `people.id` |  |
+| `joined_at` | TEXT | no |  | primary key |  |
+| `left_at` | TEXT | yes |  |  |  |
+
+Indexes:
+
+- `usage_cohort_members_open`: unique on (`cohort_id`, `person_id`), where `left_at IS NULL`
+- `usage_cohort_members_person`: on (`person_id`)
+
+## usage_cohorts
+
+The PostHog cohorts Growth marks for the console, with how many PostHog counts in each and when it last calculated them, from the hourly sync (ADR 0366).
+
+Made by `0259_usage_cohorts.sql`.
+
+| Column | Type | May be empty | Default | Key | What it holds |
+| --- | --- | --- | --- | --- | --- |
+| `posthog_id` | INTEGER | no |  | primary key |  |
+| `name` | TEXT | no |  |  |  |
+| `posthog_count` | INTEGER | no | `0` |  | How many PostHog counts in it, ours or not. |
+| `calculated_at` | TEXT | yes |  |  | PostHog's last calculation of it, so its members are read again only once that changes. |
+| `synced_at` | TEXT | yes |  |  | The run that last found its members as PostHog has them; null before one has. |
+| `removed_at` | TEXT | yes |  |  | When PostHog no longer had it, or it lost its console mark; its members left then. |
 
 ## usage_events
 
-Each client's milestones PostHog hears of: a consultation and first fit booked and done, a payment, a refund, a visit missed, an issue raised. Each is recorded beside the write that brings it about, once, and sent by the cron, or kept as skipped with why (docs/posthog/DESIGN.md).
+Each client's milestones PostHog hears of: a consultation and first fit booked and done, a payment, a refund, a visit missed, an issue raised, a cohort's message sent. Each is recorded beside the write that brings it about, once, and sent by the cron, or kept as skipped with why (docs/posthog/DESIGN.md).
 
-Made by `0257_usage_events.sql`.
+Made by `0257_usage_events.sql`; changed by `0261_usage_events_cohort_message.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
 | `id` | TEXT | no |  | primary key | The ID PostHog is sent, so a send tried again counts once. |
 | `event` | TEXT | no |  |  |  |
-| `subject_id` | TEXT | no |  |  | The visit, payment, refund, report or no-show case it is. |
+| `subject_id` | TEXT | no |  |  | The visit, payment, refund, report, no-show case or cohort send it is. |
 | `person_id` | TEXT | no |  | → `people.id` |  |
 | `occurred_at` | TEXT | no |  |  |  |
 | `by_link` | INTEGER | yes |  |  | A payment's: whether it came through a payment link. NULL for every other milestone. |

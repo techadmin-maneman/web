@@ -134,6 +134,8 @@ export interface OpsInputs {
   readonly referralMonthlyCap: number;
   /** Days between one number's try-on looks (src/policy/tryon-delivery.ts). */
   readonly tryonLookDays: number;
+  /** Days between one client's sends of a cohort template (src/policy/cohort-messages.ts). */
+  readonly cohortMessageDays: number;
   readonly stockWatch: StockWatch;
   readonly stockUsage: StockUsage;
   readonly stockQuality: StockQuality;
@@ -204,6 +206,7 @@ function shape(values: OpsValues): OpsInputs {
     checkInDays: values.check_in_days,
     referralMonthlyCap: values.referral_monthly_cap,
     tryonLookDays: values.tryon_look_days,
+    cohortMessageDays: values.cohort_message_days,
     stockWatch: values.stock_watch,
     stockUsage: values.stock_usage,
     stockQuality: values.stock_quality,

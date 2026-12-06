@@ -201,12 +201,28 @@ describe("a grant of Customer Care in one city", () => {
     ["the consents", (client) => `/api/clients/${client.id}/consents`],
     ["the pieces", (client) => `/api/clients/${client.id}/pieces`],
     ["the hair profile", (client) => `/api/clients/${client.id}/hair-profile`],
+    ["their use", (client) => `/api/clients/${client.id}/usage`],
   ];
 
   it.each(CLIENT_READS)("opens %s of a client in its city, and finds none elsewhere", async (_, path) => {
     expect((await get(delhi, path(IN_DELHI))).status).toBe(200);
     expect((await get(delhi, path(IN_GURGAON))).status).toBe(404);
     expect((await get(delhi, path(NOWHERE))).status).toBe(404);
+  });
+
+  it("counts and lists only its city's clients in a PostHog cohort", async () => {
+    await env.DB.prepare(
+      "INSERT INTO usage_cohorts (posthog_id, name, posthog_count, synced_at) VALUES (41, 'Booked, never paid', 3, ?1)",
+    )
+      .bind(AT)
+      .run();
+    for (const client of [IN_DELHI, IN_GURGAON, NOWHERE])
+      await env.DB.prepare("INSERT INTO usage_cohort_members (cohort_id, person_id, joined_at) VALUES (41, ?1, ?2)")
+        .bind(client.id, AT)
+        .run();
+
+    expect(await (await get(delhi, "/api/cohorts")).json()).toMatchObject({ cohorts: [{ id: 41, members: 1 }] });
+    expect(await idsIn(await get(delhi, "/api/cohorts/41"), "members")).toEqual([IN_DELHI.id]);
   });
 
   it("logs an opening of the photographs only in its city", async () => {

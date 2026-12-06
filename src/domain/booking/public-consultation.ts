@@ -1,6 +1,6 @@
 // Booking a free consultation, or a consultation and fit in one visit, from the site's form or an invite (./public-booking.ts).
 
-import { type ToldNotice, CONSULTATION_NOTICES } from "../../config/notices.ts";
+import { type LANDING_LINE, type ToldNotice, CONSULTATION_NOTICES } from "../../config/notices.ts";
 import { oneVisitCode } from "./public-booking-code.ts";
 import type { LossExtent } from "../../config/booking.ts";
 import { HOLD_SECONDS, type BookingWindow } from "../../config/scheduling.ts";
@@ -119,6 +119,8 @@ export interface ConsultationRequest {
    * (docs/decisions/0094-where-a-consent-was-given.md).
    */
   readonly source: Extract<ConsentSource, "site_booking" | "referral_landing">;
+  /** The line the agreement was given under where it was not the form's own: a city page's hero form's. */
+  readonly notice: typeof LANDING_LINE.version | null;
   /** The consultation alone, or the consultation and the first fit in one visit, paid for at the visit. */
   readonly plan: Plan;
   /**
@@ -255,7 +257,7 @@ async function bookingPerson(
     name: request.name,
     testRecord: testRecordAtCreation(form.environment, request.name),
     purpose: "whatsapp_visits",
-    notice: CONSULTATION_NOTICES[request.source],
+    notice: request.notice ?? CONSULTATION_NOTICES[request.source],
     source: request.source,
     ipHash: checked.ipHash,
     now,

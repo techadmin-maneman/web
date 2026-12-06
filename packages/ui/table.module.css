@@ -186,8 +186,9 @@
 
   /* A value in a column given a width stands on one line, a date with its time or a count with its unit: where it is
      longer than its kind's width the column grows to it, and the name column gives up the room. A column of free words
-     is given no width and wraps. Of no weight, so a screen's own rule and a phone's card come first. */
-  :where(
+     is given no width and wraps. Not in a drawer, below. Of no weight, so a screen's own rule and a phone's card come
+     first. */
+  :where(:not(dialog *)):where(
     .table:has(> thead > tr > :nth-child(1):is(.widthCount, .widthShort, .widthAmount, .widthState))
       > tbody
       > tr
@@ -244,6 +245,16 @@
      cannot press it to a word a line; past that the table scrolls in its region. */
   .table:not(.fixed) thead th:first-child:not(.widthCount, .widthShort, .widthAmount, .widthState, .widthFit) {
     min-width: var(--table-column-name);
+  }
+
+  /* A drawer is narrower than those widths together, so its tables take none of them but a row's buttons': their columns
+     share the drawer's width by what they hold. */
+  dialog .table {
+    --table-column-count: auto;
+    --table-column-short: auto;
+    --table-column-amount: auto;
+    --table-column-state: auto;
+    --table-column-name: auto;
   }
 
   /* On one line, so the column is as wide as its buttons; on a phone's card they run on where they must. */

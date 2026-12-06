@@ -19,6 +19,7 @@ const KEEPS_WORDS: Readonly<Record<string, number>> = {
   "campaign-links/CampaignLinksScreen.tsx": 1,
   "care/CareTeam.tsx": 1,
   "cities/CityList.tsx": 1,
+  "cohorts/CohortsScreen.tsx": 1,
   "deletion-requests/DeletionsScreen.tsx": 1,
   "discount-codes/DiscountCodes.tsx": 1,
   "grievances/GrievancesScreen.tsx": 1,

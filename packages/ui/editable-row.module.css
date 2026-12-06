@@ -17,7 +17,7 @@
     align-items: baseline;
     /* As high as a row with its Change, so a record's rows read alike whether or not each may be changed. */
     min-height: calc(var(--tap) + 2 * var(--sp-8));
-    padding: var(--sp-8) var(--sp-20);
+    padding: var(--sp-8) var(--row-inset);
     border-bottom: var(--hairline) solid var(--ui-line);
   }
 
@@ -60,22 +60,13 @@
     align-self: center;
   }
 
+  /* Its fill runs to the edge of what holds it: in a drawer, where a row's name stands under the title, past the row. */
   .editing {
     align-items: start;
     background: var(--ui-raised);
-  }
-
-  /* In a drawer's body, which stands what it holds in from its edges (./drawer.module.css), a row's name stands under
-     the title, as the redesign's drawers set theirs; opened, its fill runs out to the drawer's edges, its words where
-     they were. */
-  :where([data-drawer-body]) .row {
-    padding-inline: 0;
-  }
-
-  :where([data-drawer-body]) .editing {
     box-shadow:
-      calc(-1 * var(--sp-20)) 0 var(--ui-raised),
-      var(--sp-20) 0 var(--ui-raised);
+      calc(var(--row-inset) - var(--sp-20)) 0 var(--ui-raised),
+      calc(var(--sp-20) - var(--row-inset)) 0 var(--ui-raised);
   }
 
   .label {

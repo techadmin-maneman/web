@@ -128,20 +128,26 @@ export function FigureRow(
   );
 }
 
-/** A value that only reads: what follows from others, as whether one is still offered. */
-export function ReadRow(props: { readonly label: string; readonly value: ReactNode }) {
+/** A value that only reads: what follows from others, as whether one is still offered; `action`, a way on from it. */
+export function ReadRow(props: { readonly label: string; readonly value: ReactNode; readonly action?: ReactNode }) {
   return (
     <EditableRow<null>
       label={props.label}
       words={EDITING}
       mayChange={false}
       value={props.value}
+      action={props.action}
       start={() => null}
       save={() => Promise.resolve(null)}
     >
       {() => null}
     </EditableRow>
   );
+}
+
+/** Words of a few lines that only read, their line breaks kept: a list of names, one to a line. */
+export function ReadLines({ children }: { readonly children: string }) {
+  return <span className={rows.lines}>{children}</span>;
 }
 
 /** An amount in rupees to the paisa, kept in paise. */

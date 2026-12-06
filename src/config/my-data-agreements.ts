@@ -1,7 +1,8 @@
 // The readable copy's parts for what a client agreed to: each consent, and each time they agreed to the terms
 // (./my-data.ts).
 
-import { code, text, time, words, yesNo, type Part } from "./my-data-fields.ts";
+import { COHORT_TEMPLATE_NAMES } from "./message-templates.ts";
+import { code, named, text, time, words, yesNo, type Part } from "./my-data-fields.ts";
 
 export const CONSENTS_PART: Part = {
   title: "What you agreed to",
@@ -32,8 +33,27 @@ const USAGE_KEYS_PART: Part = {
   },
 };
 
+const USAGE_COHORTS_PART: Part = {
+  title: "The groups your use of our site and app placed you in",
+  fields: {
+    name: words("Group"),
+    joined_at: time("Joined"),
+    left_at: time("Left"),
+  },
+};
+
+const COHORT_SENDS_PART: Part = {
+  title: "Our messages to the groups you were in",
+  fields: {
+    name: words("Group"),
+    template: named("Message", COHORT_TEMPLATE_NAMES),
+    created_at: time("Written"),
+    sent_at: time("Sent"),
+  },
+};
+
 const USAGE_EVENTS_PART: Part = {
-  title: "Your visits, payments and issues, for PostHog",
+  title: "Your visits, payments, issues and our messages, for PostHog",
   fields: {
     event: words("What happened"),
     occurred_at: time("When"),
@@ -48,6 +68,8 @@ const USAGE_EVENTS_PART: Part = {
 export const USAGE_PARTS = {
   usage_choices: USAGE_CHOICES_PART,
   usage_keys: USAGE_KEYS_PART,
+  usage_cohort_members: USAGE_COHORTS_PART,
+  cohort_sends: COHORT_SENDS_PART,
   usage_events: USAGE_EVENTS_PART,
 };
 

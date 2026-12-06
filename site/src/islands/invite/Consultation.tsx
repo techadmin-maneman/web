@@ -312,7 +312,7 @@ export function Consultation(props: ConsultationProps) {
       number_code_id: numberCodeId,
       ...AGREED,
     };
-    const door = { invited: props.invited, credits: props.credits, remembered };
+    const door = { invited: props.invited, credits: props.credits, remembered, notice: fields.notice };
     const { onInvite, onBook: onSite } = byDoor(request, door);
     const onBook = { ...onSite, ...(sentCode === null ? {} : { discount_code: sentCode }) };
     const send = (token: string, keyFor: (request: unknown) => string) =>

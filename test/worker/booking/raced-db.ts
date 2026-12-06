@@ -1,17 +1,17 @@
-// The database with something done between the re-plan's read and its write (src/domain/booking/replan-day.ts), as a
-// hold, or ops, can change the day between the two.
+// The database with something done between a read and the write that follows it: the re-plan's
+// (src/domain/booking/replan-day.ts), as a hold, or ops, can change the day between the two, unless a test names another.
 
 import { env } from "cloudflare:workers";
 
-/** The database, with `raced` done just before the re-plan writes its moves, after it read the day. */
-export function racedBy(raced: () => Promise<unknown>): D1Database {
+/** The database, with `raced` done just before the batch that holds `write`, the re-plan's moves unless another is named. */
+export function racedBy(raced: () => Promise<unknown>, write = "INSERT INTO dispatch_moves"): D1Database {
   let writing = false;
   let done = false;
   return new Proxy(env.DB, {
     get(target, key) {
       if (key === "prepare") {
         return (sql: string) => {
-          if (sql.includes("INSERT INTO dispatch_moves")) writing = true;
+          if (sql.includes(write)) writing = true;
           return target.prepare(sql);
         };
       }

@@ -302,6 +302,13 @@ export interface Rows {
     readonly sorted_at: string | null;
     readonly reopened_at: string | null;
   };
+  readonly cohort_sends: {
+    readonly id: string;
+    readonly cohort_id: number;
+    readonly person_id: string;
+    readonly template: string;
+    readonly created_at: string;
+  };
   readonly consents: {
     readonly id: string;
     readonly person_id: string;
@@ -2172,6 +2179,20 @@ export interface Rows {
     readonly measured: number;
     readonly source: string;
     readonly created_at: string;
+  };
+  readonly usage_cohort_members: {
+    readonly cohort_id: number;
+    readonly person_id: string;
+    readonly joined_at: string;
+    readonly left_at: string | null;
+  };
+  readonly usage_cohorts: {
+    readonly posthog_id: number;
+    readonly name: string;
+    readonly posthog_count: number;
+    readonly calculated_at: string | null;
+    readonly synced_at: string | null;
+    readonly removed_at: string | null;
   };
   readonly usage_events: {
     readonly id: string;

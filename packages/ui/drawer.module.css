@@ -77,8 +77,17 @@
     margin-right: calc(-1 * var(--sp-8));
   }
 
+  /* The cross's room while the drawer must stay open, so its head and what it holds stand where they stood. */
+  .crossRoom {
+    width: var(--tap);
+    height: var(--tap);
+  }
+
+  /* A title too long for the head wraps, a word too long for it broken, so the cross stays in view. */
   .title {
+    min-width: 0;
     margin: 0;
+    overflow-wrap: anywhere;
   }
 
   .sub {
@@ -87,11 +96,13 @@
     color: var(--on-surface-muted);
   }
 
-  /* The body sets what it holds in from its edge, so a note or a form's actions add nothing of their own; a value's
-     name beside it takes its share of the drawer's width, not a page's, so the value keeps room to be changed. */
+  /* The body sets what it holds in from its edge, so a note, a form's actions or a row add nothing of their own; a
+     value's name beside it takes its share of the drawer's width, not a page's, so the value keeps room to be
+     changed. */
   .body {
     --note-inset: 0;
     --form-inset: 0;
+    --row-inset: 0px;
     --setting-label-width: 40%;
 
     padding: var(--sp-8) var(--sp-20) var(--sp-20);

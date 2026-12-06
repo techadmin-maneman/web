@@ -27,6 +27,13 @@ export const EXPORT_QUERIES = {
     ORDER BY created_at, rowid`,
   usage_choices: `SELECT measured, source, created_at FROM usage_choices WHERE person_id = ?1 ORDER BY created_at, rowid`,
   usage_keys: `SELECT usage_key, created_at, forgotten_at FROM usage_keys WHERE person_id = ?1`,
+  usage_cohort_members: `SELECT c.name, m.joined_at, m.left_at FROM usage_cohort_members m
+    JOIN usage_cohorts c ON c.posthog_id = m.cohort_id WHERE m.person_id = ?1 ORDER BY m.joined_at`,
+  // Sent only once its message left: one stopped on its way was written, never sent.
+  cohort_sends: `SELECT c.name, s.template, s.created_at, m.sent_at FROM cohort_sends s
+    JOIN usage_cohorts c ON c.posthog_id = s.cohort_id
+    LEFT JOIN outbound_messages m ON m.subject_id = s.id AND m.kind = 'cohort_message'
+    WHERE s.person_id = ?1 ORDER BY s.created_at`,
   usage_events: `SELECT event, occurred_at, by_link, state, sent_at, created_at FROM usage_events WHERE person_id = ?1
     ORDER BY occurred_at`,
   terms_acceptances: `SELECT terms_version, privacy_version, source, created_at FROM terms_acceptances WHERE person_id = ?1

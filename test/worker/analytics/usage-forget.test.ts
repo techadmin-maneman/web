@@ -12,6 +12,7 @@ import { erasePerson } from "../../../src/domain/privacy/erasure.ts";
 import { createCallBudget } from "../../../src/lib/call-budget.ts";
 import { createLogger } from "../../../src/log.ts";
 import type { UsagePlatform, UsageSendOutcome } from "../../../src/providers/posthog/index.ts";
+import { createStubUsage } from "../../../src/providers/posthog/stub.ts";
 import { aPerson } from "../fixtures/index.ts";
 import { markDatabase, NOW } from "../helpers.ts";
 
@@ -26,6 +27,7 @@ let alerts: { raised: string[]; resolved: string[] };
 function scripted(...answers: UsageSendOutcome[]) {
   const forgotten: string[] = [];
   const platform: UsagePlatform = {
+    ...createStubUsage(log),
     send: () => Promise.resolve({ kind: "sent" }),
     forget(key) {
       forgotten.push(key);
@@ -138,6 +140,7 @@ describe("forgetting a client in PostHog", () => {
   it("never holds up an erasure", async () => {
     const client = await keyed();
     const failing: UsagePlatform = {
+      ...createStubUsage(log),
       send: () => Promise.reject(new Error("PostHog is down")),
       forget: () => Promise.reject(new Error("PostHog is down")),
     };

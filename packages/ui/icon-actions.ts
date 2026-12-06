@@ -9,7 +9,7 @@ export const IconActions = createContext(false);
 
 /**
  * The glyph a part shared with the other apps draws: Lucide's in the console, whose icons are all Lucide's
- * (docs/decisions/0364-glyphs-from-lucide.md), the house's elsewhere.
+ * (docs/decisions/0369-glyphs-from-lucide.md), the house's elsewhere.
  */
 export const useGlyph = (house: string, lucide: string): string => (useContext(IconActions) ? lucide : house);
 

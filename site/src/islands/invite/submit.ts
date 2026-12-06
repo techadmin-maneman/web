@@ -7,6 +7,7 @@ import { track } from "../../lib/analytics.ts";
 import { forgetInvite } from "../../lib/remembered-invite.ts";
 import { readAttribution } from "../../lib/visit.ts";
 import { codeInPath } from "./page.ts";
+import type { PersonFields } from "./person.ts";
 
 /** Which door the form is on, and what it holds that only one door sends. */
 interface Door {
@@ -16,6 +17,8 @@ interface Door {
   readonly credits: boolean;
   /** On /book, the invite this browser remembers, once the form has said who is told of the fit. */
   readonly remembered: string | null;
+  /** On /book, the line a city page's hero form had the visitor agree under, which the booking records (ADR 0364). */
+  readonly notice?: PersonFields["notice"];
 }
 
 /** The request each door sends: the invite's page's, and the site's own. */
@@ -27,13 +30,14 @@ export function byDoor<R extends object>(request: R, door: Door) {
       ...request,
       ...(attribution === undefined ? {} : { attribution }),
       ...(door.remembered === null ? {} : { invite_code: door.remembered, invite_told: true as const }),
+      ...(door.notice === undefined ? {} : { notice: door.notice }),
     },
   };
 }
 
 /**
  * Once sent: the invite this browser held let go of, and, on an invite's page, which has no first step of its own, the
- * lead reported. /book reported its lead when its first step was kept (./AboutYou.tsx).
+ * lead reported. /book's lead, and a city page's hero's, is reported at Book on the first step (./useFirstStep.ts).
  */
 export function leadSent(door: Door): "invite" | "book" {
   const page = door.invited ? "invite" : "book";

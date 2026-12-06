@@ -1,4 +1,4 @@
-# 0366. The console's table columns, as wide as what they hold
+# 0368. The console's table columns, as wide as what they hold
 
 - Status: accepted, on the owner's ruling of 6 December 2026 (the UI polish pass)
 - Date: 2026-12-06
@@ -40,6 +40,9 @@ screens gave their own columns widths from them.
    still runs them on where they must. Every `ACTIONS` cell takes the `fit` width.
 4. A table that compares two columns side by side (an uploaded file's "Now" and "In the file") is `fixed`, so the
    columns given no width share the rest alike.
+5. A table in a drawer takes none of those widths but a row's buttons' `fit`, nor the name's least width, whatever kinds
+   its columns name (`packages/ui/table.module.css`). A drawer is narrower than those widths together, so its columns
+   share its width by what they hold, and no value is kept on one line for its column's kind.
 
 ## Consequences
 

@@ -3,10 +3,11 @@
 // PostHog starts once the page has settled (packages/web-kit/usage.ts), so each test that needs it waits for it.
 
 import type { Page, Request } from "@playwright/test";
+import { keptWhole } from "../packages/web-kit/kept-whole.ts";
 import { USAGE_SETTLE_MS } from "../packages/web-kit/usage.ts";
 import { usageChunkOf } from "../packages/web-kit/usage-chunk.ts";
 import { referral } from "../site/src/content/referral.ts";
-import { consentBar } from "../site/src/content/site.ts";
+import { booking, consentBar, numberCode } from "../site/src/content/site.ts";
 import {
   bookServed,
   checkPincode,
@@ -23,6 +24,7 @@ import {
   expect,
   expectNoPictureRecorded,
   expectNothingPersonalSent,
+  NUMBER_CODE,
   recordedOnward,
   recordedThrough,
   test,
@@ -143,8 +145,45 @@ test("each step of /book reaches PostHog with nothing personal", async ({ page }
   const identified = () => usageEvents(traffic).find(({ event }) => event === "$identify")?.properties.distinct_id;
   await expect.poll(identified).toBe(PERSON_KEY);
 
-  // Recorded to the end: the booked page's own heading, which holds nothing of theirs, has been sent.
-  await recordedThrough(page, traffic, "25 September");
+  // Recorded to the end: the booked page's own heading, which holds nothing of theirs, has been sent, as drawn.
+  await recordedThrough(page, traffic, keptWhole("25 September"));
+  expectNothingPersonalSent(traffic, PERSONAL);
+  expectNoPictureRecorded(traffic);
+});
+
+// A city page's hero is /book's first step: the number it shows back at the code, and the area it answers with, are kept
+// out of its recording as /book keeps them.
+test("each step of a city page's hero reaches PostHog with nothing personal", async ({ page }) => {
+  await answered(page);
+  const traffic = usageTraffic(page);
+  await mockApi(page);
+  const tried = page.waitForRequest(isUsage, { timeout: STARTED_MS });
+  // Islands further down wake only once scrolled to: the hero's is the one this needs.
+  await page.goto("/areas/gurgaon");
+  const hero = page.locator("[data-section=hero]");
+  await hero.locator("astro-island:not([ssr])").waitFor({ state: "attached" });
+  await tried;
+  const press = (name: string) => hero.getByRole("button", { name, exact: true }).click();
+
+  await hero.getByLabel(referral.form.name).fill("Test Visitor");
+  await press(booking.next);
+  await hero.getByLabel(referral.form.mobile).fill("9810000000");
+  await press(booking.next);
+  await expect(hero.getByLabel(numberCode.label)).toBeVisible();
+  // Recorded while the code shows the number back.
+  await recordedThrough(page, traffic, booking.changeYou);
+  await hero.getByLabel(numberCode.label).fill(NUMBER_CODE);
+  await press(booking.confirmNumber);
+  await hero.getByLabel(referral.pincode.title).fill(SERVED.pincode);
+  await press(referral.pincode.check);
+  await expect(hero.getByRole("button", { name: booking.start })).toBeVisible();
+  await recordedOnward(page, traffic);
+  expectNothingPersonalSent(traffic, PERSONAL);
+
+  // Book goes on at /book. The hero's lead leaves with the page, by beacon, which a test cannot see: test/dom's
+  // site-usage test holds what PostHog is told of it.
+  await press(booking.start);
+  await page.waitForURL(/\/book/);
   expectNothingPersonalSent(traffic, PERSONAL);
   expectNoPictureRecorded(traffic);
 });

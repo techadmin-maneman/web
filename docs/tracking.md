@@ -164,3 +164,8 @@ name or a number.
 - **Staging and local runs** send nothing to PostHog: their forwarder answers for it. A change is checked there by
   the browser tests, which decode what would have been sent, and in production by hand ([go-live](go-live.md),
   "PostHog").
+- **Cohorts in the console** ([ADR 0366](decisions/0366-posthog-cohorts-in-the-console.md)): a cohort whose
+  description in PostHog holds `[console]` is brought into Growth › Cohorts every hour, with the clients we know in it;
+  a client's page (How they found us) gives their cohorts and newest named actions, each with its recording, and
+  Care's panel beside a chat their cohorts and newest action. From a cohort Growth sends a WhatsApp message and lists
+  who to call ([ADR 0367](decisions/0367-messaging-a-cohort.md)).
