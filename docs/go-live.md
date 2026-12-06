@@ -152,7 +152,7 @@ Each is written up in `docs/verification.md` when it passes. The payment run was
   11. Book and pay one for tomorrow's first window, then cancel: the payment is kept, and the app says so.
   12. Give the client a credit in the console and book a service visit: "Credit covers it"; cancel it more than 24 hours out and the credit comes back.
   13. Read every open alert (RB, "Alerts and the cron"), check Razorpay's webhook deliveries all succeeded, and list every Zoho record the run made, for item 19's clean-up.
-- [ ] **A restore drill** within the month before launch: the three ways back in RB, "Restoring D1", timed again on staging and written up beside the drill of 13 October 2026.
+- [x] **A restore drill** within the month before launch: the three ways back in RB, "Restoring D1", timed again on staging and written up beside the drill of 13 October 2026. Done 6 December 2026, with a Worker rollback (`docs/verification.md`).
 - [ ] **A technician's writes** (item 57): one job each closed in the app as done, partial and no-show, and one reassignment, read back in the console; the done job's consumables out of their kit on the Stock page (ADR 0087).
 - [ ] **The field test** (item 72) with the first technician, on their own phone: it tunes the check-in radius (item 56).
 - [ ] **A try-on on a mid-range Android phone over mobile data**, and staging's `alerts` read after a day (item 91).

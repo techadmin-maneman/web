@@ -94,6 +94,23 @@ What the drill found, each fixed with it:
 
 The next drill is a go-live gate (`docs/go-live.md`).
 
+### Restore and rollback drills on staging, 6 December 2026
+
+The go-live gate's drill: the three ways back in "Restoring D1" timed again, and a Worker rollback, on `maneman-staging` (193 tables), with wrangler 4.158.0, between 05:06 and 06:07 India time. Times are wall-clock from a laptop in India.
+
+| Drill                         | What was done                                                                                                                                                                                          | Time                                                                  | Result                                                                                                                           |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| The weekly backup             | The Sunday job's backup of 21:36:40 UTC, 5 December: 193 tables in `mm-staging-backups/`                                                                                                               | the job's own run                                                     | **pass**                                                                                                                         |
+| A backup into a scratch D1    | `restore-backup.ts`, then the SQL (10.9 MB) loaded into a new D1, compared with staging and deleted                                                                                                    | 99 s to decrypt, 2 s to make the D1, 10 s to load                     | **pass**: the schema and every foreign key whole; 13 rows differ from staging, each written after the backup was taken           |
+| Repair from an earlier minute | A test client's name overwritten at 00:08:25 UTC; `people` copied from 00:08:20 and the name put back                                                                                                  | 50 s for the steps; a 39 s window, 12 s of it on the earlier database | **pass**: the name as it was; the maintenance switch off and the four queues resumed                                             |
+| Restore the whole database    | A test lead deleted after 00:30:22 and a test client's name changed; back to 00:30:22 with `leads` left there, everything else carried back from a 10.4 MB export; identity checked; smoke suite run   | a 70 s window, about 16 s of it before the carry-back was in          | **pass** at the first attempt: the lead back, the name change carried, every other table's count as before the restore           |
+| Roll a Worker back            | `release.ts restore --env staging --to mm-api=a8dca533… --to mm-site=5933a3fd…`, the versions of the release before (#1045); smoke; then forward to `3b42c99f…` and `47e9efd7…`; smoke; the same again | 31 s back, 29 s forward                                               | **pass**: `/api/health` answered each version in turn and the smoke suite passed on both; the third restore answered "unchanged" |
+
+What the drill found:
+
+1. **The runbook paused three queues of five.** mm-api also consumes `mm-razorpay-<t>` and `mm-dead-letters-<t>`. Maintenance hands their batches back too, which costs each message a retry, and a dead letter's alert written on the earlier database would be lost coming forward. The drill paused the Razorpay queue as well; the runbook now pauses all five.
+2. **The smoke suite failed six checks after the whole restore**, on Cloudflare Access's sign-in page: the shell had no Access service token. With `.env.staging-access` loaded it passed. The runbook's step now says to load it first, as "Rolling back a Worker version" does.
+
 ## M2: lead path
 
 Merged in PR #3. Fixes from the staging proof: PR #4 (Zoho call timing, 20-second timeout, a quick retry) and PR #5 (the checker confirms `D1_Person_ID` is unique).
