@@ -27,12 +27,16 @@ const typedIn = (line: string): string =>
   );
 
 describe("/book's lengths", () => {
-  it("are the site's: the phone's short intro and the plan's choices say visitLength", () => {
+  // The one visit's length is ops' to set, and the Words page keeps each line's text: its lines name none (owner,
+  // 6 Dec 2026).
+  it("are the site's: the phone's short intro and the consultation's choice say visitLength; the one visit's, none", () => {
     expect(booking.introShort).toContain(capitalised(visitLength.consultation));
     expect(referral.consultation.plan.options.map((option) => option.label)).toEqual([
       expect.stringContaining(visitLength.consultation),
-      expect.stringContaining(visitLength.oneVisit),
+      "Consultation and fit",
     ]);
+    const oneVisit = [referral.booked.ready.oneVisit, referral.booked.ready.oneVisitInApp];
+    expect(oneVisit.filter((line) => LENGTH.test(line))).toEqual([]);
   });
 
   // A deploy's build lays the console's length over it (scripts/lib/site-words.ts); a build without one says this.

@@ -4724,7 +4724,7 @@
     "surface": "site",
     "group": "Invite page",
     "where": "referral",
-    "text": "Consultation and fit · 2 hours",
+    "text": "Consultation and fit",
     "reviewed": false
   },
   {
@@ -5268,7 +5268,7 @@
     "surface": "site",
     "group": "Invite page",
     "where": "referral",
-    "text": "2 hours at home. Paid through a Razorpay link once you’re fitted.",
+    "text": "At home. Paid through a Razorpay link once you’re fitted.",
     "reviewed": false
   },
   {
@@ -5276,7 +5276,7 @@
     "surface": "site",
     "group": "Invite page",
     "where": "referral",
-    "text": "2 hours at home. Pay in the app before your fit.",
+    "text": "At home. Pay in the app before your fit.",
     "reviewed": false
   },
   {
