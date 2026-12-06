@@ -54,6 +54,8 @@ interface NewClaim {
   readonly attribution: LeadAttribution;
   /** GA4's IDs for the visitor, for the look shared (docs/decisions/0362-tryon-look-shared.md); null for none. */
   readonly ga: { readonly clientId: string; readonly sessionId: string | null } | null;
+  /** The browser the visitor cookie names, whose Decline counts unless the claim says it has since accepted. */
+  readonly visitorId: string | null;
   readonly ipHash: string;
   readonly requestId: string;
   readonly now: Date;
@@ -134,11 +136,14 @@ export async function recordClaim(db: D1Database, claim: NewClaim): Promise<stri
       }).statement,
       claimLead(db, { claim, leadId, at }),
       // Every claim comes with its number proved by a code, so the try-on may show in its client's app. The
-      // cookie bar's answer is kept here, with the claim, as the claim's touch is written after it and may fail.
+      // cookie bar's answer is kept here, with the claim, as the claim's touch is written after it and may fail; a
+      // browser that declined already, and does not say it has since accepted, is a decline, as its touches are.
       db
         .prepare(
           `UPDATE tryon_jobs SET person_id = ${PERSON_BY_MOBILE}, lead_id = ?, number_proved_at = ?, ga_client_id = ?,
-             ga_session_id = ?, gate_notice = ?, ad_consent = ?
+             ga_session_id = ?, gate_notice = ?,
+             ad_consent = CASE WHEN ? IS NOT 'granted'
+               AND EXISTS (SELECT 1 FROM visitors WHERE id = ? AND declined_at IS NOT NULL) THEN 'denied' ELSE ? END
            WHERE id = ?`,
         )
         .bind(
@@ -148,6 +153,8 @@ export async function recordClaim(db: D1Database, claim: NewClaim): Promise<stri
           claim.ga?.clientId ?? null,
           claim.ga?.sessionId ?? null,
           claim.gateNotice,
+          claim.attribution.ad_consent ?? null,
+          claim.visitorId,
           claim.attribution.ad_consent ?? null,
           job.id,
         ),

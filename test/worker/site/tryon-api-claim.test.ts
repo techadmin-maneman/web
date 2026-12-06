@@ -105,6 +105,28 @@ describe("POST /api/tryon/claim, before the look is made", () => {
     expect(await jobRow(dropped)).toMatchObject({ ga_client_id: null, ga_session_id: null, ad_consent: "denied" });
   });
 
+  // A browser that cannot keep its answer sends none with the claim, though the API holds its Decline; one that says
+  // it has since accepted is taken at its word, as its touches are (src/domain/attribution/touches.ts).
+  it("keeps the browser's earlier decline where the claim does not say it has since accepted", async () => {
+    const DECLINED = "0b6d2c4e-8f1a-4b3c-9d5e-7a6f8e9d0c1b";
+    await env.DB.prepare(
+      "INSERT INTO visitors (id, ref, created_at, seen_at, declined_at) VALUES (?1, 'ref-1', ?2, ?2, ?2)",
+    )
+      .bind(DECLINED, new Date().toISOString())
+      .run();
+    const claimFrom = async (visitorId: string, mobile: string, extra: Record<string, unknown>) => {
+      const browser = visitor();
+      browser.useCookie("mm_vid_local", visitorId);
+      const job = await browser.uploaded();
+      expect((await browser.claim(job, mobile, {}, extra)).status).toBe(201);
+      return (await jobRow(job))?.ad_consent;
+    };
+
+    expect(await claimFrom(DECLINED, "98100 00001", {})).toBe("denied");
+    expect(await claimFrom(DECLINED, "98100 00002", { attribution: { ad_consent: "granted" } })).toBe("granted");
+    expect(await claimFrom("1c7e3d5f-9a2b-4c4d-8e6f-8b7a9f0e1d2c", "98100 00003", {})).toBeNull();
+  });
+
   // The gate wrote a person, their consents and a lead for any number typed, and sent its look there.
   it("refuses a number no code proved in the last 30 minutes, writing nothing", async () => {
     const browser = visitor();

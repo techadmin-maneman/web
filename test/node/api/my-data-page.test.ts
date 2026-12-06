@@ -121,7 +121,7 @@ describe("the readable copy of a client's data", () => {
       { ...claimed, purpose: "result_delivery", notice_version: "gate-v8" },
       { ...claimed, purpose: "tryon_photo", notice_version: "photo-v8" },
     ];
-    const tryOn = { state: "ready", photo_consent_version: "photo-v8", gate_notice: "gate-v8" };
+    const tryOn = { state: "ready", photo_consent_version: "photo-v8", gate_notice: "gate-v8", ad_consent: "granted" };
     const html = myDataPage({ ...held, consents, try_ons: [tryOn] }, EXPORTED);
     const page = read(html);
     const [first, second] = NOTICE_SECTIONS["try-on"].rows;
@@ -131,7 +131,10 @@ describe("the readable copy of a client's data", () => {
     expect(html).toMatch(/dd \{[^}]*white-space: pre-line;/);
     expect(page.indexOf(section)).toBeLessThan(page.indexOf("Your try-ons"));
     expect(page).toContain("What you were shown\n By using this photo, you agree to our try-on notice. ");
-    expect(page).toContain("What you were shown on sending\n By sending it, you agree to our try-on notice. \n");
+    expect(page).toContain(
+      "What you were shown on sending\n By sending it, you agree to our try-on notice. " +
+        "Your answer about cookies, on sending\n Accepted",
+    );
   });
 
   it("names a hair system by its name, leaving its code to the file", () => {
