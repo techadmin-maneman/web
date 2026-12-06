@@ -82,7 +82,7 @@ test("asks before requesting deletion, then says it is requested", async ({ page
   await page.getByRole("button", { name: appCopy.profile.deletion.request }).click();
   await page.getByRole("button", { name: appCopy.profile.deletion.yes }).click();
   await expect(page.getByRole("status").filter({ hasText: "Deletion requested" })).toHaveText(
-    /^Deletion requested on \d{1,2} [A-Z][a-z]{2} \d{4}\. We’ll confirm on WhatsApp\.$/,
+    /^Deletion requested on \d{1,2}\s[A-Z][a-z]{2}\s\d{4}\. We’ll confirm on WhatsApp\.$/,
   );
 });
 

@@ -1,3 +1,4 @@
+import { keptWhole } from "@maneman/web-kit/kept-whole";
 // Payments (board E): what was paid, and an invoice.
 
 /**
@@ -19,35 +20,36 @@ export const payments = {
   payment: "Payment",
   refund: "Refund",
   /** A refund as a WhatsApp asking for its voucher names it: "service visit refund on 2 Sep 2030". */
-  refundOf: (what: string) => `${what} refund`,
+  refundOf: (what: string) => keptWhole(`${what} refund`),
   /** A refund's figure: money coming back, never another charge. */
-  moneyBack: (amount: string) => `+ ${amount}`,
-  backTo: (method: string) => `back to your ${method}`,
+  moneyBack: (amount: string) => keptWhole(`+ ${amount}`),
+  backTo: (method: string) => keptWhole(`back to your ${method}`),
   // A late fee's name, and a charge's row: what the client changed and when, "You cancelled at 9:14 am, for a visit
   // at 10 am", with the dates when the two fall on different days.
-  lateFeeOf: (what: string) => `${what} · late fee`,
+  lateFeeOf: (what: string) => keptWhole(`${what} · late fee`),
   /** The visit a payment was for, on its own day: "for 30 Aug". */
-  forVisit: (date: string) => `for ${date}`,
+  forVisit: (date: string) => keptWhole(`for ${date}`),
   charge: { cancelled: "Late cancellation", moved: "Late move" },
   charged: "Charged",
-  evidence: (change: "cancelled" | "moved", at: string, visit: string) => `You ${change} ${at}, for a visit ${visit}`,
+  evidence: (change: "cancelled" | "moved", at: string, visit: string) =>
+    keptWhole(`You ${change} ${at}, for a visit ${visit}`),
   // A visit the client missed.
   noShow: {
-    meta: (note: { waited_minutes: number }) => `missed visit, we waited ${String(note.waited_minutes)} min`,
+    meta: (note: { waited_minutes: number }) => keptWhole(`missed visit, we waited ${String(note.waited_minutes)} min`),
     label: "Missed visit",
     decision: { undecided: "under review", charged: "charged", waived: "not charged" },
-    fact: (minutes: number, decision: string) => `We waited ${String(minutes)} minutes · ${decision}`,
+    fact: (minutes: number, decision: string) => keptWhole(`We waited ${String(minutes)} minutes · ${decision}`),
   },
   // A discount code on a payment (docs/decisions/0108-discount-codes.md).
   discount: {
     label: "Discount code",
     /** "AUDTEST: Rs. 118 off", GST included; the code alone where what it took off is not known. */
-    fact: (code: string, off: string | null) => (off === null ? code : `${code}: ${off} off`),
+    fact: (code: string, off: string | null) => keptWhole(off === null ? code : `${code}: ${off} off`),
   },
   /** A one visit's payment still owed, above the payments made. */
   owed: {
     label: "To pay",
-    meta: (date: string) => `Fitted ${date}`,
+    meta: (date: string) => keptWhole(`Fitted ${date}`),
     pay: "Pay now",
     newTab: "opens in a new tab",
     /** No link to pay by: Razorpay could not make one, or online payment is off. Ops are told, and settle it. */

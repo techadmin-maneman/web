@@ -210,7 +210,10 @@
   text-align: right;
 }
 
+/* Its tap a thumb's height, reaching into the row's padding beneath its words, so the row stands as far below them as
+   above its first line. */
 .factAction {
+  margin-bottom: calc((var(--tap) - 1lh) / -2);
   font-size: var(--fs-14);
 }
 

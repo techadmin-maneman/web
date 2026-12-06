@@ -71,6 +71,9 @@
   justify-content: center;
   width: 100%;
   margin-top: var(--sp-8);
+  /* Its finger's square reaches past its words into the foot's room, so the foot's words and button stand midway
+     between its rule and the tabs'. */
+  margin-bottom: calc((var(--sp-24) - var(--tap)) / 2);
 }
 
 /* The client's own record, beneath Visits' lists; the board draws none. */

@@ -60,11 +60,13 @@
   color: var(--ink-500);
 }
 
+/* The documents as a list, as the visit's are: a hairline over the first, each row on the one before, so each name
+   stands midway between its rules. */
 .documents {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-8);
   margin-top: var(--sp-12);
+  border-top: var(--hairline) solid var(--line-200);
 }
 
 .documentIcon {

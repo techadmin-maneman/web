@@ -1,6 +1,7 @@
 // Home (board B) and the tabs beneath every screen, and what a replacement involves.
 
 import { visitLength } from "./common.ts";
+import { keptWhole } from "@maneman/web-kit/kept-whole";
 
 export const tabs = [
   { page: "/", label: "Home", counted: (count: number) => `Home, ${String(count)}` },
@@ -14,14 +15,14 @@ export const tabs = [
  * service visits".
  */
 export const freeServiceVisits = (count: number): string =>
-  count === 1 ? "1 free service visit" : `${String(count)} free service visits`;
+  keptWhole(count === 1 ? "1 free service visit" : `${String(count)} free service visits`);
 
 /** Home's and Refer's tile: how many free service visits, and the day the soonest must be used by. */
 export const freeVisitsTile = {
   count: freeServiceVisits,
-  useBy: (when: string) => `Use by ${when}`,
+  useBy: (when: string) => keptWhole(`Use by ${when}`),
   /** Only some of them end first: "1 to use by 2 Oct". */
-  someUseBy: (visits: number, when: string) => `${String(visits)} to use by ${when}`,
+  someUseBy: (visits: number, when: string) => keptWhole(`${String(visits)} to use by ${when}`),
   tonight: "tonight",
 };
 
@@ -38,7 +39,7 @@ function partOfDay(hour: number): string {
 
 export const home = {
   /** Home's heading, by the hour in India: "Good morning, Rohit". */
-  greeting: (hour: number, firstName: string) => `${partOfDay(hour)}, ${firstName}`,
+  greeting: (hour: number, firstName: string) => keptWhole(`${partOfDay(hour)}, ${firstName}`),
   /** How far off the next visit's day is, beneath it. */
   away: (days: number) => {
     if (days <= 0) return "Today";
@@ -51,22 +52,24 @@ export const home = {
   hairSystem: {
     title: "Your hair system",
     history: "History",
-    month: (month: number, of: number) => `Month ${String(month)} of ${String(of)}`,
+    month: (month: number, of: number) => keptWhole(`Month ${String(month)} of ${String(of)}`),
     age: "Hair system age",
-    booked: (date: string) => `Replacement booked for ${date}.`,
-    bookNow: (ends: string) => `Ends ${ends}. You can book its replacement now.`,
+    booked: (date: string) => keptWhole(`Replacement booked for ${date}.`),
+    bookNow: (ends: string) => keptWhole(`Ends ${ends}. You can book its replacement now.`),
     bookFrom: (fitted: string, opens: string) =>
-      `Fitted ${fitted}. You can book its replacement from ${opens}, and pick a different hair system then if you want one.`,
+      keptWhole(
+        `Fitted ${fitted}. You can book its replacement from ${opens}, and pick a different hair system then if you want one.`,
+      ),
   },
   /** Home's rows beneath the hair system. */
   rows: {
     creditsMeta: (useBy: string | null) =>
-      useBy === null ? "Applied when you book." : `${useBy}. Applied when you book.`,
+      keptWhole(useBy === null ? "Applied when you book." : `${useBy}. Applied when you book.`),
     report: "Report an issue",
     reportMeta: "Lifting edges, itching, colour, billing",
     invite: "Invite a friend",
     /** Issues the client raised that are still open. */
-    openIssues: (count: number) => (count === 1 ? "1 open issue" : `${String(count)} open issues`),
+    openIssues: (count: number) => keptWhole(count === 1 ? "1 open issue" : `${String(count)} open issues`),
     openIssuesMeta: (count: number) => (count === 1 ? "See where it stands" : "See where each stands"),
     /** Before the first fit: the four compared, and questions on WhatsApp. */
     compareMeta: "Side by side, before you choose",
@@ -81,7 +84,7 @@ export const home = {
     all: "All visits",
   },
   /** The avatar's name begins with the initials it shows, so "tap RM" reaches it by voice. */
-  profile: (initials: string) => `${initials}, your profile`,
+  profile: (initials: string) => keptWhole(`${initials}, your profile`),
   reschedule: "Change",
   /**
    * A move to another day ops asked the client to confirm (docs/decisions/0115-a-move-to-another-day-waits-for-the-client.md).
@@ -89,10 +92,12 @@ export const home = {
    */
   proposal: {
     ask: (when: string, technician: string | null) =>
-      technician === null
-        ? `We need to move this visit. Could you do ${when} instead?`
-        : `We need to move this visit. Could you do ${when} with ${technician} instead?`,
-    accept: (date: string) => `Accept ${date}`,
+      keptWhole(
+        technician === null
+          ? `We need to move this visit. Could you do ${when} instead?`
+          : `We need to move this visit. Could you do ${when} with ${technician} instead?`,
+      ),
+    accept: (date: string) => keptWhole(`Accept ${date}`),
     pick: "Pick another time",
     gone: "That time has just gone. Pick another.",
     failed: "That didn’t go through. Try again.",
@@ -110,20 +115,20 @@ export const home = {
   /** A visit ops booked that waits on the payment link they sent: held until it is paid, then booked. */
   heldBooking: {
     /** "Your first fit, Sun 22 Nov at 10 am, is held until 7 am that day." */
-    line: (visit: string, when: string, until: string) => `Your ${visit}, ${when}, is held until ${until}.`,
+    line: (visit: string, when: string, until: string) => keptWhole(`Your ${visit}, ${when}, is held until ${until}.`),
     /** "7 am that day": a hold ending on its visit's own day. */
-    thatDay: (clock: string) => `${clock} that day`,
-    pay: (amount: string) => `Pay ${amount} to confirm`,
+    thatDay: (clock: string) => keptWhole(`${clock} that day`),
+    pay: (amount: string) => keptWhole(`Pay ${amount} to confirm`),
     newTab: "opens in a new tab",
   },
   /** A hair system made to their profile, as it comes to them (docs/decisions/0177-custom-orders-in-the-app.md). */
   customOrder: {
     awaitingPayment: "Your hair system, made to your profile, is ready to order.",
-    pay: (amount: string) => `Pay ${amount}`,
+    pay: (amount: string) => keptWhole(`Pay ${amount}`),
     newTab: "opens in a new tab",
     paid: "Paid in full. We’re placing your order.",
     ordered: (date: string | null) =>
-      date === null ? "Your hair system is being made." : `Your hair system is being made, due by ${date}.`,
+      keptWhole(date === null ? "Your hair system is being made." : `Your hair system is being made, due by ${date}.`),
     arrived: "Your hair system has arrived. We’ll message you to book your first fit.",
   },
   /**
@@ -135,21 +140,23 @@ export const home = {
     addressMeta: "So your technician can find the door",
     /** "Your next service visit is due on Tue 27 Oct, in the morning." */
     nextVisit: (what: string, date: string, window: string | null) =>
-      window === null
-        ? `Your next ${what.toLowerCase()} is due on ${date}.`
-        : `Your next ${what.toLowerCase()} is due on ${date}, in the ${window.toLowerCase()}.`,
+      keptWhole(
+        window === null
+          ? `Your next ${what.toLowerCase()} is due on ${date}.`
+          : `Your next ${what.toLowerCase()} is due on ${date}, in the ${window.toLowerCase()}.`,
+      ),
     /** Once its due day has passed: "Your service visit was due on Thu 24 Sep." */
-    wasDue: (what: string, date: string) => `Your ${what.toLowerCase()} was due on ${date}.`,
+    wasDue: (what: string, date: string) => keptWhole(`Your ${what.toLowerCase()} was due on ${date}.`),
     /** The booking sheet, with the day and window chosen. */
     bookNext: "Book it for then",
     /** The booking sheet at the day offered, once the due day has passed: "Book it for Sat 3 Oct". */
-    bookOn: (date: string) => `Book it for ${date}`,
+    bookOn: (date: string) => keptWhole(`Book it for ${date}`),
     /** The booking sheet, at the replacement. */
     bookReplacement: "Book the replacement",
     involves: "See what that involves",
     invoiceReady: "Your invoice is ready",
     /** "Service visit, Tue 27 Oct". */
-    invoiceFor: (what: string, date: string) => `${what}, ${date}`,
+    invoiceFor: (what: string, date: string) => keptWhole(`${what}, ${date}`),
   },
   /** A visit not yet closed, once it has begun. */
   stages: {
@@ -164,7 +171,7 @@ export const home = {
     /** The card's line above the day, by the visit's kind. */
     labels: { first_fit: "Your first fit", replacement: "Your replacement" },
     /** "Arrives 12–12:30 pm · about 1 hour 30 minutes". */
-    arrives: (when: string, minutes: number) => `Arrives ${when} · about ${visitLength(minutes)}`,
+    arrives: (when: string, minutes: number) => keptWhole(`Arrives ${when} · about ${visitLength(minutes)}`),
     /** What the visit costs the client now: paid ahead, or nothing. */
     paid: "Paid",
     free: "Free",
@@ -195,8 +202,8 @@ export const home = {
   oneVisit: {
     label: "Your consultation and fit",
     unpriced: "You pay only if you go ahead",
-    covered: (code: string) => `Nothing to pay: code ${code} covers it`,
-    code: (code: string) => `Code ${code} applied`,
+    covered: (code: string) => keptWhole(`Nothing to pay: code ${code} covers it`),
+    code: (code: string) => keptWhole(`Code ${code} applied`),
     paidBy: "Paid once fitted",
     expect: [
       "Your scalp measured and your colour matched.",
@@ -216,13 +223,13 @@ export const home = {
     label: "We missed you",
     /** "Imran came by on Thu 15 Oct and couldn't reach you." */
     line: (date: string, technician: string | null) =>
-      `${technician ?? "We"} came by on ${date} and couldn’t reach you.`,
+      keptWhole(`${technician ?? "We"} came by on ${date} and couldn’t reach you.`),
     next: "We’ll message you about what happens next.",
   },
   /** A one visit the client was fitted at and has not paid for yet. */
   owed: {
     label: "To pay",
-    line: (product: string, amount: string) => `${product} · ${amount}`,
+    line: (product: string, amount: string) => keptWhole(`${product} · ${amount}`),
     pay: "Pay now",
     newTab: "opens in a new tab",
     /** No link to pay by: Razorpay could not make one, or online payment is off. Ops are told, and settle it. */
@@ -241,9 +248,10 @@ export const home = {
   consulted: {
     label: "Your consultation",
     /** "Thu 8 Oct · Imran". */
-    when: (date: string, technician: string | null) => (technician === null ? date : `${date} · ${technician}`),
+    when: (date: string, technician: string | null) =>
+      keptWhole(technician === null ? date : `${date} · ${technician}`),
     recommends: (technician: string | null, product: string) =>
-      `${technician ?? "Your technician"} recommends ${product}.`,
+      keptWhole(`${technician ?? "Your technician"} recommends ${product}.`),
   },
   /**
    * A first fit or replacement we owe the client again, free, which we call to book

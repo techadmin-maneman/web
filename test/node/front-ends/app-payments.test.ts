@@ -21,6 +21,7 @@ import {
   paymentsAndCredits,
   refundDestination,
 } from "../../../apps/app/src/payments/entry.ts";
+import { plain } from "./plain-text.ts";
 
 const payment = (overrides: Record<string, unknown>) =>
   ({
@@ -66,7 +67,7 @@ describe("a refund in the list", () => {
     const entry = refund({});
     expect(entryTitle(entry)).toBe("Refund");
     expect(entryMeta(entry, 2030)).toBe("14 Sep · First fit");
-    expect(entryAmount(entry)).toBe("+ Rs. 30,000");
+    expect(plain(entryAmount(entry))).toBe("+ Rs. 30,000");
     expect(entryTone(entry)).toBe("done");
     expect(entryTone(refund({ status: "created" }))).toBe("attention");
     expect(entryTone(refund({ status: "failed" }))).toBe("error");
@@ -127,7 +128,7 @@ describe("a visit’s payment the client was not home for", () => {
 
   // A service visit paid on 7 Jul for 30 Jul read as a visit on 7 Jul.
   it("names the visit's own day beside the day it was paid, when they differ", () => {
-    expect(entryMeta(payment({}), 2030)).toBe("10 Sep · UPI · for 19 Sep");
+    expect(plain(entryMeta(payment({}), 2030))).toBe("10 Sep · UPI · for 19 Sep");
     expect(entryMeta(payment({ date: "2030-09-19" }), 2030)).toBe("19 Sep · UPI");
     // Paid by UPI at the visit, which ops recorded by its bank reference: named alike.
     expect(entryMeta(payment({ date: "2030-09-19", utr: "412345678901" }), 2030)).toBe("19 Sep · UPI");
@@ -138,7 +139,7 @@ describe("a visit’s payment the client was not home for", () => {
   });
 
   it("says nobody was home and how long we waited, in place of the method", () => {
-    expect(entryMeta(notHome("charged"), 2030)).toBe("10 Sep · missed visit, we waited 16 min");
+    expect(plain(entryMeta(notHome("charged"), 2030))).toBe("10 Sep · missed visit, we waited 16 min");
   });
 
   it("is a charge once ops charge it, and stays paid otherwise", () => {
@@ -154,8 +155,8 @@ describe("a visit’s payment the client was not home for", () => {
       visit_started_at: "2030-09-19T04:30:00.000Z",
     };
     expect(entryStatus(payment({ charge }))).toBe("Charged");
-    expect(chargeEvidence(charge as never)).toBe("You cancelled at 9:14 am, for a visit at 10 am");
-    expect(chargeEvidence({ ...charge, at: "2030-09-16T10:05:00.000Z" } as never)).toBe(
+    expect(plain(chargeEvidence(charge as never))).toBe("You cancelled at 9:14 am, for a visit at 10 am");
+    expect(plain(chargeEvidence({ ...charge, at: "2030-09-16T10:05:00.000Z" } as never))).toBe(
       "You cancelled on Mon 16 Sep at 3:35 pm, for a visit on Thu 19 Sep at 10 am",
     );
   });
@@ -176,7 +177,7 @@ describe("the credits among the payments", () => {
 
   it("say a free service visit is lost on a late cancel or a charged no-show, and back after a cancel in time", () => {
     expect(creditStatus(credit({ event: "lost" }))).toBe("Not returned");
-    expect(creditMeta(credit({ event: "lost", no_show: noShow("charged") }), 2030)).toBe(
+    expect(plain(creditMeta(credit({ event: "lost", no_show: noShow("charged") }), 2030))).toBe(
       "19 Sep · missed visit, we waited 16 min",
     );
     expect(creditStatus(credit({ event: "returned", visits: 1 }))).toBe("Returned");

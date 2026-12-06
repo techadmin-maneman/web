@@ -246,6 +246,13 @@
   font-size: var(--fs-14);
 }
 
+/* Rows straight under rows (a prompt's, an invoice's, Home's own): one list, a rule between them, not two rules a gap
+   apart. */
+.home > ul + ul {
+  margin-top: calc(-1 * var(--sp-24));
+  border-top: 0;
+}
+
 /* Each line beneath the card, ruled from what is above it, so together they read as a list of things to do. */
 .prompt {
   padding-top: var(--sp-16);
@@ -261,11 +268,14 @@
   margin-top: var(--sp-8);
 }
 
-/* The prompt's ways on, side by side where they fit: a booking, and what a replacement involves (ADR 0086). */
+/* The prompt's ways on, side by side where they fit: a booking, and what a replacement involves (ADR 0086). Each
+   finger's square reaches past the last line's words into Home's gap, so the prompt ends at its words, as a section
+   does, not a square's height under them. */
 .promptActions {
   display: flex;
   flex-wrap: wrap;
   column-gap: var(--sp-24);
+  margin-bottom: calc((var(--sp-24) - var(--tap)) / 2);
 }
 
 /* The page on what a replacement involves: its one action, across the foot. */

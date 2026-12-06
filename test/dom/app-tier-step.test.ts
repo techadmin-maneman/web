@@ -17,6 +17,7 @@ import {
   type Worn,
 } from "../../apps/app/src/booking/steps/TierStep.tsx";
 import { booking, hairSystems } from "../../apps/app/src/content.ts";
+import { plain } from "../node/front-ends/plain-text.ts";
 
 const copy = booking.tier;
 
@@ -130,7 +131,7 @@ describe("a replacement's choice of hair system", () => {
     const radios = [...page.querySelectorAll<HTMLInputElement>('input[type="radio"]')];
     expect(radios.map((radio) => radio.checked)).toEqual([true, false, false]);
     // The whole card is the choice: its facts are in its label.
-    expect(radios[1]?.closest("label")?.textContent).toContain("6 months");
+    expect(plain(radios[1]?.closest("label")?.textContent)).toContain("6 months");
     expect(page.textContent).not.toContain(" replacement");
     expect(page.textContent).toContain(copy.keep);
     expect(page.textContent).toContain(copy.upgrade);

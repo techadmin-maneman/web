@@ -8,6 +8,7 @@ import type { Profile } from "../../apps/app/src/api.ts";
 import { DataCard } from "../../apps/app/src/profile/DataCard.tsx";
 import { answered } from "./render-hook.ts";
 import { contractChecked } from "./contract-fetch.ts";
+import { plain } from "../node/front-ends/plain-text.ts";
 
 const ANSWERED: Profile["grievances"][number] = {
   id: "6f1c2a4e-8b3d-4f5a-9c7e-1d2b3a4c5e6f",
@@ -92,7 +93,7 @@ describe("the concerns a client raised", () => {
     const items = [...page.querySelectorAll('ul[aria-label="Your concerns"] li')].map((item) =>
       [...item.children].map((line) => line.textContent),
     );
-    expect(items).toEqual([
+    expect(plain(items)).toEqual([
       ["Your concern of 4 Oct 2026 · Awaiting our reply", "Please stop the launch messages."],
       [
         "Your concern of 2 Oct 2026 · Answered 3 Oct 2026",
@@ -114,7 +115,7 @@ describe("the concerns a client raised", () => {
     );
     draw([]);
     await sendConcern("Please stop the launch messages.");
-    expect(page.querySelector('[role="status"]')?.textContent).toBe(
+    expect(plain(page.querySelector('[role="status"]')?.textContent)).toBe(
       "Received. We’ll reply here and on WhatsApp, usually the same day and always within 30 days.",
     );
     expect(raised).toBe(1);

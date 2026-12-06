@@ -48,6 +48,12 @@
   margin-top: var(--sp-12);
 }
 
+/* The block's last way on: its finger's square reaches past its words into the block's room, so the block's words stand
+   midway between its rules. */
+.block > .link:last-child {
+  margin-bottom: calc((var(--sp-24) - var(--tap)) / 2);
+}
+
 .form {
   display: flex;
   flex-direction: column;
@@ -81,9 +87,19 @@
   margin: var(--sp-8) 0 0;
 }
 
+/*
+ * Two buttons side by side, each half the row, as the boards' button rows; where either's words would not fit its
+ * half, each takes a line of its own, whole.
+ */
 .row {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--sp-8);
+}
+
+.row > * {
+  flex: 1 1 0;
+  min-width: fit-content;
 }
 
 /*

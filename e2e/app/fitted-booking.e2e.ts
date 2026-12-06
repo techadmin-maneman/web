@@ -150,7 +150,7 @@ test("Home and Visits name a consultation and fit, that it is paid only if the c
 
   const card = page.getByRole("region", { name: appCopy.home.oneVisit.label });
   await expect(card).toContainText(appCopy.ONE_VISIT);
-  await expect(card).toContainText(/about 3 hours/);
+  await expect(card).toContainText(/about 3\shours/);
   await expect(card).toContainText(appCopy.home.oneVisit.unpriced);
   await expect(card).toContainText("Code TENPC applied");
   await expect(card).toContainText(appCopy.home.oneVisit.paidBy);

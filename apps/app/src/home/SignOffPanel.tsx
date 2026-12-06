@@ -82,17 +82,19 @@ export function SignOffPanel({ visit, technician }: { visit: VisitSummary; techn
     <div className={styles.panel}>
       <h3 className={styles.panelTitle}>{copy.check(technician)}</h3>
       <AfterPhotos visitId={visit.id} />
-      {CHECKS.map((check) => (
-        <CheckRow
-          key={check}
-          done={checks[check]}
-          onToggle={() => {
-            setChecks({ ...checks, [check]: !checks[check] });
-          }}
-        >
-          {copy.checks[check]}
-        </CheckRow>
-      ))}
+      <div className={styles.checks}>
+        {CHECKS.map((check) => (
+          <CheckRow
+            key={check}
+            done={checks[check]}
+            onToggle={() => {
+              setChecks({ ...checks, [check]: !checks[check] });
+            }}
+          >
+            {copy.checks[check]}
+          </CheckRow>
+        ))}
+      </div>
       {flagging ? (
         <NotRight
           technician={technician}

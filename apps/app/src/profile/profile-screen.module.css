@@ -50,11 +50,11 @@
   font-size: var(--fs-15);
 }
 
+/* The list's rows and Sign out as their last, so its words stand midway between the rules above and below it. */
 .signOut {
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  margin-top: var(--sp-4);
 }
 
 .legal {
@@ -63,8 +63,11 @@
   font-size: var(--fs-13);
 }
 
-/* Each a finger's width, its word at the middle: "Terms" alone is narrower than a tap. */
+/* Each a finger's width, its word at the middle: "Terms" alone is narrower than a tap. The room each gains at its
+   sides is given back in its margins, so the words stand where they would without it, "Terms" at the column's edge. */
 .legal a {
   justify-content: center;
   min-width: var(--tap);
+  padding-inline: var(--sp-4);
+  margin-inline: calc(var(--sp-4) * -1);
 }

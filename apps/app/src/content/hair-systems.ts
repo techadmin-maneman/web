@@ -2,12 +2,13 @@
 // docs/decisions/0253-replacement-when-due-and-change-of-hair-system.md).
 
 import type { RangeFacts } from "@maneman/web-kit/range";
+import { keptWhole } from "@maneman/web-kit/kept-whole";
 
 /** A service visit's interval: "every 4 weeks", "every 30 days". */
 const every = (days: number): string =>
-  days % 7 === 0 ? `every ${String(days / 7)} weeks` : `every ${String(days)} days`;
+  keptWhole(days % 7 === 0 ? `every ${String(days / 7)} weeks` : `every ${String(days)} days`);
 
-const capitalised = (words: string): string => `${words.charAt(0).toUpperCase()}${words.slice(1)}`;
+const capitalised = (words: string): string => keptWhole(`${words.charAt(0).toUpperCase()}${words.slice(1)}`);
 
 /** "Under a month", "1 month", "6 months". */
 const monthsLength = (months: number): string => {
@@ -19,13 +20,14 @@ export const hairSystems = {
   wearing: "Wearing now",
   fitted: "Fitted",
   life: "Life",
-  lifeIs: (months: number, ends: string) => `${String(months)} months, ends ${ends}`,
+  lifeIs: (months: number, ends: string) => keptWhole(`${String(months)} months, ends ${ends}`),
   replacement: "Replacement",
   openNow: "Open now",
-  opens: (date: string) => `Opens ${date}`,
+  opens: (date: string) => keptWhole(`Opens ${date}`),
   worn: "Every hair system you’ve worn",
   /** "14 Mar 2026 to now · 8 months". */
-  span: (from: string, to: string | null, months: number) => `${from} to ${to ?? "now"} · ${monthsLength(months)}`,
+  span: (from: string, to: string | null, months: number) =>
+    keptWhole(`${from} to ${to ?? "now"} · ${monthsLength(months)}`),
   fittingVisit: "Fitting visit",
   compare: "Compare the four hair systems",
   compareMeta: "You can change at each replacement",
@@ -38,17 +40,18 @@ export const hairSystems = {
   firstFit: "First fit",
   replacementPrice: "Replacement",
   lasts: "Lasts",
-  months: (months: number) => `${String(months)} months`,
+  months: (months: number) => keptWhole(`${String(months)} months`),
   service: "Service",
   /** A service visit's price, on Your hair system: "Rs. 2,000 a visit". */
-  perVisit: (amount: string) => `${amount} a visit`,
+  perVisit: (amount: string) => keptWhole(`${amount} a visit`),
   every,
   /** A service visit's interval with no price beside it, before the consultation: "Every 4 weeks". */
   everyAlone: (days: number) => capitalised(every(days)),
   /** Before the consultation, when no price is given. */
   ledeUnpriced: "Your technician recommends one at your consultation and quotes its price.",
   /** A first fit's or a replacement's price in its parts: "Hair system Rs. 25,000 + service visit Rs. 1,200". */
-  parts: (hairSystem: string, serviceVisit: string) => `Hair system ${hairSystem} + service visit ${serviceVisit}`,
+  parts: (hairSystem: string, serviceVisit: string) =>
+    keptWhole(`Hair system ${hairSystem} + service visit ${serviceVisit}`),
   /** Each hair system's three points, the range's facts: "Made for everyday wear", "Fine mono base", "Good hairline". */
   points: (facts: RangeFacts): string[] => [
     `Made for ${facts.madeFor.charAt(0).toLowerCase()}${facts.madeFor.slice(1)}`,

@@ -2,6 +2,7 @@
 
 import { CLIENT_WORDS } from "@maneman/web-kit/client-words";
 import { timeOfDay, UNBROKEN } from "@rules/lib/time-range.ts";
+import { keptWhole } from "@maneman/web-kit/kept-whole";
 
 /** What every visit's photographs are. */
 export const VISIT_PHOTOS =
@@ -10,11 +11,11 @@ export const VISIT_PHOTOS =
 /** The profile's list, under the client's initials (design/client-redesign, the profile screen). */
 export const profileMenu = {
   hairSystem: "Your hair system",
-  hairSystemMeta: (name: string) => `${name} · every one you’ve worn`,
+  hairSystemMeta: (name: string) => keptWhole(`${name} · every one you’ve worn`),
   payments: "Payments and invoices",
   paymentsMeta: "Receipts and refunds",
   issues: "Issues",
-  issuesMeta: (open: number) => `${String(open)} open`,
+  issuesMeta: (open: number) => keptWhole(`${String(open)} open`),
   issuesNone: "Anything off with a visit, your hair system or a payment",
   address: "Address and access notes",
   addressNone: "Add your address",
@@ -49,7 +50,8 @@ export const profile = {
   // The client types the landmark as they like, so it shows as typed.
   landmark: "Landmark",
   // An address the client gave ops on the phone, which ops saved for them (ADR 0092).
-  givenToOps: (date: string) => `You gave us this address by phone on ${date}. Change it if anything’s wrong.`,
+  givenToOps: (date: string) =>
+    keptWhole(`You gave us this address by phone on ${date}. Change it if anything’s wrong.`),
   form: {
     // The building search (ADR 0054) is an addition to the form and never a gate: every field below still works
     // typed, and an address with no building chosen saves without a pin.
@@ -57,7 +59,7 @@ export const profile = {
       label: "Search for your building",
       hint: "Search for your building or society, so your technician can find you.",
       unavailable: "Search isn’t available right now. Type your address below instead.",
-      found: (count: number) => (count === 1 ? "1 building found" : `${String(count)} buildings found`),
+      found: (count: number) => keptWhole(count === 1 ? "1 building found" : `${String(count)} buildings found`),
       // Google asks for their name against suggestions shown without a map.
       attribution: "Google Maps",
     },
@@ -77,7 +79,7 @@ export const profile = {
     cancel: "Cancel",
     invalid: "Add your flat or house number, building or street, area, city and 6-digit pincode.",
     // A pincode we do not come to, and a move to another city while a visit is booked.
-    notServed: (pincode: string) => `We don’t come to ${pincode} yet.`,
+    notServed: (pincode: string) => keptWhole(`We don’t come to ${pincode} yet.`),
     waitlist: "Join the waitlist",
     visitBooked: "You have a visit booked in this city. To move to another, message us first.",
     message: "Message us",
@@ -102,7 +104,7 @@ export const profile = {
   } as Readonly<Partial<Record<string, string>>>,
   /** Beneath the switches. */
   switchingOff: "Switching off a photo choice stops new uses. Invites already sent stay in those chats.",
-  given: (date: string) => `Given ${date}`,
+  given: (date: string) => keptWhole(`Given ${date}`),
   // What switching off visit messages means, since ops then call instead.
   visitsOff: "No visit updates on WhatsApp. We’ll call you about any change.",
   // Every visit is photographed for the client's record, so there is no switch for it, only this line.
@@ -129,27 +131,27 @@ export const profile = {
     invalid: "Enter a 10-digit mobile number, not the one you use now.",
     codes: "Enter the code sent to each number.",
     oldCode: "Code sent to your current number",
-    newCode: (number: string) => `Code sent to ${number}`,
+    newCode: (number: string) => keptWhole(`Code sent to ${number}`),
     check: "Check the codes",
     proven: "Code accepted.",
-    waiting: (number: string) => `We’ll confirm the change to ${number} with you, then it takes effect.`,
+    waiting: (number: string) => keptWhole(`We’ll confirm the change to ${number} with you, then it takes effect.`),
     withdraw: "Withdraw this change",
     failed: "That didn’t go through. Try again.",
     limited: "You’ve started three changes today. Try again tomorrow.",
     // What ops decided about the last change, for 30 days after. The reason is ops' own words.
-    confirmed: (number: string, date: string) => `Your number was changed to ${number} on ${date}.`,
-    rejected: (number: string, date: string) => `On ${date} we didn’t change your number to ${number}.`,
-    why: (reason: string) => `Our reason: ${reason}`,
+    confirmed: (number: string, date: string) => keptWhole(`Your number was changed to ${number} on ${date}.`),
+    rejected: (number: string, date: string) => keptWhole(`On ${date} we didn’t change your number to ${number}.`),
+    why: (reason: string) => keptWhole(`Our reason: ${reason}`),
   },
   // Where the client is signed in (docs/decisions/0029-sessions.md).
   sessions: {
     label: "Signed in on",
     thisDevice: "This device",
     unknown: "A browser",
-    used: (date: string) => `Last used ${date}`,
+    used: (date: string) => keptWhole(`Last used ${date}`),
     signOut: "Sign out",
     /** The button's name to a screen reader, which hears every row's "Sign out". */
-    signOutOf: (device: string) => `Sign out ${device}`,
+    signOutOf: (device: string) => keptWhole(`Sign out ${device}`),
     signOutOthers: "Sign out everywhere else",
     /** Asked before every other device is signed out, which cannot be undone. */
     confirmOthers: "Sign out of every other device?",
@@ -160,7 +162,7 @@ export const profile = {
   },
   support: {
     /** "We reply within an hour, 9 am–9 pm daily." */
-    hint: (within: string, hours: string) => `We reply within ${within}, ${hours} daily.`,
+    hint: (within: string, hours: string) => keptWhole(`We reply within ${within}, ${hours} daily.`),
     /** How soon Care answer, as the card says it: "an hour", "2 hours", "30 minutes". */
     within: (minutes: number) => {
       if (minutes === 60) return "an hour";
@@ -168,9 +170,9 @@ export const profile = {
       return `${String(minutes)} minutes`;
     },
     /** Their named Care person, before when Care reply: "Asha, your Care person · We reply within …". */
-    named: (person: string, hint: string) => `${person}, your Care person · ${hint}`,
+    named: (person: string, hint: string) => keptWhole(`${person}, your Care person · ${hint}`),
     /** "9 am–9 pm" */
-    hours: (opens: string, closes: string) => `${opens}–${closes}`,
+    hours: (opens: string, closes: string) => keptWhole(`${opens}–${closes}`),
     /** A time of the day, minutes past midnight, as the card says it: "9:30 am", "12 noon", "7 pm". */
     time: (minute: number) =>
       timeOfDay(
@@ -189,34 +191,38 @@ export const profile = {
     // Beside support's "Replies the same day": the 30 days is the most a concern can take, not the usual.
     /** The law's most days for an answer, from the API; none in a Home kept from before it said. */
     sent: (days: number | null) =>
-      days === null
-        ? "Received. We’ll reply here and on WhatsApp, usually the same day."
-        : `Received. We’ll reply here and on WhatsApp, usually the same day and always within ${String(days)} days.`,
+      keptWhole(
+        days === null
+          ? "Received. We’ll reply here and on WhatsApp, usually the same day."
+          : `Received. We’ll reply here and on WhatsApp, usually the same day and always within ${String(days)} days.`,
+      ),
     failed: "That didn’t go through. Try again.",
     limited: "You’ve reached today’s limit. Send it tomorrow, or message us on WhatsApp.",
     // The client's latest concerns, each with our answer once given.
     concerns: "Your concerns",
-    concern: (date: string, status: string) => `Your concern of ${date} · ${status}`,
+    concern: (date: string, status: string) => keptWhole(`Your concern of ${date} · ${status}`),
     waiting: "Awaiting our reply",
-    answered: (date: string) => `Answered ${date}`,
-    answer: (response: string) => `Our answer: ${response}`,
+    answered: (date: string) => keptWhole(`Answered ${date}`),
+    answer: (response: string) => keptWhole(`Our answer: ${response}`),
   },
   deletion: {
     label: "Delete account",
     /** The law's days to act and years invoices are kept, from the API; none in a Home kept from before it said. */
     body: (law: { readonly days: number; readonly years: number } | null) =>
-      law === null
-        ? "Visits and payments are settled first, and invoices are kept as the law requires."
-        : `We act on your request within ${String(law.days)} days. Visits and payments are settled first, and invoices are kept for ${String(law.years)} years, as the law requires.`,
+      keptWhole(
+        law === null
+          ? "Visits and payments are settled first, and invoices are kept as the law requires."
+          : `We act on your request within ${String(law.days)} days. Visits and payments are settled first, and invoices are kept for ${String(law.years)} years, as the law requires.`,
+      ),
     request: "Request deletion",
     confirm: "Ask us to delete your account? We’ll confirm on WhatsApp before anything is deleted.",
     yes: "Yes, request deletion",
     no: "Keep my account",
-    requested: (date: string) => `Deletion requested on ${date}. We’ll confirm on WhatsApp.`,
+    requested: (date: string) => keptWhole(`Deletion requested on ${date}. We’ll confirm on WhatsApp.`),
     failed: "Couldn’t send your request. Try again.",
     // A request ops rejected, shown for 30 days with their reason, which is their own words.
-    rejected: (date: string) => `On ${date} we didn’t delete your account.`,
-    why: (reason: string) => `Our reason: ${reason}`,
+    rejected: (date: string) => keptWhole(`On ${date} we didn’t delete your account.`),
+    why: (reason: string) => keptWhole(`Our reason: ${reason}`),
     disagree: "Message us if you disagree, or ask again.",
   },
   // Signing out ends the session on this device.
