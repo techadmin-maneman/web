@@ -65,7 +65,7 @@ function Movements({ stock }: { stock: Stock }) {
     { label: where, sort: place, choice: place, width: "amount" },
     { label: change, sort: (row) => row.quantity, width: "count" },
     { label: reason, sort: why, choice: why, width: "state" },
-    { label: by, sort: who, width: "short" },
+    { label: by, sort: who },
   ];
   const view = useTableView(stock.movements, columns, {
     search: (row) => [consumable(row), place(row), why(row), who(row)].join(" "),

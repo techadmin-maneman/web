@@ -64,7 +64,7 @@ const heads = copy.columns;
 /** Every column sorts; a partner paused or not narrows the list. */
 const COLUMNS: readonly Column<Partner>[] = [
   { label: heads.name, sort: (row) => row.name },
-  { label: heads.link, sort: (row) => row.code, width: "short" },
+  { label: heads.link, sort: (row) => row.code },
   { label: heads.friend, sort: (row) => row.friend_visits, width: "short" },
   { label: heads.commission, sort: (row) => row.commission, figure: true, width: "amount" },
   { label: heads.opens, sort: (row) => row.opens, figure: true, width: "count" },

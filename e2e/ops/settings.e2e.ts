@@ -256,7 +256,7 @@ test.describe("the rules", () => {
     await change(wait, settingsCopy.discountCodes.coverShort.first_fit).click();
     await boxIn(page, settingsCopy.discountCodes.coverShort.first_fit).fill("90");
     await wait.getByRole("button", { name: EDITING.save }).click();
-    await expect(wait.getByRole("alert")).toHaveText(/^First fit: Enter \d+–\d+ minutes\.$/);
+    await expect(wait.getByRole("alert")).toHaveText(/^First fit: Enter \d+–\d+\sminutes\.$/);
   });
 
   // A package's service visits due every 60 days cannot be booked 45 days ahead.

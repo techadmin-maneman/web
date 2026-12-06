@@ -54,7 +54,7 @@ function OrdersTable({ orders, opener }: { orders: Orders; opener: RowOpener }) 
   const supplierOf = (id: string) => orders.suppliers.find((each) => each.id === id)?.name ?? id;
   const [order, supplier, drafted, state, total, expected] = copy.columns;
   const columns: readonly Column<Order>[] = [
-    { label: order, sort: (row) => row.number, width: "short" },
+    { label: order, sort: (row) => row.number },
     { label: supplier, sort: (row) => supplierOf(row.supplier_id), choice: (row) => supplierOf(row.supplier_id) },
     { label: drafted, sort: (row) => row.drafted_at, width: "short" },
     {

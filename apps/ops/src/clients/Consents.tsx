@@ -9,6 +9,7 @@ import { TextLink } from "@maneman/ui/TextLink";
 import { Table } from "@maneman/ui/Table";
 import { useLoad } from "@maneman/ui/useLoad";
 import { longDate } from "@maneman/web-kit/dates";
+import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { useCallback, type ReactNode } from "react";
 import { type Consent } from "../api.ts";
 import { clients } from "../content.ts";
@@ -49,7 +50,7 @@ function ConsentRow({ consent }: { consent: Consent }) {
         {copy.purposes[consent.purpose]}
       </th>
       <td className={classes(styles.state, TONE[consent.state])}>{copy.states[consent.state]}</td>
-      <td className={styles.date}>{consent.at === null ? <NoValue /> : longDate(consent.at)}</td>
+      <td className={styles.date}>{consent.at === null ? <NoValue /> : keptWhole(longDate(consent.at))}</td>
       <td className={styles.source}>{sourceOf(consent)}</td>
     </tr>
   );
@@ -60,7 +61,9 @@ function ExportData({ clientId }: { clientId: string }) {
   if (!useAccess().mayCall("GET /api/clients/{id}/export.html")) return null;
   return (
     <p className={styles.deletion}>
-      <TextLink href={`/api/clients/${clientId}/export.html`}>{copy.exportData}</TextLink>
+      <TextLink className={styles.export} href={`/api/clients/${clientId}/export.html`}>
+        {copy.exportData}
+      </TextLink>
     </p>
   );
 }

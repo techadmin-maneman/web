@@ -48,6 +48,8 @@
   --console-dark-blue-wash: #1a2840;
   --console-dark-red-wash: #3a1d17;
   --console-dark-sel: #1e2a40;
+  /* What a drawer or a dialog dims the page with: the paper's veil would barely darken the dark canvas. */
+  --console-dark-scrim: rgba(5, 8, 15, 0.6);
 
   --ops-row: 34px; /* a table row: dense but not cramped */
   --ops-figure: 76px; /* a column of figures, right aligned */
@@ -99,6 +101,7 @@
   --table-column-amount: var(--ops-column-wide);
   --table-column-state: var(--ops-column-state);
   --table-column-fit: var(--ops-column-fit);
+  --table-column-name: var(--ops-column-state);
   /* The shared boxes' widths, by what each holds (packages/ui/Field.tsx's BoxWidth). */
   --box-figure: var(--ops-figure);
   --screen-max: var(--ops-list);
@@ -222,6 +225,9 @@
   --nav-text-current: var(--white);
   --nav-label: var(--console-nav-label);
   --nav-count-text: var(--console-nav-count);
+  /* A count on the phone's tab bar, boxed in the coral the redesign's phone screens draw, whether or not it is late. */
+  --nav-count-ground: var(--error-on-ink);
+  --tab-count-text: var(--ink);
   --nav-product: var(--console-nav-product);
   --nav-divider: var(--console-navy-4);
   --nav-group-size: var(--ops-caption);

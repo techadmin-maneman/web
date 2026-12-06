@@ -14,6 +14,7 @@ import { classes } from "@maneman/ui/classes";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { useNearView } from "@maneman/ui/useNearView";
 import { indiaClock, shortDate } from "@maneman/web-kit/dates";
+import { areaWhole } from "@maneman/web-kit/kept-whole";
 import { timeRange, UNBROKEN } from "@rules/lib/time-range.ts";
 import { memo, useMemo } from "react";
 import type { Block, Board, BoardRow } from "../api.ts";
@@ -34,7 +35,9 @@ function shortKind(block: Block): string | null {
 
 /** A block's second line: "Sec 65 · service". */
 const whatOf = (block: Block) =>
-  [block.sector, shortKind(block)].filter((part): part is string => typeof part === "string").join(" · ");
+  [block.sector === null ? null : areaWhole(block.sector), shortKind(block)]
+    .filter((part): part is string => typeof part === "string")
+    .join(" · ");
 
 /** "10:30 am", "4 pm": when a block starts, as every surface writes a time. */
 const startOf = (block: Block): string => indiaClock(block.starts_at);

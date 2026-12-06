@@ -6,6 +6,7 @@ import { changed, FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.t
 import { placePhrasing } from "./settings-shell.ts";
 import { dispatch } from "./dispatch.ts";
 import { tasks } from "./tasks.ts";
+import { keptWhole } from "@maneman/web-kit/kept-whole";
 
 /** A unit's noun for one of it: "1 visit", not "1 visits". */
 const ONE_OF = /\b(visits|days|hours|minutes|periods|cases|fits|systems|write-offs|metres|codes)\b/;
@@ -25,7 +26,7 @@ function figureWords(value: number, unit: string): string {
 
 /** Bytes as Cloudflare counts them, a thousand to the next: under a gigabyte in whole megabytes, else to one place. */
 const size = (bytes: number): string =>
-  bytes < 1e9 ? `${String(Math.round(bytes / 1e6))} MB` : `${String(Math.round(bytes / 1e8) / 10)} GB`;
+  keptWhole(bytes < 1e9 ? `${String(Math.round(bytes / 1e6))} MB` : `${String(Math.round(bytes / 1e8) / 10)} GB`);
 
 /** A window's parts after its first, in words. */
 const PARTS: Readonly<Record<number, string>> = { 2: "second", 3: "third", 4: "fourth" };
@@ -44,13 +45,13 @@ export const settings = {
   /** What a search finds, above the page: each page, and each rule, by the group and page it is in. */
   matches: "Settings that match",
   clear: "Clear",
-  pageIn: (group: string) => `${group} page`,
-  ruleIn: (group: string, page: string) => `${group}, ${page}`,
+  pageIn: (group: string) => keptWhole(`${group} page`),
+  ruleIn: (group: string, page: string) => keptWhole(`${group}, ${page}`),
   /** On a phone, where the navigation is not drawn: the groups, a tab each. */
   groups: "Settings’ groups",
   /** The Console's meters: what each store holds of what it may, in the unit that reads best: "1.2 GB of 4 GB". */
   stores: { photos: "Photos and referral cards", database: "Database" },
-  heldOf: (held: number, most: number) => `${size(held)} of ${size(most)}`,
+  heldOf: (held: number, most: number) => keptWhole(`${size(held)} of ${size(most)}`),
   /** No board draws discount codes (docs/decisions/0108-discount-codes.md). */
   discountCodes: {
     title: "Discount codes",
@@ -74,7 +75,7 @@ export const settings = {
       noneFound: "No uses match.",
       older: "Show older",
       /** A phone's row: "FIRSTFIT300 · Fri 20 Nov · First fit". */
-      line: (code: string, date: string, visit: string) => `${code} · ${date} · ${visit}`,
+      line: (code: string, date: string, visit: string) => keptWhole(`${code} · ${date} · ${visit}`),
     },
     make: "Create codes",
     how: "Method",
@@ -105,17 +106,19 @@ export const settings = {
     /** What will be made, read beneath the boxes once they hold a code. */
     summary: "What will be made",
     /** One line of the summary: what each code takes off. */
-    off: (what: string) => `${what} off before GST`,
+    off: (what: string) => keptWhole(`${what} off before GST`),
     percentOff: (percent: number, cap: string | null) =>
-      cap === null ? `${String(percent)}%` : `${String(percent)}% (max ${cap})`,
-    covering: (kinds: string) => `On ${kinds}`,
-    until: (day: string | null) => (day === null ? "No end date" : `Ends ${day}`),
+      keptWhole(cap === null ? `${String(percent)}%` : `${String(percent)}% (max ${cap})`),
+    covering: (kinds: string) => keptWhole(`On ${kinds}`),
+    until: (day: string | null) => keptWhole(day === null ? "No end date" : `Ends ${day}`),
     usesLine: (uses: number | null, once: boolean) =>
-      `${uses === null ? "Unlimited uses" : `${String(uses)} ${uses === 1 ? "use" : "uses"}`}${once ? ", once per client" : ""}`,
-    oneTyped: (code: string) => `Code ${code}`,
-    manyGenerated: (count: number) => `${String(count)} single-use codes`,
+      keptWhole(
+        `${uses === null ? "Unlimited uses" : `${String(uses)} ${uses === 1 ? "use" : "uses"}`}${once ? ", once per client" : ""}`,
+      ),
+    oneTyped: (code: string) => keptWhole(`Code ${code}`),
+    manyGenerated: (count: number) => keptWhole(`${String(count)} single-use codes`),
     oneGenerated: "One generated code",
-    made: (codes: readonly string[]) => `Created ${codes.join(", ")}.`,
+    made: (codes: readonly string[]) => keptWhole(`Created ${codes.join(", ")}.`),
     close: "Close",
     /** Every code's figures together, above the table. */
     figures: {
@@ -143,7 +146,7 @@ export const settings = {
     views: { label: "Show", live: "Live", done: "Ended or off", all: "All" },
     /** A chip whose view holds no code, as Packages says it. */
     noneShown: "None here.",
-    offSince: (day: string) => `Off since ${day}`,
+    offSince: (day: string) => keptWhole(`Off since ${day}`),
     coverShort: {
       first_fit: "First fit",
       service: "Service visit",
@@ -151,13 +154,13 @@ export const settings = {
     },
     noEnd: "No end",
     ends: (day: string) => day,
-    ended: (day: string) => `Ended ${day}`,
+    ended: (day: string) => keptWhole(`Ended ${day}`),
     narrow: "Filter codes",
     switchedOff: "Switched off.",
     deleted: "Deleted.",
     /** A code no booking has taken: its terms changed, its text kept. */
     change: "Change terms",
-    changeTitle: (code: string) => `Change ${code}`,
+    changeTitle: (code: string) => keptWhole(`Change ${code}`),
     save: "Save",
     changed: "Terms changed.",
     /** Codes are found by how they begin, so "SPR" finds SPRTEST. */
@@ -167,14 +170,16 @@ export const settings = {
     none: "No codes yet.",
     noneFound: "No matching codes.",
     /** How far a code with a limit is used: "3 of 10". */
-    usesOf: (uses: number, most: number) => `${String(uses)} of ${String(most)}`,
+    usesOf: (uses: number, most: number) => keptWhole(`${String(uses)} of ${String(most)}`),
     /** A row's name, read as what pressing it does. */
-    open: (code: string) => `Open ${code}`,
+    open: (code: string) => keptWhole(`Open ${code}`),
     switching: {
       open: "Switch off",
-      label: (code: string) => `Switch off ${code}`,
+      label: (code: string) => keptWhole(`Switch off ${code}`),
       warning: (code: string, uses: number) =>
-        `Switch off ${code}? It can’t be used again. ${String(uses)} ${uses === 1 ? "booking keeps" : "bookings keep"} it.`,
+        keptWhole(
+          `Switch off ${code}? It can’t be used again. ${String(uses)} ${uses === 1 ? "booking keeps" : "bookings keep"} it.`,
+        ),
       confirm: "Switch off",
       sending: "Switching off…",
     },
@@ -213,9 +218,9 @@ export const settings = {
       other: "Other policies",
     },
     lateFees: "Late fees are set in Services and fees",
-    allowed: (min: number, max: number, unit: string) => `${String(min)}–${String(max)} ${unit}`,
+    allowed: (min: number, max: number, unit: string) => keptWhole(`${String(min)}–${String(max)} ${unit}`),
     /** A figure read in words, its range as the words say it: "5 pm to 10 pm, on a 24-hour clock". */
-    allowedWords: (min: string, max: string, how: string) => `${min} to ${max}, ${how}`,
+    allowedWords: (min: string, max: string, how: string) => keptWhole(`${min} to ${max}, ${how}`),
     /** An hour of the day, typed on a 24-hour clock and read as "6 pm". */
     allowedHours: "on a 24-hour clock",
     hour: (hour: number) => {
@@ -238,12 +243,12 @@ export const settings = {
     weekday: (day: number) =>
       ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][day] ?? String(day),
     /** A figure typed outside its bounds, said in the hint's place, since it leaves Save with nothing to send. */
-    outOfBounds: (min: string, max: string) => `Enter ${min}–${max}.`,
+    outOfBounds: (min: string, max: string) => keptWhole(`Enter ${min}–${max}.`),
     save: "Save",
     saving: "Saving…",
     saved: "Saved.",
     reset: "Reset to default",
-    resetLabel: (rule: string) => `Reset ${rule} to default`,
+    resetLabel: (rule: string) => keptWhole(`Reset ${rule} to default`),
     wasReset: "Back to the default.",
     /** Beside the reset of a rule set by hand. */
     notDefault: "Not the default.",
@@ -427,10 +432,10 @@ export const settings = {
       figure: figureWords,
     },
     /** A section's Save sends its rules one by one, so a refusal speaks for its own rule only. */
-    outside: (field: string, range: string) => `${field}: ${range}`,
+    outside: (field: string, range: string) => keptWhole(`${field}: ${range}`),
     /** A choice refused: where the field is one of a list. */
     chooseOne: "Choose one of its options.",
-    figures_conflict: (field: string, reached: string) => `“${field}” must be at least “${reached}”.`,
+    figures_conflict: (field: string, reached: string) => keptWhole(`“${field}” must be at least “${reached}”.`),
     /** A rule refused against another rule, by the rule saved, then the rule it is held to. */
     crossConflicts: {
       "checkin_radius_m|checkin_radius_approximate_m":
@@ -464,34 +469,36 @@ export const settings = {
   windowTimes: {
     title: "Day times",
     /** The times in force, as their panel's title says it: "In force since 1 Nov"; the first times, as set. */
-    inForceSince: (date: string | null) => (date === null ? "In force as first set" : `In force since ${date}`),
+    inForceSince: (date: string | null) =>
+      keptWhole(date === null ? "In force as first set" : `In force since ${date}`),
     window: { morning: "Morning", afternoon: "Afternoon", evening: "Evening" },
     formTitle: "Change the times",
     appliesFrom: "From",
     /** The first day a change may take, after the last a client can book and the last visit booked. */
-    earliest: (date: string) => `The earliest is ${date}.`,
+    earliest: (date: string) => keptWhole(`The earliest is ${date}.`),
     /** A start's box, by its window: "Morning starts", "Afternoon’s third part starts". */
     start: (window: string, position: number) =>
-      position === 1 ? `${window} starts` : `${window}’s ${PARTS[position] ?? String(position)} part starts`,
+      keptWhole(position === 1 ? `${window} starts` : `${window}’s ${PARTS[position] ?? String(position)} part starts`),
     dayEnd: "The day ends",
     /** What a change will set, read beneath its boxes. */
     summary: "What changes",
     add: "Set",
     /** A window's line: "Morning: 9 am–12 noon → 9:30 am–12:30 pm". */
     change: (window: string, was: string, now: string) =>
-      was === now ? `${window}: ${now}` : `${window}: ${was} → ${now}`,
-    from: (date: string) => `From ${date}.`,
+      keptWhole(was === now ? `${window}: ${now}` : `${window}: ${was} → ${now}`),
+    from: (date: string) => keptWhole(`From ${date}.`),
     set: "Set.",
     history: "Changes",
-    setBy: (from: string, who: string, when: string) => `From ${from}, set by ${who} on ${when}`,
+    setBy: (from: string, who: string, when: string) => keptWhole(`From ${from}, set by ${who} on ${when}`),
     /** What a change sets, beneath who set it: "Morning 9:30 am–12:30 pm · Afternoon …". */
     sets: (windows: readonly string[]) => windows.join(" · "),
     none: "No changes yet.",
     /** The last change, still to come, taken back: its days go back to the times before it. */
     withdrawing: {
       open: "Withdraw",
-      label: (from: string) => `Withdraw the change from ${from}`,
-      warning: (from: string) => `Withdraw the change from ${from}? Those days go back to the times before it.`,
+      label: (from: string) => keptWhole(`Withdraw the change from ${from}`),
+      warning: (from: string) =>
+        keptWhole(`Withdraw the change from ${from}? Those days go back to the times before it.`),
       confirm: "Withdraw",
       sending: "Withdrawing…",
       keep: true,
@@ -531,8 +538,8 @@ export const settings = {
     uncounted: "Booked visits couldn’t be counted. Check the dispatch board.",
     none: "No closed days.",
     /** "20 to 22 Oct"; one day is written by its caller, "Tue 20 Oct". */
-    period: (from: string, to: string) => (from === to ? from : `${from} to ${to}`),
-    setBy: (who: string, when: string) => `Closed by ${who} on ${when}`,
+    period: (from: string, to: string) => keptWhole(from === to ? from : `${from} to ${to}`),
+    setBy: (who: string, when: string) => keptWhole(`Closed by ${who} on ${when}`),
     unrecorded: "Closed before this page existed.",
     booked: (visits: number) =>
       `${String(visits)} ${visits === 1 ? "visit is" : "visits are"} still booked. Move ${
@@ -540,12 +547,12 @@ export const settings = {
       } on the dispatch board.`,
     show: "See on the board",
     /** The link's whole name, since the list holds many and each link says the same. */
-    showLabel: (period: string) => `See ${period} on the board`,
+    showLabel: (period: string) => keptWhole(`See ${period} on the board`),
     reopening: {
       open: "Reopen",
       /** The button's whole name, since the list holds many and each button says the same. */
-      label: (period: string) => `Reopen ${period}`,
-      warning: (period: string) => `Reopen ${period}?`,
+      label: (period: string) => keptWhole(`Reopen ${period}`),
+      warning: (period: string) => keptWhole(`Reopen ${period}?`),
       confirm: "Reopen",
       sending: "Reopening…",
     },
@@ -569,7 +576,7 @@ export const settings = {
     consultation: "Consultation",
     lateFees: "Late fees",
     rows: { name: "Name", description: "Description", noDescription: "None", length: "Length", price: "Price" },
-    minutes: (minutes: number) => `${String(minutes)} min`,
+    minutes: (minutes: number) => keptWhole(`${String(minutes)} min`),
     unit: "min",
     unpriced: "Not priced",
     lateFeeNames: { late_fee_first_fit: "On a first fit", late_fee_replacement: "On a replacement" },
@@ -601,20 +608,20 @@ export const settings = {
       onTime: "On time, in full",
     },
     /** "India, INR" */
-    countryCurrency: (country: string, currency: string) => `${country}, ${currency}`,
+    countryCurrency: (country: string, currency: string) => keptWhole(`${country}, ${currency}`),
     /** The share of a supplier's orders over the scorecard's window that came on time and whole: "92%". */
-    onTime: (percent: number) => `${String(percent)}%`,
-    onTimeMeta: (percent: number) => `${String(percent)}% on time, in full`,
+    onTime: (percent: number) => keptWhole(`${String(percent)}%`),
+    onTimeMeta: (percent: number) => keptWhole(`${String(percent)}% on time, in full`),
     find: "Find a supplier",
     /** Those no longer bought from, folded in a panel beneath those who are. */
     retiredTitle: "Retired suppliers",
     none: "No suppliers yet.",
-    terms: (days: number) => (days === 0 ? "On delivery" : `${String(days)} days`),
-    warranty: (days: number) => (days === 0 ? "None" : `${String(days)} days`),
+    terms: (days: number) => keptWhole(days === 0 ? "On delivery" : `${String(days)} days`),
+    warranty: (days: number) => keptWhole(days === 0 ? "None" : `${String(days)} days`),
     active: "Active",
     retired: "Retired",
     /** A row's name, read as what pressing it does. */
-    open: (name: string) => `Open ${name}`,
+    open: (name: string) => keptWhole(`Open ${name}`),
     /** Its record's values, a line each. */
     rows: {
       name: "Name",
@@ -631,11 +638,11 @@ export const settings = {
       none: "None",
     },
     restore: "Restore",
-    restoreLabel: (name: string) => `Restore ${name}`,
+    restoreLabel: (name: string) => keptWhole(`Restore ${name}`),
     retiring: {
       open: "Retire",
-      label: (name: string) => `Retire ${name}`,
-      warning: (name: string) => `Retire ${name}? Their open orders stay.`,
+      label: (name: string) => keptWhole(`Retire ${name}`),
+      warning: (name: string) => keptWhole(`Retire ${name}? Their open orders stay.`),
       confirm: "Retire",
       sending: "Retiring…",
     },
@@ -654,7 +661,7 @@ export const settings = {
       add: "Add",
     },
     item: {
-      title: (name: string) => `What ${name} supplies`,
+      title: (name: string) => keptWhole(`What ${name} supplies`),
       addOne: "Add an item",
       columns: ["Item", "Their code", "Price", "Pack", "Minimum", "Lead time"],
       none: "Nothing listed yet.",
@@ -662,31 +669,31 @@ export const settings = {
       consumable: "Item",
       theirCode: "Their code (optional)",
       /** "Price per ml, INR": the price of one unit, never of a pack. */
-      price: (currency: string, unit: string) => `Price per ${unit}, ${currency}`,
-      pack: (unit: string) => `Pack size, ${unit}`,
+      price: (currency: string, unit: string) => keptWhole(`Price per ${unit}, ${currency}`),
+      pack: (unit: string) => keptWhole(`Pack size, ${unit}`),
       /** "INR 5.00 per ml" */
-      perUnit: (price: string, unit: string) => `${price} per ${unit}`,
+      perUnit: (price: string, unit: string) => keptWhole(`${price} per ${unit}`),
       /** "250 ml" */
       amount: (figure: number, unit: string) => amountOf(figure, unit),
       /** "Pack 250 ml", as an item's line reads it. */
-      packOf: (amount: string) => `Pack ${amount}`,
+      packOf: (amount: string) => keptWhole(`Pack ${amount}`),
       minimum: "Minimum order",
       lead: "Lead time, days",
-      days: (days: number) => `${String(days)} days`,
+      days: (days: number) => keptWhole(`${String(days)} days`),
       /** An item's values, a line each. */
       rows: {
         theirCode: "Their code",
-        price: (unit: string) => `Price per ${unit}`,
+        price: (unit: string) => keptWhole(`Price per ${unit}`),
         pack: "Pack size",
         lead: "Lead time",
       },
       removing: {
         open: "Remove",
-        label: (name: string) => `Remove ${name}`,
+        label: (name: string) => keptWhole(`Remove ${name}`),
         confirm: "Remove",
         sending: "Removing…",
       },
-      removeQuestion: (item: string, supplier: string) => `Take ${item} off ${supplier}’s list?`,
+      removeQuestion: (item: string, supplier: string) => keptWhole(`Take ${item} off ${supplier}’s list?`),
     },
     errors: {
       name: "Another supplier has that name.",
@@ -734,11 +741,11 @@ export const settings = {
     retiredHairSystems: "Retired hair systems",
     states: {
       offered: "In use",
-      retiring: (from: string) => `In use until ${from}`,
-      retired: (from: string) => `Retired from ${from}`,
+      retiring: (from: string) => keptWhole(`In use until ${from}`),
+      retired: (from: string) => keptWhole(`Retired from ${from}`),
     },
     /** A row's name, read as what pressing it does. */
-    open: (name: string) => `Open ${name}`,
+    open: (name: string) => keptWhole(`Open ${name}`),
     /** Its record's values, a line each. */
     rows: {
       name: "Name",
@@ -753,18 +760,18 @@ export const settings = {
     noLevel: "None",
     days: "days",
     /** "Keeps 180 days", what a lot with no expiry of its own is given. */
-    shelfLife: (days: number | null) => (days === null ? "Does not expire" : `Keeps ${String(days)} days`),
+    shelfLife: (days: number | null) => keptWhole(days === null ? "Does not expire" : `Keeps ${String(days)} days`),
     /** One added by mistake; one whose stock has moved is retired instead. */
     inUse: "Its stock has moved. Retire it instead.",
     deleted: "Deleted.",
     retire: "Retire",
-    retireLabel: (name: string) => `Retire ${name}`,
+    retireLabel: (name: string) => keptWhole(`Retire ${name}`),
     restore: "Restore",
-    restoreLabel: (name: string) => `Restore ${name}`,
+    restoreLabel: (name: string) => keptWhole(`Restore ${name}`),
     // No design draws it (docs/decisions/0156-hair-systems-in-stock.md).
     form: {
       addTitle: "Add a consumable",
-      changeTitle: (name: string) => `Change ${name}`,
+      changeTitle: (name: string) => keptWhole(`Change ${name}`),
       name: "Name",
       unit: "Unit",
       cost: "Cost each, Rs.",
@@ -777,7 +784,8 @@ export const settings = {
     },
     retiring: {
       from: "Retire from",
-      question: (name: string, from: string) => `Technicians can’t log ${name} from ${from}. Past jobs keep it.`,
+      question: (name: string, from: string) =>
+        keptWhole(`Technicians can’t log ${name} from ${from}. Past jobs keep it.`),
     },
     usage: {
       title: "Expected use per visit",
@@ -787,13 +795,13 @@ export const settings = {
       service: "Service",
       /** Beneath the services offered, those retired, whose visits sold before are still done. */
       retired: "Retired",
-      quantity: (name: string, unit: string) => `${name}, ${unit} per visit`,
+      quantity: (name: string, unit: string) => keptWhole(`${name}, ${unit} per visit`),
       noneOffered: "Add a consumable first.",
       none: "None",
       whole: "A whole number up to 999, or blank.",
     },
     /** The cost refused, with the most the API takes. */
-    unitCostUpTo: (most: string) => `Enter whole rupees, up to ${most}.`,
+    unitCostUpTo: (most: string) => keptWhole(`Enter whole rupees, up to ${most}.`),
     /** A refusal, said of the box it names (src/routes/ops/consumables.ts). */
     errors: {
       not_permitted: NOT_PERMITTED,
@@ -817,7 +825,7 @@ export const settings = {
   jobSheet: {
     title: "Job sheet",
     kind: "Kind of visit",
-    checklist: (type: string) => `${type} checklist`,
+    checklist: (type: string) => keptWhole(`${type} checklist`),
     reasons: "Partial reasons",
     /** Why a client is not going ahead after a consultation (docs/decisions/0149-lost-reasons.md). */
     lostReasons: "Reasons not going ahead",
@@ -825,30 +833,31 @@ export const settings = {
     notFittedReasons: "Reasons not fitted",
     /** Why a hair system failed (docs/decisions/0273-why-a-hair-system-failed.md). */
     failureReasons: "Reasons a hair system failed",
-    item: (position: number) => `Item ${String(position)}`,
-    clientWords: (position: number) => `Item ${String(position)}, as the client reads it`,
+    item: (position: number) => keptWhole(`Item ${String(position)}`),
+    clientWords: (position: number) => keptWhole(`Item ${String(position)}, as the client reads it`),
     clientNote:
       "Beneath each item is what the client’s record says was done. Leave it empty for a step only the technician needs.",
     clientNone: "Only the technician sees it",
-    reason: (position: number) => `Reason ${String(position)}`,
+    reason: (position: number) => keptWhole(`Reason ${String(position)}`),
     /** The icons beside an item: each names what it does and the item, so a screen reader says which. */
-    up: (label: string) => `Move up: ${label}`,
-    down: (label: string) => `Move down: ${label}`,
-    remove: (label: string) => `Remove: ${label}`,
+    up: (label: string) => keptWhole(`Move up: ${label}`),
+    down: (label: string) => keptWhole(`Move down: ${label}`),
+    remove: (label: string) => keptWhole(`Remove: ${label}`),
     add: "Add an item",
     addReason: "Add a reason",
     retired: "Removed",
-    putBack: (label: string) => `Restore: ${label}`,
+    putBack: (label: string) => keptWhole(`Restore: ${label}`),
     putBackButton: "Restore",
     committed: "Default",
-    setBy: (who: string, when: string) => `Set by ${who} on ${when}`,
+    setBy: (who: string, when: string) => keptWhole(`Set by ${who} on ${when}`),
     addButton: "Add",
     saved: "Saved.",
     /** A refusal of the list with the limits the API gave it. */
     limits: {
-      items: (most: number) => `Keep 1 to ${String(most)} items.`,
-      label: (longest: number) => `Give each item words, up to ${String(longest)} characters, with no repeats.`,
-      client: (longest: number) => `Keep the client’s words to ${String(longest)} characters.`,
+      items: (most: number) => keptWhole(`Keep 1 to ${String(most)} items.`),
+      label: (longest: number) =>
+        keptWhole(`Give each item words, up to ${String(longest)} characters, with no repeats.`),
+      client: (longest: number) => keptWhole(`Keep the client’s words to ${String(longest)} characters.`),
     },
     errors: {
       not_permitted: NOT_PERMITTED,
@@ -877,7 +886,7 @@ export const settings = {
     none: "Nobody added yet.",
     add: "Add a person",
     /** A row's name, read as what pressing it does. */
-    open: (email: string) => `Open ${email}`,
+    open: (email: string) => keptWhole(`Open ${email}`),
     form: {
       /** The console admits one Google group: a person added here signs in once they are in it too. */
       group: "Add them to the ops@maneman.in Google group too, or they can’t sign in.",
@@ -893,8 +902,8 @@ export const settings = {
     /** Taking a person off the list; they may be added again. */
     removing: {
       open: "Remove",
-      label: (email: string) => `Remove ${email}`,
-      warning: (email: string) => `Remove ${email} from staff?`,
+      label: (email: string) => keptWhole(`Remove ${email}`),
+      warning: (email: string) => keptWhole(`Remove ${email} from staff?`),
       confirm: "Remove",
       sending: "Removing…",
     },
@@ -912,7 +921,7 @@ export const settings = {
       title: "Access control",
       off: "Off. Everyone signed in sees every section.",
       on: "On. People see only what their roles give.",
-      setBy: (who: string, when: string) => `Changed by ${who} on ${when}`,
+      setBy: (who: string, when: string) => keptWhole(`Changed by ${who} on ${when}`),
       starting: {
         open: "Turn on",
         label: () => "Turn on access control",
@@ -940,14 +949,14 @@ export const settings = {
     tokens: {
       title: "Service tokens",
       none: "No service tokens.",
-      addedBy: (who: string, when: string) => `Added by ${who} on ${when}`,
+      addedBy: (who: string, when: string) => keptWhole(`Added by ${who} on ${when}`),
       clientId: "Client ID",
       label: "Name",
       addTitle: "Add a service token",
       removing: {
         open: "Remove",
-        label: (label: string) => `Remove ${label}`,
-        warning: (label: string) => `Remove ${label}? It’s refused once access control is on.`,
+        label: (label: string) => keptWhole(`Remove ${label}`),
+        warning: (label: string) => keptWhole(`Remove ${label}? It’s refused once access control is on.`),
         confirm: "Remove",
         sending: "Removing…",
       },

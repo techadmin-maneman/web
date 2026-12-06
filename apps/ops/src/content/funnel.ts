@@ -1,3 +1,4 @@
+import { keptWhole } from "@maneman/web-kit/kept-whole";
 // The Funnel page's words (docs/decisions/0288-attribution-and-conversions.md). No design draws it; every word here is
 // ours.
 
@@ -10,7 +11,7 @@ export const funnel = {
   periods: { week: "Week", month: "Month" },
   starting: "Week or month of",
   /** The week chosen, on its pill: "Week of 16 Nov". */
-  weekOf: (day: string) => `Week of ${day}`,
+  weekOf: (day: string) => keptWhole(`Week of ${day}`),
   by: "Channel by",
   bys: { first: "How the client found us", last: "Their last touch" },
   channel: "Channel",
@@ -44,7 +45,7 @@ export const funnel = {
     none: "Nothing in this period.",
   },
   /** Revenue for each rupee spent: "2.4×". */
-  roas: (revenue: number, spend: number) => `${(revenue / spend).toFixed(1)}×`,
+  roas: (revenue: number, spend: number) => keptWhole(`${(revenue / spend).toFixed(1)}×`),
   /** Beside the steps, as the redesign draws them: the period's spend and what its first fits brought back. */
   figures: {
     spend: "Spend",
@@ -67,10 +68,11 @@ export const funnel = {
       "Lost because",
     ] as const,
     /** "62%": a part of its whole; nothing where the whole is none. */
-    share: (part: number, whole: number) => (whole === 0 ? "" : `${String(Math.round((part / whole) * 100))}%`),
+    share: (part: number, whole: number) =>
+      keptWhole(whole === 0 ? "" : `${String(Math.round((part / whole) * 100))}%`),
     /** "standard 3 · premium 1"; "The price 2 · Not ready 1" */
     counts: (each: readonly { readonly name: string; readonly clients: number }[]) =>
-      each.map((one) => `${one.name} ${String(one.clients)}`).join(" · "),
+      keptWhole(each.map((one) => `${one.name} ${String(one.clients)}`).join(" · ")),
     none: "Nothing in this period.",
   },
   /** The period's two tables as a file. */
@@ -103,7 +105,7 @@ export const funnel = {
     title: "Revenue after the first fit",
     columns: ["Channel", "Clients fitted", "30 days", "90 days", "180 days"] as const,
     /** A span not yet over for every client in the cohort. */
-    soFar: (amount: string) => `${amount} so far`,
+    soFar: (amount: string) => keptWhole(`${amount} so far`),
     none: "No first fits in this period.",
   },
   heard: {

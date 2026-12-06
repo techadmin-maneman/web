@@ -2,16 +2,17 @@
 // itself, so they stay out of the console's first load.
 
 import { changed, FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
+import { keptWhole } from "@maneman/web-kit/kept-whole";
 
 export const partnerCommission = {
   /** The payout refused, with the most one payment may be. */
-  amountUpTo: (most: string) => `Enter whole rupees, up to ${most}.`,
+  amountUpTo: (most: string) => keptWhole(`Enter whole rupees, up to ${most}.`),
   title: "Partner commission",
   /** The panel's own title, which the page's would repeat, as Technician pay's "Pay for the month" is. */
   monthTitle: "Commission for the month",
   find: "Find a partner",
   month: "Month",
-  soFar: (month: string) => `${month}, so far`,
+  soFar: (month: string) => keptWhole(`${month}, so far`),
   none: "Nothing this month.",
   download: "Download month",
   downloadName: (month: string) => `partner-commission-${month}.csv`,
@@ -25,18 +26,18 @@ export const partnerCommission = {
     owed: "Owed",
     actions: "Actions",
   },
-  paid: (amount: string, day: string) => `${amount} · ${day}`,
+  paid: (amount: string, day: string) => keptWhole(`${amount} · ${day}`),
   statement: "Statement",
-  statementLabel: (name: string) => `Download the statement for ${name}`,
-  statementName: (code: string, month: string) => `statement-${code}-${month}.csv`,
+  statementLabel: (name: string) => keptWhole(`Download the statement for ${name}`),
+  statementName: (code: string, month: string) => keptWhole(`statement-${code}-${month}.csv`),
   record: "Record payment",
-  recordLabel: (name: string) => `Record the payment to ${name}`,
+  recordLabel: (name: string) => keptWhole(`Record the payment to ${name}`),
   deletePayment: "Delete payment",
-  deletePaymentLabel: (name: string) => `Delete the payment to ${name}`,
+  deletePaymentLabel: (name: string) => keptWhole(`Delete the payment to ${name}`),
   /** What the delete asks about: "the payment to Looks Salon for September 2026". */
-  paymentTo: (name: string, month: string) => `the payment to ${name} for ${month}`,
+  paymentTo: (name: string, month: string) => keptWhole(`the payment to ${name} for ${month}`),
   form: {
-    title: (name: string, month: string) => `Payment to ${name}, ${month}`,
+    title: (name: string, month: string) => keptWhole(`Payment to ${name}, ${month}`),
     amount: "Paid, Rs.",
     paidOn: "Paid on",
     reference: "Reference",
@@ -44,7 +45,7 @@ export const partnerCommission = {
   },
   /** Said beneath the boxes before a payment is recorded. */
   check: {
-    short: (due: string) => `Less than the ${due} due.`,
+    short: (due: string) => keptWhole(`Less than the ${due} due.`),
   },
   done: { recorded: "Payment recorded.", deleted: "Payment deleted." },
   /** The statement a partner is sent: days and amounts, never a client. */
@@ -55,7 +56,7 @@ export const partnerCommission = {
     fitted: "Friend fitted",
     takenBack: "Taken back: first fit refunded",
     due: "Due for the month",
-    paid: (day: string, reference: string) => `Paid ${day}, reference ${reference}`,
+    paid: (day: string, reference: string) => keptWhole(`Paid ${day}, reference ${reference}`),
   },
   /** The month's file, a row each partner, for the payout tool. */
   monthFile: [

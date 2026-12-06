@@ -293,7 +293,7 @@ test("says so when the API would take away more than the client holds", async ({
   await credits.getByRole("radio", { name: "Correction" }).check();
   await credits.getByRole("button", { name: opsCopy.clients.credits.save }).click();
   await expect(credits.getByRole("alert")).toContainText(
-    /^Enter -12 to 12\. They have \d+ left, so remove at most \d+\.$/,
+    /^Enter -12\sto 12\. They have \d+\sleft, so remove at most \d+\.$/,
   );
 });
 

@@ -9,6 +9,7 @@ import type { Task, TaskGroup } from "../../apps/ops/src/api.ts";
 import { CallAboutMove } from "../../apps/ops/src/tasks/CallAboutMove.tsx";
 import { answered } from "./render-hook.ts";
 import { contractChecked } from "./contract-fetch.ts";
+import { plain } from "../node/front-ends/plain-text.ts";
 
 const MOVE = "55555555-5555-4555-8555-555555555555";
 
@@ -96,8 +97,8 @@ describe("a move the client has not heard of, on its task", () => {
   it("gives the number to call, as a link a phone dials", async () => {
     await show(UNTOLD);
     const call = page.querySelector("a");
-    expect(call?.getAttribute("href")).toBe("tel:+919810000001");
-    expect(call?.textContent).toBe("Call +91 98100 00001 · Rohit Malhotra");
+    expect(plain(call?.getAttribute("href"))).toBe("tel:+919810000001");
+    expect(plain(call?.textContent)).toBe("Call +91 98100 00001 · Rohit Malhotra");
   });
 
   it("records the call and closes the task", async () => {

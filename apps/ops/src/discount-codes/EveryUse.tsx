@@ -73,9 +73,7 @@ function UsesTable({ uses }: { uses: readonly Use[] }) {
           <th scope="col" className={classes(styles.figure, columnWidth("amount"))}>
             {cols.discount}
           </th>
-          <th scope="col" className={columnWidth("short")}>
-            {cols.by}
-          </th>
+          <th scope="col">{cols.by}</th>
         </tr>
       </thead>
       <tbody>

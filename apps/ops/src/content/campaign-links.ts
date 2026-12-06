@@ -3,11 +3,12 @@
 
 import { quantity } from "@maneman/web-kit/figures";
 import { changed, FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
+import { keptWhole } from "@maneman/web-kit/kept-whole";
 
 export const campaignLinks = {
   title: "Campaign links",
   /** Beside the page's title: the links not retired. */
-  live: (count: number) => `${quantity(count)} live`,
+  live: (count: number) => keptWhole(`${quantity(count)} live`),
   newSociety: "New society activation",
   newOffer: "New offer link",
   kinds: { society: "Society", offer: "Offer" },
@@ -58,7 +59,7 @@ export const campaignLinks = {
     areas: "Areas page",
   },
   /** "3 h × Rs. 1,500", what staff on the day cost, the rate as the money formatter writes it. */
-  staffNote: (hours: number, rate: string) => `${String(hours)} h × ${rate}`,
+  staffNote: (hours: number, rate: string) => keptWhole(`${String(hours)} h × ${rate}`),
   /** What Make link waits for, said beneath it. */
   missing: {
     name: "Type a name.",
@@ -76,7 +77,7 @@ export const campaignLinks = {
   },
   /** "PROMO20 · 20% off" */
   discountWords: (code: string, kind: "percent" | "amount", value: string) =>
-    `${code} · ${kind === "percent" ? `${value}% off` : `${value} off`}`,
+    keptWhole(`${code} · ${kind === "percent" ? `${value}% off` : `${value} off`}`),
   societyDiscountNote: "Only for an address in the society’s pincode.",
   make: "Make link",
   making: "Making…",
@@ -94,42 +95,44 @@ export const campaignLinks = {
   },
   states: { live: "Live", retired: "Retired" },
   /** "Open Green Valley Towers": a link's name in its row opens its record. */
-  open: (name: string) => `Open ${name}`,
+  open: (name: string) => keptWhole(`Open ${name}`),
   /** A link's record, in the drawer beside the list. */
   record: {
     tags: "Tags",
     /** "google · cpc · gurgaon-diwali-offer" */
-    tagsOf: (source: string, medium: string, campaign: string) => `${source} · ${medium} · ${campaign}`,
+    tagsOf: (source: string, medium: string, campaign: string) => keptWhole(`${source} · ${medium} · ${campaign}`),
     pincode: "Pincode",
     day: "Day",
     city: "City",
     landing: "Lands on",
     /** "Areas page, Gurgaon" */
-    areasOf: (city: string) => `Areas page, ${city}`,
+    areasOf: (city: string) => keptWhole(`Areas page, ${city}`),
     /** "21 Sep, by growth@maneman.in" */
-    madeBy: (day: string, by: string) => `${day}, by ${by}`,
+    madeBy: (day: string, by: string) => keptWhole(`${day}, by ${by}`),
     retiredOn: "Retired",
   },
   retiredSaid: "Link retired.",
   deletedSaid: "Link deleted.",
   /** Delete's question for a link with visits, which stay. */
   deletingWithVisits: (name: string, visits: number) =>
-    `Delete ${name}? ${quantity(visits)} ${visits === 1 ? "visit or chat stays" : "visits and chats stay"}, without the link. This can’t be undone.`,
+    keptWhole(
+      `Delete ${name}? ${quantity(visits)} ${visits === 1 ? "visit or chat stays" : "visits and chats stay"}, without the link. This can’t be undone.`,
+    ),
   find: "Find a link",
   none: "No campaign links yet.",
   copy: "Copy",
   /** "Copy the link for Green Valley Towers" */
-  copyLabel: (name: string) => `Copy the link for ${name}`,
+  copyLabel: (name: string) => keptWhole(`Copy the link for ${name}`),
   copied: "Link copied.",
   notCopied: "Not copied. Select the link above.",
   qrSvg: "QR (SVG)",
   qrPng: "QR (PNG)",
-  qrLabel: (name: string, kind: string) => `Save the QR code for ${name} as ${kind}`,
-  qrName: (slug: string, extension: string) => `maneman-${slug}-qr.${extension}`,
+  qrLabel: (name: string, kind: string) => keptWhole(`Save the QR code for ${name} as ${kind}`),
+  qrName: (slug: string, extension: string) => keptWhole(`maneman-${slug}-qr.${extension}`),
   retiring: {
     open: "Retire",
-    label: (name: string) => `Retire the link for ${name}`,
-    warning: (name: string) => `Retire the link for ${name}?`,
+    label: (name: string) => keptWhole(`Retire the link for ${name}`),
+    warning: (name: string) => keptWhole(`Retire the link for ${name}?`),
     confirm: "Retire",
     sending: "Retiring…",
   },

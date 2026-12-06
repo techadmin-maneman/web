@@ -2,6 +2,7 @@
 // ours.
 
 import { changed, FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
+import { keptWhole } from "@maneman/web-kit/kept-whole";
 
 export const targets = {
   title: "Targets",
@@ -20,11 +21,11 @@ export const targets = {
   },
   notSet: "Not set",
   /** The target beside how far it has come. */
-  target: (figure: string) => `Target ${figure}`,
+  target: (figure: string) => keptWhole(`Target ${figure}`),
   /** How far this month has come, beneath the measure's name. */
-  soFar: (figure: string) => `${figure} so far`,
+  soFar: (figure: string) => keptWhole(`${figure} so far`),
   /** What a month gone came to. */
-  inMonth: (figure: string, month: string) => `${figure} in ${month}`,
+  inMonth: (figure: string, month: string) => keptWhole(`${figure} in ${month}`),
   /** The month's every target, beneath the city's own. */
   all: "Every target this month",
   none: "No targets for this month.",

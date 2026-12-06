@@ -147,7 +147,7 @@ function CityTargets(props: {
 }
 
 /** The targets' columns by what each holds: the city, the measure, the target and who set it. */
-const WIDTHS: readonly (ColumnWidth | undefined)[] = ["short", undefined, "amount", "short"];
+const WIDTHS: readonly (ColumnWidth | undefined)[] = ["short", undefined, "amount", undefined];
 
 /** Every target the month holds, to compare. */
 function TargetTable({ list }: { list: Targets }) {

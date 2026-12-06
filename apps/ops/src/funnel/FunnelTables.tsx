@@ -3,6 +3,7 @@
 // paid within 30, 90 and 180 days; and what the clients consulted told ops beside the channel the rule gives them.
 
 import { EmptyState } from "@maneman/ui/EmptyState";
+import { NoValue } from "@maneman/ui/NoValue";
 import { Panel } from "@maneman/ui/Panel";
 import { RowHead } from "@maneman/ui/RowHead";
 import { classes } from "@maneman/ui/classes";
@@ -34,8 +35,8 @@ const CHANNEL_WIDTHS: readonly (ColumnWidth | undefined)[] = [
 /** The cohorts' columns: the channel, the clients fitted, then what they paid by 30, 90 and 180 days. */
 const COHORT_WIDTHS: readonly (ColumnWidth | undefined)[] = [undefined, "count", "amount", "amount", "amount"];
 
-/** What each of something cost, to the rupee as a worked-out figure is: the spend over the count, or nothing. */
-const costOf = (spend: number, count: number) => (count === 0 ? "" : roundRupees(spend / count));
+/** What each of something cost, to the rupee as a worked-out figure is: the spend over the count, or the gap. */
+const costOf = (spend: number, count: number) => (count === 0 ? <NoValue /> : roundRupees(spend / count));
 
 function FigureCells({ row }: { row: Figures }) {
   return (
@@ -49,7 +50,7 @@ function FigureCells({ row }: { row: Figures }) {
       <td className={FIGURE}>{quantity(row.first_fits)}</td>
       <td className={FIGURE}>{costOf(row.spend, row.first_fits)}</td>
       <td className={FIGURE}>{rupees(row.first_fit_revenue)}</td>
-      <td className={FIGURE}>{row.spend === 0 ? "" : copy.roas(row.first_fit_revenue, row.spend)}</td>
+      <td className={FIGURE}>{row.spend === 0 ? <NoValue /> : copy.roas(row.first_fit_revenue, row.spend)}</td>
     </>
   );
 }

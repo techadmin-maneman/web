@@ -23,10 +23,11 @@
   margin-top: var(--sp-24);
 }
 
-/* Who set a grade or a rate, and when: an address that can run long. */
+/* Who set a grade or a rate, and when: an address that can run long, broken only where it would run out of its cell,
+   so the column stays as wide as the address and its day are not one word a line. */
 .setBy {
   color: var(--ui-text-muted);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 /* "Starts", before a grade's day in its row's box, as a price's From stands before its day. */

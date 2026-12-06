@@ -26,7 +26,13 @@ screens gave their own columns widths from them.
    | `fit`    | a row's own buttons                  | `--ops-column-fit`, 1% (new)       |
 
    A sorted table's column list gives it (`width` in `useTableView`'s `Column`); a head written by hand takes
-   `columnWidth(kind)`. The row's name, and a column of free words, are given none and take what is left.
+   `columnWidth(kind)`. The row's name, and a column of free words, are given none and take what is left; the row's
+   name never less than `--table-column-name` (the console's `--ops-column-state`, 160 px), so the columns given
+   widths cannot press it to a word a line on a narrow desk, where the table scrolls in its region instead.
+   A value in a column given a width stands on one line (a date with its time, a count with its unit), so no such
+   column wraps by accident: where a value is longer than its kind's width, its column grows to it and the name column
+   gives up the room. A column of who did something, a link or a sentence holds free words, so it is given no width
+   and wraps by its own rule.
 
 2. **The widths are the console's**, set as roles in `apps/ops/src/styles/tokens.css` (`--table-column-*`), which
    `packages/ui/base.css` leaves at `auto` for the other apps.
@@ -39,6 +45,6 @@ screens gave their own columns widths from them.
 
 - A column keeps its width from page to page and from one city to the next; the name column takes the room a wide
   screen adds.
-- A value longer than its kind's width wraps or, where it cannot (a link, a long code), widens its column, as the
-  table's auto layout lets it.
+- A value longer than its kind's width widens its column rather than wrap; below the console's least table width
+  (`--ops-table-min`) the table scrolls in its region, as it did.
 - A new console table names its columns' kinds; a new kind needs a token beside the `--ops-column` family first.

@@ -3,14 +3,15 @@
 
 import { changed, FAILED, OFFLINE, UNCONFIRMED } from "./common.ts";
 import { shell } from "./shell.ts";
+import { keptWhole } from "@maneman/web-kit/kept-whole";
 
 const ERRORS = { offline: OFFLINE, unconfirmed: UNCONFIRMED, unknown: FAILED };
 
 /** "City manager · Gurgaon", "Supply chain · National" */
-const held = (role: string, place: string) => `${role} · ${place}`;
+const held = (role: string, place: string) => keptWhole(`${role} · ${place}`);
 
 /** Where a change lands: "nationally", or "in Gurgaon". */
-const where = (place: string | null) => (place === null ? "nationally" : `in ${place}`);
+const where = (place: string | null) => keptWhole(place === null ? "nationally" : `in ${place}`);
 
 export const roles = {
   title: "Roles",
@@ -18,10 +19,10 @@ export const roles = {
   builtIn: "Built-in",
   custom: "Your own",
   /** Who holds a role: up to two by email, then how many more. */
-  holders: (shown: string, more: number) => (more > 0 ? `${shown} and ${String(more)} more` : shown),
+  holders: (shown: string, more: number) => keptWhole(more > 0 ? `${shown} and ${String(more)} more` : shown),
   nobody: "Nobody",
   find: "Find a role",
-  open: (name: string) => `Open ${name}`,
+  open: (name: string) => keptWhole(`Open ${name}`),
   areas: {
     dispatch: "Dispatch and field",
     supply_chain: "Supply chain",
@@ -44,7 +45,7 @@ export const roles = {
   fixed: "Built-in roles change only with a release.",
   copyHint: "Copy one to make your own.",
   copy: "Copy as your own",
-  copyName: (name: string) => `${name} (copy)`,
+  copyName: (name: string) => keptWhole(`${name} (copy)`),
   add: "Add a role",
   addTitle: "Add a role",
   name: "Name",
@@ -53,13 +54,13 @@ export const roles = {
   deleted: "Deleted.",
   deleting: {
     open: "Delete",
-    label: (name: string) => `Delete ${name}`,
-    warning: (name: string) => `Delete ${name}?`,
+    label: (name: string) => keptWhole(`Delete ${name}`),
+    warning: (name: string) => keptWhole(`Delete ${name}?`),
     confirm: "Delete",
     sending: "Deleting…",
   },
   /** Deleting one people hold, naming them. */
-  heldWarning: (name: string, people: string) => `Delete ${name}? ${people} will lose it.`,
+  heldWarning: (name: string, people: string) => keptWhole(`Delete ${name}? ${people} will lose it.`),
   errors: {
     name: "Give it a name of 2 to 40 characters.",
     code_exists: "A role has that name.",
@@ -75,7 +76,7 @@ export const roles = {
     /** In the Staff list's Roles column. */
     noneShort: "None",
     /** A phone's row: their roles beneath their email. */
-    line: (roles: string) => `Roles: ${roles}`,
+    line: (roles: string) => keptWhole(`Roles: ${roles}`),
     /** For an admin whose read is narrowed to their own places. */
     yourPlaces: "Shows only the roles held at your places.",
     /** The roles' read failed: the list and the record say so, rather than none. */
@@ -86,8 +87,8 @@ export const roles = {
     role: "Role",
     take: {
       open: "Take back",
-      label: (role: string) => `Take back ${role}`,
-      warning: (role: string) => `Take back ${role}?`,
+      label: (role: string) => keptWhole(`Take back ${role}`),
+      warning: (role: string) => keptWhole(`Take back ${role}?`),
       confirm: "Take back",
       sending: "Taking back…",
     },
@@ -106,16 +107,17 @@ export const roles = {
     nothing: "Nothing yet.",
     entries: shell.nav,
     /** "Settings: Prices, Areas", each a whole group or one page of one. */
-    settings: (names: string) => `Settings: ${names}`,
+    settings: (names: string) => keptWhole(`Settings: ${names}`),
     /** A narrower place: what it opens beyond the wider ones. */
-    also: (said: string) => `Also ${said}`,
+    also: (said: string) => keptWhole(`Also ${said}`),
     money: { view: "Sees money.", act: "Takes payments.", manage: "Manages money." },
     noMoney: "No money.",
     /** A change's money: "Money: None to Manage." */
-    moneyMove: (was: string, now: string) => `Money: ${was} to ${now}.`,
+    moneyMove: (was: string, now: string) => keptWhole(`Money: ${was} to ${now}.`),
     /** "Adds in Gurgaon: Dispatch, Clients." and, for each further place, "Nationally: Reports." */
-    adds: (place: string | null, said: string) => `Adds ${where(place)}: ${said}`,
-    takes: (place: string | null, said: string) => `Takes away ${where(place)}: ${said}`,
-    further: (place: string | null, said: string) => `${place === null ? "Nationally" : `In ${place}`}: ${said}`,
+    adds: (place: string | null, said: string) => keptWhole(`Adds ${where(place)}: ${said}`),
+    takes: (place: string | null, said: string) => keptWhole(`Takes away ${where(place)}: ${said}`),
+    further: (place: string | null, said: string) =>
+      keptWhole(`${place === null ? "Nationally" : `In ${place}`}: ${said}`),
   },
 } as const;

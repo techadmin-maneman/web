@@ -254,7 +254,12 @@
 }
 
 /* The key beneath the board: each kind of block's edge, and each state a block may wear. */
+/* The week's key keeps to what its region shows, wrapping there and staying put as the board scrolls sideways; as wide
+   as the table, its last keys would stand past the region's edge. */
 .legend {
+  position: sticky;
+  left: 0;
+  max-width: 100cqi;
   caption-side: bottom;
   padding: var(--sp-12) 0 0;
   text-align: left;

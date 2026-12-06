@@ -1,3 +1,4 @@
+import { keptWhole } from "@maneman/web-kit/kept-whole";
 // The console's frame: its navigation by department, its header and the person signed in.
 
 /** The five departments, as the navigation heads its sections and the Staff page names a grant. */
@@ -14,24 +15,28 @@ export const shell = {
   leads: {
     /** "New lead waiting since 11:02 am"; "3 new leads waiting, the first since 24 Nov, 10:02 pm" */
     title: (count: number, since: string) =>
-      count === 1 ? `New lead waiting since ${since}` : `${String(count)} new leads waiting, the first since ${since}`,
+      keptWhole(
+        count === 1
+          ? `New lead waiting since ${since}`
+          : `${String(count)} new leads waiting, the first since ${since}`,
+      ),
     /** "Rohit Malhotra wrote on WhatsApp"; "+91 98111 12222 wrote on WhatsApp" for a number we don't know */
-    wrote: (name: string | null, number: string) => `${name ?? number} wrote on WhatsApp`,
+    wrote: (name: string | null, number: string) => keptWhole(`${name ?? number} wrote on WhatsApp`),
     openChat: "Open chat",
   },
 
   /** A technician's SOS, on every screen until someone marks it handled (docs/decisions/0248-safety.md). */
   sos: {
     /** "SOS from Imran Qureshi, 9:41 am" */
-    title: (technician: string, time: string) => `SOS from ${technician}, ${time}`,
+    title: (technician: string, time: string) => keptWhole(`SOS from ${technician}, ${time}`),
     /** "Rohit Malhotra's visit, 11:30 am"; "Visit at 11:30 am" for a client since erased */
     visit: (client: string | null, time: string) =>
-      client === null ? `Visit at ${time}` : `${client}’s visit, ${time}`,
+      keptWhole(client === null ? `Visit at ${time}` : `${client}’s visit, ${time}`),
     noVisit: "Not on a visit",
     /** "Where they were at 9:41 am": the last position heard, which may not be where they are now. */
-    map: (time: string) => `Where they were at ${time}`,
+    map: (time: string) => keptWhole(`Where they were at ${time}`),
     noMap: "No location from their phone",
-    safe: (time: string) => `Said they’re safe, ${time}`,
+    safe: (time: string) => keptWhole(`Said they’re safe, ${time}`),
     call: "Call them now.",
     handled: "Mark handled",
   },
@@ -116,7 +121,7 @@ export const shell = {
     clients: "Clients",
     technicians: "Technicians",
     pages: "Pages",
-    setting: (page: string) => `Settings · ${page}`,
+    setting: (page: string) => keptWhole(`Settings · ${page}`),
   },
   /**
    * The city every page is narrowed to, chosen in the header, read out with the city it shows; on a phone, the chips
@@ -124,13 +129,14 @@ export const shell = {
    */
   city: {
     name: "City",
-    label: (city: string) => `City: ${city}`,
+    label: (city: string) => keptWhole(`City: ${city}`),
   },
   /** A section's name in the navigation, read out with the count of tasks waiting in it. */
   waiting: (section: string, count: number, overdue: boolean) =>
-    overdue ? `${section}, ${String(count)} waiting, some overdue` : `${section}, ${String(count)} waiting`,
+    keptWhole(overdue ? `${section}, ${String(count)} waiting, some overdue` : `${section}, ${String(count)} waiting`),
   /** Stock's badge read out: the places low on something. */
-  lowPlaces: (section: string, count: number) => `${section}, ${String(count)} ${count === 1 ? "place" : "places"} low`,
+  lowPlaces: (section: string, count: number) =>
+    keptWhole(`${section}, ${String(count)} ${count === 1 ? "place" : "places"} low`),
   /** The first thing the keyboard reaches, which jumps past the navigation. */
   skip: "Skip to content",
   /** A page opened by its address that the person's access does not reach. */
@@ -140,16 +146,16 @@ export const shell = {
   /** The header's list of the tasks given to the person signed in, with how many are new to them. */
   mine: {
     button: "Mine",
-    label: (unseen: number) => (unseen === 0 ? "My tasks" : `My tasks, ${String(unseen)} new`),
+    label: (unseen: number) => keptWhole(unseen === 0 ? "My tasks" : `My tasks, ${String(unseen)} new`),
     none: "Nothing is yours.",
-    item: (kind: string, subject: string) => `${kind} · ${subject}`,
+    item: (kind: string, subject: string) => keptWhole(`${kind} · ${subject}`),
   },
   /** Who is signed in, the theme, and the way out: Access's own session, which is the only one the console has. */
   account: {
     /** The account's button on a phone, read out from the initials it shows: "OP, your account" (WCAG 2.5.3). */
-    label: (initials: string) => `${initials}, your account`,
+    label: (initials: string) => keptWhole(`${initials}, your account`),
     /** The navigation's foot, read out with the name it shows. */
-    named: (name: string) => `Account, ${name}`,
+    named: (name: string) => keptWhole(`Account, ${name}`),
     /** More's last group, on a phone: the person signed in, the theme, and the way out. */
     you: "You",
     signOut: "Sign out",

@@ -47,7 +47,8 @@ function Periods({ forecast, city }: { forecast: Forecast; city: string }) {
   const periods = Array.from({ length: run.horizon_periods }, (_, period) => period).filter(
     (period) => addDays(run.run_on, (period + 1) * run.period_days) > today,
   );
-  if (periods.length === 0) return <Note>{copy.stale(ranOn)}</Note>;
+  // Every period over, nothing to show, as with no run or no lines: the panel's own line for nothing.
+  if (periods.length === 0) return <EmptyState look="panel" line={copy.stale(ranOn)} />;
   return (
     <>
       <Note>{copy.note(run.period_days, ranOn)}</Note>

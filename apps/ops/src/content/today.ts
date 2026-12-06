@@ -1,7 +1,9 @@
+import { keptWhole } from "@maneman/web-kit/kept-whole";
 // Today's words (../today/TodayScreen.tsx). Its homes take the words their figures already have where they are acted
 // on; the day's sentence and each tile's line beneath its figure are Today's own.
 
-const plural = (count: number, one: string, many: string): string => `${String(count)} ${count === 1 ? one : many}`;
+const plural = (count: number, one: string, many: string): string =>
+  keptWhole(`${String(count)} ${count === 1 ? one : many}`);
 
 /** How long something has waited: "38 min", "5 h", "3 days". */
 function waited(minutes: number): string {
@@ -22,7 +24,7 @@ export const today = {
     upi: "UPI to record",
   },
   /** Above the title: the day, and the city the header is narrowed to. */
-  day: (date: string, city: string) => `${date} · ${city}`,
+  day: (date: string, city: string) => keptWhole(`${date} · ${city}`),
   /** The title: a sentence on the day, by home. */
   greeting: {
     dispatch: (unassigned: number) =>
@@ -34,14 +36,14 @@ export const today = {
         ? "No one is waiting on a reply."
         : `${plural(waiting, "client is", "clients are")} waiting on a reply.`,
     city: (city: string | null, percent: number) =>
-      city === null ? `${String(percent)}% booked today.` : `${city} is ${String(percent)}% booked today.`,
-    finance: (collected: string) => `${collected} collected today.`,
+      keptWhole(city === null ? `${String(percent)}% booked today.` : `${city} is ${String(percent)}% booked today.`),
+    finance: (collected: string) => keptWhole(`${collected} collected today.`),
   },
   /** A tile's line beneath its figure. */
   notes: {
-    road: (done: number, underWay: number) => `${String(done)} done · ${String(underWay)} under way`,
-    late: (technician: string, minutes: number) => `${technician}, ${waited(minutes)}`,
-    oldest: (minutes: number) => `Oldest ${waited(minutes)}`,
+    road: (done: number, underWay: number) => keptWhole(`${String(done)} done · ${String(underWay)} under way`),
+    late: (technician: string, minutes: number) => keptWhole(`${technician}, ${waited(minutes)}`),
+    oldest: (minutes: number) => keptWhole(`Oldest ${waited(minutes)}`),
     lastWeek: "Last 7 days",
     payments: (count: number) => plural(count, "payment", "payments"),
   },
@@ -53,7 +55,7 @@ export const today = {
   },
   care: {
     median: "Median first reply",
-    minutes: (minutes: number) => `${String(minutes)} min`,
+    minutes: (minutes: number) => keptWhole(`${String(minutes)} min`),
   },
   /** Yours first, then the rest of what waits, the longest overdue first. */
   needs: "Needs you",
@@ -61,5 +63,5 @@ export const today = {
   none: "Nothing waiting.",
   noPayments: "No payments yet today.",
   /** A side list's way to its page: "Open Dispatch". */
-  openPage: (page: string) => `Open ${page}`,
+  openPage: (page: string) => keptWhole(`Open ${page}`),
 };

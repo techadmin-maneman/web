@@ -4,16 +4,17 @@
 import { describe, expect, it } from "vitest";
 import { dispatch } from "../../../../apps/ops/src/content.ts";
 import { untoldMoveOf } from "../../../../apps/ops/src/tasks/untold-move.ts";
+import { plain } from "../../front-ends/plain-text.ts";
 
 describe("an untold move on the Tasks board", () => {
   it("says the client has not agreed to WhatsApp", () => {
-    expect(untoldMoveOf({ starts_at: "2026-09-23T03:30:00.000Z", reason: "no_consent" })).toBe(
+    expect(plain(untoldMoveOf({ starts_at: "2026-09-23T03:30:00.000Z", reason: "no_consent" }))).toBe(
       "Moved to Wed 23 Sep, 9 am · not opted in to WhatsApp",
     );
   });
 
   it("says the WhatsApp did not go, for a client who had agreed", () => {
-    expect(untoldMoveOf({ starts_at: "2026-09-23T03:30:00.000Z", reason: "not_sent" })).toBe(
+    expect(plain(untoldMoveOf({ starts_at: "2026-09-23T03:30:00.000Z", reason: "not_sent" }))).toBe(
       "Moved to Wed 23 Sep, 9 am · WhatsApp failed",
     );
   });

@@ -32,6 +32,7 @@ import { Refusal } from "@maneman/ui/Refusal";
 import { FormActions } from "@maneman/ui/FormActions";
 import { RowHead } from "@maneman/ui/RowHead";
 import { PincodeDrawer } from "./PincodeDrawer.tsx";
+import { WholeWords } from "@maneman/ui/WholeWords";
 
 const copy = areas.served;
 
@@ -195,8 +196,12 @@ function FilePreview({
             <tr key={row.pincode.pincode}>
               <RowHead>{row.pincode.pincode}</RowHead>
               <td>{row.pincode.area}</td>
-              <td>{describe(row.now)}</td>
-              <td>{describe(row.file)}</td>
+              <td>
+                <WholeWords text={describe(row.now)} />
+              </td>
+              <td>
+                <WholeWords text={describe(row.file)} />
+              </td>
             </tr>
           ))}
         </tbody>

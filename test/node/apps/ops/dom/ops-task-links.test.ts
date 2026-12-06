@@ -7,6 +7,7 @@ import { CLIENT_TABS } from "../../../../../apps/ops/src/route.ts";
 import { decidedAt, taskClientPath, taskTabOf } from "../../../../../apps/ops/src/lib/task-links.ts";
 import { subOf } from "../../../../../apps/ops/src/tasks/task-subs.ts";
 import { TASK_GROUPS } from "../../../../../src/policy/tasks.ts";
+import { plain } from "../../../front-ends/plain-text.ts";
 
 const CLIENT = "22000000-0000-4000-8000-000000000001";
 
@@ -70,9 +71,9 @@ describe("a fit guarantee claim (docs/decisions/0259-the-issue-log.md)", () => {
 
   it("reads its reference, the fit's day, where the sign-off stood and the photographs sent", () => {
     const now = new Date("2027-09-22T05:00:00.000Z");
-    expect(subOf(claim(CHAT, "signed", 2), now)).toBe("MM-ISS-0002 · fitted Sat 18 Sep · signed off · 2 photos");
-    expect(subOf(claim(CHAT, null, 1), now)).toBe("MM-ISS-0002 · fitted Sat 18 Sep · no sign-off · 1 photo");
-    expect(subOf(claim(CHAT, null, 0), now)).toBe("MM-ISS-0002 · fitted Sat 18 Sep · no sign-off");
+    expect(plain(subOf(claim(CHAT, "signed", 2), now))).toBe("MM-ISS-0002 · fitted Sat 18 Sep · signed off · 2 photos");
+    expect(plain(subOf(claim(CHAT, null, 1), now))).toBe("MM-ISS-0002 · fitted Sat 18 Sep · no sign-off · 1 photo");
+    expect(plain(subOf(claim(CHAT, null, 0), now))).toBe("MM-ISS-0002 · fitted Sat 18 Sep · no sign-off");
   });
 });
 
@@ -84,7 +85,7 @@ describe("a low rating's task", () => {
 
   it("reads the stars, the visit and its day, and whose job it was", () => {
     const now = new Date("2027-09-22T05:00:00.000Z");
-    expect(subOf(low("Imran Qureshi"), now)).toBe("2 of 5 stars · Service visit Mon 20 Sep · Imran Qureshi");
-    expect(subOf(low(""), now)).toBe("2 of 5 stars · Service visit Mon 20 Sep");
+    expect(plain(subOf(low("Imran Qureshi"), now))).toBe("2 of 5 stars · Service visit Mon 20 Sep · Imran Qureshi");
+    expect(plain(subOf(low(""), now))).toBe("2 of 5 stars · Service visit Mon 20 Sep");
   });
 });

@@ -123,9 +123,7 @@ export function GradeHistory({ pay, technicianId }: { readonly pay: TechnicianPa
               <th scope="col" className={columnWidth("short")}>
                 {copy.grade}
               </th>
-              <th scope="col" className={columnWidth("short")}>
-                {words.setBy}
-              </th>
+              <th scope="col">{words.setBy}</th>
             </tr>
           </thead>
           <tbody>
@@ -158,18 +156,14 @@ export function RateHistory({ pay, gradeId }: { readonly pay: TechnicianPay; rea
           <thead>
             <tr>
               <th scope="col">{words.from}</th>
-              <th scope="col" className={columnWidth("amount")}>
-                {words.kind}
-              </th>
+              <th scope="col">{words.kind}</th>
               <th scope="col" className={columnWidth("short")}>
                 {words.city}
               </th>
               <th scope="col" className={columnWidth("amount")}>
                 {words.amount}
               </th>
-              <th scope="col" className={columnWidth("short")}>
-                {copy.history.setBy}
-              </th>
+              <th scope="col">{copy.history.setBy}</th>
             </tr>
           </thead>
           <tbody>

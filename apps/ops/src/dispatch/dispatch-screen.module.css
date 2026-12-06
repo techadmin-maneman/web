@@ -39,6 +39,8 @@
   overflow: auto;
   border: var(--hairline) solid var(--ui-line);
   background: var(--ui-raised);
+  /* What it shows of the board's width, which the key beneath the week keeps to (./grid.module.css .legend). */
+  container-type: inline-size;
 }
 @media (max-width: 1023px) {
   .area {

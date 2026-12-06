@@ -2,6 +2,7 @@
 // they stay out of the console's first load.
 
 import { changed, FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
+import { keptWhole } from "@maneman/web-kit/kept-whole";
 
 export const care = {
   title: "Chats",
@@ -14,7 +15,7 @@ export const care = {
   /** More chats than one page holds. */
   more: "Show older chats",
   loadingMore: "Loading…",
-  latest: (count: number) => `Latest ${String(count)}`,
+  latest: (count: number) => keptWhole(`Latest ${String(count)}`),
   columns: {
     client: "Client",
     number: "Number",
@@ -25,19 +26,19 @@ export const care = {
     open: "Open",
   },
   /** "Imran Khan · Technician": one of ours writing to our number. */
-  technicianName: (name: string) => `${name} · Technician`,
+  technicianName: (name: string) => keptWhole(`${name} · Technician`),
   /** When our reply is due, "21 Sep, 11:42 am"; past it, overdue. */
   replyBy: (when: string) => when,
-  overdue: (when: string) => `Overdue · ${when}`,
+  overdue: (when: string) => keptWhole(`Overdue · ${when}`),
   noLine: "Only our messages",
   open: "Open",
   /** The list beside the open chat, and the open chat's place before one is chosen. */
   chats: "Chats",
   choose: "Choose a chat to read it here.",
   /** Said as the list reads itself again and finds a chat it had not shown. */
-  newChat: (who: string) => `New chat from ${who}`,
+  newChat: (who: string) => keptWhole(`New chat from ${who}`),
   thread: {
-    title: (who: string) => `Chat with ${who}`,
+    title: (who: string) => keptWhole(`Chat with ${who}`),
     empty: "Nothing said yet.",
     client: "Client",
     note: "Note",
@@ -51,15 +52,16 @@ export const care = {
     close: "Close",
     notSent: "Not sent",
     /** "Not delivered · WhatsApp refused it (131047)". */
-    refused: (code: string | null) => `Not delivered · WhatsApp refused it${code === null ? "" : ` (${code})`}`,
+    refused: (code: string | null) =>
+      keptWhole(`Not delivered · WhatsApp refused it${code === null ? "" : ` (${code})`}`),
     technicianPage: "Technician’s page",
     /** The after-hours answer, kept in the chat under our number. */
     autoReply: "Automatic reply",
     /** Beneath the name in the chat's head: how long it has waited on us, and when our reply is due. */
-    waiting: (waited: string) => `Waiting on us · ${waited}`,
-    replyBy: (when: string) => `reply by ${when}`,
+    waiting: (waited: string) => keptWhole(`Waiting on us · ${waited}`),
+    replyBy: (when: string) => keptWhole(`reply by ${when}`),
     /** Our automatic messages in a row, folded into one line until asked for. */
-    autos: (count: number) => `${String(count)} automatic ${count === 1 ? "message" : "messages"}`,
+    autos: (count: number) => keptWhole(`${String(count)} automatic ${count === 1 ? "message" : "messages"}`),
     showAutos: "Show them",
     hideAutos: "Hide them",
   },
@@ -89,7 +91,7 @@ export const care = {
     member: (who: string) => who,
     move: "Move",
     moving: "Moving…",
-    moved: (who: string) => `Moved to ${who}.`,
+    moved: (who: string) => keptWhole(`Moved to ${who}.`),
     noTeam: "No Care team yet",
     /** Beneath it: what puts someone on the team, and the way there. */
     noTeamWhy: "Give someone Customer Care access on Staff.",
@@ -104,14 +106,14 @@ export const care = {
     },
   },
   /** "asha@maneman.in · covered by ravi@maneman.in", while the Care person is off. */
-  coveredBy: (person: string, cover: string) => `${person} · covered by ${cover}`,
+  coveredBy: (person: string, cover: string) => keptWhole(`${person} · covered by ${cover}`),
   /** The Care numbers (docs/decisions/0144-care-numbers.md). */
   numbers: {
     title: "Care numbers",
     period: "Over",
     periods: { "7": "The last week", "30": "The last 30 days", "90": "The last 90 days" },
     /** "5 to 12 Oct", "28 Sep to 5 Oct" */
-    span: (from: string, to: string) => `${from} to ${to}`,
+    span: (from: string, to: string) => keptWhole(`${from} to ${to}`),
     chats: "Chats",
     firstReply: "Median first reply",
     withinTarget: "Answered on time",
@@ -120,14 +122,16 @@ export const care = {
     overdue: "Overdue now",
     waitingOnClient: "Waiting on the client now",
     /** "42 min", in Care hours. */
-    minutes: (value: number) => `${String(value)} min`,
+    minutes: (value: number) => keptWhole(`${String(value)} min`),
     reasons: "What chats were about",
     noReasons: "No chats in these days.",
     remedies: "Remedies given",
     noRemedies: "No remedies given in these days.",
     /** "Fit problem · 2 remedies, 3 free service visits" */
     remedied: (label: string, remedies: number, visits: number) =>
-      `${label} · ${String(remedies)} ${remedies === 1 ? "remedy" : "remedies"}, ${String(visits)} free service ${visits === 1 ? "visit" : "visits"}`,
+      keptWhole(
+        `${label} · ${String(remedies)} ${remedies === 1 ? "remedy" : "remedies"}, ${String(visits)} free service ${visits === 1 ? "visit" : "visits"}`,
+      ),
     byPerson: "By Care person",
     columns: { person: "Care person" },
     noPeople: "No chats with a Care person yet.",
@@ -141,7 +145,7 @@ export const care = {
     note: "Note for the team",
     give: "Give",
     given: (visits: number) =>
-      `Given: ${String(visits)} free service ${visits === 1 ? "visit" : "visits"}, on their account now.`,
+      keptWhole(`Given: ${String(visits)} free service ${visits === 1 ? "visit" : "visits"}, on their account now.`),
     awaiting: "Above your limit, so a manager approves it first.",
     none: "No remedies in the last 30 days.",
     columns: ["Client", "Free visits", "Why", "Given", "Status", "Note"] as const,
@@ -158,8 +162,8 @@ export const care = {
     },
     approve: "Approve",
     decline: "Decline",
-    approveLabel: (name: string) => `Approve the remedy for ${name}`,
-    declineLabel: (name: string) => `Decline the remedy for ${name}`,
+    approveLabel: (name: string) => keptWhole(`Approve the remedy for ${name}`),
+    declineLabel: (name: string) => keptWhole(`Decline the remedy for ${name}`),
     errors: { not_found: changed("Not found."), not_permitted: NOT_PERMITTED, offline: OFFLINE, unknown: FAILED },
   },
   /** Saved answers (docs/decisions/0141-quick-replies.md). */
@@ -175,13 +179,13 @@ export const care = {
     add: "Add",
     addOne: "Add a quick reply",
     /** A quick reply's own form, its title and words as they stand. */
-    change: (title: string) => `Change ${title}`,
+    change: (title: string) => keptWhole(`Change ${title}`),
     changeOne: "Change the quick reply",
     save: "Save",
     retiring: {
       open: "Retire",
-      label: (title: string) => `Retire the quick reply ${title}`,
-      warning: (title: string) => `Retire ${title}? Care can’t pick it again.`,
+      label: (title: string) => keptWhole(`Retire the quick reply ${title}`),
+      warning: (title: string) => keptWhole(`Retire ${title}? Care can’t pick it again.`),
       confirm: "Retire",
       sending: "Retiring…",
     },
@@ -203,7 +207,7 @@ export const care = {
     none: "None",
     noAddress: "No address yet",
     /** "Thu 24 Sep, 12 pm · Service visit": the dot held to the time, so a narrow column breaks after it. */
-    visit: (when: string, kind: string) => (kind === "" ? when : `${when}\u00a0· ${kind}`),
+    visit: (when: string, kind: string) => keptWhole(kind === "" ? when : `${when}\u00a0· ${kind}`),
     links: {
       visits: "Book or move a visit",
       payments: "Payments and links",
@@ -213,10 +217,10 @@ export const care = {
   },
   /** The photographs the client sent with their reports, shown once asked for, as a viewing is logged. */
   reportPhotos: {
-    show: (count: number) => (count === 1 ? "Show the report photo" : `Show ${String(count)} report photos`),
+    show: (count: number) => keptWhole(count === 1 ? "Show the report photo" : `Show ${String(count)} report photos`),
     list: "Report photos",
     /** "MM-ISS-0032 · photo 2" */
-    caption: (reference: string, n: number) => `${reference} · photo ${String(n)}`,
+    caption: (reference: string, n: number) => keptWhole(`${reference} · photo ${String(n)}`),
     alt: (reference: string, n: number) => `Photo ${String(n)} sent with ${reference}`,
     failed: "Some photos didn’t open. Show them again.",
   },
@@ -227,9 +231,9 @@ export const care = {
     search: "Search",
     noneFound: "No client matches.",
     /** "Arjun Mehta · +91 98100 00001" */
-    client: (name: string, mobile: string) => `${name} · ${mobile}`,
+    client: (name: string, mobile: string) => keptWhole(`${name} · ${mobile}`),
     link: "Link",
-    linkLabel: (name: string) => `Link this chat to ${name}`,
+    linkLabel: (name: string) => keptWhole(`Link this chat to ${name}`),
     name: "Their name",
     heardFrom: "How they heard of us",
     /** The pick where they did not say; the answers themselves are src/policy/heard-from.ts's. */
@@ -251,7 +255,7 @@ export const care = {
     open: "Send to city",
     label: "What the city team need to know",
     send: "Send",
-    sent: (city: string) => `Sent to ${city}. It’s on their Tasks.`,
+    sent: (city: string) => keptWhole(`Sent to ${city}. It’s on their Tasks.`),
     errors: {
       city: "We don’t know this client’s city yet. Add their address first.",
       note: "Write what they need to know.",
@@ -276,24 +280,24 @@ export const care = {
     },
     noName: "Not set",
     /** A row's name, read as what pressing it does. */
-    open: (email: string) => `Open ${email}`,
+    open: (email: string) => keptWhole(`Open ${email}`),
     weekdays: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
     noDaysOff: "None",
     noLeave: "None",
     /** "20 to 24 Oct", or one day on its own. */
-    period: (from: string, to: string) => (from === to ? from : `${from} to ${to}`),
+    period: (from: string, to: string) => keptWhole(from === to ? from : `${from} to ${to}`),
     /** "On shift since 9:02 am" */
-    onShift: (since: string) => `On shift since ${since}`,
+    onShift: (since: string) => keptWhole(`On shift since ${since}`),
     offShift: "Off shift",
     leftTeam: "No longer on the team",
     moveAll: "Move all clients",
-    moveAllLabel: (email: string) => `Move every client of ${email}`,
+    moveAllLabel: (email: string) => keptWhole(`Move every client of ${email}`),
     moveAllTo: "Move every client to",
     move: "Move",
     dayOff: "Day off",
     /** Beside who is off: "covered by ravi@maneman.in". */
-    coveredBy: (cover: string) => ` · covered by ${cover}`,
-    you: { on: (since: string) => `On shift since ${since}.`, off: "Off shift." },
+    coveredBy: (cover: string) => keptWhole(` · covered by ${cover}`),
+    you: { on: (since: string) => keptWhole(`On shift since ${since}.`), off: "Off shift." },
     goOn: "Go on shift",
     goOff: "Go off shift",
     /** A new lead's alert on the device the console is open on, while on shift (ADR 0323). */
@@ -304,12 +308,12 @@ export const care = {
       failed: "Lead alerts couldn’t be turned on. Try again.",
     },
     addLeave: "Add leave",
-    addLeaveLabel: (email: string) => `Add leave for ${email}`,
+    addLeaveLabel: (email: string) => keptWhole(`Add leave for ${email}`),
     from: "From",
     to: "To",
     add: "Add",
     takeBack: "Cancel leave",
-    takeBackLabel: (period: string) => `Cancel leave ${period}`,
+    takeBackLabel: (period: string) => keptWhole(`Cancel leave ${period}`),
     errors: {
       email: changed("No longer on the Care team."),
       to: "The leave must end today or later, and not before it starts.",

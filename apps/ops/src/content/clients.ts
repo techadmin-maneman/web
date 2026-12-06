@@ -3,6 +3,7 @@
 import { quantity } from "@maneman/web-kit/figures";
 import type { DENSITIES } from "@maneman/web-kit/hair-profile";
 import { changed, FAILED, NOT_PERMITTED, OFFLINE, RAZORPAY_DOWN, UNCONFIRMED } from "./common.ts";
+import { keptWhole } from "@maneman/web-kit/kept-whole";
 
 export const clients = {
   title: "Clients",
@@ -21,10 +22,10 @@ export const clients = {
     finding: "Looking…",
     /** The matches, by name, each a way to the client's page. */
     found: "Clients",
-    none: (text: string) => `No match for “${text}”.`,
+    none: (text: string) => keptWhole(`No match for “${text}”.`),
     more: "Too many matches. Narrow the search.",
     /** Beside each match, so two of one name can be told apart. */
-    nextVisit: (when: string) => `Next visit ${when}`,
+    nextVisit: (when: string) => keptWhole(`Next visit ${when}`),
     underWay: "Visit under way",
     noVisit: "No visit booked",
     /** The clients opened this session, offered before anything is searched for. */
@@ -60,19 +61,20 @@ export const clients = {
     needs: "Needs",
     /** Beside the title, as the prototype writes it: "4,603 clients · 312 fitted". Needs something counts the rest. */
     sub: (all: number, fitted: number) =>
-      `${quantity(all)} ${all === 1 ? "client" : "clients"} · ${quantity(fitted)} fitted`,
+      keptWhole(`${quantity(all)} ${all === 1 ? "client" : "clients"} · ${quantity(fitted)} fitted`),
     /** "51–100 of 4,603". */
-    range: (first: number, last: number, total: number) => `${quantity(first)}–${quantity(last)} of ${quantity(total)}`,
+    range: (first: number, last: number, total: number) =>
+      keptWhole(`${quantity(first)}–${quantity(last)} of ${quantity(total)}`),
     underWay: "Under way",
     noVisit: "None booked",
     /** A visit whose day has passed and is not yet closed: not a next visit, one to close. */
-    overdue: (day: string) => `Overdue since ${day}`,
+    overdue: (day: string) => keptWhole(`Overdue since ${day}`),
     none: "No clients match.",
     /** Before the first client is added. */
     noneYet: "No clients yet.",
     previous: "Previous",
     next: "Next",
-    page: (page: number) => `Page ${String(page)}`,
+    page: (page: number) => keptWhole(`Page ${String(page)}`),
   },
   /**
    * The line beneath the name. The board draws five: tier, status, the usual
@@ -93,13 +95,13 @@ export const clients = {
     mobile: "Mobile",
     // Who invited the client, and the invite's code beside their name: "Vikram Sethi (VSAB23)".
     invitedBy: "Invited by",
-    inviteCode: (code: string) => `(${code})`,
+    inviteCode: (code: string) => keptWhole(`(${code})`),
   },
   /** The button beside the name, which opens a chat with the client. */
   whatsapp: "WhatsApp",
-  whatsappLabel: (name: string) => `WhatsApp ${name}`,
+  whatsappLabel: (name: string) => keptWhole(`WhatsApp ${name}`),
   /** The number as a way to call, since a client who never agreed to WhatsApp is called. */
-  callLabel: (name: string, mobile: string) => `Call ${name} on ${mobile}`,
+  callLabel: (name: string, mobile: string) => keptWhole(`Call ${name} on ${mobile}`),
   /** How far along a client is, as the prototype writes it (docs/decisions/0307-the-people-rulings.md). */
   stages: { lead: "Lead", consulted: "Consulted", fitted: "Fitted", active: "Active" },
   /** The line beneath a client's head, each stage by the visit that reaches it. */
@@ -109,7 +111,7 @@ export const clients = {
   },
   /** The head's free service visits, as the client's Home writes them: "2 · use by 3 Jan 2028". */
   creditLine: (visits: number, expiry: string | null) =>
-    expiry === null ? String(visits) : `${String(visits)} · use by ${expiry}`,
+    keptWhole(expiry === null ? String(visits) : `${String(visits)} · use by ${expiry}`),
   /** At a glance, the hair system of a client wearing none, as the redesign writes it; their replace-by is a gap. */
   noPiece: "None fitted",
   /** A client fitted whose hair system was not recorded, so no replacement can be dated. */
@@ -129,9 +131,9 @@ export const clients = {
   ],
   /** The head's facts beneath the name, and a badge beside it once their replacement is past its day. */
   head: {
-    since: (month: string) => `Client since ${month}`,
+    since: (month: string) => keptWhole(`Client since ${month}`),
     /** Their Care person, last among the head's facts. */
-    care: (who: string) => `Care: ${who}`,
+    care: (who: string) => keptWhole(`Care: ${who}`),
     replacementLate: "Replacement overdue",
     call: "Call",
   },
@@ -165,7 +167,7 @@ export const clients = {
     save: "Save",
     saving: "Saving…",
     /** "Priya · 12 Oct 2026" */
-    by: (name: string, date: string) => `${name} · ${date}`,
+    by: (name: string, date: string) => keptWhole(`${name} · ${date}`),
     errors: {
       not_permitted: NOT_PERMITTED,
       superseded: changed("Someone changed this note first."),
@@ -189,8 +191,8 @@ export const clients = {
     saving: "Adding…",
     added: "Alert added.",
     /** "Priya · 12 Oct 2026", or "Imran at a visit · 12 Oct 2026" */
-    by: (name: string, date: string) => `${name} · ${date}`,
-    atVisit: (name: string) => `${name} at a visit`,
+    by: (name: string, date: string) => keptWhole(`${name} · ${date}`),
+    atVisit: (name: string) => keptWhole(`${name} at a visit`),
     errors: {
       not_permitted: NOT_PERMITTED,
       invalid_request: "Write the alert first.",
@@ -209,7 +211,7 @@ export const clients = {
    */
   visits: {
     /** The client's note to the technician, under the visit it is on. */
-    clientNote: (text: string) => `Their note: “${text}”`,
+    clientNote: (text: string) => keptWhole(`Their note: “${text}”`),
     /** Under a technician the evening's re-plan may still change. */
     draft: "Draft",
     address: "Visit address",
@@ -219,17 +221,17 @@ export const clients = {
     landmark: "Landmark",
     givenToOps: "Given on the phone",
     /** "To priya@maneman.in, 28 Sep 2026". */
-    givenTo: (who: string, when: string) => `To ${who}, ${when}`,
+    givenTo: (who: string, when: string) => keptWhole(`To ${who}, ${when}`),
     /** "Closed without a follow-up by priya@maneman.in, 28 Sep 2026", and ops' reason after it. */
-    closedWithout: (who: string, when: string) => `Closed without follow-up by ${who}, ${when}`,
-    notFitted: (reason: string) => `Not fitted · ${reason}`,
+    closedWithout: (who: string, when: string) => keptWhole(`Closed without follow-up by ${who}, ${when}`),
+    notFitted: (reason: string) => keptWhole(`Not fitted · ${reason}`),
     /** Why the client is not going ahead after a closed consultation (docs/decisions/0149-lost-reasons.md). */
     lostReason: {
       label: "Why not going ahead",
       // The list's first choice, no reason kept: the client's yes where the technician heard it.
       goingAhead: "Going ahead",
       notSaid: "Not said",
-      kept: (reason: string) => `Not going ahead: ${reason}`,
+      kept: (reason: string) => keptWhole(`Not going ahead: ${reason}`),
       change: "Change why",
       errors: {
         invalid_request: changed("That reason is no longer listed."),
@@ -248,7 +250,7 @@ export const clients = {
       building: {
         label: "Building",
         unavailable: "Search is unavailable. Type the address below.",
-        found: (count: number) => (count === 1 ? "1 building found" : `${String(count)} buildings found`),
+        found: (count: number) => keptWhole(count === 1 ? "1 building found" : `${String(count)} buildings found`),
         // Google asks for their name against suggestions shown without a map.
         attribution: "Google Maps",
       },
@@ -277,7 +279,7 @@ export const clients = {
     actionsColumn: "Change",
     onBoard: "Move",
     /** The link's whole name, since every row's says the same: it opens the visit on the board, where it moves. */
-    onBoardLabel: (visit: string) => `Move the visit of ${visit} on the board`,
+    onBoardLabel: (visit: string) => keptWhole(`Move the visit of ${visit} on the board`),
     /**
      * A discount code on a visit, which no board draws (docs/decisions/0108-discount-codes.md).
      * Entered or taken off only while the visit is not paid for or invoiced.
@@ -288,19 +290,20 @@ export const clients = {
        * Beneath the visit, with no column to name it: "Code TENOFF, Rs. 1,234 off", what it takes off before GST, once
        * the visit's price is known.
        */
-      applied: (code: string, off: string | null) => (off === null ? `Code ${code}` : `Code ${code}, ${off} off`),
+      applied: (code: string, off: string | null) =>
+        keptWhole(off === null ? `Code ${code}` : `Code ${code}, ${off} off`),
       givenBy: { client: "by the client", technician: "by the technician", ops: "by ops" },
       /** A one visit's code the client typed when booking on the site, which "Enter a code" starts from. */
-      requested: (code: string) => `Client entered code ${code} when booking`,
+      requested: (code: string) => keptWhole(`Client entered code ${code} when booking`),
       enter: "Enter a code",
-      drawerTitle: (visit: string) => `Discount code · visit of ${visit}`,
+      drawerTitle: (visit: string) => keptWhole(`Discount code · visit of ${visit}`),
       /** The button's whole name, since every row's says the same. */
-      enterLabel: (visit: string) => `Enter a discount code on the visit of ${visit}`,
+      enterLabel: (visit: string) => keptWhole(`Enter a discount code on the visit of ${visit}`),
       label: "Discount code",
       apply: "Apply",
       applying: "Applying…",
       remove: "Remove",
-      removeLabel: (visit: string) => `Take the discount code off the visit of ${visit}`,
+      removeLabel: (visit: string) => keptWhole(`Take the discount code off the visit of ${visit}`),
       removing: "Removing…",
       errors: {
         not_permitted: NOT_PERMITTED,
@@ -317,19 +320,21 @@ export const clients = {
     noUpcoming: "Nothing booked.",
     /** A client with no visit to come, on the Visits tab: what falls due next, and the free visits they hold. */
     nothingBooked: "Nothing booked",
-    dueOn: (kind: string, date: string) => `${kind} due ${date}.`,
+    dueOn: (kind: string, date: string) => keptWhole(`${kind} due ${date}.`),
     freeLeft: (visits: number) =>
-      visits === 0 ? "No free visits left." : `${String(visits)} free ${visits === 1 ? "visit" : "visits"} left.`,
-    bookKind: (kind: string) => `Book a ${kind.toLowerCase()}`,
+      keptWhole(
+        visits === 0 ? "No free visits left." : `${String(visits)} free ${visits === 1 ? "visit" : "visits"} left.`,
+      ),
+    bookKind: (kind: string) => keptWhole(`Book a ${kind.toLowerCase()}`),
     noPast: "No past visits.",
     /** A booking that refunded its payment by itself, which no board draws. The client is told. */
     autoRefunds: {
       title: "Refunded bookings",
       /** "Service visit, 24 Sep 2027 · Rs. 1,234". */
       what: (visit: string, date: string, amount: string | null) =>
-        amount === null ? `${visit}, ${date}` : `${visit}, ${date} · ${amount}`,
+        keptWhole(amount === null ? `${visit}, ${date}` : `${visit}, ${date} · ${amount}`),
       /** "Refunded automatically on 22 Sep 2027: paid after the hold lapsed." */
-      why: (when: string, reason: string) => `Auto-refunded on ${when}: ${reason}.`,
+      why: (when: string, reason: string) => keptWhole(`Auto-refunded on ${when}: ${reason}.`),
       reasons: {
         lapsed: "paid after the hold expired",
         not_movable: "the visit could no longer be moved",
@@ -342,7 +347,7 @@ export const clients = {
      */
     book: {
       open: "Book a visit",
-      title: (name: string) => `Book a visit for ${name}`,
+      title: (name: string) => keptWhole(`Book a visit for ${name}`),
       kind: "Visit",
       kinds: {
         consultation: "Consultation",
@@ -354,17 +359,18 @@ export const clients = {
       service: "Service",
       hairSystem: "Hair system",
       /** A first fit booked as other than the client's profile recommends. */
-      notRecommended: (name: string) => `Their hair profile recommends ${name}.`,
+      notRecommended: (name: string) => keptWhole(`Their hair profile recommends ${name}.`),
       day: "Day",
       start: "Start",
       technician: "Technician",
       /** "Imran Qureshi · 12 min drive", the drive the visit adds to their day. */
-      withDrive: (name: string, minutes: number) => (minutes <= 0 ? name : `${name} · ${String(minutes)} min drive`),
+      withDrive: (name: string, minutes: number) =>
+        keptWhole(minutes <= 0 ? name : `${name} · ${String(minutes)} min drive`),
       anyone: "Anyone available",
       /** The day along the hours: who is free at each start, and the visits already on their day. */
-      dayLabel: (date: string) => `Free starts on ${date}`,
+      dayLabel: (date: string) => keptWhole(`Free starts on ${date}`),
       /** A start that picks that technician too: "11:30 am", read as "11:30 am with Imran Qureshi". */
-      pickWith: (technician: string) => ` with ${technician}`,
+      pickWith: (technician: string) => keptWhole(` with ${technician}`),
       earlier: "Earlier days",
       later: "Later days",
       noDays: "No one is free on these days.",
@@ -373,54 +379,56 @@ export const clients = {
       covers: "Free, to make good",
       chargeAsUsual: "Nothing: charge as usual",
       owed: {
-        partial: (date: string) => `Left partly done ${date}`,
-        recall: (piece: string | null) => `${piece ?? "Hair system"}, recalled`,
-        failed: (piece: string | null, date: string) => `${piece ?? "Hair system"}, failed ${date}`,
+        partial: (date: string) => keptWhole(`Left partly done ${date}`),
+        recall: (piece: string | null) => keptWhole(`${piece ?? "Hair system"}, recalled`),
+        failed: (piece: string | null, date: string) => keptWhole(`${piece ?? "Hair system"}, failed ${date}`),
       },
       /** "Replaces MM-ESS-0000061-R." */
-      replaces: (piece: string) => `Replaces ${piece}.`,
+      replaces: (piece: string) => keptWhole(`Replaces ${piece}.`),
       pays: {
         covered: "Free. No late fee.",
         nothing: "Nothing to pay.",
         oneVisit: "Nothing to pay now.",
-        credit: (left: number) => `Uses a free service visit. ${String(left)} left.`,
-        link: (amount: string) => `${amount}, by payment link.`,
+        credit: (left: number) => keptWhole(`Uses a free service visit. ${String(left)} left.`),
+        link: (amount: string) => keptWhole(`${amount}, by payment link.`),
         /** While online payment is off: nothing now, and ops record the UPI payment once it arrives. */
-        atVisit: (amount: string) => `${amount}, by UPI at the visit. Record it when it arrives.`,
+        atVisit: (amount: string) => keptWhole(`${amount}, by UPI at the visit. Record it when it arrives.`),
       },
       book: "Book",
       booking: "Booking…",
       /** The panel's three steps, numbered: "1. Visit". */
-      step: (number: number, name: string) => `${String(number)}. ${name}`,
+      step: (number: number, name: string) => keptWhole(`${String(number)}. ${name}`),
       time: "Time",
       /** Each part of the day, over its starts. */
       periods: { morning: "Morning", afternoon: "Afternoon", evening: "Evening" },
       /** Beneath a day: how many starts are free. */
-      free: (starts: number) => (starts === 0 ? "Full" : `${String(starts)} free`),
+      free: (starts: number) => keptWhole(starts === 0 ? "Full" : `${String(starts)} free`),
       full: "Full",
       taken: "Taken",
       addCode: "Add a discount code",
       /** The panel's main action, once a time is chosen: "Book Tue 3 Nov, 2 pm", the hour and its am or pm on one line. */
-      bookAt: (day: string, time: string) => `Book ${day}, ${time.replace(" ", "\u00a0")}`,
+      bookAt: (day: string, time: string) => keptWhole(`Book ${day}, ${time.replace(" ", "\u00a0")}`),
       chooseTime: "Choose a time",
       /** "Service visit, Wed 23 Sep, 11 am, with Sandeep Rawat." */
       summary: (visit: string, day: string, time: string, technician: string) =>
-        `${visit}, ${day}, ${time}, with ${technician}.`,
+        keptWhole(`${visit}, ${day}, ${time}, with ${technician}.`),
       /** A technician the evening's re-plan may still change, fixed the evening before. */
-      draftTechnician: (technician: string) => `${technician}, a draft until the evening before`,
+      draftTechnician: (technician: string) => keptWhole(`${technician}, a draft until the evening before`),
       outcomes: {
         booked: "Booked.",
         being_booked: "Booked.",
-        awaiting_payment: (amount: string, until: string) => `Payment link sent for ${amount}. Held until ${until}.`,
+        awaiting_payment: (amount: string, until: string) =>
+          keptWhole(`Payment link sent for ${amount}. Held until ${until}.`),
         /** Razorpay made the link and did not text it (a number messaging may not text): ops copy or send it. */
         not_texted: (amount: string, until: string) =>
-          `Payment link made for ${amount}, not texted. Held until ${until}.`,
+          keptWhole(`Payment link made for ${amount}, not texted. Held until ${until}.`),
       },
       /** What an "Already booked" refusal is about: the visit still to come, or a booking held on its link. */
       inTheWay: {
-        visit: (kind: string, when: string) => `A ${kind} is booked for ${when}.`,
-        held: (kind: string, when: string, until: string) => `A ${kind} for ${when} is held until ${until}, unpaid.`,
-        paid: (kind: string, when: string) => `A ${kind} for ${when} is paid and being booked.`,
+        visit: (kind: string, when: string) => keptWhole(`A ${kind} is booked for ${when}.`),
+        held: (kind: string, when: string, until: string) =>
+          keptWhole(`A ${kind} for ${when} is held until ${until}, unpaid.`),
+        paid: (kind: string, when: string) => keptWhole(`A ${kind} for ${when} is paid and being booked.`),
         letGo: "Let it go",
         /** Asked before a held booking is let go: its link stops working. */
         letGoAsk: "Let this booking go? Its payment link stops working.",
@@ -429,7 +437,7 @@ export const clients = {
         /** The same, where the link is written out nowhere else: it is given to copy by hand. */
         notCopiedHere: (url: string) => `Not copied. Copy it by hand: ${url}`,
         /** "7 am that day": a hold ending on its visit's own day. */
-        thatDay: (clock: string) => `${clock} that day`,
+        thatDay: (clock: string) => keptWhole(`${clock} that day`),
         lettingGo: "Letting go…",
         letGone: "Let go. Book again.",
         errors: {
@@ -470,14 +478,14 @@ export const clients = {
     cancel: {
       open: "Cancel",
       /** The button's whole name, since every row's says the same. */
-      openLabel: (visit: string) => `Cancel the visit of ${visit}`,
+      openLabel: (visit: string) => keptWhole(`Cancel the visit of ${visit}`),
       drawer: "Cancel visit",
-      title: (name: string) => `Cancel ${name}’s visit`,
+      title: (name: string) => keptWhole(`Cancel ${name}’s visit`),
       loading: "Checking refund…",
       unreadable: "Couldn’t check the refund.",
       retry: "Try again",
       paid: {
-        money: (amount: string, method: string) => `Paid ${amount} by ${method}.`,
+        money: (amount: string, method: string) => keptWhole(`Paid ${amount} by ${method}.`),
         credit: "Paid with a free service visit.",
         nothing: "Nothing paid.",
       },
@@ -489,10 +497,10 @@ export const clients = {
       free: "Free cancellation",
       clientTerms: "Late terms",
       /** "Free to the client: Rs. 1,234 goes back to their UPI." */
-      terms: (which: string, gives: string) => `${which}: ${gives}`,
+      terms: (which: string, gives: string) => keptWhole(`${which}: ${gives}`),
       gives: {
-        refund: (amount: string, to: string) => `${amount} refunded to their ${to}.`,
-        kept: (amount: string) => `${amount} kept.`,
+        refund: (amount: string, to: string) => keptWhole(`${amount} refunded to their ${to}.`),
+        kept: (amount: string) => keptWhole(`${amount} kept.`),
         restored: "free service visit returned.",
         lost: "free service visit used.",
         nothing: "nothing to refund.",
@@ -502,7 +510,7 @@ export const clients = {
       confirm: "Confirm cancellation",
       cancelling: "Cancelling…",
       /** "Cancelled. Rs. 1,234 goes back to their UPI." */
-      done: (gives: string) => `Cancelled. ${gives.charAt(0).toUpperCase()}${gives.slice(1)}`,
+      done: (gives: string) => keptWhole(`Cancelled. ${gives.charAt(0).toUpperCase()}${gives.slice(1)}`),
       termsChanged: "The free-change period has ended. Check the refund and try again.",
       errors: {
         not_permitted: NOT_PERMITTED,
@@ -520,8 +528,8 @@ export const clients = {
      */
     handClose: {
       open: "Close the visit",
-      openLabel: (visit: string) => `Close the visit of ${visit} by hand`,
-      title: (name: string) => `Close ${name}’s visit by hand`,
+      openLabel: (visit: string) => keptWhole(`Close the visit of ${visit} by hand`),
+      title: (name: string) => keptWhole(`Close ${name}’s visit by hand`),
       outcome: "Outcome",
       outcomes: { done: "Done", partial: "Partly done", no_show: "No-show" },
       started: "Started",
@@ -548,7 +556,7 @@ export const clients = {
       },
     },
     /** "9 am to 12 pm", as the dispatch drawer writes a window. */
-    time: (from: string, to: string) => `${from} to ${to}`,
+    time: (from: string, to: string) => keptWhole(`${from} to ${to}`),
     types: {
       consultation: "Consultation",
       first_fit: "First fit",
@@ -556,7 +564,7 @@ export const clients = {
       replacement: "Replacement",
     },
     /** "First fit · Mane Man Essential": the kind, and the service it was sold as where that says more. */
-    what: (kind: string, service: string | null) => (service === null ? kind : `${kind} · ${service}`),
+    what: (kind: string, service: string | null) => keptWhole(service === null ? kind : `${kind} · ${service}`),
     /** A visit to come, by where it stands, and one done, by how it was closed. */
     stages: {
       booked: "Booked",
@@ -585,7 +593,7 @@ export const clients = {
     refundColumn: "Refund",
     none: "No payments yet.",
     /** "Service visit of 22 Aug 2027", and a late fee named as one. */
-    visit: (type: string, date: string) => `${type} of ${date}`,
+    visit: (type: string, date: string) => keptWhole(`${type} of ${date}`),
     unlinked: "Payment",
     lateFee: "Late fee",
     refund: "Refund",
@@ -596,25 +604,25 @@ export const clients = {
       partially_refunded: "Partly refunded",
     },
     refundStates: { created: "Processing", processed: "Refunded", failed: "Failed" },
-    reference: (reference: string) => `Ref ${reference}`,
+    reference: (reference: string) => keptWhole(`Ref ${reference}`),
     /** Paid by UPI at the visit, under the bank's reference ops recorded. */
-    byUpi: (utr: string) => `By UPI, UTR ${utr}`,
+    byUpi: (utr: string) => keptWhole(`By UPI, UTR ${utr}`),
     /** What a late change or a no-show's charge kept of the payment: "Rs. 1,234 kept, cancelled late". */
-    kept: (amount: string, why: string) => `${amount} kept, ${why}`,
+    kept: (amount: string, why: string) => keptWhole(`${amount} kept, ${why}`),
     keptFor: { cancelled: "cancelled late", moved: "moved late", no_show: "not home" },
     // A discount code on a payment, which no board draws.
     /** "Code AUDTEST, Rs. 100 off", beneath what the payment was for. */
-    code: (applied: string) => `Code ${applied}`,
+    code: (applied: string) => keptWhole(`Code ${applied}`),
     /** A payment refunded by ops, with why: one made twice. */
     refundOpen: "Refund",
-    refundLabel: (amount: string) => `Refund ${amount} of this payment`,
+    refundLabel: (amount: string) => keptWhole(`Refund ${amount} of this payment`),
     refundReason: "Why",
     refundAmount: "Amount, Rs.",
     /** What is wrong with the amount typed: more than is left, or nothing. */
-    refundAmountOver: (left: string) => `No more than ${left}.`,
+    refundAmountOver: (left: string) => keptWhole(`No more than ${left}.`),
     refundAmountNone: "Enter an amount.",
-    refundConfirm: (amount: string) => `Refund ${amount}`,
-    refundAsked: (amount: string) => `Refund of ${amount} on its way.`,
+    refundConfirm: (amount: string) => keptWhole(`Refund ${amount}`),
+    refundAsked: (amount: string) => keptWhole(`Refund of ${amount} on its way.`),
     refundErrors: {
       refund_not_due: "Already refunded, or a refund is on its way.",
       paid_by_upi: "Paid by UPI at the visit: refund it by UPI from the bank.",
@@ -634,7 +642,7 @@ export const clients = {
     none: "No payment links yet.",
     unsent: "Not sent",
     /** "Natural hair system, visit of 25 Sep 2027". */
-    what: (product: string, day: string | null) => (day === null ? product : `${product}, visit of ${day}`),
+    what: (product: string, day: string | null) => keptWhole(day === null ? product : `${product}, visit of ${day}`),
     states: {
       making: "Creating…",
       open: "Unpaid",
@@ -642,8 +650,8 @@ export const clients = {
       refused: "Refused by Razorpay",
       lapsed: "Closed unpaid",
     },
-    paidOn: (date: string) => `Paid ${date}`,
-    reference: (reference: string) => `Ref ${reference}`,
+    paidOn: (date: string) => keptWhole(`Paid ${date}`),
+    reference: (reference: string) => keptWhole(`Ref ${reference}`),
     copy: "Copy link",
     copied: "Copied",
   },
@@ -653,7 +661,7 @@ export const clients = {
     columns: ["Visit", "Invoice"],
     none: "No invoices yet.",
     states: { to_raise: "Not raised", draft: "Draft in Books", issued: "Sent" },
-    sentOn: (date: string) => `Sent ${date}`,
+    sentOn: (date: string) => keptWhole(`Sent ${date}`),
   },
   /** Putting a client's free service visits right by hand (POST /api/clients/{id}/credits). */
   credits: {
@@ -662,15 +670,16 @@ export const clients = {
     /** The card's rows, as the redesign draws them: Left "2 visits", Use by "3 Jan 2028". */
     left: "Left",
     none: "None",
-    visits: (count: number) => `${String(count)} ${Math.abs(count) === 1 ? "visit" : "visits"}`,
+    visits: (count: number) => keptWhole(`${String(count)} ${Math.abs(count) === 1 ? "visit" : "visits"}`),
     useBy: "Use by",
     from: "From",
     /** Where the visits held came from: "1 referral reward; 1 remedy, technician late". */
     origins: {
-      referral: (visits: number) => `${String(visits)} referral ${visits === 1 ? "reward" : "rewards"}`,
-      remedy: (visits: number, why: string) => `${String(visits)} ${visits === 1 ? "remedy" : "remedies"}, ${why}`,
-      ops: (visits: number) => `${String(visits)} given by ops`,
-      import: (visits: number) => `${String(visits)} carried over`,
+      referral: (visits: number) => keptWhole(`${String(visits)} referral ${visits === 1 ? "reward" : "rewards"}`),
+      remedy: (visits: number, why: string) =>
+        keptWhole(`${String(visits)} ${visits === 1 ? "remedy" : "remedies"}, ${why}`),
+      ops: (visits: number) => keptWhole(`${String(visits)} given by ops`),
+      import: (visits: number) => keptWhole(`${String(visits)} carried over`),
     },
     change: "Add, or remove with a minus",
     reason: "Reason",
@@ -681,9 +690,11 @@ export const clients = {
     save: "Save free visits",
     /** The change refused, with what they hold: no more can be taken away. */
     tooMany: (most: number, held: number) =>
-      `Enter -${String(most)} to ${String(most)}. They have ${String(held)} left, so remove at most ${String(held)}.`,
+      keptWhole(
+        `Enter -${String(most)} to ${String(most)}. They have ${String(held)} left, so remove at most ${String(held)}.`,
+      ),
     saving: "Saving…",
-    saved: (count: number) => `Done. They now have ${String(count)} ${count === 1 ? "visit" : "visits"}.`,
+    saved: (count: number) => keptWhole(`Done. They now have ${String(count)} ${count === 1 ? "visit" : "visits"}.`),
     errors: {
       not_permitted: NOT_PERMITTED,
       invalid_request: "Enter -12 to 12, not 0.",
@@ -742,7 +753,7 @@ export const clients = {
     title: "Package",
     label: "Current package",
     none: "None yet",
-    recommended: (name: string) => `${name}, as recommended`,
+    recommended: (name: string) => keptWhole(`${name}, as recommended`),
     errors: {
       not_found: "That package or client is gone. Here’s the latest.",
       not_permitted: NOT_PERMITTED,
@@ -757,7 +768,7 @@ export const clients = {
   atFault: {
     label: "Was the hair system at fault?",
     no: "No",
-    yes: (reason: string) => `Yes · ${reason}`,
+    yes: (reason: string) => keptWhole(`Yes · ${reason}`),
   },
   /** Every piece the client has been fitted with. */
   pieces: {
@@ -772,22 +783,22 @@ export const clients = {
       failure: "Came off",
     },
     /** A piece that has failed, as the board writes it: "24 Jun · base split at crown". */
-    failed: (date: string, reason: string | null) => (reason === null ? date : `${date} · ${reason}`),
+    failed: (date: string, reason: string | null) => keptWhole(reason === null ? date : `${date} · ${reason}`),
     /** A piece another took the place of: "Replaced 24 Jun". */
-    replaced: (date: string) => `Replaced ${date}`,
+    replaced: (date: string) => keptWhole(`Replaced ${date}`),
     /** Beneath a piece fitted with no label on it, under the code made for it, which can be written on it later. */
     noLabel: "No label",
     /** Marking one failed, and taking that back, for the reasons atFault offers. Our words. */
     failure: {
       mark: "Mark failed",
-      markLabel: (code: string) => `Mark ${code} failed`,
-      title: (code: string) => `Mark ${code} failed`,
+      markLabel: (code: string) => keptWhole(`Mark ${code} failed`),
+      title: (code: string) => keptWhole(`Mark ${code} failed`),
       reason: "Why it failed",
       pickReason: "Pick a reason",
       failedOn: "Day it failed",
       marking: "Marking…",
       undo: "Undo",
-      undoLabel: (code: string) => `Undo ${code} failed`,
+      undoLabel: (code: string) => keptWhole(`Undo ${code} failed`),
       undoing: "Undoing…",
       errors: {
         failure_reason: changed("That reason is no longer listed."),
@@ -811,11 +822,11 @@ export const clients = {
     title: "Hair profile",
     none: "No hair profile yet.",
     /** "21 Sep 2026 · Imran, at the consultation", as each version is headed. */
-    version: (date: string, by: string) => `${date} · ${by}`,
+    version: (date: string, by: string) => keptWhole(`${date} · ${by}`),
     /** What a field was in the version before, beside what it is now: "was 4", or "was blank" where it had none. */
-    was: (value: string | null) => (value === null ? "was blank" : `was ${value}`),
-    atVisit: (name: string, visit: string) => `${name}, at the ${visit.toLowerCase()}`,
-    byOps: (staff: string) => `${staff}, correction`,
+    was: (value: string | null) => keptWhole(value === null ? "was blank" : `was ${value}`),
+    atVisit: (name: string, visit: string) => keptWhole(`${name}, at the ${visit.toLowerCase()}`),
+    byOps: (staff: string) => keptWhole(`${staff}, correction`),
     unnamed: "A technician",
     aVisit: "visit",
     fit: "Fit spec",
@@ -862,28 +873,28 @@ export const clients = {
     product: "Hair system",
     invalid: "Check this field.",
     /** A value already recorded in another row, which the API would not take: "Check Base width, in." */
-    invalidIn: (rows: readonly string[]) => `Check ${rows.join(" and ")}.`,
+    invalidIn: (rows: readonly string[]) => keptWhole(`Check ${rows.join(" and ")}.`),
     failed: FAILED,
     moved: "The profile changed while you were editing. Review it and try again.",
     save: "Save new version",
   },
   photos: {
     locked: "Locked",
-    title: (name: string) => `Photos of ${name}`,
+    title: (name: string) => keptWhole(`Photos of ${name}`),
     /** The board's words, with the client's first name where it writes "Rohit". */
     warning: (_firstName: string) => "Viewing is logged.",
     open: "View photos",
     /** The state the board draws once they are open, with the time the API logged the opening, by its own clock. */
-    opened: (time: string) => `Open · logged ${time}`,
+    opened: (time: string) => keptWhole(`Open · logged ${time}`),
     /**
      * The board writes who opened them last ("AK · 19 Sep"); this
      * is the log it promises the city head, each opening before this one.
      */
     before: "Opened before",
-    beforeRow: (by: string, date: string, time: string) => `${by} · ${date}, ${time}`,
+    beforeRow: (by: string, date: string, time: string) => keptWhole(`${by} · ${date}, ${time}`),
     neverBefore: "Never opened before.",
     /** The earlier visits' photographs, fetched only when asked for. */
-    earlier: (visits: number) => `Show ${String(visits)} earlier ${visits === 1 ? "visit" : "visits"}`,
+    earlier: (visits: number) => keptWhole(`Show ${String(visits)} earlier ${visits === 1 ? "visit" : "visits"}`),
     angles: { front: "Front", top: "Top", left: "Left", right: "Right", hair: "Hair" },
     // The board draws one visit's five angles; a visit has a set before and a set after.
     phases: { before: "Before", after: "After" },
@@ -950,8 +961,8 @@ export const clients = {
      * with the client's latest one, which belongs beside their consents.
      */
     deletion: {
-      requested: (date: string) => `Deletion requested ${date}.`,
-      rejected: (date: string) => `Deletion requested ${date}, rejected.`,
+      requested: (date: string) => keptWhole(`Deletion requested ${date}.`),
+      rejected: (date: string) => keptWhole(`Deletion requested ${date}, rejected.`),
     },
   },
   /**
@@ -961,14 +972,14 @@ export const clients = {
   erasure: {
     title: "Erase client",
     open: "Erase",
-    openLabel: (name: string) => `Erase ${name}`,
-    confirmLabel: (name: string) => `Erasing ${name}`,
+    openLabel: (name: string) => keptWhole(`Erase ${name}`),
+    confirmLabel: (name: string) => keptWhole(`Erasing ${name}`),
     warning: "This erases them now. It can’t be undone.",
     /** The runbook's first step, "Check the request comes from the number's owner". */
     checked: "I’ve confirmed this with them, on their own number.",
     /** Erasure blanks the number, after which nobody can find the chat on the phone: ops tell them, then delete it. */
     chatDeleted: "I’ve told them, and deleted their chat on the WhatsApp phone.",
-    confirm: (name: string) => `Erase ${name}`,
+    confirm: (name: string) => keptWhole(`Erase ${name}`),
     erasing: "Erasing…",
     /** Why nothing was erased, and what ops may do about it. */
     owed: {
@@ -993,7 +1004,7 @@ export const clients = {
       title: "Erased client",
       /** Whose visit the panels that cancel or close one name. */
       whose: "the erased client",
-      on: (date: string) => `Erased on ${date}.`,
+      on: (date: string) => keptWhole(`Erased on ${date}.`),
     },
     errors: {
       not_permitted: NOT_PERMITTED,
@@ -1028,6 +1039,6 @@ export const clients = {
     noIssues: "None",
     /** "3, 1 open"; all of them open, "1, open". */
     issues: (raised: number, open: number) =>
-      open === raised ? `${String(raised)}, open` : `${String(raised)}, ${String(open)} open`,
+      keptWhole(open === raised ? `${String(raised)}, open` : `${String(raised)}, ${String(open)} open`),
   },
 } as const;

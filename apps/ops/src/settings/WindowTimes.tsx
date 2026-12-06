@@ -183,7 +183,7 @@ function Changes({ times, onWithdrawn }: { times: SlotTimes; onWithdrawn: () => 
   const last = times.changes.at(-1);
   const toCome = last !== undefined && last.applies_from !== times.in_force.applies_from;
   return (
-    <ul className={form.rules}>
+    <ul className={form.rules} data-table="">
       {times.changes.map((change) => (
         <li key={`${change.applies_from}-${change.set_at}`} className={form.rule}>
           {copy.setBy(shortDate(change.applies_from), whoWords(change.set_by), longDate(change.set_at))}

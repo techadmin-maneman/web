@@ -1,6 +1,7 @@
 // The Spend page's words (docs/decisions/0150-spend.md, 0288). No design draws it; every word here is ours.
 
 import { changed, FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
+import { keptWhole } from "@maneman/web-kit/kept-whole";
 
 export const spend = {
   title: "Spend",
@@ -31,7 +32,7 @@ export const spend = {
   find: "Find a campaign or note",
   remove: "Remove",
   /** "Remove: 20 November 2026 · Gurgaon · Rs. 12,345" */
-  removeLabel: (day: string, city: string, amount: string) => `Remove: ${day} · ${city} · ${amount}`,
+  removeLabel: (day: string, city: string, amount: string) => keptWhole(`Remove: ${day} · ${city} · ${amount}`),
   importOne: "Import CSV",
   import: {
     platform: "Ad account",
@@ -39,17 +40,17 @@ export const spend = {
     file: "Report, broken down by day",
     fileHint: "Google Ads: Day, Campaign, Cost. Meta: Day, Campaign name, Amount spent (INR).",
     /** "31 rows · Rs. 48,210" */
-    read: (rows: number, amount: string) => `${String(rows)} ${rows === 1 ? "row" : "rows"} · ${amount}`,
+    read: (rows: number, amount: string) => keptWhole(`${String(rows)} ${rows === 1 ? "row" : "rows"} · ${amount}`),
     submit: "Import",
     /** What Import waits for, said beneath it. */
     missing: "Choose the report’s file.",
     importing: "Importing…",
     /** "31 rows imported." */
-    done: (rows: number) => `${String(rows)} ${rows === 1 ? "row" : "rows"} imported.`,
+    done: (rows: number) => keptWhole(`${String(rows)} ${rows === 1 ? "row" : "rows"} imported.`),
     header: "No Day, Campaign and Cost columns found.",
     empty: "No spend in this file.",
     /** "Line 12: write the day as 2026-11-20." */
-    day: (line: number) => `Line ${String(line)}: write the day as 2026-11-20.`,
+    day: (line: number) => keptWhole(`Line ${String(line)}: write the day as 2026-11-20.`),
   },
   errors: {
     day: "Choose a day in the last thirteen months.",

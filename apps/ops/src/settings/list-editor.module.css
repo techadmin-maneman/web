@@ -43,11 +43,11 @@
   gap: var(--sp-8);
 }
 
-/* In line with Change, at the foot of the item's row: centred on it at a desk, where they are smaller. */
+/* In line with Change, at the foot of the item's row: centred on its line at a desk, where they are smaller. */
 .moves {
   display: flex;
   gap: var(--sp-4);
-  padding-bottom: calc(var(--sp-8) + (var(--tap) - var(--ops-row)) / 2);
+  padding-bottom: calc(var(--sp-8) + (var(--sp-20) - var(--ops-row)) / 2);
 }
 
 /* Each an icon at a table row's height. */
@@ -66,9 +66,12 @@
     padding-inline-end: 0;
   }
 
+  /* Their icons as far over the rule as the item's name is under the rule above, each finger's square reaching past
+     them into the row's room, a little past the rule. */
   .moves {
     justify-self: end;
-    padding-bottom: var(--sp-8);
+    padding-bottom: 0;
+    margin-bottom: calc(var(--sp-8) - (var(--tap) - var(--sp-20)) / 2);
   }
 
   .move {
@@ -80,8 +83,9 @@
   border-bottom: 0;
 }
 
+/* Its rule the last item's own, as each item's is, so that item stands midway between its rules too. */
 .retired {
-  margin: var(--sp-16) 0 0;
+  margin: 0;
   padding-top: var(--sp-12);
   border-top: var(--hairline) solid var(--ui-line);
 }

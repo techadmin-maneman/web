@@ -18,6 +18,7 @@ import { PageHead } from "../../apps/ops/src/frame/PageHead.tsx";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 import { answered } from "./render-hook.ts";
 import { contractChecked } from "./contract-fetch.ts";
+import { plain } from "../node/front-ends/plain-text.ts";
 
 const PERSON = "11111111-1111-4111-8111-111111111111";
 const LINK = "33333333-3333-4333-8333-333333333333";
@@ -187,7 +188,7 @@ describe("Campaign links", () => {
 
     expect(page.textContent).toContain("Green Valley Towers");
     expect(page.textContent).toContain(GREEN_VALLEY.short_link);
-    expect(page.textContent).toContain("Rs. 5,000");
+    expect(plain(page.textContent)).toContain("Rs. 5,000");
 
     await click(linksCopy.newSociety);
     fill(linksCopy.society.name, "Palm Grove");
@@ -199,7 +200,7 @@ describe("Campaign links", () => {
     fill(linksCopy.landing, "home");
     await click(linksCopy.make);
 
-    expect(sent).toEqual([
+    expect(plain(sent)).toEqual([
       {
         path: "/api/campaign-links",
         body: {

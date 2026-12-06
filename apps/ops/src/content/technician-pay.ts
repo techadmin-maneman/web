@@ -3,10 +3,11 @@
 
 import { dayMonth, fullMonth, indiaClock, indiaDate } from "@maneman/web-kit/dates";
 import { changed, FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
+import { keptWhole } from "@maneman/web-kit/kept-whole";
 
 export const technicianPay = {
   /** The rate refused, with the most a visit may pay. */
-  amountUpTo: (most: string) => `Enter whole rupees, up to ${most} a visit.`,
+  amountUpTo: (most: string) => keptWhole(`Enter whole rupees, up to ${most} a visit.`),
   kinds: {
     consultation: "Consultation",
     one_visit: "Consultation and fit",
@@ -24,11 +25,11 @@ export const technicianPay = {
     grade: "Grade",
     technicians: "Technicians",
     /** A row's name, read as what pressing it does. */
-    open: (grade: string) => `Open ${grade}`,
+    open: (grade: string) => keptWhole(`Open ${grade}`),
     /** A city's cell with no rate of its own: every city's stands in. */
-    inherited: (amount: string) => `${amount} (every city)`,
-    later: (amount: string, date: string) => `${amount} from ${date}`,
-    laterNone: (date: string) => `None from ${date}`,
+    inherited: (amount: string) => keptWhole(`${amount} (every city)`),
+    later: (amount: string, date: string) => keptWhole(`${amount} from ${date}`),
+    laterNone: (date: string) => keptWhole(`None from ${date}`),
     /** Every rate a grade was given, in its record beneath the rates now. */
     history: {
       title: "Every rate set",
@@ -52,7 +53,7 @@ export const technicianPay = {
     /** A technician with no grade is paid nothing for their visits until they have one. */
     noGrade: "No grade, so not paid",
     /** A row's name, read as what pressing it does. */
-    open: (name: string) => `Open ${name}`,
+    open: (name: string) => keptWhole(`Open ${name}`),
   },
   /** A technician's grade from a day, and the grades they were given before. */
   grading: {
@@ -60,7 +61,7 @@ export const technicianPay = {
     from: "Starts",
     none: "No grade",
     notPaid: "No grade, so not paid",
-    later: (grade: string, date: string) => `${grade} from ${date}`,
+    later: (grade: string, date: string) => keptWhole(`${grade} from ${date}`),
     fromToday: "A grade starts today or later.",
     /** The grade every technician held before grades had a start day. */
     always: "From the start",
@@ -68,14 +69,14 @@ export const technicianPay = {
       title: "Grades",
       from: "From",
       setBy: "Set",
-      setOn: (who: string, day: string) => `${who}, ${day}`,
+      setOn: (who: string, day: string) => keptWhole(`${who}, ${day}`),
     },
   },
   form: {
     addTitle: "Add a grade",
     name: "Name",
     /** The heading over a grade's rates in its record: "Rates in Delhi", "Rates in every city". */
-    ratesIn: (city: string | null) => (city === null ? "Rates in every city" : `Rates in ${city}`),
+    ratesIn: (city: string | null) => keptWhole(city === null ? "Rates in every city" : `Rates in ${city}`),
     from: "Starts",
     add: "Add",
   },
@@ -91,7 +92,8 @@ export const technicianPay = {
     columns: ["Technician", "City", "Visit", "Visits", "Rate", "Amount"],
     noCity: "No city",
     /** Beside the page's title: the month shown, and whether it is still running. */
-    monthHead: (month: string, current: boolean) => (current ? `${fullMonth(month)}, so far` : fullMonth(month)),
+    monthHead: (month: string, current: boolean) =>
+      keptWhole(current ? `${fullMonth(month)}, so far` : fullMonth(month)),
     /** The table's columns, a row each technician, as the redesign draws them. */
     technician: "Technician",
     grade: "Grade",
@@ -107,10 +109,10 @@ export const technicianPay = {
     /** Beneath an amount, where a visit had no rate: the amount leaves it out. */
     unpriced: "Some visits have no rate",
     /** A technician's name opens their lines, by city and rate, as the CSV has them. */
-    openLabel: (name: string) => `Open ${name}’s pay by visit`,
+    openLabel: (name: string) => keptWhole(`Open ${name}’s pay by visit`),
     lineColumns: ["City", "Visit", "Visits", "Rate", "Amount"],
     noRate: "No rate",
-    totalOf: (count: number) => `${String(count)} ${count === 1 ? "technician" : "technicians"}`,
+    totalOf: (count: number) => keptWhole(`${String(count)} ${count === 1 ? "technician" : "technicians"}`),
     /** Above the month: those with no grade, whose visits are not paid. */
     ungraded: (names: readonly string[]) =>
       names.length === 1
@@ -124,10 +126,11 @@ export const technicianPay = {
       sentNow: "Sent to payroll.",
       /** When it went, and who sent it; `by` is null for the monthly run. */
       sent: (at: string, by: string | null) =>
-        `Sent to payroll ${dayMonth(indiaDate(at))}, ${indiaClock(at)}${by === null ? "" : `, by ${by}`}.`,
-      withoutRate: (names: readonly string[]) => `Not sent for visits with no rate: ${names.join(", ")}.`,
-      notInFrappe: (names: readonly string[]) => `Not set up in payroll, so not sent: ${names.join(", ")}.`,
-      refused: (count: number) => `Payroll refused ${String(count)} ${count === 1 ? "person" : "people"}. Send again.`,
+        keptWhole(`Sent to payroll ${dayMonth(indiaDate(at))}, ${indiaClock(at)}${by === null ? "" : `, by ${by}`}.`),
+      withoutRate: (names: readonly string[]) => keptWhole(`Not sent for visits with no rate: ${names.join(", ")}.`),
+      notInFrappe: (names: readonly string[]) => keptWhole(`Not set up in payroll, so not sent: ${names.join(", ")}.`),
+      refused: (count: number) =>
+        keptWhole(`Payroll refused ${String(count)} ${count === 1 ? "person" : "people"}. Send again.`),
       off: "Payroll isn’t connected here.",
     },
   },

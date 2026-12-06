@@ -2,6 +2,7 @@
 // No design draws them; every word here is ours.
 
 import { changed, FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
+import { keptWhole } from "@maneman/web-kit/kept-whole";
 
 export const foundUs = {
   title: "How they found us",
@@ -15,17 +16,17 @@ export const foundUs = {
   },
   /** "Google Ads · gurgaon-search · 12 Nov" */
   touch: (channel: string, campaign: string | null, day: string) =>
-    campaign === null ? `${channel} · ${day}` : `${channel} · ${campaign} · ${day}`,
+    keptWhole(campaign === null ? `${channel} · ${day}` : `${channel} · ${campaign} · ${day}`),
   /** "Society activation: Green Valley Towers" */
-  link: (name: string) => `Link: ${name}`,
+  link: (name: string) => keptWhole(`Link: ${name}`),
   notAsked: "Not asked yet",
   other: "In their words",
   sharing: "Shared, hashed",
-  stopped: (day: string) => `Stopped ${day}`,
+  stopped: (day: string) => keptWhole(`Stopped ${day}`),
   stopping: {
     open: "Stop sharing",
-    label: (name: string) => `Stop sharing ${name}’s details with Google and Meta`,
-    warning: (name: string) => `Stop sharing ${name}’s details with Google and Meta? This cannot be undone.`,
+    label: (name: string) => keptWhole(`Stop sharing ${name}’s details with Google and Meta`),
+    warning: (name: string) => keptWhole(`Stop sharing ${name}’s details with Google and Meta? This cannot be undone.`),
     confirm: "Stop sharing",
     sending: "Stopping…",
   },

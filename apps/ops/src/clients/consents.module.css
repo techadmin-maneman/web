@@ -35,3 +35,14 @@
   line-height: var(--lh-160);
   color: var(--status-warning);
 }
+
+/* First under the group's rule, where the group's own room is the gap. */
+.deletion:first-child {
+  margin-top: 0;
+}
+
+/* Download their data: its finger's square reaching past its words, so the line stands as a line of words does,
+   midway between the group's rule and Erase's. */
+.export {
+  margin-block: calc((var(--sp-24) - var(--tap)) / 2);
+}

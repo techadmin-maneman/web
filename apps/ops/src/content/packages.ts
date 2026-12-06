@@ -1,6 +1,7 @@
 // Settings · Packages (docs/decisions/0211-packages.md): each package's hair systems, service visit and replacement.
 
 import { FAILED, NOT_PERMITTED, OFFLINE } from "./common.ts";
+import { keptWhole } from "@maneman/web-kit/kept-whole";
 
 export const packagesCopy = {
   title: "Packages",
@@ -18,7 +19,7 @@ export const packagesCopy = {
     after: "Replacement due after, months",
   },
   /** A package added, a setting after its name not saved: why, said as the API said it; it is set below. */
-  addedWithout: (why: string) => `Added. Not saved: ${why}`,
+  addedWithout: (why: string) => keptWhole(`Added. Not saved: ${why}`),
   none: "No packages yet.",
   /** The chips over the list: the packages sold or still to be, those retired, or every one. */
   views: { label: "Show", current: "Current", retired: "Retired", all: "All" },
@@ -28,7 +29,9 @@ export const packagesCopy = {
   inclusive: "Prices include GST",
   /** Beneath the list: packages not yet sold for want of a priced hair system, named. */
   unsellable: (names: readonly string[]) =>
-    `${names.length < 2 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names.at(-1) ?? ""}`} can’t be sold until ${names.length === 1 ? "it has" : "they have"} a priced hair system.`,
+    keptWhole(
+      `${names.length < 2 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names.at(-1) ?? ""}`} can’t be sold until ${names.length === 1 ? "it has" : "they have"} a priced hair system.`,
+    ),
   /** The list's columns: each part's price, what a first fit comes to for the client, and what it leaves us. */
   columns: {
     name: "Package",
@@ -44,20 +47,20 @@ export const packagesCopy = {
   /** Which of the columns are figures, set right with their heads. */
   figureColumns: ["clients", "hairSystem", "service", "firstFit", "replacement", "cost", "margin"],
   /** A service visit's price and how often it comes: "Rs. 2,000 every 30 days". */
-  serviceEvery: (price: string, days: number) => `${price} every ${String(days)} days`,
+  serviceEvery: (price: string, days: number) => keptWhole(`${price} every ${String(days)} days`),
   /** When a replacement falls due: "After 6 months". Its price is a first fit's (ADR 0348). */
-  replacementAfter: (months: number) => `After ${String(months)} months`,
-  open: (name: string) => `Open ${name}`,
+  replacementAfter: (months: number) => keptWhole(`After ${String(months)} months`),
+  open: (name: string) => keptWhole(`Open ${name}`),
   status: {
     sold: "On sale",
     unpriced: "Not priced",
-    retiring: (from: string) => `Retiring ${from}`,
+    retiring: (from: string) => keptWhole(`Retiring ${from}`),
     retired: "Retired",
   },
   unpriced: "Not priced",
-  minutes: (minutes: number) => `${String(minutes)} min`,
-  days: (days: number) => `${String(days)} days`,
-  months: (months: number) => `${String(months)} months`,
+  minutes: (minutes: number) => keptWhole(`${String(minutes)} min`),
+  days: (days: number) => keptWhole(`${String(days)} days`),
+  months: (months: number) => keptWhole(`${String(months)} months`),
   /** The record's sections and rows. */
   sections: {
     package: "Package",
@@ -95,7 +98,7 @@ export const packagesCopy = {
     priceNeeded: "Whole rupees, Rs. 1 or more.",
     /** A hair system added, its price refused: why, and where it is set. */
     unpriced: (why: string) => `Added. Price not saved: ${why}`,
-    open: (name: string) => `Open ${name}`,
+    open: (name: string) => keptWhole(`Open ${name}`),
     spec: (spec: {
       readonly base_width_in: number;
       readonly base_length_in: number;
@@ -107,9 +110,9 @@ export const packagesCopy = {
       `${String(spec.grey_percent)}% grey · ${String(spec.density_percent)}% density`,
     /** Its row's name, "8 × 10 in · #1B", with its blend beneath. */
     size: (spec: { readonly base_width_in: number; readonly base_length_in: number; readonly colour: string }) =>
-      `${String(spec.base_width_in)} × ${String(spec.base_length_in)} in · #${spec.colour}`,
+      keptWhole(`${String(spec.base_width_in)} × ${String(spec.base_length_in)} in · #${spec.colour}`),
     blend: (spec: { readonly grey_percent: number; readonly density_percent: number }) =>
-      `${String(spec.grey_percent)}% grey · ${String(spec.density_percent)}% density`,
+      keptWhole(`${String(spec.grey_percent)}% grey · ${String(spec.density_percent)}% density`),
     offered: "On sale",
     retired: "Retired",
     none: "No hair systems yet. A first fit is sold once one has a price.",
@@ -124,10 +127,12 @@ export const packagesCopy = {
   foot: {
     retire: "Retire",
     retireAsk: (name: string) =>
-      `Stop selling ${name} from tomorrow? Clients already on it keep their service visits and replacements.`,
+      keptWhole(
+        `Stop selling ${name} from tomorrow? Clients already on it keep their service visits and replacements.`,
+      ),
     restore: "Sell again",
     delete: "Delete",
-    deleteAsk: (name: string) => `Delete ${name}? Nothing was sold under it, so nothing else changes.`,
+    deleteAsk: (name: string) => keptWhole(`Delete ${name}? Nothing was sold under it, so nothing else changes.`),
     sold: "Sold before, so it can be retired but not deleted.",
     up: "Move up",
     down: "Move down",
@@ -137,10 +142,10 @@ export const packagesCopy = {
     amount: "Price incl. GST, Rs.",
     gst: "GST, %",
     from: "From",
-    upcoming: (price: string, from: string) => `${price} from ${from}`,
-    takeBack: (from: string) => `Withdraw the price from ${from}`,
+    upcoming: (price: string, from: string) => keptWhole(`${price} from ${from}`),
+    takeBack: (from: string) => keptWhole(`Withdraw the price from ${from}`),
     withdraw: "Withdraw",
-    gstOf: (rupees: string, gst: number) => (gst === 0 ? rupees : `${rupees} incl. ${String(gst)}% GST`),
+    gstOf: (rupees: string, gst: number) => keptWhole(gst === 0 ? rupees : `${rupees} incl. ${String(gst)}% GST`),
   },
   errors: {
     name: "Use 2 to 46 letters, digits, spaces and . , ' ( ) & + / -, a letter or digit first.",

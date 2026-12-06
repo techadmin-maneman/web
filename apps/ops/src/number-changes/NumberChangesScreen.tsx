@@ -50,7 +50,7 @@ const copy = numberChanges.queue;
 
 /** The requests' columns by what each holds: the client, the old number and the new, the day asked, the check, and the
  * day to answer by. */
-const WIDTHS: readonly (ColumnWidth | undefined)[] = [undefined, "amount", "amount", "amount", "state", "amount"];
+const WIDTHS: readonly (ColumnWidth | undefined)[] = [undefined, "amount", "amount", "amount", undefined, "amount"];
 /** A row's kind in its id, as a task's link names it: "change-…". */
 const ROW = "change";
 /** A row's check cell, which says why its Approve is off. */

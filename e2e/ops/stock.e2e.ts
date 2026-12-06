@@ -573,7 +573,9 @@ async function catchPrints(page: Page): Promise<() => Promise<string[]>> {
     const printed: string[] = [];
     Object.assign(window, { printed });
     window.print = () => {
-      for (const label of document.querySelectorAll("#label-sheet > div")) printed.push(label.textContent);
+      // Each label's kept-whole spaces read as plain ones.
+      for (const label of document.querySelectorAll("#label-sheet > div"))
+        printed.push(label.textContent.replaceAll("\u00a0", " "));
       window.dispatchEvent(new Event("afterprint"));
     };
   });

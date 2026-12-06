@@ -1,9 +1,9 @@
 /*
  * The console's dark theme, as the November redesign draws it: the canvas, panels and words in its dark palette
- * (./tokens.css), the frame still navy. Its strong role, a filled button's, a ticked box's and a chosen tab's rule,
- * is drawn light, so each stands out on the dark panels. It follows the computer unless the person has chosen in the
- * account menu, which sets data-theme on <html> (../lib/theme.ts). CSS has no way to write the block once for both,
- * so it is written twice, alike.
+ * (./tokens.css), the frame still navy. Its strong role, a filled button's, a ticked box's, a chosen tab's rule and
+ * a chosen day, time or card, is drawn light, so each stands out on the dark panels. It follows the computer unless
+ * the person has chosen in the account menu, which sets data-theme on <html> (../lib/theme.ts). CSS has no way to
+ * write the block once for both, so it is written twice, alike.
  */
 
 :root[data-theme="dark"] {
@@ -65,6 +65,19 @@
   --pick-edge: var(--console-dark-control);
   --choice-edge: var(--console-dark-control);
   --time-name-colour: var(--console-dark-muted);
+  --pick-ground: var(--console-dark-sunk);
+  --pick-text: var(--console-dark-ink);
+  --pick-muted: var(--console-dark-muted);
+  --pick-on: var(--console-dark-ink);
+  --pick-on-text: var(--ink);
+  --pick-on-muted: var(--ink-500);
+  --choice-on: var(--console-dark-ink);
+  --choice-on-text: var(--ink);
+  --strip-off-ground: var(--console-dark-line-2);
+  --strip-off-text: var(--console-dark-muted);
+  --time-taken-ground: var(--console-dark-line-2);
+  --time-taken-text: var(--console-dark-muted);
+  --hero-scrim: var(--console-dark-scrim);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -127,5 +140,18 @@
     --pick-edge: var(--console-dark-control);
     --choice-edge: var(--console-dark-control);
     --time-name-colour: var(--console-dark-muted);
+    --pick-ground: var(--console-dark-sunk);
+    --pick-text: var(--console-dark-ink);
+    --pick-muted: var(--console-dark-muted);
+    --pick-on: var(--console-dark-ink);
+    --pick-on-text: var(--ink);
+    --pick-on-muted: var(--ink-500);
+    --choice-on: var(--console-dark-ink);
+    --choice-on-text: var(--ink);
+    --strip-off-ground: var(--console-dark-line-2);
+    --strip-off-text: var(--console-dark-muted);
+    --time-taken-ground: var(--console-dark-line-2);
+    --time-taken-text: var(--console-dark-muted);
+    --hero-scrim: var(--console-dark-scrim);
   }
 }

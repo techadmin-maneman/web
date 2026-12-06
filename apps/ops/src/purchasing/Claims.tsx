@@ -22,6 +22,7 @@ import type { Claim, SupplierClaims, Orders } from "./types.ts";
 import { Refusal } from "@maneman/ui/Refusal";
 import { RowHead } from "@maneman/ui/RowHead";
 import { purchasingApi } from "./purchasing-api.ts";
+import { WholeWords } from "@maneman/ui/WholeWords";
 
 /** Why it is claimed, with what a hair system's pieces failed where the claim names it. */
 const reasonWords = (claim: Claim) =>
@@ -99,7 +100,9 @@ function ClaimsTable({
                 </TextButton>
               </RowHead>
               <td>{supplierOf(claim.supplier_id)}</td>
-              <td>{copy.claims.item(claim.name, claim.quantity, claim.piece_code)}</td>
+              <td>
+                <WholeWords text={copy.claims.item(claim.name, claim.quantity, claim.piece_code)} />
+              </td>
               <td>{reasonWords(claim)}</td>
               <td>{standingOf(claim)}</td>
               <td className={FIGURE}>{valueOf(claim)}</td>

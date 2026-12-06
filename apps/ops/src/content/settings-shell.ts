@@ -1,3 +1,4 @@
+import { keptWhole } from "@maneman/web-kit/kept-whole";
 // The Settings words the console needs on every page: its pages' names and its groups', which the navigation and the
 // titles read, and how a role's place is said. The rest load with Settings' screens (./settings.ts).
 
@@ -49,5 +50,5 @@ export const settingsPageNames = {
 /** Where a role is given: "National", "NCR zone". */
 export const placePhrasing = {
   national: "National",
-  zone: (name: string) => `${name} zone`,
+  zone: (name: string) => keptWhole(`${name} zone`),
 };

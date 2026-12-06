@@ -235,7 +235,7 @@ const COLUMNS: readonly Column<SpendEntry>[] = [
     width: "short",
   },
   { label: copy.columns.note, sort: (entry) => entry.note ?? "" },
-  { label: copy.columns.by, sort: (entry) => whoWords(entry.entered_by), width: "short" },
+  { label: copy.columns.by, sort: (entry) => whoWords(entry.entered_by) },
 ];
 
 function SpendTable(props: { entries: readonly SpendEntry[]; mayRemove: boolean; onRemove: (id: string) => void }) {

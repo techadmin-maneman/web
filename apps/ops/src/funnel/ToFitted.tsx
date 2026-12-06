@@ -3,6 +3,7 @@
 // period's new clients fitted since and what each cost, the tiers fitted and why leads were lost.
 
 import { EmptyState } from "@maneman/ui/EmptyState";
+import { NoValue } from "@maneman/ui/NoValue";
 import { Panel } from "@maneman/ui/Panel";
 import { RowHead } from "@maneman/ui/RowHead";
 import { classes } from "@maneman/ui/classes";
@@ -40,18 +41,23 @@ export const tierWords = (tier: string): string => {
 /** The no-shows over the consultations done or missed. */
 export const noShowShare = (row: Row): string => copy.share(row.steps.no_shows, row.consults_done + row.steps.no_shows);
 
+/** A cell's words, or the console's mark for a value there is none of, as every table writes a gap. */
+const orNone = (line: string) => (line === "" ? <NoValue /> : line);
+
 function StepCells({ row }: { row: Row }) {
   const { steps } = row;
   return (
     <>
       <td className={FIGURE}>{quantity(steps.fitted)}</td>
-      <td className={FIGURE}>{copy.share(steps.fitted, row.consults_done)}</td>
-      <td className={FIGURE}>{noShowShare(row)}</td>
-      <td className={FIGURE}>{steps.first_reply_minutes === null ? "" : hoursAndMinutes(steps.first_reply_minutes)}</td>
+      <td className={FIGURE}>{orNone(copy.share(steps.fitted, row.consults_done))}</td>
+      <td className={FIGURE}>{orNone(noShowShare(row))}</td>
+      <td className={FIGURE}>
+        {steps.first_reply_minutes === null ? <NoValue /> : hoursAndMinutes(steps.first_reply_minutes)}
+      </td>
       <td className={FIGURE}>{quantity(steps.leads_fitted)}</td>
-      <td className={FIGURE}>{steps.leads_fitted === 0 ? "" : roundRupees(row.spend / steps.leads_fitted)}</td>
-      <td>{copy.counts(steps.tiers.map((each) => ({ name: tierWords(each.tier), clients: each.clients })))}</td>
-      <td>{copy.counts(steps.lost.map((each) => ({ name: each.reason, clients: each.clients })))}</td>
+      <td className={FIGURE}>{steps.leads_fitted === 0 ? <NoValue /> : roundRupees(row.spend / steps.leads_fitted)}</td>
+      <td>{orNone(copy.counts(steps.tiers.map((each) => ({ name: tierWords(each.tier), clients: each.clients }))))}</td>
+      <td>{orNone(copy.counts(steps.lost.map((each) => ({ name: each.reason, clients: each.clients }))))}</td>
     </>
   );
 }
