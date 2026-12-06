@@ -152,7 +152,7 @@ function MobileStep(props: { first: FirstStep; onBack: () => void }) {
         <MobileInput
           prefix="+91"
           id="book-you-mobile"
-          className={styles.field}
+          className={`${styles.field ?? ""} ${styles.mobile ?? ""}`}
           value={form.fields.mobile}
           aria-required="true"
           aria-invalid={bad}

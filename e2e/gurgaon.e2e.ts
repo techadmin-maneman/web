@@ -6,6 +6,7 @@ import type { Locator, Page } from "@playwright/test";
 import { expect, NUMBER_CODE, NUMBER_CODE_ID, test } from "./support.ts";
 import { booking, founderFilm, founderNote, gurgaonFilms, hero, numberCode, tryOn } from "../site/src/content/site.ts";
 import { referral } from "../site/src/content/referral.ts";
+import { LANDING_LINE } from "../src/config/notices.ts";
 import {
   AGREE_TERMS,
   bookServed,
@@ -188,6 +189,10 @@ test("books in the hero one field at a time, moving nothing, and /book goes on a
   const rowAt = await top(form.button(booking.next));
   const titleAt = await top(form.title);
   const fieldWidth = (await size(form.name)).width;
+  // The line beneath the name and the number, and the button beside them, stay as the form moves on to the number.
+  const line = form.part.locator("p", { hasText: LANDING_LINE.before });
+  const lineAt = await top(line);
+  const buttonSize = await size(form.button(booking.next));
   const stays = async (button: string) => {
     expect(await top(form.button(button))).toBe(rowAt);
     expect(await top(form.title)).toBe(titleAt);
@@ -201,6 +206,9 @@ test("books in the hero one field at a time, moving nothing, and /book goes on a
   await form.press(booking.next);
   await expect(form.mobile).toBeFocused();
   await stays(booking.next);
+  expect(await top(line)).toBe(lineAt);
+  expect(await size(form.button(booking.next))).toEqual(buttonSize);
+  expect((await size(form.mobile.locator("xpath=.."))).height).toBe(buttonSize.height);
 
   await form.mobile.fill("98100");
   await form.press(booking.next);
