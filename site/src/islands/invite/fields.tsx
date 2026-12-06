@@ -270,7 +270,7 @@ function markedLine(marked: number): string | null {
  */
 export function Send(props: {
   failure: string | null;
-  /** Said first, before why it failed: what the failure undid. */
+  /** Said first, before why it failed: what the failure undid. Not said with the count of marked fields. */
   before?: string | null;
   /** How many fields the form marks as wrong. */
   marked: number;
@@ -278,8 +278,9 @@ export function Send(props: {
   label: string;
   sendingLabel: string;
 }) {
-  const line = markedLine(props.marked) ?? props.failure;
-  const before = props.before ?? null;
+  const counted = markedLine(props.marked);
+  const line = counted ?? props.failure;
+  const before = counted === null ? (props.before ?? null) : null;
   return (
     <div class={shared.send}>
       <div aria-live="polite">
