@@ -146,11 +146,16 @@ read in the first month (plan, Risks 3) and the rate lowered if recordings near 
   `[console]`. Fields read: `id`, `name`, `description`, `deleted`, `is_static`, `is_calculating`,
   `last_calculation` (ISO 8601), `count`. The project holds one cohort today, PostHog's own "Internal / Test users".
 - **Recalculation:** "Internal / Test users" was last calculated at 21:12 UTC; the sync reads a cohort only when its
-  `last_calculation` is newer than what we hold and it is not `is_calculating`.
+  `last_calculation` is different from what we hold and it is not `is_calculating`.
 - **A cohort's keys:** HogQL `SELECT distinct_id FROM person_distinct_ids WHERE person_id IN COHORT <id>`, columns
   `["distinct_id"]`. A cohort PostHog no longer has answers 400 `{"type":"validation_error","code":"hogql_query_error",
 "detail":"Could not find cohort with ID …"}`.
 - **A key's recent events:** HogQL `SELECT event, timestamp, properties.$session_id FROM events WHERE distinct_id = {key}
 ORDER BY timestamp DESC LIMIT 10` with `values: { key }`; types `String`, `DateTime64(6, 'UTC')`, `Nullable(String)`.
+- **As built (6 Dec, after review):** the list is read a page at a time (`?limit=100&offset=<n>`, its `next` null on
+  the last); a cohort's keys are ours alone, `AND match(distinct_id, '^[0-9a-f]{32}$') ORDER BY distinct_id LIMIT
+10001`; a key's events are its person's, `WHERE person_id IN (SELECT person_id FROM person_distinct_ids WHERE
+distinct_id = {key})`, so pages opened before PostHog was told the key count. All three answered 200 under the
+  Worker key.
 - **Links:** a person `https://eu.posthog.com/project/384810/person/<key>`; a recording
   `https://eu.posthog.com/project/384810/replay/<session id>`.

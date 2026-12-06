@@ -166,5 +166,5 @@ name or a number.
   "PostHog").
 - **Cohorts in the console** ([ADR 0366](decisions/0366-posthog-cohorts-in-the-console.md)): a cohort whose
   description in PostHog holds `[console]` is brought into Growth › Cohorts every hour, with the clients we know in it;
-  a client's page (How they found us) and Care's panel beside a chat give their cohorts and newest named actions,
-  each with its recording.
+  a client's page (How they found us) gives their cohorts and newest named actions, each with its recording, and
+  Care's panel beside a chat their cohorts and newest action.
