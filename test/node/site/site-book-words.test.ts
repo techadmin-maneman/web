@@ -38,8 +38,8 @@ describe("/book's lengths", () => {
     expect(oneVisit.filter((line) => LENGTH.test(line))).toEqual([]);
   });
 
-  // A deploy's build lays the console's length over it (scripts/lib/site-words.ts); a build without one says this.
-  it("say the one visit's length the console begins at", () => {
+  // A deploy's build lays the console's length over it (scripts/lib/site-words.ts), though no line reads it.
+  it("keep the one visit's length the console begins at, for a build to lay over", () => {
     expect(visitLength.oneVisit).toBe(lengthWords(ONE_VISIT_MINUTES));
   });
 

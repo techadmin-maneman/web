@@ -85,7 +85,7 @@ describe("the visit lengths", () => {
     expect((await fetchSiteBuild("production", {}, fetcher)).words).toEqual({});
   });
 
-  // But the one visit's, which /book says as long as the console books one for.
+  // But the one visit's, laid over the site's own as long as the console books one for, though no line names it.
   it("say the one visit as long as ops book it for", async () => {
     const { fetcher } = answering({ id: null, words: {}, one_visit_minutes: 150 });
     expect((await fetchSiteBuild("production", {}, fetcher)).words).toEqual({ [ONE_VISIT]: "2 hours 30 minutes" });
