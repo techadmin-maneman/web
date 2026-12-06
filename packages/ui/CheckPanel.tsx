@@ -30,7 +30,7 @@ interface Props {
 }
 
 /** One line of the check: what changes, the old beside the new. */
-function CheckLine({ children }: { children: ReactNode }) {
+export function CheckLine({ children }: { children: ReactNode }) {
   return <p className={look.line}>{children}</p>;
 }
 

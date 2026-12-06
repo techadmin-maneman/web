@@ -4,6 +4,7 @@
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { useFocusOnMount } from "@maneman/ui/useFocusOnMount";
+import { MessagePreview } from "@maneman/ui/MessagePreview";
 import { Toast } from "@maneman/ui/Toast";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { capsLook } from "@maneman/ui/Caps";
@@ -59,7 +60,7 @@ export function LaunchPanel(props: Props) {
         </ul>
       )}
       {props.children}
-      <p className={shared.message}>{copy.message(area ?? copy.eachArea, bookingUrl)}</p>
+      <MessagePreview>{copy.message(area ?? copy.eachArea, bookingUrl)}</MessagePreview>
       {done !== null && <Toast>{done}</Toast>}
       {done === null && (
         <div className={shared.actions}>

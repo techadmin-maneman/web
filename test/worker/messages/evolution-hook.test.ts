@@ -267,6 +267,25 @@ describe("a STOP reply (messages.upsert)", () => {
     },
   );
 
+  it("records nothing, and answers nothing, where their latest word on each is already no", async () => {
+    for (const purpose of ["whatsapp_visits", "whatsapp_launches"]) {
+      await env.DB.prepare(
+        `INSERT INTO consents (id, person_id, purpose, notice_version, granted, created_at, source)
+         VALUES (?1, 'p1', ?2, 'v1', 0, '2026-09-02T00:00:00Z', 'site_booking')`,
+      )
+        .bind(crypto.randomUUID(), purpose)
+        .run();
+    }
+
+    await postWithQueue(incoming("STOP"));
+
+    expect(await latestConsents()).toEqual([
+      { purpose: "whatsapp_launches", granted: 0, source: "site_booking" },
+      { purpose: "whatsapp_visits", granted: 0, source: "site_booking" },
+    ]);
+    expect(await answers()).toEqual([]);
+  });
+
   it("answers a second STOP with nothing, and records nothing more", async () => {
     await postWithQueue(incoming("STOP"));
     await postWithQueue(incoming("STOP"));
@@ -309,11 +328,36 @@ describe("a STOP reply (messages.upsert)", () => {
     expect(await answers()).toEqual([]);
   });
 
-  it("answers no one who had agreed to nothing", async () => {
+  // Their STOP is still their no, so no one calls them on it (docs/posthog/PLAN.md, 3.4).
+  it("records a STOP from one who had agreed to nothing as their no to each, and answers no one", async () => {
     await insertPerson("p2", "+919810000002");
     await postWithQueue(incoming("STOP", { remoteJid: "919810000002@s.whatsapp.net" }));
     expect(await answers()).toEqual([]);
     expect(queue.sent).toEqual([]);
+    const recorded = await env.DB.prepare(
+      "SELECT purpose, granted, source FROM consents WHERE person_id = 'p2' ORDER BY purpose",
+    ).all();
+    expect(recorded.results).toEqual([
+      { purpose: "whatsapp_launches", granted: 0, source: "whatsapp_stop" },
+      { purpose: "whatsapp_visits", granted: 0, source: "whatsapp_stop" },
+    ]);
+  });
+
+  it("withdraws what they gave, records their no to what they had not answered, and answers once", async () => {
+    await insertPerson("p3", "+919810000003");
+    await env.DB.prepare(
+      `INSERT INTO consents (id, person_id, purpose, notice_version, granted, created_at, source)
+       VALUES ('p3-visits', 'p3', 'whatsapp_visits', 'v1', 1, '2026-09-01T00:00:00Z', 'site_booking')`,
+    ).run();
+    await postWithQueue(incoming("STOP", { remoteJid: "919810000003@s.whatsapp.net", id: "3EB0PARTLY" }));
+    const recorded = await env.DB.prepare(
+      "SELECT purpose, granted, source FROM consents WHERE person_id = 'p3' AND granted = 0 ORDER BY purpose",
+    ).all();
+    expect(recorded.results).toEqual([
+      { purpose: "whatsapp_launches", granted: 0, source: "whatsapp_stop" },
+      { purpose: "whatsapp_visits", granted: 0, source: "whatsapp_stop" },
+    ]);
+    expect(await answers()).toEqual([{ state: "queued" }]);
   });
 
   it("logs no number and no text", async () => {

@@ -192,6 +192,9 @@ const HISTORY = [
   `INSERT OR IGNORE INTO usage_cohorts (posthog_id, name, posthog_count, synced_at)
    VALUES (1, 'Booked, never paid', 0, '${AGO}')`,
   `INSERT INTO usage_cohort_members (cohort_id, person_id, joined_at) SELECT 1, 'p-' || i, '${AGO}' FROM n`,
+  // Each client's cohort message, sent long ago (docs/decisions/0367-messaging-a-cohort.md).
+  `INSERT INTO cohort_sends (id, cohort_id, person_id, template, created_at)
+   SELECT 'cs-' || i, 1, 'p-' || i, 'cohort_app_v1', '${AGO}' FROM n`,
   `INSERT INTO retarget_signals (event_id, signal, subject_id, person_id, occurred_at, meta_state, meta_tries,
      meta_sent_at, ga4_state, ga4_tries, ga4_sent_at, created_at)
    SELECT 'tryon_look_shared.j-' || i, 'tryon_look_shared', 'j-' || i, 'p-' || i, '${AGO}', 'sent', 1, '${AGO}',

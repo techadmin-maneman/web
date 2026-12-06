@@ -150,6 +150,27 @@ export function auditStatementIfDeleted(
     .bind(...valuesOf(entry, now), deleted.value);
 }
 
+/**
+ * The entry for a cohort's sends inserted earlier in the same batch, each of which may write nothing, as one held back
+ * by the same send confirmed a moment before: its detail's `sent` counts those of `sendIds` that are there, and a send
+ * that wrote none has no entry.
+ */
+export function auditStatementCountingSends(
+  db: D1Database,
+  entry: AuditEntry,
+  now: Date,
+  sendIds: readonly string[],
+): D1PreparedStatement {
+  return db
+    .prepare(
+      `INSERT INTO audit_log (${COLUMNS})
+       SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8,
+         json_set(?9, '$.sent', (SELECT COUNT(*) FROM cohort_sends WHERE id IN (SELECT value FROM json_each(?10))))
+       WHERE EXISTS (SELECT 1 FROM cohort_sends WHERE id IN (SELECT value FROM json_each(?10)))`,
+    )
+    .bind(...valuesOf(entry, now), JSON.stringify(sendIds));
+}
+
 /** A ruling made once, as this request made it: the row it ruled on, and the ruling ID it wrote there. */
 export interface RulingClaim {
   readonly table: "no_show_cases" | "no_show_disputes";

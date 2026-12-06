@@ -89,7 +89,9 @@ export function Drawer(props: {
         )}
         <div className={styles.aside}>
           {props.aside}
-          {props.close !== null && (
+          {props.close === null ? (
+            <span className={styles.crossRoom} />
+          ) : (
             <IconButton d={ICONS.cross} size="md" label={props.close} onClick={props.onDismiss} />
           )}
         </div>

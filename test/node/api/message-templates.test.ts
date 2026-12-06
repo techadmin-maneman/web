@@ -3,6 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import {
+  COHORT_TEMPLATES,
   MESSAGE_CLASSES,
   messageClass,
   renderMessage,
@@ -76,9 +77,22 @@ describe("the link that stops a message", () => {
       fit_last_nudge: "whatsapp_launches",
       review_request: "whatsapp_launches",
       referral_nudge: "whatsapp_launches",
+      cohort_message: "whatsapp_launches",
     });
     for (const kind of Object.keys(STOP_LINKS)) expect(messageClass(kind), kind).toBe("automatic");
     expect(stopLinkPurpose("tryon_result")).toBeNull();
+  });
+
+  it("ends a cohort's message, sent under the launch alert's consent, with each template Growth may pick", () => {
+    expect(COHORT_TEMPLATES).toEqual(["cohort_consultation_v1", "cohort_app_v1"]);
+    const stopLink = "https://maneman.in/stop#t";
+    expect(renderWithStopLink("cohort_consultation_v1", ["Arjun", "https://maneman.in/book"], { stopLink })).toBe(
+      "Hi Arjun, still thinking it over?\nA free consultation at home answers every question. Book a time that suits " +
+        "you: https://maneman.in/book\n\nStop these messages: https://maneman.in/stop#t",
+    );
+    expect(renderMessage("cohort_app_v1", ["Arjun"])).toBe(
+      "Hi Arjun, pick up where you left off.\nEverything's waiting in the Mane Man app.",
+    );
   });
 
   it("goes on a line of its own at the end of the text, and only when there is one", () => {

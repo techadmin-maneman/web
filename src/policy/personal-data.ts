@@ -174,6 +174,11 @@ export const PERSONAL_COLUMNS: Readonly<Record<string, PersonalTable>> = {
     whyLeftOut: "Our keys; the export names each group instead.",
     erasure: { deletes: true, why: "Deleted, as when they turn measurement off: no group holds them." },
   },
+  cohort_sends: {
+    leftOut: ["id", "cohort_id", "person_id"],
+    whyLeftOut: "Our keys; the export names each group instead.",
+    erasure: { deletes: true, why: "Deleted, as their groups are; the messages keep their kind and date." },
+  },
   usage_events: {
     leftOut: ["id", "subject_id", "person_id", "tries", "next_at", "error"],
     whyLeftOut: "Our keys, and how each send to PostHog went.",

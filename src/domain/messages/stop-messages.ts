@@ -1,7 +1,7 @@
 // Stopping our WhatsApp messages without signing in, as easily as agreeing to them: the signed link a reminder or
 // the launch alert ends with withdraws the consent it was sent under, and a STOP reply withdraws both WhatsApp
 // consents and is answered once. A withdrawal is written only while the purpose is given, with its audit entry in
-// the same batch.
+// the same batch; a STOP also records a no, in that batch, to each purpose its sender had not answered.
 
 import type { Composed } from "./visit-message-text.ts";
 import { DAY_MS } from "../../lib/durations.ts";
@@ -9,7 +9,7 @@ import { firstNameOf } from "../../lib/names.ts";
 import { signToken, verifyToken, type SigningSecret } from "../../lib/signed-token.ts";
 import { isMessagePurpose, MESSAGE_PURPOSES, type ConsentSource, type MessagePurpose } from "../../policy/consents.ts";
 import { auditStatementIfWritten } from "../platform/audit.ts";
-import { recordConsent } from "../privacy/consents.ts";
+import { recordConsent, type ConsentRule } from "../privacy/consents.ts";
 import { queueMessage } from "./queued-messages.ts";
 
 /** How long a stop link works: a reminder may be read, and acted on, long after it came. */
@@ -58,15 +58,23 @@ interface Withdrawal {
   readonly now: Date;
 }
 
-/** One purpose's withdrawal and its audit entry, each written only while the person still gives it. */
-function withdrawalStatements(db: D1Database, withdrawal: Withdrawal, purpose: MessagePurpose) {
+/**
+ * One purpose's no and its audit entry, each written under the rule given: a withdrawal only while the person still
+ * gives it; a STOP's no to a purpose only while they have said nothing on it.
+ */
+function withdrawalStatements(
+  db: D1Database,
+  withdrawal: Withdrawal,
+  purpose: MessagePurpose,
+  rule: Extract<ConsentRule, "if_granted" | "if_undecided"> = "if_granted",
+) {
   const consent = recordConsent(db, {
     person: { id: withdrawal.personId },
     purpose,
     granted: false,
     notice: WITHDRAWAL_NOTICE,
     source: withdrawal.source,
-    rule: "if_granted",
+    rule,
     ipHash: withdrawal.ipHash,
     givenAt: withdrawal.now.toISOString(),
   });
@@ -85,20 +93,28 @@ function withdrawalStatements(db: D1Database, withdrawal: Withdrawal, purpose: M
   return { consent, audit };
 }
 
+type Write = ReturnType<typeof withdrawalStatements>;
+
+const statementsOf = (writes: readonly Write[]) => writes.flatMap(({ consent, audit }) => [consent.statement, audit]);
+
+/** The IDs of the consent rows a batch wrote, of the writes it began with: each write is its row, then its audit. */
+function writtenOf(writes: readonly Write[], results: readonly D1Result[]): string[] {
+  return writes
+    .filter((_write, index) => (results[index * 2]?.results.length ?? 0) > 0)
+    .map(({ consent }) => consent.id);
+}
+
 /** Withdraws each purpose the person still gives. Returns the IDs of the rows written: none if nothing was given. */
 export async function withdraw(db: D1Database, withdrawal: Withdrawal): Promise<string[]> {
   const writes = withdrawal.purposes.map((purpose) => withdrawalStatements(db, withdrawal, purpose));
-  const results = await db.batch(writes.flatMap(({ consent, audit }) => [consent.statement, audit]));
-  const written = writes.filter((_write, index) => {
-    const consentResult = results[index * 2];
-    return consentResult !== undefined && consentResult.results.length > 0;
-  });
-  return written.map(({ consent }) => consent.id);
+  return writtenOf(writes, await db.batch(statementsOf(writes)));
 }
 
 /**
- * A STOP reply from a number: withdraws what its person still gives, and queues the one answer saying so. Returns
- * the answer's ID, or null for a number that is no one's, an erased person, or nothing left to withdraw.
+ * A STOP reply from a number: withdraws what its person still gives, and queues the one answer saying so; and records
+ * their no to each of our WhatsApp messages they had said nothing on, answered by nothing, so no one calls them on it
+ * either (docs/posthog/PLAN.md, 3.4). Returns the answer's ID, or null for a number that is no one's, an erased person,
+ * or nothing left to withdraw.
  */
 export async function stopByReply(
   db: D1Database,
@@ -110,14 +126,19 @@ export async function stopByReply(
     .first<{ id: string }>();
   if (person === null) return null;
 
-  const withdrawn = await withdraw(db, {
+  const stop: Withdrawal = {
     personId: person.id,
     purposes: MESSAGE_PURPOSES,
     source: "whatsapp_stop",
     ipHash: null,
     requestId: input.requestId,
     now: input.now,
-  });
+  };
+  // One batch, as the inbox files a message once: each no to a purpose not answered reads the withdrawals before it,
+  // so a purpose just withdrawn is not written twice.
+  const withdrawals = stop.purposes.map((purpose) => withdrawalStatements(db, stop, purpose));
+  const undecided = stop.purposes.map((purpose) => withdrawalStatements(db, stop, purpose, "if_undecided"));
+  const withdrawn = writtenOf(withdrawals, await db.batch([...statementsOf(withdrawals), ...statementsOf(undecided)]));
   const [firstWithdrawal] = withdrawn;
   if (firstWithdrawal === undefined) return null;
 

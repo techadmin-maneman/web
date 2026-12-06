@@ -2,9 +2,9 @@
 // brings each about, as the conversions are (./conversion-upkeep.ts), and sent by the cron. Each is worked
 // out again from the client's records as they now stand: the conversions the same batch has just written, their first
 // fit booked and done, each refund Razorpay processed and each visit closed as a no-show. An issue raised is recorded
-// where it is raised (usageEventRow). Each is recorded once, by what it is. Nothing is recorded of an erased client,
-// whose milestones erasure deleted; one of a test record, a client who asked us to stop sharing or one who turned
-// measurement off is kept as skipped, with why.
+// where it is raised (usageEventRow), and a cohort's message as it leaves (cohortMessageUsageEvent). Each is recorded
+// once, by what it is. Nothing is recorded of an erased client, whose milestones erasure deleted; one of a test record,
+// a client who asked us to stop sharing or one who turned measurement off is kept as skipped, with why.
 
 import { BOOKED_AT, DONE, FIRST_OF, STANDING, UUID } from "./conversion-upkeep.ts";
 import { usageMeasuredSql } from "../analytics/usage-choice.ts";
@@ -115,4 +115,20 @@ export function usageEventRow(
        ON CONFLICT DO NOTHING`,
     )
     .bind(row.personId, row.at, row.event, row.subjectId);
+}
+
+/**
+ * "Cohort message sent", for a cohort's message as it leaves (src/queues/messaging.ts), dated then, so PostHog can show
+ * whether a message moved its cohort. One stopped on its way, its consent withdrawn or its client erased, is never told.
+ */
+export function cohortMessageUsageEvent(db: D1Database, sendId: string, sentAt: string): D1PreparedStatement {
+  return db
+    .prepare(
+      `${INSERT}
+       SELECT ${UUID}, 'cohort_message_sent', s.id, s.person_id, ?2, NULL, ${REST}
+       FROM cohort_sends s JOIN people p ON p.id = s.person_id LEFT JOIN person_attribution pa ON pa.person_id = p.id
+       WHERE s.id = ?1 AND p.erased_at IS NULL
+       ON CONFLICT DO NOTHING`,
+    )
+    .bind(sendId, sentAt);
 }

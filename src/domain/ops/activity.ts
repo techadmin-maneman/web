@@ -121,6 +121,7 @@ const ACTIVITY_SQL = `
                                  WHERE c.id = a.subject_id AND p.erased_at IS NULL)
       WHEN 'grievance' THEN (SELECT p.name FROM grievances g JOIN people p ON p.id = g.person_id
                               WHERE g.id = a.subject_id AND p.erased_at IS NULL)
+      WHEN 'cohort' THEN (SELECT name FROM usage_cohorts WHERE posthog_id = CAST(a.subject_id AS INTEGER))
     END AS subject_label
   FROM audit_log a
   WHERE (?1 IS NULL OR a.actor_kind = ?1)

@@ -6368,6 +6368,22 @@
     "reviewed": false
   },
   {
+    "key": "message:cohort_consultation_v1",
+    "surface": "message",
+    "group": "Messages",
+    "where": "cohort_consultation_v1",
+    "text": "Hi {{1}}, still thinking it over?\nA free consultation at home answers every question. Book a time that suits you: {{2}}",
+    "reviewed": false
+  },
+  {
+    "key": "message:cohort_app_v1",
+    "surface": "message",
+    "group": "Messages",
+    "where": "cohort_app_v1",
+    "text": "Hi {{1}}, pick up where you left off.\nEverything's waiting in the Mane Man app.",
+    "reviewed": false
+  },
+  {
     "key": "message:stop_link_v1",
     "surface": "message",
     "group": "Messages",

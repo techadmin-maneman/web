@@ -125,6 +125,7 @@ export const SETTINGS_PAGES = [
   { tab: "referrals", group: "growth", reads: "GET /api/settings", rules: ["referrals"] },
   { tab: "partners", group: "growth", reads: "GET /api/referral-channels" },
   { tab: "try-on", group: "growth", reads: "GET /api/settings", rules: ["tryon"] },
+  { tab: "cohorts", group: "growth", reads: "GET /api/settings", rules: ["cohorts"] },
   { tab: "words", group: "growth", reads: "GET /api/words" },
   { tab: "care-team", group: "care", reads: "GET /api/care-team" },
   { tab: "care-hours", group: "care", reads: "GET /api/settings", rules: ["care"] },

@@ -1126,6 +1126,293 @@ The client's consents and any deletion request. Ops read them and never grant on
 }
 ```
 
+### POST /api/cohorts/{id}/sends
+
+Send a cohort template to the members who take it: without confirm, who it would reach; with it, the send
+
+Request body:
+
+```json
+{
+  "$ref": "#/components/schemas/CohortSend"
+}
+```
+
+**200**: Who it would reach, or who it was sent to
+
+```json
+{
+  "$ref": "#/components/schemas/CohortSendResult"
+}
+```
+
+**400**: invalid_request
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: no such cohort, or it is no longer marked for the console
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**409**: template_awaiting: WhatsApp has not approved the template, so MSG91 would send none of it; nobody_to_send: confirmed, it found no one left to send it to, as they had it meanwhile or their reach changed
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "template_awaiting",
+                "nobody_to_send"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### GET /api/cohorts/{id}/calls
+
+A cohort's members the caller reaches by a call, not on WhatsApp, newest first
+
+**200**: The members to call
+
+```json
+{
+  "$ref": "#/components/schemas/CohortCalls"
+}
+```
+
+**400**: invalid_request
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: no such cohort, or it is no longer marked for the console
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
 ### GET /api/cohorts
 
 The PostHog cohorts marked for the console, with the caller's clients in each
@@ -41205,6 +41492,8 @@ Request body:
             "pincode_held",
             "already_served",
             "already_scheduled",
+            "template_awaiting",
+            "nobody_to_send",
             "service_exists",
             "last_of_kind",
             "service_retired",
@@ -44958,6 +45247,117 @@ Request body:
 }
 ```
 
+### CohortSendResult
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "members": {
+      "type": "integer",
+      "description": "The caller's clients in the cohort now."
+    },
+    "sending": {
+      "type": "integer",
+      "description": "Those it goes to on WhatsApp: who take news of launches there and had it not within the gap."
+    },
+    "to_call": {
+      "type": "integer",
+      "description": "Those to call instead, as GET /api/cohorts/{id}/calls lists."
+    },
+    "had_it": {
+      "type": "integer",
+      "description": "Those it would go to who had it within the gap, held back."
+    },
+    "sent": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "members",
+    "sending",
+    "to_call",
+    "had_it",
+    "sent"
+  ],
+  "additionalProperties": false
+}
+```
+
+### CohortSend
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "template": {
+      "type": "string",
+      "enum": [
+        "cohort_consultation_v1",
+        "cohort_app_v1"
+      ]
+    },
+    "confirm": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "template",
+    "confirm"
+  ],
+  "additionalProperties": false
+}
+```
+
+### CohortCalls
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "calls": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "city": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "mobile": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "city",
+          "mobile"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "calls"
+  ],
+  "additionalProperties": false
+}
+```
+
 ### Cohorts
 
 ```json
@@ -46201,6 +46601,8 @@ Request body:
             "pincode_held",
             "already_served",
             "already_scheduled",
+            "template_awaiting",
+            "nobody_to_send",
             "service_exists",
             "last_of_kind",
             "service_retired",
@@ -55692,6 +56094,7 @@ Request body:
         "client.sharing_stop",
         "client.lost",
         "client.lost_taken_back",
+        "cohort.send",
         "photo.view",
         "pincode.launch",
         "data.export",
@@ -62421,6 +62824,7 @@ Request body:
         "check_in_days",
         "referral_monthly_cap",
         "tryon_look_days",
+        "cohort_message_days",
         "leave_notice_min",
         "day_ahead_hour",
         "refused_messages",
@@ -62629,6 +63033,7 @@ Request body:
         "check_in_days",
         "referral_monthly_cap",
         "tryon_look_days",
+        "cohort_message_days",
         "leave_notice_min",
         "day_ahead_hour",
         "refused_messages",
