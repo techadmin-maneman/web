@@ -43,8 +43,8 @@ from WhatsApp's receipt for the message carrying it.
    the provider var `GA4_MP_PROVIDER`. A try-on whose page had no GA4 cookie is not sent to GA4.
 4. **Google Ads.** No conversion action. Google Ads reaches these visitors only through GA4 audiences shared with it.
    The site's `tryOnLabel` is removed.
-5. **The browser.** `tryon_complete` is removed. `try_on_started`, `try_on_gate_shown` and `try_on_claimed` stay, for
-   GA4's funnel alone: none reaches the Meta Pixel any more.
+5. **The browser.** `tryon_complete` is removed. `try_on_started`, `try_on_gate_shown`, `try_on_claimed` and
+   `try_on_failed` stay, for GA4's funnel alone: none reaches the Meta Pixel any more.
 6. **Who is never sent.** A test record, a person erased or who asked that nothing of theirs go to Google or Meta (Stop
    sharing lets their waiting signals go), a try-on claimed under a notice that did not tell of it (7), and a visitor
    who declined the cookie bar at the claim, whose GA4 IDs are never kept. Each platform's sends wait, are retried and
