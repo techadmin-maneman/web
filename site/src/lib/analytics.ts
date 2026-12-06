@@ -22,6 +22,7 @@
 // Pixel is never loaded on a page after it (CONSENT_KEY; ADR 0288).
 
 import { scriptAddress } from "@maneman/web-kit/trusted-scripts";
+import { CAMPAIGN_TAGS } from "@maneman/web-kit/usage-address";
 import type { BookingWindow } from "@rules/config/scheduling.ts";
 import { ANALYTICS_IDS } from "./analytics-ids.ts";
 import { ENVIRONMENT } from "./build.ts";
@@ -72,7 +73,6 @@ declare global {
 }
 
 /** Query parameters a page address may keep: the campaign tags, and outside production the preview switches. */
-const CAMPAIGN_TAGS = /^(utm_[a-z]+|gclid|gbraid|wbraid|fbclid)$/;
 const PREVIEW_SWITCHES = new Set(["state", "kind"]);
 const kept = (key: string) => CAMPAIGN_TAGS.test(key) || (ENVIRONMENT !== "production" && PREVIEW_SWITCHES.has(key));
 
