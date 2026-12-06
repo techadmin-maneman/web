@@ -77,3 +77,44 @@ describe("PostHog's capture", () => {
     expect(await createPostHogUsage(SETTINGS, { fetch, log }).send([BOOKED])).toMatchObject({ kind });
   });
 });
+
+describe("PostHog forgetting a person", () => {
+  const KEYED = { ...SETTINGS, apiKey: "phx_worker_key_for_tests" };
+
+  it("is one POST to the project's bulk delete, the Worker's key as a bearer, events and recordings too", async () => {
+    const { fetch, calls } = fakeFetch({
+      "https://eu.posthog.com/": () => json({ persons_queued_for_deletion: 1 }, 202),
+    });
+
+    expect(await createPostHogUsage(KEYED, { fetch, log }).forget(BOOKED.distinctId)).toEqual({ kind: "sent" });
+    expect(calls.map(({ method, url }) => [method, url])).toEqual([
+      ["POST", "https://eu.posthog.com/api/projects/384810/persons/bulk_delete/"],
+    ]);
+    expect(calls[0]?.headers.get("authorization")).toBe("Bearer phx_worker_key_for_tests");
+    expect(JSON.parse(calls[0]?.body ?? "{}")).toEqual({
+      distinct_ids: [BOOKED.distinctId],
+      delete_events: true,
+      delete_recordings: true,
+    });
+  });
+
+  it("holds, and calls nothing, while the Worker has no key", async () => {
+    const { fetch, calls } = fakeFetch({});
+
+    expect(await createPostHogUsage(SETTINGS, { fetch, log }).forget(BOOKED.distinctId)).toEqual({
+      kind: "held",
+      error: "no_api_key",
+    });
+    expect(calls).toEqual([]);
+  });
+
+  it.each([
+    [401, "held"],
+    [403, "held"],
+    [503, "failed"],
+  ])("answers a %i as %s", async (status, kind) => {
+    const { fetch } = fakeFetch({ "https://eu.posthog.com/": () => json({}, status) });
+
+    expect(await createPostHogUsage(KEYED, { fetch, log }).forget(BOOKED.distinctId)).toMatchObject({ kind });
+  });
+});

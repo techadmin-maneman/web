@@ -1,6 +1,6 @@
-// PostHog, for the milestones from our own records and each client's facts (docs/posthog/DESIGN.md), behind one
-// interface. Only this file knows which implementation runs; only posthog.ts knows PostHog. Switched off, or with no
-// project's token, it is null, and the milestones wait.
+// PostHog, for the milestones from our own records and each client's facts, and for forgetting a client
+// (docs/posthog/DESIGN.md), behind one interface. Only this file knows which implementation runs; only posthog.ts knows
+// PostHog. Switched off, or with no project's token, it is null, and the milestones wait.
 
 import type { UsageSettings } from "../../config/usage-settings.ts";
 import type { ServerUsageEvent } from "../../config/usage-events.ts";
@@ -52,6 +52,8 @@ export type UsageSendOutcome =
 
 export interface UsagePlatform {
   send(events: readonly UsageEventToSend[]): Promise<UsageSendOutcome>;
+  /** Deletes the person PostHog keeps under the key, with their events and recordings; held while there is no API key. */
+  forget(key: string): Promise<UsageSendOutcome>;
 }
 
 /** PostHog as POSTHOG_PROVIDER names it: the stub, none, or the real one where its token is there. */

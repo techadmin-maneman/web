@@ -34,6 +34,7 @@ function scripted(...answers: UsageSendOutcome[]) {
       sent.push(events);
       return Promise.resolve(answers.shift() ?? { kind: "sent" });
     },
+    forget: () => Promise.resolve({ kind: "sent" }),
   };
   return { sent, platform };
 }

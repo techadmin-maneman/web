@@ -2193,6 +2193,7 @@ export interface Rows {
     readonly facts_sent: string | null;
     readonly facts_sent_at: string | null;
     readonly forgotten_at: string | null;
+    readonly forget_from: string | null;
   };
   readonly vendor_breakers: {
     readonly vendor: string;

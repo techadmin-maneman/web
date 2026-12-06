@@ -2516,7 +2516,7 @@ Triggers: `people_client_by_payment`, `people_client_by_payment_given`.
 
 One row per person, keyed by mobile number. D1 owns the identity; the CRM's and Books' IDs are only references (ADR 0011, ADR 0110).
 
-Made by `0002_lead_path.sql`; changed by `0004_erasure.sql`, `0011_fsm_mirror.sql`, `0023_dpdp.sql`, `0036_erased_files.sql`, `0037_cron_indexes.sql`, `0070_field_record_ours.sql`, `0076_books_without_fsm.sql`, `0077_books_customer_upkeep.sql`, `0099_retention.sql`, `0100_test_record_flag.sql`, `0103_crm_contact_erasure.sql`, `0163_threads_found_their_client.sql`, `0190_packages.sql`, `0237_client_pincode.sql`.
+Made by `0002_lead_path.sql`; changed by `0004_erasure.sql`, `0011_fsm_mirror.sql`, `0023_dpdp.sql`, `0036_erased_files.sql`, `0037_cron_indexes.sql`, `0070_field_record_ours.sql`, `0076_books_without_fsm.sql`, `0077_books_customer_upkeep.sql`, `0099_retention.sql`, `0100_test_record_flag.sql`, `0103_crm_contact_erasure.sql`, `0163_threads_found_their_client.sql`, `0190_packages.sql`, `0237_client_pincode.sql`, `0257_usage_forget.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -2561,7 +2561,7 @@ Indexes:
 - `people_never_clients`: on (`created_at`), where `erased_at IS NULL AND client_since IS NULL`
 - A `UNIQUE` constraint: unique on (`mobile_e164`)
 
-Triggers: `conversations_linked_to_new_number`, `conversations_linked_to_new_person`.
+Triggers: `conversations_linked_to_new_number`, `conversations_linked_to_new_person`, `usage_keys_forget_when_erased`.
 
 ## person_attribution
 
@@ -4513,7 +4513,7 @@ Indexes:
 
 Whether each client's use of the app is measured: on until they turn it off in Profile › Privacy, each change its own row, only ever added (docs/posthog/DESIGN.md).
 
-Made by `0254_usage_choices.sql`.
+Made by `0254_usage_choices.sql`; changed by `0257_usage_forget.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -4527,7 +4527,7 @@ Indexes:
 
 - `usage_choices_person`: on (`person_id`, `created_at`)
 
-Triggers: `usage_choices_no_delete`, `usage_choices_no_update`.
+Triggers: `usage_choices_no_delete`, `usage_choices_no_update`, `usage_keys_forget_when_off`, `usage_keys_measured_again`.
 
 ## usage_events
 
@@ -4560,7 +4560,7 @@ Indexes:
 
 The key each person is measured under in PostHog, the reporting copy's key for them, kept once a page is given it, so a page that kept it can ask whether it may still be used (docs/posthog/DESIGN.md).
 
-Made by `0255_usage_keys.sql`.
+Made by `0255_usage_keys.sql`; changed by `0257_usage_forget.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -4570,10 +4570,12 @@ Made by `0255_usage_keys.sql`.
 | `facts_sent` | TEXT | yes |  |  | What PostHog was last told of them, and when; null until the nightly facts first are. |
 | `facts_sent_at` | TEXT | yes |  |  |  |
 | `forgotten_at` | TEXT | yes |  |  | When PostHog was told to forget them. |
+| `forget_from` | TEXT | yes |  |  |  |
 
 Indexes:
 
 - A `UNIQUE` constraint: unique on (`usage_key`)
+- `usage_keys_to_forget`: on (`forget_from`), where `forget_from IS NOT NULL`
 
 ## vendor_breakers
 
