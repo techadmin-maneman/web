@@ -1,0 +1,65 @@
+// PostHog, for the milestones from our own records and each client's facts (docs/posthog/DESIGN.md), behind one
+// interface. Only this file knows which implementation runs; only posthog.ts knows PostHog. Switched off, or with no
+// project's token, it is null, and the milestones wait.
+
+import type { UsageSettings } from "../../config/usage-settings.ts";
+import type { ServerUsageEvent } from "../../config/usage-events.ts";
+import type { ClientStage } from "../../domain/clients/client-stage.ts";
+import type { Standing } from "../../policy/client-standing.ts";
+import type { VendorFetchDependencies } from "../vendor-fetch.ts";
+import { createPostHogUsage } from "./posthog.ts";
+import { createStubUsage } from "./stub.ts";
+
+/** What PostHog keeps of a client, set on their person with each milestone: never a name, a number or an address. */
+export interface UsageFacts {
+  readonly city: string | null;
+  readonly stage: ClientStage;
+  /** Where a fitted client stands; null for one never fitted. */
+  readonly standing: Standing | null;
+  /** The channel that brought them; "direct" where none did. */
+  readonly channel: string;
+  /** Their hair system package; null where none is chosen. */
+  readonly package: string | null;
+  readonly whatsapp_launches: boolean;
+  readonly whatsapp_visits: boolean;
+  /** The month, in India, they first reached us: 2026-09. */
+  readonly lead_month: string;
+}
+
+/** What a milestone carries of its own, beside its name and time. */
+export interface UsageProperties {
+  /** A payment's: whether it came through a payment link. */
+  readonly by_link?: boolean;
+}
+
+export interface UsageEventToSend {
+  /** Our row's ID, so PostHog counts one sent twice once. */
+  readonly uuid: string;
+  readonly event: ServerUsageEvent;
+  /** The client's key (src/domain/analytics/usage-key.ts). */
+  readonly distinctId: string;
+  readonly timestamp: string;
+  readonly properties: UsageProperties;
+  readonly facts: UsageFacts | null;
+}
+
+/** A batch taken; to try again later; or held, PostHog refusing the token itself, until someone puts it right. */
+export type UsageSendOutcome =
+  | { readonly kind: "sent" }
+  | { readonly kind: "failed"; readonly error: string }
+  | { readonly kind: "held"; readonly error: string };
+
+export interface UsagePlatform {
+  send(events: readonly UsageEventToSend[]): Promise<UsageSendOutcome>;
+}
+
+/** PostHog as POSTHOG_PROVIDER names it: the stub, none, or the real one where its token is there. */
+export function createUsagePlatform(
+  providers: { readonly POSTHOG_PROVIDER: string },
+  settings: UsageSettings,
+  deps: VendorFetchDependencies,
+): UsagePlatform | null {
+  if (providers.POSTHOG_PROVIDER === "stub") return createStubUsage(deps.log);
+  if (providers.POSTHOG_PROVIDER !== "posthog" || settings.token === null) return null;
+  return createPostHogUsage({ ...settings, token: settings.token }, deps);
+}

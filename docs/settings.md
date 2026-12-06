@@ -102,6 +102,7 @@ Set with `wrangler secret put` in each environment (docs/provisioning.md); never
 - `MSG91_SMS_TEMPLATE_ID`
 - `MSG91_WEBHOOK_TOKEN`
 - `OTP_PEPPER`
+- `POSTHOG_API_KEY`
 - `RAZORPAY_KEY_SECRET`
 - `RAZORPAY_WEBHOOK_SECRET`
 - `RESULT_SIGNING_KEY`

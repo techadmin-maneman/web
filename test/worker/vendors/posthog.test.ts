@@ -1,0 +1,79 @@
+// PostHog's capture as it leaves (src/providers/posthog/posthog.ts): one POST of a batch to its EU endpoint, the
+// project's token in the body and no key in a header, each event's facts set on its person (docs/posthog/SPIKE.md).
+// Nothing here is a real person or number.
+
+import { describe, expect, it } from "vitest";
+import { createLogger } from "../../../src/log.ts";
+import type { UsageEventToSend } from "../../../src/providers/posthog/index.ts";
+import { createPostHogUsage } from "../../../src/providers/posthog/posthog.ts";
+import { fakeFetch, json } from "../helpers.ts";
+
+const log = createLogger();
+
+const SETTINGS = { token: "phc_test_token", projectId: 384810, apiKey: null };
+
+const BOOKED: UsageEventToSend = {
+  uuid: "0190f000-0000-7000-8000-000000000001",
+  event: "consultation_booked",
+  distinctId: "0123456789abcdef0123456789abcdef",
+  timestamp: "2026-09-20T06:30:00.000Z",
+  properties: {},
+  facts: {
+    city: "Gurgaon",
+    stage: "lead",
+    standing: null,
+    channel: "meta_ads",
+    package: null,
+    whatsapp_launches: false,
+    whatsapp_visits: true,
+    lead_month: "2026-09",
+  },
+};
+
+const PAID: UsageEventToSend = {
+  ...BOOKED,
+  uuid: "0190f000-0000-7000-8000-000000000002",
+  event: "service_paid",
+  properties: { by_link: true },
+  facts: null,
+};
+
+describe("PostHog's capture", () => {
+  it("is one POST to its EU batch endpoint, the token in the body, each event's facts set on its person", async () => {
+    const { fetch, calls } = fakeFetch({ "https://eu.i.posthog.com/": () => json({ status: "Ok" }) });
+
+    expect(await createPostHogUsage(SETTINGS, { fetch, log }).send([BOOKED, PAID])).toEqual({ kind: "sent" });
+    expect(calls.map(({ method, url }) => [method, url])).toEqual([["POST", "https://eu.i.posthog.com/batch/"]]);
+    expect(calls[0]?.headers.get("authorization")).toBeNull();
+    expect(JSON.parse(calls[0]?.body ?? "{}")).toEqual({
+      api_key: "phc_test_token",
+      historical_migration: false,
+      batch: [
+        {
+          event: "consultation_booked",
+          distinct_id: BOOKED.distinctId,
+          timestamp: BOOKED.timestamp,
+          uuid: BOOKED.uuid,
+          properties: { $set: BOOKED.facts },
+        },
+        {
+          event: "service_paid",
+          distinct_id: PAID.distinctId,
+          timestamp: PAID.timestamp,
+          uuid: PAID.uuid,
+          properties: { by_link: true },
+        },
+      ],
+    });
+  });
+
+  it.each([
+    [401, { type: "authentication_error", code: "invalid_api_key" }, "held"],
+    [503, {}, "failed"],
+    [400, { type: "validation_error", code: "invalid_payload" }, "failed"],
+  ])("answers a %i as %s", async (status, body, kind) => {
+    const { fetch } = fakeFetch({ "https://eu.i.posthog.com/": () => json(body, status) });
+
+    expect(await createPostHogUsage(SETTINGS, { fetch, log }).send([BOOKED])).toMatchObject({ kind });
+  });
+});

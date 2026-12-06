@@ -15,6 +15,7 @@ import { ENABLED_SURFACES, type EnvironmentName } from "./environments.ts";
 import { type GstRegistration } from "./gst.ts";
 import { Reader, type Env } from "./env-reader.ts";
 import type { VapidKeys } from "./web-push.ts";
+import { readUsageSettings, type UsageSettings } from "./usage-settings.ts";
 import {
   type ProvidersRead,
   readAccess,
@@ -279,6 +280,8 @@ export interface Settings {
    * and only the API can trace it back. Null unless ANALYTICS_PROVIDER is "supabase".
    */
   readonly analytics: { readonly clientKeySecret: string | null };
+  /** PostHog, for the milestones from our own records (docs/posthog/DESIGN.md). */
+  readonly usage: UsageSettings;
   readonly login: LoginSettings;
   readonly tryon: TryonSettings;
   /** The key pair the technicians' pushes are signed with; null where none is set, and no push is sent. */
@@ -313,11 +316,15 @@ const readSwitches = (read: Reader) => ({
   payBeforeFit: read.flag("PAY_BEFORE_FIT"),
 });
 
-/** What the Worker sends from the cron: the technicians' pushes, conversions to the ad platforms, and leave to HR. */
+/**
+ * What the Worker sends from the cron: the technicians' pushes, conversions to the ad platforms, leave to HR, and the
+ * milestones to PostHog.
+ */
 const readSenders = (read: Reader, providers: ProvidersRead, environment: EnvironmentName | undefined) => ({
   push: readPush(read),
   conversions: readConversions(read, providers, environment),
   frappe: readFrappe(read, providers, environment),
+  usage: readUsageSettings(read, providers, environment),
 });
 
 export function readSettings(
