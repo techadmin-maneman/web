@@ -99,7 +99,11 @@ export function Drawer(props: {
         )}
         <div className={styles.aside}>
           {props.aside}
-          {props.close !== null && <IconButton d={cross} size="md" label={props.close} onClick={props.onDismiss} />}
+          {props.close === null ? (
+            <span className={styles.crossRoom} />
+          ) : (
+            <IconButton d={cross} size="md" label={props.close} onClick={props.onDismiss} />
+          )}
         </div>
       </div>
       <Body onSubmit={props.onSubmit} foot={props.foot}>

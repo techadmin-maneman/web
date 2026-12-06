@@ -214,7 +214,7 @@ export const privacyPolicy: LegalPage = {
         },
         {
           lead: "What PostHog is told of you:",
-          text: "never your name, phone number or address. It knows you by a key of ours that names nobody, from whichever comes first: proving your number on our website with the code we send you on WhatsApp, signing in to the app, or your first booking with us, however it was made. Under that key we tell it the city we serve you in, your stage with us, how you found us, your package, whether you have agreed to hear from us on WhatsApp, the month you first came to us, and when your consultation and fitting are booked and done, when you pay or are refunded, when a visit is missed, and when you raise an issue.",
+          text: "never your name, phone number or address. It knows you by a key of ours that names nobody, from whichever comes first: proving your number on our website with the code we send you on WhatsApp, signing in to the app, or your first booking with us, however it was made. Under that key we tell it the city we serve you in, your stage with us, how you found us, your package, whether you have agreed to hear from us on WhatsApp, the month you first came to us, and when your consultation and fitting are booked and done, when you pay or are refunded, when a visit is missed, when you raise an issue, and which messages our team sends you on WhatsApp because of how you use the Platform.",
         },
         {
           lead: "To stop:",

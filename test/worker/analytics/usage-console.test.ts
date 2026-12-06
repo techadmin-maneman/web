@@ -8,6 +8,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { recordUsageChoice } from "../../../src/domain/analytics/usage-choice.ts";
 import { clientUsage, cohortMembers, listCohorts } from "../../../src/domain/analytics/usage-console.ts";
 import { keyPeople } from "../../../src/domain/analytics/usage-key.ts";
+import { stopByReply } from "../../../src/domain/messages/stop-messages.ts";
 import { sha256Hex } from "../../../src/lib/hash.ts";
 import { createLogger } from "../../../src/log.ts";
 import type { UsagePlatform, UsageRecent } from "../../../src/providers/posthog/index.ts";
@@ -126,6 +127,20 @@ describe("a cohort's members", () => {
       "Neha Jain": "none",
       "Vikram Sethi": "none",
     });
+  });
+
+  it("are not to be called once they reply STOP, though they had agreed to nothing", async () => {
+    const kiran = await client("Kiran Das", { contactable: 1 });
+    await cohort(41, "Booked, never paid");
+    await member(41, kiran, EARLIER);
+    const { mobile_e164: mobileE164 = "" } =
+      (await env.DB.prepare("SELECT mobile_e164 FROM people WHERE id = ?1")
+        .bind(kiran)
+        .first<{ mobile_e164: string }>()) ?? {};
+
+    await stopByReply(env.DB, { mobileE164, requestId: "r-stop", now: NOW });
+
+    expect((await cohortMembers(env.DB, 41, { reach: null, days: DAYS }))?.members).toMatchObject([{ reach: "none" }]);
   });
 
   // A test record leaves only at PostHog's next calculation; until then it is neither shown nor counted. Turning

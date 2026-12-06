@@ -1,6 +1,7 @@
 // Growth · Cohorts in the console (apps/ops/src/cohorts/; ADR 0366): the cohorts marked for the console with their
-// clients, one opened to its members and how each is reached; and a client's use of the site and the app, on their page
-// (apps/ops/src/clients/SiteUse.tsx) and beside their chat (apps/ops/src/care/ClientPanel.tsx). Every name is made up.
+// clients, one opened to its members and how each is reached, a WhatsApp message to them and the list of those to call
+// (ADR 0367); and a client's use of the site and the app, on their page (apps/ops/src/clients/SiteUse.tsx) and beside
+// their chat (apps/ops/src/care/ClientPanel.tsx). Every name and number is made up.
 
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -10,6 +11,7 @@ import { CohortsScreen } from "../../apps/ops/src/cohorts/CohortsScreen.tsx";
 import { SiteUse, whenOf } from "../../apps/ops/src/clients/SiteUse.tsx";
 import { cohorts as copy } from "../../apps/ops/src/content/cohorts.ts";
 import { siteUse } from "../../apps/ops/src/content/site-use.ts";
+import { CLOSE, DISMISS, review, states } from "../../packages/ui/words.ts";
 import { keptWhole } from "../../packages/web-kit/kept-whole.ts";
 import { answered } from "./render-hook.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
@@ -55,9 +57,31 @@ const USAGE = {
 
 const links = () => [...page.querySelectorAll("a")].map((link) => [link.textContent, link.href, link.target]);
 
+const CALLS = { calls: [{ id: OTHER, name: "Ravi Kumar", city: null, mobile: "+919810000002" }] };
+
+/** What a send would do, or did: Asha takes it, and had the app's message lately; Ravi is to call. */
+const reachOf = (template: string, confirm: boolean) => ({
+  members: 3,
+  sending: template === "cohort_app_v1" ? 0 : 1,
+  to_call: 1,
+  had_it: template === "cohort_app_v1" ? 1 : 0,
+  sent: confirm,
+});
+
 let page: HTMLDivElement;
 let root: Root;
 let answers: Record<string, unknown>;
+/** Each send asked for, as the console sent it. */
+let sends: { template: string; confirm: boolean }[];
+/** The send's answer, where a test makes the API refuse it: every ask of it, or only its confirm. */
+let refusing: string | null;
+let refusingConfirm: string | null;
+/** What a preview gets in place of an answer, where a test has it fail. */
+let failing: (() => Promise<Response>) | null;
+/** What every send's answer waits for, where a test holds it back. */
+let held: Promise<unknown>;
+/** The reach every ask gives, where a test sets it. */
+let reach: { sending: number; to_call: number; had_it: number } | null;
 
 beforeEach(() => {
   Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
@@ -67,12 +91,33 @@ beforeEach(() => {
   answers = {
     "/api/cohorts": COHORTS,
     "/api/cohorts/41": MEMBERS,
+    "/api/cohorts/41/calls": CALLS,
     [`/api/clients/${CLIENT}/usage`]: USAGE,
   };
+  sends = [];
+  refusing = null;
+  refusingConfirm = null;
+  failing = null;
+  held = Promise.resolve();
+  reach = null;
   vi.stubGlobal(
     "fetch",
-    contractChecked("ops", (url: string) => {
+    contractChecked("ops", (url: string, init: RequestInit) => {
       const { pathname } = new URL(url, "https://ops.maneman.test");
+      if (pathname === "/api/cohorts/41/sends") {
+        const asked = JSON.parse(typeof init.body === "string" ? init.body : "{}") as {
+          template: string;
+          confirm: boolean;
+        };
+        sends.push(asked);
+        if (failing !== null && !asked.confirm) return failing();
+        const refusal = refusing ?? (asked.confirm ? refusingConfirm : null);
+        return held.then(() =>
+          refusal === null
+            ? Response.json({ ...reachOf(asked.template, asked.confirm), ...reach })
+            : Response.json({ error: { code: refusal, request_id: "r-2" } }, { status: 409 }),
+        );
+      }
       const answer = answers[pathname];
       if (answer !== undefined) return Promise.resolve(Response.json(answer));
       return Promise.resolve(Response.json({ error: { code: "unavailable", request_id: "r-1" } }, { status: 503 }));
@@ -98,6 +143,54 @@ async function show(element: ReturnType<typeof createElement>) {
   });
   await answered();
 }
+
+const drawer = () => document.querySelector("dialog");
+const buttonIn = (where: ParentNode | null, words: string) =>
+  [...(where?.querySelectorAll("button") ?? [])].find((button) => button.textContent.includes(words));
+
+async function press(button: HTMLElement | undefined | null) {
+  await act(async () => {
+    button?.click();
+    await answered();
+  });
+}
+
+/** The Cohorts page, with a cohort, "Booked, never paid" unless another is named, open beside it. */
+async function openCohort(name = "Booked, never paid") {
+  await show(createElement(CohortsScreen));
+  await press(page.querySelector<HTMLButtonElement>(`button[aria-label="${copy.open(name)}"]`));
+}
+
+/** The send's answers, held back until `go` is called. */
+function holdAnswers(): { go: () => Promise<void> } {
+  const { promise, resolve: release } = Promise.withResolvers<undefined>();
+  held = promise;
+  return {
+    go: async () => {
+      release(undefined);
+      await answered();
+    },
+  };
+}
+
+/** Escape, as the browser gives it an open dialog. */
+async function pressEscape() {
+  await act(async () => {
+    drawer()?.dispatchEvent(new Event("cancel", { cancelable: true }));
+    await answered();
+  });
+}
+
+async function type(input: HTMLInputElement | null | undefined, value: string) {
+  await act(async () => {
+    if (input) Reflect.set(HTMLInputElement.prototype, "value", value, input);
+    input?.dispatchEvent(new Event("input", { bubbles: true }));
+    await answered();
+  });
+}
+
+const namesIn = (where: ParentNode | null) =>
+  [...(where?.querySelectorAll("tbody th") ?? [])].map((name) => name.textContent);
 
 describe("the Cohorts page", () => {
   it("lists each cohort with its clients, and opens one to its members and how each is reached", async () => {
@@ -151,6 +244,248 @@ describe("the Cohorts page", () => {
     await show(createElement(CohortsScreen));
     expect(page.textContent).toContain(copy.none);
     expect(page.textContent).toContain(copy.noneHow);
+  });
+});
+
+describe("a cohort's drawer", () => {
+  it("offers no message and no call list where no one is in it", async () => {
+    answers["/api/cohorts/42"] = {
+      cohort: { id: 42, name: "Paid, never fitted", posthog_count: 0, synced_at: null },
+      members: [],
+    };
+    await openCohort("Paid, never fitted");
+
+    expect(drawer()?.textContent).toContain(copy.members.none);
+    expect(buttonIn(drawer(), copy.send.open)).toBeUndefined();
+    expect(buttonIn(drawer(), copy.calls.open)).toBeUndefined();
+  });
+
+  it("keeps the members as they were searched, through the message and the call list and back", async () => {
+    await openCohort();
+    await type(drawer()?.querySelector<HTMLInputElement>('input[type="search"]'), "Asha");
+    expect(namesIn(drawer())).toEqual(["Asha Rao"]);
+
+    for (const [open, back] of [
+      [copy.send.open, DISMISS.cancel],
+      [copy.calls.open, DISMISS.back],
+    ] as const) {
+      await press(buttonIn(drawer(), open));
+      await press(buttonIn(drawer(), back));
+      expect(drawer()?.querySelector<HTMLInputElement>('input[type="search"]')?.value).toBe("Asha");
+      expect(namesIn(drawer())).toEqual(["Asha Rao"]);
+    }
+  });
+});
+
+describe("a cohort's WhatsApp message", () => {
+  it.each([
+    [{ sending: 2, to_call: 0, had_it: 0 }, keptWhole("2 of 3 will get it.")],
+    [{ sending: 0, to_call: 1, had_it: 1 }, keptWhole("No one will get it; 1 to call.")],
+    [{ sending: 0, to_call: 0, had_it: 2 }, "No one will get it."],
+  ])("says only what there is to say of %j", async (asked, line) => {
+    reach = asked;
+    await openCohort();
+    await press(buttonIn(drawer(), copy.send.open));
+    expect([...(drawer()?.querySelectorAll("p") ?? [])].map((each) => each.textContent)).toContain(line);
+  });
+
+  it("can be left before it has loaded, the keyboard on it meanwhile", async () => {
+    const answer = holdAnswers();
+    await openCohort();
+    await press(buttonIn(drawer(), copy.send.open));
+    expect(document.activeElement?.getAttribute("aria-label")).toBe(copy.send.open);
+
+    await press(buttonIn(drawer(), DISMISS.cancel));
+    expect(namesIn(drawer())).toHaveLength(3);
+    expect(document.activeElement).toBe(buttonIn(drawer(), copy.send.open));
+    await answer.go();
+    expect(namesIn(drawer())).toHaveLength(3);
+  });
+
+  it("keeps the drawer open while it sends, with no way to send it twice", async () => {
+    await openCohort();
+    await press(buttonIn(drawer(), copy.send.open));
+    const answer = holdAnswers();
+    await press(buttonIn(drawer(), review.send));
+
+    expect(buttonIn(drawer(), review.sending)?.disabled).toBe(true);
+    expect(drawer()?.querySelector(`button[aria-label="${CLOSE}"]`)).toBeNull();
+    await pressEscape();
+    expect(drawer()).not.toBeNull();
+
+    await answer.go();
+    expect(drawer()?.textContent).toContain(copy.send.done(1));
+    expect(sends.filter((each) => each.confirm)).toHaveLength(1);
+    await pressEscape();
+    expect(drawer()).toBeNull();
+  });
+
+  it("says when no one is left to send it to, and counts again", async () => {
+    await openCohort();
+    await press(buttonIn(drawer(), copy.send.open));
+    refusingConfirm = "nobody_to_send";
+    reach = { sending: 0, to_call: 1, had_it: 1 };
+    await press(buttonIn(drawer(), review.send));
+
+    expect(drawer()?.textContent).toContain(copy.send.errors.nobody_to_send);
+    expect(drawer()?.textContent).toContain(copy.send.reach(0, 3, 1));
+    expect(buttonIn(drawer(), review.send)?.disabled).toBe(true);
+    await press(buttonIn(drawer(), DISMISS.cancel));
+    expect(namesIn(drawer())).toHaveLength(3);
+  });
+
+  it("says only why the cohort cannot be sent it, where counting again is refused too", async () => {
+    await openCohort();
+    await press(buttonIn(drawer(), copy.send.open));
+    refusingConfirm = "nobody_to_send";
+    failing = () =>
+      Promise.resolve(Response.json({ error: { code: "not_found", request_id: "r-3" } }, { status: 404 }));
+    await press(buttonIn(drawer(), review.send));
+
+    expect(drawer()?.textContent).toContain(copy.send.errors.not_found);
+    expect(drawer()?.textContent).not.toContain(copy.send.errors.nobody_to_send);
+  });
+
+  // Nothing is sent by asking, so an ask that gets no answer is not a send that may have gone through.
+  it.each([
+    ["the API gives none", () => Promise.reject(new TypeError("Failed to fetch"))],
+    [
+      "the API fails",
+      () => Promise.resolve(Response.json({ error: { code: "unavailable", request_id: "r-4" } }, { status: 503 })),
+    ],
+  ])("says who it reaches could not be read where %s, and reads it again on asking", async (_why, fails) => {
+    failing = fails;
+    await openCohort();
+    await press(buttonIn(drawer(), copy.send.open));
+    expect(drawer()?.textContent).toContain(states.failed);
+    expect(drawer()?.textContent).not.toContain(copy.send.errors.unconfirmed);
+    expect(buttonIn(drawer(), review.send)).toBeUndefined();
+    expect(buttonIn(drawer(), DISMISS.cancel)).toBeDefined();
+
+    failing = null;
+    const answer = holdAnswers();
+    await press(buttonIn(drawer(), states.retry));
+    expect(document.activeElement?.getAttribute("aria-label")).toBe(copy.send.open);
+    await answer.go();
+    expect(drawer()?.textContent).toContain(copy.send.reach(1, 3, 1));
+    expect(sends.every((each) => !each.confirm)).toBe(true);
+  });
+
+  // Above the choices, the figures pushed them down under the finger as one was picked.
+  it("gives a template's figures under the choices, said as one is picked", async () => {
+    await openCohort();
+    await press(buttonIn(drawer(), copy.send.open));
+    const figures = drawer()?.querySelector('[role="status"]');
+    expect(figures?.textContent).toBe(copy.send.reach(1, 3, 1));
+    const last = [...(drawer()?.querySelectorAll('input[type="radio"]') ?? [])].at(-1);
+    expect(last?.compareDocumentPosition(figures ?? document)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+
+    await press(drawer()?.querySelector<HTMLInputElement>('input[type="radio"]:not(:checked)'));
+    expect(drawer()?.querySelector('[role="status"]')).toBe(figures);
+    expect(figures?.textContent).toBe(`${copy.send.reach(0, 3, 1)}${copy.send.hadIt(1)}`);
+  });
+
+  it("says why a confirm was refused, and can be confirmed again", async () => {
+    await openCohort();
+    await press(buttonIn(drawer(), copy.send.open));
+    refusingConfirm = "template_awaiting";
+    await press(buttonIn(drawer(), review.send));
+    expect(drawer()?.textContent).toContain(copy.send.errors.template_awaiting);
+
+    refusingConfirm = null;
+    await press(buttonIn(drawer(), review.send));
+    expect(drawer()?.textContent).toContain(copy.send.done(1));
+  });
+
+  it("says how many each template reaches and how many to call, and sends only the chosen one once confirmed", async () => {
+    await openCohort();
+    await press(buttonIn(drawer(), copy.send.open));
+
+    expect(drawer()?.textContent).toContain(copy.send.question);
+    expect(drawer()?.textContent).toContain(copy.send.reach(1, 3, 1));
+    expect(drawer()?.textContent).toContain("Hi {first name}, still thinking it over?");
+    expect(sends).toEqual([
+      { template: "cohort_consultation_v1", confirm: false },
+      { template: "cohort_app_v1", confirm: false },
+    ]);
+
+    await press(drawer()?.querySelector<HTMLInputElement>('input[type="radio"]:not(:checked)'));
+    expect(drawer()?.textContent).toContain(copy.send.reach(0, 3, 1));
+    expect(drawer()?.textContent).toContain(copy.send.hadIt(1));
+    expect(buttonIn(drawer(), review.send)?.disabled).toBe(true);
+
+    await press(drawer()?.querySelector<HTMLInputElement>('input[type="radio"]:not(:checked)'));
+    await press(buttonIn(drawer(), review.send));
+    expect(sends.at(-1)).toEqual({ template: "cohort_consultation_v1", confirm: true });
+    expect(drawer()?.textContent).toContain(copy.send.done(1));
+    expect(drawer()?.querySelectorAll("tbody tr")).toHaveLength(3);
+    expect(document.activeElement).toBe(buttonIn(drawer(), copy.send.open));
+  });
+
+  it("says why a template cannot go yet, and sends nothing", async () => {
+    refusing = "template_awaiting";
+    await openCohort();
+    await press(buttonIn(drawer(), copy.send.open));
+
+    expect(drawer()?.textContent).toContain(copy.send.errors.template_awaiting);
+    expect(buttonIn(drawer(), review.send)?.disabled).toBe(true);
+    expect(sends.every((each) => !each.confirm)).toBe(true);
+  });
+
+  it("goes back to the members on Cancel, its button given the keyboard again", async () => {
+    await openCohort();
+    await press(buttonIn(drawer(), copy.send.open));
+    await press(buttonIn(drawer(), DISMISS.cancel));
+
+    expect(drawer()?.querySelectorAll("tbody tr")).toHaveLength(3);
+    expect(document.activeElement).toBe(buttonIn(drawer(), copy.send.open));
+  });
+});
+
+describe("a cohort's call list", () => {
+  it("says a call is about their own visit, quote or problem, and gives each member to call with their number", async () => {
+    await openCohort();
+    await press(buttonIn(drawer(), copy.calls.open));
+
+    expect(drawer()?.textContent).toContain(copy.calls.rule);
+    const call = drawer()?.querySelector<HTMLAnchorElement>('a[href^="tel:"]');
+    expect(call?.getAttribute("href")).toBe("tel:+919810000002");
+    expect(call?.textContent).toBe("+91 98100 00002");
+    expect(call?.getAttribute("aria-label")).toBe(keptWhole("Call Ravi Kumar on +91 98100 00002"));
+    expect(drawer()?.querySelector("tbody th")?.textContent).toBe("Ravi Kumar");
+
+    await press(buttonIn(drawer(), DISMISS.back));
+    expect(drawer()?.querySelectorAll("tbody tr")).toHaveLength(3);
+    expect(document.activeElement).toBe(buttonIn(drawer(), copy.calls.open));
+  });
+
+  it("takes the keyboard to its own heading, which names its table", async () => {
+    await openCohort();
+    await press(buttonIn(drawer(), copy.calls.open));
+
+    expect(document.activeElement?.tagName).toBe("H3");
+    expect(document.activeElement?.textContent).toBe(copy.calls.open);
+    const scroll = drawer()?.querySelector("table")?.parentElement;
+    expect(scroll?.getAttribute("aria-labelledby")).toBe(document.activeElement?.id);
+  });
+
+  it("says when it cannot be read, and is read again on asking", async () => {
+    const calls = answers["/api/cohorts/41/calls"];
+    Reflect.deleteProperty(answers, "/api/cohorts/41/calls");
+    await openCohort();
+    await press(buttonIn(drawer(), copy.calls.open));
+    expect(drawer()?.textContent).toContain(states.failed);
+
+    answers["/api/cohorts/41/calls"] = calls;
+    await press(buttonIn(drawer(), states.retry));
+    expect(namesIn(drawer())).toEqual(["Ravi Kumar"]);
+  });
+
+  it("says when there is no one to call", async () => {
+    answers["/api/cohorts/41/calls"] = { calls: [] };
+    await openCohort();
+    await press(buttonIn(drawer(), copy.calls.open));
+    expect(drawer()?.textContent).toContain(copy.calls.none);
   });
 });
 

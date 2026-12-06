@@ -41,6 +41,8 @@ import {
 } from "../domain/referrals/referral-messages.ts";
 import { composeSiteNotice, isSiteNoticeKind } from "../domain/booking/site-notices.ts";
 import { composeMessagesStopped, stopLink } from "../domain/messages/stop-messages.ts";
+import { composeCohortMessage } from "../domain/analytics/cohort-sends.ts";
+import { cohortMessageUsageEvent } from "../domain/attribution/usage-events.ts";
 import { composeLaunchAlert, composeWaitlistConfirmation } from "../domain/booking/waitlist.ts";
 import { isMessageStale, VISIT_MESSAGE_KINDS, type VisitMessageKind } from "../domain/messages/visit-messages.ts";
 import { composeVisitMessage, paidInApp } from "../domain/messages/visit-message-text.ts";
@@ -284,6 +286,8 @@ async function contentOf(
       return composeMoveProposed(db, row.subject_id, row.person_id, now);
     case "technician_update":
       return composeTechnicianUpdate(db, row.subject_id, row.person_id, now);
+    case "cohort_message":
+      return composeCohortMessage(db, row.subject_id, row.person_id, config.environment);
   }
 }
 
@@ -293,6 +297,23 @@ async function stopLinkOf(config: StaticConfig, row: MessageRow, now: Date): Pro
   if (purpose === null) return undefined;
   const origin = PUBLIC_ORIGIN[config.environment];
   return stopLink(origin, config.settings.tryon.linkSigningKey, { personId: row.person_id, purpose }, now);
+}
+
+/** The message as sent. PostHog hears of a cohort's as it leaves: one stopped on its way was never had (ADR 0367). */
+async function markSent(
+  db: D1Database,
+  row: MessageRow,
+  sent: { readonly messageId: string; readonly providerMessageId: string | null; readonly at: Date },
+): Promise<void> {
+  const at = sent.at.toISOString();
+  const marked = db
+    .prepare(
+      `UPDATE outbound_messages SET state = 'sent', provider_message_id = ?2, sent_at = ?3, last_error = NULL,
+         sending_at = NULL
+       WHERE id = ?1`,
+    )
+    .bind(sent.messageId, sent.providerMessageId, at);
+  await db.batch(row.kind === "cohort_message" ? [marked, cohortMessageUsageEvent(db, row.subject_id, at)] : [marked]);
 }
 
 export async function sendMessage({
@@ -350,14 +371,7 @@ export async function sendMessage({
   });
 
   if (result.ok) {
-    await db
-      .prepare(
-        `UPDATE outbound_messages SET state = 'sent', provider_message_id = ?2, sent_at = ?3, last_error = NULL,
-           sending_at = NULL
-         WHERE id = ?1`,
-      )
-      .bind(messageId, result.providerMessageId, deps.now().toISOString())
-      .run();
+    await markSent(db, row, { messageId, providerMessageId: result.providerMessageId, at: deps.now() });
     log.info("message_sent", { attempts: claim.attempts });
     return {};
   }

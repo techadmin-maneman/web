@@ -30,6 +30,8 @@ export interface UsageFacts {
 interface UsageProperties {
   /** A payment's: whether it came through a payment link. */
   readonly by_link?: boolean;
+  /** A cohort's message: which of the cohort templates it was. */
+  readonly template?: string;
 }
 
 export interface UsageEventToSend {

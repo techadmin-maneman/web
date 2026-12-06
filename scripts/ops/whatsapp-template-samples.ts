@@ -51,6 +51,8 @@ const SAMPLES: Partial<Record<TemplateName, readonly string[]>> = {
   fit_last_nudge_v1: ["Rohit"],
   review_request_v1: ["Rohit", "https://g.page/r/review"],
   referral_nudge_v1: ["Rohit"],
+  cohort_consultation_v1: ["Rohit", "https://maneman.in/book"],
+  cohort_app_v1: ["Rohit"],
 };
 
 /** The template's samples, in our params' order. */

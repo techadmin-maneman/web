@@ -1,9 +1,10 @@
-# The reminder's and the nudges' WhatsApp templates
+# The reminder's, the nudges' and a cohort's WhatsApp templates
 
 The five templates of [ADR 0359](decisions/0359-reminder-and-nudges.md) (the reminder and four nudges), submitted to
-WhatsApp through MSG91 and approved by 3 December 2026, so none is held back now. A template whose name is in
-`AWAITING_APPROVAL` (`src/config/approved-templates.ts`) has none of its messages written. Every other template we send
-is approved already; `scripts/ops/whatsapp-templates.ts` prints them all.
+WhatsApp through MSG91 and approved by 3 December 2026; and the two a cohort is sent
+([ADR 0367](decisions/0367-messaging-a-cohort.md)), not yet submitted. A template whose name is in `AWAITING_APPROVAL`
+(`src/config/approved-templates.ts`) goes to no one through MSG91. Every other template we send is approved already;
+`scripts/ops/whatsapp-templates.ts` prints them all.
 
 ## Submitting them
 
@@ -85,6 +86,39 @@ launch in my area"), and their stop button withdraws that alone, never a visit's
   ```
   Hi {{1}}, thank you for staying with us.
   Know someone who'd like the same? Invite them from the Mane Man app.
+  ```
+
+- **Variables and samples:** `{{1}}` first name, Rohit.
+- **Buttons:** Open the Mane Man app; Stop these messages.
+
+## A cohort's templates ([ADR 0367](decisions/0367-messaging-a-cohort.md))
+
+Growth sends one of these to a PostHog cohort's members who agreed to hear of our launches; their stop button
+withdraws that alone. Both are in `AWAITING_APPROVAL` and not yet submitted: their words wait on the owner (open point
+193), then `--submit` as above.
+
+### `cohort_consultation_v1`: to book a free consultation
+
+- **Category:** Marketing.
+- **Body:**
+
+  ```
+  Hi {{1}}, still thinking it over?
+  A free consultation at home answers every question. Book a time that suits you below.
+  ```
+
+- **Variables and samples:** `{{1}}` first name, Rohit.
+- **Buttons:** "Book a consultation", a URL button to `https://maneman.in/{{1}}`, sample `https://maneman.in/book`;
+  Stop these messages.
+
+### `cohort_app_v1`: back to the app
+
+- **Category:** Marketing.
+- **Body:**
+
+  ```
+  Hi {{1}}, pick up where you left off.
+  Everything's waiting in the Mane Man app.
   ```
 
 - **Variables and samples:** `{{1}}` first name, Rohit.

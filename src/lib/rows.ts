@@ -302,6 +302,13 @@ export interface Rows {
     readonly sorted_at: string | null;
     readonly reopened_at: string | null;
   };
+  readonly cohort_sends: {
+    readonly id: string;
+    readonly cohort_id: number;
+    readonly person_id: string;
+    readonly template: string;
+    readonly created_at: string;
+  };
   readonly consents: {
     readonly id: string;
     readonly person_id: string;

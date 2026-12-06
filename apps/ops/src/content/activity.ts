@@ -65,6 +65,7 @@ const ACTIONS: Readonly<Record<ActivityAction, string>> = {
   "client.sharing_stop": "Sharing with Google and Meta stopped",
   "photo.view": "Photographs opened",
   "pincode.launch": "Pincode launched",
+  "cohort.send": "Cohort messaged",
   "data.export": "Data exported",
   "grievance.raise": "Concern raised",
   "grievance.resolve": "Concern answered",

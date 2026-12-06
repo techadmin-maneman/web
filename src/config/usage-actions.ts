@@ -76,6 +76,7 @@ export const USAGE_ACTIONS: readonly UsageAction[] = [
   { name: "Refunded", where: "server", events: ["refunded"] },
   { name: "Visit missed", where: "server", events: ["visit_missed"] },
   { name: "Issue raised", where: "server", events: ["issue_raised"] },
+  { name: "Cohort message sent", where: "server", events: ["cohort_message_sent"] },
   { name: "Paid by link", where: "server", events: ["first_fit_paid", "service_paid"], properties: { by_link: true } },
 ];
 
