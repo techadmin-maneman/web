@@ -56,7 +56,10 @@ const CLOSE = "UPDATE usage_cohorts SET removed_at = ?2, calculated_at = NULL, s
 
 const ALL_LEAVE = "UPDATE usage_cohort_members SET left_at = ?2 WHERE cohort_id = ?1 AND left_at IS NULL";
 
-/** Brings the console's cohorts up to PostHog's; null where PostHog could not be read, which the next run tries again. */
+/**
+ * Brings the console's cohorts up to PostHog's; null where PostHog could not be read, or its list moved between two
+ * pages, which the next run tries again.
+ */
 export async function syncCohorts(
   db: D1Database,
   platform: UsagePlatform,
@@ -115,7 +118,12 @@ export async function syncCohorts(
   return count;
 }
 
-/** Every marked cohort, a call a page; null where a page could not be read or the calls ran out, so none closes. */
+/**
+ * Every marked cohort, a call a page; null where a page could not be read, the calls ran out, or the list's count
+ * changed between pages, so none closes. PostHog lists its cohorts newest first (`order_by("-created_at")` in its
+ * posthog/api/cohort.py, unsearched): one made between pages pushes the rest down a place, so one may be read twice
+ * but none missed; one deleted pulls them up, and the count tells.
+ */
 async function markedCohorts(platform: UsagePlatform, run: CohortRun): Promise<readonly UsageCohort[] | null> {
   const marked: UsageCohort[] = [];
   let count: number | null | undefined;

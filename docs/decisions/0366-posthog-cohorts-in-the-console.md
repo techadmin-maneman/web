@@ -38,9 +38,11 @@ chat. Messaging a cohort is PR 3, under its own decision. The design is `docs/po
    Customer Care, a cohort's members only within the reader's own places; `GET /api/clients/{id}/usage` for Customer
    Care and Growth, for a client in their reach. A member is reached as PR 3 will send (`docs/posthog/PLAN.md`, 3.4):
    by WhatsApp where their latest `whatsapp_launches` consent is yes; by a call where they let us contact them and
-   never turned our WhatsApp off (a STOP reply, a stop link or the app's switch); otherwise not at all, as a number
-   given up to its new holder is never. A client erased, made a test record or who turned measurement off is neither
-   shown nor counted from that moment.
+   never turned our WhatsApp off (a STOP reply that withdrew a consent, a stop link or the app's switch); otherwise
+   not at all, as a number given up to its new holder is never. A STOP reply from a client who had given no WhatsApp
+   consent writes nothing (`stopByReply`), so until PR 3's call list reads the reply itself (PLAN 3.4) the console
+   shows such a client as reached by a call; it sends and dials nothing. A client erased, made a test record or who
+   turned measurement off is neither shown nor counted from that moment.
 6. **A client's use** is their open cohorts, their ten newest named actions (`usageActionNameOf`,
    `src/config/usage-actions.ts`: the match that asks most winning, and between equals the first listed, so a page's
    own name before a wider one), each with its recording, and their PostHog person. The events are their person's in
@@ -65,5 +67,5 @@ chat. Messaging a cohort is PR 3, under its own decision. The design is `docs/po
 - Staging has no PostHog project: its cohorts list is empty and a client's use has no actions and no links. A test cohort marked
   `[console]` in production is checked by hand after the release.
 - PostHog's count of a cohort is shown beside ours: the difference is the people we do not know or no longer measure,
-  those in places beyond the reader's, and, for a cohort read in part, those past the cap.
+  test records, those in places beyond the reader's, and, for a cohort read in part, those past the cap.
 - Messaging a cohort's members (PR 3) reads the same tables.
