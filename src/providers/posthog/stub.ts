@@ -18,7 +18,7 @@ export function createStubUsage(log: Logger): UsagePlatform {
       return Promise.resolve(TAKEN);
     },
     // No cohorts: the console's are seeded where a test needs them.
-    consoleCohorts: () => Promise.resolve({ kind: "read", value: { cohorts: [], next: null } }),
+    consoleCohorts: () => Promise.resolve({ kind: "read", value: { cohorts: [], next: null, count: 0 } }),
     cohortKeys: () => Promise.resolve({ kind: "read", value: { keys: [], whole: true } }),
     recentEvents: () => Promise.resolve({ kind: "read", value: [] }),
   };

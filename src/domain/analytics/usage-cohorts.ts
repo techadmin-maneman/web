@@ -118,6 +118,7 @@ export async function syncCohorts(
 /** Every marked cohort, a call a page; null where a page could not be read or the calls ran out, so none closes. */
 async function markedCohorts(platform: UsagePlatform, run: CohortRun): Promise<readonly UsageCohort[] | null> {
   const marked: UsageCohort[] = [];
+  let count: number | null | undefined;
   for (let from: number | null = 0; from !== null;) {
     if (!run.budget.spend(1)) return null;
     const page = await platform.consoleCohorts(from);
@@ -125,6 +126,12 @@ async function markedCohorts(platform: UsagePlatform, run: CohortRun): Promise<r
       run.log.warn("usage_cohorts_unread", { kind: page.kind, error: page.error });
       return null;
     }
+    // A cohort made or deleted between two pages moves the rest across them, so one may never be read.
+    if (count !== undefined && page.value.count !== count) {
+      run.log.warn("usage_cohorts_moved", { from, count: page.value.count });
+      return null;
+    }
+    count = page.value.count;
     marked.push(...page.value.cohorts);
     from = page.value.next;
   }

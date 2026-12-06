@@ -74,15 +74,17 @@ export function createPostHogReads(
     pages: `${POSTHOG_API}/project/${String(settings.projectId)}`,
 
     async consoleCohorts(from) {
-      const answer = await read<{ readonly next?: string | null; readonly results: readonly ApiCohort[] }>(
-        "cohorts",
-        `${project}/cohorts/?limit=${String(PAGE)}&offset=${String(from)}`,
-      );
+      const answer = await read<{
+        readonly count?: number;
+        readonly next?: string | null;
+        readonly results: readonly ApiCohort[];
+      }>("cohorts", `${project}/cohorts/?limit=${String(PAGE)}&offset=${String(from)}`);
       if (answer.kind !== "read") return failed(answer);
       const { results } = answer.value;
       const marked = results.filter((cohort) => !cohort.deleted && (cohort.description ?? "").includes(CONSOLE_MARK));
       const more = (answer.value.next ?? null) !== null && results.length > 0;
-      return { kind: "read", value: { cohorts: marked.map(cohortOf), next: more ? from + results.length : null } };
+      const next = more ? from + results.length : null;
+      return { kind: "read", value: { cohorts: marked.map(cohortOf), next, count: answer.value.count ?? null } };
     },
 
     async cohortKeys(id) {

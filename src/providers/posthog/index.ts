@@ -83,11 +83,16 @@ export interface UsagePlatform {
   forget(key: string): Promise<UsageSendOutcome>;
   /**
    * A page of the cohorts marked for the console, from the `from`th PostHog lists; `next` is where the next page starts,
-   * null after the last. Held while there is no API key, as are the two below.
+   * null after the last; `count`, how many PostHog lists in all, marked or not, where it says. Held while there is no
+   * API key, as are the two below.
    */
-  consoleCohorts(
-    from: number,
-  ): Promise<UsageRead<{ readonly cohorts: readonly UsageCohort[]; readonly next: number | null }>>;
+  consoleCohorts(from: number): Promise<
+    UsageRead<{
+      readonly cohorts: readonly UsageCohort[];
+      readonly next: number | null;
+      readonly count: number | null;
+    }>
+  >;
   /** The keys of ours in a cohort, `whole` false where it held more than were read; gone where PostHog no longer has it. */
   cohortKeys(
     id: number,

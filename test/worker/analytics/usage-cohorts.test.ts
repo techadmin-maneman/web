@@ -42,7 +42,8 @@ function posthog(cohorts: UsageCohort[], keys: Record<number, Keys>) {
     ...createStubUsage(log),
     consoleCohorts: (from) => {
       const next = from + state.page < state.cohorts.length ? from + state.page : null;
-      return Promise.resolve({ kind: "read", value: { cohorts: state.cohorts.slice(from, from + state.page), next } });
+      const cohorts = state.cohorts.slice(from, from + state.page);
+      return Promise.resolve({ kind: "read", value: { cohorts, next, count: state.cohorts.length } });
     },
     cohortKeys: (id) => {
       state.reads.push(id);
@@ -257,6 +258,29 @@ describe("the cohort sync", () => {
     };
 
     expect(await sync(failing, later)).toBeNull();
+    expect(await cohortRow(42)).toMatchObject({ removed_at: null });
+    expect(await members(42)).toEqual([{ person_id: client.id, joined_at: at(NOW), left_at: null }]);
+  });
+
+  it("closes nothing when PostHog's cohorts change between one page and the next", async () => {
+    const client = await keyed();
+    const { platform, state } = posthog([marked(), marked({ id: 42, name: "Paid, never fitted" })], {
+      41: [client.key],
+      42: [client.key],
+    });
+    await sync(platform);
+    state.page = 1;
+    // 41 is deleted once the first page is read, so 42 moves up to a place already read.
+    const moving: UsagePlatform = {
+      ...platform,
+      consoleCohorts: async (from) => {
+        const page = await platform.consoleCohorts(from);
+        if (from === 0) state.cohorts = state.cohorts.slice(1);
+        return page;
+      },
+    };
+
+    expect(await sync(moving, new Date(NOW.getTime() + HOUR))).toBeNull();
     expect(await cohortRow(42)).toMatchObject({ removed_at: null });
     expect(await members(42)).toEqual([{ person_id: client.id, joined_at: at(NOW), left_at: null }]);
   });

@@ -57,14 +57,15 @@ describe("PostHog's cohorts for the console", () => {
           },
         ],
         next: null,
+        count: 3,
       },
     });
     expect(calls.map(({ method, url }) => [method, url])).toEqual([["GET", `${API}/cohorts/?limit=100&offset=0`]]);
     expect(calls[0]?.headers.get("authorization")).toBe("Bearer worker-key");
   });
 
-  // Marked or not, every cohort PostHog lists counts toward where the next page starts.
-  it("come a page at a time, each saying where the next starts", async () => {
+  // Marked or not, every cohort PostHog lists counts toward where the next page starts, and toward its count.
+  it("come a page at a time, each saying where the next starts and how many PostHog lists", async () => {
     const { fetch, calls } = fakeFetch({
       [`${API}/cohorts/`]: () =>
         json({
@@ -76,7 +77,7 @@ describe("PostHog's cohorts for the console", () => {
 
     expect(await createPostHogUsage(SETTINGS, { fetch, log }).consoleCohorts(100)).toMatchObject({
       kind: "read",
-      value: { cohorts: [{ id: 41 }], next: 102 },
+      value: { cohorts: [{ id: 41 }], next: 102, count: 103 },
     });
     expect(calls.map(({ url }) => url)).toEqual([`${API}/cohorts/?limit=100&offset=100`]);
   });
@@ -88,7 +89,7 @@ describe("PostHog's cohorts for the console", () => {
 
     expect(await createPostHogUsage(SETTINGS, { fetch, log }).consoleCohorts(100)).toEqual({
       kind: "read",
-      value: { cohorts: [], next: null },
+      value: { cohorts: [], next: null, count: null },
     });
   });
 
@@ -143,6 +144,7 @@ describe("PostHog's cohorts for the console", () => {
       value: {
         cohorts: [{ id: 44, name: "Opened the app, never booked", count: 0, calculatedAt: null, calculating: true }],
         next: null,
+        count: null,
       },
     });
   });
