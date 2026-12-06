@@ -6,6 +6,7 @@ import type { ReferralReward } from "../../lib/api.ts";
 import { Consultation } from "./Consultation.tsx";
 import { Booked, Listed } from "./Done.tsx";
 import type { FormProps } from "./fields.tsx";
+import { pushStep } from "./history.ts";
 import { HowItWorks } from "./HowItWorks.tsx";
 import { LegalLinks } from "../LegalLinks.tsx";
 import inviteSheet from "./Invite.module.css";
@@ -78,7 +79,13 @@ export function PincodeAndForm(props: {
   const shared = { ...form, onChangePincode: page.pincode.change, person: page.state.kept };
   return (
     <>
-      <PincodePanel check={page.pincode} past={props.stage === "address"} />
+      <PincodePanel
+        check={page.pincode}
+        past={props.stage === "address"}
+        onAnswer={(checked) => {
+          pushStep("form", checked);
+        }}
+      />
       {answer?.served === true && (
         <Consultation
           {...shared}

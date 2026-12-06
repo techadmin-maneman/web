@@ -60,6 +60,7 @@ import { registerClientRefer } from "./routes/client/refer.ts";
 import { registerConsultations } from "./routes/public/consultations.ts";
 import { registerBuildingSuggestions } from "./routes/public/building-suggestions.ts";
 import { registerLead } from "./routes/public/lead.ts";
+import { registerLeadServed } from "./routes/public/lead-served.ts";
 import { registerVisits } from "./routes/public/visits.ts";
 import { registerNumberCodes } from "./routes/public/number-codes.ts";
 import { registerReferralLanding } from "./routes/public/referral-landing.ts";
@@ -109,6 +110,8 @@ const SURFACE_ROUTES: Readonly<Record<Surface, readonly ((app: App) => void)[]>>
     registerConsultations,
     registerBuildingSuggestions,
     registerLead,
+    // Book on /book's first page: the lead's number proved, in a pincode we serve (ADR 0363).
+    registerLeadServed,
     // A page's landing kept as its visitor's touch, and where a campaign link sends them (ADR 0288).
     registerVisits,
     registerReferralLanding,
