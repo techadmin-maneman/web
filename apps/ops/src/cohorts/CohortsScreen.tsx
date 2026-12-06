@@ -24,6 +24,7 @@ import { useHeaderSub } from "../frame/PageHead.tsx";
 import { OpsLink } from "../frame/Shell.tsx";
 import { clientPath } from "../route.ts";
 import { cohortsApi, type Cohort, type CohortMember } from "./cohorts-api.ts";
+import styles from "./cohorts.module.css";
 
 const dayOf = (at: string) => listDate(indiaDate(at), yearInIndia(apiNow()));
 
@@ -53,7 +54,7 @@ function CohortsTable(props: { cohorts: readonly Cohort[]; onOpen: (id: number) 
     <>
       <Narrowing view={view} label={copy.find} />
       <TableScroll labelledBy="cohorts">
-        <Table>
+        <Table className={styles.cohorts}>
           <thead>
             <tr>
               <SortHeads view={view} />
@@ -95,7 +96,7 @@ function MembersTable({ members, titleId }: { members: readonly CohortMember[]; 
     <>
       <Narrowing view={view} label={copy.members.find} />
       <TableScroll labelledBy={titleId}>
-        <Table>
+        <Table className={styles.members}>
           <thead>
             <tr>
               <SortHeads view={view} />

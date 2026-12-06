@@ -1,9 +1,11 @@
-/* A record's values (./RecordRows.tsx): words of a few lines read with their line breaks. */
+/* A record's values (./RecordRows.tsx): words of a few lines read with their line breaks, a word too long for its
+   column broken within it. */
 
 @layer base, ui;
 
 @layer ui {
   .lines {
     white-space: pre-line;
+    overflow-wrap: anywhere;
   }
 }

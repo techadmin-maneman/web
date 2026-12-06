@@ -168,7 +168,6 @@ function Tab(props: TabProps) {
     return (
       <>
         <FoundUs clientId={clientId} name={record.name} />
-        <SiteUse clientId={clientId} />
         <LeadStages clientId={clientId} reasons={record.lost_reasons} />
         <Invite
           clientId={clientId}
@@ -178,6 +177,8 @@ function Tab(props: TabProps) {
             props.onAttached({ invite, news });
           }}
         />
+        {/* Last: it waits on PostHog, so nothing above it moves when it lands. */}
+        <SiteUse clientId={clientId} />
       </>
     );
   if (tab === "consents") return <Consents clientId={clientId} name={record.name} onErased={props.onErased} />;
