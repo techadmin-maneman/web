@@ -26,7 +26,7 @@ builder from a named list of actions; the free plan, with no card; and no projec
    limit, its measured size plus a tenth (`USAGE_CHUNKS`). The app's service worker does not keep them: nothing is
    measured offline.
 3. **Its calls go through our own hosts**, under `/api/usage/…` on maneman.in and app.maneman.in, to PostHog's EU
-   hosts: three paths alone (`USAGE_PATHS`, `src/config/usage.ts`), cookies dropped, the visitor's address passed on
+   hosts: four paths alone (`USAGE_PATHS`, `src/config/usage.ts`), cookies dropped, the visitor's address passed on
    so PostHog can place the visit by city, with the project set to discard IP addresses, and a rate limit for each
    address. No host is added to any surface's content security policy.
 4. **Addresses are cleaned before they leave the browser** (`packages/web-kit/usage-address.ts`): no fragment, an

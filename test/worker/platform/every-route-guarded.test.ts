@@ -21,6 +21,7 @@ const OPEN: Readonly<Record<"client" | "tech", readonly string[]>> = {
     "POST /api/csp-reports",
     "GET /api/usage/array/{token}/config",
     "POST /api/usage/e/",
+    "POST /api/usage/i/v0/e/",
     "POST /api/usage/s/",
     "POST /api/auth/otp",
     "POST /api/auth/otp/resend",
