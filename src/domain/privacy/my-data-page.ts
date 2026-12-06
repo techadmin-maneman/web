@@ -34,7 +34,8 @@ const STYLE = `
 /** The whole page, from what readPersonData gave. */
 export function myDataPage(held: Readonly<Record<string, unknown>>, exportedAt: Date): string {
   const parts: Readonly<Record<string, Part>> = MY_DATA.parts;
-  const sections = Object.entries(parts).map(([key, part]) => partSection(part, held[key]));
+  const sectionsGiven = new Set<string>();
+  const sections = Object.entries(parts).map(([key, part]) => partSection(part, held[key], sectionsGiven));
   return `<!doctype html>
 <html lang="en-IN">
 <head>
@@ -53,12 +54,12 @@ ${sections.join("\n")}
 `;
 }
 
-function partSection(part: Part, value: unknown): string {
+function partSection(part: Part, value: unknown, sectionsGiven: Set<string>): string {
   const rows = rowsOf(value);
   const body =
     rows.length === 0
       ? `<p class="quiet">${escaped(MY_DATA.none)}</p>`
-      : rows.map((row) => rowList(part, row)).join("");
+      : rows.map((row) => rowList(part, row, sectionsGiven)).join("");
   return `<section><h2>${escaped(part.title)}</h2>${body}</section>`;
 }
 
@@ -70,8 +71,7 @@ function rowsOf(value: unknown): Readonly<Record<string, unknown>>[] {
 }
 
 /** One row, each field it holds under its label; an empty field is left out. */
-function rowList(part: Part, row: Readonly<Record<string, unknown>>): string {
-  const sectionsGiven = new Set<string>();
+function rowList(part: Part, row: Readonly<Record<string, unknown>>, sectionsGiven: Set<string>): string {
   const items = Object.entries(part.fields).flatMap(([key, field]) => {
     const shown = readable(field, row[key], sectionsGiven);
     if (shown === null) return [];
@@ -80,7 +80,7 @@ function rowList(part: Part, row: Readonly<Record<string, unknown>>): string {
   return `<dl>${items.join("")}</dl>`;
 }
 
-/** A value as the page writes it; null for an empty one. `sectionsGiven`: the notice sections its row gave already. */
+/** A value as the page writes it; null for an empty one. `sectionsGiven`: the notice sections the page gave already. */
 function readable(field: Field, value: unknown, sectionsGiven: Set<string>): string | null {
   if (value === null || value === undefined || value === "") return null;
   switch (field.as) {
@@ -160,7 +160,8 @@ function purposesOf(stored: string): string {
 
 /**
  * The words a notice's version showed; a version no notice has, such as an erasure's withdrawal, as words. A one-line
- * notice whose section's words its row gave already, as a try-on's photograph and gate notices share, gives its line.
+ * notice whose section's words the page gave already, as a try-on's photograph and gate notices share, in its consents
+ * and its try-ons alike, gives its line.
  */
 function noticeText(version: string, sectionsGiven: Set<string>): string {
   const notice = NOTICES.find((each) => each.version === version);

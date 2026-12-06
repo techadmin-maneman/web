@@ -93,7 +93,7 @@ const AD_SENDS_PART: Part = {
 };
 
 const RETARGETING_PART: Part = {
-  title: "What Meta and Google Analytics were told for our ads",
+  title: "What Google and Meta were told of your try-ons",
   fields: {
     signal: words("What happened"),
     occurred_at: time("When"),
