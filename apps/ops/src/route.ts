@@ -47,6 +47,7 @@ export const SECTIONS = [
   { page: "funnel", path: "/funnel", reads: "GET /api/growth/acquisition" },
   { page: "spend", path: "/spend", reads: "GET /api/spend" },
   { page: "campaign-links", path: "/campaign-links", reads: "GET /api/campaign-links" },
+  { page: "cohorts", path: "/cohorts", reads: "GET /api/cohorts" },
   { page: "care-numbers", path: "/care-numbers", reads: "GET /api/care-numbers" },
   { page: "activity", path: "/activity", reads: "GET /api/activity" },
   { page: "driving", path: "/driving", reads: "GET /api/reports/driving" },
@@ -73,7 +74,7 @@ export const NAV = [
   },
   { entry: "requests", pages: ["grievances", "number-changes", "deletion-requests"] },
   { entry: "money", pages: ["ledger", "payments", "technician-pay", "partner-commission"] },
-  { entry: "growth", pages: ["funnel", "referrals", "waitlist", "spend", "campaign-links"] },
+  { entry: "growth", pages: ["funnel", "referrals", "waitlist", "spend", "campaign-links", "cohorts"] },
   { entry: "reports", pages: ["care-numbers", "activity", "driving"] },
 ] as const satisfies readonly { entry: string; pages: readonly Page[] }[];
 

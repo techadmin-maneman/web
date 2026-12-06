@@ -71,6 +71,8 @@ interface EditableRowProps<Draft> {
   readonly stacked?: boolean;
   /** An item of a list, as a checklist's, on a page too: its name above its words, and Change at the row's end. */
   readonly item?: boolean;
+  /** A way on from a value that only reads, at the row's end where Change would stand: a link to see more. */
+  readonly action?: ReactNode;
 }
 
 /** A row's state: the draft while its box is open, what was refused, whether it just saved, and the focus between. */
@@ -169,6 +171,7 @@ function ReadingRow(props: {
   readonly changeButton?: RefObject<HTMLButtonElement | null>;
   readonly id?: string | undefined;
   readonly className?: string | undefined;
+  readonly action?: ReactNode;
   readonly children?: ReactNode;
 }) {
   const onPage = useContext(ChangeInDialog);
@@ -187,6 +190,7 @@ function ReadingRow(props: {
         <span id={valueId} className={styles.shown}>
           {props.value}
         </span>
+        {props.action !== undefined && <span className={styles.change}>{props.action}</span>}
         {props.onOpen !== null && (
           <TextButton
             ref={props.changeButton}
@@ -339,6 +343,7 @@ export function EditableRow<Draft>({
   opened = false,
   stacked: asked,
   item = false,
+  action,
 }: EditableRowProps<Draft>) {
   const inPairs = useContext(StackedRows);
   const onPage = useContext(ChangeInDialog);
@@ -359,6 +364,7 @@ export function EditableRow<Draft>({
         changeButton={row.changeButton}
         id={id}
         className={look}
+        action={action}
       >
         {onPage && mayChange && (
           <ChangeDialog label={label} value={now ?? value} words={words} unit={unit} row={row}>

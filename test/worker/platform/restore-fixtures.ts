@@ -64,6 +64,10 @@ export const ROWS_AT_T: readonly string[] = [
   // The client turned measurement off; the friend proved their number, and was given the key PostHog measures them under.
   `INSERT INTO usage_choices (id, person_id, measured, source, created_at) VALUES ('uc1', 'p1', 0, 'app_profile', '${AT}')`,
   `INSERT INTO usage_keys (person_id, usage_key, created_at) VALUES ('p2', '0123456789abcdef0123456789abcdef', '${AT}')`,
+  // The friend is in a cohort Growth shows in the console.
+  `INSERT INTO usage_cohorts (posthog_id, name, posthog_count, calculated_at, synced_at)
+     VALUES (41, 'Booked, never paid', 1, '${AT}', '${AT}')`,
+  `INSERT INTO usage_cohort_members (cohort_id, person_id, joined_at) VALUES (41, 'p2', '${AT}')`,
   // The issue the client raised, which PostHog hears nothing of, as they turned measurement off.
   `INSERT INTO usage_events (id, event, subject_id, person_id, occurred_at, state, error, created_at)
      VALUES ('ue1', 'issue_raised', 'r1', 'p1', '${AT}', 'skipped', 'not_measured', '${AT}')`,

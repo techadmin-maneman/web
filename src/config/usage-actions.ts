@@ -29,8 +29,8 @@ export const USAGE_ACTIONS: readonly UsageAction[] = [
   { name: "Opened a city page", where: "site", pageview: "^/areas/" },
   { name: "Opened a guide", where: "site", pageview: "^/guides/" },
   // An invite is a booking page too; its code never reaches PostHog, so every invite is /r/.
-  { name: "Started booking", where: "site", pageview: `^/(book|r/)${END}` },
   { name: "Opened an invite link", where: "site", pageview: `^/r/${END}` },
+  { name: "Started booking", where: "site", pageview: `^/(book|r/)${END}` },
   { name: "Watched the hero film", where: "site", events: ["hero_film_watched"] },
   { name: "Started a try-on", where: "site", events: ["try_on_started"] },
   // The gate shows once the photo is in and the looks are made.
@@ -47,12 +47,12 @@ export const USAGE_ACTIONS: readonly UsageAction[] = [
   { name: "Tapped WhatsApp", where: "site", events: ["whatsapp_click"] },
   { name: "Tapped call", where: "site", events: ["call_click"] },
 
-  { name: "Opened the app", where: "app", pageview: "^/" },
   // A visit's ID never reaches PostHog: every visit is /visits/:id.
   { name: "Opened a visit", where: "app", pageview: `^/visits/:id${END}` },
   { name: "Compared hair systems", where: "app", pageview: `^/hair-systems${END}` },
   { name: "Opened photos", where: "app", pageview: `^/photos${END}` },
   { name: "Opened rewards", where: "app", pageview: "^/rewards" },
+  { name: "Opened the app", where: "app", pageview: "^/" },
   { name: "Rescheduled", where: "app", events: ["visit_rescheduled"] },
   { name: "Cancelled a visit", where: "app", events: ["visit_cancelled"] },
   { name: "Opened the fit quote", where: "app", events: ["fit_quote_opened"] },
@@ -118,6 +118,32 @@ export function usageActionSteps(action: UsageAction): readonly UsageActionStep[
           })),
         },
   );
+}
+
+/** An event as PostHog recorded it: its name, the page's address and what it carried. */
+export interface RecordedEvent {
+  readonly event: string;
+  readonly url: string | null;
+  readonly properties: Readonly<Record<string, unknown>>;
+}
+
+/**
+ * The named action an event is, as PostHog would count it. Where several are, the one that asks most of it; between
+ * equals, the first listed, so a page's own name is listed before a wider one.
+ */
+export function usageActionNameOf(recorded: RecordedEvent): string | null {
+  let best: { readonly name: string; readonly asks: number } | null = null;
+  for (const action of USAGE_ACTIONS) {
+    for (const step of usageActionSteps(action)) {
+      const asks = step.properties ?? [];
+      const matches =
+        step.event === recorded.event &&
+        (step.url === undefined || new RegExp(step.url).test(recorded.url ?? "")) &&
+        asks.every(({ key, value }) => recorded.properties[key] === value);
+      if (matches && (best === null || asks.length > best.asks)) best = { name: action.name, asks: asks.length };
+    }
+  }
+  return best?.name ?? null;
 }
 
 /**

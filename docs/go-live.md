@@ -139,6 +139,9 @@ Nothing here needs a release. The first two have dates.
 - [ ] **Check, after the release:** a visit to maneman.in shows in PostHog's Activity within a minute, its address
       cleaned; a recording of it hides every field; a booking with a proved number joins the visit to a person whose
       properties are our facts, never a name or number; the next five-minute run sends its `consultation_booked`.
+- [ ] **Check, after the release that carries cohorts in the console** ([ADR 0366](decisions/0366-posthog-cohorts-in-the-console.md)):
+      a test cohort in PostHog with `[console]` in its description shows in Growth › Cohorts within the hour, with
+      the clients we know in it; a client in it shows the cohort and their newest actions on How they found us.
 
 **Ops, or a developer with the Cloudflare account**
 

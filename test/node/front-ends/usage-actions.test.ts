@@ -9,6 +9,7 @@ import { USAGE_PROJECTS } from "../../../packages/web-kit/usage-ids.ts";
 import {
   USAGE_ACTIONS,
   USAGE_PROJECT_SETTINGS,
+  usageActionNameOf,
   usageActionSteps,
   type UsageAction,
 } from "../../../src/config/usage-actions.ts";
@@ -102,6 +103,40 @@ describe("the named actions", () => {
       { event: "first_fit_paid", properties: [{ key: "by_link", value: true, operator: "exact", type: "event" }] },
       { event: "service_paid", properties: [{ key: "by_link", value: true, operator: "exact", type: "event" }] },
     ]);
+  });
+});
+
+describe("an event PostHog recorded", () => {
+  const page = (url: string) => ({ event: "$pageview", url, properties: {} });
+
+  it.each([
+    ["a page by its address", page("https://maneman.in/areas/gurgaon?utm_source=x"), "Opened a city page"],
+    ["nothing for another site's page", page("https://example.com/areas/gurgaon"), null],
+    [
+      "an event by what it carries",
+      { event: "booking_step", url: null, properties: { step: "form", served: false } },
+      "Area not served",
+    ],
+    [
+      "the action that asks most of it",
+      { event: "service_paid", url: null, properties: { by_link: true } },
+      "Paid by link",
+    ],
+    ["one any action takes", { event: "service_paid", url: null, properties: {} }, "Service paid"],
+    ["an invite by its own page", page("https://maneman.in/r/?utm_source=x"), "Opened an invite link"],
+    ["a booking page", page("https://maneman.in/book"), "Started booking"],
+    ["a visit by its own page", page("https://app.maneman.in/visits/:id"), "Opened a visit"],
+    ["the hair systems by their own page", page("https://app.maneman.in/hair-systems"), "Compared hair systems"],
+    ["photos by their own page", page("https://app.maneman.in/photos"), "Opened photos"],
+    ["rewards by their own page", page("https://app.maneman.in/rewards"), "Opened rewards"],
+    ["any other page of the app", page("https://app.maneman.in/settings"), "Opened the app"],
+    [
+      "nothing for an event no action names",
+      { event: "booking_step", url: null, properties: { step: "elsewhere" } },
+      null,
+    ],
+  ])("is named as %s", (_, event, name) => {
+    expect(usageActionNameOf(event)).toBe(name);
   });
 });
 

@@ -229,15 +229,19 @@ who asked us to stop sharing.
 
 ### 5.7 Cohorts in the console (PR 2)
 
-- Care and Growth build cohorts in PostHog and **tag a cohort `console`** to bring it in.
-- **A daily job** (after PostHog's own daily recalculation) asks PostHog, through the query API, for each tagged
-  cohort's members, maps keys to people, and writes the cohort and its membership to D1, keeping when each person
-  joined and left. The first job is proved against a real PostHog cohort at the start of PR 2.
-- **Growth › Cohorts**: each cohort with its count and how many joined since yesterday; open one for its people
-  (name, city, stage, joined, reachable on WhatsApp or "call"). Filtered to the reader's places as every client list
-  is (`clientInReach`).
-- **A client's page and their Care chat**: the cohorts they are in, their last 10 named actions (asked of PostHog
-  when the page opens, cached a few minutes), and links to their PostHog person and latest recording.
+As built in PR 2, the decision is [ADR 0366](../decisions/0366-posthog-cohorts-in-the-console.md).
+
+- Care and Growth build cohorts in PostHog and **put `[console]` in a cohort's description** to bring it in
+  (PostHog's API gives no tags).
+- **An hourly job** lists the marked cohorts and asks PostHog, through the query API, for the keys of each one it has
+  calculated again since, maps keys to people, and writes the cohort and its membership to D1, keeping when each
+  person joined and left. The first job is proved against a real PostHog cohort at the start of PR 2.
+- **Growth › Cohorts**: each cohort with its count and how many joined today; open one for its people (name, city,
+  stage, joined, reached on WhatsApp, by a call, or not to be contacted). Filtered to the reader's places as every
+  client list is (`clientInReach`).
+- **A client's page**: the cohorts they are in, their last 10 named actions (asked of PostHog when the page opens,
+  cached a few minutes), each with its recording, and a link to their PostHog person. **Their Care chat**: their
+  cohorts and newest action, with its recording and their PostHog person.
 - Who sees it follows the roles (`src/policy/roles.ts`): Growth manages; Care agents and managers read; city and
   zone managers read within their places. New routes go in `ROUTE_NEEDS` (`src/policy/console-routes.ts`).
 - **Design boards first**, in the console's design language, approved by the owner before PR 2 is built.
@@ -309,7 +313,7 @@ hour; the send gap's default; how the PostHog actions script authenticates.
 9. A Decline on the site stops PostHog in that browser, but that person's server milestones still go.
 10. Clients who asked us to stop sharing get no server events, though PostHog works for us rather than for ads.
 11. Care and Growth logins in PostHog see every city; the console keeps its city limits.
-12. Cohorts reach the console once a day, after PostHog's own daily recalculation.
+12. Cohorts reach the console within the hour of PostHog's own recalculation.
 13. A cohort member gets at most one message per cohort template within a settable gap.
 
 ## 10. Owed by the owner before or during the build

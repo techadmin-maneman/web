@@ -1,0 +1,144 @@
+// The PostHog cohorts in the console (ADR 0366): Growth › Cohorts lists the cohorts Growth marked in PostHog, a
+// cohort's page its members, and a client's page and Care's chat what PostHog knows of the client. Read only: cohorts
+// are built in PostHog, and the hourly sync brings them here.
+
+import { z } from "@hono/zod-openapi";
+import { clientUsage, cohortMembers, listCohorts } from "../../domain/analytics/usage-console.ts";
+import { CLIENT_STAGES } from "../../domain/clients/client-stage.ts";
+import { reachBinding } from "../../domain/clients/places.ts";
+import type { App } from "../../http/context.ts";
+import { errorResponse, refuse } from "../../http/errors.ts";
+import { stageDays } from "../../http/ops-inputs.ts";
+import { json } from "../../http/openapi.ts";
+import { opsRoute } from "../../http/session-routes.ts";
+import { clientInReach, routeReach } from "../../http/staff-access.ts";
+import { indiaDate, indiaInstant } from "../../lib/india-time.ts";
+import { createUsagePlatform } from "../../providers/posthog/index.ts";
+import { clientId, unknownClient } from "../schemas/clients.ts";
+
+const CohortSchema = z
+  .object({
+    id: z.number().int(),
+    name: z.string(),
+    posthog_count: z.number().int().openapi({ description: "How many PostHog counts in it, our clients or not." }),
+    synced_at: z.union([z.iso.datetime(), z.null()]).openapi({
+      description: "When the hourly sync last found its members as PostHog has them; null before it has.",
+    }),
+  })
+  .strict();
+
+const CohortsSchema = z
+  .object({
+    cohorts: z.array(
+      CohortSchema.extend({
+        members: z.number().int().openapi({ description: "The caller's clients in it now." }),
+        joined_today: z.number().int().openapi({ description: "Of those, how many joined today, in India." }),
+      }).strict(),
+    ),
+  })
+  .strict()
+  .openapi("Cohorts");
+
+const CohortPageSchema = z
+  .object({
+    cohort: CohortSchema,
+    members: z.array(
+      z
+        .object({
+          id: z.uuid(),
+          name: z.string(),
+          city: z.union([z.string(), z.null()]),
+          stage: z.enum(CLIENT_STAGES),
+          joined_at: z.iso.datetime(),
+          reach: z.enum(["whatsapp", "call", "none"]).openapi({
+            description:
+              "whatsapp where the client takes news of launches on WhatsApp; call where they let us contact them and " +
+              "never turned our WhatsApp off; otherwise none.",
+          }),
+        })
+        .strict(),
+    ),
+  })
+  .strict()
+  .openapi("CohortPage");
+
+const ClientUsageSchema = z
+  .object({
+    measured: z
+      .boolean()
+      .openapi({ description: "false where the client turned measurement off: nothing else shows." }),
+    cohorts: z.array(z.object({ id: z.number().int(), name: z.string(), joined_at: z.iso.datetime() }).strict()),
+    actions: z
+      .union([
+        z.array(
+          z
+            .object({
+              name: z.string().openapi({ description: "The named action (src/config/usage-actions.ts)." }),
+              at: z.string(),
+              recording_url: z.union([z.url(), z.null()]),
+            })
+            .strict(),
+        ),
+        z.null(),
+      ])
+      .openapi({ description: "The ten newest, newest first; null where PostHog could not be read." }),
+    person_url: z.union([z.url(), z.null()]).openapi({ description: "The client's person in PostHog." }),
+  })
+  .strict()
+  .openapi("ClientUsage");
+
+const cohortId = z.object({ id: z.coerce.number().int().positive() });
+const unknownCohort = errorResponse("not_found: no such cohort, or it is no longer marked for the console");
+
+const listRoute = opsRoute({
+  method: "get",
+  path: "/api/cohorts",
+  summary: "The PostHog cohorts marked for the console, with the caller's clients in each",
+  responses: { 200: { description: "Cohorts", ...json(CohortsSchema) } },
+});
+
+const cohortRoute = opsRoute({
+  method: "get",
+  path: "/api/cohorts/{id}",
+  summary: "A cohort's members the caller reaches, newest first",
+  request: { params: cohortId },
+  responses: { 200: { description: "The cohort", ...json(CohortPageSchema) }, 404: unknownCohort },
+});
+
+const usageRoute = opsRoute({
+  method: "get",
+  path: "/api/clients/{id}/usage",
+  summary: "What PostHog knows of the client: their cohorts and ten newest named actions",
+  request: { params: clientId },
+  responses: { 200: { description: "Their use", ...json(ClientUsageSchema) }, 404: unknownClient },
+});
+
+export function registerOpsCohorts(app: App): void {
+  app.openapi(listRoute, async (c) => {
+    const reach = reachBinding(await routeReach(c));
+    const todayFrom = indiaInstant(indiaDate(c.var.deps.now()), "00:00").toISOString();
+    return c.json({ cohorts: [...(await listCohorts(c.env.DB, { reach, todayFrom }))] }, 200);
+  });
+
+  app.openapi(cohortRoute, async (c) => {
+    const { id } = c.req.valid("param");
+    const [reached, days] = await Promise.all([routeReach(c), stageDays(c)]);
+    const page = await cohortMembers(c.env.DB, id, { reach: reachBinding(reached), days });
+    if (page === null) return refuse(c, "not_found");
+    return c.json(page, 200);
+  });
+
+  app.openapi(usageRoute, async (c) => {
+    const { id } = c.req.valid("param");
+    if ((await clientInReach(c, id)) === null) return refuse(c, "not_found");
+    const platform = createUsagePlatform(c.var.config.providers, c.var.config.settings.usage, {
+      fetch: c.var.deps.fetch,
+      log: c.var.log,
+    });
+    const usage = await clientUsage(c.env.DB, platform, id, { cache: caches.default });
+    return c.json(
+      { ...usage, cohorts: [...usage.cohorts], actions: usage.actions === null ? null : [...usage.actions] },
+      200,
+    );
+  });
+}

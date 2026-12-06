@@ -18,6 +18,7 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 | Consents given and withdrawn | `consents` | Someone who said stop is messaged again | Adding the rows since `<T>`: they are only ever added |
 | Usage measurement turned off or on | `usage_choices` | Someone who turned it off since `<T>` is measured again | Adding the rows since `<T>`: they are only ever added |
 | The keys PostHog measures people under | `usage_keys` | A key made since `<T>` is made again, the same, when next asked for | Adding the rows since `<T>` from the copy |
+| The PostHog cohorts the console shows, and who is in each | `usage_cohorts`, `usage_cohort_members` | A cohort's members are as they stood at `<T>` until PostHog next calculates it | Nothing: the hourly sync reads each cohort again once PostHog has calculated it again |
 | The milestones PostHog hears of | `usage_events` | A visit booked or done, a payment, a refund, a visit missed or an issue raised since is never sent | Adding the rows since `<T>` from the copy |
 | Terms agreed to | `terms_acceptances` | A booking made since `<T>` has no record of the terms its client agreed to | Adding the rows since `<T>`: they are only ever added |
 | Erasures still to finish in the CRM | `erasure_follow_ups` | An erasure made since `<T>` is not on Tasks for Care to finish in Zoho, and one finished since is again | Adding a row for each erasure since `<T>` from `people.erased_at`; close again any finished since |
@@ -246,6 +247,8 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 - [tryon_jobs](#tryon_jobs): One try-on render: the photograph, the look, the provider's job and the result (ADR 0014, ADR 0015).
 - [tryon_sessions](#tryon_sessions): The try-on gate's session, which showed a visitor their result (ADR 0014); written no more since the look goes to WhatsApp only (ADR 0104).
 - [usage_choices](#usage_choices): Whether each client's use of the app is measured: on until they turn it off in Profile › Privacy, each change its own row, only ever added (docs/posthog/DESIGN.md).
+- [usage_cohort_members](#usage_cohort_members): Which clients are in each console cohort, from when and until when, found by the key they are measured under; the hourly sync adds and closes the rows, and a client's go when they turn measurement off (ADR 0366).
+- [usage_cohorts](#usage_cohorts): The PostHog cohorts Growth marks for the console, with how many PostHog counts in each and when it last calculated them, from the hourly sync (ADR 0366).
 - [usage_events](#usage_events): Each client's milestones PostHog hears of: a consultation and first fit booked and done, a payment, a refund, a visit missed, an issue raised. Each is recorded beside the write that brings it about, once, and sent by the cron, or kept as skipped with why (docs/posthog/DESIGN.md).
 - [usage_keys](#usage_keys): The key each person is measured under in PostHog, the reporting copy's key for them, kept once a page is given it, so a page that kept it can ask whether it may still be used (docs/posthog/DESIGN.md).
 - [vendor_breakers](#vendor_breakers): Each vendor's failures in a row, and until when its work waits while it is held off (ADR 0203).
@@ -4514,7 +4517,7 @@ Indexes:
 
 Whether each client's use of the app is measured: on until they turn it off in Profile › Privacy, each change its own row, only ever added (docs/posthog/DESIGN.md).
 
-Made by `0255_usage_choices.sql`; changed by `0258_usage_forget.sql`.
+Made by `0255_usage_choices.sql`; changed by `0258_usage_forget.sql`, `0259_usage_cohorts.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -4528,7 +4531,40 @@ Indexes:
 
 - `usage_choices_person`: on (`person_id`, `created_at`)
 
-Triggers: `usage_choices_no_delete`, `usage_choices_no_update`, `usage_keys_forget_when_off`, `usage_keys_measured_again`.
+Triggers: `usage_choices_no_delete`, `usage_choices_no_update`, `usage_cohort_members_forget_when_off`, `usage_keys_forget_when_off`, `usage_keys_measured_again`.
+
+## usage_cohort_members
+
+Which clients are in each console cohort, from when and until when, found by the key they are measured under; the hourly sync adds and closes the rows, and a client's go when they turn measurement off (ADR 0366).
+
+Made by `0259_usage_cohorts.sql`.
+
+| Column | Type | May be empty | Default | Key | What it holds |
+| --- | --- | --- | --- | --- | --- |
+| `cohort_id` | INTEGER | no |  | primary key; → `usage_cohorts.posthog_id` |  |
+| `person_id` | TEXT | no |  | primary key; → `people.id` |  |
+| `joined_at` | TEXT | no |  | primary key |  |
+| `left_at` | TEXT | yes |  |  |  |
+
+Indexes:
+
+- `usage_cohort_members_open`: unique on (`cohort_id`, `person_id`), where `left_at IS NULL`
+- `usage_cohort_members_person`: on (`person_id`)
+
+## usage_cohorts
+
+The PostHog cohorts Growth marks for the console, with how many PostHog counts in each and when it last calculated them, from the hourly sync (ADR 0366).
+
+Made by `0259_usage_cohorts.sql`.
+
+| Column | Type | May be empty | Default | Key | What it holds |
+| --- | --- | --- | --- | --- | --- |
+| `posthog_id` | INTEGER | no |  | primary key |  |
+| `name` | TEXT | no |  |  |  |
+| `posthog_count` | INTEGER | no | `0` |  | How many PostHog counts in it, ours or not. |
+| `calculated_at` | TEXT | yes |  |  | PostHog's last calculation of it, so its members are read again only once that changes. |
+| `synced_at` | TEXT | yes |  |  | The run that last found its members as PostHog has them; null before one has. |
+| `removed_at` | TEXT | yes |  |  | When PostHog no longer had it, or it lost its console mark; its members left then. |
 
 ## usage_events
 

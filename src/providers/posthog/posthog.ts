@@ -7,6 +7,7 @@ import { POSTHOG_API, POSTHOG_INGEST } from "../../config/usage.ts";
 import type { UsageSettings } from "../../config/usage-settings.ts";
 import { vendorFetch, VendorUnreachable, type VendorFetchDependencies } from "../vendor-fetch.ts";
 import type { UsageEventToSend, UsagePlatform, UsageSendOutcome } from "./index.ts";
+import { createPostHogReads } from "./posthog-reads.ts";
 
 const TIMEOUT_MS = 10_000;
 
@@ -74,5 +75,6 @@ export function createPostHogUsage(
       // A key refused, or one without the scope to delete persons, waits until someone puts it right.
       return outcomeOf(answer, [401, 403]);
     },
+    ...createPostHogReads(settings, deps),
   };
 }

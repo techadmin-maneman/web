@@ -135,6 +135,7 @@ function careRecords(db: D1Database, personId: string): D1PreparedStatement[] {
     db.prepare("DELETE FROM crm_contact_updates WHERE person_id = ?1").bind(personId),
     // Nothing more of theirs goes to PostHog, which is told to forget them (docs/posthog/DESIGN.md).
     db.prepare("DELETE FROM usage_events WHERE person_id = ?1").bind(personId),
+    db.prepare("DELETE FROM usage_cohort_members WHERE person_id = ?1").bind(personId),
     // Their payment links no longer open from our address (docs/decisions/0300-payment-links-on-whatsapp.md).
     db.prepare("DELETE FROM pay_links WHERE person_id = ?1").bind(personId),
     // Care's words to the city team about them (docs/decisions/0135-city-matters.md).
