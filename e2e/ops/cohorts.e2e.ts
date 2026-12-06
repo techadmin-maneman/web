@@ -1,0 +1,88 @@
+// Growth › Cohorts and a client's use of the site and the app (docs/posthog/DESIGN.md), at a desk and on a phone: a
+// cohort's name opens its members beside the list, each a way to their page and to be sent WhatsApp or called; the
+// client's page gives their cohorts and newest actions, a recording and their PostHog page opening beside it.
+
+import { expect, test } from "../support.ts";
+import { axeViolations } from "../a11y.ts";
+import { answer, CLIENT, json, type OpsReply } from "./fixtures.ts";
+import { openClient } from "./clients-fixtures.ts";
+import { cohorts as copy } from "../../apps/ops/src/content/cohorts.ts";
+import { siteUse } from "../../apps/ops/src/content/site-use.ts";
+
+const ASHA = "11111111-1111-4111-8111-111111111111";
+const SYNCED = "2026-09-21T05:41:00.000Z";
+const RECORDING = "https://eu.posthog.com/project/384810/replay/0193a7f0-0000-7000-8000-000000000001";
+const PERSON = "https://eu.posthog.com/project/384810/person/0123456789abcdef0123456789abcdef";
+
+const COHORTS = {
+  cohorts: [
+    { id: 41, name: "Booked, never paid", posthog_count: 14, synced_at: SYNCED, members: 2, joined_today: 1 },
+    { id: 42, name: "Paid, never fitted", posthog_count: 3, synced_at: SYNCED, members: 0, joined_today: 0 },
+  ],
+} satisfies OpsReply<"/api/cohorts">;
+
+const MEMBERS = {
+  cohort: { id: 41, name: "Booked, never paid", posthog_count: 14, synced_at: SYNCED },
+  members: [
+    { id: ASHA, name: "Asha Rao", city: "Gurgaon", stage: "lead", joined_at: SYNCED, reach: "whatsapp" },
+    {
+      id: "22222222-2222-4222-8222-222222222222",
+      name: "Ravi Kumar",
+      city: null,
+      stage: "consulted",
+      joined_at: "2026-09-18T05:41:00.000Z",
+      reach: "call",
+    },
+  ],
+} satisfies OpsReply<"/api/cohorts/{id}">;
+
+const USAGE = {
+  measured: true,
+  cohorts: [{ id: 41, name: "Booked, never paid", joined_at: SYNCED }],
+  actions: [
+    { name: "Entered a pincode", at: "2026-09-21T04:45:00.000Z", recording_url: RECORDING },
+    { name: "Opened a city page", at: "2026-09-21T04:44:00.000Z", recording_url: null },
+  ],
+  person_url: PERSON,
+} satisfies OpsReply<"/api/clients/{id}/usage">;
+
+for (const size of [
+  { width: 1440, height: 900 },
+  { width: 390, height: 844 },
+]) {
+  test(`opens a cohort from its name to its members, each a way to their page, at ${String(size.width)}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(size);
+    await answer(page, { "GET /api/cohorts": json(COHORTS), "GET /api/cohorts/{id}": json(MEMBERS) });
+    await page.goto("/cohorts");
+    await expect(page.getByRole("main").getByText(copy.count(2), { exact: true })).toBeVisible();
+    await expect(page.getByRole("row").filter({ hasText: "Booked, never paid" })).toContainText("14");
+
+    await page.getByRole("button", { name: copy.open("Booked, never paid") }).click();
+    const drawer = page.getByRole("dialog");
+    await expect(drawer.getByRole("heading", { name: "Booked, never paid" })).toBeVisible();
+    await expect(drawer.getByRole("row").filter({ hasText: "Asha Rao" })).toContainText(copy.members.reach.whatsapp);
+    await expect(drawer.getByRole("row").filter({ hasText: "Ravi Kumar" })).toContainText(copy.members.reach.call);
+    await expect(drawer.getByRole("link", { name: "Asha Rao" })).toHaveAttribute("href", `/clients/${ASHA}/visits`);
+    expect(await axeViolations(page)).toEqual([]);
+  });
+
+  test(`gives a client's site and app use on How they found us, at ${String(size.width)}`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await openClient(page, `/clients/${CLIENT.id}/referrals`, { "GET /api/clients/{id}/usage": json(USAGE) });
+    await expect(page.getByRole("heading", { name: siteUse.title })).toBeVisible();
+    await expect(page.getByText("Entered a pincode")).toBeVisible();
+    const recording = page.getByRole("link", { name: siteUse.recordingOf("Entered a pincode") });
+    await expect(recording).toHaveAttribute("href", RECORDING);
+    await expect(recording).toHaveAttribute("target", "_blank");
+    await expect(page.getByRole("link", { name: siteUse.posthog })).toHaveAttribute("href", PERSON);
+    expect(await axeViolations(page)).toEqual([]);
+  });
+}
+
+test("says how a cohort comes to be listed while there is none", async ({ page }) => {
+  await answer(page, { "GET /api/cohorts": json({ cohorts: [] }) });
+  await page.goto("/cohorts");
+  await expect(page.getByText(copy.none)).toBeVisible();
+});
