@@ -1756,6 +1756,98 @@ Request body:
 }
 ```
 
+### PUT /api/me/usage-measurement
+
+Turn the measurement of the client's use of the app on or off
+
+Request body:
+
+```json
+{
+  "$ref": "#/components/schemas/UsageMeasurement"
+}
+```
+
+**200**: The state it now holds
+
+```json
+{
+  "$ref": "#/components/schemas/UsageMeasurement"
+}
+```
+
+**400**: invalid_request: measured is not true or false
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**401**: session_required
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "session_required"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
 ### POST /api/number-change
 
 Start a number change: a code goes to both numbers. Starting again withdraws the last one
@@ -10402,6 +10494,10 @@ Request body:
         }
       ],
       "description": "The invite a client not yet fitted came with, while its free service visits (referral_reward's friend_visits) wait on their first fit. Null once they are fitted, and where they came with none or it lapsed."
+    },
+    "usage_measured": {
+      "type": "boolean",
+      "description": "Whether the client's use of the app is measured: on until they turn it off in Profile › Privacy (PUT /api/me/usage-measurement)."
     }
   },
   "required": [
@@ -10429,7 +10525,8 @@ Request body:
     "answers_within",
     "hair_system",
     "referral_reward",
-    "pending_invite"
+    "pending_invite",
+    "usage_measured"
   ],
   "additionalProperties": false
 }
@@ -12134,6 +12231,23 @@ Request body:
   },
   "required": [
     "granted"
+  ],
+  "additionalProperties": false
+}
+```
+
+### UsageMeasurement
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "measured": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "measured"
   ],
   "additionalProperties": false
 }

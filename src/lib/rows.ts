@@ -2144,6 +2144,13 @@ export interface Rows {
     readonly created_at: string;
     readonly expires_at: string;
   };
+  readonly usage_choices: {
+    readonly id: string;
+    readonly person_id: string;
+    readonly measured: number;
+    readonly source: string;
+    readonly created_at: string;
+  };
   readonly vendor_breakers: {
     readonly vendor: string;
     readonly failures: number;

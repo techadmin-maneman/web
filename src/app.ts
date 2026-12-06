@@ -23,6 +23,7 @@ import { registerClientMe } from "./routes/client/me.ts";
 import { registerClientDeletionRequest, registerClientProfile } from "./routes/client/profile.ts";
 import { registerClientAddress } from "./routes/client/address.ts";
 import { registerClientConsents } from "./routes/client/consents.ts";
+import { registerClientUsageChoice } from "./routes/client/usage-choice.ts";
 import { registerClientNumberChange } from "./routes/client/number-change.ts";
 import { registerClientSessions } from "./routes/client/sessions.ts";
 import { registerClientAvailability } from "./routes/client/availability.ts";
@@ -150,6 +151,7 @@ const SURFACE_ROUTES: Readonly<Record<Surface, readonly ((app: App) => void)[]>>
     registerClientProfile,
     registerClientAddress,
     registerClientConsents,
+    registerClientUsageChoice,
     registerClientNumberChange,
     registerClientDeletionRequest,
     registerClientSessions,

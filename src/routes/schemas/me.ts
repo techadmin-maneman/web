@@ -243,6 +243,11 @@ export const MeSchema = z
           "friend_visits) wait on their first fit. Null once they are fitted, and where they came with none or it " +
           "lapsed.",
       }),
+    usage_measured: z.boolean().openapi({
+      description:
+        "Whether the client's use of the app is measured: on until they turn it off in Profile › Privacy " +
+        "(PUT /api/me/usage-measurement).",
+    }),
   })
   .strict()
   .openapi("Me");

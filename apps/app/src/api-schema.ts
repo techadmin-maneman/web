@@ -1371,6 +1371,85 @@ export interface paths {
         };
         trace?: never;
     };
+    "/api/me/usage-measurement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Turn the measurement of the client's use of the app on or off
+         * @description On until the client turns it off. Each change is kept, with its date; a repeat of the state it holds is not one.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["UsageMeasurement"];
+                };
+            };
+            responses: {
+                /** @description The state it now holds */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["UsageMeasurement"];
+                    };
+                };
+                /** @description invalid_request: measured is not true or false */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_request";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description session_required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "session_required";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/number-change": {
         parameters: {
             query?: never;
@@ -7096,6 +7175,8 @@ export interface components {
                 /** @description Who sent it, exactly where the invite's own page names them; null where it does not. */
                 referrer_first_name: string | null;
             } | null;
+            /** @description Whether the client's use of the app is measured: on until they turn it off in Profile › Privacy (PUT /api/me/usage-measurement). */
+            usage_measured: boolean;
         };
         /** @description The window's hours on its day, India's clock, as ops set them (ADR 0102). */
         WindowHours: {
@@ -7499,6 +7580,9 @@ export interface components {
              * @enum {string}
              */
             source?: "app_profile" | "app_booking" | "app_share_sheet";
+        };
+        UsageMeasurement: {
+            measured: boolean;
         };
         NumberChangeStart: {
             new_mobile: string;

@@ -21,6 +21,12 @@ export const RESTORE_GROUPS: readonly RestoreGroup[] = [
     putBackBy: "Adding the rows since `<T>`: they are only ever added",
   },
   {
+    what: "Usage measurement turned off or on",
+    tables: ["usage_choices"],
+    leftAtT: "Someone who turned it off since `<T>` is measured again",
+    putBackBy: "Adding the rows since `<T>`: they are only ever added",
+  },
+  {
     what: "Terms agreed to",
     tables: ["terms_acceptances"],
     leftAtT: "A booking made since `<T>` has no record of the terms its client agreed to",

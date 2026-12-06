@@ -158,6 +158,11 @@ export const PERSONAL_COLUMNS: Readonly<Record<string, PersonalTable>> = {
     whyLeftOut: "Our key, and a one-way hash of the network address it was given from, which reads as nothing.",
     erasure: { why: "Kept, as the record of what was agreed; the erasure adds a withdrawal of each." },
   },
+  usage_choices: {
+    leftOut: ["id", "person_id"],
+    whyLeftOut: OUR_KEYS,
+    erasure: { why: "Kept, as the record of what they chose; it holds nothing of theirs but a yes or no." },
+  },
   conversions: {
     leftOut: [
       "event_id",

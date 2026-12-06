@@ -14,6 +14,15 @@ export const CONSENTS_PART: Part = {
   },
 };
 
+export const USAGE_CHOICES_PART: Part = {
+  title: "Measuring how you use the app",
+  fields: {
+    measured: yesNo("Measured"),
+    source: words("Where"),
+    created_at: time("When"),
+  },
+};
+
 export const TERMS_PART: Part = {
   title: "The terms you agreed to",
   fields: {

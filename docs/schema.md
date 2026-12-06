@@ -16,6 +16,7 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 | What | Tables | Left at `<T>` | Put back by |
 | --- | --- | --- | --- |
 | Consents given and withdrawn | `consents` | Someone who said stop is messaged again | Adding the rows since `<T>`: they are only ever added |
+| Usage measurement turned off or on | `usage_choices` | Someone who turned it off since `<T>` is measured again | Adding the rows since `<T>`: they are only ever added |
 | Terms agreed to | `terms_acceptances` | A booking made since `<T>` has no record of the terms its client agreed to | Adding the rows since `<T>`: they are only ever added |
 | Erasures still to finish in the CRM | `erasure_follow_ups` | An erasure made since `<T>` is not on Tasks for Care to finish in Zoho, and one finished since is again | Adding a row for each erasure since `<T>` from `people.erased_at`; close again any finished since |
 | Revoked sessions and phones | `sessions`, `technician_devices` | A lost phone, or a session that was ended, works again | Revoking again: a phone in the console, a client's session with `sessions.revoked_at` |
@@ -241,6 +242,7 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 - [touches](#touches): Everything that reached us carrying where it came from, a page of the site, a WhatsApp chat or a call, with its channel by the rule; a person's once their number names it (ADR 0288).
 - [tryon_jobs](#tryon_jobs): One try-on render: the photograph, the look, the provider's job and the result (ADR 0014, ADR 0015).
 - [tryon_sessions](#tryon_sessions): The try-on gate's session, which showed a visitor their result (ADR 0014); written no more since the look goes to WhatsApp only (ADR 0104).
+- [usage_choices](#usage_choices): Whether each client's use of the app is measured: on until they turn it off in Profile › Privacy, each change its own row, only ever added (docs/posthog/DESIGN.md).
 - [vendor_breakers](#vendor_breakers): Each vendor's failures in a row, and until when its work waits while it is held off (ADR 0203).
 - [visit_blackouts](#visit_blackouts): Days on which no visit is offered.
 - [visit_changes](#visit_changes): Each move or cancel a client made, and each cancel ops made, with its notice and what it cost (ADR 0046).
@@ -4466,6 +4468,26 @@ Indexes:
 
 - `tryon_sessions_by_expiry`: on (`expires_at`)
 - `tryon_sessions_by_person`: on (`person_id`)
+
+## usage_choices
+
+Whether each client's use of the app is measured: on until they turn it off in Profile › Privacy, each change its own row, only ever added (docs/posthog/DESIGN.md).
+
+Made by `0254_usage_choices.sql`.
+
+| Column | Type | May be empty | Default | Key | What it holds |
+| --- | --- | --- | --- | --- | --- |
+| `id` | TEXT | no |  | primary key |  |
+| `person_id` | TEXT | no |  | → `people.id` |  |
+| `measured` | INTEGER | no |  |  |  |
+| `source` | TEXT | no |  |  | Where the change was made: app_profile, the app's Profile › Privacy. |
+| `created_at` | TEXT | no |  |  |  |
+
+Indexes:
+
+- `usage_choices_person`: on (`person_id`, `created_at`)
+
+Triggers: `usage_choices_no_delete`, `usage_choices_no_update`.
 
 ## vendor_breakers
 

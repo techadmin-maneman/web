@@ -1171,6 +1171,10 @@
               }
             ],
             "description": "The invite a client not yet fitted came with, while its free service visits (referral_reward's friend_visits) wait on their first fit. Null once they are fitted, and where they came with none or it lapsed."
+          },
+          "usage_measured": {
+            "type": "boolean",
+            "description": "Whether the client's use of the app is measured: on until they turn it off in Profile › Privacy (PUT /api/me/usage-measurement)."
           }
         },
         "required": [
@@ -1198,7 +1202,8 @@
           "answers_within",
           "hair_system",
           "referral_reward",
-          "pending_invite"
+          "pending_invite",
+          "usage_measured"
         ],
         "additionalProperties": false
       },
@@ -2778,6 +2783,18 @@
         },
         "required": [
           "granted"
+        ],
+        "additionalProperties": false
+      },
+      "UsageMeasurement": {
+        "type": "object",
+        "properties": {
+          "measured": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "measured"
         ],
         "additionalProperties": false
       },
@@ -8681,6 +8698,110 @@
           },
           "400": {
             "description": "invalid_request: the screen named does not ask for this purpose",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string",
+                              "enum": [
+                                "invalid_request"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "code"
+                          ],
+                          "additionalProperties": {}
+                        }
+                      },
+                      "required": [
+                        "error"
+                      ],
+                      "additionalProperties": {}
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "session_required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string",
+                              "enum": [
+                                "session_required"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "code"
+                          ],
+                          "additionalProperties": {}
+                        }
+                      },
+                      "required": [
+                        "error"
+                      ],
+                      "additionalProperties": {}
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/me/usage-measurement": {
+      "put": {
+        "summary": "Turn the measurement of the client's use of the app on or off",
+        "description": "On until the client turns it off. Each change is kept, with its date; a repeat of the state it holds is not one.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UsageMeasurement"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The state it now holds",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsageMeasurement"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid_request: measured is not true or false",
             "content": {
               "application/json": {
                 "schema": {
