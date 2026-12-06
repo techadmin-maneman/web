@@ -65,6 +65,8 @@ export interface OpsInputs {
   readonly driveEstimate: DriveEstimate;
   /** Straight-line km from home a technician takes visits within, unless their own is set (src/policy/reach.ts). */
   readonly technicianRadiusKm: number;
+  /** How long a consultation and fit in one visit is booked for (src/policy/one-visit.ts). */
+  readonly oneVisitMinutes: number;
   /** The overflow ring and what each of a choice's costs counts as (src/policy/allotment.ts). */
   readonly allotment: Allotment;
   /** How many of a day's times clients see marked Recommended, and the most driving a time shown to them adds. */
@@ -168,6 +170,7 @@ function shape(values: OpsValues): OpsInputs {
     workingHours: values.working_hours,
     driveEstimate: values.drive_estimate,
     technicianRadiusKm: values.technician_radius_km,
+    oneVisitMinutes: values.one_visit_minutes,
     allotment: values.allotment,
     steering: values.steering,
     driveTimes: values.drive_times,

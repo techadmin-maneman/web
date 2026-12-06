@@ -21,7 +21,7 @@ const SAVED_ADDRESS = {
   access_notes: null,
   flat: "22",
 };
-const ONE_VISIT = { tier: "mane_man_natural", name: appCopy.ONE_VISIT, minutes: 240 };
+const ONE_VISIT = { tier: "mane_man_natural", name: appCopy.ONE_VISIT, minutes: 120 };
 
 interface StripDay {
   readonly windows: readonly { readonly window: string; readonly start: string }[];
@@ -77,7 +77,7 @@ test("books a consultation and fit in one visit, held for both, with nothing to 
   }, SAVED_ADDRESS);
   expect(saved).toBe(200);
   const me = await page.evaluate(async () => (await fetch("/api/me")).json() as Promise<Record<string, unknown>>);
-  expect((me.booking as { one_visit: unknown }).one_visit).toEqual({ minutes: 240 });
+  expect((me.booking as { one_visit: unknown }).one_visit).toEqual({ minutes: 120 });
   // Home with nothing booked: the consultation and fit is offered beside the consultation.
   const nothingBooked = { ...me, state: "nothing_booked", consultation: null, next_visit: null, prompt: null };
   await page.route("**/api/me", (route) => route.fulfill({ json: nothingBooked }));

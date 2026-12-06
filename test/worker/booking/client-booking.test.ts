@@ -210,8 +210,8 @@ describe("a consultation and fit in one visit (docs/decisions/0105-a-consultatio
       price: { amount: number };
       days: { date: string; starts: { starts_at: string; open: boolean }[] }[];
     }>();
-    // The consultation's hour and the generic first fit's three.
-    expect(offered.service).toMatchObject({ name: "Consultation and fit", minutes: 240 });
+    // Its own two hours, whatever the consultation and the first fit are booked for.
+    expect(offered.service).toMatchObject({ name: "Consultation and fit", minutes: 120 });
     expect(offered.price.amount).toBe(0);
     const day = offered.days.find((each) => each.starts.some((start) => start.open));
     const start = day?.starts.find((each) => each.open);
@@ -226,7 +226,7 @@ describe("a consultation and fit in one visit (docs/decisions/0105-a-consultatio
       .first();
     expect(row).toEqual({
       one_visit: 1,
-      minutes: 240,
+      minutes: 120,
       amount: 0,
       late_change_charge: "nothing",
       no_show_charge: "nothing",
@@ -240,8 +240,7 @@ describe("a consultation and fit in one visit (docs/decisions/0105-a-consultatio
   });
 
   it("starts in the morning or the afternoon, never the evening, as on the site and in the console", async () => {
-    // A fit of an hour and a half, as production's: the two visits' two and a half hours would fit in the evening.
-    await env.DB.prepare("UPDATE services SET minutes = 90 WHERE kind = 'first_fit'").run();
+    // The one visit's two hours would fit in the evening.
     const kabir = await someoneNew();
     const offered = await (
       await request(app, "/api/availability?type=first_fit&one_visit=true", { headers: { Cookie: kabir.cookie } })
@@ -253,7 +252,7 @@ describe("a consultation and fit in one visit (docs/decisions/0105-a-consultatio
         starts: { time: string; starts_at: string; open: boolean }[];
       }[];
     }>();
-    expect(offered.service.minutes).toBe(150);
+    expect(offered.service.minutes).toBe(120);
     const [day] = offered.days;
     const afternoon = day?.windows.find((each) => each.window === "afternoon");
     if (day === undefined || afternoon === undefined) throw new Error("the strip's first day has an afternoon");

@@ -5060,13 +5060,18 @@ Frappe HR's webhook: employees and leave
       ],
       "additionalProperties": false,
       "description": "When Customer Care are on, in minutes past midnight in India, as ops set them."
+    },
+    "one_visit_minutes": {
+      "type": "integer",
+      "description": "How long a consultation and fit in one visit is booked for, as ops set it."
     }
   },
   "required": [
     "id",
     "published_at",
     "words",
-    "care_times"
+    "care_times",
+    "one_visit_minutes"
   ],
   "additionalProperties": false
 }

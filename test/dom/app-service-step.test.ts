@@ -83,7 +83,7 @@ describe("the consultation and fit in one visit (docs/decisions/0105-a-consultat
       price: free,
       parts: null,
     };
-    const shown = page(undefined, [consultation, oneVisitService({ minutes: 150 })]);
+    const shown = page(undefined, [consultation, oneVisitService({ minutes: 120 })]);
     expect([...shown.querySelectorAll("h3")].map((heading) => heading.textContent)).toEqual(["Consultation"]);
     const [alone, both] = [...shown.querySelectorAll("label")].map((label) => label.textContent);
     expect(alone).toContain("Free");
