@@ -2,7 +2,7 @@
 
 The five templates of [ADR 0359](decisions/0359-reminder-and-nudges.md) (the reminder and four nudges), submitted to
 WhatsApp through MSG91 and approved by 3 December 2026; and the two a cohort is sent
-([ADR 0367](decisions/0367-messaging-a-cohort.md)), not yet submitted. A template whose name is in `AWAITING_APPROVAL`
+([ADR 0367](decisions/0367-messaging-a-cohort.md)), approved on 7 December 2026. A template whose name is in `AWAITING_APPROVAL`
 (`src/config/approved-templates.ts`) goes to no one through MSG91. Every other template we send is approved already;
 `scripts/ops/whatsapp-templates.ts` prints them all.
 
@@ -94,8 +94,7 @@ launch in my area"), and their stop button withdraws that alone, never a visit's
 ## A cohort's templates ([ADR 0367](decisions/0367-messaging-a-cohort.md))
 
 Growth sends one of these to a PostHog cohort's members who agreed to hear of our launches; their stop button
-withdraws that alone. Both are in `AWAITING_APPROVAL` and not yet submitted: their words wait on the owner (open point
-193), then `--submit` as above.
+withdraws that alone.
 
 ### `cohort_consultation_v1`: to book a free consultation
 

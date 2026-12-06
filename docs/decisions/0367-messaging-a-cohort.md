@@ -14,9 +14,8 @@ one: a WhatsApp message to the members who agreed to hear from us, and a list of
 
 1. **Growth picks one of the cohort templates** (`COHORT_TEMPLATES`, `src/config/message-templates.ts`): to book a free
    consultation, or back to the app. Each is a marketing template sent under the launch alert's consent
-   (`whatsapp_launches`) and ends with its stop button, which withdraws that consent alone. Their words are the
-   builder's until the owner's yes (open point 193); they stay in `AWAITING_APPROVAL` until WhatsApp approves them, so
-   until then their messages are skipped wherever MSG91 would send them.
+   (`whatsapp_launches`) and ends with its stop button, which withdraws that consent alone. The owner
+   approved their words and WhatsApp the templates on 7 December 2026.
 2. **A send writes a row in `cohort_sends`** (migration 0260) for each member it queues a message for, and the message
    (`cohort_message`) has that row as its subject. Its words are composed when its turn comes, the consent read again
    then: one withdrawn meanwhile stops it, and an erased client's row is gone. A cohort's message is WhatsApp's alone,
@@ -61,8 +60,8 @@ one: a WhatsApp message to the members who agreed to hear from us, and a list of
 
 ## Consequences
 
-- Nothing reaches a client before the owner words the templates and WhatsApp approves them. Staging sends through
-  MSG91 as production does, so the flow is tried end to end locally, where the stub sends them.
+- Staging sends through MSG91 as production does, to its allowlisted numbers alone, so the flow is tried end to end
+  locally, where the stub sends them.
 - A cohort's message is one more marketing message under the launch alert's consent, beside the nudges: stopping one
   stops them all, and no visit's message.
 - Growth sees who a cohort's message would reach before it goes. Activity shows who messaged a cohort and when, and the
