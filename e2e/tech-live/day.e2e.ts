@@ -150,7 +150,7 @@ test("a job ops moved while the phone held it is refused, and the card says it m
   const refused = page.waitForResponse((answer) => answer.url().endsWith(`/api/tech/jobs/${id}/checkin`));
   await page.getByRole("button", { name: notHome.arrived.action }).click();
   expect((await refused).status()).toBe(409);
-  await expect(page.getByRole("alert").filter({ hasText: /Ops moved this job to 9 am on .+\./ })).toBeVisible();
+  await expect(page.getByRole("alert").filter({ hasText: /Ops moved this job to 9\sam on .+\./ })).toBeVisible();
   await expect(page.getByText(/^Opens at /)).toBeVisible();
   await expect(page.getByRole("button", { name: notHome.arrived.action })).toHaveCount(0);
 });

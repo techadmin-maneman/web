@@ -152,7 +152,7 @@ test("lists each month's payslip with its net pay, and opens one's PDF in a tab 
   await page.getByRole("link", { name: techCopy.me.payslips, exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: techCopy.payslips.title })).toBeVisible();
   const slips = page.getByRole("list", { name: techCopy.payslips.title }).getByRole("button");
-  await expect(slips).toHaveText([/^January 2027\s*Rs\. 30,988$/, /^December 2026\s*Rs\. 29,500$/]);
+  await expect(slips).toHaveText([/^January\s2027\s*Rs\.\s30,988$/, /^December\s2026\s*Rs\.\s29,500$/]);
   const december = page.getByRole("button", {
     name: `December 2026, Rs. 29,500, ${techCopy.payslips.newTab}`,
     exact: true,
@@ -178,7 +178,7 @@ test("says a payslip that would not open didn't, and says so of none at all", as
     }),
   );
   await page.goto("/payslips");
-  await page.getByRole("button", { name: new RegExp(`^January 2027, `) }).click();
+  await page.getByRole("button", { name: /^January\s2027, / }).click();
   await expect(page.getByText(techCopy.payslips.notOpened)).toBeVisible();
   fake.payslips = { payslips: [] };
   await page.reload();

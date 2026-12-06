@@ -11,6 +11,7 @@ import { speak } from "../../../apps/tech/src/lang/language.ts";
 import { localised, sayKnown, theirs } from "../../../apps/tech/src/lang/words.ts";
 import { taskFor } from "../../../apps/tech/src/visit/tasks.ts";
 import { CHECKLIST, LOST_REASONS, PARTIAL_REASONS } from "../../../src/config/job-sheet.ts";
+import { plain } from "./plain-text.ts";
 import catalog from "../../../design/tech-redesign/strings-hi.json" with { type: "json" };
 import app from "../../../apps/tech/src/lang/app-hi.json" with { type: "json" };
 
@@ -107,7 +108,9 @@ describe("a line ops wrote in the console", () => {
       "ऑप्स ने यह लौटाया: Front view out of focus",
     );
     expect(content.steps.consumables.count(theirs("Roll of tape"), 3)).toBe("Roll of tape: 3");
-    expect(content.oneVisit.inKit(theirs("French lace of 8 x 10"))).toBe("French lace of 8 x 10 आपकी किट में है");
+    expect(plain(content.oneVisit.inKit(theirs("French lace of 8 x 10")))).toBe(
+      "French lace of 8 x 10 आपकी किट में है",
+    );
     // A reason past the length any catalog line has still leaves the line around it worded.
     const long = "Retake the front view ".repeat(14).trim();
     expect(content.visit.sentBack(theirs(long))).toBe(`ऑप्स ने यह लौटाया: ${long}`);
@@ -121,9 +124,9 @@ describe("a line ops wrote in the console", () => {
 describe("the catalog as the screens read it", () => {
   it("speaks the language chosen, from the next read on, without a new copy of the screen's words", () => {
     const words = localised({ title: "Today", count: (jobs: number) => `${String(jobs)} jobs today`, rows: ["Me"] });
-    expect([words.title, words.count(3), words.rows[0]]).toEqual(["Today", "3 jobs today", "Me"]);
+    expect(plain([words.title, words.count(3), words.rows[0]])).toEqual(["Today", "3 jobs today", "Me"]);
     speak("hi");
-    expect([words.title, words.count(3), words.rows[0]]).toEqual(["आज", "आज 3 जॉब", "प्रोफ़ाइल"]);
+    expect(plain([words.title, words.count(3), words.rows[0]])).toEqual(["आज", "आज 3 जॉब", "प्रोफ़ाइल"]);
   });
 });
 
@@ -226,7 +229,7 @@ function inBoth(): (readonly [string, string])[] {
  * where a count or a date goes ("leave in Rohit M. min"): no screen shows those.
  */
 const sampled = (line: string): boolean =>
-  /undefined|null|NaN|Invalid/.test(line) || /(?:Rohit M\.|\+05:30|Sector 65) (?:min|to)\b/.test(line);
+  /undefined|null|NaN|Invalid/.test(line) || /(?:Rohit M\.|\+05:30|Sector 65)\s(?:min|to)\b/.test(line);
 
 describe("the lines still in English", () => {
   it("are those REPORT.md lists for the native speaker, and no other", () => {

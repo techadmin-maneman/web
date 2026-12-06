@@ -6,6 +6,7 @@
 import { describe, expect, it } from "vitest";
 import type { components } from "../../../../../apps/tech/src/api-schema.ts";
 import { linesOf } from "../../../../../apps/tech/src/alerts/lines.ts";
+import { plain } from "../../../front-ends/plain-text.ts";
 
 type Alert = components["schemas"]["TechnicianAlert"];
 
@@ -32,7 +33,7 @@ const alert = (fields: Partial<Alert>): Alert => ({
   ...fields,
 });
 
-const lineOf = (fields: Partial<Alert>) => linesOf([alert(fields)], NOW)[0];
+const lineOf = (fields: Partial<Alert>) => plain(linesOf([alert(fields)], NOW)[0]);
 
 describe("an alert's row", () => {
   it("says when to leave, by the minutes left when it was sent, for the client, and opens the job", () => {

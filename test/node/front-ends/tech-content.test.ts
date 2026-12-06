@@ -17,6 +17,7 @@ import {
 } from "../../../apps/tech/src/content.ts";
 import { jobLabel } from "../../../apps/tech/src/lib/kind.ts";
 import type { HeldJob } from "../../../apps/tech/src/store/jobs.ts";
+import { plain as plainSpaces } from "./plain-text.ts";
 
 const SOURCE = "apps/tech/src";
 const DESIGN = readFileSync("design/phase2/Technician App.dc.html", "utf8");
@@ -94,13 +95,13 @@ describe("a job ops gave to another technician", () => {
     whatStopped({ note: "superseded", fields: ["technician"], moved }, NOW);
 
   it("names them, by first name, and when", () => {
-    expect(givenAway({ technician: "Sameer", at: "2027-01-14T05:10:00.000Z" })).toBe(
+    expect(plainSpaces(givenAway({ technician: "Sameer", at: "2027-01-14T05:10:00.000Z" }))).toBe(
       "Ops moved this job to Sameer at 10:40 am.",
     );
   });
 
   it("names the day of a move made on another", () => {
-    expect(givenAway({ technician: "Sameer", at: "2027-01-13T12:40:00.000Z" })).toBe(
+    expect(plainSpaces(givenAway({ technician: "Sameer", at: "2027-01-13T12:40:00.000Z" }))).toBe(
       "Ops moved this job to Sameer on 13 Jan at 6:10 pm.",
     );
   });
@@ -140,9 +141,9 @@ describe("a job ops moved to another time", () => {
   };
 
   it("says the day and time it moved to, once the card read again carries them", () => {
-    expect(movedTo("2027-01-14T12:30:00.000Z")).toBe("Ops moved this job to 6 pm today.");
-    expect(movedTo("2027-01-15T03:30:00.000Z")).toBe("Ops moved this job to 9 am tomorrow.");
-    expect(movedTo("2027-01-18T03:30:00.000Z")).toBe("Ops moved this job to 9 am on Mon 18 Jan.");
+    expect(plainSpaces(movedTo("2027-01-14T12:30:00.000Z"))).toBe("Ops moved this job to 6 pm today.");
+    expect(plainSpaces(movedTo("2027-01-15T03:30:00.000Z"))).toBe("Ops moved this job to 9 am tomorrow.");
+    expect(plainSpaces(movedTo("2027-01-18T03:30:00.000Z"))).toBe("Ops moved this job to 9 am on Mon 18 Jan.");
   });
 
   it("says only that it moved while the phone holds no newer start", () => {
@@ -151,7 +152,7 @@ describe("a job ops moved to another time", () => {
   });
 
   it("is named by the time the technician knew, its kind and its area, never by its ID", () => {
-    expect(changed.line(jobLabel(relocked, FOUR_PM, NOW), movedTo(relocked.starts_at))).toBe(
+    expect(plainSpaces(changed.line(jobLabel(relocked, FOUR_PM, NOW), movedTo(relocked.starts_at)))).toBe(
       "4 pm consultation · Gurgaon: Ops moved this job to 9 am tomorrow.",
     );
   });
@@ -173,16 +174,16 @@ describe("a locked card", () => {
   const NOW = new Date("2027-01-14T06:00:00.000Z");
 
   it("says it opens at 6 pm today, on the day before the visit", () => {
-    expect(job.locked.opens("2027-01-14T12:30:00.000Z", NOW)).toBe("Opens at 6 pm today.");
+    expect(plainSpaces(job.locked.opens("2027-01-14T12:30:00.000Z", NOW))).toBe("Opens at 6 pm today.");
   });
 
   it("names the day when it opens on another", () => {
-    expect(job.locked.opens("2027-01-15T12:30:00.000Z", NOW)).toBe("Opens at 6 pm tomorrow.");
-    expect(job.locked.opens("2027-01-17T12:30:00.000Z", NOW)).toBe("Opens at 6 pm on Sun 17 Jan.");
+    expect(plainSpaces(job.locked.opens("2027-01-15T12:30:00.000Z", NOW))).toBe("Opens at 6 pm tomorrow.");
+    expect(plainSpaces(job.locked.opens("2027-01-17T12:30:00.000Z", NOW))).toBe("Opens at 6 pm on Sun 17 Jan.");
   });
 
   it("says to open the job again once the hour has passed with the screen up", () => {
-    expect(job.locked.opens("2027-01-14T05:30:00.000Z", NOW)).toBe(
+    expect(plainSpaces(job.locked.opens("2027-01-14T05:30:00.000Z", NOW))).toBe(
       "Open since 11 am today. Go back and open the job again.",
     );
   });
@@ -191,7 +192,7 @@ describe("a locked card", () => {
 // The door said "within 200 m" whatever radius ops had set.
 describe("the door", () => {
   it("says the radius ops set, and no number on a card kept without one", () => {
-    expect(notHome.arrived.body(350)).toBe("Check in within 350 m of the door.");
+    expect(plainSpaces(notHome.arrived.body(350))).toBe("Check in within 350 m of the door.");
     expect(notHome.arrived.body(null)).toBe("Check in at the door.");
   });
 });
@@ -233,10 +234,10 @@ describe("photographs never touch the phone’s gallery", () => {
 // Durations read "0 m", "1 m" and "180 min" on one phone; and "m" is the metres the close-out's distance is in.
 describe("a length", () => {
   it("reads in minutes, the booked length and the time a job took alike", () => {
-    expect(job.minutes(45)).toBe("45 min");
-    expect(job.minutes(90)).toBe("1 h 30 min");
-    expect(job.minutes(180)).toBe("3 h");
-    expect(closeOut.length(1, 22)).toBe("1 h 22 min");
-    expect(closeOut.length(0, 0)).toBe("Under 1 min");
+    expect(plainSpaces(job.minutes(45))).toBe("45 min");
+    expect(plainSpaces(job.minutes(90))).toBe("1 h 30 min");
+    expect(plainSpaces(job.minutes(180))).toBe("3 h");
+    expect(plainSpaces(closeOut.length(1, 22))).toBe("1 h 22 min");
+    expect(plainSpaces(closeOut.length(0, 0))).toBe("Under 1 min");
   });
 });

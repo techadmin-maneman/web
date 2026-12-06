@@ -17,8 +17,9 @@
   list-style: none;
 }
 
+/* As much room above as below, 14 px, as the prototype pads a product: a pick alone stands midway between its rules. */
 .product {
-  padding: var(--sp-12) 0 var(--sp-16);
+  padding: calc((var(--sp-12) + var(--sp-16)) / 2) 0;
   border-bottom: var(--hairline) solid var(--ui-line);
 }
 

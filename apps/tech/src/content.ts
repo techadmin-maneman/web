@@ -958,8 +958,8 @@ export const steps = localised({
 export const closeOut = localised({
   /** The heading, by how the visit closed. */
   titles: { closed: "Visit closed", no_show: "Closed as no-show", not_fitted: "Closed, not fitted" },
-  /** "Rohit M. · service visit · done", beneath the heading. */
-  sub: (who: string, kind: string, result: string) => `${who} · ${kind} · ${result}`,
+  /** "Rohit M. · service visit · done", beneath the heading; without the name where the card no longer has it. */
+  sub: (who: string, kind: string, result: string) => [who, kind, result].filter((part) => part !== "").join(" · "),
   outcomes: { done: "done", partial: "partly done", no_show: "no-show" },
   notFitted: "not fitted",
   /** A fit closed with "Can't fit today": "Not fitted · Piece damaged", and what follows. */

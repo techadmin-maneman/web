@@ -1,9 +1,10 @@
-/* A job that did not load: the message beneath the head, at the screen's padding (./JobFailed.tsx). */
+/* A job that did not load: the message beneath the head, at the padding the shared failure keeps (./States.tsx), and
+   the way to ops beneath it at the same gutter (./JobFailed.tsx). */
 
 .body {
-  padding: var(--sp-24) var(--sp-20);
+  padding-bottom: var(--sp-24);
 }
 
 .reach {
-  margin-top: var(--sp-28);
+  margin: var(--sp-28) var(--sp-20) 0;
 }

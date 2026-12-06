@@ -179,7 +179,7 @@ test("once a code is sent, the number can be changed, and a new code asked for a
   // A number typed wrong is not a dead end: back to it, and the code goes to the right one.
   await page.getByRole("button", { name: techCopy.signIn.changeNumber }).click();
   await expect(number).toBeEnabled();
-  await expect(number).toHaveValue("9811000000");
+  await expect(number).toHaveValue("98110 00000");
   await expect(number).toBeFocused();
   await number.fill("9811000001");
   await page.getByRole("button", { name: techCopy.signIn.sendCode }).click();
@@ -198,7 +198,7 @@ test("a number pasted with +91 or 0 in front becomes its own ten digits, and the
   const number = page.getByRole("textbox", { name: techCopy.signIn.mobileLabel });
   for (const pasted of ["+91 98110 00000", "091 98110 00000", "9198110 00000", "098110 00000"]) {
     await number.fill(pasted);
-    await expect(number).toHaveValue("9811000000");
+    await expect(number).toHaveValue("98110 00000");
   }
   await page.getByRole("button", { name: techCopy.signIn.sendCode }).click();
   await expect(page.getByText(techCopy.signIn.codeSent("+91 98110 00000"))).toBeVisible();
