@@ -1,6 +1,6 @@
 // PostHog's calls from the site's and the app's pages, made to our own host (the library's api_host is
 // <origin>/api/usage) and carried to PostHog's EU hosts, so the pages' content security policy names no other host
-// (docs/posthog/SPIKE.md). Only the three calls the library makes are forwarded (src/config/usage.ts); anything else
+// (docs/posthog/SPIKE.md). Only the four calls the library makes are forwarded (src/config/usage.ts); anything else
 // under /api/usage is a 404, so this is no door to the rest of PostHog's API.
 //
 // What goes on is the method, the query, the body with its content type and encoding, and the visitor's address as

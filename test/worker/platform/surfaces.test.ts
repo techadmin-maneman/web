@@ -130,7 +130,12 @@ describe("byHost, on staging", () => {
 const ON_EVERY_SURFACE = new Set(["/api/health", "/api/client-errors", "/api/csp-reports"]);
 
 /** PostHog's calls, which the app's pages make to their own host as the site's do (src/routes/public/usage-forward.ts). */
-const ON_THE_CLIENT_HOST_TOO = new Set(["/api/usage/array/:token/config", "/api/usage/e/", "/api/usage/s/"]);
+const ON_THE_CLIENT_HOST_TOO = new Set([
+  "/api/usage/array/:token/config",
+  "/api/usage/e/",
+  "/api/usage/i/v0/e/",
+  "/api/usage/s/",
+]);
 
 function publicRoutes(surface: Surface): { method: string; path: string }[] {
   const seen = new Set<string>();
