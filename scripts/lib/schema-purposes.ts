@@ -30,7 +30,7 @@ export const PURPOSES: Readonly<Record<string, string>> = {
   cohort_sends:
     "Growth's WhatsApp messages to a PostHog cohort's members: a row for each member a send queued one for, with its template, so no one gets one twice within the gap (ADR 0367).",
   usage_events:
-    "Each client's milestones PostHog hears of: a consultation and first fit booked and done, a payment, a refund, a visit missed, an issue raised. Each is recorded beside the write that brings it about, once, and sent by the cron, or kept as skipped with why (docs/posthog/DESIGN.md).",
+    "Each client's milestones PostHog hears of: a consultation and first fit booked and done, a payment, a refund, a visit missed, an issue raised, a cohort's message sent. Each is recorded beside the write that brings it about, once, and sent by the cron, or kept as skipped with why (docs/posthog/DESIGN.md).",
   consultation_requests:
     "A consultation asked for while self-serve booking is off, for ops to fix the hour (ADR 0060).",
   consumable_usage:

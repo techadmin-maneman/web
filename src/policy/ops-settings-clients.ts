@@ -136,7 +136,7 @@ export const CLIENT_SETTINGS = [
   {
     // docs/decisions/0367-messaging-a-cohort.md.
     name: "cohort_message_days",
-    title: "One cohort message per client every",
+    title: "Same cohort message again after",
     note: "Days before a client can be sent the same cohort message again, whichever cohort it goes to.",
     unit: "days",
     min: 1,

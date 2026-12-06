@@ -1255,7 +1255,7 @@ Request body:
 }
 ```
 
-**409**: template_awaiting: WhatsApp has not approved the template, so MSG91 would send none of it
+**409**: template_awaiting: WhatsApp has not approved the template, so MSG91 would send none of it; nobody_to_send: confirmed, it found no one left to send it to, as they had it meanwhile or their reach changed
 
 ```json
 {
@@ -1272,7 +1272,8 @@ Request body:
             "code": {
               "type": "string",
               "enum": [
-                "template_awaiting"
+                "template_awaiting",
+                "nobody_to_send"
               ]
             }
           },
@@ -41492,6 +41493,7 @@ Request body:
             "already_served",
             "already_scheduled",
             "template_awaiting",
+            "nobody_to_send",
             "service_exists",
             "last_of_kind",
             "service_retired",
@@ -46600,6 +46602,7 @@ Request body:
             "already_served",
             "already_scheduled",
             "template_awaiting",
+            "nobody_to_send",
             "service_exists",
             "last_of_kind",
             "service_retired",

@@ -52,7 +52,7 @@ const COHORT_SENDS_PART: Part = {
 };
 
 const USAGE_EVENTS_PART: Part = {
-  title: "Your visits, payments and issues, for PostHog",
+  title: "Your visits, payments, issues and our messages, for PostHog",
   fields: {
     event: words("What happened"),
     occurred_at: time("When"),

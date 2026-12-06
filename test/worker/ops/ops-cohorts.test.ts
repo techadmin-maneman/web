@@ -18,8 +18,10 @@ import {
   NOW,
   request,
 } from "../helpers.ts";
-import { aConsent } from "../fixtures/index.ts";
+import { aConsent, anAddress } from "../fixtures/index.ts";
+import { writeRow } from "../fixtures/rows.ts";
 import { OTHER, PERSON, MOBILE, person } from "./ops-clients-fixtures.ts";
+import { enforce, listStaff, opsAs, person as staff } from "./staff-fixtures.ts";
 
 const AT = NOW.toISOString();
 let ops: App;
@@ -124,6 +126,26 @@ async function twoMembers() {
   ]);
 }
 
+/** Rohit, who takes the message, lives in Gurgaon; Asha, who lets us call, in Delhi. */
+async function oneInEachCity() {
+  for (const [pincode, area, city] of [
+    ["122018", "Sector 65", "Gurgaon"],
+    ["110017", "Saket", "Delhi"],
+  ] as const) {
+    await writeRow("serviceable_pincodes", { pincode, area, city, served: 1 }, {});
+  }
+  await anAddress(PERSON, { pincode: "122018" });
+  await anAddress(OTHER, { pincode: "110017" });
+}
+
+/** The console as Growth's lead in one city calls it. */
+async function growthIn(city: string): Promise<App> {
+  const email = `${city.toLowerCase()}-growth@maneman.in`;
+  await enforce();
+  await listStaff(email, [`growth:manage:city:${city}`]);
+  return opsAs(staff(email));
+}
+
 const sendTo = (app: App, cohort: number, body: object, bindings = {}) =>
   request(
     app,
@@ -146,7 +168,7 @@ describe("POST /api/cohorts/{id}/sends", () => {
     expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM outbound_messages").first("n")).toBe(0);
   });
 
-  it("sends it in the paced line to who agreed, once within the gap, and records the send", async () => {
+  it("sends it in the paced line to who agreed, and records the send", async () => {
     await twoMembers();
     const queue = fakeQueue();
     const first = await sendTo(
@@ -165,14 +187,41 @@ describe("POST /api/cohorts/{id}/sends", () => {
     ).first<{ subject_kind: string; subject_id: string; detail: string }>();
     expect(audited).toMatchObject({ subject_kind: "cohort", subject_id: "41" });
     expect(JSON.parse(audited?.detail ?? "{}")).toEqual({ template: "cohort_consultation_v1", sent: 1, to_call: 1 });
+  });
 
-    const again = await sendTo(
-      ops,
-      41,
-      { template: "cohort_consultation_v1", confirm: true },
-      { MESSAGE_QUEUE: queue },
-    );
-    expect(await again.json()).toEqual({ members: 2, sending: 0, to_call: 1, had_it: 1, sent: true });
+  it("refuses a confirm with no one left to send it to, and neither sends nor logs it", async () => {
+    await twoMembers();
+    const queue = fakeQueue();
+    const confirm = () =>
+      sendTo(ops, 41, { template: "cohort_consultation_v1", confirm: true }, { MESSAGE_QUEUE: queue });
+    await confirm();
+
+    const again = await confirm();
+    expect(again.status).toBe(409);
+    expect(await again.json()).toMatchObject({ error: { code: "nobody_to_send" } });
+    expect(queue.sent).toHaveLength(1);
+    expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM audit_log WHERE action = 'cohort.send'").first("n")).toBe(1);
+  });
+
+  it("reaches only the caller's own places", async () => {
+    await twoMembers();
+    await oneInEachCity();
+    const queue = fakeQueue();
+    const send = async (city: string) =>
+      sendTo(await growthIn(city), 41, { template: "cohort_app_v1", confirm: true }, { MESSAGE_QUEUE: queue });
+
+    const delhi = await send("Delhi");
+    expect(delhi.status).toBe(409);
+    expect(await delhi.json()).toMatchObject({ error: { code: "nobody_to_send" } });
+    expect(queue.sent).toHaveLength(0);
+
+    expect(await (await send("Gurgaon")).json()).toEqual({
+      members: 1,
+      sending: 1,
+      to_call: 0,
+      had_it: 0,
+      sent: true,
+    });
     expect(queue.sent).toHaveLength(1);
   });
 
@@ -204,5 +253,17 @@ describe("GET /api/cohorts/{id}/calls", () => {
       calls: [{ id: OTHER, name: "Asha Rao", city: null, mobile: "+919810000002" }],
     });
     expect((await request(ops, "/api/cohorts/42/calls")).status).toBe(404);
+  });
+
+  it("lists only those in the caller's own places", async () => {
+    await twoMembers();
+    await oneInEachCity();
+
+    const gurgaon = await request(await growthIn("Gurgaon"), "/api/cohorts/41/calls");
+    expect(await gurgaon.json()).toEqual({ calls: [] });
+    const delhi = await request(await growthIn("Delhi"), "/api/cohorts/41/calls");
+    expect(await delhi.json()).toEqual({
+      calls: [{ id: OTHER, name: "Asha Rao", city: "Delhi", mobile: "+919810000002" }],
+    });
   });
 });

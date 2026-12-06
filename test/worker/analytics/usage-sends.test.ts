@@ -10,6 +10,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { clientKeys } from "../../../src/domain/analytics/client-key.ts";
 import { recordUsageChoice } from "../../../src/domain/analytics/usage-choice.ts";
 import { sendUsageEvents } from "../../../src/domain/analytics/usage-sends.ts";
+import { cohortMessageUsageEvent } from "../../../src/domain/attribution/usage-events.ts";
 import { readOpsInputs } from "../../../src/domain/platform/ops-settings.ts";
 import { createCallBudget } from "../../../src/lib/call-budget.ts";
 import { createLogger } from "../../../src/log.ts";
@@ -120,6 +121,25 @@ describe("sending the milestones", () => {
       { state: "sent", sent_at: NOW.toISOString() },
       { state: "sent", sent_at: NOW.toISOString() },
     ]);
+  });
+
+  it("says which message a cohort's was", async () => {
+    const { id = "" } = await aPerson({ mobile_e164: "+919810012348" });
+    const at = NOW.toISOString();
+    await env.DB.batch([
+      env.DB.prepare(
+        "INSERT INTO usage_cohorts (posthog_id, name, posthog_count, synced_at) VALUES (41, 'Booked, never paid', 5, ?1)",
+      ).bind(at),
+      env.DB.prepare(
+        `INSERT INTO cohort_sends (id, cohort_id, person_id, template, created_at)
+         VALUES ('send-1', 41, ?1, 'cohort_app_v1', ?2)`,
+      ).bind(id, at),
+      cohortMessageUsageEvent(env.DB, "send-1", at),
+    ]);
+    const { sent, platform } = scripted();
+    await run(platform);
+
+    expect(sent).toMatchObject([[{ event: "cohort_message_sent", properties: { template: "cohort_app_v1" } }]]);
   });
 
   it("waits 1, then 5 minutes after a failure, longer each time, and gives up once its waits run out", async () => {

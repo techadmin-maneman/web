@@ -9,14 +9,17 @@ import {
   cohortSendPlan,
   cohortSendStatements,
   composeCohortMessage,
+  writtenSends,
 } from "../../../src/domain/analytics/cohort-sends.ts";
-import { cohortMessageUsageEvents } from "../../../src/domain/attribution/usage-events.ts";
+import { auditStatementCountingSends, opsEntry } from "../../../src/domain/platform/audit.ts";
 import { readPersonData } from "../../../src/domain/privacy/data-export.ts";
 import { stopByReply } from "../../../src/domain/messages/stop-messages.ts";
 import { erasePerson } from "../../../src/domain/privacy/erasure.ts";
 import { createLogger } from "../../../src/log.ts";
+import type { MessagingProvider } from "../../../src/providers/messaging/index.ts";
+import { sendMessage } from "../../../src/queues/messaging.ts";
 import { aConsent, aPerson } from "../fixtures/index.ts";
-import { markDatabase, NOW } from "../helpers.ts";
+import { fakeDependencies, LOCAL_CONFIG, markDatabase, NOW } from "../helpers.ts";
 
 const LAUNCHES = { purpose: "whatsapp_launches", notice_version: "whatsapp-launches-v1" } as const;
 const LATER = "2026-09-21T07:00:00.000Z";
@@ -171,37 +174,59 @@ describe("a send to a cohort, before it is confirmed", () => {
   });
 });
 
-describe("a send to a cohort, confirmed", () => {
-  it("queues each member's message in the paced line and tells PostHog, and sends nothing again within the gap", async () => {
-    const [asha, kiran] = [await client("Asha Rao"), await client("Kiran Shah")];
-    await env.DB.prepare(
-      "INSERT INTO usage_cohorts (posthog_id, name, posthog_count, synced_at) VALUES (41, 'Booked, never paid', 2, ?1)",
-    )
-      .bind(NOW.toISOString())
-      .run();
-    const send = async () => {
-      const { sends, statements } = await cohortSendStatements(env.DB, {
-        cohortId: 41,
-        template: "cohort_consultation_v1",
-        sending: [asha, kiran],
-        gapDays: 30,
-        now: NOW,
-      });
-      const ids = sends.map((each) => each.id);
-      await env.DB.batch([...statements, cohortMessageUsageEvents(env.DB, ids, NOW.toISOString())]);
-      return sends;
-    };
+const cohort41 = () =>
+  env.DB.prepare(
+    "INSERT INTO usage_cohorts (posthog_id, name, posthog_count, synced_at) VALUES (41, 'Booked, never paid', 2, ?1)",
+  )
+    .bind(NOW.toISOString())
+    .run();
 
-    const first = await send();
-    expect(first.map((each) => each.personId)).toEqual([asha, kiran]);
-    expect(first[1]?.delaySeconds).toBeGreaterThan(first[0]?.delaySeconds ?? 0);
+/** A confirmed send's statements, as the route builds them, with its audit entry counting what it wrote. */
+async function confirmed(sending: readonly string[]) {
+  const { sends, statements } = await cohortSendStatements(env.DB, {
+    cohortId: 41,
+    template: "cohort_consultation_v1",
+    sending,
+    gapDays: 30,
+    now: NOW,
+  });
+  const entry = opsEntry(
+    { actor: { kind: "staff", id: "growth@maneman.test" }, requestId: crypto.randomUUID(), now: NOW },
+    "cohort.send",
+    { kind: "cohort", id: "41" },
+    { template: "cohort_consultation_v1", sent: sends.length, to_call: 0 },
+  );
+  const audit = auditStatementCountingSends(
+    env.DB,
+    entry,
+    NOW,
+    sends.map((each) => each.id),
+  );
+  return { sends, batch: () => env.DB.batch([...statements, audit]) };
+}
+
+const counts = () =>
+  env.DB.prepare(
+    `SELECT (SELECT COUNT(*) FROM cohort_sends) AS sends, (SELECT COUNT(*) FROM outbound_messages) AS messages,
+       (SELECT COUNT(*) FROM usage_events) AS events,
+       (SELECT COUNT(*) FROM audit_log WHERE action = 'cohort.send') AS logged`,
+  ).first();
+
+describe("a send to a cohort, confirmed", () => {
+  it("queues each member's message in the paced line, and sends nothing again within the gap", async () => {
+    const [asha, kiran] = [await client("Asha Rao"), await client("Kiran Shah")];
+    await cohort41();
+
+    const first = await confirmed([asha, kiran]);
+    await first.batch();
+    expect(first.sends.map((each) => each.personId)).toEqual([asha, kiran]);
+    expect(first.sends[1]?.delaySeconds).toBeGreaterThan(first.sends[0]?.delaySeconds ?? 0);
     const queued = await env.DB.prepare(
-      `SELECT m.id, m.person_id, m.kind, m.subject_kind, m.state, m.due_at, s.template, e.event, e.state AS told
-       FROM outbound_messages m JOIN cohort_sends s ON s.id = m.subject_id
-         JOIN usage_events e ON e.subject_id = s.id ORDER BY m.due_at`,
+      `SELECT m.id, m.person_id, m.kind, m.subject_kind, m.state, m.due_at, s.template
+       FROM outbound_messages m JOIN cohort_sends s ON s.id = m.subject_id ORDER BY m.due_at`,
     ).all();
     expect(queued.results).toEqual(
-      first.map((each) => ({
+      first.sends.map((each) => ({
         id: each.messageId,
         person_id: each.personId,
         kind: "cohort_message",
@@ -209,16 +234,88 @@ describe("a send to a cohort, confirmed", () => {
         state: "queued",
         due_at: each.dueAt,
         template: "cohort_consultation_v1",
-        event: "cohort_message_sent",
-        told: "pending",
       })),
     );
 
-    await send();
-    const counts = await env.DB.prepare(
-      `SELECT (SELECT COUNT(*) FROM cohort_sends) AS sends, (SELECT COUNT(*) FROM outbound_messages) AS messages,
-         (SELECT COUNT(*) FROM usage_events) AS events`,
-    ).first();
-    expect(counts).toEqual({ sends: 2, messages: 2, events: 2 });
+    await (await confirmed([asha, kiran])).batch();
+    expect(await counts()).toEqual({ sends: 2, messages: 2, events: 0, logged: 1 });
+  });
+
+  // Two confirms of one plan at once, from two people or a second tap: the second writes nothing, and logs nothing.
+  it("confirmed twice from one plan, writes each member's once, and logs only the send that wrote", async () => {
+    const [asha, kiran] = [await client("Asha Rao"), await client("Kiran Shah")];
+    await cohort41();
+    const [one, two] = [await confirmed([asha, kiran]), await confirmed([asha, kiran])];
+
+    await one.batch();
+    await two.batch();
+
+    expect(await writtenSends(env.DB, two.sends)).toEqual([]);
+    expect(await counts()).toEqual({ sends: 2, messages: 2, events: 0, logged: 1 });
+    const logged = await env.DB.prepare("SELECT detail FROM audit_log WHERE action = 'cohort.send'").first<string>(
+      "detail",
+    );
+    expect(JSON.parse(logged ?? "{}")).toEqual({ template: "cohort_consultation_v1", sent: 2, to_call: 0 });
+  });
+
+  it("writes nothing for a client erased after the plan was read", async () => {
+    const asha = await client("Asha Rao");
+    await cohort41();
+    const send = await confirmed([asha]);
+    await erasePerson({ env, personId: asha, now: NOW, log: createLogger() });
+
+    await send.batch();
+
+    expect(await counts()).toEqual({ sends: 0, messages: 0, events: 0, logged: 0 });
+  });
+});
+
+function recordingProvider() {
+  const sent: string[] = [];
+  const provider: MessagingProvider = {
+    send: (message) => {
+      sent.push(message.template);
+      return Promise.resolve({ ok: true, providerMessageId: `wa-${String(sent.length)}` });
+    },
+    connection: () => Promise.resolve({ open: true }),
+  };
+  return { provider, sent };
+}
+
+describe("a cohort's message, once its turn comes", () => {
+  // PostHog hears of a message when it leaves, not when it is queued: one stopped on its way was never had.
+  it("tells PostHog it was sent as it leaves, and nothing of one that never left", async () => {
+    const [asha, neha] = [await client("Asha Rao"), await client("Neha Jain")];
+    for (const each of [asha, neha]) await aConsent(each, LAUNCHES);
+    await cohort41();
+    const { sends, batch } = await confirmed([asha, neha]);
+    await batch();
+    await aConsent(neha, { ...LAUNCHES, granted: 0, created_at: LATER, source: "whatsapp_stop" });
+    const { provider, sent } = recordingProvider();
+    const LEFT = new Date("2026-09-21T06:40:00.000Z");
+
+    for (const each of sends) {
+      await sendMessage({
+        db: env.DB,
+        config: LOCAL_CONFIG,
+        deps: fakeDependencies({ messaging: provider, now: () => LEFT }),
+        log: createLogger(),
+        messageId: each.messageId,
+      });
+    }
+
+    expect(sent).toEqual(["cohort_consultation_v1"]);
+    const told = await env.DB.prepare(
+      "SELECT event, subject_id, person_id, occurred_at, state FROM usage_events ORDER BY person_id",
+    ).all();
+    expect(told.results).toEqual([
+      {
+        event: "cohort_message_sent",
+        subject_id: sends[0]?.id,
+        person_id: asha,
+        occurred_at: LEFT.toISOString(),
+        state: "pending",
+      },
+    ]);
   });
 });

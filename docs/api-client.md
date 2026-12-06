@@ -9487,6 +9487,7 @@ Request body:
             "already_served",
             "already_scheduled",
             "template_awaiting",
+            "nobody_to_send",
             "service_exists",
             "last_of_kind",
             "service_retired",

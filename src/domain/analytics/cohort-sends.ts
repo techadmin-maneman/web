@@ -156,7 +156,8 @@ export async function cohortSendStatements(
       .prepare(
         `INSERT INTO cohort_sends (id, cohort_id, person_id, template, created_at)
          SELECT ?1, ?2, ?3, ?4, ?5
-         WHERE NOT EXISTS (SELECT 1 FROM cohort_sends s WHERE s.person_id = ?3 AND s.template = ?4 AND s.created_at >= ?6)`,
+         WHERE NOT EXISTS (SELECT 1 FROM cohort_sends s WHERE s.person_id = ?3 AND s.template = ?4 AND s.created_at >= ?6)
+           AND EXISTS (SELECT 1 FROM people p WHERE p.id = ?3 AND p.erased_at IS NULL)`,
       )
       .bind(send.id, input.cohortId, send.personId, input.template, at, since),
     queueCohortMessage(db, {

@@ -136,9 +136,10 @@ export const ERROR_CODES = [
   // (docs/decisions/0221-launches-scheduled-paused-and-checked.md).
   "already_served",
   "already_scheduled",
-  // A cohort's message in a template WhatsApp has not approved, where MSG91 would send it
-  // (docs/decisions/0367-messaging-a-cohort.md).
+  // A cohort's message in a template WhatsApp has not approved, where MSG91 would send it; or confirmed, with no one
+  // left to send it to (docs/decisions/0367-messaging-a-cohort.md).
   "template_awaiting",
+  "nobody_to_send",
   // The services clients book (docs/decisions/0085-services-ops-can-edit.md): another service has the name, or its
   // kind the code; retiring it would leave its kind with nothing to book; a price for a service retired by its day.
   "service_exists",
@@ -346,6 +347,7 @@ export const ERROR_STATUS = {
   already_served: 409,
   already_scheduled: 409,
   template_awaiting: 409,
+  nobody_to_send: 409,
   service_exists: 409,
   last_of_kind: 409,
   service_retired: 400,

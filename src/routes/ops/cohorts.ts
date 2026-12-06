@@ -13,7 +13,6 @@ import {
   writtenSends,
 } from "../../domain/analytics/cohort-sends.ts";
 import { clientUsage, cohortMembers, listCohorts } from "../../domain/analytics/usage-console.ts";
-import { cohortMessageUsageEvents } from "../../domain/attribution/usage-events.ts";
 import { CLIENT_STAGES } from "../../domain/clients/client-stage.ts";
 import { reachBinding } from "../../domain/clients/places.ts";
 import { auditStatementCountingSends, opsEntry } from "../../domain/platform/audit.ts";
@@ -162,7 +161,10 @@ const sendRoute = opsRoute({
     200: { description: "Who it would reach, or who it was sent to", ...json(CohortSendSchema) },
     400: errorResponse("invalid_request"),
     404: unknownCohort,
-    409: errorResponse("template_awaiting: WhatsApp has not approved the template, so MSG91 would send none of it"),
+    409: errorResponse(
+      "template_awaiting: WhatsApp has not approved the template, so MSG91 would send none of it; nobody_to_send: " +
+        "confirmed, it found no one left to send it to, as they had it meanwhile or their reach changed",
+    ),
   },
 });
 
@@ -196,7 +198,7 @@ const callsRoute = opsRoute({
   },
 });
 
-/** A cohort's WhatsApp message and its call list (ADR 0367). */
+/** A cohort's WhatsApp message and its call list. */
 function registerCohortSends(app: App): void {
   app.openapi(sendRoute, async (c) => {
     const { id } = c.req.valid("param");
@@ -212,9 +214,8 @@ function registerCohortSends(app: App): void {
       return refuse(c, "template_awaiting");
     }
     const counts = { members: plan.members, to_call: plan.toCall.length, had_it: plan.hadIt };
-    if (!confirm || plan.sending.length === 0) {
-      return c.json({ ...counts, sending: plan.sending.length, sent: confirm }, 200);
-    }
+    if (!confirm) return c.json({ ...counts, sending: plan.sending.length, sent: false }, 200);
+    if (plan.sending.length === 0) return refuse(c, "nobody_to_send");
 
     const { sends, statements } = await cohortSendStatements(db, {
       cohortId: id,
@@ -230,12 +231,10 @@ function registerCohortSends(app: App): void {
       { kind: "cohort", id: String(id) },
       { template, sent: ids.length, to_call: counts.to_call },
     );
-    await db.batch([
-      ...statements,
-      cohortMessageUsageEvents(db, ids, now.toISOString()),
-      auditStatementCountingSends(db, entry, now, ids),
-    ]);
+    await db.batch([...statements, auditStatementCountingSends(db, entry, now, ids)]);
     const written = await writtenSends(db, sends);
+    // Confirmed at once by another, or a second tap: this one wrote no one, and logged nothing.
+    if (written.length === 0) return refuse(c, "nobody_to_send");
     await queuePacedMessages(
       c,
       written.map((send) => ({ id: send.messageId, delaySeconds: send.delaySeconds })),
