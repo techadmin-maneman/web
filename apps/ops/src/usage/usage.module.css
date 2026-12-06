@@ -1,0 +1,10 @@
+/*
+ * Operations · Usage (./UsageScreen.tsx), drawn from what the console's tables and drawers already draw. The one thing
+ * those lack: a technician's items in a drawer, where a long item's name wraps within its column, as a cohort's
+ * members' do (../cohorts/cohorts.module.css), rather than scroll the drawer sideways at a desk.
+ */
+
+.items th[scope="row"] {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
