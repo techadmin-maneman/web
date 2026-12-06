@@ -65,7 +65,7 @@
 /* The number's field at the site's field height, as the name's is: the library's is an app's, which would grow the row
    and move the line beneath it as the form moves on to the number. */
 .mobile {
-  height: var(--field-height);
+  height: var(--site-button-h);
 }
 
 .go {
