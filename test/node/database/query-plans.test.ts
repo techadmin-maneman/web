@@ -80,6 +80,8 @@ const PAYMENT_PATH = [
 
 /** Tables that grow with the team or the reference data, not with each client or visit. */
 const SMALL_TABLES = new Set([
+  // The PostHog cohorts Growth marks for the console: a few dozen at most.
+  "usage_cohorts",
   "technicians",
   "technician_devices",
   "technician_leave",

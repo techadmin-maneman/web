@@ -189,6 +189,9 @@ const HISTORY = [
   `INSERT INTO usage_choices (id, person_id, measured, source, created_at)
    SELECT 'uc-' || i, 'p-' || i, 1, 'app_profile', '${AGO}' FROM n`,
   `INSERT INTO usage_keys (person_id, usage_key, created_at) SELECT 'p-' || i, printf('%032x', i), '${AGO}' FROM n`,
+  `INSERT OR IGNORE INTO usage_cohorts (posthog_id, name, posthog_count, synced_at)
+   VALUES (1, 'Booked, never paid', 0, '${AGO}')`,
+  `INSERT INTO usage_cohort_members (cohort_id, person_id, joined_at) SELECT 1, 'p-' || i, '${AGO}' FROM n`,
   `INSERT INTO retarget_signals (event_id, signal, subject_id, person_id, occurred_at, meta_state, meta_tries,
      meta_sent_at, ga4_state, ga4_tries, ga4_sent_at, created_at)
    SELECT 'tryon_look_shared.j-' || i, 'tryon_look_shared', 'j-' || i, 'p-' || i, '${AGO}', 'sent', 1, '${AGO}',

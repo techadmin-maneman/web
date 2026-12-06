@@ -154,6 +154,7 @@ describe("restoring the whole database", () => {
       "made_to_order_asks",
       "fit_approvals",
       "usage_keys",
+      "usage_cohort_members",
     ]);
   });
 });

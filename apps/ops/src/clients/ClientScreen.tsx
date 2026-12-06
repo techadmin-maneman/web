@@ -6,6 +6,7 @@
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { FoundUs } from "./FoundUs.tsx";
 import { LeadStages } from "./LeadStages.tsx";
+import { SiteUse } from "./SiteUse.tsx";
 import { Button, ButtonLink } from "@maneman/ui/Button";
 import { BRAND_MARKS } from "@maneman/brand/icons";
 import { PageTitle } from "@maneman/ui/PageHeader";
@@ -176,6 +177,8 @@ function Tab(props: TabProps) {
             props.onAttached({ invite, news });
           }}
         />
+        {/* Last: it waits on PostHog, so nothing above it moves when it lands. */}
+        <SiteUse clientId={clientId} />
       </>
     );
   if (tab === "consents") return <Consents clientId={clientId} name={record.name} onErased={props.onErased} />;

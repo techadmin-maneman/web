@@ -77,8 +77,11 @@
     margin-right: calc(-1 * var(--sp-8));
   }
 
+  /* A title too long for the head wraps, a word too long for it broken, so the cross stays in view. */
   .title {
+    min-width: 0;
     margin: 0;
+    overflow-wrap: anywhere;
   }
 
   .sub {

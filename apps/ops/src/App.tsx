@@ -87,6 +87,7 @@ const FunnelScreen = lazyScreen(() => import("./funnel/FunnelScreen.tsx").then((
 const CampaignLinksScreen = lazyScreen(() =>
   import("./campaign-links/CampaignLinksScreen.tsx").then((module) => module.CampaignLinksScreen),
 );
+const CohortsScreen = lazyScreen(() => import("./cohorts/CohortsScreen.tsx").then((module) => module.CohortsScreen));
 const LedgerScreen = lazyScreen(() => import("./ledger/LedgerScreen.tsx").then((module) => module.LedgerScreen));
 const CareNumbersScreen = lazyScreen(() =>
   import("./care/CareNumbersScreen.tsx").then((module) => module.CareNumbersScreen),
@@ -121,6 +122,7 @@ const SCREENS: Readonly<Record<PlainPage, ComponentType>> = {
   funnel: FunnelScreen,
   spend: SpendScreen,
   "campaign-links": CampaignLinksScreen,
+  cohorts: CohortsScreen,
   "care-numbers": CareNumbersScreen,
   activity: ActivityScreen,
   driving: DrivingScreen,

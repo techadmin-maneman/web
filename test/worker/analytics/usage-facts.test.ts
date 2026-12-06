@@ -12,6 +12,7 @@ import { readOpsInputs } from "../../../src/domain/platform/ops-settings.ts";
 import { createCallBudget } from "../../../src/lib/call-budget.ts";
 import { createLogger } from "../../../src/log.ts";
 import type { UsageEventToSend, UsagePlatform, UsageSendOutcome } from "../../../src/providers/posthog/index.ts";
+import { createStubUsage } from "../../../src/providers/posthog/stub.ts";
 import { aPerson, aVisit } from "../fixtures/index.ts";
 import { markDatabase, NOW } from "../helpers.ts";
 
@@ -23,6 +24,7 @@ const log = createLogger();
 function scripted(...answers: UsageSendOutcome[]) {
   const sent: (readonly UsageEventToSend[])[] = [];
   const platform: UsagePlatform = {
+    ...createStubUsage(log),
     send(events) {
       sent.push(events);
       return Promise.resolve(answers.shift() ?? { kind: "sent" });

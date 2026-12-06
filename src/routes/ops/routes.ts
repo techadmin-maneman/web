@@ -17,6 +17,7 @@ import { registerOpsQcPoints } from "./qc-points.ts";
 import { registerOpsCityMatters } from "./city-matters.ts";
 import { registerOpsClientAddress } from "./client-address.ts";
 import { registerOpsClientConsents } from "./client-consents.ts";
+import { registerOpsCohorts } from "./cohorts.ts";
 import { registerOpsClientPhotos } from "./client-photos.ts";
 import { registerOpsClientPieces } from "./client-pieces.ts";
 import { registerOpsClientRecord } from "./client-record.ts";
@@ -124,6 +125,8 @@ export const OPS_ROUTES: readonly ((app: App) => void)[] = [
   registerOpsClientRecord,
   registerOpsClientPhotos,
   registerOpsClientConsents,
+  // The PostHog cohorts Growth marks for the console, and a client's use (docs/posthog/DESIGN.md).
+  registerOpsCohorts,
   registerOpsCredits,
   // A visit ops book for a client: at once, or by a payment link.
   registerOpsVisits,

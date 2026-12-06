@@ -1,0 +1,195 @@
+// Growth › Cohorts and a client's use of the site and the app (ADR 0366), at a desk and on a phone: a cohort's name
+// opens its members beside the list, each a way to their page and how they are reached; the client's page gives their
+// cohorts and newest actions, a recording and their PostHog page opening beside it; and Care's panel beside their chat
+// gives them under its own title.
+
+import { expect, test } from "../support.ts";
+import { axeViolations } from "../a11y.ts";
+import { answer, CLIENT, json, type OpsReply } from "./fixtures.ts";
+import { clientRoutes, openClient } from "./clients-fixtures.ts";
+import { care } from "../../apps/ops/src/content/care.ts";
+import { cohorts as copy } from "../../apps/ops/src/content/cohorts.ts";
+import { siteUse } from "../../apps/ops/src/content/site-use.ts";
+import { clients } from "../../apps/ops/src/content/clients.ts";
+import { leadStages } from "../../apps/ops/src/content/lead-stages.ts";
+
+const ASHA = "11111111-1111-4111-8111-111111111111";
+const SYNCED = "2026-09-21T05:41:00.000Z";
+const RECORDING = "https://eu.posthog.com/project/384810/replay/0193a7f0-0000-7000-8000-000000000001";
+const PERSON = "https://eu.posthog.com/project/384810/person/0123456789abcdef0123456789abcdef";
+
+const COHORTS = {
+  cohorts: [
+    { id: 41, name: "Booked, never paid", posthog_count: 14, synced_at: SYNCED, members: 2, joined_today: 1 },
+    { id: 42, name: "Paid, never fitted", posthog_count: 3, synced_at: null, members: 0, joined_today: 0 },
+  ],
+} satisfies OpsReply<"/api/cohorts">;
+
+const MEMBERS = {
+  cohort: { id: 41, name: "Booked, never paid", posthog_count: 14, synced_at: SYNCED },
+  members: [
+    { id: ASHA, name: "Asha Rao", city: "Gurgaon", stage: "lead", joined_at: SYNCED, reach: "whatsapp" },
+    {
+      id: "22222222-2222-4222-8222-222222222222",
+      name: "Ravi Kumar",
+      city: null,
+      stage: "consulted",
+      joined_at: "2026-09-18T05:41:00.000Z",
+      reach: "call",
+    },
+    {
+      id: "33333333-3333-4333-8333-333333333333",
+      name: "Meera Shah",
+      city: "Pune",
+      stage: "lead",
+      joined_at: "2026-09-17T05:41:00.000Z",
+      reach: "none",
+    },
+  ],
+} satisfies OpsReply<"/api/cohorts/{id}">;
+
+const USAGE = {
+  measured: true,
+  cohorts: [{ id: 41, name: "Booked, never paid", joined_at: SYNCED }],
+  actions: [
+    { name: "Entered a pincode", at: "2026-09-21T04:45:00.000Z", recording_url: RECORDING },
+    { name: "Opened a city page", at: "2026-09-21T04:44:00.000Z", recording_url: null },
+  ],
+  person_url: PERSON,
+} satisfies OpsReply<"/api/clients/{id}/usage">;
+
+/** A chat with the client, and the Care team to move them to. */
+const CHAT: OpsReply<"/api/conversations">["conversations"][number] = {
+  id: "8c1d9f4b-5e6a-4b7c-9d8e-3f4a5b6c7d8e",
+  person: { id: CLIENT.id, name: CLIENT.name },
+  mobile: "+919810000001",
+  state: "open",
+  care_person: "asha@maneman.test",
+  care_name: null,
+  covered_by: null,
+  technician: null,
+  last_message_at: "2026-09-21T05:12:00.000Z",
+  last_line: "Can I move tomorrow’s visit to the evening?",
+  waiting_since: "2026-09-21T05:12:00.000Z",
+  reply_by: "2026-09-21T06:12:00.000Z",
+};
+const TEAM = {
+  team: [
+    {
+      email: "asha@maneman.test",
+      on_team: true,
+      name: "Asha",
+      clients: 12,
+      weekly_off: [0],
+      leave: [],
+      off_today: false,
+      covered_by: null,
+      on_shift_since: "2026-09-21T03:30:00.000Z",
+      day_off: false,
+      open_chats: 1,
+    },
+  ],
+  me: "asha@maneman.test",
+} satisfies OpsReply<"/api/care-team">;
+
+for (const size of [
+  { width: 1440, height: 900 },
+  { width: 390, height: 844 },
+]) {
+  test(`opens a cohort from its name to its members, each a way to their page, at ${String(size.width)}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(size);
+    await answer(page, { "GET /api/cohorts": json(COHORTS), "GET /api/cohorts/{id}": json(MEMBERS) });
+    await page.goto("/cohorts");
+    await expect(page.getByRole("main").getByText(copy.count(2), { exact: true })).toBeVisible();
+    await expect(page.getByRole("row").filter({ hasText: "Booked, never paid" })).toContainText("14");
+
+    await page.getByRole("button", { name: copy.open("Booked, never paid") }).click();
+    const drawer = page.getByRole("dialog");
+    await expect(drawer.getByRole("heading", { name: "Booked, never paid" })).toBeVisible();
+    await expect(drawer.getByRole("row").filter({ hasText: "Asha Rao" })).toContainText(copy.members.reach.whatsapp);
+    await expect(drawer.getByRole("row").filter({ hasText: "Ravi Kumar" })).toContainText(copy.members.reach.call);
+    await expect(drawer.getByRole("row").filter({ hasText: "Meera Shah" })).toContainText(copy.members.reach.none);
+    await expect(drawer.getByRole("link", { name: "Asha Rao" })).toHaveAttribute("href", `/clients/${ASHA}/visits`);
+    expect(await axeViolations(page)).toEqual([]);
+  });
+
+  test(`gives a client's site and app use on How they found us, at ${String(size.width)}`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await openClient(page, `/clients/${CLIENT.id}/referrals`, { "GET /api/clients/{id}/usage": json(USAGE) });
+    await expect(page.getByRole("heading", { name: siteUse.title })).toBeVisible();
+    await expect(page.getByText("Entered a pincode", { exact: true })).toBeVisible();
+    // Told from the others by its action and time, which the page writes in its own year.
+    const named = `${siteUse.recording}${siteUse.recordingOf("Entered a pincode", "")}`.trimEnd();
+    const recording = page.getByRole("link", { name: named });
+    await expect(recording).toHaveAttribute("href", RECORDING);
+    await expect(recording).toHaveAttribute("target", "_blank");
+    await expect(page.getByRole("link", { name: siteUse.posthog, exact: true })).toHaveAttribute("href", PERSON);
+    // Last on the tab, after Lead and Invite: it waits on PostHog, so nothing above it moves when it lands.
+    const after = await page.evaluate(
+      ([use, above]) => {
+        const titled = (words: string) =>
+          [...document.querySelectorAll("h2")].find((each) => each.textContent === words);
+        const last = titled(use);
+        return above.map(
+          (words) =>
+            last !== undefined &&
+            ((titled(words)?.compareDocumentPosition(last) ?? 0) & Node.DOCUMENT_POSITION_FOLLOWING) > 0,
+        );
+      },
+      [siteUse.title, [leadStages.title, clients.invite.title]] as const,
+    );
+    expect(after).toEqual([true, true]);
+    expect(await axeViolations(page)).toEqual([]);
+  });
+
+  test(`gives a client's use beside their chat, its title on it as a field's label on its box, at ${String(size.width)}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(size);
+    await clientRoutes(page, {
+      "GET /api/conversations": json({
+        conversations: [CHAT],
+        next_cursor: null,
+        counts: { open: 0, mine: 0, waiting: 0 },
+      }),
+      "GET /api/conversations/{id}": json({ conversation: CHAT, items: [], close_reason: null, piece_report: null }),
+      "GET /api/care-team": json(TEAM),
+      "GET /api/clients/{id}/usage": json(USAGE),
+    });
+    await page.goto("/messages");
+    await page
+      .getByRole("list", { name: care.chats })
+      .getByRole("button", { name: new RegExp(`^${CLIENT.name}`) })
+      .click();
+    const side = page.getByRole("complementary", { name: care.panel.title });
+    await expect(side.getByRole("heading", { name: siteUse.title })).toBeVisible();
+    await expect(side.getByRole("combobox", { name: care.carePerson.moveTo })).toBeVisible();
+    // The title sits on its facts as "Move to" sits on its box, nearer them than to what is above.
+    const gaps = await side.evaluate(
+      (panel, [title, moveTo]) => {
+        const heading = [...panel.querySelectorAll("h4")].find((each) => each.textContent === title);
+        const facts = heading === undefined ? null : panel.querySelector(`[aria-labelledby="${heading.id}"]`);
+        const label = [...panel.querySelectorAll("label")].find((each) => each.textContent.trim() === moveTo);
+        const box = label === undefined ? null : document.getElementById(label.htmlFor);
+        const between = (above: Element | null | undefined, below: Element | null) =>
+          above === null || above === undefined || below === null
+            ? null
+            : Math.round(below.getBoundingClientRect().top - above.getBoundingClientRect().bottom);
+        return { title: between(heading, facts), field: between(label, box) };
+      },
+      [siteUse.title, care.carePerson.moveTo] as const,
+    );
+    expect(gaps.field).not.toBeNull();
+    expect(gaps.title).toBe(gaps.field);
+    expect(await axeViolations(page)).toEqual([]);
+  });
+}
+
+test("says there is no cohort yet, and how Growth bring one in", async ({ page }) => {
+  await answer(page, { "GET /api/cohorts": json({ cohorts: [] }) });
+  await page.goto("/cohorts");
+  await expect(page.getByText(copy.none, { exact: true })).toBeVisible();
+  await expect(page.getByText(copy.noneHow)).toBeVisible();
+});

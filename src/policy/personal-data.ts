@@ -169,6 +169,11 @@ export const PERSONAL_COLUMNS: Readonly<Record<string, PersonalTable>> = {
       "Our key to the record, what PostHog was last told of them and when to forget them: from rows given already.",
     erasure: { why: "Kept until PostHog is told to forget them, which only the key can do; it names nobody." },
   },
+  usage_cohort_members: {
+    leftOut: ["cohort_id", "person_id"],
+    whyLeftOut: "Our keys; the export names each group instead.",
+    erasure: { deletes: true, why: "Deleted, as when they turn measurement off: no group holds them." },
+  },
   usage_events: {
     leftOut: ["id", "subject_id", "person_id", "tries", "next_at", "error"],
     whyLeftOut: "Our keys, and how each send to PostHog went.",

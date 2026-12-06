@@ -11,15 +11,19 @@ export const InDrawer = createContext(false);
 
 export function FormDrawer({
   title,
+  titleId,
   onClose,
   children,
 }: {
   /** What it acts on: a row's name, "Rohit Malhotra", or what it makes. */
   readonly title: string;
+  /** Its title's id, where something in it is named by the title: a table scrolled sideways (TableScroll). */
+  readonly titleId?: string;
   readonly onClose: () => void;
   readonly children: ReactNode;
 }) {
-  const id = useId();
+  const own = useId();
+  const id = titleId ?? own;
   return createPortal(
     <Drawer titleId={id} title={title} close={CLOSE} onDismiss={onClose}>
       <InDrawer value>{children}</InDrawer>

@@ -267,6 +267,11 @@ export const ROUTE_NEEDS: Readonly<Record<string, RouteNeed | typeof SIGNED_IN>>
   "DELETE /api/campaign-links/{id}": need("growth", "manage"),
   "POST /api/leads/call": need("clients_care", "act"),
   "GET /api/clients/{id}/attribution": inOwnPlaces("clients_care", "view"),
+  // The PostHog cohorts Growth marks for the console, each narrowed to the caller's clients, and what PostHog knows of a
+  // client (docs/posthog/DESIGN.md).
+  "GET /api/cohorts": inOwnPlaces(["growth", "clients_care"], "view"),
+  "GET /api/cohorts/{id}": inOwnPlaces(["growth", "clients_care"], "view"),
+  "GET /api/clients/{id}/usage": inOwnPlaces(["clients_care", "growth"], "view"),
   "POST /api/clients/{id}/heard-from": inOwnPlaces("clients_care", "act"),
   "POST /api/clients/{id}/lost": inOwnPlaces("clients_care", "act"),
   "POST /api/clients/{id}/stop-sharing": inOwnPlaces("clients_care", "manage"),
