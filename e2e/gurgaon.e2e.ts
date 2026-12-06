@@ -421,15 +421,15 @@ test("holds a step's button at its width while it sends, so nothing beside it mo
 });
 
 // Cloudflare's box holds its hidden token from the first focus and takes no room; should Cloudflare ask the visitor to
-// act, its challenge sits beneath the step as far as /book draws it, and keeps its room once answered, as it stays.
-test("leaves room beneath the step only for a challenge Cloudflare shows", async ({ page }) => {
+// act, its challenge sits beneath the step as far as /book draws it, and the hero grows by it beneath the words.
+test("leaves room beneath the step only for a challenge Cloudflare shows, moving nothing", async ({ page }) => {
   await mockApi(page);
   await openGurgaon(page);
   const form = heroForm(page);
+  const titleAt = await top(form.title);
   await form.name.click();
   const box = form.part.locator("div:has(> div > input[name=cf-turnstile-response])");
   await expect(box).toBeAttached();
-  // Measured each time: a challenge showing is the one state that moves the hero.
   const gap = async () => {
     const line = await form.part.getByText(/^By booking/).boundingBox();
     return Math.round(((await box.boundingBox())?.y ?? 0) - ((line?.y ?? 0) + (line?.height ?? 0)));
@@ -441,8 +441,8 @@ test("leaves room beneath the step only for a challenge Cloudflare shows", async
   });
   await expect(box).toHaveAttribute("data-challenge");
   expect(await gap()).toBe(8);
+  expect(await top(form.title)).toBe(titleAt);
 
-  const titleAt = await top(form.title);
   await page.evaluate(async () => {
     (window as unknown as { turnstileAnswer: () => void }).turnstileAnswer();
     await new Promise(requestAnimationFrame);
@@ -452,12 +452,13 @@ test("leaves room beneath the step only for a challenge Cloudflare shows", async
   expect(await top(form.title)).toBe(titleAt);
 });
 
-// A challenge Cloudflare showed stays drawn through every step after it, beneath the step's fields, and the form's floor
-// grows by it once, so no step after it moves the hero.
-test("keeps a challenge beneath every step after it shows, moving nothing", async ({ page }) => {
+// Should Cloudflare hide a challenge again, as a reset it passes without asking may, its room stays, so the step after
+// moves nothing either.
+test("keeps a challenge's room once Cloudflare hides it again, moving nothing", async ({ page }) => {
   await mockApi(page);
   await openGurgaon(page);
   const form = heroForm(page);
+  const titleAt = await top(form.title);
   await form.name.click();
   const box = form.part.locator("div:has(> div > input[name=cf-turnstile-response])");
   await expect(box).toBeAttached();
@@ -467,7 +468,38 @@ test("keeps a challenge beneath every step after it shows, moving nothing", asyn
     fake.turnstileAnswer();
   });
   await expect(box).toHaveAttribute("data-challenge");
+  const heroHeight = (await form.part.boundingBox())?.height;
+
+  await page.evaluate(() => {
+    (window as unknown as { turnstileHide: () => void }).turnstileHide();
+  });
+  await expect(box).not.toHaveAttribute("data-challenge");
+  expect((await form.part.boundingBox())?.height).toBe(heroHeight);
+  expect(await top(form.title)).toBe(titleAt);
+
+  await form.name.fill("Test Visitor");
+  await form.press(booking.next);
+  await expect(form.mobile).toBeVisible();
+  expect((await form.part.boundingBox())?.height).toBe(heroHeight);
+  expect(await top(form.title)).toBe(titleAt);
+});
+
+// A challenge Cloudflare showed stays drawn through every step after it, beneath the step's fields, and the room it
+// took is kept, so no step after it moves the hero.
+test("keeps a challenge beneath every step after it shows, moving nothing", async ({ page }) => {
+  await mockApi(page);
+  await openGurgaon(page);
+  const form = heroForm(page);
   const titleAt = await top(form.title);
+  await form.name.click();
+  const box = form.part.locator("div:has(> div > input[name=cf-turnstile-response])");
+  await expect(box).toBeAttached();
+  await page.evaluate(() => {
+    const fake = window as unknown as { turnstileChallenge: () => void; turnstileAnswer: () => void };
+    fake.turnstileChallenge();
+    fake.turnstileAnswer();
+  });
+  await expect(box).toHaveAttribute("data-challenge");
   const beneath = async (field: Locator) => {
     const above = await field.boundingBox();
     expect((await box.boundingBox())?.y).toBeGreaterThan((above?.y ?? 0) + (above?.height ?? 0));

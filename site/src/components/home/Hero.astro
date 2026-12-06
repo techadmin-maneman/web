@@ -192,8 +192,10 @@ const showFootage = isShown(footage);
     padding-top: calc(var(--hero-tag-top) + var(--tap) + var(--sp-16));
     padding-bottom: var(--bar-reserve);
   }
-  /* A city's form sits at the hero's foot: the bar, down until the hero has gone, needs no room kept for it. */
+  /* A city's form sits at the hero's foot: the bar, down until the hero has gone, needs no room kept for it. Should
+     Cloudflare draw a challenge beneath the form, the hero grows by it as the form does, so the words keep their place. */
   .hero--form {
+    min-height: calc(var(--hero-min-h) + var(--hero-challenge-room));
     padding-bottom: var(--sp-12);
   }
   .hero--form .content {

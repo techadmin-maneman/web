@@ -327,7 +327,9 @@
      asked again when its code ran out and no new one could be sent, three lines of why; on a laptop, Book refused for
      want of a connection, two lines beneath the answer. */
   --hero-form-min-h: 206px;
-  --hero-challenge-h: var(--site-none); /* Cloudflare's challenge once drawn there (islands/home/HeroForm.tsx) */
+  /* Cloudflare's challenge beneath it, once drawn, and the gap above it: the hero and the form both grow by it, so the
+     words keep their place (islands/home/HeroForm.tsx). */
+  --hero-challenge-room: var(--site-none);
 
   /* The results' before and after at its tallest. */
   --result-picture-max: 540px; /* a result's pair at its widest, at its photographs' own 4:5 */

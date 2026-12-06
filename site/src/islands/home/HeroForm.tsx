@@ -17,7 +17,7 @@ import { formatMobileField } from "@maneman/web-kit/mobile";
 import { isPersonName, MOST_NAME_LENGTH } from "@maneman/web-kit/names";
 import { LANDING_LINE } from "@rules/config/notices.ts";
 import type { ComponentChildren } from "preact";
-import { useEffect, useRef, useState } from "preact/hooks";
+import { useEffect, useState } from "preact/hooks";
 import { referral } from "../../content/referral.ts";
 import { booking, hero, numberCode as codeWords, tryOn } from "../../content/site.ts";
 import type { PincodeAnswer } from "../../lib/api.ts";
@@ -289,25 +289,27 @@ function AnswerStep(props: { first: FirstStep; pincode: ReturnType<typeof usePin
 }
 
 /**
- * The height Cloudflare's box is drawn at, given to the form as the consent bar gives its own: a challenge, once shown,
- * stays through every step after, so the form's floor grows by it and no step change moves the hero.
+ * The room Cloudflare's challenge takes beneath the step, kept on the page as the consent bar keeps its own: the tallest
+ * it has been drawn, with the gap above it, from the first time it shows. The hero and the form both grow by it, so
+ * the words keep their place; and it stays should Cloudflare hide the challenge again, so no step after moves them.
  */
-function useChallengeRoom(
-  form: { readonly current: HTMLDivElement | null },
-  box: { readonly current: HTMLDivElement | null },
-) {
+function useChallengeRoom(box: { readonly current: HTMLDivElement | null }) {
   useEffect(() => {
-    const floor = form.current;
     const drawn = box.current;
-    if (floor === null || drawn === null) return;
+    if (drawn === null) return;
+    const root = document.documentElement;
+    let tallest = 0;
     const seen = new ResizeObserver(() => {
-      floor.style.setProperty("--hero-challenge-h", `${String(drawn.offsetHeight)}px`);
+      if (drawn.offsetHeight <= tallest) return;
+      tallest = drawn.offsetHeight;
+      root.style.setProperty("--hero-challenge-room", `calc(var(--sp-8) + ${String(tallest)}px)`);
     });
     seen.observe(drawn);
     return () => {
       seen.disconnect();
+      root.style.removeProperty("--hero-challenge-room");
     };
-  }, [form, box]);
+  }, [box]);
 }
 
 /** Where the form is: the step asked for, unless /book's first step has gone past the number. */
@@ -334,8 +336,7 @@ export default function HeroForm(props: { turnstileSiteKey: string }) {
   // The field a press moved the form to, focused once it is drawn; /book's first step moves focus past the number.
   const [focusTo, setFocusTo] = useState<{ id: string } | null>(null);
   const at = stepAt(asking, first, pincode.answer);
-  const floor = useRef<HTMLDivElement>(null);
-  useChallengeRoom(floor, first.form.box);
+  useChallengeRoom(first.form.box);
 
   useEffect(() => {
     if (focusTo !== null) document.getElementById(focusTo.id)?.focus();
@@ -367,7 +368,7 @@ export default function HeroForm(props: { turnstileSiteKey: string }) {
 
   const person = at === "name" || at === "mobile" || at === "code";
   return (
-    <div ref={floor} class={styles.form}>
+    <div class={styles.form}>
       {/* One form for the name, the number and the code, which the Turnstile widget is made for. */}
       <form ref={first.form.element} class={person ? styles.step : undefined} onSubmit={submit} noValidate>
         {at === "name" && <NameStep first={first} tried={nameTried} />}
