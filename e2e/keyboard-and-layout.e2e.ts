@@ -109,8 +109,11 @@ test("a link tabbed to from below the foot of the screen keeps its ring in view"
     const box = link.getBoundingClientRect();
     window.scrollTo({ top: window.scrollY + box.bottom - foot - box.height / 2, behavior: "instant" });
     const { top, bottom } = link.getBoundingClientRect();
-    return { foot, top, bottom };
+    const room = Number.parseFloat(getComputedStyle(document.documentElement).scrollPaddingBottom);
+    return { foot, top, bottom, room: Number.isNaN(room) ? 0 : room, bar: bar?.getBoundingClientRect().height ?? 0 };
   });
+  // The room a scroll keeps at the foot is the bar as drawn, its top rule included, not its rows alone.
+  expect(parked.room).toBeGreaterThanOrEqual(parked.bar);
   expect(parked.top).toBeLessThan(parked.foot);
   expect(parked.bottom).toBeGreaterThan(parked.foot);
   await page.keyboard.press("Tab");
