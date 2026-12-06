@@ -92,6 +92,12 @@
   gap: var(--sp-8);
 }
 
+/* A half too narrow for its words (Apple or Outlook at 360) breaks them about its middle, as its neighbour's stand. */
+.calendarLinks > * {
+  text-align: center;
+  text-wrap: balance;
+}
+
 /* A phone's foot under a navy rule: Open the app, and the way back beneath it in words. */
 .actions {
   display: grid;
