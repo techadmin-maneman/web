@@ -50,12 +50,10 @@
     color: var(--on-surface);
   }
 
-  .field:focus-within .box[data-next="true"] {
-    border-color: var(--code-box-next);
-  }
-
-  /* A line wider than the border is drawn inside it, and only while the code is not marked wrong. */
+  /* Only while the code is not marked wrong: a wrong code's boxes are all the error colour. A line wider than the
+   * border is drawn inside it. */
   .field:not([data-invalid="true"]):focus-within .box[data-next="true"] {
+    border-color: var(--code-box-next);
     box-shadow: inset 0 0 0 calc(var(--code-box-next-width) - var(--hairline)) var(--code-box-next);
   }
 
