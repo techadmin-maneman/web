@@ -9,7 +9,7 @@
 import { indiaClock, indiaTimeOf } from "@maneman/web-kit/dates";
 import { ButtonLink } from "@maneman/ui/Button";
 import { ICONS } from "@maneman/brand/icons";
-import { keptWhole } from "@maneman/web-kit/kept-whole";
+import { keptWhole, plainSpaces } from "@maneman/web-kit/kept-whole";
 import { rupees } from "@maneman/web-kit/money";
 import { TextLink } from "@maneman/ui/TextLink";
 import { NOT_RECORDED } from "@maneman/web-kit/usage";
@@ -103,8 +103,8 @@ function AddToCalendar(props: { result: Answered; ready: string }) {
     title: result.one_visit ? calendar.title.oneVisit : calendar.title.consultation,
     ...windowSpan(result.date, result.hours),
     ...(result.starts_at === null ? {} : { start: new Date(result.starts_at) }),
-    // A calendar wraps as it likes, so its hours keep plain spaces.
-    details: fill(calendar.details, { hours: hoursOf(result, " "), ready: props.ready }),
+    // A calendar wraps as it likes, so its words keep plain spaces.
+    details: plainSpaces(fill(calendar.details, { hours: hoursOf(result, " "), ready: props.ready })),
     uid: `${result.date}-${result.window}@maneman.in`,
   };
   return (
@@ -205,11 +205,12 @@ function Known(props: { known: NotBooked; mobile: string; heading: HeadingRef })
 
 /** A line's {mobile}, the visitor's own number, which is never in a recording of the page (site/src/lib/usage.ts). */
 function TheirNumberIn(props: { line: string; mobile: string }) {
-  const [before, after] = props.line.split("{mobile}");
+  const [before = "", after] = props.line.split("{mobile}");
   if (after === undefined) return <>{props.line}</>;
   return (
     <>
-      {before}
+      {/* "+91" stays on the number's line. */}
+      {before.replace(/ $/, UNBROKEN)}
       <span class={NOT_RECORDED}>{props.mobile}</span>
       {after}
     </>

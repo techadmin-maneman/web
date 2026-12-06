@@ -17,5 +17,8 @@ export const keptWhole = (line: string): string =>
     .replace(/(Rs\.|₹|\+91) (?=\d)/g, "$1 ")
     .replace(/(\d) (?=\d)/g, "$1 ");
 
+/** A drawn line as it leaves the page, for a search result or a shared link's card: its spaces plain again. */
+export const plainSpaces = (line: string): string => line.replaceAll(" ", " ");
+
 /** An area's name as drawn, each word kept with the figure after it ("Sec 12", "DLF 3"), as a line of prose need not. */
 export const areaWhole = (area: string): string => area.replace(/(\p{L}\.?) (?=\d)/gu, "$1 ");

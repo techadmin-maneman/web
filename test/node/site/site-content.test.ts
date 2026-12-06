@@ -82,6 +82,8 @@ describe("content", () => {
       notices: _notices,
       noticeSections: _sections,
       legalPages: _legalPages,
+      // Read by search engines and chats, not drawn: plain spaces (Site.astro).
+      pageDescriptions: _pageDescriptions,
       whatsapp: _whatsapp,
       call: _call,
       ...own
@@ -295,7 +297,7 @@ describe("the second copy round", () => {
   // /book and its search snippet opened "He measures your scalp", with nobody for "He" to be.
   it("names who comes on /book and in the try-on before anything is said of them", () => {
     expect(plain(site.booking.intro[0] ?? "")).toMatch(/^In just 60 minutes, a specialist measures/);
-    expect(site.pageDescriptions.book).toBe(site.booking.intro.join(" "));
+    expect(site.pageDescriptions.book).toBe(plain(site.booking.intro.join(" ")));
     expect(JSON.stringify(site.tryOn)).not.toMatch(/\bHe\b/);
   });
 

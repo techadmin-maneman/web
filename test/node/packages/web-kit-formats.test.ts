@@ -24,7 +24,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { fieldDigits, formatMobileField, mobileDigits, typedDigits } from "../../../packages/web-kit/mobile.ts";
 import { distance, quantity } from "../../../packages/web-kit/figures.ts";
-import { areaWhole, keptWhole } from "../../../packages/web-kit/kept-whole.ts";
+import { areaWhole, keptWhole, plainSpaces } from "../../../packages/web-kit/kept-whole.ts";
 import { roundRupees, rupees } from "../../../packages/web-kit/money.ts";
 import {
   CALL_DISPLAY,
@@ -332,5 +332,11 @@ describe("a line's values kept whole", () => {
     expect(areaWhole("DLF Phase 3")).toBe(`DLF Phase${NB}3`);
     expect(areaWhole("Sec 40–65")).toBe(`Sec${NB}40–65`);
     expect(areaWhole("Sohna Rd")).toBe("Sohna Rd");
+  });
+
+  it("gives a drawn line back its plain spaces as it leaves the page", () => {
+    expect(plainSpaces(keptWhole("In just 60 minutes, at +91 98100 04417"))).toBe(
+      "In just 60 minutes, at +91 98100 04417",
+    );
   });
 });

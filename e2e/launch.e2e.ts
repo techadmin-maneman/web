@@ -60,6 +60,8 @@ for (const { path, title } of ROUTES) {
     const canonical = `https://maneman.in${path}`;
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", canonical);
     await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", /^.{40,}$/);
+    // Kept-whole spaces are for the page alone: a search result's words are plain.
+    await expect(page.locator('meta[name="description"]')).not.toHaveAttribute("content", /\u00a0/);
     await expect(page.locator('meta[property="og:url"]')).toHaveAttribute("content", canonical);
     await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", "https://maneman.in/og.png");
     await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute("content", "summary_large_image");
@@ -71,6 +73,7 @@ test("the home page describes the business and its FAQ as structured data", asyn
   const data = await page
     .locator('script[type="application/ld+json"]')
     .evaluateAll((scripts) => scripts.map((script) => JSON.parse(script.textContent) as Record<string, unknown>));
+  expect(JSON.stringify(data)).not.toContain("\u00a0");
   const business = data.find((item) => item["@type"] === "LocalBusiness");
   expect(business).toMatchObject({ name: "Mane Man", url: "https://maneman.in/", telephone: "+919034572990" });
   // Customer Care's hours, every day, as the console sets them (the local build has the policy's own), and the way to

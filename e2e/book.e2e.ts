@@ -316,6 +316,10 @@ test("restates the day and window booked, says what the visit asks, and offers i
   await expect(file).toHaveAttribute("download", "mane-man-visit.ics");
   const ics = decodeURIComponent((await file.getAttribute("href"))?.split(",")[1] ?? "");
   expect(ics).toContain("DTSTART:20260925T033000Z\r\nDTEND:20260925T063000Z");
+  // A calendar wraps as it likes: what the visit asks is in plain spaces there, though the page keeps its length whole.
+  const details = google.searchParams.get("details") ?? "";
+  expect(details).toContain(referralCopy.referral.booked.ready.consultation.replaceAll("\u00a0", " "));
+  expect(details + ics).not.toContain("\u00a0");
 });
 
 test("restates a start booked as the window the technician arrives in", async ({ page }) => {
