@@ -153,7 +153,8 @@ export const DUMMY_TOKEN = "XXXX.DUMMY.TOKEN.XXXX";
  * what the real widget draws while no challenge shows: an empty frame and the
  * hidden token, so its box is never empty, as in production. A test calls
  * `turnstileChallenge()` in the page for the challenge Cloudflare shows when it
- * needs the visitor to act.
+ * needs the visitor to act, and `turnstileAnswer()` for the visitor's answer,
+ * which leaves the challenge drawn, as Cloudflare does.
  */
 export async function fakeTurnstile(page: Page): Promise<void> {
   await page.route("https://challenges.cloudflare.com/turnstile/**", (route) =>
@@ -175,7 +176,9 @@ export async function fakeTurnstile(page: Page): Promise<void> {
             container.append(widget);
             window.turnstileChallenge = () => {
               frame.style.height = "65px";
-              options["before-interactive-callback"]?.();
+            };
+            window.turnstileAnswer = () => {
+              options.callback(${JSON.stringify(DUMMY_TOKEN)});
             };
             issue();
             return "fake";

@@ -105,8 +105,8 @@
   flex: 1;
 }
 
-/* Cloudflare's challenge, should it ask the visitor to act, as far beneath the step as /book draws it. Its box holds
-   the hidden token from the first focus, so only a challenge showing takes room: a margin then would pass the floor. */
+/* Cloudflare's challenge, should it ask the visitor to act, and its answer after, as far beneath the step as /book
+   draws it. Its box holds the hidden token from the first focus: a margin for the token alone would pass the floor. */
 .turnstile[data-challenge] {
   margin-block: var(--sp-8);
 }

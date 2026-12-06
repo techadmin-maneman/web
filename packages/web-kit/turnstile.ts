@@ -1,7 +1,8 @@
 // Cloudflare Turnstile, the check the site's forms and the client app's login
 // carry. Neither design has a slot for it, so the managed widget renders with
 // appearance "interaction-only": invisible unless Cloudflare needs the visitor
-// to act, when its container carries data-challenge, for a screen to make room.
+// to act. While it shows, a challenge or its answer, its container carries
+// data-challenge, for a screen to make room.
 // Each front end keeps its own site keys (docs/turnstile.md).
 
 import { scriptAddress } from "./trusted-scripts.ts";
@@ -21,8 +22,6 @@ interface TurnstileApi {
       callback: (token: string) => void;
       "expired-callback": () => void;
       "error-callback": () => void;
-      "before-interactive-callback": () => void;
-      "after-interactive-callback": () => void;
     },
   ): string;
   reset(widget: string): void;
@@ -96,12 +95,6 @@ export function turnstileWidget(container: HTMLElement, siteKey: string, ground:
           "error-callback": () => {
             settle(null);
           },
-          "before-interactive-callback": () => {
-            container.toggleAttribute("data-challenge", true);
-          },
-          "after-interactive-callback": () => {
-            container.toggleAttribute("data-challenge", false);
-          },
         });
         return turnstile;
       })
@@ -111,6 +104,12 @@ export function turnstileWidget(container: HTMLElement, siteKey: string, ground:
       });
   };
   render();
+
+  // What is drawn, not Cloudflare's callbacks: a solved challenge's answer stays showing after it stops asking.
+  const shown = new ResizeObserver(() => {
+    container.toggleAttribute("data-challenge", container.offsetHeight > 0);
+  });
+  shown.observe(container);
 
   return {
     token(waitMs = 15_000): Promise<string | null> {
@@ -130,6 +129,7 @@ export function turnstileWidget(container: HTMLElement, siteKey: string, ground:
     },
     async remove(): Promise<void> {
       removed = true;
+      shown.disconnect();
       current = null;
       const turnstile = await api;
       if (turnstile !== undefined && widget !== undefined) turnstile.remove(widget);
