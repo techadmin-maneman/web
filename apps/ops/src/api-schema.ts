@@ -31094,11 +31094,8 @@ export interface components {
                 name: string;
                 /** @description How many PostHog counts in it, our clients or not. */
                 posthog_count: number;
-                /**
-                 * Format: date-time
-                 * @description When the hourly sync last read it.
-                 */
-                synced_at: string;
+                /** @description When the hourly sync last found its members as PostHog has them; null before it has. */
+                synced_at: string | null;
                 /** @description The caller's clients in it now. */
                 members: number;
                 /** @description Of those, how many joined today, in India. */
@@ -31111,11 +31108,8 @@ export interface components {
                 name: string;
                 /** @description How many PostHog counts in it, our clients or not. */
                 posthog_count: number;
-                /**
-                 * Format: date-time
-                 * @description When the hourly sync last read it.
-                 */
-                synced_at: string;
+                /** @description When the hourly sync last found its members as PostHog has them; null before it has. */
+                synced_at: string | null;
             };
             members: {
                 /** Format: uuid */
@@ -31127,10 +31121,10 @@ export interface components {
                 /** Format: date-time */
                 joined_at: string;
                 /**
-                 * @description whatsapp where the client takes news of launches on WhatsApp; otherwise call.
+                 * @description whatsapp where the client takes news of launches on WhatsApp; call where they let us contact them and never turned our WhatsApp off; otherwise none.
                  * @enum {string}
                  */
-                reach: "whatsapp" | "call";
+                reach: "whatsapp" | "call" | "none";
             }[];
         };
         ClientUsage: {

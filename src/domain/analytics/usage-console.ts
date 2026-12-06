@@ -1,10 +1,10 @@
-// What the console shows of the PostHog cohorts (docs/posthog/DESIGN.md): each open cohort with how many of the clients
-// the caller reaches are in it now, and how many joined today; a cohort's members, each to be sent WhatsApp where they
-// take news of launches, else called; and a client's cohorts and ten newest named actions, with PostHog's pages for
-// their person and each action's recording. A client who turned measurement off shows none of it.
+// What the console shows of the PostHog cohorts (ADR 0366): each open cohort with the clients the caller reaches in it
+// now and those who joined today; a cohort's members and how each is reached; and a client's cohorts and ten newest
+// named actions, with links to PostHog. Nothing shows of a client who turned measurement off, or of a test record.
 
-import { POSTHOG_API, POSTHOG_PROJECT_ID } from "../../config/usage.ts";
 import { usageActionNameOf } from "../../config/usage-actions.ts";
+import { sha256Hex } from "../../lib/hash.ts";
+import { goneNumberSql } from "../../lib/mobile.ts";
 import type { UsagePlatform, UsageRecent } from "../../providers/posthog/index.ts";
 import { stageSql, type ClientStage, type StageDays } from "../clients/client-stage.ts";
 import { clientCityOf, withinReach } from "../clients/places.ts";
@@ -12,9 +12,8 @@ import { latestConsentSql } from "../privacy/consents.ts";
 import { usageMeasured, usageMeasuredSql } from "./usage-choice.ts";
 
 const NAMED = 10;
-/** How long a client's newest events are kept, so a page opened again asks PostHog nothing. */
+/** How long a client's newest named actions are kept, so a page opened again asks PostHog nothing. */
 const KEPT_SECONDS = 5 * 60;
-const PROJECT_PAGES = `${POSTHOG_API}/project/${String(POSTHOG_PROJECT_ID)}`;
 
 export interface CohortListed {
   readonly id: number;
@@ -22,7 +21,7 @@ export interface CohortListed {
   readonly members: number;
   readonly joined_today: number;
   readonly posthog_count: number;
-  readonly synced_at: string;
+  readonly synced_at: string | null;
 }
 
 export interface CohortMember {
@@ -31,7 +30,7 @@ export interface CohortMember {
   readonly city: string | null;
   readonly stage: ClientStage;
   readonly joined_at: string;
-  readonly reach: "whatsapp" | "call";
+  readonly reach: "whatsapp" | "call" | "none";
 }
 
 export interface ClientUsage {
@@ -50,6 +49,17 @@ export interface ClientUsage {
 const IN_NOW = `m.left_at IS NULL AND client.erased_at IS NULL AND client.test_record = 0
   AND ${usageMeasuredSql("client.id")} = 1 AND ${withinReach("client", "client", "?1")}`;
 
+/**
+ * How a member is reached, as PR 3 sends: WhatsApp where their latest word on news of launches is yes; else a call,
+ * where they let us contact them and never turned our WhatsApp off (a STOP reply, a stop link or the app's switch);
+ * and no one reaches a number given up to its new holder.
+ */
+const REACH = `CASE WHEN client.mobile_e164 = ${goneNumberSql("released", "client.id")} THEN 'none'
+    WHEN ${latestConsentSql("client.id", "whatsapp_launches")} = 1 THEN 'whatsapp'
+    WHEN client.contactable = 1 AND ${latestConsentSql("client.id", "whatsapp_launches")} IS NULL
+      AND ${latestConsentSql("client.id", "whatsapp_visits")} IS NOT 0 THEN 'call'
+    ELSE 'none' END`;
+
 const LISTED = `SELECT c.posthog_id AS id, c.name,
     (SELECT COUNT(*) FROM usage_cohort_members m JOIN people client ON client.id = m.person_id
      WHERE m.cohort_id = c.posthog_id AND ${IN_NOW}) AS members,
@@ -63,14 +73,21 @@ const OPEN_COHORT = `SELECT posthog_id AS id, name, posthog_count, synced_at FRO
 
 const MEMBERS = `SELECT client.id, client.name, ${clientCityOf("client")} AS city,
     ${stageSql("client", "?3", "?4")} AS stage, m.joined_at,
-    CASE WHEN ${latestConsentSql("client.id", "whatsapp_launches")} = 1 THEN 'whatsapp' ELSE 'call' END AS reach
+    ${REACH} AS reach
   FROM usage_cohort_members m JOIN people client ON client.id = m.person_id
   WHERE m.cohort_id = ?2 AND ${IN_NOW}
   ORDER BY m.joined_at DESC, client.name, client.id`;
 
+/** Nothing of an erased or test record is shown, as the sync keeps nothing of one. */
+const SHOWN = "p.erased_at IS NULL AND p.test_record = 0";
+
 const CLIENT_COHORTS = `SELECT c.posthog_id AS id, c.name, m.joined_at FROM usage_cohort_members m
-  JOIN usage_cohorts c ON c.posthog_id = m.cohort_id
-  WHERE m.person_id = ?1 AND m.left_at IS NULL AND c.removed_at IS NULL ORDER BY m.joined_at DESC, c.name`;
+  JOIN usage_cohorts c ON c.posthog_id = m.cohort_id JOIN people p ON p.id = m.person_id
+  WHERE m.person_id = ?1 AND m.left_at IS NULL AND c.removed_at IS NULL AND ${SHOWN}
+  ORDER BY m.joined_at DESC, c.name`;
+
+const CLIENT_KEY = `SELECT k.usage_key FROM usage_keys k JOIN people p ON p.id = k.person_id
+  WHERE k.person_id = ?1 AND k.forgotten_at IS NULL AND ${SHOWN}`;
 
 /** The open cohorts; `todayFrom` is when today began in India, as an ISO time. */
 export async function listCohorts(
@@ -105,47 +122,45 @@ export async function clientUsage(
   if (!(await usageMeasured(db, personId))) return { measured: false, cohorts: [], actions: [], person_url: null };
   const [{ results: cohorts }, keyed] = await Promise.all([
     db.prepare(CLIENT_COHORTS).bind(personId).all<{ id: number; name: string; joined_at: string }>(),
-    db
-      .prepare("SELECT usage_key FROM usage_keys WHERE person_id = ?1 AND forgotten_at IS NULL")
-      .bind(personId)
-      .first<{ usage_key: string }>(),
+    db.prepare(CLIENT_KEY).bind(personId).first<{ usage_key: string }>(),
   ]);
   if (keyed === null || platform === null) return { measured: true, cohorts, actions: [], person_url: null };
-  const events = await newestEvents(platform, keyed.usage_key, cache);
+  const { pages } = platform;
   return {
     measured: true,
     cohorts,
-    actions: events === null ? null : namedActions(events),
-    person_url: `${PROJECT_PAGES}/person/${encodeURIComponent(keyed.usage_key)}`,
+    actions: await newestActions(platform, keyed.usage_key, cache),
+    person_url: pages === null ? null : `${pages}/person/${encodeURIComponent(keyed.usage_key)}`,
   };
 }
 
-function namedActions(events: readonly UsageRecent[]): ClientUsage["actions"] {
+/** The key's newest named actions, kept under a hash of it; null where PostHog could not be read. */
+async function newestActions(
+  platform: UsagePlatform,
+  key: string,
+  cache: Cache | null,
+): Promise<ClientUsage["actions"]> {
+  const request = new Request(`https://usage.cache.maneman.in/${await sha256Hex(key)}`);
+  const kept = await cache?.match(request).catch(() => undefined);
+  if (kept !== undefined) return kept.json<ClientUsage["actions"]>();
+  const answer = await platform.recentEvents(key);
+  if (answer.kind !== "read") return null;
+  const actions = namedActions(answer.value, platform.pages);
+  const keeping = new Response(JSON.stringify(actions), {
+    headers: { "Cache-Control": `max-age=${String(KEPT_SECONDS)}` },
+  });
+  await cache?.put(request, keeping).catch(() => undefined);
+  return actions;
+}
+
+function namedActions(events: readonly UsageRecent[], pages: string | null): ClientUsage["actions"] {
   return events
     .flatMap((event) => {
       const name = usageActionNameOf(event);
       if (name === null) return [];
       const recording =
-        event.sessionId === null ? null : `${PROJECT_PAGES}/replay/${encodeURIComponent(event.sessionId)}`;
+        pages === null || event.sessionId === null ? null : `${pages}/replay/${encodeURIComponent(event.sessionId)}`;
       return [{ name, at: event.at, recording_url: recording }];
     })
     .slice(0, NAMED);
-}
-
-/** The key's newest events, from the cache where kept; null where PostHog could not be read. */
-async function newestEvents(
-  platform: UsagePlatform,
-  key: string,
-  cache: Cache | null,
-): Promise<readonly UsageRecent[] | null> {
-  const request = new Request(`https://usage.cache.maneman.in/recent/${key}`);
-  const kept = await cache?.match(request).catch(() => undefined);
-  if (kept !== undefined) return kept.json<UsageRecent[]>();
-  const answer = await platform.recentEvents(key);
-  if (answer.kind !== "read") return null;
-  const keeping = new Response(JSON.stringify(answer.value), {
-    headers: { "Cache-Control": `max-age=${String(KEPT_SECONDS)}` },
-  });
-  await cache?.put(request, keeping).catch(() => undefined);
-  return answer.value;
 }

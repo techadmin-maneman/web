@@ -1,6 +1,6 @@
-// The PostHog cohorts in the console (docs/posthog/DESIGN.md): Growth › Cohorts lists the cohorts Growth marked in
-// PostHog, a cohort's page its members, and a client's page and Care's chat what PostHog knows of the client. Read
-// only: cohorts are built in PostHog, and the hourly sync brings them here.
+// The PostHog cohorts in the console (ADR 0366): Growth › Cohorts lists the cohorts Growth marked in PostHog, a
+// cohort's page its members, and a client's page and Care's chat what PostHog knows of the client. Read only: cohorts
+// are built in PostHog, and the hourly sync brings them here.
 
 import { z } from "@hono/zod-openapi";
 import { clientUsage, cohortMembers, listCohorts } from "../../domain/analytics/usage-console.ts";
@@ -21,7 +21,9 @@ const CohortSchema = z
     id: z.number().int(),
     name: z.string(),
     posthog_count: z.number().int().openapi({ description: "How many PostHog counts in it, our clients or not." }),
-    synced_at: z.iso.datetime().openapi({ description: "When the hourly sync last read it." }),
+    synced_at: z.union([z.iso.datetime(), z.null()]).openapi({
+      description: "When the hourly sync last found its members as PostHog has them; null before it has.",
+    }),
   })
   .strict();
 
@@ -48,8 +50,10 @@ const CohortPageSchema = z
           city: z.union([z.string(), z.null()]),
           stage: z.enum(CLIENT_STAGES),
           joined_at: z.iso.datetime(),
-          reach: z.enum(["whatsapp", "call"]).openapi({
-            description: "whatsapp where the client takes news of launches on WhatsApp; otherwise call.",
+          reach: z.enum(["whatsapp", "call", "none"]).openapi({
+            description:
+              "whatsapp where the client takes news of launches on WhatsApp; call where they let us contact them and " +
+              "never turned our WhatsApp off; otherwise none.",
           }),
         })
         .strict(),

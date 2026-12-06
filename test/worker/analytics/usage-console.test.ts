@@ -8,6 +8,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { recordUsageChoice } from "../../../src/domain/analytics/usage-choice.ts";
 import { clientUsage, cohortMembers, listCohorts } from "../../../src/domain/analytics/usage-console.ts";
 import { keyPeople } from "../../../src/domain/analytics/usage-key.ts";
+import { sha256Hex } from "../../../src/lib/hash.ts";
 import { createLogger } from "../../../src/log.ts";
 import type { UsagePlatform, UsageRecent } from "../../../src/providers/posthog/index.ts";
 import { createStubUsage } from "../../../src/providers/posthog/stub.ts";
@@ -21,9 +22,9 @@ const TODAY = "2026-09-21T04:00:00.000Z";
 const log = createLogger();
 
 let mobile = 0;
-async function client(name: string): Promise<string> {
+async function client(name: string, row: { readonly contactable?: number } = {}): Promise<string> {
   mobile += 1;
-  const { id = "" } = await aPerson({ name, mobile_e164: `+9198200${String(10000 + mobile)}` });
+  const { id = "" } = await aPerson({ name, mobile_e164: `+9198200${String(10000 + mobile)}`, ...row });
   return id;
 }
 
@@ -78,7 +79,7 @@ describe("the console's cohorts", () => {
 
 describe("a cohort's members", () => {
   it("are named, each to be sent WhatsApp where they take news of launches, else called", async () => {
-    const [asha, ravi] = [await client("Asha Rao"), await client("Ravi Kumar")];
+    const [asha, ravi] = [await client("Asha Rao"), await client("Ravi Kumar", { contactable: 1 })];
     await aConsent(asha, { purpose: "whatsapp_launches", notice_version: "whatsapp-launches-v1" });
     await cohort(41, "Booked, never paid");
     await member(41, asha, EARLIER);
@@ -90,6 +91,40 @@ describe("a cohort's members", () => {
         { id: ravi, name: "Ravi Kumar", city: null, stage: "lead", joined_at: TODAY, reach: "call" },
         { id: asha, name: "Asha Rao", city: null, stage: "lead", joined_at: EARLIER, reach: "whatsapp" },
       ],
+    });
+  });
+
+  it("are not to be contacted where they asked us not to be, stopped our WhatsApp or gave their number up", async () => {
+    const later = "2026-09-21T07:00:00.000Z";
+    const people = {
+      launches: await client("Asha Rao"),
+      callable: await client("Ravi Kumar", { contactable: 1 }),
+      notToContact: await client("Meera Shah"),
+      stopped: await client("Kiran Das", { contactable: 1 }),
+      withdrewVisits: await client("Neha Jain", { contactable: 1 }),
+      released: await client("Vikram Sethi", { contactable: 1 }),
+    };
+    const launches = { purpose: "whatsapp_launches", notice_version: "whatsapp-launches-v1" } as const;
+    const withdrawn = { granted: 0, created_at: later, source: "whatsapp_stop" } as const;
+    await aConsent(people.launches, launches);
+    await aConsent(people.stopped, launches);
+    await aConsent(people.stopped, { ...launches, ...withdrawn });
+    await aConsent(people.stopped, withdrawn);
+    await aConsent(people.withdrewVisits, { ...withdrawn, source: "message_link" });
+    await aConsent(people.released, launches);
+    await env.DB.prepare("UPDATE people SET mobile_e164 = 'released:' || id WHERE id = ?1").bind(people.released).run();
+    await cohort(41, "Booked, never paid");
+    for (const id of Object.values(people)) await member(41, id, EARLIER);
+
+    const members = (await cohortMembers(env.DB, 41, { reach: null, days: DAYS }))?.members ?? [];
+
+    expect(Object.fromEntries(members.map(({ name, reach }) => [name, reach]))).toEqual({
+      "Asha Rao": "whatsapp",
+      "Ravi Kumar": "call",
+      "Meera Shah": "none",
+      "Kiran Das": "none",
+      "Neha Jain": "none",
+      "Vikram Sethi": "none",
     });
   });
 
@@ -123,10 +158,14 @@ describe("a client's use", () => {
     ...over,
   });
 
-  function posthog(events: readonly UsageRecent[] | "down") {
+  function posthog(
+    events: readonly UsageRecent[] | "down",
+    pages: string | null = "https://eu.posthog.com/project/384810",
+  ) {
     const asked: string[] = [];
     const platform: UsagePlatform = {
       ...createStubUsage(log),
+      pages,
       recentEvents: (key) => {
         asked.push(key);
         return Promise.resolve(events === "down" ? { kind: "failed", error: "503" } : { kind: "read", value: events });
@@ -169,6 +208,19 @@ describe("a client's use", () => {
     expect(usage.person_url).toBe(`https://eu.posthog.com/project/384810/person/${asha.key}`);
   });
 
+  // Staging's stub has no project: a link from it would open production's.
+  it("links to nothing in PostHog where the platform has no pages", async () => {
+    const asha = await keyed("Asha Rao");
+    const { platform } = posthog([recent("service_paid", "2026-09-21T06:00:00.000Z", { sessionId: "s-1" })], null);
+
+    expect(await clientUsage(env.DB, platform, asha.id, { cache: null })).toEqual({
+      measured: true,
+      cohorts: [],
+      actions: [{ name: "Service paid", at: "2026-09-21T06:00:00.000Z", recording_url: null }],
+      person_url: null,
+    });
+  });
+
   it("keeps a client's events five minutes, so their page opened again asks PostHog nothing", async () => {
     const asha = await keyed("Asha Rao");
     const { platform, asked } = posthog([recent("service_paid", "2026-09-21T06:00:00.000Z")]);
@@ -181,6 +233,22 @@ describe("a client's use", () => {
     expect(again.actions).toEqual([{ name: "Service paid", at: "2026-09-21T06:00:00.000Z", recording_url: null }]);
   });
 
+  it("keeps only the named actions, under a hash of the key", async () => {
+    const asha = await keyed("Asha Rao");
+    const at = "2026-09-21T06:00:00.000Z";
+    const { platform } = posthog([
+      recent("service_paid", at),
+      recent("$pageview", at, { url: "https://example.com/" }),
+    ]);
+    const cache = await caches.open(`usage-${asha.id}`);
+
+    await clientUsage(env.DB, platform, asha.id, { cache });
+
+    expect(await cache.match(`https://usage.cache.maneman.in/recent/${asha.key}`)).toBeUndefined();
+    const kept = await cache.match(`https://usage.cache.maneman.in/${await sha256Hex(asha.key)}`);
+    expect(await kept?.json()).toEqual([{ name: "Service paid", at, recording_url: null }]);
+  });
+
   it("asks PostHog nothing of a client who turned measurement off", async () => {
     const asha = await keyed("Asha Rao");
     await recordUsageChoice(env.DB, { personId: asha.id, measured: false, source: "app_profile", at: NOW }).run();
@@ -188,6 +256,22 @@ describe("a client's use", () => {
 
     expect(await clientUsage(env.DB, platform, asha.id, { cache: null })).toEqual({
       measured: false,
+      cohorts: [],
+      actions: [],
+      person_url: null,
+    });
+    expect(asked).toEqual([]);
+  });
+
+  it("is nothing of a test record, from our tables or PostHog", async () => {
+    const test = await keyed("Test Client");
+    await cohort(41, "Booked, never paid");
+    await member(41, test.id, EARLIER);
+    await env.DB.prepare("UPDATE people SET test_record = 1 WHERE id = ?1").bind(test.id).run();
+    const { platform, asked } = posthog([recent("service_paid", "2026-09-21T06:00:00.000Z")]);
+
+    expect(await clientUsage(env.DB, platform, test.id, { cache: null })).toEqual({
+      measured: true,
       cohorts: [],
       actions: [],
       person_url: null,

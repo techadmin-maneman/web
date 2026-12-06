@@ -50,6 +50,7 @@ describe("GET /api/cohorts", () => {
 
 describe("GET /api/cohorts/{id}", () => {
   it("gives the cohort and its members", async () => {
+    await env.DB.prepare("UPDATE people SET contactable = 1 WHERE id = ?1").bind(PERSON).run();
     const res = await request(ops, "/api/cohorts/41");
 
     expect(res.status).toBe(200);
@@ -65,7 +66,8 @@ describe("GET /api/cohorts/{id}", () => {
 });
 
 describe("GET /api/clients/{id}/usage", () => {
-  it("gives the client's cohorts, and their PostHog page once they have a key", async () => {
+  // Local and staging run the stub, which has no project to link to.
+  it("gives the client's cohorts, and no PostHog page from the stub", async () => {
     const before = await (await request(ops, `/api/clients/${PERSON}/usage`)).json();
     expect(before).toEqual({
       measured: true,
@@ -74,12 +76,9 @@ describe("GET /api/clients/{id}/usage", () => {
       person_url: null,
     });
 
-    const key = (await keyPeople(env.DB, "the secret the keys are made with, long enough", [PERSON], NOW)).get(PERSON);
+    await keyPeople(env.DB, "the secret the keys are made with, long enough", [PERSON], NOW);
     const after = await (await request(ops, `/api/clients/${PERSON}/usage`)).json();
-    expect(after).toMatchObject({
-      actions: [],
-      person_url: `https://eu.posthog.com/project/384810/person/${String(key)}`,
-    });
+    expect(after).toMatchObject({ actions: [], person_url: null });
   });
 
   it("still gives the client's cohorts, with no actions, when PostHog cannot be read", async () => {

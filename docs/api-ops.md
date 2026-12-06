@@ -44980,9 +44980,16 @@ Request body:
             "description": "How many PostHog counts in it, our clients or not."
           },
           "synced_at": {
-            "type": "string",
-            "format": "date-time",
-            "description": "When the hourly sync last read it."
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When the hourly sync last found its members as PostHog has them; null before it has."
           },
           "members": {
             "type": "integer",
@@ -45032,9 +45039,16 @@ Request body:
           "description": "How many PostHog counts in it, our clients or not."
         },
         "synced_at": {
-          "type": "string",
-          "format": "date-time",
-          "description": "When the hourly sync last read it."
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "When the hourly sync last found its members as PostHog has them; null before it has."
         }
       },
       "required": [
@@ -45084,9 +45098,10 @@ Request body:
             "type": "string",
             "enum": [
               "whatsapp",
-              "call"
+              "call",
+              "none"
             ],
-            "description": "whatsapp where the client takes news of launches on WhatsApp; otherwise call."
+            "description": "whatsapp where the client takes news of launches on WhatsApp; call where they let us contact them and never turned our WhatsApp off; otherwise none."
           }
         },
         "required": [
