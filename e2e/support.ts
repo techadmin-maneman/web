@@ -8,6 +8,7 @@ import sharp from "sharp";
 import { gunzipSync } from "node:zlib";
 import { drawnHead, HEAD_HEIGHT, HEAD_WIDTH, type Rgb } from "../test/node/drawn-head.ts";
 import { contractErrors, type Surface } from "./contract.ts";
+import { USAGE_SETTLE_MS } from "../packages/web-kit/usage.ts";
 export { randomMobile } from "./numbers.ts";
 import { booking, numberCode, tryOn } from "../site/src/content/site.ts";
 import { referral } from "../site/src/content/referral.ts";
@@ -47,7 +48,12 @@ export const test = base.extend<{
   /** Whether the site's pages open with the cookie bar asking. Off, a decline is kept already, so it covers nothing. */
   consentBarAsks: boolean;
   consentAnswered: undefined;
+  /** What the page sends PostHog, from before it opens (usageTraffic). */
+  usage: UsageCall[];
 }>({
+  usage: async ({ page }, use) => {
+    await use(usageTraffic(page));
+  },
   consentBarAsks: [false, { option: true }],
   consentAnswered: [
     async ({ page, consentBarAsks }, use, testInfo) => {
@@ -305,6 +311,18 @@ export function usageEvents(traffic: readonly UsageCall[]): UsageEvent[] {
   return traffic
     .filter((call) => call.path === "/e/")
     .flatMap((call) => (JSON.parse(call.body) as { batch: UsageEvent[] }).batch);
+}
+
+/**
+ * Waits until PostHog has been sent each event named: it starts once the page has settled (packages/web-kit/usage.ts),
+ * and sends what it gathered a few seconds on. The running test is given that long more.
+ */
+export async function expectUsage(traffic: readonly UsageCall[], names: readonly string[]): Promise<void> {
+  const wait = USAGE_SETTLE_MS + 15_000;
+  test.setTimeout(test.info().timeout + wait);
+  await expect
+    .poll(() => usageEvents(traffic).map(({ event }) => event), { timeout: wait })
+    .toEqual(expect.arrayContaining([...names]));
 }
 
 /** Fails if a name, a number or an address reached PostHog, in an event or a recording. */

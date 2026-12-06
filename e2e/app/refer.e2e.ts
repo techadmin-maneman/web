@@ -9,7 +9,7 @@ import { readFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
 import sharp from "sharp";
 import { PORTS } from "../../scripts/lib/local-stack.ts";
-import { expect, outsideContract, test } from "../support.ts";
+import { expect, expectUsage, outsideContract, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { fittedClient } from "./fitted.ts";
 import { nextVisitClients } from "./next-visit.ts";
@@ -84,11 +84,15 @@ async function toRefer(page: Page) {
 
 // Rewards' own Copy link sends the link alone, which never carries a card; where the phone will not copy, the sheet
 // opens with its other ways.
-test("Rewards copies the invite's link itself, and opens the sheet where the phone will not copy", async ({ page }) => {
+test("Rewards copies the invite's link itself, and opens the sheet where the phone will not copy", async ({
+  page,
+  usage,
+}) => {
   await toRefer(page);
   await page.getByRole("main").getByRole("button", { name: appCopy.refer.preview.copy }).click();
   await expect(page.getByRole("main").getByRole("button", { name: appCopy.refer.preview.copied })).toBeVisible();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/\/r\/[A-Z0-9]{8}$/);
+  await expectUsage(usage, ["invite_shared"]);
 
   await page.reload();
   await page.evaluate(() => {

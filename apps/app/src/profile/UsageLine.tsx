@@ -8,8 +8,23 @@ import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { useEffect, useState } from "react";
 import { api } from "../api.ts";
 import { profile } from "../content.ts";
+import { resumeUsage, stopUsage } from "@maneman/web-kit/usage";
+import { usage } from "../lib/usage.ts";
 import shared from "./profile.module.css";
 import styles from "./consent-list.module.css";
+
+/**
+ * PostHog follows the switch at once. Turned off, nothing more is measured, and nothing is said of it: what PostHog holds
+ * of the client is deleted (src/domain/analytics). Turned on, it measures again, under the key Home hands out next.
+ */
+function followChoice(on: boolean): void {
+  if (!on) {
+    stopUsage();
+    return;
+  }
+  resumeUsage();
+  usage({ name: "privacy_choice_changed", purpose: "usage_measurement", on });
+}
 
 export function UsageLine({ measured, onSwitched }: { measured: boolean; onSwitched: () => void }) {
   const copy = profile.usage;
@@ -31,6 +46,7 @@ export function UsageLine({ measured, onSwitched }: { measured: boolean; onSwitc
         return;
       }
       setKept(answer.body.measured);
+      followChoice(answer.body.measured);
       onSwitched();
     });
 

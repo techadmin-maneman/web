@@ -11,6 +11,7 @@ import { useEffect, useRef, useState } from "react";
 import { api, type PriceParts, type VisitSummary } from "../api.ts";
 import { CodeBox, type CodeCalls, loadCheckout, pay, type Paid } from "../booking/index.ts";
 import { booking, live } from "../content.ts";
+import { usage } from "../lib/usage.ts";
 import { useSession } from "../session.ts";
 import styles from "./live-card.module.css";
 
@@ -124,12 +125,16 @@ function useAnswers(visitId: string) {
         return;
       }
       if (answer.body.kind !== "pay") {
+        usage({ name: "fit_approved" });
         setAnswered(answer.body.kind);
         refresh();
         return;
       }
       const outcome = await throughCheckout(answer.body.checkout);
-      if (outcome === "paid") setAnswered("paid");
+      if (outcome === "paid") {
+        usage({ name: "fit_approved" });
+        setAnswered("paid");
+      }
       setFailed(outcome === "failed");
     });
   const notThisOne = () =>
@@ -160,6 +165,10 @@ function Asked({ visit, approval, technician }: { visit: VisitSummary; approval:
   const { busy, tapped, failed, answered, approve, notThisOne } = useAnswers(visit.id);
   const [codeSending, setCodeSending] = useState(false);
   const [shown, show] = useShown(approval);
+  // Home keys the panel by the ask, so each ask's quote is opened once.
+  useEffect(() => {
+    usage({ name: "fit_quote_opened" });
+  }, []);
   if (answered !== null) return <Answer answered={answered} technician={technician} />;
   const price = shown.price;
   const held = busy || codeSending;

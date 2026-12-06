@@ -35,3 +35,5 @@ ceiling of its own.
   console.
 - The client app's first screen is its page and Home, where a signed-in client opens (`landing: "HomeScreen"`): 133.4 KB
   counted, and its worker keeps 190.3 KB, both within the new figures, with no change to the app.
+- PostHog's chunks (`packages/web-kit/usage-chunk.ts`) are neither counted nor kept: they load from the network once
+  the page has settled, as there is nothing to measure without signal, and each is held to a budget of its own.

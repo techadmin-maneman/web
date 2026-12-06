@@ -7,6 +7,7 @@ import { api, type Hold } from "../api.ts";
 import { booking } from "../content.ts";
 import { apiNow } from "@maneman/web-kit/clock";
 import { loadCheckout, type Paid } from "./checkout.ts";
+import { usage } from "../lib/usage.ts";
 import { holdOf, type BookingEvent, type Step } from "./flow.ts";
 import { useHoldLapse, usePollHold } from "./hold-clocks.ts";
 import { paysNothing, throughCheckout } from "./pay.ts";
@@ -102,6 +103,12 @@ export function usePay(step: Step, context: Paying) {
     dispatch({ kind: "lapsed" });
     letGo(hold);
   };
+
+  // A move is counted once the API has booked the new time.
+  const moved = step.kind === "confirmed" && context.movingId !== undefined;
+  useEffect(() => {
+    if (moved) usage({ name: "visit_rescheduled" });
+  }, [moved]);
 
   useHoldLapse(holdOf(step), (hold) => void lapse(hold));
   usePollHold(step.kind === "confirming" ? step.hold : null, dispatch);

@@ -6,6 +6,7 @@ import { createRoot } from "react-dom/client";
 import { App } from "./App.tsx";
 import { carriesLogin, mobileInLink, signInInLink, type LinkedLogin } from "./login/linked-mobile.ts";
 import { ErrorBoundary } from "./frame/ErrorBoundary.tsx";
+import { startAppUsage } from "./lib/usage.ts";
 import "./styles/global.css";
 
 reportUncaughtErrors();
@@ -25,6 +26,8 @@ function takeLinkedLogin(): LinkedLogin {
 const root = document.getElementById("root");
 if (root === null) throw new Error("index.html has no #root");
 const linked = takeLinkedLogin();
+// Only once the sign-in link is off the address, so PostHog never reads its number.
+startAppUsage();
 createRoot(root).render(
   <StrictMode>
     <ErrorBoundary>

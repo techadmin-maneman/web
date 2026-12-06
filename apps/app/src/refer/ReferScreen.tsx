@@ -25,6 +25,7 @@ import { EmptyState } from "@maneman/ui/EmptyState";
 import { useSession } from "../session.ts";
 import { Loading } from "@maneman/ui/States";
 import { PageFailed } from "../frame/PageFailed.tsx";
+import { usage } from "../lib/usage.ts";
 import { pendingInviteOf, rewardOf } from "./reward.ts";
 import { CardPreview } from "./CardPreview.tsx";
 import { sentCard } from "./share-flow.ts";
@@ -141,6 +142,7 @@ function ShareActions({ link, onShare }: { link: string; onShare: () => void }) 
           onClick={() => {
             // A phone that will not copy has the sheet's other ways.
             navigator.clipboard.writeText(link).then(() => {
+              usage({ name: "invite_shared" });
               setCopied(true);
             }, onShare);
           }}

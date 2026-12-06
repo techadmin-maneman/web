@@ -10,6 +10,7 @@ import { profile, profilePages } from "../content.ts";
 import { PageFailed } from "../frame/PageFailed.tsx";
 import { Shell } from "../frame/Shell.tsx";
 import { lawOf } from "../lib/counts.ts";
+import { usage } from "../lib/usage.ts";
 import { useSession } from "../session.ts";
 import { AddressSection } from "./AddressSection.tsx";
 import { ConsentList, type Consent } from "./ConsentList.tsx";
@@ -76,6 +77,7 @@ function Consents({ consents }: { consents: readonly Consent[] }) {
     setSwitched([]);
   }, [consents]);
   const onSwitched = useCallback((consent: Consent) => {
+    usage({ name: "privacy_choice_changed", purpose: consent.purpose, on: consent.granted });
     setSwitched((was) => [...was.filter((one) => one.purpose !== consent.purpose), consent]);
   }, []);
   return (
