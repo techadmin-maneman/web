@@ -64,7 +64,10 @@ describe("the visitor's answer", () => {
   });
 
   it("starts declined when told to, though an earlier page in this browser was measured", () => {
-    startLibrary(start(false)).resume();
+    // Off, then on again: PostHog keeps that last answer in the browser, as it would after a Decline then an Accept.
+    const earlier = startLibrary(start(false));
+    earlier.stop();
+    earlier.resume();
     expect(sends(startLibrary(start(true)))).toBe(false);
   });
 

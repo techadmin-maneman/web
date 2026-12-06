@@ -66,9 +66,14 @@ async function forward(c: Context<AppEnv>, usage: UsagePath): Promise<Response> 
   const mode = c.var.config.providers.POSTHOG_PROVIDER;
   if (mode === "none") return refuse(c, "not_found");
   // Our pages call their own host. Another site's could send its own PostHog through ours, past an ad blocker: its
-  // browsers name the page they are on. A same-origin GET names none.
+  // browsers say so in Sec-Fetch-Site, which no page can set, however mm-api is reached (the site's local server
+  // passes /api/* on under the API's own host). A browser too old to send it names the page's origin; a same-origin
+  // GET names none.
+  const site = c.req.header("Sec-Fetch-Site");
   const origin = c.req.header("Origin");
-  if (origin !== undefined && origin !== new URL(c.req.url).origin) return refuse(c, "forbidden_origin");
+  const foreign =
+    site === undefined ? origin !== undefined && origin !== new URL(c.req.url).origin : site === "cross-site";
+  if (foreign) return refuse(c, "forbidden_origin");
   const { ip, ipHash } = await visitorOf(c);
   const { success } = await c.env.USAGE_FORWARD_LIMIT.limit({ key: ipHash });
   if (!success) return refuse(c, "rate_limited");

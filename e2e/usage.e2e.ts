@@ -166,6 +166,42 @@ test("a proved number in an area we serve is joined to its key before anything i
   await expect.poll(identified, { timeout: 15_000 }).toBe(PERSON_KEY);
 });
 
+// PostHog keeps whom it knows in the browser's storage, apart from the key the site keeps: a Decline lets go of both,
+// or an Accept later, on any page, would measure the client under a key that may no longer be measured.
+test("a Decline after a proved number leaves the key nowhere in the browser", async ({ page }) => {
+  const traffic = usageTraffic(page);
+  await mockApi(page);
+  await visit(page, "/book");
+  await leaveDetails(page);
+  await checkPincode(page, SERVED.pincode);
+  await bookServed(page);
+  const identified = () => usageEvents(traffic).find(({ event }) => event === "$identify")?.properties.distinct_id;
+  await expect.poll(identified, { timeout: STARTED_MS }).toBe(PERSON_KEY);
+
+  await decline(page);
+  const stored = () =>
+    page.evaluate(() =>
+      [localStorage, sessionStorage]
+        .flatMap((storage) => Object.keys(storage).map((key) => storage.getItem(key) ?? ""))
+        .join("\n"),
+    );
+  expect(await stored()).not.toContain(PERSON_KEY);
+});
+
+// The site's local server passes /api/* on as Cloudflare does in front of it, so PostHog's calls are answered by the
+// stand-in here as by PostHog there, and not refused on the way.
+test("PostHog's calls from the site's own pages are taken", async ({ page }) => {
+  const answers: number[] = [];
+  page.on("response", (response) => {
+    if (isUsage(response.request()) && response.request().method() === "POST") answers.push(response.status());
+  });
+  const traffic = usageTraffic(page);
+  await page.goto("/");
+  await expect.poll(() => names(traffic), { timeout: STARTED_MS }).toContain("$pageview");
+  await expect.poll(() => answers.length).toBeGreaterThan(0);
+  expect(new Set(answers)).toEqual(new Set([200]));
+});
+
 // A test record, or a client who turned measurement off, presses Book with PostHog running, and the API gives no key:
 // whoever PostHog held is let go, and nothing more is sent from the page, whatever the cookie bar was told.
 for (const declined of [false, true]) {

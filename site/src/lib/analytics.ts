@@ -23,7 +23,7 @@
 // and is told each event without the area or the number.
 
 import { scriptAddress } from "@maneman/web-kit/trusted-scripts";
-import { captureUsage, resumeUsage, stopUsage } from "@maneman/web-kit/usage";
+import { captureUsage, forgetUsage, resumeUsage, stopUsage } from "@maneman/web-kit/usage";
 import { CAMPAIGN_TAGS } from "@maneman/web-kit/usage-address";
 import type { BookingWindow } from "@rules/config/scheduling.ts";
 import { ANALYTICS_IDS } from "./analytics-ids.ts";
@@ -161,10 +161,11 @@ export function answerConsent(answer: "granted" | "denied"): void {
   // A Pixel already running on the page stops at a Decline and goes on at an Accept; else an Accept starts it.
   if (window.fbq !== undefined) window.fbq("consent", answer === "granted" ? "grant" : "revoke");
   else if (answer === "granted" && ids.metaPixel !== null && !onInvite) startMetaPixel(ids.metaPixel);
-  // PostHog stops at once at a Decline, and the key a proved number is measured under goes; at an Accept, one that was
-  // stopped on this page goes on.
+  // PostHog stops at once at a Decline, and the key a proved number is measured under goes, the site's copy and
+  // PostHog's own; at an Accept, one that was stopped on this page goes on.
   if (answer === "denied") {
     stopUsage();
+    forgetUsage();
     keep(null);
   } else resumeUsage();
 }

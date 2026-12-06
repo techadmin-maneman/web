@@ -101,8 +101,12 @@ function askAgainOnReturn(): void {
 
 export function startSiteUsage(): void {
   if (!tagsStartHere()) return;
+  // A Decline in another tab: this tab's PostHog, which still knows whom it was told, lets go too, or it would write
+  // them back to the storage the tabs share.
   window.addEventListener("storage", (event) => {
-    if (event.key === CONSENT_KEY && event.newValue === "denied") stopUsage();
+    if (event.key !== CONSENT_KEY || event.newValue !== "denied") return;
+    stopUsage();
+    forgetUsage();
   });
   if (consentAnswer() === "denied") return;
   const start = () => {

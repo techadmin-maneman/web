@@ -85,10 +85,11 @@ describe("startSiteUsage", () => {
     expect(usage.startUsage).not.toHaveBeenCalled();
   });
 
-  it("stops when the visitor declines in another tab", () => {
+  it("stops when the visitor declines in another tab, and lets go of whoever this tab's PostHog knew", () => {
     startSiteUsage();
     window.dispatchEvent(new StorageEvent("storage", { key: CONSENT_KEY, newValue: "denied" }));
     expect(usage.stopUsage).toHaveBeenCalled();
+    expect(usage.forgetUsage).toHaveBeenCalled();
   });
 });
 
@@ -227,7 +228,9 @@ describe("the cookie bar", () => {
     localStorage.setItem(KEY_KEPT, KEY);
     answerConsent("denied");
     expect(usage.stopUsage).toHaveBeenCalledTimes(1);
-    // The key a proved number is measured under goes too: nothing is kept for measuring once they decline.
+    // The key a proved number is measured under goes too, the site's copy and PostHog's: nothing is kept for measuring
+    // once they decline.
+    expect(usage.forgetUsage).toHaveBeenCalledTimes(1);
     expect(localStorage.getItem(KEY_KEPT)).toBeNull();
     answerConsent("granted");
     expect(usage.resumeUsage).toHaveBeenCalledTimes(1);

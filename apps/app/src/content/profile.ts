@@ -108,7 +108,7 @@ export const profile = {
   usage: {
     group: "This app",
     name: "Help improve the app",
-    note: "Screens and taps, and some visits recorded with all text and photos hidden",
+    note: "Screens and taps, and some screen recordings with all text and photos hidden",
     off: "Off. How you use the app isn’t measured.",
   },
   /** Beneath the switches. */

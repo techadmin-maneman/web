@@ -7,7 +7,7 @@ import { randomUUID } from "node:crypto";
 import type { Page } from "@playwright/test";
 import { USAGE_SETTLE_MS } from "../../packages/web-kit/usage.ts";
 import { usageChunkOf } from "../../packages/web-kit/usage-chunk.ts";
-import { login, profile, titles } from "../../apps/app/src/content.ts";
+import { login, profile, profileMenu, titles } from "../../apps/app/src/content.ts";
 import {
   expect,
   expectNothingPersonalSent,
@@ -110,6 +110,14 @@ test("a client who turned measurement off elsewhere is not measured when the app
   await page.goto("/");
   await expectUsage(usage, ["$pageview"]);
   await identified(usage, await nextClientSignsIn(page));
+  // Off, then on again, in this browser: PostHog keeps that last answer here, for the next time the app opens.
+  await page.getByRole("link", { name: titles.profile }).click();
+  await page.getByRole("link", { name: profileMenu.privacy }).click();
+  const measured = page.getByRole("switch", { name: profile.usage.name });
+  await measured.click();
+  await expect(measured).toHaveAttribute("aria-checked", "false");
+  await measured.click();
+  await expect(measured).toHaveAttribute("aria-checked", "true");
 
   const turnedOff = await page.evaluate(async () => {
     const answer = await fetch("/api/me/usage-measurement", {
@@ -121,7 +129,7 @@ test("a client who turned measurement off elsewhere is not measured when the app
   });
   expect(turnedOff).toBe(200);
   const opened = await page.evaluate(() => Date.now());
-  await page.reload();
+  await page.goto("/");
   await expect(page.getByRole("navigation").getByRole("link", { name: titles.photos })).toBeVisible();
 
   // Long enough for PostHog to have started, then a tap and a scroll.
