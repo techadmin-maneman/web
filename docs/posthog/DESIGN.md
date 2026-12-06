@@ -252,7 +252,7 @@ As built in PR 2, the decision is [ADR 0366](../decisions/0366-posthog-cohorts-i
   the owner words and WhatsApp approves, listed in `src/config/message-templates.ts` and `approved-templates.ts`),
   sees "4 of 12 will get it; 8 to call" and confirms.
 - It goes only to members who hold `whatsapp_launches`, are not erased, not test records and have not asked us to
-  stop, through the existing queue (`queueMessageOnce`) at the paced line's pace (`src/domain/messages/paced-line.ts`),
+  stop, through the existing queue at the paced line's pace (`src/domain/messages/paced-line.ts`),
   each with its stop link.
 - **One message per person per cohort template** within a settable gap, so nobody is messaged twice for one cohort.
 - **The call list (owner):** every member we can contact who did not get the message, leaving out anyone who replied
