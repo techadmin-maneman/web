@@ -1,0 +1,78 @@
+// The PostHog cohorts on the ops surface (src/routes/ops/cohorts.ts): Growth › Cohorts, a cohort's page and a client's
+// use, as the console reads them; the reads themselves are tested in test/worker/analytics/usage-console.test.ts.
+// NOW is Monday 21 September 2026, 12 noon in India. Every name and number is made up.
+
+import { env } from "cloudflare:workers";
+import { beforeEach, describe, expect, it } from "vitest";
+import { keyPeople } from "../../../src/domain/analytics/usage-key.ts";
+import type { App } from "../../../src/http/context.ts";
+import { appFor, captureLogs, fakeDependencies, markDatabase, NOW, request } from "../helpers.ts";
+import { PERSON, MOBILE, person } from "./ops-clients-fixtures.ts";
+
+const AT = NOW.toISOString();
+let ops: App;
+
+beforeEach(async () => {
+  captureLogs();
+  ops = appFor("local", fakeDependencies(), {}, "ops");
+  await markDatabase();
+  await person(PERSON, "Rohit Malhotra", MOBILE);
+  await env.DB.batch([
+    env.DB.prepare(
+      "INSERT INTO usage_cohorts (posthog_id, name, posthog_count, synced_at) VALUES (41, 'Booked, never paid', 5, ?1)",
+    ).bind(AT),
+    env.DB.prepare(
+      "INSERT INTO usage_cohort_members (cohort_id, person_id, joined_at) VALUES (41, ?1, '2026-09-20T06:00:00.000Z')",
+    ).bind(PERSON),
+  ]);
+});
+
+describe("GET /api/cohorts", () => {
+  it("lists each open cohort with its members now and those who joined today", async () => {
+    const res = await request(ops, "/api/cohorts");
+
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({
+      cohorts: [{ id: 41, name: "Booked, never paid", posthog_count: 5, synced_at: AT, members: 1, joined_today: 0 }],
+    });
+  });
+});
+
+describe("GET /api/cohorts/{id}", () => {
+  it("gives the cohort and its members", async () => {
+    const res = await request(ops, "/api/cohorts/41");
+
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({
+      cohort: { id: 41, name: "Booked, never paid" },
+      members: [{ id: PERSON, name: "Rohit Malhotra", joined_at: "2026-09-20T06:00:00.000Z", reach: "call" }],
+    });
+  });
+
+  it("finds no cohort that is not marked for the console", async () => {
+    expect((await request(ops, "/api/cohorts/42")).status).toBe(404);
+  });
+});
+
+describe("GET /api/clients/{id}/usage", () => {
+  it("gives the client's cohorts, and their PostHog page once they have a key", async () => {
+    const before = await (await request(ops, `/api/clients/${PERSON}/usage`)).json();
+    expect(before).toEqual({
+      measured: true,
+      cohorts: [{ id: 41, name: "Booked, never paid", joined_at: "2026-09-20T06:00:00.000Z" }],
+      actions: [],
+      person_url: null,
+    });
+
+    const key = (await keyPeople(env.DB, "the secret the keys are made with, long enough", [PERSON], NOW)).get(PERSON);
+    const after = await (await request(ops, `/api/clients/${PERSON}/usage`)).json();
+    expect(after).toMatchObject({
+      actions: [],
+      person_url: `https://eu.posthog.com/project/384810/person/${String(key)}`,
+    });
+  });
+
+  it("finds no client it does not know", async () => {
+    expect((await request(ops, "/api/clients/00000000-0000-4000-8000-000000000000/usage")).status).toBe(404);
+  });
+});

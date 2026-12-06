@@ -1126,6 +1126,297 @@ The client's consents and any deletion request. Ops read them and never grant on
 }
 ```
 
+### GET /api/cohorts
+
+The PostHog cohorts marked for the console, with the caller's clients in each
+
+**200**: Cohorts
+
+```json
+{
+  "$ref": "#/components/schemas/Cohorts"
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### GET /api/cohorts/{id}
+
+A cohort's members the caller reaches, newest first
+
+**200**: The cohort
+
+```json
+{
+  "$ref": "#/components/schemas/CohortPage"
+}
+```
+
+**400**: invalid_request
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: no such cohort, or it is no longer marked for the console
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### GET /api/clients/{id}/usage
+
+What PostHog knows of the client: their cohorts and ten newest named actions
+
+**200**: Their use
+
+```json
+{
+  "$ref": "#/components/schemas/ClientUsage"
+}
+```
+
+**400**: invalid_request
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: no such client, or the client has been erased or is outside the caller's cities
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
 ### POST /api/clients/{id}/credits
 
 Add service-visit credits to a client, or take them away, with the reason
@@ -44662,6 +44953,254 @@ Request body:
     "consents",
     "deletion",
     "usage"
+  ],
+  "additionalProperties": false
+}
+```
+
+### Cohorts
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "cohorts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "posthog_count": {
+            "type": "integer",
+            "description": "How many PostHog counts in it, our clients or not."
+          },
+          "synced_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the hourly sync last read it."
+          },
+          "members": {
+            "type": "integer",
+            "description": "The caller's clients in it now."
+          },
+          "joined_today": {
+            "type": "integer",
+            "description": "Of those, how many joined today, in India."
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "posthog_count",
+          "synced_at",
+          "members",
+          "joined_today"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "cohorts"
+  ],
+  "additionalProperties": false
+}
+```
+
+### CohortPage
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "cohort": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer"
+        },
+        "name": {
+          "type": "string"
+        },
+        "posthog_count": {
+          "type": "integer",
+          "description": "How many PostHog counts in it, our clients or not."
+        },
+        "synced_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the hourly sync last read it."
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "posthog_count",
+        "synced_at"
+      ],
+      "additionalProperties": false
+    },
+    "members": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "city": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "stage": {
+            "type": "string",
+            "enum": [
+              "lead",
+              "consulted",
+              "fitted",
+              "active"
+            ]
+          },
+          "joined_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reach": {
+            "type": "string",
+            "enum": [
+              "whatsapp",
+              "call"
+            ],
+            "description": "whatsapp where the client takes news of launches on WhatsApp; otherwise call."
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "city",
+          "stage",
+          "joined_at",
+          "reach"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "cohort",
+    "members"
+  ],
+  "additionalProperties": false
+}
+```
+
+### ClientUsage
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "measured": {
+      "type": "boolean",
+      "description": "false where the client turned measurement off: nothing else shows."
+    },
+    "cohorts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "joined_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "joined_at"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "actions": {
+      "anyOf": [
+        {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "The named action (src/config/usage-actions.ts)."
+              },
+              "at": {
+                "type": "string"
+              },
+              "recording_url": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "uri"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "name",
+              "at",
+              "recording_url"
+            ],
+            "additionalProperties": false
+          }
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The ten newest, newest first; null where PostHog could not be read."
+    },
+    "person_url": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "uri"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The client's person in PostHog."
+    }
+  },
+  "required": [
+    "measured",
+    "cohorts",
+    "actions",
+    "person_url"
   ],
   "additionalProperties": false
 }

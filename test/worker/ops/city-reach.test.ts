@@ -27,6 +27,8 @@ const SOS = "66666666-6666-4666-8666-666666664411";
 const ORDER = "77777777-7777-4777-8777-777777774411";
 const PAYMENT = "88888888-8888-4888-8888-888888884411";
 const ELSEWHERE_ID = "99999999-9999-4999-8999-999999999999";
+/** A PostHog cohort the Gurgaon client is in. */
+const COHORT = 41;
 
 /** What would show a Gurgaon record leaked into an answer. */
 const MARKERS = [CLIENT, CLIENT_NAME, CLIENT_MOBILE.slice(3), VISIT, TECHNICIAN, TECHNICIAN_NAME, STOCKROOM, TASK];
@@ -54,6 +56,7 @@ function pathOf(route: string): string {
     .replace(/^\/api\/clients\/\{id\}/, `/api/clients/${CLIENT}`)
     .replace(/^\/api\/technicians\/\{id\}/, `/api/technicians/${TECHNICIAN}`)
     .replace(/^\/api\/count-tasks\/\{id\}/, `/api/count-tasks/${TASK}`)
+    .replace(/^\/api\/cohorts\/\{id\}/, `/api/cohorts/${String(COHORT)}`)
     .replace("{code}", "tape_strips")
     .replace(/\{[a-z_]+\}/g, ELSEWHERE_ID);
   return filled + (QUERIES[route] ?? "");
@@ -90,6 +93,8 @@ beforeEach(async () => {
   await aPerson({ id: CLIENT, name: CLIENT_NAME, mobile_e164: CLIENT_MOBILE });
   await anAddress(CLIENT);
   await aVisit({ id: VISIT, person_id: CLIENT, technician_id: TECHNICIAN });
+  await writeRow("usage_cohorts", { posthog_id: COHORT, name: "Booked, never paid", synced_at: AT }, {});
+  await writeRow("usage_cohort_members", { cohort_id: COHORT, person_id: CLIENT, joined_at: AT }, {});
   await aPayment({ id: PAYMENT, person_id: CLIENT, appointment_id: VISIT, method: "card" });
   await writeRow("sos_alerts", { id: SOS, technician_id: TECHNICIAN, sent_at: AT }, {});
   await writeRow(
