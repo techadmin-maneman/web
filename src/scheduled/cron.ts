@@ -49,6 +49,7 @@ import { enqueueBatch, notifyMessage } from "../domain/platform/enqueue.ts";
 import { analyticsJob } from "./analytics.ts";
 import { NUDGE_JOBS } from "./nudge-jobs.ts";
 import { ATTRIBUTION_JOBS } from "./conversions.ts";
+import { USAGE_JOBS } from "./usage.ts";
 import { razorpayCatchUpJob } from "./razorpay-catch-up.ts";
 import { referralPass } from "./referrals.ts";
 import { chatArchiveJob, retentionJob } from "./retention.ts";
@@ -179,7 +180,7 @@ export type CronRun = Omit<CronContext, "budget" | "inputs" | "slot"> & {
 };
 
 /** What a job needs switched on in this environment before it runs. */
-type Needs = "nothing" | "books" | "messaging" | "payments" | "hr";
+type Needs = "nothing" | "books" | "messaging" | "payments" | "hr" | "usage";
 
 /** A job, and when it runs (src/scheduled/schedule.ts). */
 export interface CronJob extends Timing {
@@ -202,6 +203,8 @@ export function isSwitchedOn(needs: Needs, config: StaticConfig): boolean {
       return config.providers.PAYMENTS_PROVIDER !== "none";
     case "hr":
       return config.providers.HR_PROVIDER !== "none";
+    case "usage":
+      return config.providers.POSTHOG_PROVIDER !== "none";
   }
 }
 
@@ -442,6 +445,8 @@ export const CRON_JOBS: readonly CronJob[] = [
   // The conversions and the Converted clients lists, each to each platform that is on, and their hourly upkeep
   // (docs/decisions/0288-attribution-and-conversions.md).
   ...ATTRIBUTION_JOBS,
+  // The milestones from our own records, to PostHog (docs/posthog/DESIGN.md).
+  ...USAGE_JOBS,
 
   // Every fifteen minutes.
   { name: "visit_reminders", needs: "nothing", every: 15, at: 1, run: remindersJob },

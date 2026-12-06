@@ -23,6 +23,7 @@ import { dayStrip, indiaTomorrow, type StripDay } from "../../lib/dates.ts";
 import { anyOpen, chosenSlot, type Slot } from "../../lib/open-windows.ts";
 import { forgetInvite, rememberedInvite } from "../../lib/remembered-invite.ts";
 import { fill } from "../../lib/text.ts";
+import { provedVisitor } from "../../lib/usage.ts";
 import { NumberCodeField, type CodeFieldClasses } from "../NumberCodeField.tsx";
 import { useNumberCode } from "../useNumberCode.ts";
 import { AddressFieldset } from "./AddressFieldset.tsx";
@@ -62,8 +63,12 @@ const oneVisitStartsIn = (window: BookingWindow): boolean => isOneOf(ONE_VISIT_W
 /** The WhatsApp code's field, on this form's paper. */
 const CODE_FIELD: CodeFieldClasses = { error: styles.error };
 
-/** Counts what the API booked or asked of ops; a number we know that had nothing booked was a lead only. */
+/**
+ * Counts what the API booked or asked of ops; a number we know that had nothing booked was a lead only. Either way its
+ * code proved the number, so the visitor is measured as who they are from here.
+ */
 function trackBooked(booked: ReferralConsultation | PublicConsultation | NotBooked, page: "invite" | "book"): void {
+  provedVisitor(booked.person_key);
   if (booked.state === "not_booked") return;
   track({ name: "booking_confirmed", page, area: booked.area, window: booked.window, state: booked.state });
 }

@@ -5,7 +5,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { firstLoadScripts, precachedScripts } from "../../../scripts/lib/spa-build.ts";
+import { firstLoadScripts, precachedScripts, usageScripts } from "../../../scripts/lib/spa-build.ts";
 
 const PAGE = `<!doctype html><html><head>
 <script type="module" crossorigin src="/assets/index-a1.js"></script>
@@ -26,7 +26,14 @@ function built(page: string, withWorker: boolean, environment = "staging"): stri
   dist = join(root, environment);
   mkdirSync(join(dist, "assets"), { recursive: true });
   writeFileSync(join(dist, "index.html"), page);
-  for (const file of ["index-a1.js", "shared-b2.js", "SettingsScreen-d4.js", "PartsScreen-e5.js"]) {
+  for (const file of [
+    "index-a1.js",
+    "shared-b2.js",
+    "SettingsScreen-d4.js",
+    "PartsScreen-e5.js",
+    "usage-library-f6.js",
+    "usage-recorder-g7.js",
+  ]) {
     writeFileSync(join(dist, "assets", file), "export {};");
   }
   if (withWorker) writeFileSync(join(dist, "sw.js"), "self;");
@@ -60,6 +67,15 @@ describe("what a service worker keeps", () => {
       "sw.js",
     ]);
     expect(precachedScripts(built(PAGE, false))).toEqual([]);
+  });
+
+  // PostHog's chunks load from the network once the app has settled (packages/web-kit/usage-chunk.ts).
+  it("leaves out PostHog's chunks, each held to a budget of its own", () => {
+    expect(names(precachedScripts(built(PAGE, true))).filter((name) => name.includes("usage"))).toEqual([]);
+    expect(usageScripts(dist).map(({ file, chunk }) => [file.slice(dist.length + 1), chunk.name])).toEqual([
+      ["assets/usage-library-f6.js", "usage-library"],
+      ["assets/usage-recorder-g7.js", "usage-recorder"],
+    ]);
   });
 
   // The parts page a local build adds is never served to a phone (apps/tech/src/main.tsx); any other build counts it.

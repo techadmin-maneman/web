@@ -11,6 +11,7 @@ import { ButtonLink } from "@maneman/ui/Button";
 import { ICONS } from "@maneman/brand/icons";
 import { rupees } from "@maneman/web-kit/money";
 import { TextLink } from "@maneman/ui/TextLink";
+import { NOT_RECORDED } from "@maneman/web-kit/usage";
 import { WHATSAPP_NUMBER, whatsappChat } from "@maneman/web-kit/whatsapp";
 import { LegalLinks } from "../LegalLinks.tsx";
 import { googleCalendarLink, icsHref, type CalendarEntry } from "@rules/lib/calendar.ts";
@@ -201,6 +202,19 @@ function Known(props: { known: NotBooked; mobile: string; heading: HeadingRef })
   );
 }
 
+/** A line's {mobile}, the visitor's own number, which is never in a recording of the page (site/src/lib/usage.ts). */
+function TheirNumberIn(props: { line: string; mobile: string }) {
+  const [before, after] = props.line.split("{mobile}");
+  if (after === undefined) return <>{props.line}</>;
+  return (
+    <>
+      {before}
+      <span class={NOT_RECORDED}>{props.mobile}</span>
+      {after}
+    </>
+  );
+}
+
 /** What a one visit booked is: paid by a link once fitted, or in the app before the fit. */
 const oneVisitReady = (paysInApp: boolean): string =>
   paysInApp ? referral.booked.ready.oneVisitInApp : referral.booked.ready.oneVisit;
@@ -225,7 +239,9 @@ export function Booked(props: { booking: Booking; reward: ReferralReward | null;
           <h1 ref={props.heading} tabIndex={-1} class={styles.title}>
             {copy.title}
           </h1>
-          <p class={styles.line}>{fill(copy.body, { mobile })}</p>
+          <p class={styles.line}>
+            <TheirNumberIn line={copy.body} mobile={mobile} />
+          </p>
           {booked && <p class={styles.line}>{ready}</p>}
           {code !== null && <p class={styles.line}>{code}</p>}
           {credits !== null && <p class={styles.line}>{credits}</p>}
@@ -286,10 +302,10 @@ export function Listed(props: {
         <Icon d={ICONS.tick} size="xl" />
       </span>
       <div class={styles.label}>{listed.label}</div>
-      <h1 ref={props.heading} tabIndex={-1} class={styles.listedTitle}>
+      <h1 ref={props.heading} tabIndex={-1} class={`${styles.listedTitle} ${NOT_RECORDED}`}>
         {area === null ? listed.titleUnknown : fill(listed.title, { area })}
       </h1>
-      {lines.length > 0 && <p class={styles.listedBody}>{lines.join(" ")}</p>}
+      {lines.length > 0 && <p class={`${styles.listedBody} ${NOT_RECORDED}`}>{lines.join(" ")}</p>}
       {invite === "expired" && <Expired reward={props.reward} />}
       <div class={`${shared.send} ${styles.listedActions}`}>
         <ButtonLink variant="primary" size="action" href="/try">

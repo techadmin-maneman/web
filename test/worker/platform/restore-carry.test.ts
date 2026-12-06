@@ -133,6 +133,7 @@ describe("restoring the whole database", () => {
       "hair_profiles",
       "slot_times",
       "terms_acceptances",
+      "usage_choices",
     ]);
     expect(carry.writtenByTriggers).toEqual([
       "people",
@@ -152,6 +153,7 @@ describe("restoring the whole database", () => {
       "client_app_alerts",
       "made_to_order_asks",
       "fit_approvals",
+      "usage_keys",
     ]);
   });
 });

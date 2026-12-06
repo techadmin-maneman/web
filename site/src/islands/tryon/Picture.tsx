@@ -4,12 +4,13 @@
 
 import { CLIENT_ICONS } from "@maneman/brand/icons";
 import { Icon } from "@maneman/ui/Icon";
+import { NOT_RECORDED } from "@maneman/web-kit/usage";
 import { tryOn, tryOnTeaser } from "../../content/site.ts";
 import BeforeAfter from "../BeforeAfter.tsx";
 import styles from "./picture.module.css";
 
-/** The client's framing, which keeps the hair in the frame (styles/global.css). */
-const FRAMED = "focus-client";
+/** The client's framing, which keeps the hair in the frame (styles/global.css); and no recording of usage shows it. */
+const FRAMED = `focus-client ${NOT_RECORDED}`;
 
 export function Picture(props: { photo: string | null; look: string | null }) {
   const { ready } = tryOn.sent;

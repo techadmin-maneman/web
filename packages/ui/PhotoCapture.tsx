@@ -8,6 +8,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { ICONS } from "@maneman/brand/icons";
+import { NOT_RECORDED } from "@maneman/web-kit/usage";
 import { Button } from "./Button.tsx";
 import { classes } from "./classes.ts";
 import { IconButton } from "./IconButton.tsx";
@@ -157,7 +158,7 @@ function Still(props: {
   return (
     <>
       <div className={styles.view}>
-        <img className={styles.still} src={props.src} alt={props.words.still} />
+        <img className={classes(styles.still, NOT_RECORDED)} src={props.src} alt={props.words.still} />
         <IconButton
           d={ICONS.cross}
           size="md"

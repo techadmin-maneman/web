@@ -313,6 +313,12 @@ export const ALERT_WORDS = {
   conversions_held: (a: { readonly platform: string; readonly error: string }) =>
     `Check ${a.platform}'s conversion secrets and our access to its account (go-live, "Attribution and conversions"): ` +
     `it refuses them (${a.error}). They wait, and go on by themselves once it takes them.`,
+  usage_forget_held: (a: { readonly error: string }) =>
+    `Set or check the Worker's PostHog key (go-live, "PostHog"): PostHog refuses it (${a.error}). ` +
+    `Clients erased or who turned measurement off wait to be deleted there, and go by themselves once it takes it.`,
+  usage_held: (a: { readonly error: string }) =>
+    `Check PostHog's project token (go-live, "PostHog"): it refuses it (${a.error}). The milestones wait, and go on ` +
+    `by themselves once it takes them.`,
   signals_held: (a: { readonly platform: string; readonly error: string }) =>
     `Check ${a.platform}'s secrets for the try-on retargeting signal and our access to its account (go-live, ` +
     `"Try-on looks shared"): it refuses them (${a.error}). They wait, and go on by themselves once it takes them.`,

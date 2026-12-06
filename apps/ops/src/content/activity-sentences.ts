@@ -291,6 +291,7 @@ export const SESSION_CALLS: Readonly<Partial<Record<string, string>>> = {
   "POST /api/me/made-to-order": "asked us to order their size",
   "PATCH /api/profile/address": "changed their address",
   "PATCH /api/consents/{purpose}": "changed a consent",
+  "PATCH /api/me/usage-measurement": "changed whether their app use is measured",
   "POST /api/number-change": "asked to change their number",
   "POST /api/number-change/verify": "confirmed their new number",
   "DELETE /api/number-change": "withdrew a number change",

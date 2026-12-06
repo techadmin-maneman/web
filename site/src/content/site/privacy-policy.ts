@@ -1,6 +1,7 @@
 // The privacy policy, as counsel drafted it, with its blanks filled and its brackets settled (docs/open-points.md, item 188).
 // Version 1.01 adds "Measuring our advertising" (docs/decisions/0288-attribution-and-conversions.md). Version 1.02 adds
-// how Customer Care may read a message's tone, and be told of new messages on their phones.
+// how Customer Care may read a message's tone, and be told of new messages on their phones. Version 1.03 adds "How the
+// site and the app are used", measured with PostHog (docs/decisions/0365-posthog.md).
 
 import type { LegalPage } from "./legal.ts";
 
@@ -9,7 +10,7 @@ export const privacyPolicy: LegalPage = {
   approved: true,
   title: "Privacy Policy",
   version: {
-    number: "1.02",
+    number: "1.03",
     date: "6 December 2026",
   },
   intro: [
@@ -157,7 +158,7 @@ export const privacyPolicy: LegalPage = {
           text: "You agree and acknowledge that by using our Services and creating an account with us on the Platform, you authorise us (including our employees and / or delivery professionals and / or associate partners and affiliates) to contact you via email, phone, or otherwise. This is to provide the Services to you and ensure that you are aware of all the features of the Services and for related purposes.",
         },
         {
-          text: "You agree and acknowledge that any and all information pertaining to you, whether or not you directly provide it to us (via the Services or otherwise), including but not limited to personal correspondence such as emails, instructions from you, etc., may be collected, compiled, and shared by us in order to render the Services to you. This may include but not be limited to our employees and / or service professionals, vendors, social media companies, third-party service providers (such as, YouCam (Perfect Corp), for the virtual try-on; Zoho, for our customer records and invoices; Razorpay, for payments; and our WhatsApp messaging providers), storage providers (such as, Cloudflare), data analytics providers, consultants, lawyers, and auditors. We may also share this information with other entities in the Mane Man group in connection with the above-mentioned purposes.",
+          text: "You agree and acknowledge that any and all information pertaining to you, whether or not you directly provide it to us (via the Services or otherwise), including but not limited to personal correspondence such as emails, instructions from you, etc., may be collected, compiled, and shared by us in order to render the Services to you. This may include but not be limited to our employees and / or service professionals, vendors, social media companies, third-party service providers (such as, YouCam (Perfect Corp), for the virtual try-on; Zoho, for our customer records and invoices; Razorpay, for payments; PostHog, for measuring how the Platform is used; and our WhatsApp messaging providers), storage providers (such as, Cloudflare), data analytics providers, consultants, lawyers, and auditors. We may also share this information with other entities in the Mane Man group in connection with the above-mentioned purposes.",
         },
         {
           text: "You agree and acknowledge that we may share data without your consent, when it is required by law or by any court or government agency or authority to disclose such information. Such disclosures are made in good faith and belief that it is reasonably necessary to do so for enforcing this Privacy Policy or the Terms, or in order to comply with any applicable laws and regulations.",
@@ -172,6 +173,9 @@ export const privacyPolicy: LegalPage = {
         },
         {
           text: "We use cookies to help us distinguish you from other users of the Platform, understand and save your preferences for future visits, keep track of advertisements and compile aggregate data about site traffic and site interaction so that we can offer you a seamless user experience. We may contact third-party service providers to assist us in better understanding our site visitors. These service providers are not permitted to use the information collected on our behalf except to help us conduct and improve our business.",
+        },
+        {
+          text: "PostHog, which measures how the Platform is used, keeps a random code in your browser’s storage, so that your visits from that browser are counted together until you decline cookies or clear your browser’s storage. Once you have proved your number, the site also keeps there the key PostHog knows you by, until you decline cookies. It is described under “How the site and the app are used”.",
         },
         {
           text: "Additionally, you may encounter cookies or other similar devices on certain pages of the Platform that are placed by third parties. We do not control the use of cookies by third parties. If you send us personal correspondence, such as emails, or if other users or third parties send us correspondence about your activities or postings on the Platform, we may collect such information within a file specific to you.",
@@ -195,6 +199,26 @@ export const privacyPolicy: LegalPage = {
         {
           lead: "To stop:",
           text: "decline cookies on our cookie bar to keep their cookies off this site; Cookie choices, in our pages’ footer, brings the bar back to change your answer. To stop us sharing your details for this altogether, write to grievance@maneman.in and we will stop within seven days.",
+        },
+      ],
+    },
+    {
+      heading: "How the site and the app are used",
+      blocks: [
+        {
+          text: "We use PostHog to learn how people use our website and our app: which pages and screens they open, what they tap, where they stop, and which of our steps they complete, so that we can make them easier to use, and so that our team can contact clients who seem to need help. PostHog keeps this for us in the European Union.",
+        },
+        {
+          lead: "Recordings:",
+          text: "PostHog also records some visits, so we can watch how a page or screen was used. Everything you type is hidden, and so are your photos, your try-on looks and the details you give us. In the app, all text is hidden as well, so a recording shows only the layout, your taps and which screens you opened.",
+        },
+        {
+          lead: "What PostHog is told of you:",
+          text: "never your name, phone number or address. It knows you by a key of ours that names nobody, from whichever comes first: proving your number on our website with the code we send you on WhatsApp, signing in to the app, or your first booking with us, however it was made. Under that key we tell it the city we serve you in, your stage with us, how you found us, your package, whether you have agreed to hear from us on WhatsApp, the month you first came to us, and when your consultation and fitting are booked and done, when you pay or are refunded, when a visit is missed, and when you raise an issue.",
+        },
+        {
+          lead: "To stop:",
+          text: "on the website, decline cookies on our cookie bar, or change your answer with Cookie choices in our pages’ footer, and PostHog stops measuring your visits to the site at once. In the app, turn off “Help improve the app” in Profile, under Privacy and messages: we stop sending PostHog anything of you, and ask it to delete what it holds. Deleting your account deletes it too.",
         },
       ],
     },

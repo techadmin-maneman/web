@@ -3,7 +3,7 @@
 // The consequence shows before the client confirms.
 
 import type { Page } from "@playwright/test";
-import { expect, test } from "../support.ts";
+import { expect, expectUsage, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { changingClients } from "./changing.ts";
 import { holdOpen } from "./one-tap.ts";
@@ -52,7 +52,7 @@ test("C1: a paid visit is marked Paid, and opens with Reschedule", async ({ page
   await expect(page.getByRole("dialog", { name: /^.+ on \w{3} \d{1,2} \w{3}$/ })).toBeVisible();
 });
 
-test("C7: a visit more than 24 hours out moves for free, its payment carried over", async ({ page }) => {
+test("C7: a visit more than 24 hours out moves for free, its payment carried over", async ({ page, usage }) => {
   await confirmedByRazorpay(page);
   const sheet = await reschedule(page, changingClients().free.mobile);
   await expect(sheet.getByText(appCopy.change.move.free(PRICE.service))).toBeVisible();
@@ -69,10 +69,12 @@ test("C7: a visit more than 24 hours out moves for free, its payment carried ove
   await expect(pay.getByText(/^By booking this visit/)).toHaveCount(0);
   await pay.getByRole("button", { name: appCopy.change.confirmMove }).click();
   await expect(page.getByRole("dialog").getByRole("status").getByText(appCopy.booking.confirmed.moved)).toBeVisible();
+  await expectUsage(usage, ["visit_rescheduled"]);
 });
 
 test("C8: cancelling more than 24 hours out, from the visit’s own page, gives the payment back in full", async ({
   page,
+  usage,
 }) => {
   await logIn(page, changingClients().free.mobile);
   await page.getByRole("navigation").getByRole("link", { name: appCopy.titles.visits }).click();
@@ -97,6 +99,7 @@ test("C8: cancelling more than 24 hours out, from the visit’s own page, gives 
   // Nothing is left to change on the visit's own page, which goes back to the list.
   await expect(page).toHaveURL(/\/visits$/);
   await expect(page.getByRole("button", { name: appCopy.home.reschedule })).toBeHidden();
+  await expectUsage(usage, ["visit_cancelled"]);
 });
 
 test("C8 inside 24 hours shows the charge before anything is cancelled, and Keep it keeps the visit", async ({

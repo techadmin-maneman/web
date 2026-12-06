@@ -97,6 +97,7 @@ The IDs go in `site/src/lib/analytics-ids.ts`, one set for each environment: a G
 - Staging's IDs must be test or debug streams, never production's. GA4 marks everything outside production as debug traffic anyway.
 - A tag with no ID is not loaded. Setting one adds its hosts to the content security policy on the next build.
 - The events and what each carries are in `docs/decisions/0023-launch-hardening.md`. The browser tests fail if a name, a number or an image reference reaches a tag.
+- PostHog's project token is in `packages/web-kit/usage-ids.ts`, the app's too: production's alone, as staging and local runs send to no project. Its calls go through `/api/usage/…` on our own host, so it adds nothing to the content security policy ([ADR 0365](decisions/0365-posthog.md)).
 
 ## Headers, budgets and fonts
 

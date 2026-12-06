@@ -4,7 +4,14 @@
 // and each call the panel makes is answered as the API records it.
 
 import type { Page, Route } from "@playwright/test";
-import { expect, test } from "../support.ts";
+import {
+  expect,
+  expectNoPictureRecorded,
+  expectNothingPersonalSent,
+  expectUsage,
+  recordedOnward,
+  test,
+} from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { fakeCheckout } from "./checkout-fakes.ts";
 import { answerAgain, onTheDay, type Visit } from "./on-the-day.ts";
@@ -69,6 +76,7 @@ async function answer(page: Page, visit: Visit, path: string, body: unknown): Pr
 
 test("asks the client to approve and pay for the hair system chosen with the technician, through Checkout", async ({
   page,
+  usage,
 }) => {
   const visit = await onTheDay(page, asked());
   await expect(page.getByText(copy.title, { exact: true })).toBeVisible();
@@ -90,9 +98,14 @@ test("asks the client to approve and pay for the hair system chosen with the tec
   await expect(page.getByText(appCopy.live.inProgress)).toBeVisible();
   await expect(page.getByText(copy.paid("Imran"))).toBeVisible();
   await expect(page.getByRole("button", { name: copy.pay("Rs. 26,200") })).toHaveCount(0);
+  await expectUsage(usage, ["fit_quote_opened", "payment_started", "payment_made", "fit_approved"]);
+  // The quote is recorded with nothing of the client's: the name Home and Checkout carry, and the number.
+  await recordedOnward(page, usage);
+  expectNothingPersonalSent(usage, ["Rohit Malhotra", CHECKOUT.prefill.contact]);
+  expectNoPictureRecorded(usage);
 });
 
-test("says a payment that didn't go through, and offers it again", async ({ page }) => {
+test("says a payment that didn't go through, and offers it again", async ({ page, usage }) => {
   const visit = await onTheDay(page, asked());
   await answer(page, visit, "pay", { kind: "pay", checkout: CHECKOUT });
   await fakeCheckout(page, "failed");
@@ -100,6 +113,7 @@ test("says a payment that didn't go through, and offers it again", async ({ page
   await pay.click();
   await expect(page.getByRole("alert")).toHaveText(copy.failed);
   await expect(pay).toBeEnabled();
+  await expectUsage(usage, ["payment_started", "payment_failed"]);
 });
 
 test("takes the client's own code off the price, and just approves once it covers it all", async ({ page }) => {

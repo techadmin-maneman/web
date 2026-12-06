@@ -4,6 +4,7 @@
 
 import { createApp } from "./app.ts";
 import { SURFACE_HOSTS, type Surface } from "./config/environments.ts";
+import { POSTHOG_PROJECT_ID } from "./config/usage.ts";
 import type { StaticConfig } from "./guard.ts";
 import { errorResponse } from "./http/errors.ts";
 
@@ -25,6 +26,7 @@ const DOCUMENTATION_CONFIG: StaticConfig = {
     GA4_MP_PROVIDER: "stub",
     GOOGLE_ADS_PROVIDER: "stub",
     HR_PROVIDER: "stub",
+    POSTHOG_PROVIDER: "stub",
   },
   settings: {
     leadMobileDailyLimit: 15,
@@ -50,6 +52,7 @@ const DOCUMENTATION_CONFIG: StaticConfig = {
     geocode: { apiKey: null, dailyCeiling: 0 },
     routes: { apiKey: null },
     analytics: { clientKeySecret: null },
+    usage: { token: null, projectId: POSTHOG_PROJECT_ID, apiKey: null },
     access: null,
     staffBootstrapAdmins: [],
     serviceTokenActsAs: null,

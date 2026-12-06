@@ -20,6 +20,8 @@ const VENDOR_NAMES = {
   "google-data-manager": "Google Data Manager",
   // What only the server knows of a site visitor, for GA4 (docs/decisions/0362-tryon-look-shared.md).
   "ga4-mp": "GA4 Measurement Protocol",
+  // The milestones from our own records, and forgetting a client (docs/posthog/DESIGN.md).
+  posthog: "PostHog",
   turnstile: "Turnstile",
   "cloudflare-access": "Cloudflare Access",
   "cloudflare-analytics": "Cloudflare analytics",

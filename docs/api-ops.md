@@ -44631,11 +44631,37 @@ Request body:
         }
       ],
       "description": "Their latest deletion request. A processed one leaves no client to read."
+    },
+    "usage": {
+      "type": "object",
+      "properties": {
+        "measured": {
+          "type": "boolean"
+        },
+        "at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "measured",
+        "at"
+      ],
+      "additionalProperties": false,
+      "description": "Whether their use of the app is measured, on until they turn it off in the app, and when they last changed it: null while they never have."
     }
   },
   "required": [
     "consents",
-    "deletion"
+    "deletion",
+    "usage"
   ],
   "additionalProperties": false
 }

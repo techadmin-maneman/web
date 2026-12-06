@@ -260,6 +260,16 @@ export function joinPublicWaitlist(request: PublicWaitlistRequest, idempotencyKe
   return post<Waitlist>("/api/waitlist", request, idempotencyKey);
 }
 
+/** Whether the key a browser kept may still measure its visitor in PostHog: ok while it may; given up after `ms`. */
+export function checkUsageKey(key: string, ms: number): Promise<Answer<null>> {
+  return call<null>("/api/usage/key", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ key }),
+    signal: within(ms),
+  });
+}
+
 /** The /stop page: withdraws the consent its link names. */
 export function stopMessages(token: string): Promise<Answer<StoppedMessages>> {
   return post<StoppedMessages>("/api/stop", { token });

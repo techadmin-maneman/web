@@ -16,6 +16,8 @@
 // each as one of the services ops offer.
 
 import { lookToShow } from "../../domain/try-on/refused-looks.ts";
+import { usageMeasured } from "../../domain/analytics/usage-choice.ts";
+import { usageKeyOf } from "../../http/usage-key.ts";
 import { z } from "@hono/zod-openapi";
 import type { Context } from "hono";
 import type { WindowLabel } from "../../config/booking.ts";
@@ -218,6 +220,12 @@ async function oneVisitOffered(
   return visit === null ? null : { minutes: visit.minutes };
 }
 
+/** Whether the client's use of the app is measured, and the key PostHog measures them under while it is. */
+async function usageOf(c: Context<AppEnv>, personId: string) {
+  const [measured, key] = await Promise.all([usageMeasured(c.env.DB, personId), usageKeyOf(c, personId)]);
+  return { usage_measured: measured, person_key: key };
+}
+
 export function registerClientMe(app: App): void {
   app.openapi(meRoute, async (c) => {
     const personId = clientOf(c).subjectId;
@@ -229,6 +237,7 @@ export function registerClientMe(app: App): void {
     // Each read is a trip to D1 and back, so the reads that need nothing from each other go together.
     const nameOnInvite = c.var.config.settings.referrerNameOnInvite;
     const missed = missedVisit(db, personId);
+    const usage = usageOf(c, personId);
     const refers = canRefer(db, personId);
     const alerts = homeAlerts(db, personId, now);
     const inputsRead = opsInputs(c);
@@ -251,7 +260,6 @@ export function registerClientMe(app: App): void {
       ]);
     if (person === null) return refuse(c, "session_required");
 
-    const { name } = person;
     const state = clientStateOf(fitted, upcoming !== null || form.booking !== null);
     // A form's consultation counts as booked while it stands, asked for or held.
     const booked = home.next.booked || upcoming !== null || form.proposal !== null;
@@ -265,15 +273,14 @@ export function registerClientMe(app: App): void {
       now,
       days: home.days,
     });
-    const pendingInvite = fitted ? null : invite;
 
     return c.json(
       {
         state,
         refers: await refers,
-        name,
-        first_name: firstNameOf(name),
-        initials: initialsOf(name),
+        name: person.name,
+        first_name: firstNameOf(person.name),
+        initials: initialsOf(person.name),
         // A one visit on its way to being booked is shown as itself, not as the consultation it began as.
         consultation: underWay?.one_visit === true ? null : form.card,
         next_visit: upcoming,
@@ -298,7 +305,8 @@ export function registerClientMe(app: App): void {
         ...promisesOf(await inputsRead),
         hair_system: worn,
         referral_reward: home.referralReward,
-        pending_invite: pendingInvite === null ? null : { referrer_first_name: pendingInvite.referrerFirstName },
+        pending_invite: fitted || invite === null ? null : { referrer_first_name: invite.referrerFirstName },
+        ...(await usage),
       },
       200,
     );

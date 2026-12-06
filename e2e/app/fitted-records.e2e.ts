@@ -2,7 +2,7 @@ import type { Locator, Page } from "@playwright/test";
 import { fullDate, fullMonth } from "../../packages/web-kit/dates.ts";
 import { rupees } from "../../packages/web-kit/money.ts";
 import { assertInContract } from "../contract.ts";
-import { expect, test } from "../support.ts";
+import { expect, expectUsage, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { fittedClient } from "./fitted.ts";
 import { logIn } from "./signed-in.ts";
@@ -75,7 +75,10 @@ test("a visit to come offers itself to the client’s calendar, at its time; one
   await expect(page.getByRole("link", { name: appCopy.calendar.google })).toHaveCount(0);
 });
 
-test("Photos: before and after at the top, every visit, and a photograph saved to the phone", async ({ page }) => {
+test("Photos: before and after at the top, every visit, and a photograph saved to the phone", async ({
+  page,
+  usage,
+}) => {
   const client = fittedClient();
   await logIn(page, client.mobile);
   await tab(page, "Photos").click();
@@ -130,6 +133,7 @@ test("Photos: before and after at the top, every visit, and a photograph saved t
   await expect(hairline).toHaveAttribute("aria-pressed", "true");
   await expect(compare.getByAltText(`Hairline, after the visit, ${fullDate(client.service.date)}`)).toBeVisible();
   await expect(compare.getByAltText(`Hairline, after the visit, ${fullDate(client.firstFit.date)}`)).toHaveCount(0);
+  await expectUsage(usage, ["before_after_opened"]);
 });
 
 // A photograph's link lasts 15 minutes, and a page left open past them is read again rather than left blank.

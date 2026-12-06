@@ -7,18 +7,23 @@ import type { Page, Request } from "@playwright/test";
 import sharp from "sharp";
 import {
   analyticsEvents,
+  consentGranted,
   drawnHeadPhoto,
   DUMMY_TOKEN,
   expect,
   expectNoPersonalData,
+  expectNoPictureRecorded,
+  expectNothingPersonalSent,
   fakeTurnstile,
   NUMBER_CODE,
+  recordedThrough,
   sendFromGate,
   test,
   throughToGate,
   visit,
 } from "./support.ts";
 import * as siteCopy from "../site/src/content/site.ts";
+import { PERSON_KEY } from "./book-fixtures.ts";
 
 const JOB = "11111111-1111-4111-8111-111111111111";
 const LEAD = "22222222-2222-4222-8222-222222222222";
@@ -80,7 +85,7 @@ async function mockApi(page: Page, answers: Partial<Record<Call, Answer | Answer
     copy: { status: 204 },
     code: { status: 202, json: { code_id: CODE_ID } },
     verify: { status: 200, json: { verified: true } },
-    claim: { status: 201, json: { lead_id: LEAD } },
+    claim: { status: 201, json: { lead_id: LEAD, person_key: PERSON_KEY } },
     generate: { status: 202, json: { job_id: JOB, state: "queued" } },
     status: [
       { status: 200, json: { job_id: JOB, state: "rendering" } },
@@ -505,7 +510,7 @@ test("the gate marks the field a claim’s refusal names, and focuses it", async
 // Pressing again after the answer was lost is the same claim, so it carries the same key.
 test("the gate pressed again after a lost answer sends the same request key", async ({ page }) => {
   const seen = await mockApi(page, {
-    claim: [refusal(500, "internal_error"), { status: 201, json: { lead_id: LEAD } }],
+    claim: [refusal(500, "internal_error"), { status: 201, json: { lead_id: LEAD, person_key: PERSON_KEY } }],
   });
   await visit(page, "/try");
   await throughToGate(page);
@@ -624,4 +629,31 @@ test("a large photograph with a location in it is uploaded smaller and without i
   expect(Math.max(copyMeta.width, copyMeta.height)).toBeLessThanOrEqual(1600);
   expect(copy.length).toBeLessThanOrEqual(250 * 1024);
   expect(copyMeta.exif).toBeUndefined();
+});
+
+// PostHog records the try-on for a visitor who accepted the cookie bar: never the photograph or the look, nor what was
+// given at the gate. The page's clock runs on as it would (page.clock.install), so PostHog starts once the page settles.
+test.describe(() => {
+  test.use({ consentBarAsks: true });
+
+  test("the try-on is recorded with neither the photograph nor the look, nor the name and number given", async ({
+    page,
+    usage,
+  }) => {
+    await consentGranted(page);
+    await mockApi(page, {
+      status: [
+        { status: 200, json: { job_id: JOB, state: "rendering" } },
+        { status: 200, json: { job_id: JOB, state: "ready", look: "/api/result/signed-look" } },
+      ],
+    });
+    await visit(page, "/try");
+    await throughToGate(page);
+    await sendFromGate(page, MOBILE, "Ravi Testname");
+    await expect(page.getByRole("heading", { name: siteCopy.tryOn.sent.ready.title })).toBeVisible({ timeout: 20_000 });
+
+    await recordedThrough(page, usage, siteCopy.tryOn.sent.ready.title);
+    expectNothingPersonalSent(usage, ["Ravi Testname", MOBILE, "98100 00000"]);
+    expectNoPictureRecorded(usage);
+  });
 });

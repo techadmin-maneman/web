@@ -14,6 +14,7 @@ import {
   type Surface,
 } from "../../src/config/environments.ts";
 import type { RazorpaySettings, Settings } from "../../src/config/settings.ts";
+import { POSTHOG_PROJECT_ID } from "../../src/config/usage.ts";
 import { saltedHash } from "../../src/lib/hash.ts";
 import type { Dependencies } from "../../src/dependencies.ts";
 import { createAlertOnce, createResolveAlert } from "../../src/domain/platform/alerts.ts";
@@ -63,6 +64,7 @@ export const LOCAL_SETTINGS: Settings = {
   geocode: { apiKey: null, dailyCeiling: 200 },
   routes: { apiKey: null },
   analytics: { clientKeySecret: "a-local-analytics-key-of-thirty-two-chars" },
+  usage: { token: null, projectId: POSTHOG_PROJECT_ID, apiKey: null },
   access: null,
   staffBootstrapAdmins: ["ops@localhost"],
   serviceTokenActsAs: null,
@@ -113,6 +115,7 @@ export const LOCAL_CONFIG: StaticConfig = {
     GA4_MP_PROVIDER: "stub",
     GOOGLE_ADS_PROVIDER: "stub",
     HR_PROVIDER: "stub",
+    POSTHOG_PROVIDER: "stub",
   },
   settings: LOCAL_SETTINGS,
 };

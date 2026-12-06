@@ -4,27 +4,44 @@
 
 import { gzipSync } from "node:zlib";
 import sharp from "sharp";
+import { USAGE_SETTLE_MS } from "../packages/web-kit/usage.ts";
+import { usageChunkOf } from "../packages/web-kit/usage-chunk.ts";
 import { expect, fakeTurnstile, test } from "./support.ts";
 
 const JS_BUDGET_BYTES = 60 * 1024;
 
-test("the home page loads under 60 KB of JavaScript, gzipped, and none of the try-on’s", async ({ page }) => {
-  const scripts: { url: string; bytes: number }[] = [];
-  page.on("response", async (response) => {
-    if (response.request().resourceType() !== "script") return;
-    scripts.push({ url: response.url(), bytes: gzipSync(await response.body()).length });
+test.describe(() => {
+  // The visitor has not declined, so PostHog loads too, once the page has settled: its chunks are left out of the page's
+  // budget, and each is held to its own (packages/web-kit/usage-chunk.ts).
+  test.use({ consentBarAsks: true });
+
+  test("the home page loads under 60 KB of JavaScript, gzipped, and none of the try-on’s", async ({ page }) => {
+    const scripts: { url: string; bytes: number }[] = [];
+    const usage: { name: string; bytes: number; budgetBytes: number }[] = [];
+    page.on("response", async (response) => {
+      if (response.request().resourceType() !== "script") return;
+      const bytes = gzipSync(await response.body()).length;
+      const chunk = usageChunkOf(new URL(response.url()).pathname);
+      if (chunk === null) scripts.push({ url: response.url(), bytes });
+      else usage.push({ name: chunk.name, bytes, budgetBytes: chunk.budgetBytes });
+    });
+    await page.goto("/");
+    // Scroll through, so every island that waits to be seen loads too.
+    for (let y = 0; y < (await page.evaluate(() => document.body.scrollHeight)); y += 600) {
+      await page.mouse.wheel(0, 600);
+    }
+    await page.waitForLoadState("networkidle");
+    const total = scripts.reduce((sum, script) => sum + script.bytes, 0);
+    expect(total, scripts.map((script) => `${script.url} ${String(script.bytes)}`).join("\n")).toBeLessThan(
+      JS_BUDGET_BYTES,
+    );
+    expect(scripts.filter((script) => /TryOn|Booking|tryon|photo/.test(script.url))).toEqual([]);
+    // Every session is recorded here, so both arrive.
+    await expect
+      .poll(() => usage.map(({ name }) => name).sort(), { timeout: USAGE_SETTLE_MS + 10_000 })
+      .toEqual(["usage-library", "usage-recorder"]);
+    for (const { name, bytes, budgetBytes } of usage) expect(bytes, name).toBeLessThanOrEqual(budgetBytes);
   });
-  await page.goto("/");
-  // Scroll through, so every island that waits to be seen loads too.
-  for (let y = 0; y < (await page.evaluate(() => document.body.scrollHeight)); y += 600) {
-    await page.mouse.wheel(0, 600);
-  }
-  await page.waitForLoadState("networkidle");
-  const total = scripts.reduce((sum, script) => sum + script.bytes, 0);
-  expect(total, scripts.map((script) => `${script.url} ${String(script.bytes)}`).join("\n")).toBeLessThan(
-    JS_BUDGET_BYTES,
-  );
-  expect(scripts.filter((script) => /TryOn|Booking|tryon|photo/.test(script.url))).toEqual([]);
 });
 
 const ROUTES = [

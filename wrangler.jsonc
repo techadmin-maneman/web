@@ -43,6 +43,9 @@
   ],
   // Draws a client's referral card from their photographs (src/providers/cards.ts): free, refused past the plan.
   "images": { "binding": "IMAGES" },
+  // How many of PostHog's calls one address may send through the forwarder a minute: far past one person's, as many
+  // share an address on a mobile network (src/routes/public/usage-forward.ts).
+  "ratelimits": [{ "name": "USAGE_FORWARD_LIMIT", "namespace_id": "7101", "simple": { "limit": 600, "period": 60 } }],
   // The nightly reporting copy and the weekly backup, each a step at a time (docs/decisions/0196-long-work-in-workflows.md).
   "workflows": [
     { "binding": "ANALYTICS_COPY", "name": "mm-analytics-copy-local", "class_name": "AnalyticsCopy" },
@@ -150,6 +153,8 @@
     "GA4_MP_PROVIDER": "stub",
     // Frappe HR, stubbed: staff and leave kept in memory (docs/hr/frappe-hr-design.md).
     "HR_PROVIDER": "stub",
+    // PostHog's stand-in: the library's calls are answered here and go nowhere (src/routes/public/usage-forward.ts).
+    "POSTHOG_PROVIDER": "stub",
     "FRAPPE_TEST_EMPLOYEES_ONLY": "false",
     "CONVERSIONS_TEST_MODE": "true",
     // No day locally: the stubs send whatever is due.
@@ -210,6 +215,11 @@
       ],
       // Draws a client's referral card from their photographs (src/providers/cards.ts): free, refused past the plan.
       "images": { "binding": "IMAGES" },
+      // How many of PostHog's calls one address may send through the forwarder a minute: far past one person's, as many
+      // share an address on a mobile network (src/routes/public/usage-forward.ts).
+      "ratelimits": [
+        { "name": "USAGE_FORWARD_LIMIT", "namespace_id": "7102", "simple": { "limit": 600, "period": 60 } }
+      ],
       // The nightly reporting copy and the weekly backup, each a step at a time (docs/decisions/0196-long-work-in-workflows.md).
       "workflows": [
         { "binding": "ANALYTICS_COPY", "name": "mm-analytics-copy-staging", "class_name": "AnalyticsCopy" },
@@ -319,6 +329,8 @@
         "GA4_MP_PROVIDER": "ga4",
         // The company's one Frappe HR site, shared with production: staging reads and writes its Test employees alone.
         "HR_PROVIDER": "frappe",
+        // PostHog has one project, production's: staging's usage is answered by the stand-in and sent nowhere.
+        "POSTHOG_PROVIDER": "stub",
         "FRAPPE_TEST_EMPLOYEES_ONLY": "true",
         "CONVERSIONS_TEST_MODE": "true",
         // The day sending began here: nothing that happened before it is sent.
@@ -384,6 +396,11 @@
       ],
       // Draws a client's referral card from their photographs (src/providers/cards.ts): free, refused past the plan.
       "images": { "binding": "IMAGES" },
+      // How many of PostHog's calls one address may send through the forwarder a minute: far past one person's, as many
+      // share an address on a mobile network (src/routes/public/usage-forward.ts).
+      "ratelimits": [
+        { "name": "USAGE_FORWARD_LIMIT", "namespace_id": "7103", "simple": { "limit": 600, "period": 60 } }
+      ],
       // The nightly reporting copy and the weekly backup, each a step at a time (docs/decisions/0196-long-work-in-workflows.md).
       "workflows": [
         { "binding": "ANALYTICS_COPY", "name": "mm-analytics-copy-prod", "class_name": "AnalyticsCopy" },
@@ -495,6 +512,8 @@
         "GA4_MP_PROVIDER": "ga4",
         // Frappe HR, every employee but the Test ones (ADR 0339): its secrets are set before the release that carries it.
         "HR_PROVIDER": "frappe",
+        // The site's and the app's usage, forwarded to PostHog's EU project (docs/posthog/DESIGN.md).
+        "POSTHOG_PROVIDER": "posthog",
         "FRAPPE_TEST_EMPLOYEES_ONLY": "false",
         "CONVERSIONS_TEST_MODE": "false",
         // The launch day: nothing that happened before it is sent.

@@ -132,6 +132,8 @@ export interface ConsultationRequest {
 
 export interface Booked {
   readonly ok: true;
+  /** Whom the visit is booked for. */
+  readonly personId: string;
   /**
    * "booked" holds the slot and books it. "requested" is the day and window the
    * person asked for while self-serve booking is off, which ops confirm on
@@ -164,6 +166,8 @@ export interface Booked {
 export interface NotBooked {
   readonly ok: true;
   readonly state: "not_booked";
+  /** Whose number it is. */
+  readonly personId: string;
   readonly reason: NotBookedFromSite;
   /** Their consultation still to come, for "consultation_exists"; null otherwise. */
   readonly consultation: LiveVisit | null;
@@ -451,6 +455,7 @@ export async function bookConsultation(
   });
   return {
     ok: true,
+    personId: person.id,
     state,
     date: request.date,
     window: placed.window,
@@ -471,7 +476,13 @@ async function answerKnownNumber(
 ): Promise<NotBooked> {
   await tellPrivately(form, known.personId, known.reason);
   form.log.info("consultation_not_booked", { reason: known.reason, one_visit: known.oneVisit });
-  return { ok: true, state: "not_booked", reason: known.reason, consultation: known.consultation };
+  return {
+    ok: true,
+    state: "not_booked",
+    personId: known.personId,
+    reason: known.reason,
+    consultation: known.consultation,
+  };
 }
 
 /** A notice to a person we know, written and queued on its own. */

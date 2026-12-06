@@ -158,6 +158,22 @@ export const PERSONAL_COLUMNS: Readonly<Record<string, PersonalTable>> = {
     whyLeftOut: "Our key, and a one-way hash of the network address it was given from, which reads as nothing.",
     erasure: { why: "Kept, as the record of what was agreed; the erasure adds a withdrawal of each." },
   },
+  usage_choices: {
+    leftOut: ["id", "person_id"],
+    whyLeftOut: OUR_KEYS,
+    erasure: { why: "Kept, as the record of what they chose; it holds nothing of theirs but a yes or no." },
+  },
+  usage_keys: {
+    leftOut: ["person_id", "facts_sent", "facts_sent_at", "forget_from"],
+    whyLeftOut:
+      "Our key to the record, what PostHog was last told of them and when to forget them: from rows given already.",
+    erasure: { why: "Kept until PostHog is told to forget them, which only the key can do; it names nobody." },
+  },
+  usage_events: {
+    leftOut: ["id", "subject_id", "person_id", "tries", "next_at", "error"],
+    whyLeftOut: "Our keys, and how each send to PostHog went.",
+    erasure: { deletes: true, why: "Deleted: nothing more of theirs goes to PostHog, which is told to forget them." },
+  },
   conversions: {
     leftOut: [
       "event_id",

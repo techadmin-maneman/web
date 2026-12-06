@@ -15,9 +15,11 @@ import { PUBLIC_ORIGIN } from "../../config/environments.ts";
 import { errorResponse } from "../../http/errors.ts";
 import { answerKeyed, IdempotencyKeyHeaderSchema, onceForKey } from "../../http/idempotency.ts";
 import { provedNumber } from "../../http/number-proof.ts";
+import { usageKeyOf } from "../../http/usage-key.ts";
 import { indiaDate } from "../../lib/india-time.ts";
 import { toE164 } from "../../lib/mobile.ts";
 import { PincodeSchema } from "../schemas/service-area.ts";
+import { PersonKeySchema } from "../schemas/usage.ts";
 
 const LeadServedRequestSchema = z
   .object({
@@ -38,6 +40,7 @@ const LeadServedSchema = z
       description:
         "Whether this Book was the lead's Lead for the ads, so the page sends its own with the same event_id. False for a lead counted already, for a client's number, where no lead was left in the last day, and for a number that stopped sharing with Google and Meta.",
     }),
+    person_key: PersonKeySchema,
   })
   .strict()
   .openapi("LeadServed");
@@ -52,7 +55,9 @@ const leadServedRoute = createRoute({
   },
   responses: {
     201: {
-      description: "Taken. A client's proved number gets this answer too, not counted, and nothing is written of them.",
+      description:
+        "Taken, with the key the proved number is measured under. A client's proved number gets this answer too, not " +
+        "counted: nothing is written of them but that key.",
       content: { "application/json": { schema: LeadServedSchema } },
     },
     400: errorResponse("invalid_request: fields names what was refused"),
@@ -98,7 +103,8 @@ export function registerLeadServed(app: App): void {
           sourceUrl: `${PUBLIC_ORIGIN[c.var.config.environment]}/book`,
           now,
         }));
-      return { ok: true as const, body: { counted } };
+      const personKey = personId === null ? null : await usageKeyOf(c, personId);
+      return { ok: true as const, body: { counted, person_key: personKey } };
     });
     return answerKeyed(c, run);
   });

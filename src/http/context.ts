@@ -32,6 +32,8 @@ export type AppEnv = {
     clientSession?: Session;
     /** Set on the technician surface's session routes by requireTechnicianSession. */
     technicianSession?: TechnicianSession;
+    /** Set on a call the usage forwarder answered, which has no request line (src/routes/public/usage-forward.ts). */
+    forwarded?: true;
   };
 };
 

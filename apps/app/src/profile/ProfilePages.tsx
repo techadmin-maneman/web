@@ -10,6 +10,7 @@ import { profile, profilePages } from "../content.ts";
 import { PageFailed } from "../frame/PageFailed.tsx";
 import { Shell } from "../frame/Shell.tsx";
 import { lawOf } from "../lib/counts.ts";
+import { usage } from "../lib/usage.ts";
 import { useSession } from "../session.ts";
 import { AddressSection } from "./AddressSection.tsx";
 import { ConsentList, type Consent } from "./ConsentList.tsx";
@@ -17,6 +18,7 @@ import { DataCard } from "./DataCard.tsx";
 import { DeletionCard } from "./DeletionCard.tsx";
 import { NumberChangeCard } from "./NumberChangeCard.tsx";
 import { SessionsCard } from "./SessionsCard.tsx";
+import { UsageLine } from "./UsageLine.tsx";
 import { useProfile } from "./useProfile.ts";
 import styles from "./profile-screen.module.css";
 
@@ -69,17 +71,20 @@ export function PrivacyScreen() {
 
 /** The consents, with a switch the API recorded shown until the profile is next read, which then holds it. */
 function Consents({ consents }: { consents: readonly Consent[] }) {
+  const session = useSession();
   const [switched, setSwitched] = useState<readonly Consent[]>([]);
   useEffect(() => {
     setSwitched([]);
   }, [consents]);
   const onSwitched = useCallback((consent: Consent) => {
+    usage({ name: "privacy_choice_changed", purpose: consent.purpose, on: consent.granted });
     setSwitched((was) => [...was.filter((one) => one.purpose !== consent.purpose), consent]);
   }, []);
   return (
     <ConsentList
       consents={consents.map((each) => switched.find((one) => one.purpose === each.purpose) ?? each)}
       onSwitched={onSwitched}
+      after={<UsageLine measured={session.me.usage_measured} onSwitched={session.refresh} />}
     />
   );
 }

@@ -16,6 +16,9 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 | What | Tables | Left at `<T>` | Put back by |
 | --- | --- | --- | --- |
 | Consents given and withdrawn | `consents` | Someone who said stop is messaged again | Adding the rows since `<T>`: they are only ever added |
+| Usage measurement turned off or on | `usage_choices` | Someone who turned it off since `<T>` is measured again | Adding the rows since `<T>`: they are only ever added |
+| The keys PostHog measures people under | `usage_keys` | A key made since `<T>` is made again, the same, when next asked for | Adding the rows since `<T>` from the copy |
+| The milestones PostHog hears of | `usage_events` | A visit booked or done, a payment, a refund, a visit missed or an issue raised since is never sent | Adding the rows since `<T>` from the copy |
 | Terms agreed to | `terms_acceptances` | A booking made since `<T>` has no record of the terms its client agreed to | Adding the rows since `<T>`: they are only ever added |
 | Erasures still to finish in the CRM | `erasure_follow_ups` | An erasure made since `<T>` is not on Tasks for Care to finish in Zoho, and one finished since is again | Adding a row for each erasure since `<T>` from `people.erased_at`; close again any finished since |
 | Revoked sessions and phones | `sessions`, `technician_devices` | A lost phone, or a session that was ended, works again | Revoking again: a phone in the console, a client's session with `sessions.revoked_at` |
@@ -242,6 +245,9 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 - [touches](#touches): Everything that reached us carrying where it came from, a page of the site, a WhatsApp chat or a call, with its channel by the rule; a person's once their number names it (ADR 0288).
 - [tryon_jobs](#tryon_jobs): One try-on render: the photograph, the look, the provider's job and the result (ADR 0014, ADR 0015).
 - [tryon_sessions](#tryon_sessions): The try-on gate's session, which showed a visitor their result (ADR 0014); written no more since the look goes to WhatsApp only (ADR 0104).
+- [usage_choices](#usage_choices): Whether each client's use of the app is measured: on until they turn it off in Profile › Privacy, each change its own row, only ever added (docs/posthog/DESIGN.md).
+- [usage_events](#usage_events): Each client's milestones PostHog hears of: a consultation and first fit booked and done, a payment, a refund, a visit missed, an issue raised. Each is recorded beside the write that brings it about, once, and sent by the cron, or kept as skipped with why (docs/posthog/DESIGN.md).
+- [usage_keys](#usage_keys): The key each person is measured under in PostHog, the reporting copy's key for them, kept once a page is given it, so a page that kept it can ask whether it may still be used (docs/posthog/DESIGN.md).
 - [vendor_breakers](#vendor_breakers): Each vendor's failures in a row, and until when its work waits while it is held off (ADR 0203).
 - [visit_blackouts](#visit_blackouts): Days on which no visit is offered.
 - [visit_changes](#visit_changes): Each move or cancel a client made, and each cancel ops made, with its notice and what it cost (ADR 0046).
@@ -2510,7 +2516,7 @@ Triggers: `people_client_by_payment`, `people_client_by_payment_given`.
 
 One row per person, keyed by mobile number. D1 owns the identity; the CRM's and Books' IDs are only references (ADR 0011, ADR 0110).
 
-Made by `0002_lead_path.sql`; changed by `0004_erasure.sql`, `0011_fsm_mirror.sql`, `0023_dpdp.sql`, `0036_erased_files.sql`, `0037_cron_indexes.sql`, `0070_field_record_ours.sql`, `0076_books_without_fsm.sql`, `0077_books_customer_upkeep.sql`, `0099_retention.sql`, `0100_test_record_flag.sql`, `0103_crm_contact_erasure.sql`, `0163_threads_found_their_client.sql`, `0190_packages.sql`, `0237_client_pincode.sql`.
+Made by `0002_lead_path.sql`; changed by `0004_erasure.sql`, `0011_fsm_mirror.sql`, `0023_dpdp.sql`, `0036_erased_files.sql`, `0037_cron_indexes.sql`, `0070_field_record_ours.sql`, `0076_books_without_fsm.sql`, `0077_books_customer_upkeep.sql`, `0099_retention.sql`, `0100_test_record_flag.sql`, `0103_crm_contact_erasure.sql`, `0163_threads_found_their_client.sql`, `0190_packages.sql`, `0237_client_pincode.sql`, `0258_usage_forget.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -2555,7 +2561,7 @@ Indexes:
 - `people_never_clients`: on (`created_at`), where `erased_at IS NULL AND client_since IS NULL`
 - A `UNIQUE` constraint: unique on (`mobile_e164`)
 
-Triggers: `conversations_linked_to_new_number`, `conversations_linked_to_new_person`.
+Triggers: `conversations_linked_to_new_number`, `conversations_linked_to_new_person`, `usage_keys_forget_when_erased`.
 
 ## person_attribution
 
@@ -4503,6 +4509,74 @@ Indexes:
 
 - `tryon_sessions_by_expiry`: on (`expires_at`)
 - `tryon_sessions_by_person`: on (`person_id`)
+
+## usage_choices
+
+Whether each client's use of the app is measured: on until they turn it off in Profile › Privacy, each change its own row, only ever added (docs/posthog/DESIGN.md).
+
+Made by `0255_usage_choices.sql`; changed by `0258_usage_forget.sql`.
+
+| Column | Type | May be empty | Default | Key | What it holds |
+| --- | --- | --- | --- | --- | --- |
+| `id` | TEXT | no |  | primary key |  |
+| `person_id` | TEXT | no |  | → `people.id` |  |
+| `measured` | INTEGER | no |  |  |  |
+| `source` | TEXT | no |  |  | Where the change was made: app_profile, the app's Profile › Privacy. |
+| `created_at` | TEXT | no |  |  |  |
+
+Indexes:
+
+- `usage_choices_person`: on (`person_id`, `created_at`)
+
+Triggers: `usage_choices_no_delete`, `usage_choices_no_update`, `usage_keys_forget_when_off`, `usage_keys_measured_again`.
+
+## usage_events
+
+Each client's milestones PostHog hears of: a consultation and first fit booked and done, a payment, a refund, a visit missed, an issue raised. Each is recorded beside the write that brings it about, once, and sent by the cron, or kept as skipped with why (docs/posthog/DESIGN.md).
+
+Made by `0257_usage_events.sql`.
+
+| Column | Type | May be empty | Default | Key | What it holds |
+| --- | --- | --- | --- | --- | --- |
+| `id` | TEXT | no |  | primary key | The ID PostHog is sent, so a send tried again counts once. |
+| `event` | TEXT | no |  |  |  |
+| `subject_id` | TEXT | no |  |  | The visit, payment, refund, report or no-show case it is. |
+| `person_id` | TEXT | no |  | → `people.id` |  |
+| `occurred_at` | TEXT | no |  |  |  |
+| `by_link` | INTEGER | yes |  |  | A payment's: whether it came through a payment link. NULL for every other milestone. |
+| `state` | TEXT | no |  |  | Waiting, sent, given up after its tries, or not for PostHog (with why). |
+| `tries` | INTEGER | no | `0` |  |  |
+| `next_at` | TEXT | yes |  |  |  |
+| `error` | TEXT | yes |  |  |  |
+| `sent_at` | TEXT | yes |  |  |  |
+| `created_at` | TEXT | no |  |  |  |
+
+Indexes:
+
+- A `UNIQUE` constraint: unique on (`event`, `subject_id`)
+- `usage_events_by_person`: on (`person_id`)
+- `usage_events_due`: on (`next_at`), where `state = 'pending'`
+
+## usage_keys
+
+The key each person is measured under in PostHog, the reporting copy's key for them, kept once a page is given it, so a page that kept it can ask whether it may still be used (docs/posthog/DESIGN.md).
+
+Made by `0256_usage_keys.sql`; changed by `0258_usage_forget.sql`.
+
+| Column | Type | May be empty | Default | Key | What it holds |
+| --- | --- | --- | --- | --- | --- |
+| `person_id` | TEXT | no |  | primary key; → `people.id` |  |
+| `usage_key` | TEXT | no |  |  |  |
+| `created_at` | TEXT | no |  |  |  |
+| `facts_sent` | TEXT | yes |  |  | What PostHog was last told of them, and when; null until the nightly facts first are. |
+| `facts_sent_at` | TEXT | yes |  |  |  |
+| `forgotten_at` | TEXT | yes |  |  | When PostHog was told to forget them. |
+| `forget_from` | TEXT | yes |  |  |  |
+
+Indexes:
+
+- A `UNIQUE` constraint: unique on (`usage_key`)
+- `usage_keys_to_forget`: on (`forget_from`), where `forget_from IS NOT NULL`
 
 ## vendor_breakers
 

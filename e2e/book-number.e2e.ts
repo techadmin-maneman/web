@@ -11,6 +11,7 @@ import {
   SERVED,
   UNSERVED,
   BOOKED,
+  PERSON_KEY,
   mockApi,
   keepAndProve,
   checkPincode,
@@ -180,7 +181,7 @@ test("Book takes focus to the area the visit is for", async ({ page }) => {
 // says which press counted it; the page tells the ads of that one alone.
 test("a Book the API had counted already tells the ads nothing", async ({ page }) => {
   await mockApi(page);
-  const served = await servedCalls(page, [COUNTED, { status: 201, body: { counted: false } }]);
+  const served = await servedCalls(page, [COUNTED, { status: 201, body: { counted: false, person_key: PERSON_KEY } }]);
   await openForm(page);
   await expect.poll(async () => (await leadsCounted(page)).length).toBe(1);
 

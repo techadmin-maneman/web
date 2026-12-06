@@ -6,6 +6,7 @@ import { useEffect, useState } from "preact/hooks";
 import { AD_NOTICE } from "@rules/config/notices.ts";
 import { phoneHash, track } from "../../lib/analytics.ts";
 import { leadServed, leaveLead, type PincodeAnswer } from "../../lib/api.ts";
+import { provedVisitor } from "../../lib/usage.ts";
 import { readAttribution } from "../../lib/visit.ts";
 import { useNumberCode } from "../useNumberCode.ts";
 import { PERSON_START } from "./person.ts";
@@ -99,6 +100,7 @@ function useBook(
     );
     setSending(false);
     if (sent.ok) {
+      provedVisitor(sent.body.person_key);
       // Only the press that counted the lead is the ads' Lead: not one after a reload, another pincode, or a client's.
       if (sent.body.counted) {
         void phoneHash(mobile).then((hash) => {

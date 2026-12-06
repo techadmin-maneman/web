@@ -20,6 +20,10 @@ vi.mock("../../apps/app/src/booking/checkout.ts", () => ({
   pay: () => Promise.resolve(checkout.outcome),
 }));
 
+/** What the app tells PostHog (apps/app/src/lib/usage.ts). */
+const counted = vi.hoisted(() => vi.fn());
+vi.mock("../../apps/app/src/lib/usage.ts", () => ({ usage: counted }));
+
 const ORDER = {
   key_id: "rzp_test_key",
   order_id: "order_test_1",
@@ -40,6 +44,7 @@ let problems: (string | null)[];
 
 beforeEach(() => {
   checkout.outcome = "paid";
+  counted.mockClear();
   events = [];
   problems = [];
   answers = {
@@ -83,6 +88,47 @@ async function pay(hold: Hold): Promise<ReturnType<typeof usePay>> {
   rendered.unmount();
   return paying;
 }
+
+describe("a visit moved", () => {
+  /** The hook as the sheet runs it, from the pay step on: a visit moved when `movingId` names one, else a new visit. */
+  function sheet(movingId: string | undefined) {
+    const hold = holdOf();
+    const context = {
+      dialog: { current: null },
+      dispatch: (event: BookingEvent) => events.push(event),
+      movingId,
+      beforeStarting: () => Promise.resolve(),
+      once: (work: () => Promise<void>) => work(),
+      setProblem: (problem: string | null) => problems.push(problem),
+    };
+    const rendered = renderHook((step: Step) => usePay(step, context), { kind: "pay", hold });
+    return {
+      /** The sheet on to the next step, rendered afresh as each dispatch renders it. */
+      to: (kind: "confirming" | "confirmed") => {
+        rendered.rerender({ kind, hold });
+      },
+      unmount: rendered.unmount,
+    };
+  }
+
+  it("is counted once the API has booked its new time, and only once", () => {
+    const moving = sheet("visit-1");
+    moving.to("confirming");
+    expect(counted).not.toHaveBeenCalled();
+    moving.to("confirmed");
+    moving.to("confirmed");
+    expect(counted.mock.calls).toEqual([[{ name: "visit_rescheduled" }]]);
+    moving.unmount();
+  });
+
+  it("is not counted for a new visit", () => {
+    const booking = sheet(undefined);
+    booking.to("confirming");
+    booking.to("confirmed");
+    expect(counted).not.toHaveBeenCalled();
+    booking.unmount();
+  });
+});
 
 describe("paying for a hold", () => {
   it("books a visit Checkout took the payment for", async () => {
