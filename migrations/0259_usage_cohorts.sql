@@ -1,7 +1,8 @@
 -- Migration number: 0259
--- The PostHog cohorts Growth marks for the console, and which of our clients are in each, as the hourly sync last found
--- them (ADR 0366). A member is found by the key they are measured under; a key we hold no one for is counted in
--- PostHog's number and nothing else of it is kept.
+-- contract: docs/decisions/0366-posthog-cohorts-in-the-console.md
+-- The PostHog cohorts Growth marks for the console and our clients in each, found by their keys, as the hourly sync
+-- last found them (ADR 0366). New tables, and a trigger whose DELETE touches only the new usage_cohort_members: the
+-- Worker already deployed reads and writes none of it.
 
 CREATE TABLE usage_cohorts (
   posthog_id INTEGER PRIMARY KEY,
