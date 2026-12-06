@@ -34,14 +34,9 @@
   }
 
   /* Nor does a page table's least width for its name hold here: with it the five columns outgrow the drawer, and the
-     table scrolls sideways at a desk. The name keeps its longest word whole instead, broken only where that word alone
-     is wider than the drawer leaves it. */
+     table scrolls sideways at a desk. A long name wraps within its column instead, as above. */
   .members thead th:first-child {
     min-width: 0;
-  }
-
-  .members th[scope="row"] {
-    overflow-wrap: break-word;
   }
 }
 
