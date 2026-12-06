@@ -197,6 +197,27 @@ describe("the cohort sync", () => {
     expect(await members(42)).toEqual([{ person_id: client.id, joined_at: at(NOW), left_at: null }]);
   });
 
+  it("keeps a cohort whose members PostHog could not give as it stood, and reads it again on the next run", async () => {
+    const client = await keyed();
+    const { platform, state } = posthog([marked()], { 41: [client.key] });
+    await sync(platform);
+
+    const later = new Date(NOW.getTime() + HOUR);
+    state.cohorts = [marked({ calculatedAt: at(later) })];
+    state.keys = { 41: [] };
+    const failing: UsagePlatform = {
+      ...platform,
+      cohortKeys: () => Promise.resolve({ kind: "failed", error: "502" }),
+    };
+    expect(await sync(failing, later)).toMatchObject({ cohorts: 1, joined: 0, left: 0 });
+    expect(await cohortRow()).toMatchObject({ removed_at: null, calculated_at: CALCULATED });
+    expect(await members()).toEqual([{ person_id: client.id, joined_at: at(NOW), left_at: null }]);
+
+    state.reads = [];
+    expect(await sync(platform, later)).toMatchObject({ left: 1 });
+    expect(state.reads).toEqual([41]);
+  });
+
   it("changes nothing when PostHog cannot be read", async () => {
     const { platform } = posthog([marked()], {});
     const held: UsagePlatform = {

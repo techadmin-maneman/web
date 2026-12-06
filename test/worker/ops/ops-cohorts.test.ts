@@ -6,8 +6,18 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { keyPeople } from "../../../src/domain/analytics/usage-key.ts";
 import type { App } from "../../../src/http/context.ts";
-import { appFor, captureLogs, fakeDependencies, markDatabase, NOW, request } from "../helpers.ts";
-import { PERSON, MOBILE, person } from "./ops-clients-fixtures.ts";
+import {
+  appFor,
+  captureLogs,
+  fakeDependencies,
+  fakeFetch,
+  json,
+  LOCAL_SETTINGS,
+  markDatabase,
+  NOW,
+  request,
+} from "../helpers.ts";
+import { OTHER, PERSON, MOBILE, person } from "./ops-clients-fixtures.ts";
 
 const AT = NOW.toISOString();
 let ops: App;
@@ -68,6 +78,29 @@ describe("GET /api/clients/{id}/usage", () => {
     const after = await (await request(ops, `/api/clients/${PERSON}/usage`)).json();
     expect(after).toMatchObject({
       actions: [],
+      person_url: `https://eu.posthog.com/project/384810/person/${String(key)}`,
+    });
+  });
+
+  it("still gives the client's cohorts, with no actions, when PostHog cannot be read", async () => {
+    await person(OTHER, "Asha Rao", "+919810000002");
+    await env.DB.prepare("INSERT INTO usage_cohort_members (cohort_id, person_id, joined_at) VALUES (41, ?1, ?2)")
+      .bind(OTHER, AT)
+      .run();
+    const key = (await keyPeople(env.DB, "the secret the keys are made with, long enough", [OTHER], NOW)).get(OTHER);
+    const { fetch } = fakeFetch({ "https://eu.posthog.com/": () => json({ code: "error" }, 503) });
+    const live = appFor(
+      "local",
+      fakeDependencies({ fetch }),
+      { usage: { ...LOCAL_SETTINGS.usage, token: "phc_test_token", apiKey: "worker-key" } },
+      "ops",
+      { POSTHOG_PROVIDER: "posthog" },
+    );
+
+    expect(await (await request(live, `/api/clients/${OTHER}/usage`)).json()).toEqual({
+      measured: true,
+      cohorts: [{ id: 41, name: "Booked, never paid", joined_at: AT }],
+      actions: null,
       person_url: `https://eu.posthog.com/project/384810/person/${String(key)}`,
     });
   });

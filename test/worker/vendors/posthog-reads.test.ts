@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 import { createLogger } from "../../../src/log.ts";
 import { createPostHogUsage } from "../../../src/providers/posthog/posthog.ts";
-import { fakeFetch, json } from "../helpers.ts";
+import { captureLogs, fakeFetch, json } from "../helpers.ts";
 
 const log = createLogger();
 
@@ -78,6 +78,38 @@ describe("PostHog's cohorts for the console", () => {
 
     expect(await createPostHogUsage(SETTINGS, { fetch, log }).consoleCohorts()).toMatchObject({ kind });
   });
+
+  it("are tried again later where PostHog cannot be reached", async () => {
+    const { fetch } = fakeFetch({
+      [`${API}/`]: () => {
+        throw new TypeError("network connection lost");
+      },
+    });
+
+    expect(await createPostHogUsage(SETTINGS, { fetch, log }).consoleCohorts()).toMatchObject({ kind: "failed" });
+  });
+
+  it("count none in a cohort PostHog has yet to calculate, and take one with no description as unmarked", async () => {
+    const { fetch } = fakeFetch({
+      [`${API}/cohorts/`]: () =>
+        json({
+          results: [
+            {
+              ...cohort(44, "Opened the app, never booked", "[console]"),
+              count: null,
+              is_calculating: true,
+              last_calculation: null,
+            },
+            { ...cohort(45, "Untitled", ""), description: null },
+          ],
+        }),
+    });
+
+    expect(await createPostHogUsage(SETTINGS, { fetch, log }).consoleCohorts()).toEqual({
+      kind: "read",
+      value: [{ id: 44, name: "Opened the app, never booked", count: 0, calculatedAt: null, calculating: true }],
+    });
+  });
 });
 
 describe("a cohort's keys", () => {
@@ -112,6 +144,40 @@ describe("a cohort's keys", () => {
     });
 
     expect(await createPostHogUsage(SETTINGS, { fetch, log }).cohortKeys(41)).toEqual({ kind: "gone" });
+  });
+
+  // Taken for gone, any refusal would close the cohort and let every member leave.
+  it.each([
+    [
+      "a query PostHog could not run",
+      json({ code: "hogql_query_error", detail: "Syntax error at line 1" }, 400),
+      "400 hogql_query_error",
+    ],
+    ["a page in place of an answer", new Response("<html>Bad gateway</html>", { status: 502 }), "502"],
+  ])("are tried again later after %s, never taken for gone", async (_case, answer, error) => {
+    const { fetch } = fakeFetch({ [`${API}/query/`]: () => answer });
+
+    expect(await createPostHogUsage(SETTINGS, { fetch, log }).cohortKeys(41)).toEqual({ kind: "failed", error });
+  });
+
+  it("stop at ten thousand, and say so in the log", async () => {
+    const logs = captureLogs();
+    const rows = Array.from({ length: 10_000 }, (_, n) => [n.toString(16).padStart(32, "0")]);
+    const { fetch } = fakeFetch({ [`${API}/query/`]: () => json({ results: rows }) });
+
+    const answer = await createPostHogUsage(SETTINGS, { fetch, log }).cohortKeys(41);
+
+    expect(answer).toMatchObject({ kind: "read", value: expect.any(Array) as unknown });
+    expect(logs.lines()).toContainEqual(
+      expect.objectContaining({ event: "usage_cohort_truncated", cohort: 41, keys: 10_000 }),
+    );
+  });
+
+  it("are asked of a cohort by its whole number alone, as it goes into the query's words", async () => {
+    const { fetch, calls } = fakeFetch({});
+
+    await expect(createPostHogUsage(SETTINGS, { fetch, log }).cohortKeys(41.5)).rejects.toThrow();
+    expect(calls).toEqual([]);
   });
 });
 
@@ -161,5 +227,36 @@ describe("a key's newest events", () => {
         "WHERE distinct_id = {key} AND (event = '$pageview' OR NOT startsWith(event, '$')) " +
         "ORDER BY timestamp DESC LIMIT 50",
     );
+  });
+
+  it("read a row with no address, and properties that are not an object, as having none", async () => {
+    const { fetch } = fakeFetch({
+      [`${API}/query/`]: () =>
+        json({
+          results: [
+            ["app_opened", "2026-12-06T10:13:00.000000Z", null, null, "[1, 2]"],
+            ["app_opened", "2026-12-06T10:12:00.000000Z", null, null, null],
+          ],
+        }),
+    });
+
+    const answer = await createPostHogUsage(SETTINGS, { fetch, log }).recentEvents(KEY);
+
+    expect(answer).toEqual({
+      kind: "read",
+      value: [
+        { event: "app_opened", at: "2026-12-06T10:13:00.000000Z", sessionId: null, url: null, properties: {} },
+        { event: "app_opened", at: "2026-12-06T10:12:00.000000Z", sessionId: null, url: null, properties: {} },
+      ],
+    });
+  });
+
+  it("are tried again later where PostHog refuses the query", async () => {
+    const { fetch } = fakeFetch({ [`${API}/query/`]: () => json({ code: "throttled" }, 429) });
+
+    expect(await createPostHogUsage(SETTINGS, { fetch, log }).recentEvents(KEY)).toEqual({
+      kind: "failed",
+      error: "429 throttled",
+    });
   });
 });
