@@ -20,6 +20,10 @@ vi.mock("../../apps/app/src/booking/checkout.ts", () => ({
   pay: () => Promise.resolve(checkout.outcome),
 }));
 
+/** What the app tells PostHog (apps/app/src/lib/usage.ts). */
+const counted = vi.hoisted(() => vi.fn());
+vi.mock("../../apps/app/src/lib/usage.ts", () => ({ usage: counted }));
+
 const ORDER = {
   key_id: "rzp_test_key",
   order_id: "order_test_1",
@@ -40,6 +44,7 @@ let problems: (string | null)[];
 
 beforeEach(() => {
   checkout.outcome = "paid";
+  counted.mockClear();
   events = [];
   problems = [];
   answers = {
@@ -83,6 +88,31 @@ async function pay(hold: Hold): Promise<ReturnType<typeof usePay>> {
   rendered.unmount();
   return paying;
 }
+
+describe("a visit moved", () => {
+  /** The hook on the step the sheet reached: a visit moved when `movingId` names one, else a new visit. */
+  function reached(movingId: string | undefined): void {
+    const step = { kind: "confirmed", hold: holdOf() } as Step;
+    renderHook(() =>
+      usePay(step, {
+        dialog: { current: null },
+        dispatch: (event) => events.push(event),
+        movingId,
+        beforeStarting: () => Promise.resolve(),
+        once: (work) => work(),
+        setProblem: (problem) => problems.push(problem),
+      }),
+    ).unmount();
+  }
+
+  it("is counted once the API has booked its new time, and a new visit is not", () => {
+    reached("visit-1");
+    expect(counted.mock.calls).toEqual([[{ name: "visit_rescheduled" }]]);
+    counted.mockClear();
+    reached(undefined);
+    expect(counted).not.toHaveBeenCalled();
+  });
+});
 
 describe("paying for a hold", () => {
   it("books a visit Checkout took the payment for", async () => {
