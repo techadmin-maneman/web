@@ -90,27 +90,43 @@ async function pay(hold: Hold): Promise<ReturnType<typeof usePay>> {
 }
 
 describe("a visit moved", () => {
-  /** The hook on the step the sheet reached: a visit moved when `movingId` names one, else a new visit. */
-  function reached(movingId: string | undefined): void {
-    const step = { kind: "confirmed", hold: holdOf() } as Step;
-    renderHook(() =>
-      usePay(step, {
-        dialog: { current: null },
-        dispatch: (event) => events.push(event),
-        movingId,
-        beforeStarting: () => Promise.resolve(),
-        once: (work) => work(),
-        setProblem: (problem) => problems.push(problem),
-      }),
-    ).unmount();
+  /** The hook as the sheet runs it, from the pay step on: a visit moved when `movingId` names one, else a new visit. */
+  function sheet(movingId: string | undefined) {
+    const hold = holdOf();
+    const context = {
+      dialog: { current: null },
+      dispatch: (event: BookingEvent) => events.push(event),
+      movingId,
+      beforeStarting: () => Promise.resolve(),
+      once: (work: () => Promise<void>) => work(),
+      setProblem: (problem: string | null) => problems.push(problem),
+    };
+    const rendered = renderHook((step: Step) => usePay(step, context), { kind: "pay", hold });
+    return {
+      /** The sheet on to the next step, rendered afresh as each dispatch renders it. */
+      to: (kind: "confirming" | "confirmed") => {
+        rendered.rerender({ kind, hold });
+      },
+      unmount: rendered.unmount,
+    };
   }
 
-  it("is counted once the API has booked its new time, and a new visit is not", () => {
-    reached("visit-1");
-    expect(counted.mock.calls).toEqual([[{ name: "visit_rescheduled" }]]);
-    counted.mockClear();
-    reached(undefined);
+  it("is counted once the API has booked its new time, and only once", () => {
+    const moving = sheet("visit-1");
+    moving.to("confirming");
     expect(counted).not.toHaveBeenCalled();
+    moving.to("confirmed");
+    moving.to("confirmed");
+    expect(counted.mock.calls).toEqual([[{ name: "visit_rescheduled" }]]);
+    moving.unmount();
+  });
+
+  it("is not counted for a new visit", () => {
+    const booking = sheet(undefined);
+    booking.to("confirming");
+    booking.to("confirmed");
+    expect(counted).not.toHaveBeenCalled();
+    booking.unmount();
   });
 });
 
