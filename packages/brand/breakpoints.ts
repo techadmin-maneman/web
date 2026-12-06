@@ -5,6 +5,8 @@
 export const MEDIA = {
   /** A phone held upright. */
   phone: "(max-width: 600px)",
+  /** Anything wider than a phone held upright: a table drawn as rows, not cards. */
+  beyondPhone: "(min-width: 601px)",
   /** A phone, or a narrow window: the site's one-column layouts. */
   narrow: "(max-width: 760px)",
   /** Anything wider than narrow. */
