@@ -1,7 +1,7 @@
 -- Migration number: 0259
--- The PostHog cohorts Growth marks for the console, and which of our clients are in each, as the daily sync last found
--- them (docs/posthog/DESIGN.md). A member is found by the key they are measured under; a key we hold no one for is
--- counted in PostHog's number and nothing else of it is kept.
+-- The PostHog cohorts Growth marks for the console, and which of our clients are in each, as the hourly sync last found
+-- them (ADR 0366). A member is found by the key they are measured under; a key we hold no one for is counted in
+-- PostHog's number and nothing else of it is kept.
 
 CREATE TABLE usage_cohorts (
   posthog_id INTEGER PRIMARY KEY,
@@ -10,8 +10,9 @@ CREATE TABLE usage_cohorts (
   posthog_count INTEGER NOT NULL DEFAULT 0,
   -- PostHog's last calculation of it, so its members are read again only once that changes.
   calculated_at TEXT,
-  synced_at TEXT NOT NULL,
-  -- When PostHog no longer had it, or it lost its console mark; its members' rows are kept as they stood.
+  -- The run that last found its members as PostHog has them; null before one has.
+  synced_at TEXT,
+  -- When PostHog no longer had it, or it lost its console mark; its members left then.
   removed_at TEXT
 );
 
@@ -28,3 +29,10 @@ CREATE INDEX usage_cohort_members_person ON usage_cohort_members (person_id);
 
 -- One open membership a client in each cohort.
 CREATE UNIQUE INDEX usage_cohort_members_open ON usage_cohort_members (cohort_id, person_id) WHERE left_at IS NULL;
+
+-- Turned measurement off: their cohorts go at once, as PostHog is to forget them.
+CREATE TRIGGER usage_cohort_members_forget_when_off AFTER INSERT ON usage_choices
+WHEN NEW.measured = 0
+BEGIN
+  DELETE FROM usage_cohort_members WHERE person_id = NEW.person_id;
+END;

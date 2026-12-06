@@ -1,8 +1,9 @@
 // Reading PostHog under the Worker's own key (src/providers/posthog/posthog-reads.ts): the cohorts marked for the
-// console, a cohort's keys and a key's latest actions, in the shapes the spike saw (docs/posthog/SPIKE.md, "PR 2").
-// Nothing here is a real person or number.
+// console, a page at a time; a cohort's keys of ours; and a person's latest actions, in the shapes the spike saw
+// (docs/posthog/SPIKE.md, "PR 2"). Nothing here is a real person or number.
 
 import { describe, expect, it } from "vitest";
+import { USAGE_KEY_PATTERN } from "../../../src/domain/analytics/usage-key.ts";
 import { createLogger } from "../../../src/log.ts";
 import { createPostHogUsage } from "../../../src/providers/posthog/posthog.ts";
 import { captureLogs, fakeFetch, json } from "../helpers.ts";
@@ -43,27 +44,59 @@ describe("PostHog's cohorts for the console", () => {
         }),
     });
 
-    expect(await createPostHogUsage(SETTINGS, { fetch, log }).consoleCohorts()).toEqual({
+    expect(await createPostHogUsage(SETTINGS, { fetch, log }).consoleCohorts(0)).toEqual({
       kind: "read",
-      value: [
-        {
-          id: 41,
-          name: "Booked, never paid",
-          count: 12,
-          calculatedAt: "2026-12-05T21:12:00.576328Z",
-          calculating: false,
-        },
-      ],
+      value: {
+        cohorts: [
+          {
+            id: 41,
+            name: "Booked, never paid",
+            count: 12,
+            calculatedAt: "2026-12-05T21:12:00.576328Z",
+            calculating: false,
+          },
+        ],
+        next: null,
+      },
     });
-    expect(calls.map(({ method, url }) => [method, url])).toEqual([["GET", `${API}/cohorts/?limit=100`]]);
+    expect(calls.map(({ method, url }) => [method, url])).toEqual([["GET", `${API}/cohorts/?limit=100&offset=0`]]);
     expect(calls[0]?.headers.get("authorization")).toBe("Bearer worker-key");
+  });
+
+  // Marked or not, every cohort PostHog lists counts toward where the next page starts.
+  it("come a page at a time, each saying where the next starts", async () => {
+    const { fetch, calls } = fakeFetch({
+      [`${API}/cohorts/`]: () =>
+        json({
+          count: 103,
+          next: `${API}/cohorts/?limit=100&offset=102`,
+          results: [cohort(41, "Booked, never paid", "[console]"), cohort(42, "Unmarked", "")],
+        }),
+    });
+
+    expect(await createPostHogUsage(SETTINGS, { fetch, log }).consoleCohorts(100)).toMatchObject({
+      kind: "read",
+      value: { cohorts: [{ id: 41 }], next: 102 },
+    });
+    expect(calls.map(({ url }) => url)).toEqual([`${API}/cohorts/?limit=100&offset=100`]);
+  });
+
+  it("end where PostHog gives no more, whatever it says of a next page", async () => {
+    const { fetch } = fakeFetch({
+      [`${API}/cohorts/`]: () => json({ next: `${API}/cohorts/?limit=100&offset=100`, results: [] }),
+    });
+
+    expect(await createPostHogUsage(SETTINGS, { fetch, log }).consoleCohorts(100)).toEqual({
+      kind: "read",
+      value: { cohorts: [], next: null },
+    });
   });
 
   it("wait, with no call, while the Worker has no key", async () => {
     const { fetch, calls } = fakeFetch({});
     const platform = createPostHogUsage({ ...SETTINGS, apiKey: null }, { fetch, log });
 
-    expect(await platform.consoleCohorts()).toEqual({ kind: "held", error: "no_api_key" });
+    expect(await platform.consoleCohorts(0)).toEqual({ kind: "held", error: "no_api_key" });
     expect(await platform.cohortKeys(41)).toEqual({ kind: "held", error: "no_api_key" });
     expect(await platform.recentEvents(KEY)).toEqual({ kind: "held", error: "no_api_key" });
     expect(calls).toEqual([]);
@@ -76,7 +109,7 @@ describe("PostHog's cohorts for the console", () => {
   ])("answer a %i as %s", async (status, kind) => {
     const { fetch } = fakeFetch({ [`${API}/`]: () => json({ code: "permission_denied" }, status) });
 
-    expect(await createPostHogUsage(SETTINGS, { fetch, log }).consoleCohorts()).toMatchObject({ kind });
+    expect(await createPostHogUsage(SETTINGS, { fetch, log }).consoleCohorts(0)).toMatchObject({ kind });
   });
 
   it("are tried again later where PostHog cannot be reached", async () => {
@@ -86,7 +119,7 @@ describe("PostHog's cohorts for the console", () => {
       },
     });
 
-    expect(await createPostHogUsage(SETTINGS, { fetch, log }).consoleCohorts()).toMatchObject({ kind: "failed" });
+    expect(await createPostHogUsage(SETTINGS, { fetch, log }).consoleCohorts(0)).toMatchObject({ kind: "failed" });
   });
 
   it("count none in a cohort PostHog has yet to calculate, and take one with no description as unmarked", async () => {
@@ -105,15 +138,19 @@ describe("PostHog's cohorts for the console", () => {
         }),
     });
 
-    expect(await createPostHogUsage(SETTINGS, { fetch, log }).consoleCohorts()).toEqual({
+    expect(await createPostHogUsage(SETTINGS, { fetch, log }).consoleCohorts(0)).toEqual({
       kind: "read",
-      value: [{ id: 44, name: "Opened the app, never booked", count: 0, calculatedAt: null, calculating: true }],
+      value: {
+        cohorts: [{ id: 44, name: "Opened the app, never booked", count: 0, calculatedAt: null, calculating: true }],
+        next: null,
+      },
     });
   });
 });
 
 describe("a cohort's keys", () => {
-  it("come from one query, which carries the cohort's number and nothing else of ours", async () => {
+  // A visitor PostHog never heard our key for has an ID of its own making, which we hold no one for.
+  it("are ours alone, in order, from one query carrying the cohort's number and nothing else of ours", async () => {
     const { fetch, calls } = fakeFetch({
       [`${API}/query/`]: () =>
         json({ columns: ["distinct_id"], results: [[KEY], ["fedcba9876543210fedcba9876543210"]] }),
@@ -121,12 +158,14 @@ describe("a cohort's keys", () => {
 
     expect(await createPostHogUsage(SETTINGS, { fetch, log }).cohortKeys(41)).toEqual({
       kind: "read",
-      value: [KEY, "fedcba9876543210fedcba9876543210"],
+      value: { keys: [KEY, "fedcba9876543210fedcba9876543210"], whole: true },
     });
     expect(calls.map(({ method, url }) => [method, url])).toEqual([["POST", `${API}/query/`]]);
     expect(queried(calls)).toEqual({
       kind: "HogQLQuery",
-      query: "SELECT distinct_id FROM person_distinct_ids WHERE person_id IN COHORT 41 LIMIT 10000",
+      query:
+        "SELECT distinct_id FROM person_distinct_ids WHERE person_id IN COHORT 41 " +
+        `AND match(distinct_id, '${USAGE_KEY_PATTERN.source}') ORDER BY distinct_id LIMIT 10001`,
     });
   });
 
@@ -160,14 +199,24 @@ describe("a cohort's keys", () => {
     expect(await createPostHogUsage(SETTINGS, { fetch, log }).cohortKeys(41)).toEqual({ kind: "failed", error });
   });
 
-  it("stop at ten thousand, and say so in the log", async () => {
-    const logs = captureLogs();
+  it("are all of a cohort of ten thousand", async () => {
     const rows = Array.from({ length: 10_000 }, (_, n) => [n.toString(16).padStart(32, "0")]);
     const { fetch } = fakeFetch({ [`${API}/query/`]: () => json({ results: rows }) });
 
     const answer = await createPostHogUsage(SETTINGS, { fetch, log }).cohortKeys(41);
 
-    expect(answer).toMatchObject({ kind: "read", value: expect.any(Array) as unknown });
+    expect(answer).toMatchObject({ kind: "read", value: { whole: true } });
+  });
+
+  it("stop at ten thousand of a larger one, said to be in part, and say so in the log", async () => {
+    const logs = captureLogs();
+    const rows = Array.from({ length: 10_001 }, (_, n) => [n.toString(16).padStart(32, "0")]);
+    const { fetch } = fakeFetch({ [`${API}/query/`]: () => json({ results: rows }) });
+
+    const answer = await createPostHogUsage(SETTINGS, { fetch, log }).cohortKeys(41);
+
+    expect(answer.kind === "read" && answer.value.keys.length).toBe(10_000);
+    expect(answer).toMatchObject({ kind: "read", value: { whole: false } });
     expect(logs.lines()).toContainEqual(
       expect.objectContaining({ event: "usage_cohort_truncated", cohort: 41, keys: 10_000 }),
     );
@@ -181,8 +230,17 @@ describe("a cohort's keys", () => {
   });
 });
 
+describe("PostHog's pages", () => {
+  it("are the project's, for links to a person and a recording", () => {
+    const { fetch } = fakeFetch({});
+
+    expect(createPostHogUsage(SETTINGS, { fetch, log }).pages).toBe("https://eu.posthog.com/project/384810");
+  });
+});
+
 describe("a key's newest events", () => {
-  it("are the fifty newest pages and events of our own, the key bound as a value and never written into the query", async () => {
+  // Their person's, so a page opened before PostHog was told the key is theirs too.
+  it("are their person's fifty newest pages and events of our own, the key bound as a value and never written into the query", async () => {
     const { fetch, calls } = fakeFetch({
       [`${API}/query/`]: () =>
         json({
@@ -224,8 +282,8 @@ describe("a key's newest events", () => {
     expect(query.query).not.toContain(KEY);
     expect(query.query).toBe(
       "SELECT event, timestamp, properties.$session_id, properties.$current_url, properties FROM events " +
-        "WHERE distinct_id = {key} AND (event = '$pageview' OR NOT startsWith(event, '$')) " +
-        "ORDER BY timestamp DESC LIMIT 50",
+        "WHERE person_id IN (SELECT person_id FROM person_distinct_ids WHERE distinct_id = {key}) " +
+        "AND (event = '$pageview' OR NOT startsWith(event, '$')) ORDER BY timestamp DESC LIMIT 50",
     );
   });
 

@@ -172,7 +172,7 @@ export const PERSONAL_COLUMNS: Readonly<Record<string, PersonalTable>> = {
   usage_cohort_members: {
     leftOut: ["cohort_id", "person_id"],
     whyLeftOut: "Our keys; the export names each group instead.",
-    erasure: { deletes: true, why: "Deleted: the console shows nobody erased in a group." },
+    erasure: { deletes: true, why: "Deleted, as when they turn measurement off: no group holds them." },
   },
   usage_events: {
     leftOut: ["id", "subject_id", "person_id", "tries", "next_at", "error"],

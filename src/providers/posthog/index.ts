@@ -76,14 +76,23 @@ export interface UsageRecent {
 export type UsageRead<T> = { readonly kind: "read"; readonly value: T } | Exclude<UsageSendOutcome, { kind: "sent" }>;
 
 export interface UsagePlatform {
+  /** Where the project's pages are, for links to a person and a recording; null where there is no project. */
+  readonly pages: string | null;
   send(events: readonly UsageEventToSend[]): Promise<UsageSendOutcome>;
   /** Deletes the person PostHog keeps under the key, with their events and recordings; held while there is no API key. */
   forget(key: string): Promise<UsageSendOutcome>;
-  /** The cohorts marked for the console; held while there is no API key, as are the two below. */
-  consoleCohorts(): Promise<UsageRead<readonly UsageCohort[]>>;
-  /** The keys of everyone in a cohort; gone where PostHog no longer has it. */
-  cohortKeys(id: number): Promise<UsageRead<readonly string[]> | { readonly kind: "gone" }>;
-  /** The fifty newest pages opened and events of ours sent under a key, newest first. */
+  /**
+   * A page of the cohorts marked for the console, from the `from`th PostHog lists; `next` is where the next page starts,
+   * null after the last. Held while there is no API key, as are the two below.
+   */
+  consoleCohorts(
+    from: number,
+  ): Promise<UsageRead<{ readonly cohorts: readonly UsageCohort[]; readonly next: number | null }>>;
+  /** The keys of ours in a cohort, `whole` false where it held more than were read; gone where PostHog no longer has it. */
+  cohortKeys(
+    id: number,
+  ): Promise<UsageRead<{ readonly keys: readonly string[]; readonly whole: boolean }> | { readonly kind: "gone" }>;
+  /** The fifty newest pages opened and events of ours sent by the person under a key, newest first. */
   recentEvents(key: string): Promise<UsageRead<readonly UsageRecent[]>>;
 }
 

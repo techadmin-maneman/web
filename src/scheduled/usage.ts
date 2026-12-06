@@ -1,7 +1,6 @@
-// The cron's PostHog jobs (docs/posthog/DESIGN.md): the milestones from our own records, sent each run under each
-// client's key, with their facts; each night, the facts of each client whose facts changed; and each quarter hour,
-// the clients PostHog is to forget; and each hour, the cohorts Growth marked for the console that PostHog has calculated
-// again.
+// The cron's PostHog jobs (docs/posthog/DESIGN.md): each run, the milestones from our own records, with the client's
+// facts; each night, the facts that changed; each quarter hour, the clients PostHog is to forget; and each hour, the
+// cohorts Growth marked for the console (ADR 0366).
 
 import { syncCohorts } from "../domain/analytics/usage-cohorts.ts";
 import { sendChangedFacts } from "../domain/analytics/usage-facts.ts";

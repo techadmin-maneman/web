@@ -35,8 +35,8 @@ export const RESTORE_GROUPS: readonly RestoreGroup[] = [
   {
     what: "The PostHog cohorts the console shows, and who is in each",
     tables: ["usage_cohorts", "usage_cohort_members"],
-    leftAtT: "A cohort's members are as they stood at `<T>` until the next daily sync",
-    putBackBy: "Nothing: the next daily sync reads every cohort again",
+    leftAtT: "A cohort's members are as they stood at `<T>` until PostHog next calculates it",
+    putBackBy: "Nothing: the hourly sync reads each cohort again once PostHog has calculated it again",
   },
   {
     what: "The milestones PostHog hears of",

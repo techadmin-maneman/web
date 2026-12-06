@@ -2184,7 +2184,7 @@ export interface Rows {
     readonly name: string;
     readonly posthog_count: number;
     readonly calculated_at: string | null;
-    readonly synced_at: string;
+    readonly synced_at: string | null;
     readonly removed_at: string | null;
   };
   readonly usage_events: {

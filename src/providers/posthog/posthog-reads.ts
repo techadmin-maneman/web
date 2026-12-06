@@ -1,6 +1,6 @@
 // Reading PostHog under the Worker's own key (docs/posthog/SPIKE.md, "PR 2"): the cohorts Growth marked for the
-// console, a cohort's keys and a key's newest pages and events. A key goes to PostHog's query as a bound value, never into its
-// text; a cohort's number, checked whole, is the only thing of ours written there.
+// console, a cohort's keys of ours and a person's newest pages and events. A key goes to a query as a bound value, never
+// into its text; a cohort's number, checked whole, is the only thing of ours written there.
 
 import { POSTHOG_API } from "../../config/usage.ts";
 import type { UsageSettings } from "../../config/usage-settings.ts";
@@ -9,10 +9,14 @@ import type { UsageCohort, UsagePlatform, UsageRead, UsageRecent } from "./index
 
 const TIMEOUT_MS = 10_000;
 const CONSOLE_MARK = "[console]";
+/** As many cohorts as PostHog lists on a page. */
+const PAGE = 100;
 /** Enough of a client's newest pages and events to find their ten newest named actions in. */
 const RECENT = 50;
-/** More than all our clients; a cohort past it is read in part, and the log says so. */
+/** More of our keys than we have clients; a cohort past it is read in part, and the log says so. */
 const MOST_KEYS = 10_000;
+/** Our keys' shape (src/domain/analytics/usage-key.ts): an ID PostHog made for a visitor is never one. */
+const OUR_KEY = "^[0-9a-f]{32}$";
 
 interface ApiCohort {
   readonly id: number;
@@ -38,7 +42,7 @@ type Answer<T> = UsageRead<T> | { readonly kind: "refused"; readonly status: num
 export function createPostHogReads(
   settings: UsageSettings,
   deps: VendorFetchDependencies,
-): Pick<UsagePlatform, "consoleCohorts" | "cohortKeys" | "recentEvents"> {
+): Pick<UsagePlatform, "pages" | "consoleCohorts" | "cohortKeys" | "recentEvents"> {
   const project = `${POSTHOG_API}/api/projects/${String(settings.projectId)}`;
 
   async function read<T>(step: string, url: string, body?: unknown): Promise<Answer<T>> {
@@ -67,35 +71,44 @@ export function createPostHogReads(
     });
 
   return {
-    async consoleCohorts() {
-      const answer = await read<{ readonly results: readonly ApiCohort[] }>("cohorts", `${project}/cohorts/?limit=100`);
-      if (answer.kind !== "read") return failed(answer);
-      const marked = answer.value.results.filter(
-        (cohort) => !cohort.deleted && (cohort.description ?? "").includes(CONSOLE_MARK),
+    pages: `${POSTHOG_API}/project/${String(settings.projectId)}`,
+
+    async consoleCohorts(from) {
+      const answer = await read<{ readonly next?: string | null; readonly results: readonly ApiCohort[] }>(
+        "cohorts",
+        `${project}/cohorts/?limit=${String(PAGE)}&offset=${String(from)}`,
       );
-      return { kind: "read", value: marked.map(cohortOf) };
+      if (answer.kind !== "read") return failed(answer);
+      const { results } = answer.value;
+      const marked = results.filter((cohort) => !cohort.deleted && (cohort.description ?? "").includes(CONSOLE_MARK));
+      const more = (answer.value.next ?? null) !== null && results.length > 0;
+      return { kind: "read", value: { cohorts: marked.map(cohortOf), next: more ? from + results.length : null } };
     },
 
     async cohortKeys(id) {
       if (!Number.isSafeInteger(id)) throw new Error("a cohort's number is a whole number");
+      // One past the most, to tell a cohort of exactly that many from a larger one.
       const answer = await query(
         "cohort_keys",
-        `SELECT distinct_id FROM person_distinct_ids WHERE person_id IN COHORT ${String(id)} LIMIT ${String(MOST_KEYS)}`,
+        `SELECT distinct_id FROM person_distinct_ids WHERE person_id IN COHORT ${String(id)} ` +
+          `AND match(distinct_id, '${OUR_KEY}') ORDER BY distinct_id LIMIT ${String(MOST_KEYS + 1)}`,
       );
       if (answer.kind === "refused" && answer.status === 400 && isMissingCohort(answer.body)) return { kind: "gone" };
       if (answer.kind !== "read") return failed(answer);
-      const keys = answer.value.results.map((row) => String(row[0]));
-      if (keys.length === MOST_KEYS) deps.log.warn("usage_cohort_truncated", { cohort: id, keys: keys.length });
-      return { kind: "read", value: keys };
+      const keys = answer.value.results.slice(0, MOST_KEYS).map((row) => String(row[0]));
+      const whole = answer.value.results.length <= MOST_KEYS;
+      if (!whole) deps.log.warn("usage_cohort_truncated", { cohort: id, keys: keys.length });
+      return { kind: "read", value: { keys, whole } };
     },
 
     async recentEvents(key) {
-      // Pages opened and our own events; PostHog's own, as clicks, autocapture and the like, are left in PostHog.
+      // The person's, so pages opened before PostHog was told the key count too. Pages opened and our own events;
+      // PostHog's own, as clicks, autocapture and the like, are left in PostHog.
       const answer = await query(
         "recent_events",
         "SELECT event, timestamp, properties.$session_id, properties.$current_url, properties FROM events " +
-          "WHERE distinct_id = {key} AND (event = '$pageview' OR NOT startsWith(event, '$')) " +
-          `ORDER BY timestamp DESC LIMIT ${String(RECENT)}`,
+          "WHERE person_id IN (SELECT person_id FROM person_distinct_ids WHERE distinct_id = {key}) " +
+          `AND (event = '$pageview' OR NOT startsWith(event, '$')) ORDER BY timestamp DESC LIMIT ${String(RECENT)}`,
         { key },
       );
       if (answer.kind !== "read") return failed(answer);

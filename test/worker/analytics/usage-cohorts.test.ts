@@ -30,16 +30,26 @@ const marked = (over: Partial<UsageCohort> = {}): UsageCohort => ({
   ...over,
 });
 
-/** PostHog as each test sets it: the cohorts it lists and each one's keys; and which cohorts' keys were read. */
-function posthog(cohorts: UsageCohort[], keys: Record<number, string[] | "gone">) {
-  const state = { cohorts, keys, reads: [] as number[] };
+type Keys = string[] | "gone" | { readonly part: string[] };
+
+/**
+ * PostHog as each test sets it: the cohorts it lists, `page` to a page, and each one's keys, all of them or `part`;
+ * and which cohorts' keys were read.
+ */
+function posthog(cohorts: UsageCohort[], keys: Record<number, Keys>) {
+  const state = { cohorts, keys, page: 100, reads: [] as number[] };
   const platform: UsagePlatform = {
     ...createStubUsage(log),
-    consoleCohorts: () => Promise.resolve({ kind: "read", value: state.cohorts }),
+    consoleCohorts: (from) => {
+      const next = from + state.page < state.cohorts.length ? from + state.page : null;
+      return Promise.resolve({ kind: "read", value: { cohorts: state.cohorts.slice(from, from + state.page), next } });
+    },
     cohortKeys: (id) => {
       state.reads.push(id);
-      const found = state.keys[id];
-      return Promise.resolve(found === "gone" ? { kind: "gone" } : { kind: "read", value: found ?? [] });
+      const found = state.keys[id] ?? [];
+      if (found === "gone") return Promise.resolve({ kind: "gone" });
+      const value = Array.isArray(found) ? { keys: found, whole: true } : { keys: found.part, whole: false };
+      return Promise.resolve({ kind: "read", value });
     },
   };
   return { platform, state };
@@ -193,7 +203,7 @@ describe("the cohort sync", () => {
     state.cohorts = state.cohorts.map((cohort) => ({ ...cohort, calculatedAt: at(later) }));
     state.keys = { 41: [], 42: [] };
     expect(await sync(platform, later, 2)).toMatchObject({ cohorts: 1, left: 1 });
-    expect(await cohortRow(42)).toMatchObject({ removed_at: null, calculated_at: CALCULATED });
+    expect(await cohortRow(42)).toMatchObject({ removed_at: null, calculated_at: CALCULATED, synced_at: at(NOW) });
     expect(await members(42)).toEqual([{ person_id: client.id, joined_at: at(NOW), left_at: null }]);
   });
 
@@ -210,12 +220,116 @@ describe("the cohort sync", () => {
       cohortKeys: () => Promise.resolve({ kind: "failed", error: "502" }),
     };
     expect(await sync(failing, later)).toMatchObject({ cohorts: 1, joined: 0, left: 0 });
-    expect(await cohortRow()).toMatchObject({ removed_at: null, calculated_at: CALCULATED });
+    expect(await cohortRow()).toMatchObject({ removed_at: null, calculated_at: CALCULATED, synced_at: at(NOW) });
     expect(await members()).toEqual([{ person_id: client.id, joined_at: at(NOW), left_at: null }]);
 
     state.reads = [];
     expect(await sync(platform, later)).toMatchObject({ left: 1 });
     expect(state.reads).toEqual([41]);
+  });
+
+  it("reads every page of PostHog's cohorts, each a call", async () => {
+    const client = await keyed();
+    const { platform, state } = posthog([marked(), marked({ id: 42, name: "Paid, never fitted" })], {
+      41: [client.key],
+      42: [client.key],
+    });
+    state.page = 1;
+
+    expect(await sync(platform, NOW, 1)).toBeNull();
+    expect(await cohortRow(41)).toBeNull();
+    expect(await sync(platform, NOW, 4)).toMatchObject({ cohorts: 2, joined: 2 });
+  });
+
+  it("closes nothing when a later page of PostHog's cohorts cannot be read", async () => {
+    const client = await keyed();
+    const { platform, state } = posthog([marked(), marked({ id: 42, name: "Paid, never fitted" })], {
+      41: [client.key],
+      42: [client.key],
+    });
+    await sync(platform);
+    state.page = 1;
+    const later = new Date(NOW.getTime() + HOUR);
+    const failing: UsagePlatform = {
+      ...platform,
+      consoleCohorts: (from) =>
+        from === 0 ? platform.consoleCohorts(from) : Promise.resolve({ kind: "failed", error: "502" }),
+    };
+
+    expect(await sync(failing, later)).toBeNull();
+    expect(await cohortRow(42)).toMatchObject({ removed_at: null });
+    expect(await members(42)).toEqual([{ person_id: client.id, joined_at: at(NOW), left_at: null }]);
+  });
+
+  it("dates a cohort to the run that last found its members as PostHog has them, and none before", async () => {
+    const client = await keyed();
+    const { platform, state } = posthog([marked({ calculatedAt: null, calculating: true })], { 41: [client.key] });
+    await sync(platform);
+    expect(await cohortRow()).toMatchObject({ synced_at: null });
+
+    const read = new Date(NOW.getTime() + HOUR);
+    const unchanged = new Date(NOW.getTime() + 2 * HOUR);
+    const unread = new Date(NOW.getTime() + 3 * HOUR);
+    state.cohorts = [marked()];
+    await sync(platform, read);
+    expect(await cohortRow()).toMatchObject({ synced_at: at(read) });
+
+    await sync(platform, unchanged);
+    expect(await cohortRow()).toMatchObject({ synced_at: at(unchanged) });
+
+    state.cohorts = [marked({ calculatedAt: at(unread), calculating: true })];
+    await sync(platform, unread);
+    expect(await cohortRow()).toMatchObject({ synced_at: at(unchanged) });
+  });
+
+  it("lets no one leave a cohort PostHog gave in part, and reads it again on the next run", async () => {
+    const [a, b, c] = [await keyed(), await keyed(), await keyed()];
+    const { platform, state } = posthog([marked()], { 41: [a.key, b.key] });
+    await sync(platform);
+
+    const later = new Date(NOW.getTime() + HOUR);
+    state.cohorts = [marked({ calculatedAt: at(later) })];
+    state.keys = { 41: { part: [b.key, c.key] } };
+    state.reads = [];
+    expect(await sync(platform, later)).toMatchObject({ joined: 1, left: 0 });
+    expect((await members()).filter(({ left_at }) => left_at === null)).toHaveLength(3);
+    expect(await cohortRow()).toMatchObject({ calculated_at: CALCULATED, synced_at: at(NOW) });
+
+    await sync(platform, later);
+    expect(state.reads).toEqual([41, 41]);
+  });
+
+  // Erased between the run's read of who is measured and its write of who joined.
+  it("lets no one join who was erased while the run read PostHog", async () => {
+    const client = await keyed();
+    const { platform } = posthog([marked()], { 41: [client.key] });
+    const erasing = new Proxy(env.DB, {
+      get(target, property, receiver) {
+        if (property === "batch") {
+          return async (statements: D1PreparedStatement[]) => {
+            await target.prepare("UPDATE people SET erased_at = ?2 WHERE id = ?1").bind(client.id, at(NOW)).run();
+            return target.batch(statements);
+          };
+        }
+        const value: unknown = Reflect.get(target, property, receiver);
+        return typeof value === "function" ? (value as (...args: unknown[]) => unknown).bind(target) : value;
+      },
+    });
+
+    expect(await syncCohorts(erasing, platform, { now: NOW, budget: createCallBudget(100), log })).toMatchObject({
+      joined: 0,
+    });
+    expect(await members()).toEqual([]);
+  });
+
+  it("forgets a client's cohorts the moment they turn measurement off", async () => {
+    const client = await keyed();
+    const { platform } = posthog([marked()], { 41: [client.key] });
+    await sync(platform);
+
+    await recordUsageChoice(env.DB, { personId: client.id, measured: false, source: "app_profile", at: NOW }).run();
+
+    expect(await members()).toEqual([]);
   });
 
   it("changes nothing when PostHog cannot be read", async () => {

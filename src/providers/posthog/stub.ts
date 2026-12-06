@@ -8,6 +8,7 @@ const TAKEN: UsageSendOutcome = { kind: "sent" };
 
 export function createStubUsage(log: Logger): UsagePlatform {
   return {
+    pages: null,
     send(events) {
       log.info("usage_stub", { events: events.map(({ event }) => event).join(",") });
       return Promise.resolve(TAKEN);
@@ -17,8 +18,8 @@ export function createStubUsage(log: Logger): UsagePlatform {
       return Promise.resolve(TAKEN);
     },
     // No cohorts: the console's are seeded where a test needs them.
-    consoleCohorts: () => Promise.resolve({ kind: "read", value: [] }),
-    cohortKeys: () => Promise.resolve({ kind: "read", value: [] }),
+    consoleCohorts: () => Promise.resolve({ kind: "read", value: { cohorts: [], next: null } }),
+    cohortKeys: () => Promise.resolve({ kind: "read", value: { keys: [], whole: true } }),
     recentEvents: () => Promise.resolve({ kind: "read", value: [] }),
   };
 }

@@ -1,8 +1,6 @@
-// The PostHog cohorts Growth marks for the console, and which of our clients are in each (docs/posthog/DESIGN.md).
-// Each run lists the marked cohorts and reads the keys of each one PostHog has calculated again since we last did. A
-// key is matched to the client measured under it; one we hold no one for, or one of an erased or test record or a
-// client who turned measurement off, is in PostHog's number and nothing else of it is kept. A client found joins from
-// that run; one no longer found leaves. A cohort no longer marked, or gone from PostHog, closes, its members leaving.
+// The PostHog cohorts Growth marks for the console, and which of our clients are in each (ADR 0366): each run lists
+// them and reads again the keys of each one PostHog has calculated since; a client found joins, one no longer found
+// leaves, and a cohort unmarked or gone closes.
 
 import type { CallBudget } from "../../lib/call-budget.ts";
 import type { Logger } from "../../log.ts";
@@ -37,18 +35,24 @@ const MATCHED = `SELECT k.person_id FROM usage_keys k JOIN people p ON p.id = k.
 
 const OPEN = "SELECT person_id FROM usage_cohort_members WHERE cohort_id = ?1 AND left_at IS NULL";
 
-const KEEP = `INSERT INTO usage_cohorts (posthog_id, name, posthog_count, synced_at) VALUES (?1, ?2, ?3, ?4)
+const KEEP = `INSERT INTO usage_cohorts (posthog_id, name, posthog_count) VALUES (?1, ?2, ?3)
   ON CONFLICT (posthog_id) DO UPDATE SET name = excluded.name, posthog_count = excluded.posthog_count,
-    synced_at = excluded.synced_at, removed_at = NULL`;
+    removed_at = NULL`;
 
-const CALCULATED = "UPDATE usage_cohorts SET calculated_at = ?2 WHERE posthog_id = ?1";
+/** Its members are as PostHog has them, as of this run. */
+const SYNCED = "UPDATE usage_cohorts SET synced_at = ?2 WHERE posthog_id = ?1";
 
-const JOIN = "INSERT INTO usage_cohort_members (cohort_id, person_id, joined_at) VALUES (?1, ?2, ?3)";
+const CALCULATED = "UPDATE usage_cohorts SET calculated_at = ?2, synced_at = ?3 WHERE posthog_id = ?1";
+
+/** Joins only one still matched: erased, a test record or turned off since the run read who is, they do not. */
+const JOIN = `INSERT INTO usage_cohort_members (cohort_id, person_id, joined_at) SELECT ?1, ?2, ?3
+  WHERE EXISTS (SELECT 1 FROM people p WHERE p.id = ?2 AND p.erased_at IS NULL AND p.test_record = 0
+    AND ${usageMeasuredSql("p.id")} = 1)`;
 
 const LEAVE =
   "UPDATE usage_cohort_members SET left_at = ?3 WHERE cohort_id = ?1 AND person_id = ?2 AND left_at IS NULL";
 
-const CLOSE = "UPDATE usage_cohorts SET removed_at = ?2, calculated_at = NULL WHERE posthog_id = ?1";
+const CLOSE = "UPDATE usage_cohorts SET removed_at = ?2, calculated_at = NULL, synced_at = NULL WHERE posthog_id = ?1";
 
 const ALL_LEAVE = "UPDATE usage_cohort_members SET left_at = ?2 WHERE cohort_id = ?1 AND left_at IS NULL";
 
@@ -58,12 +62,8 @@ export async function syncCohorts(
   platform: UsagePlatform,
   run: CohortRun,
 ): Promise<CohortSyncCount | null> {
-  if (!run.budget.spend(1)) return null;
-  const listed = await platform.consoleCohorts();
-  if (listed.kind !== "read") {
-    run.log.warn("usage_cohorts_unread", { kind: listed.kind, error: listed.error });
-    return null;
-  }
+  const listed = await markedCohorts(platform, run);
+  if (listed === null) return null;
   const at = run.now.toISOString();
   const { results: held } = await db
     .prepare("SELECT posthog_id, calculated_at, removed_at FROM usage_cohorts")
@@ -71,16 +71,20 @@ export async function syncCohorts(
   const heldById = new Map(held.map((row) => [row.posthog_id, row]));
   const count = { cohorts: 0, joined: 0, left: 0, unmatched: 0 };
   // A cohort PostHog no longer has, or one we hold open that is no longer marked.
-  const listedIds = new Set(listed.value.map(({ id }) => id));
+  const listedIds = new Set(listed.map(({ id }) => id));
   const closing = new Set(
     held.filter((row) => row.removed_at === null && !listedIds.has(row.posthog_id)).map((row) => row.posthog_id),
   );
 
-  for (const cohort of listed.value) {
+  for (const cohort of listed) {
     const before = heldById.get(cohort.id);
-    await db.prepare(KEEP).bind(cohort.id, cohort.name, cohort.count, at).run();
-    const unchanged = before?.removed_at === null && before.calculated_at === cohort.calculatedAt;
-    if (cohort.calculating || unchanged) {
+    await db.prepare(KEEP).bind(cohort.id, cohort.name, cohort.count).run();
+    if (cohort.calculating) {
+      count.cohorts += 1;
+      continue;
+    }
+    if (before?.removed_at === null && before.calculated_at === cohort.calculatedAt) {
+      await db.prepare(SYNCED).bind(cohort.id, at).run();
       count.cohorts += 1;
       continue;
     }
@@ -111,23 +115,44 @@ export async function syncCohorts(
   return count;
 }
 
-/** Writes who joined and who left one cohort, from the keys PostHog holds in it now. */
+/** Every marked cohort, a call a page; null where a page could not be read or the calls ran out, so none closes. */
+async function markedCohorts(platform: UsagePlatform, run: CohortRun): Promise<readonly UsageCohort[] | null> {
+  const marked: UsageCohort[] = [];
+  for (let from: number | null = 0; from !== null;) {
+    if (!run.budget.spend(1)) return null;
+    const page = await platform.consoleCohorts(from);
+    if (page.kind !== "read") {
+      run.log.warn("usage_cohorts_unread", { kind: page.kind, error: page.error });
+      return null;
+    }
+    marked.push(...page.value.cohorts);
+    from = page.value.next;
+  }
+  return marked;
+}
+
+/**
+ * Writes who joined and who left one cohort, from the keys PostHog holds in it now. Read in part, a member not found
+ * may be past the part: no one leaves, and the cohort is read again on the next run.
+ */
 async function settleMembers(
   db: D1Database,
   cohort: UsageCohort,
-  keys: readonly string[],
+  read: { readonly keys: readonly string[]; readonly whole: boolean },
   at: string,
 ): Promise<{ joined: number; left: number; unmatched: number }> {
-  const { results: matched } = await db.prepare(MATCHED).bind(JSON.stringify(keys)).all<{ person_id: string }>();
+  const { results: matched } = await db.prepare(MATCHED).bind(JSON.stringify(read.keys)).all<{ person_id: string }>();
   const found = new Set(matched.map(({ person_id }) => person_id));
   const { results: open } = await db.prepare(OPEN).bind(cohort.id).all<{ person_id: string }>();
   const already = new Set(open.map(({ person_id }) => person_id));
   const joining = [...found].filter((id) => !already.has(id));
-  const leaving = [...already].filter((id) => !found.has(id));
-  await db.batch([
+  const leaving = read.whole ? [...already].filter((id) => !found.has(id)) : [];
+  const statements = [
     ...joining.map((id) => db.prepare(JOIN).bind(cohort.id, id, at)),
     ...leaving.map((id) => db.prepare(LEAVE).bind(cohort.id, id, at)),
-    db.prepare(CALCULATED).bind(cohort.id, cohort.calculatedAt),
-  ]);
-  return { joined: joining.length, left: leaving.length, unmatched: keys.length - found.size };
+    ...(read.whole ? [db.prepare(CALCULATED).bind(cohort.id, cohort.calculatedAt, at)] : []),
+  ];
+  const results = statements.length === 0 ? [] : await db.batch(statements);
+  const joined = results.slice(0, joining.length).reduce((sum, { meta }) => sum + meta.changes, 0);
+  return { joined, left: leaving.length, unmatched: read.keys.length - found.size };
 }
