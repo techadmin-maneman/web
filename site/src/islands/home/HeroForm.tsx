@@ -18,7 +18,7 @@ import { isPersonName, MOST_NAME_LENGTH } from "@maneman/web-kit/names";
 import { NOT_RECORDED } from "@maneman/web-kit/usage";
 import { LANDING_LINE } from "@rules/config/notices.ts";
 import type { ComponentChildren } from "preact";
-import { useEffect, useState } from "preact/hooks";
+import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { referral } from "../../content/referral.ts";
 import { booking, hero, numberCode as codeWords, tryOn } from "../../content/site.ts";
 import type { PincodeAnswer } from "../../lib/api.ts";
@@ -323,6 +323,31 @@ function stepAt(asking: "name" | "mobile" | "past", first: FirstStep, answer: Pi
   return first.codeWaiting ? "code" : "mobile";
 }
 
+/**
+ * What was done before the form woke, which it does once the page is idle (components/home/Hero.astro): a name typed
+ * then is kept rather than cleared, and a Next tapped then, which reloads nothing and which the hero noted, is answered
+ * once the name is in; both before the first paint, as /r/'s pincode is (../invite/usePincode.ts).
+ */
+function useWaking(form: FirstStep["form"]) {
+  const woken = useRef(false);
+  const [pressedEarly, setPressedEarly] = useState(false);
+
+  useLayoutEffect(() => {
+    if (woken.current) return;
+    woken.current = true;
+    const typed = form.element.current?.querySelector<HTMLInputElement>("#book-you-name")?.value ?? "";
+    if (typed !== "") form.setFields({ ...form.fields, name: typed });
+    const hero = document.querySelector<HTMLElement>("[data-hero-books]");
+    if (hero?.dataset.pressed === undefined) return;
+    delete hero.dataset.pressed;
+    setPressedEarly(true);
+  }, [form]);
+
+  useLayoutEffect(() => {
+    if (pressedEarly) form.element.current?.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+  }, [pressedEarly, form.element]);
+}
+
 export default function HeroForm(props: { turnstileSiteKey: string }) {
   const pincode = usePincode();
   const first = useFirstStep({
@@ -339,6 +364,7 @@ export default function HeroForm(props: { turnstileSiteKey: string }) {
   const [focusTo, setFocusTo] = useState<{ id: string } | null>(null);
   const at = stepAt(asking, first, pincode.answer);
   useChallengeRoom(first.form.box);
+  useWaking(first.form);
 
   useEffect(() => {
     if (focusTo !== null) document.getElementById(focusTo.id)?.focus();
@@ -372,7 +398,13 @@ export default function HeroForm(props: { turnstileSiteKey: string }) {
   return (
     <div class={styles.form}>
       {/* One form for the name, the number and the code, which the Turnstile widget is made for. */}
-      <form ref={first.form.element} class={person ? styles.step : undefined} onSubmit={submit} noValidate>
+      <form
+        ref={first.form.element}
+        class={person ? styles.step : undefined}
+        method="dialog"
+        onSubmit={submit}
+        noValidate
+      >
         {at === "name" && <NameStep first={first} tried={nameTried} />}
         {at === "mobile" && (
           <MobileStep

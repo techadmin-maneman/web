@@ -61,6 +61,9 @@ approved on 6 December 2026: `design/site-redesign/boards/PhoneCity.dc.html` and
 8. **The cookie bar waits for the hero.** On a phone it covered the form's line and its errors. On a page whose hero
    books, the bar asks once the hero has scrolled away, as the foot bar shows (owner, 6 December 2026). Tracking starts
    as it does on every page, and Cookie choices in the footer still brings the bar back at once.
+9. **The form wakes once the page is idle.** Woken at once, its scripts queued ahead of the hero's poster, the largest
+   paint, and held it past the site's 2.5 s on Lighthouse's phone (2.58 s, against 1.97 s without them). As on /r/, a
+   name typed before then is kept, and a Next tapped then is answered as the form wakes.
 
 ## Consequences
 

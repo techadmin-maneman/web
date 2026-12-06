@@ -574,6 +574,39 @@ test("shows the first field and its button on a 360 × 640 screen", async ({ pag
   await expect(form.part.getByRole("button", { name: booking.next })).toBeInViewport({ ratio: 1 });
 });
 
+// The hero's form wakes once the page is idle (site/src/components/home/Hero.astro).
+test("keeps a name typed before the hero's form has woken, and answers a Next tapped then as it wakes", async ({
+  page,
+}) => {
+  // The form's script is held until the visitor has typed and tapped.
+  let wake: () => void = () => undefined;
+  const held = new Promise<void>((resolve) => {
+    wake = resolve;
+  });
+  await page.route("**/_astro/HeroForm.*.js", async (route) => {
+    await held;
+    await route.continue();
+  });
+  // A mark on the page that only a reload would clear.
+  const stillThisPage = () => page.evaluate(() => (window as Window & { mark?: boolean }).mark === true);
+
+  await page.goto("/areas/gurgaon");
+  await page.evaluate(() => {
+    (window as Window & { mark?: boolean }).mark = true;
+  });
+  const form = heroForm(page);
+  await form.name.fill("Test Visitor");
+  await form.press(booking.next);
+  await expect(form.name).toHaveValue("Test Visitor");
+  expect(await stillThisPage()).toBe(true);
+
+  wake();
+  await expect(form.mobile).toBeFocused();
+  await form.press(tryOn.back);
+  await expect(form.name).toHaveValue("Test Visitor");
+  expect(await stillThisPage()).toBe(true);
+});
+
 test.describe("on a first visit", () => {
   test.use({ consentBarAsks: true });
 
