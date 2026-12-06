@@ -4,10 +4,27 @@ The owner, 10 November 2026: every PR is reviewed for UI, security and logic bef
 this repository's own agents (`.claude/agents/`), each in a fresh context, read-only and without a worktree, so they
 are the one exception to working without agents.
 
-1. Commit the change. Screenshot every screen it touches at 360 and 390 px, and the technician app's with text at 130%,
-   and note the files' paths.
-2. Spawn the three reviewers in parallel, in one message, each given the checks run since the last edit, with their
-   commands and result lines; a reviewer reads them rather than running them again:
+1. Commit the change. Reviewers are never the first to look at anything, so before any review, the first and every
+   fix round:
+   - List what the change adds or changes, read from its diff and never from an earlier round: each new state, step,
+     error and timing window (before a page or island wakes, sending, refused, retried, a second tap), each path it
+     opens (consent, decline, erasure, number change, concurrency), and each ruling, ADR or rule it falls under; after
+     main is merged in, main's new cross-cutting rules (masking, consent, tokens, words) as they apply to the branch's
+     own code.
+   - Give each line its evidence, made after the last edit: a screenshot, a measurement or a test. On screen, every
+     state at 360 and 390 px, and 1440 where the screen has a laptop design, in Chromium and WebKit, measured from
+     before the first interaction, with third-party widgets real; the technician app's also with text at 130%. A sweep
+     or test from an earlier round counts only for the states it reaches, so extend it to each new one first.
+   - Run by name every CI check the change can trip: Lighthouse for a page whose scripts, images or markup change, and
+     the guard tests for each route, word, setting, secret pattern or coverage floor it touches.
+   - A change that copies a precedent copies all of it (its words, pending states, focus and history), or the list
+     says why a part does not apply.
+
+   Note the evidence files' paths.
+
+2. Spawn the three reviewers in parallel, in one message, each given the list, its evidence and the checks run since
+   the last edit, with their commands and result lines; a reviewer reads them rather than running them again, and
+   gives FAIL without reviewing further where there is no list or the list misses a state the change adds:
    - `ui-guard`, given the screenshots' paths and the design file the screens follow
    - `security-reviewer`
    - `reviewer`, given the brief and the plan the change answers to
