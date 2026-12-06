@@ -4,6 +4,7 @@
 import { ARRIVAL_NOTICE_MIN } from "./check-in.ts";
 import { CREDIT_REMINDER_DAYS, CREDIT_REMINDER_KEYS, creditReminderConflicts } from "./credit-reminders.ts";
 import { CHECK_IN_DAYS, CHECK_IN_KEYS, checkInConflicts } from "./follow-ups.ts";
+import { COHORT_MESSAGE_DAYS } from "./cohort-messages.ts";
 import { MOVE_PROPOSAL_HOURS } from "./dispatch.ts";
 import { GUARANTEE_DAYS } from "./fit-guarantee.ts";
 import { RATING_KEYS, RATINGS } from "./ratings.ts";
@@ -131,5 +132,16 @@ export const CLIENT_SETTINGS = [
     max: 365,
     keys: null,
     fallback: LOOK_PER_NUMBER_DAYS,
+  },
+  {
+    // docs/decisions/0367-messaging-a-cohort.md.
+    name: "cohort_message_days",
+    title: "One cohort message per client every",
+    note: "Days before a client can be sent the same cohort message again, whichever cohort it goes to.",
+    unit: "days",
+    min: 1,
+    max: 365,
+    keys: null,
+    fallback: COHORT_MESSAGE_DAYS,
   },
 ] as const satisfies readonly OpsSetting[];

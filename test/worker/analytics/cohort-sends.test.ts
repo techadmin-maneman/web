@@ -5,8 +5,9 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { PUBLIC_ORIGIN } from "../../../src/config/environments.ts";
-import { composeCohortMessage } from "../../../src/domain/analytics/cohort-sends.ts";
+import { cohortSendPlan, composeCohortMessage } from "../../../src/domain/analytics/cohort-sends.ts";
 import { readPersonData } from "../../../src/domain/privacy/data-export.ts";
+import { stopByReply } from "../../../src/domain/messages/stop-messages.ts";
 import { erasePerson } from "../../../src/domain/privacy/erasure.ts";
 import { createLogger } from "../../../src/log.ts";
 import { aConsent, aPerson } from "../fixtures/index.ts";
@@ -16,13 +17,24 @@ const LAUNCHES = { purpose: "whatsapp_launches", notice_version: "whatsapp-launc
 const LATER = "2026-09-21T07:00:00.000Z";
 
 let mobile = 0;
-async function client(name: string): Promise<string> {
+async function client(name: string, row: { readonly contactable?: number; readonly test_record?: number } = {}) {
   mobile += 1;
-  const { id = "" } = await aPerson({ name, mobile_e164: `+9198300${String(10000 + mobile)}` });
+  const { id = "" } = await aPerson({ name, mobile_e164: `+9198300${String(10000 + mobile)}`, ...row });
   return id;
 }
 
-async function sent(personId: string, template: string): Promise<string> {
+const mobileOf = async (personId: string): Promise<string> =>
+  (await env.DB.prepare("SELECT mobile_e164 FROM people WHERE id = ?1").bind(personId).first<string>("mobile_e164")) ??
+  "";
+
+const daysAgo = (days: number) => new Date(NOW.getTime() - days * 86_400_000).toISOString();
+
+const member = (personId: string, joined: string, left: string | null = null) =>
+  env.DB.prepare("INSERT INTO usage_cohort_members (cohort_id, person_id, joined_at, left_at) VALUES (41, ?1, ?2, ?3)")
+    .bind(personId, joined, left)
+    .run();
+
+async function sent(personId: string, template: string, at = NOW.toISOString()): Promise<string> {
   const id = crypto.randomUUID();
   await env.DB.batch([
     env.DB.prepare(
@@ -30,7 +42,7 @@ async function sent(personId: string, template: string): Promise<string> {
     ).bind(NOW.toISOString()),
     env.DB.prepare(
       "INSERT INTO cohort_sends (id, cohort_id, person_id, template, created_at) VALUES (?1, 41, ?2, ?3, ?4)",
-    ).bind(id, personId, template, NOW.toISOString()),
+    ).bind(id, personId, template, at),
   ]);
   return id;
 }
@@ -100,5 +112,56 @@ describe("a client's cohort messages", () => {
       .bind(asha)
       .first("n");
     expect(left).toBe(0);
+  });
+});
+
+describe("a send to a cohort, before it is confirmed", () => {
+  it("goes on WhatsApp to who agreed, puts on the call list who let us call, and holds back who had it lately", async () => {
+    const people = {
+      asha: await client("Asha Rao"),
+      ravi: await client("Ravi Kumar"),
+      kiran: await client("Kiran Shah"),
+      neha: await client("Neha Jain", { contactable: 1 }),
+      vikram: await client("Vikram Sethi", { contactable: 1 }),
+      quiet: await client("Quiet Client"),
+      gone: await client("Left Already"),
+      test: await client("Test Client", { test_record: 1 }),
+    };
+    for (const who of [people.asha, people.ravi, people.kiran]) await aConsent(who, LAUNCHES);
+    await sent(people.ravi, "cohort_consultation_v1", daysAgo(10));
+    await sent(people.kiran, "cohort_consultation_v1", daysAgo(40));
+    await sent(people.asha, "cohort_app_v1", daysAgo(2));
+    await stopByReply(env.DB, { mobileE164: await mobileOf(people.vikram), requestId: "r-stop", now: NOW });
+    await member(people.asha, daysAgo(3));
+    await member(people.ravi, daysAgo(4));
+    await member(people.kiran, daysAgo(5));
+    await member(people.neha, daysAgo(6));
+    await member(people.vikram, daysAgo(7));
+    await member(people.quiet, daysAgo(8));
+    await member(people.gone, daysAgo(9), daysAgo(1));
+    await member(people.test, daysAgo(9));
+    const plan = (gapDays: number) =>
+      cohortSendPlan(env.DB, { cohortId: 41, template: "cohort_consultation_v1", reach: null, gapDays, now: NOW });
+
+    expect(await plan(30)).toEqual({
+      members: 6,
+      sending: [people.asha, people.kiran],
+      toCall: [{ id: people.neha, name: "Neha Jain", city: null, mobile_e164: await mobileOf(people.neha) }],
+      hadIt: 1,
+    });
+    expect((await plan(5))?.sending).toEqual([people.asha, people.ravi, people.kiran]);
+  });
+
+  it("is nothing for a cohort closed or unknown", async () => {
+    await env.DB.prepare(
+      "INSERT INTO usage_cohorts (posthog_id, name, posthog_count, synced_at, removed_at) VALUES (42, 'Closed', 1, ?1, ?1)",
+    )
+      .bind(NOW.toISOString())
+      .run();
+    for (const cohortId of [42, 43]) {
+      expect(
+        await cohortSendPlan(env.DB, { cohortId, template: "cohort_app_v1", reach: null, gapDays: 30, now: NOW }),
+      ).toBeNull();
+    }
   });
 });

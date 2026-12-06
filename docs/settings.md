@@ -208,6 +208,7 @@ In the console, Settings · Rules: kept in D1 (`ops_settings`), in force from th
 | `check_in_days` | Follow-ups after a fit | days | `{"first":2,"second":21}` |
 | `referral_monthly_cap` | Hold referral rewards above | fits a month | `5` |
 | `tryon_look_days` | One try-on look per number every | days | `30` |
+| `cohort_message_days` | One cohort message per client every | days | `30` |
 | `leave_notice_min` | Time to leave | minutes | `10` |
 | `day_ahead_hour` | Day ahead | hour of the day, in India | `20` |
 | `refused_messages` | WhatsApp refused | per cent | `{"share":20,"least":5}` |

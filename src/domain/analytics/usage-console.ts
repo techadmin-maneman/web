@@ -47,7 +47,7 @@ export interface ClientUsage {
  * otherwise stay until PostHog next calculates the cohort; and still measured, should a restore put back rows that
  * turning it off deleted.
  */
-const IN_NOW = `m.left_at IS NULL AND client.erased_at IS NULL AND client.test_record = 0
+export const IN_NOW = `m.left_at IS NULL AND client.erased_at IS NULL AND client.test_record = 0
   AND ${usageMeasuredSql("client.id")} = 1 AND ${withinReach("client", "client", "?1")}`;
 
 /**
@@ -55,7 +55,7 @@ const IN_NOW = `m.left_at IS NULL AND client.erased_at IS NULL AND client.test_r
  * where they let us contact them and never turned our WhatsApp off (a STOP reply, which records a no even to what they
  * never gave, a stop link or the app's switch); and no one reaches a number given up to its new holder.
  */
-const REACH = `CASE WHEN client.mobile_e164 = ${goneNumberSql("released", "client.id")} THEN 'none'
+export const REACH = `CASE WHEN client.mobile_e164 = ${goneNumberSql("released", "client.id")} THEN 'none'
     WHEN ${latestConsentSql("client.id", "whatsapp_launches")} = 1 THEN 'whatsapp'
     WHEN client.contactable = 1 AND ${latestConsentSql("client.id", "whatsapp_launches")} IS NULL
       AND ${latestConsentSql("client.id", "whatsapp_visits")} IS NOT 0 THEN 'call'
