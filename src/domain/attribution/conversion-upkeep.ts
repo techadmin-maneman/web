@@ -10,7 +10,7 @@ import { PAYMENT_HELD, statusIn, statusNotIn, VISIT_CALLED_OFF } from "../../con
 import { audienceJoinStatements } from "./audiences.ts";
 
 /** A fresh UUID (v4), as SQLite can make one. */
-const UUID = `lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || substr(hex(randomblob(2)), 2) || '-'
+export const UUID = `lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || substr(hex(randomblob(2)), 2) || '-'
   || substr('89ab', 1 + (abs(random()) % 4), 1) || substr(hex(randomblob(2)), 2) || '-' || hex(randomblob(6)))`;
 
 /**
@@ -32,16 +32,16 @@ const REST = `COALESCE(pa.attributed_channel, 'direct'), COALESCE(pa.last_touch_
 const FROM_CLIENT = "JOIN people p ON p.id = a.person_id LEFT JOIN person_attribution pa ON pa.person_id = a.person_id";
 
 /** A client's first visit of these kinds, by `order`, of those `where` holds of. */
-const FIRST_OF = (types: string, where: string, order: string) =>
+export const FIRST_OF = (types: string, where: string, order: string) =>
   `a.id = (SELECT x.id FROM appointments x WHERE x.person_id = a.person_id AND x.type IN (${types})
      AND x.deleted_at IS NULL ${where} ORDER BY ${order}, x.id LIMIT 1)`;
 
 const CONSULTATIONS = "'consultation', 'first_fit'";
 /** A visit still standing: neither cancelled nor ended early. */
-const STANDING = `AND ${statusNotIn("x.status", VISIT_CALLED_OFF)}`;
+export const STANDING = `AND ${statusNotIn("x.status", VISIT_CALLED_OFF)}`;
 /** A visit done, with the time it was done at: one kept without a start, from before starts were required, is not. */
-const DONE = "AND x.status = 'completed' AND x.window_start IS NOT NULL";
-const BOOKED_AT = (alias: string) => `COALESCE(${alias}.first_seen_at, ${alias}.synced_at)`;
+export const DONE = "AND x.status = 'completed' AND x.window_start IS NOT NULL";
+export const BOOKED_AT = (alias: string) => `COALESCE(${alias}.first_seen_at, ${alias}.synced_at)`;
 
 /**
  * The statements that record the conversions of the people `whose` names (SQL reading the JSON list bound as ?1), to

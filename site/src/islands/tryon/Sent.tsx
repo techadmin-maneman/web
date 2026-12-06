@@ -2,11 +2,15 @@ import { ButtonLink } from "@maneman/ui/Button";
 import { BRAND_MARKS } from "@maneman/brand/icons";
 import { tryOn } from "../../content/site.ts";
 import { Icon } from "@maneman/ui/Icon";
+import { NOT_RECORDED } from "@maneman/web-kit/usage";
 import type { TryOnState } from "./machine.ts";
 import { Title, type HeadingRef } from "./Title.tsx";
 import shared from "./TryOn.module.css";
 import { LegalLinks } from "../LegalLinks.tsx";
 import styles from "./sent.module.css";
+
+/** The number the look goes to, which PostHog's recordings leave out. */
+const NUMBER = `${styles.number ?? ""} ${NOT_RECORDED}`;
 
 /** The sent screen's heading: the look shown here, a visitor back after one no longer kept, or the look on its way. */
 function titleOf({ returning, shown }: { returning: boolean; shown: boolean }): string {
@@ -47,7 +51,7 @@ export function Sent(props: {
       ) : (
         <p class={shared.noticeBody}>
           {sent.to.before}
-          <span class={styles.number}>{`+91 ${mobile}`}</span>
+          <span class={NUMBER}>{`+91 ${mobile}`}</span>
           {`${sent.to.after} ${sent.privacy}`}
         </p>
       )}

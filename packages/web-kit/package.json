@@ -2,7 +2,7 @@
   "name": "@maneman/web-kit",
   "private": true,
   "version": "0.0.0",
-  "description": "What the Phase 2 apps share beyond the brand: the API client, the way back through staging's Access sign-in, the report of their own errors, their security headers, India's dates, rupees, a document the API serves opened in a tab, mobile numbers as typed, WhatsApp's links, small JPEGs made in the browser, the Turnstile widget, the rule for a typed name, and the words the site and the app share, the guarantee's and the range's facts among them.",
+  "description": "What the Phase 2 apps share beyond the brand: the API client, the way back through staging's Access sign-in, the report of their own errors, their security headers, India's dates, rupees, a document the API serves opened in a tab, mobile numbers as typed, WhatsApp's links, small JPEGs made in the browser, the Turnstile widget, the rule for a typed name, and the words the site and the app share, the guarantee's and the range's facts among them, and how each is used, told to PostHog.",
   "type": "module",
   "exports": {
     "./access": "./access.ts",
@@ -35,6 +35,10 @@
     "./load-or-reload": "./load-or-reload.ts",
     "./new-build": "./new-build.ts",
     "./plain-date": "./plain-date.ts",
-    "./range": "./range.ts"
+    "./range": "./range.ts",
+    "./usage": "./usage.ts",
+    "./usage-address": "./usage-address.ts",
+    "./usage-chunk": "./usage-chunk.ts",
+    "./usage-ids": "./usage-ids.ts"
   }
 }

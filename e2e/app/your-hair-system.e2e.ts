@@ -3,7 +3,7 @@
 // Home is answered with the hair system they wear and an alert unread; each answer is held to the API's contract.
 
 import type { Page } from "@playwright/test";
-import { expect, test } from "../support.ts";
+import { expect, expectUsage, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { fittedClient } from "./fitted.ts";
 import { logIn, signIn } from "./signed-in.ts";
@@ -126,6 +126,7 @@ test("Your hair system gives its service visit's price", async ({ page }) => {
 
 test("the bell counts the alerts unread, and the inbox opens what each is about, marking them read", async ({
   page,
+  usage,
 }) => {
   const { next } = await wearing(page);
   const alerts = [
@@ -151,4 +152,5 @@ test("the bell counts the alerts unread, and the inbox opens what each is about,
 
   await today.getByRole("link").first().click();
   await expect(page).toHaveURL(new RegExp(`/visits/${next}$`));
+  await expectUsage(usage, ["alert_opened"]);
 });

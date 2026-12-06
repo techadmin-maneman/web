@@ -934,6 +934,8 @@ export const clients = {
       whatsapp_launches: "WhatsApp about launches",
     },
     states: { given: "Given", not_given: "Not given", withdrawn: "Withdrawn" },
+    /** Measuring their use of the app: on until they turn it off there, so On or Off rather than given. */
+    usage: { purpose: "App use measured", on: "On", off: "Off" },
     /**
      * Where each consent was given (docs/decisions/0094-where-a-consent-was-given.md). The board writes
      * "App" and "Site"; these name the place, short enough for its column.

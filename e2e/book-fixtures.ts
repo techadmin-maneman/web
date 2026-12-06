@@ -10,6 +10,9 @@ import { analyticsEvents, enterNumberCode, expect, fakeTurnstile, mockNumberCode
 export const SERVED = { pincode: "122018", served: true, area: "Sector 65", city: "Gurgaon" };
 export const UNSERVED = { pincode: "400050", served: false, area: "Bandra", city: "Mumbai" };
 
+/** The key PostHog measures a proved number's owner under, as a booking or a claim answers it. */
+export const PERSON_KEY = "0123456789abcdef0123456789abcdef";
+
 export const BOOKED = {
   state: "booked",
   date: "2026-09-25",
@@ -22,6 +25,7 @@ export const BOOKED = {
   invite: "unknown",
   one_visit: false,
   discount_code: null,
+  person_key: PERSON_KEY,
 };
 
 export const CODE = "RM4K7P";
@@ -225,7 +229,7 @@ export async function leadCalls(page: Page): Promise<Request[]> {
 }
 
 /** Book's answer for the press that counted the lead. */
-export const COUNTED = { status: 201, body: { counted: true } };
+export const COUNTED = { status: 201, body: { counted: true, person_key: PERSON_KEY } };
 
 /** Book's calls for a served pincode, answered in turn by `answers`, the last for every call after it. */
 export async function servedCalls(page: Page, answers: readonly Answer[] = [COUNTED]) {

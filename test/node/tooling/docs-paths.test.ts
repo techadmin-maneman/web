@@ -49,6 +49,7 @@ const DOCS = tracked("docs", "README.md", "CONTRIBUTING.md").filter(
       "docs/codebase-upgrade-plan.md",
       "docs/open-points-settled.md",
       "docs/hr/frappe-hr-plan.md",
+      "docs/posthog/PLAN.md",
     ].includes(file),
 );
 

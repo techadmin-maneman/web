@@ -15,6 +15,7 @@ import { dirname } from "node:path";
 import { parseArgs } from "node:util";
 import { gzipSync } from "node:zlib";
 import { isEnvironmentName, type EnvironmentName } from "../../src/config/environments.ts";
+import { usageChunkOf, type UsageChunk } from "../../packages/web-kit/usage-chunk.ts";
 import { assertPublishableContent, type ContentOwner } from "./content-gate.ts";
 
 export interface SpaBuild {
@@ -86,8 +87,16 @@ function everyScript(dist: string): string[] {
   // Only a local build's: any other carrying the page would count it, so nothing that ships is ever left out.
   const local = /[\\/]local$/.test(dist);
   return readdirSync(`${dist}/assets`)
-    .filter((file) => file.endsWith(".js") && !(local && file.startsWith(LOCAL_ONLY)))
+    .filter((file) => file.endsWith(".js") && !(local && file.startsWith(LOCAL_ONLY)) && usageChunkOf(file) === null)
     .map((file) => `${dist}/assets/${file}`);
+}
+
+/** PostHog's chunks, which no worker keeps, each with its own budget (packages/web-kit/usage-chunk.ts). */
+export function usageScripts(dist: string): { file: string; chunk: UsageChunk }[] {
+  return readdirSync(`${dist}/assets`).flatMap((file) => {
+    const chunk = usageChunkOf(file);
+    return chunk === null ? [] : [{ file: `${dist}/assets/${file}`, chunk }];
+  });
 }
 
 /** The scripts the page itself loads, and the modules it preloads with them, as "/assets/index-abc.js". */
@@ -179,4 +188,5 @@ export function buildSpa(build: SpaBuild, { environment, allowPlaceholders }: Bu
   heldTo(build.label, `${build.app} JavaScript`, gzipped(firstLoadScripts(dist, build.landing)), budget);
   const kept = build.precache === false ? [] : precachedScripts(dist);
   if (kept.length > 0) heldTo(build.label, `${build.app} precache`, gzipped(kept), PRECACHE_BUDGET_BYTES);
+  for (const { file, chunk } of usageScripts(dist)) heldTo(build.label, chunk.name, gzipped([file]), chunk.budgetBytes);
 }

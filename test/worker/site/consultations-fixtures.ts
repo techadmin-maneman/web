@@ -1,6 +1,7 @@
 // What the site booking tests share (consultations*.test.ts, public-availability.test.ts): a visitor, the address
 // they type, the site app and the pincodes it books at.
 
+import { expect } from "vitest";
 import { env } from "cloudflare:workers";
 import { appFor, fakeDependencies } from "../helpers.ts";
 
@@ -25,6 +26,9 @@ export const ADDRESS = {
   access_notes: "Gate 2, visitor parking",
 };
 
+/** The key PostHog measures a proved number's owner under (src/http/usage-key.ts), which every booking answers with. */
+export const PERSON_KEY: unknown = expect.stringMatching(/^[0-9a-f]{32}$/);
+
 /** What a booking of 23 September's morning is answered. */
 export const BOOKED_MORNING = {
   state: "booked",
@@ -39,6 +43,7 @@ export const BOOKED_MORNING = {
   invite: "unknown",
   one_visit: false,
   discount_code: null,
+  person_key: PERSON_KEY,
 };
 
 export const site = (settings = {}) => appFor("local", fakeDependencies(), settings, "public");

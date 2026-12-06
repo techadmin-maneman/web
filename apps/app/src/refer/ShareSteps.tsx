@@ -15,6 +15,7 @@ import { whatsappShare } from "@maneman/web-kit/whatsapp";
 import type { Refer } from "../api.ts";
 import { profile, refer } from "../content.ts";
 import { noticeUrl } from "../lib/notices.ts";
+import { usage } from "../lib/usage.ts";
 import { useSession } from "../session.ts";
 import { CardPreview, type Shown } from "./CardPreview.tsx";
 import { rewardOf } from "./reward.ts";
@@ -215,7 +216,11 @@ export function ShareStep({ flow, onClose }: StepProps) {
               onClick={(event) => {
                 // The card itself, captioned with the words, where the phone can send it; else the link.
                 const shared = withCard(navigator, file, message);
-                if (shared === null) return;
+                if (shared === null) {
+                  // WhatsApp opens on the words and the link: as far as the app can tell, sent.
+                  usage({ name: "invite_shared" });
+                  return;
+                }
                 event.preventDefault();
                 void flow.sharing(() => navigator.share(shared));
               }}

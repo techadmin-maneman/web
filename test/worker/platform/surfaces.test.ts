@@ -74,7 +74,7 @@ describe("the Worker, locally", () => {
   it.each(SURFACES.filter((surface) => surface !== "public"))(
     "answers every public route with a 404 on the %s host, even from its own origin",
     async (surface) => {
-      const routes = publicRoutes();
+      const routes = publicRoutes(surface);
       expect(routes.length).toBeGreaterThan(5);
 
       for (const { method, path } of routes) {
@@ -129,10 +129,15 @@ describe("byHost, on staging", () => {
  */
 const ON_EVERY_SURFACE = new Set(["/api/health", "/api/client-errors", "/api/csp-reports"]);
 
-function publicRoutes(): { method: string; path: string }[] {
+/** PostHog's calls, which the app's pages make to their own host as the site's do (src/routes/public/usage-forward.ts). */
+const ON_THE_CLIENT_HOST_TOO = new Set(["/api/usage/array/:token/config", "/api/usage/e/", "/api/usage/s/"]);
+
+function publicRoutes(surface: Surface): { method: string; path: string }[] {
   const seen = new Set<string>();
+  const shared = (path: string) =>
+    ON_EVERY_SURFACE.has(path) || (surface === "client" && ON_THE_CLIENT_HOST_TOO.has(path));
   return appFor()
-    .routes.filter((route) => route.method !== "ALL" && !ON_EVERY_SURFACE.has(route.path))
+    .routes.filter((route) => route.method !== "ALL" && !shared(route.path))
     .map((route) => ({ method: route.method, path: route.path.replace(/:[^/]+/g, "x") }))
     .filter((route) => {
       const key = `${route.method} ${route.path}`;

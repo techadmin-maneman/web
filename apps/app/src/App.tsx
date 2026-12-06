@@ -24,6 +24,7 @@ import { go, movedTo, redirect, routeOf, usePath, type Route } from "./route.ts"
 import { SessionContext } from "./session.ts";
 import { useKeptPush } from "./alerts/kept-push.ts";
 import { useRefusedLook } from "./photos/refused-look.ts";
+import { useUsage, type UsageSession } from "./lib/usage.ts";
 import { ErrorBoundary } from "./frame/ErrorBoundary.tsx";
 import { LoadFailed } from "./frame/LoadFailed.tsx";
 import { PageLoading } from "./frame/PageLoading.tsx";
@@ -62,6 +63,12 @@ type Session =
   | { readonly kind: "out"; readonly ended: boolean }
   | { readonly kind: "failed"; readonly booked: boolean }
   | { readonly kind: "in"; readonly me: Me; readonly offline: boolean };
+
+/** The session as PostHog is told of it: nothing while it is being checked, or could not be. */
+function usageSessionOf(session: Session): UsageSession | null {
+  if (session.kind === "in") return { kind: "in", key: session.me.person_key };
+  return session.kind === "out" ? { kind: "out" } : null;
+}
 
 function pageFor(route: Route) {
   switch (route.page) {
@@ -204,6 +211,7 @@ export function App({ linked }: { linked: LinkedLogin }) {
   useSessionEnd(signedIn, setSession);
   useConnection(setSession, refreshSoon);
   useKeptPush(signedIn);
+  useUsage(usageSessionOf(session));
   // A Home kept offline asks nothing of the API.
   useRefusedLook(session.kind === "in" && !session.offline ? session.me.look_to_show : null);
 

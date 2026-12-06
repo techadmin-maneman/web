@@ -39,6 +39,7 @@ function sampleBooking(state: "booked" | "requested" | "expired"): Booking {
     credits: state !== "expired",
     invite: state === "expired" ? "expired" : "valid",
     one_visit: false,
+    person_key: null,
   };
   return { result, mobile: SAMPLE.mobile, code: null, paysInApp: false };
 }

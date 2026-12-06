@@ -10,7 +10,7 @@ import { axeViolations } from "./a11y.ts";
 import { HOUSE_CARD } from "../src/config/house-card.ts";
 import type { Page, Request } from "@playwright/test";
 import { fillAddress } from "./address-form.ts";
-import { AGREE_TERMS, CONSULTATION_CONSENT as CONSENT } from "./book-fixtures.ts";
+import { AGREE_TERMS, CONSULTATION_CONSENT as CONSENT, PERSON_KEY } from "./book-fixtures.ts";
 import {
   analyticsCommands,
   analyticsEvents,
@@ -78,6 +78,7 @@ async function mockApi(page: Page, answers: Answers = {}): Promise<Request[]> {
         credits: true,
         invite: "valid",
         one_visit: false,
+        person_key: PERSON_KEY,
       },
     };
     return route.fulfill({ status: answer.status, json: answer.body });
@@ -278,6 +279,7 @@ test("a code we do not know still books, without the invite’s visits", async (
         credits: false,
         invite: "unknown",
         one_visit: false,
+        person_key: PERSON_KEY,
       },
     },
   });
@@ -369,6 +371,7 @@ test("a consultation nobody can book outright is confirmed as a request", async 
         credits: true,
         invite: "valid",
         one_visit: false,
+        person_key: PERSON_KEY,
       },
     },
   });
@@ -553,6 +556,7 @@ test("pressing again after a lost answer sends the same request key", async ({ p
       credits: true,
       invite: "valid",
       one_visit: false,
+      person_key: PERSON_KEY,
     };
     return route.fulfill({ status: 201, json: body });
   });
@@ -587,6 +591,7 @@ test("gives up on a request that never answers, says so, and sends it again unde
       credits: true,
       invite: "valid",
       one_visit: false,
+      person_key: PERSON_KEY,
     };
     return route.fulfill({ status: 201, json: body });
   });
@@ -641,6 +646,7 @@ test("an invite that has expired for this friend says so once the booking is mad
     arrives_by: null,
     area: SERVED.area,
     credits: false,
+    person_key: PERSON_KEY,
   };
   await mockApi(page, { consultation: { status: 201, body: { ...expired, invite: "expired", one_visit: false } } });
   await visit(page, `/r/${CODE}`);
@@ -692,6 +698,7 @@ test("offers the consultation alone or with the fit in one visit, and asks ops f
     credits: true,
     invite: "valid",
     one_visit: true,
+    person_key: PERSON_KEY,
   };
   const requests = await mockApi(page, { consultation: { status: 201, body: asked } });
   await visit(page, `/r/${CODE}`);
@@ -740,6 +747,7 @@ test("a consultation asked for, not booked, still offers the app, where the requ
     arrives_by: null,
     area: SERVED.area,
     credits: true,
+    person_key: PERSON_KEY,
   };
   await mockApi(page, { consultation: { status: 201, body: { ...requested, invite: "valid", one_visit: false } } });
   await visit(page, `/r/${CODE}`);

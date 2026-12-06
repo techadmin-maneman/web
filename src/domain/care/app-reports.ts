@@ -8,6 +8,7 @@ import { indiaDate } from "../../lib/india-time.ts";
 import { guaranteeUntil } from "../../policy/fit-guarantee.ts";
 import { reportReference, reportReferenceSql, type ProblemCategory } from "../../policy/problems.ts";
 import { warrantyEndsOn } from "../../policy/purchasing.ts";
+import { usageEventRow } from "../attribution/usage-events.ts";
 import { carePersonStatement } from "./care-people.ts";
 import { chatOpened, FROM_APP } from "./chat-opened.ts";
 import { fileInbound } from "./inbox.ts";
@@ -177,6 +178,7 @@ export async function reportProblem(db: D1Database, report: ProblemReport): Prom
       .bind(id, report.mobileE164),
     // The thread's Care person, as a message filed from WhatsApp is given one.
     carePersonStatement(db, report.personId, report.at),
+    usageEventRow(db, { event: "issue_raised", subjectId: id, personId: report.personId, at: report.at.toISOString() }),
   ]);
   return { id, number: recorded?.results[0]?.number ?? 0 };
 }

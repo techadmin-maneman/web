@@ -11,7 +11,7 @@ import { useLoad } from "@maneman/ui/useLoad";
 import { longDate } from "@maneman/web-kit/dates";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { useCallback, type ReactNode } from "react";
-import { type Consent } from "../api.ts";
+import { type Consent, type UsageChoice } from "../api.ts";
 import { clients } from "../content.ts";
 import { useAccess } from "../lib/access.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
@@ -56,6 +56,22 @@ function ConsentRow({ consent }: { consent: Consent }) {
   );
 }
 
+/** Measuring their use of the app: on until they turn it off in the app's profile, the only place it is changed. */
+function UsageRow({ usage }: { usage: UsageChoice }) {
+  return (
+    <tr>
+      <th scope="row" className={styles.purpose}>
+        {copy.usage.purpose}
+      </th>
+      <td className={classes(styles.state, usage.measured ? "" : styles.withdrawn)}>
+        {usage.measured ? copy.usage.on : copy.usage.off}
+      </td>
+      <td className={styles.date}>{usage.at === null ? clients.unknown : longDate(usage.at)}</td>
+      <td className={styles.source}>{usage.at === null ? clients.unknown : copy.sources.app_profile}</td>
+    </tr>
+  );
+}
+
 /** Everything held about the client, as their app downloads it, for Care to send them when they ask. */
 function ExportData({ clientId }: { clientId: string }) {
   if (!useAccess().mayCall("GET /api/clients/{id}/export.html")) return null;
@@ -75,7 +91,7 @@ export function Consents({ clientId, name, onErased }: { clientId: string; name:
   if (loaded.state === "loading") return <PanelLoading />;
   if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
 
-  const { consents, deletion } = loaded.value;
+  const { consents, deletion, usage } = loaded.value;
   return (
     <Panel titleId="client-consents" title={copy.title}>
       <Table className={shared.table}>
@@ -94,6 +110,7 @@ export function Consents({ clientId, name, onErased }: { clientId: string; name:
             .map((consent) => (
               <ConsentRow key={consent.purpose} consent={consent} />
             ))}
+          <UsageRow usage={usage} />
         </tbody>
       </Table>
       <div className={form.group}>

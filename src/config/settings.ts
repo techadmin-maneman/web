@@ -15,6 +15,7 @@ import { ENABLED_SURFACES, type EnvironmentName } from "./environments.ts";
 import { type GstRegistration } from "./gst.ts";
 import { Reader, type Env } from "./env-reader.ts";
 import type { VapidKeys } from "./web-push.ts";
+import { readUsageSettings, type UsageSettings } from "./usage-settings.ts";
 import {
   type ProvidersRead,
   readAccess,
@@ -279,6 +280,8 @@ export interface Settings {
    * and only the API can trace it back. Null unless ANALYTICS_PROVIDER is "supabase".
    */
   readonly analytics: { readonly clientKeySecret: string | null };
+  /** PostHog, for the milestones from our own records (docs/posthog/DESIGN.md). */
+  readonly usage: UsageSettings;
   readonly login: LoginSettings;
   readonly tryon: TryonSettings;
   /** The key pair the technicians' pushes are signed with; null where none is set, and no push is sent. */
@@ -313,11 +316,15 @@ const readSwitches = (read: Reader) => ({
   payBeforeFit: read.flag("PAY_BEFORE_FIT"),
 });
 
-/** What the Worker sends from the cron: the technicians' pushes, conversions to the ad platforms, and leave to HR. */
+/**
+ * What the Worker sends from the cron: the technicians' pushes, conversions to the ad platforms, leave to HR, and the
+ * milestones to PostHog.
+ */
 const readSenders = (read: Reader, providers: ProvidersRead, environment: EnvironmentName | undefined) => ({
   push: readPush(read),
   conversions: readConversions(read, providers, environment),
   frappe: readFrappe(read, providers, environment),
+  usage: readUsageSettings(read, providers, environment),
 });
 
 export function readSettings(
@@ -410,10 +417,14 @@ export function readSettings(
 /** The stub copy's key secret, for local runs and tests; a real copy never uses it. */
 const STUB_CLIENT_KEY = "the stub reporting copy, which no one reads";
 
-/** The reporting copy's key secret, long enough that a key cannot be guessed back to a person. */
+/**
+ * The reporting copy's key secret, long enough that a key cannot be guessed back to a person. PostHog's keys are made
+ * with it too (src/domain/analytics/usage-key.ts), so the two read side by side.
+ */
 function readClientKeySecret(read: Reader, providers: ProvidersRead): string | null {
-  if (providers.ANALYTICS_PROVIDER === "stub") return STUB_CLIENT_KEY;
-  if (providers.ANALYTICS_PROVIDER !== "supabase") return null;
+  const { ANALYTICS_PROVIDER: copy, POSTHOG_PROVIDER: posthog } = providers;
+  if (copy !== "supabase" && posthog !== "posthog")
+    return copy === "stub" || posthog === "stub" ? STUB_CLIENT_KEY : null;
   const secret = read.text("ANALYTICS_CLIENT_KEY");
   if (secret.length < 32) read.problems.push("ANALYTICS_CLIENT_KEY must be at least 32 characters");
   return secret;

@@ -10,7 +10,7 @@ import { TURNSTILE_TEST_TOKEN, verifyTurnstile, type TurnstileResult } from "../
 import { ALERT_WORDS } from "../config/alert-words.ts";
 
 interface Visitor {
-  /** For Turnstile only; never stored or logged. */
+  /** For Turnstile, and for PostHog to place a visit by (src/routes/public/usage-forward.ts); never stored or logged. */
   readonly ip: string | null;
   readonly ipHash: string;
 }

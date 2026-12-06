@@ -77,6 +77,7 @@
     "@hono/zod-openapi": "1.6.3",
     "hono": "4.13.18",
     "postgres": "3.4.9",
+    "posthog-js": "1.456.7",
     "preact": "10.29.8",
     "zod": "4.6.6"
   },

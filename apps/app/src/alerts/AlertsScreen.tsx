@@ -18,6 +18,7 @@ import { api, type ClientAlert as Alert } from "../api.ts";
 import { alerts, alertWords, profile, titles } from "../content.ts";
 import { PageFailed } from "../frame/PageFailed.tsx";
 import { AppLink, Shell } from "../frame/Shell.tsx";
+import { usage } from "../lib/usage.ts";
 import { useSession } from "../session.ts";
 import { alertIcon } from "./alert-icons.ts";
 import { PhoneAlerts } from "./PhoneAlerts.tsx";
@@ -101,6 +102,7 @@ export function AlertsScreen() {
   const opened = loaded.state === "loaded";
   useEffect(() => {
     if (!opened) return;
+    usage({ name: "alert_opened" });
     void api.readAlerts().then((answer) => {
       // Home is read again, so the bell's count is the inbox's.
       if (answer.ok) refresh.current();

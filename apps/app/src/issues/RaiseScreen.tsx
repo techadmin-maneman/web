@@ -15,6 +15,7 @@ import { ISSUE_CATEGORIES, issues, missing, profile, titles } from "../content.t
 import { Shell } from "../frame/Shell.tsx";
 import { go } from "../route.ts";
 import { careHoursOf } from "../lib/counts.ts";
+import { usage } from "../lib/usage.ts";
 import { useSession } from "../session.ts";
 import { RaisePhotos } from "./RaisePhotos.tsx";
 import { RaiseVisit } from "./RaiseVisit.tsx";
@@ -52,6 +53,7 @@ async function sent(report: { about: Category; visit: string | null; text: strin
   if (!answer.ok) return answer.status === 429 ? issues.raise.limited : issues.raise.failed;
   // Filed: the same words sent again are another report, under a key of their own.
   lastSent = null;
+  usage({ name: "issue_reported" });
   const { reference } = answer.body;
   let photosFailed = false;
   for (const photo of report.photos) {

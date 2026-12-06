@@ -7,6 +7,7 @@ import { appFor, d1TripsOf, fakeDependencies, markDatabase, NOW, phaseOneLead, r
 import { syntheticJpeg } from "../tryon-fixtures.ts";
 import { MOBILE, NAMES, type Visit, booked, done, PHOTOS, utc, cookie, signIn } from "./client-visits-fixtures.ts";
 import { aGenericFirstFit } from "../fixtures/index.ts";
+import { recordUsageChoice } from "../../../src/domain/analytics/usage-choice.ts";
 
 /** The most round trips to D1 Home may wait on in turn. It waited on 17 when each read waited for the one before. */
 const ME_TRIPS = 6;
@@ -303,6 +304,25 @@ describe("GET /api/me's prompt and invoice line", () => {
 
     expect((await answer.json<{ consultation: unknown }>()).consultation).not.toBeNull();
     expect(d1TripsOf(answer)).toBeLessThanOrEqual(ME_TRIPS);
+  });
+});
+
+// The key the app measures a signed-in client under in PostHog (docs/posthog/DESIGN.md).
+describe("GET /api/me's usage key", () => {
+  it("puts the key on Home, and none once the client turns measurement off", async () => {
+    await seed([booked("ap-next")]);
+    await signIn();
+    const key = async () => (await (await get("/api/me")).json<{ person_key: string | null }>()).person_key;
+    expect(await key()).toMatch(/^[0-9a-f]{32}$/);
+
+    const person = await env.DB.prepare("SELECT id FROM people WHERE mobile_e164 = ?1").bind(MOBILE).first("id");
+    await recordUsageChoice(env.DB, {
+      personId: String(person),
+      measured: false,
+      source: "app_profile",
+      at: NOW,
+    }).run();
+    expect(await key()).toBeNull();
   });
 });
 

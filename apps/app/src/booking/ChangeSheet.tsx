@@ -17,6 +17,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { api, type BookableType, type CancelTerms, type Me, type MoveTerms } from "../api.ts";
 import { booking, change, states } from "../content.ts";
 import { focusIfLost } from "@maneman/ui/arrival";
+import { usage } from "../lib/usage.ts";
 import { whatsappWith } from "../lib/whatsapp.ts";
 import { useSession } from "../session.ts";
 import { BookingSheet } from "./lazy-sheet.tsx";
@@ -164,6 +165,13 @@ const stepOfRefusal = (code: string): Step => ({
   kind: code === "not_changeable" || code === "not_bookable" ? "unchangeable" : "broken",
 });
 
+/** Cancels the visit, as the terms shown gave notice; one cancelled is counted. */
+async function cancelVisit(id: string, notice: CancelTerms["notice"]) {
+  const answer = await api.cancel(id, notice);
+  if (answer.ok) usage({ name: "visit_cancelled" });
+  return answer;
+}
+
 export function ChangeSheet(props: {
   visit: ChangingVisit;
   start: "move" | "cancel";
@@ -208,7 +216,7 @@ export function ChangeSheet(props: {
   const cancel = (terms: CancelTerms) =>
     once(async () => {
       setProblem(null);
-      const answer = await api.cancel(visit.id, terms.notice);
+      const answer = await cancelVisit(visit.id, terms.notice);
       if (answer.ok) {
         changed.current = "cancelled";
         setStep({ kind: "cancelled", terms: answer.body });

@@ -1,7 +1,7 @@
 // The readable copy's parts for what a client agreed to: each consent, and each time they agreed to the terms
 // (./my-data.ts).
 
-import { text, time, words, yesNo, type Part } from "./my-data-fields.ts";
+import { code, text, time, words, yesNo, type Part } from "./my-data-fields.ts";
 
 export const CONSENTS_PART: Part = {
   title: "What you agreed to",
@@ -12,6 +12,43 @@ export const CONSENTS_PART: Part = {
     source: words("Where"),
     created_at: time("When"),
   },
+};
+
+const USAGE_CHOICES_PART: Part = {
+  title: "Measuring how you use the app",
+  fields: {
+    measured: yesNo("Measured"),
+    source: words("Where"),
+    created_at: time("When"),
+  },
+};
+
+const USAGE_KEYS_PART: Part = {
+  title: "The key your use of our site and app is measured under",
+  fields: {
+    usage_key: code("Key"),
+    created_at: time("Made"),
+    forgotten_at: time("Forgotten"),
+  },
+};
+
+const USAGE_EVENTS_PART: Part = {
+  title: "Your visits, payments and issues, for PostHog",
+  fields: {
+    event: words("What happened"),
+    occurred_at: time("When"),
+    by_link: yesNo("Paid by a payment link"),
+    state: words("Sent"),
+    sent_at: time("Sent at"),
+    created_at: time("Recorded"),
+  },
+};
+
+/** Measuring their use of our site and app: whether they are, the key it is under, and what PostHog was told. */
+export const USAGE_PARTS = {
+  usage_choices: USAGE_CHOICES_PART,
+  usage_keys: USAGE_KEYS_PART,
+  usage_events: USAGE_EVENTS_PART,
 };
 
 export const TERMS_PART: Part = {

@@ -2,7 +2,7 @@
 
 Every decision this repository was built on, oldest first. A record says what was decided and why, and is not rewritten to say something else: a later record changes it, and says so in its own header (ADR 0001). **Changed by** gathers those later records, from either side, so an old record's reader knows to read on. How each part of the business works today, with the few records that still govern it, is on its page in [how it works](../how-it-works/README.md).
 
-This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0366. 0090 and 0091 and 0356 were taken for records never written, and stay unused.
+This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0367. 0090 and 0091 and 0356 were taken for records never written, and stay unused.
 
 ## By topic
 
@@ -60,6 +60,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 - [0355](0355-converted-clients-audiences.md) Converted clients lists on Google and Meta
 - [0362](0362-tryon-look-shared.md) A try-on look shared, a retargeting signal and never a lead
 - [0364](0364-glyphs-from-lucide.md) Glyphs from Lucide: four in the house set, and the console's navigation
+- [0365](0365-posthog.md) PostHog measures the site and the client app
 
 ### Booking and visits
 
@@ -396,7 +397,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 - [0343](0343-each-route-names-its-area.md) Each route names its area alone
 - [0347](0347-a-pincodes-neighbourhoods.md) A pincode's neighbourhoods
 - [0350](0350-the-consoles-speed.md) The console's speed
-- [0365](0365-console-columns-by-what-they-hold.md) The console's table columns, as wide as what they hold
+- [0366](0366-console-columns-by-what-they-hold.md) The console's table columns, as wide as what they hold
 
 ## Every decision, oldest first
 
@@ -763,4 +764,5 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0362](0362-tryon-look-shared.md) | A try-on look shared, a retargeting signal and never a lead | 2026-12-03 | accepted, on the owner's rulings of 3 December 2026 |  |
 | [0363](0363-the-number-proved-and-the-area-first.md) | The number proved and the area on /book's first page | 2026-12-06 | accepted, on the owner's approval of 4 December 2026 |  |
 | [0364](0364-glyphs-from-lucide.md) | Glyphs from Lucide: four in the house set, and the console's navigation | 2026-12-06 | accepted, on the owner's brief of 6 December 2026 and their rulings that day |  |
-| [0365](0365-console-columns-by-what-they-hold.md) | The console's table columns, as wide as what they hold | 2026-12-06 | accepted, on the owner's ruling of 6 December 2026 |  |
+| [0365](0365-posthog.md) | PostHog measures the site and the client app | 2026-12-06 | accepted, on the owner's rulings of 6 December 2026 |  |
+| [0366](0366-console-columns-by-what-they-hold.md) | The console's table columns, as wide as what they hold | 2026-12-06 | accepted, on the owner's ruling of 6 December 2026 |  |

@@ -39,6 +39,7 @@ In `wrangler.jsonc`, read at startup and checked by the startup guard (`src/conf
 | `META_CAPI_PROVIDER` | `stub` | `meta` | `meta` |
 | `PAYMENTS_PROVIDER` | `stub` | `razorpay` | `razorpay` |
 | `PAY_BEFORE_FIT` | `false` | `true` | `true` |
+| `POSTHOG_PROVIDER` | `stub` | `stub` | `posthog` |
 | `RAZORPAY_KEY_ID` | — | `rzp_test_Tz0U9jnWcW6ZYU` | `rzp_live_U6iXxdrFzIWtgM` |
 | `REFERRER_NAME_ON_INVITE` | `true` | `true` | `true` |
 | `RENDER_DAILY_CEILING` | `20` | `20` | `40` |
@@ -101,6 +102,7 @@ Set with `wrangler secret put` in each environment (docs/provisioning.md); never
 - `MSG91_SMS_TEMPLATE_ID`
 - `MSG91_WEBHOOK_TOKEN`
 - `OTP_PEPPER`
+- `POSTHOG_API_KEY`
 - `RAZORPAY_KEY_SECRET`
 - `RAZORPAY_WEBHOOK_SECRET`
 - `RESULT_SIGNING_KEY`

@@ -30844,6 +30844,11 @@ export interface components {
                 requested_at: string;
                 decided_at: string | null;
             } | null;
+            /** @description Whether their use of the app is measured, on until they turn it off in the app, and when they last changed it: null while they never have. */
+            usage: {
+                measured: boolean;
+                at: string | null;
+            };
         };
         CreditBalance: {
             visits: number;

@@ -6,7 +6,7 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { consultationBody, lastBookableDay } from "../../../scripts/lib/test-booking.ts";
 import { captureLogs, fakeQueue, markDatabase, NOW, provedNumberCode, request, withProof } from "../helpers.ts";
-import { ADDRESS, pincode, VISITOR, post, site } from "./consultations-fixtures.ts";
+import { ADDRESS, pincode, VISITOR, post, site, PERSON_KEY } from "./consultations-fixtures.ts";
 
 /**
  * The most round trips to D1 a booking from the site may wait on in turn. It waited on 14 when each read waited for the
@@ -23,6 +23,9 @@ const BOOKING_TRIPS = 9;
 
 /** The lead's touch: written with the visitor's, then the client's first and last touch (ADR 0288). */
 const TOUCH_TRIPS = 2;
+
+/** The key PostHog measures the number's owner under, kept once the booking is written (src/http/usage-key.ts). */
+const USAGE_KEY_TRIPS = 1;
 
 beforeEach(async () => {
   await markDatabase();
@@ -67,6 +70,7 @@ describe("POST /api/consultation", () => {
       invite: "unknown",
       one_visit: false,
       discount_code: null,
+      person_key: PERSON_KEY,
     });
     expect(crm.sent).toEqual([{ lead_id: expect.any(String) as string, request_id: expect.any(String) as string }]);
     const visit = await env.DB.prepare("SELECT type, status, window_start FROM appointments").all();
@@ -125,7 +129,7 @@ describe("POST /api/consultation", () => {
     vi.restoreAllMocks();
 
     expect(answer.status).toBe(201);
-    expect(line?.d1_trips).toBeLessThanOrEqual(CONSULTATION_TRIPS + BOOKING_TRIPS + TOUCH_TRIPS);
+    expect(line?.d1_trips).toBeLessThanOrEqual(CONSULTATION_TRIPS + BOOKING_TRIPS + TOUCH_TRIPS + USAGE_KEY_TRIPS);
   });
 
   // The staging check and the load test book this way (scripts/staging/staging-lead.ts, scripts/staging/load-test-leads.ts).
@@ -250,6 +254,7 @@ describe("POST /api/consultation", () => {
       invite: "unknown",
       one_visit: false,
       discount_code: null,
+      person_key: PERSON_KEY,
     });
     expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM appointments").first()).toEqual({ n: 0 });
     expect(crm.sent).toHaveLength(1);
