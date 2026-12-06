@@ -28,7 +28,7 @@ const STYLE = `
   dl + dl { padding-top: 1rem; border-top: 1px dashed ${PAGE_COLOURS["--paper-line"]}; }
   dl div { display: contents; }
   dt, .quiet { color: ${PAGE_COLOURS["--text-muted"]}; }
-  dd { margin: 0; overflow-wrap: anywhere; }
+  dd { margin: 0; overflow-wrap: anywhere; white-space: pre-line; }
 `;
 
 /** The whole page, from what readPersonData gave. */
@@ -159,19 +159,19 @@ function purposesOf(stored: string): string {
 }
 
 /**
- * The words a notice's version showed; a version no notice has, such as an erasure's withdrawal, as words. A one-line
- * notice whose section's words the page gave already, as a try-on's photograph and gate notices share, in its consents
- * and its try-ons alike, gives its line.
+ * The words a notice's version showed, each of its parts on a line of its own; a version no notice has, such as an
+ * erasure's withdrawal, as words. A one-line notice whose section's words the page gave already, as a try-on's
+ * photograph and gate notices share, in its consents and its try-ons alike, gives its line.
  */
 function noticeText(version: string, sectionsGiven: Set<string>): string {
   const notice = NOTICES.find((each) => each.version === version);
   if (notice === undefined) return wordsOf(version);
   const [line = "", ...section] = notice.text;
-  if (!("line" in notice) || section.length === 0) return notice.text.join(" ");
+  if (!("line" in notice) || section.length === 0) return notice.text.join("\n");
   const words = section.join("\n");
   if (sectionsGiven.has(words)) return line;
   sectionsGiven.add(words);
-  return notice.text.join(" ");
+  return notice.text.join("\n");
 }
 
 const ESCAPES: Readonly<Record<string, string>> = {
