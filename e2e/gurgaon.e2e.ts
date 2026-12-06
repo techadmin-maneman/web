@@ -379,6 +379,7 @@ test("says why no new code came after a wrong one, marking the boxes only for th
   await form.mobile.fill("9810000000");
   await form.press(booking.next);
   await expect(form.code).toBeFocused();
+  const titleAt = await top(form.title);
   const wrong = { verified: false, attempts_left: 2 };
   await page.route("**/api/number-code/verify", (route) => route.fulfill({ json: wrong }), { times: 1 });
   await form.code.fill("000000");
@@ -390,6 +391,7 @@ test("says why no new code came after a wrong one, marking the boxes only for th
   await expect(form.part.getByText(referral.errors.rateLimited)).toBeVisible();
   await expect(form.part.getByText(numberCode.wrong(2))).toHaveCount(0);
   await expect(form.code).toHaveAttribute("aria-invalid", "false");
+  expect(await top(form.title)).toBe(titleAt);
 });
 
 // While Continue sends, it says so as /book's does, at the width it had: Back above it stays where it was.
@@ -448,6 +450,43 @@ test("leaves room beneath the step only for a challenge Cloudflare shows", async
   await expect(box).toHaveAttribute("data-challenge");
   expect(await gap()).toBe(8);
   expect(await top(form.title)).toBe(titleAt);
+});
+
+// A challenge Cloudflare showed stays drawn through every step after it, beneath the step's fields, and the form's floor
+// grows by it once, so no step after it moves the hero.
+test("keeps a challenge beneath every step after it shows, moving nothing", async ({ page }) => {
+  await mockApi(page);
+  await openGurgaon(page);
+  const form = heroForm(page);
+  await form.name.click();
+  const box = form.part.locator("div:has(> div > input[name=cf-turnstile-response])");
+  await expect(box).toBeAttached();
+  await page.evaluate(() => {
+    const fake = window as unknown as { turnstileChallenge: () => void; turnstileAnswer: () => void };
+    fake.turnstileChallenge();
+    fake.turnstileAnswer();
+  });
+  await expect(box).toHaveAttribute("data-challenge");
+  const titleAt = await top(form.title);
+  const beneath = async (field: Locator) => {
+    const above = await field.boundingBox();
+    expect((await box.boundingBox())?.y).toBeGreaterThan((above?.y ?? 0) + (above?.height ?? 0));
+    expect(await top(form.title)).toBe(titleAt);
+  };
+
+  await form.name.fill("Test Visitor");
+  await form.press(booking.next);
+  await beneath(form.mobile);
+  await form.mobile.fill("9810000000");
+  await form.press(booking.next);
+  await beneath(form.code);
+  await form.code.fill(NUMBER_CODE);
+  await form.press(booking.confirmNumber);
+  await beneath(form.pincode);
+  await form.pincode.fill(SERVED.pincode);
+  await form.press(referral.pincode.check);
+  await expect(form.part.getByText(`We come to ${SERVED.area}`)).toBeVisible();
+  await beneath(form.button(booking.start));
 });
 
 // A visitor who knows their area by its name sees every area it matches, below the hero, and can pick the last.

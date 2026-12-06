@@ -17,7 +17,7 @@ import { formatMobileField } from "@maneman/web-kit/mobile";
 import { isPersonName, MOST_NAME_LENGTH } from "@maneman/web-kit/names";
 import { LANDING_LINE } from "@rules/config/notices.ts";
 import type { ComponentChildren } from "preact";
-import { useEffect, useState } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
 import { referral } from "../../content/referral.ts";
 import { booking, hero, numberCode as codeWords, tryOn } from "../../content/site.ts";
 import type { PincodeAnswer } from "../../lib/api.ts";
@@ -288,6 +288,28 @@ function AnswerStep(props: { first: FirstStep; pincode: ReturnType<typeof usePin
   );
 }
 
+/**
+ * The height Cloudflare's box is drawn at, given to the form as the consent bar gives its own: a challenge, once shown,
+ * stays through every step after, so the form's floor grows by it and no step change moves the hero.
+ */
+function useChallengeRoom(
+  form: { readonly current: HTMLDivElement | null },
+  box: { readonly current: HTMLDivElement | null },
+) {
+  useEffect(() => {
+    const floor = form.current;
+    const drawn = box.current;
+    if (floor === null || drawn === null) return;
+    const seen = new ResizeObserver(() => {
+      floor.style.setProperty("--hero-challenge-h", `${String(drawn.offsetHeight)}px`);
+    });
+    seen.observe(drawn);
+    return () => {
+      seen.disconnect();
+    };
+  }, [form, box]);
+}
+
 /** Where the form is: the step asked for, unless /book's first step has gone past the number. */
 function stepAt(asking: "name" | "mobile" | "past", first: FirstStep, answer: PincodeAnswer | null): Step {
   // A name the API refused is asked again.
@@ -312,6 +334,8 @@ export default function HeroForm(props: { turnstileSiteKey: string }) {
   // The field a press moved the form to, focused once it is drawn; /book's first step moves focus past the number.
   const [focusTo, setFocusTo] = useState<{ id: string } | null>(null);
   const at = stepAt(asking, first, pincode.answer);
+  const floor = useRef<HTMLDivElement>(null);
+  useChallengeRoom(floor, first.form.box);
 
   useEffect(() => {
     if (focusTo !== null) document.getElementById(focusTo.id)?.focus();
@@ -343,8 +367,8 @@ export default function HeroForm(props: { turnstileSiteKey: string }) {
 
   const person = at === "name" || at === "mobile" || at === "code";
   return (
-    <div class={styles.form}>
-      {/* One form for the name, the number and the code, which the Turnstile widget is made in. */}
+    <div ref={floor} class={styles.form}>
+      {/* One form for the name, the number and the code, which the Turnstile widget is made for. */}
       <form ref={first.form.element} class={person ? styles.step : undefined} onSubmit={submit} noValidate>
         {at === "name" && <NameStep first={first} tried={nameTried} />}
         {at === "mobile" && (
@@ -363,12 +387,13 @@ export default function HeroForm(props: { turnstileSiteKey: string }) {
             }}
           />
         )}
-        <div ref={first.form.box} class={styles.turnstile} />
       </form>
       {at === "pincode" && <PincodeStep pincode={pincode} />}
       {at === "answer" && pincode.answer !== null && (
         <AnswerStep first={first} pincode={pincode} answer={pincode.answer} />
       )}
+      {/* Beneath whichever step shows, after its fields: a challenge stays drawn once Cloudflare has shown one. */}
+      <div ref={first.form.box} class={styles.turnstile} />
     </div>
   );
 }

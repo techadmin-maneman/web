@@ -106,9 +106,15 @@
 }
 
 /* Cloudflare's challenge, should it ask the visitor to act, and its answer after, as far beneath the step as /book
-   draws it. Its box holds the hidden token from the first focus: a margin for the token alone would pass the floor. */
+   draws it. Its box holds the hidden token from the first focus, so it takes no room until something is drawn. Once
+   drawn it stays through every step, so the floor grows by it (its height from ./HeroForm.tsx) and no step change
+   moves the hero. No margin beneath: the form's foot would let it through. */
 .turnstile[data-challenge] {
-  margin-block: var(--sp-8);
+  margin-top: var(--sp-8);
+}
+
+.form:has(> .turnstile[data-challenge]) {
+  min-height: calc(var(--hero-form-min-h) + var(--sp-8) + var(--hero-challenge-h));
 }
 
 /* A phone's buttons are squares holding the arrow; a laptop's carry their words. */

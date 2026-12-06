@@ -54,7 +54,9 @@ approved on 6 December 2026: `design/site-redesign/boards/PhoneCity.dc.html` and
    wrong field that is on screen gets the focus without a scroll (`site/src/islands/useInvalidFocus.ts`). While a
    step's button sends, /book's sending mark takes its word's place, as in a phone's square, so the button keeps its
    width. Cloudflare's box, which holds its token from the first focus, takes room only while its widget shows, a
-   challenge or its answer: Turnstile then marks it `data-challenge` (`packages/web-kit/turnstile.ts`).
+   challenge or its answer: Turnstile then marks it `data-challenge` (`packages/web-kit/turnstile.ts`). It sits
+   beneath whichever step shows, and once drawn it stays through every step after, so the floor grows by it once and
+   no step change moves the hero.
 8. **The cookie bar waits for the hero.** On a phone it covered the form's line and its errors. On a page whose hero
    books, the bar asks once the hero has scrolled away, as the foot bar shows (owner, 6 December 2026). Tracking starts
    as it does on every page, and Cookie choices in the footer still brings the bar back at once.
