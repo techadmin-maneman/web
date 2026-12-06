@@ -5,6 +5,7 @@
 
 import { randomUUID } from "node:crypto";
 import type { Page } from "@playwright/test";
+import { USAGE_SETTLE_MS } from "../../packages/web-kit/usage.ts";
 import { usageChunkOf } from "../../packages/web-kit/usage-chunk.ts";
 import { login, profile, titles } from "../../apps/app/src/content.ts";
 import {
@@ -101,6 +102,35 @@ test("a session found ended when the app opens starts a new person too", async (
   const next = await identified(usage, await nextClientSignsIn(page));
   expect(next.properties.$anon_distinct_id).not.toBe(await first);
   expect(next.properties.$anon_distinct_id).not.toBe(before.properties.$anon_distinct_id);
+});
+
+// Turned off on another phone, or in another browser on this one: the app opening here is given no key, and PostHog
+// starts stopped, though this browser's PostHog last measured the client.
+test("a client who turned measurement off elsewhere is not measured when the app opens", async ({ page, usage }) => {
+  await page.goto("/");
+  await expectUsage(usage, ["$pageview"]);
+  await identified(usage, await nextClientSignsIn(page));
+
+  const turnedOff = await page.evaluate(async () => {
+    const answer = await fetch("/api/me/usage-measurement", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ measured: false }),
+    });
+    return answer.status;
+  });
+  expect(turnedOff).toBe(200);
+  const opened = await page.evaluate(() => Date.now());
+  await page.reload();
+  await expect(page.getByRole("navigation").getByRole("link", { name: titles.photos })).toBeVisible();
+
+  // Long enough for PostHog to have started, then a tap and a scroll.
+  await page.waitForTimeout(USAGE_SETTLE_MS + 3_000);
+  await page.getByRole("heading", { level: 1 }).click();
+  await page.mouse.wheel(0, 600);
+  await page.waitForTimeout(FLUSH_MS);
+  const sentSince = usageEvents(usage).filter(({ timestamp }) => Date.parse(timestamp) >= opened);
+  expect(sentSince.map(({ event }) => event)).toEqual([]);
 });
 
 test("each switch in Privacy is counted, and measurement turned off stops PostHog at once", async ({ page, usage }) => {

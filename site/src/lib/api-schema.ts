@@ -1162,7 +1162,7 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description Taken. A client's proved number gets this answer too, not counted, and nothing is written of them. */
+                /** @description Taken, with the key the proved number is measured under. A client's proved number gets this answer too, not counted: nothing is written of them but that key. */
                 201: {
                     headers: {
                         [name: string]: unknown;
@@ -3325,6 +3325,24 @@ export interface paths {
                         });
                     };
                 };
+                /** @description forbidden_origin: sent from another site's page */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "forbidden_origin";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
                 /** @description not_found: PostHog is switched off here */
                 404: {
                     headers: {
@@ -3436,6 +3454,24 @@ export interface paths {
                         });
                     };
                 };
+                /** @description forbidden_origin: sent from another site's page */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "forbidden_origin";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
                 /** @description not_found: PostHog is switched off here */
                 404: {
                     headers: {
@@ -3537,6 +3573,24 @@ export interface paths {
                             error: {
                                 /** @enum {string} */
                                 code: "invalid_request";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description forbidden_origin: sent from another site's page */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "forbidden_origin";
                             } & {
                                 [key: string]: unknown;
                             };

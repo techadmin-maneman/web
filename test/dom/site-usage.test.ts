@@ -203,6 +203,15 @@ describe("a visitor whose number was proved", () => {
     }
   });
 
+  // Nothing is measured under it while they decline, so none is kept.
+  it("keeps no key for a visitor who declined, and lets go of whoever this browser was joined to", () => {
+    localStorage.setItem(CONSENT_KEY, "denied");
+    provedVisitor(KEY);
+    expect(usage.identifyUsage).not.toHaveBeenCalled();
+    expect(usage.forgetUsage).toHaveBeenCalled();
+    expect(localStorage.getItem(KEY_KEPT)).toBeNull();
+  });
+
   it("asks nothing of the API once the visitor has declined", () => {
     localStorage.setItem(KEY_KEPT, KEY);
     localStorage.setItem(CONSENT_KEY, "denied");
@@ -215,8 +224,11 @@ describe("a visitor whose number was proved", () => {
 
 describe("the cookie bar", () => {
   it("stops PostHog at a Decline, and lets it go on at an Accept", () => {
+    localStorage.setItem(KEY_KEPT, KEY);
     answerConsent("denied");
     expect(usage.stopUsage).toHaveBeenCalledTimes(1);
+    // The key a proved number is measured under goes too: nothing is kept for measuring once they decline.
+    expect(localStorage.getItem(KEY_KEPT)).toBeNull();
     answerConsent("granted");
     expect(usage.resumeUsage).toHaveBeenCalledTimes(1);
   });

@@ -166,6 +166,37 @@ test("a proved number in an area we serve is joined to its key before anything i
   await expect.poll(identified, { timeout: 15_000 }).toBe(PERSON_KEY);
 });
 
+// A test record, or a client who turned measurement off, presses Book with PostHog running, and the API gives no key:
+// whoever PostHog held is let go, and nothing more is sent from the page, whatever the cookie bar was told.
+for (const declined of [false, true]) {
+  test(`a proved number with no key stops PostHog for the rest of the page${declined ? ", a Decline kept" : ""}`, async ({
+    page,
+  }) => {
+    if (!declined) await answered(page);
+    const traffic = usageTraffic(page);
+    await mockApi(page);
+    await page.route("**/api/lead/served", (route) =>
+      route.fulfill({ status: 201, json: { counted: false, person_key: null } }),
+    );
+    await visit(page, "/book");
+    // PostHog running, not just asked for its settings: the stop then goes to it, not to how it starts.
+    await expect.poll(() => names(traffic), { timeout: STARTED_MS }).toContain("$pageview");
+    if (declined) await decline(page);
+    await leaveDetails(page);
+    await checkPincode(page, SERVED.pincode);
+    const served = page.waitForResponse((response) => new URL(response.url()).pathname === "/api/lead/served");
+    await bookServed(page);
+    await served;
+    const proved = await page.evaluate(() => Date.now());
+    // A tap and a scroll on the visit's step, which PostHog would hear of. The step is still moving in, so the tap does
+    // not wait for it to settle.
+    await page.getByText("Step 2 · Your visit").click({ force: true });
+    await page.mouse.wheel(0, 600);
+    await page.waitForTimeout(FLUSH_MS);
+    expect(sentSince(traffic, proved)).toEqual([]);
+  });
+}
+
 // The list's confirmation names the visitor's area and pincode, and the lists offered as they type name where they
 // live: each is masked in a recording.
 test("the list's confirmation reaches PostHog with nothing of where the visitor lives", async ({ page }) => {

@@ -3927,7 +3927,7 @@
         },
         "responses": {
           "201": {
-            "description": "Taken. A client's proved number gets this answer too, not counted, and nothing is written of them.",
+            "description": "Taken, with the key the proved number is measured under. A client's proved number gets this answer too, not counted: nothing is written of them but that key.",
             "content": {
               "application/json": {
                 "schema": {
@@ -7191,6 +7191,44 @@
               }
             }
           },
+          "403": {
+            "description": "forbidden_origin: sent from another site's page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string",
+                              "enum": [
+                                "forbidden_origin"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "code"
+                          ],
+                          "additionalProperties": {}
+                        }
+                      },
+                      "required": [
+                        "error"
+                      ],
+                      "additionalProperties": {}
+                    }
+                  ]
+                }
+              }
+            }
+          },
           "404": {
             "description": "not_found: PostHog is switched off here",
             "content": {
@@ -7354,6 +7392,44 @@
               }
             }
           },
+          "403": {
+            "description": "forbidden_origin: sent from another site's page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string",
+                              "enum": [
+                                "forbidden_origin"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "code"
+                          ],
+                          "additionalProperties": {}
+                        }
+                      },
+                      "required": [
+                        "error"
+                      ],
+                      "additionalProperties": {}
+                    }
+                  ]
+                }
+              }
+            }
+          },
           "404": {
             "description": "not_found: PostHog is switched off here",
             "content": {
@@ -7498,6 +7574,44 @@
                               "type": "string",
                               "enum": [
                                 "invalid_request"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "code"
+                          ],
+                          "additionalProperties": {}
+                        }
+                      },
+                      "required": [
+                        "error"
+                      ],
+                      "additionalProperties": {}
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "forbidden_origin: sent from another site's page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string",
+                              "enum": [
+                                "forbidden_origin"
                               ]
                             }
                           },

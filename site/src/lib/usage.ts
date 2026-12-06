@@ -19,6 +19,7 @@ import { CONSENT_KEY, consentAnswer, tagsStartHere } from "./analytics.ts";
 import { checkUsageKey } from "./api.ts";
 import { ENVIRONMENT } from "./build.ts";
 import { INVITE_PATH_IN_URL } from "./invite.ts";
+import { keep, keptKey } from "./usage-key-kept.ts";
 
 /** Which booking page: the site's own /book, or a friend's invite at /r/:code. */
 export type BookingPage = "book" | "invite";
@@ -54,39 +55,20 @@ export function usage(event: SiteUsageEvent): void {
 /** The booking page this is: a friend's invite, or /book. */
 export const bookingPage = (): BookingPage => (INVITE_PATH_IN_URL.test(location.pathname) ? "invite" : "book");
 
-/** Where the key a proved number is measured under is kept, for the pages after. */
-const KEY_KEPT = "mm-usage-key";
-
 /** How long a page waits to hear whether the key it kept may still be used, before it goes on without it. */
 const KEY_CHECK_MS = 3_000;
 
 /** How long a tab goes before it asks again, as the visitor comes back to it, whether its key may still be used. */
 const KEY_RECHECK_MS = 60_000;
 
-function keptKey(): string | null {
-  try {
-    return localStorage.getItem(KEY_KEPT);
-  } catch {
-    return null;
-  }
-}
-
-function keep(key: string | null): void {
-  try {
-    if (key === null) localStorage.removeItem(KEY_KEPT);
-    else localStorage.setItem(KEY_KEPT, key);
-  } catch {
-    // Storage refused, as in a private window: the key lasts this page alone.
-  }
-}
-
 /**
  * The visitor's number is proved: they are joined to the key the API gave, kept for the pages after. No key, for a
- * test record or someone who turned measurement off, and nothing more is sent from this page. Either way, whoever this
- * browser was joined to before, someone else, is let go first.
+ * test record or someone who turned measurement off, or a visitor who declined, and nothing more is sent from this
+ * page. Either way, whoever this browser was joined to before, someone else, is let go first.
  */
-export function provedVisitor(key: string | null): void {
+export function provedVisitor(given: string | null): void {
   const before = keptKey();
+  const key = consentAnswer() === "denied" ? null : given;
   keep(key);
   if (key === null) {
     stopUsage();

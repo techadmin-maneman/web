@@ -175,7 +175,7 @@ export const privacyPolicy: LegalPage = {
           text: "We use cookies to help us distinguish you from other users of the Platform, understand and save your preferences for future visits, keep track of advertisements and compile aggregate data about site traffic and site interaction so that we can offer you a seamless user experience. We may contact third-party service providers to assist us in better understanding our site visitors. These service providers are not permitted to use the information collected on our behalf except to help us conduct and improve our business.",
         },
         {
-          text: "PostHog, which measures how the Platform is used, keeps a random code in your browser’s storage, so that your visits from that browser are counted together until you decline cookies or clear it; once you have proved your number, the site keeps there too the code PostHog knows you by. It is described under “How the site and the app are used”.",
+          text: "PostHog, which measures how the Platform is used, keeps a random code in your browser’s storage, so that your visits from that browser are counted together until you decline cookies or clear your browser’s storage. Once you have proved your number, the site also keeps there the key PostHog knows you by, until you decline cookies. It is described under “How the site and the app are used”.",
         },
         {
           text: "Additionally, you may encounter cookies or other similar devices on certain pages of the Platform that are placed by third parties. We do not control the use of cookies by third parties. If you send us personal correspondence, such as emails, or if other users or third parties send us correspondence about your activities or postings on the Platform, we may collect such information within a file specific to you.",
@@ -214,7 +214,7 @@ export const privacyPolicy: LegalPage = {
         },
         {
           lead: "What PostHog is told of you:",
-          text: "never your name, phone number or address. It knows you by a code of ours that names nobody, from whichever comes first: proving your number with a WhatsApp code on our website, signing in to the app, or your first booking with us, however it was made. Under that code we tell it the city we serve you in, your stage with us, how you found us, your package, whether you have agreed to hear from us on WhatsApp, the month you first came to us, and when your consultation and fitting are booked and done, when you pay or are refunded, when a visit is missed, and when you raise an issue.",
+          text: "never your name, phone number or address. It knows you by a key of ours that names nobody, from whichever comes first: proving your number on our website with the code we send you on WhatsApp, signing in to the app, or your first booking with us, however it was made. Under that key we tell it the city we serve you in, your stage with us, how you found us, your package, whether you have agreed to hear from us on WhatsApp, the month you first came to us, and when your consultation and fitting are booked and done, when you pay or are refunded, when a visit is missed, and when you raise an issue.",
         },
         {
           lead: "To stop:",

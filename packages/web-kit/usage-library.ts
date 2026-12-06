@@ -77,25 +77,34 @@ export function libraryOptions(start: LibraryStart): Partial<PostHogConfig> {
 export function startLibrary(start: LibraryStart): UsageLibrary {
   const posthog = new PostHog();
   posthog.init(start.project.token, libraryOptions(start));
-  // The visitor's answer is ours to keep (the cookie bar's, the app's switch): PostHog's own record of an earlier
-  // page's answer gives way to it.
-  if (!start.optedOut && posthog.has_opted_out_capturing()) posthog.opt_in_capturing();
+  /**
+   * The visitor's answer is ours to keep (the cookie bar's, the app's switch), and PostHog's own record of it gives way
+   * to it: the record an earlier page left, and the default a reset falls back to. No event says so.
+   */
+  const answer = (out: boolean) => {
+    if (out === posthog.has_opted_out_capturing()) return;
+    if (out) posthog.opt_out_capturing();
+    else posthog.opt_in_capturing({ captureEventName: false });
+  };
+  answer(start.optedOut);
   return {
     capture: (name, properties) => posthog.capture(name, properties),
     identify: (key) => {
       posthog.identify(key);
     },
     stop: () => {
-      posthog.opt_out_capturing();
+      answer(true);
       posthog.stopSessionRecording();
     },
     resume: () => {
-      posthog.opt_in_capturing();
+      answer(false);
       if (start.record) posthog.startSessionRecording();
     },
     // A new anonymous person in this browser, its device's ID included: the last one's visits are not joined to it.
     forget: () => {
+      const out = posthog.has_opted_out_capturing();
       posthog.reset(true);
+      answer(out);
     },
   };
 }

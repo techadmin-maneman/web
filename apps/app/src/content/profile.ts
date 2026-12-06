@@ -102,12 +102,13 @@ export const profile = {
   } as Readonly<Partial<Record<string, string>>>,
   /**
    * Measuring how the app is used, beneath the consents: on until turned off, so not a consent (docs/posthog/DESIGN.md,
-   * 5.6). The recordings hide every word and picture. The note shows while it is on, the off line while it is off.
+   * 5.6). The recordings hide every word and picture. The note lists what it covers, as a consent's does, so it stands
+   * whether the switch is on or off.
    */
   usage: {
     group: "This app",
     name: "Help improve the app",
-    note: "Counts the screens you open and what you tap, and records some visits with all text and photos hidden.",
+    note: "Screens and taps, and some visits recorded with all text and photos hidden",
     off: "Off. How you use the app isn’t measured.",
   },
   /** Beneath the switches. */

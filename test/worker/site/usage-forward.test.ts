@@ -66,6 +66,24 @@ describe("the usage forwarder", () => {
     expect(fetched.calls.map((call) => call.url)).toEqual(["https://eu.i.posthog.com/s/"]);
   });
 
+  // Another site could point its own PostHog at our host, to get past ad blockers: its pages say where they are.
+  it("refuses another site's pages, and takes our own and a call that names no page", async () => {
+    const fetched = posthog();
+    const app = forwarder("posthog", fetched);
+    const elsewhere = { Origin: "https://elsewhere.example" };
+
+    const refused = await request(app, "/api/usage/e/", post(BATCH, elsewhere));
+    expect(refused.status).toBe(403);
+    expect(await refused.json()).toMatchObject({ error: { code: "forbidden_origin" } });
+    expect((await request(app, `/api/usage/array/${TOKEN}/config`, { headers: elsewhere })).status).toBe(403);
+    expect(fetched.calls).toEqual([]);
+
+    expect((await request(app, "/api/usage/e/", post())).status).toBe(200);
+    const { Origin: _ours, ...noPage } = post().headers as Record<string, string>;
+    expect((await request(app, "/api/usage/e/", { ...post(), headers: noPage })).status).toBe(200);
+    expect(fetched.calls).toHaveLength(2);
+  });
+
   it("asks PostHog's assets host for the project's settings", async () => {
     const fetched = posthog(() => json(USAGE_STUB_CONFIG));
     const answer = await request(forwarder("posthog", fetched), `/api/usage/array/${TOKEN}/config`);

@@ -55,7 +55,9 @@ const leadServedRoute = createRoute({
   },
   responses: {
     201: {
-      description: "Taken. A client's proved number gets this answer too, not counted, and nothing is written of them.",
+      description:
+        "Taken, with the key the proved number is measured under. A client's proved number gets this answer too, not " +
+        "counted: nothing is written of them but that key.",
       content: { "application/json": { schema: LeadServedSchema } },
     },
     400: errorResponse("invalid_request: fields names what was refused"),

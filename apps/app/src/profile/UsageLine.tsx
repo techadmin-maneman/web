@@ -62,7 +62,7 @@ export function UsageLine({ measured, onSwitched }: { measured: boolean; onSwitc
               <p className={shared.consentName} id="usage-measured">
                 {copy.name}
               </p>
-              {now && <p className={shared.consentWhen}>{copy.note}</p>}
+              <p className={shared.consentWhen}>{copy.note}</p>
             </div>
             <Switch checked={now} labelledBy="usage-measured" onToggle={() => void switchTo(!now)} />
           </div>

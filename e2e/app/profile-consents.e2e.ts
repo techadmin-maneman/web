@@ -60,8 +60,6 @@ test("measures the app's use until the client turns it off, and keeps it off", a
   expect((await switched).postDataJSON()).toEqual({ measured: false });
   await expect(usage).toHaveAttribute("aria-checked", "false");
   await expect(off).toBeVisible();
-  // What it measures is said while it is on alone, so nothing reads as measured beside "Off".
-  await expect(page.getByText(appCopy.profile.usage.note)).toHaveCount(0);
   await page.reload();
   await expect(page.getByRole("switch", { name: appCopy.profile.usage.name })).toHaveAttribute("aria-checked", "false");
 

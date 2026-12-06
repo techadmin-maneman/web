@@ -55,6 +55,7 @@ const routeOf = (usage: UsagePath) =>
             }
           : { description: "PostHog's answer, or the stand-in's" },
       400: errorResponse("invalid_request: a body over 1 MiB, or a token that is not one"),
+      403: errorResponse("forbidden_origin: sent from another site's page"),
       404: errorResponse("not_found: PostHog is switched off here"),
       429: errorResponse("rate_limited: this address has sent as many calls as it may this minute"),
       503: errorResponse("unavailable: PostHog did not answer, or refused the call"),
@@ -64,6 +65,10 @@ const routeOf = (usage: UsagePath) =>
 async function forward(c: Context<AppEnv>, usage: UsagePath): Promise<Response> {
   const mode = c.var.config.providers.POSTHOG_PROVIDER;
   if (mode === "none") return refuse(c, "not_found");
+  // Our pages call their own host. Another site's could send its own PostHog through ours, past an ad blocker: its
+  // browsers name the page they are on. A same-origin GET names none.
+  const origin = c.req.header("Origin");
+  if (origin !== undefined && origin !== new URL(c.req.url).origin) return refuse(c, "forbidden_origin");
   const { ip, ipHash } = await visitorOf(c);
   const { success } = await c.env.USAGE_FORWARD_LIMIT.limit({ key: ipHash });
   if (!success) return refuse(c, "rate_limited");
