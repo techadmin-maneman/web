@@ -25,4 +25,9 @@
     margin-top: 0;
     padding-left: var(--sp-32);
   }
+
+  /* The browser's own clear mark, which Chrome and Safari draw in their own look, is not the design's. */
+  .input::-webkit-search-cancel-button {
+    display: none;
+  }
 }
