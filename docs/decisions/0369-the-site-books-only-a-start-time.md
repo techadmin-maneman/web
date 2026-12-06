@@ -25,7 +25,7 @@ with no start, which the rest of the system no longer plans by. The owner approv
    for the times, asked for again where they failed, and reads "One moment…" until they come or fail.
 4. **The times are shown before they are booked.** Once they come, the day's first open one is chosen, brought into view
    and focused, and the visitor presses on from there. Pressed at /book's address step, the button goes back to the visit
-   for this, as it does for a time found taken.
+   for this, as it does for a time found taken: after a reload there too, which forgets the time they chose.
 5. **A window is open where a start in it is.** The form reads this from the starts, not from the API's flag for the
    window, so a window whose last start booking refused is shut with it.
 

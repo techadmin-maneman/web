@@ -122,6 +122,23 @@ test("an address reached with no time chosen goes back to the visit for one", as
   expect(requests).toHaveLength(0);
 });
 
+// The page opens at the address again, with the day's first time chosen for a visitor who may have chosen another.
+test("a reload at the address goes back to the visit for the time before it books", async ({ page }) => {
+  const requests = await mockApi(page);
+  await openForm(page);
+  await toAddress(page);
+  await page.reload();
+  await fillAddress(page);
+  await page.getByRole("button", { name: referral.consultation.submit }).click();
+  await expect(startTimes(page).getByRole("radio", { name: "9 am" })).toBeFocused();
+  expect(requests).toHaveLength(0);
+
+  await page.getByRole("button", { name: bookingWords.next }).click();
+  await page.getByRole("button", { name: referral.consultation.submit }).click();
+  await expect(page.getByText(referral.booked.label, { exact: true })).toBeVisible();
+  expect(requests[0]?.postDataJSON()).toMatchObject({ starts_at: "2026-10-03T03:30:00.000Z" });
+});
+
 // Continue goes with nothing to go on to, and would take the focus with it.
 test("with nothing open, a wait for the times ends at the line that says so", async ({ page }) => {
   await mockApi(page);

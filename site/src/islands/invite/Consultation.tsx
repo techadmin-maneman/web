@@ -53,8 +53,11 @@ interface ConsultationProps extends FormProps {
   stage: "all" | "visit" | "address";
   /** On /book, on from the visit to the address. */
   onNext: () => void;
-  /** On /book, back from the address to the visit, as the browser's Back is: a start gone, or none chosen, needs one. */
-  onBackToVisit: () => void;
+  /**
+   * On /book, back from the address to the visit, as the browser's Back is: a start gone, or none chosen, needs one. For
+   * the "time", this form moves the focus there; for the "step", the page moves it to what the visit opens with.
+   */
+  onBackToVisit: (focus: "step" | "time") => void;
 }
 
 /** Whether a consultation and fit in one visit can start in a window: the morning or the afternoon. */
@@ -267,7 +270,7 @@ export function Consultation(props: ConsultationProps) {
   const { consultation } = referral;
   const visit = useVisitTime(pincode, plan);
   const { open, slot, nothingOpen } = visit;
-  const times = useTimesFirst(open, plan, form.element, stage === "address" ? props.onBackToVisit : null);
+  const times = useTimesFirst(visit, plan, form.element, stage === "address" ? props.onBackToVisit : null);
   // The site's own page takes a discount code for the one visit; an invite's page is the invite's offer.
   const takesCode = plan === "one_visit" && !props.invited;
   const sentCode = takesCode && code.trim() !== "" ? code.trim() : null;
@@ -281,13 +284,13 @@ export function Consultation(props: ConsultationProps) {
   const codeWaiting = numberCode.waitingFor(digits);
 
   function submit(event: Event) {
-    if (slot.start !== null && stage !== "visit") {
-      void bookProved(event, slot.start);
+    if (times.start !== null && stage !== "visit") {
+      void bookProved(event, times.start);
       return;
     }
     event.preventDefault();
     form.clearFailure();
-    if (slot.start === null) times.wait();
+    if (times.start === null) times.wait();
     else props.onNext();
   }
 
@@ -346,7 +349,7 @@ export function Consultation(props: ConsultationProps) {
         if (!answer.ok && answer.code === "number_not_proved") numberCode.forget();
         if (!answer.ok && outOfDate(answer.code)) {
           void open.refresh(answer.code === "taken" ? start : null);
-          if (stage === "address") props.onBackToVisit();
+          if (stage === "address") props.onBackToVisit("step");
         }
         return answer;
       },

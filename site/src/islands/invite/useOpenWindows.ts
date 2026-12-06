@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "preact/hooks";
 import { fetchOpenWindows, type OpenWindows } from "../../lib/api.ts";
-import { withoutRefused, type OpenDays } from "../../lib/open-windows.ts";
+import { withoutRefused, type OpenDays, type Slot } from "../../lib/open-windows.ts";
 import { focusInSight, type FormRef } from "../useInvalidFocus.ts";
 
 type Plan = OpenWindows["plan"];
@@ -53,22 +53,29 @@ export function useOpenWindows(pincode: string, plan: Plan) {
 }
 
 /**
- * Going on with no start chosen waits for the times instead, asked for again where they could not be had: `waiting`
- * until they come, or cannot. Once they have, the start chosen for the visitor is focused, or, with none open, the line
- * that says so: nothing is booked at a time they were never shown. `toTimes` goes to where the form shows its times;
- * null while it does.
+ * Nothing is booked at a time the visitor was never shown: `start` is the one chosen, once they have been, and null
+ * until then. Going on without it waits for the times instead, asked for again where they could not be had: `waiting`
+ * until they come, or cannot. Once they have, the start chosen is focused, or, with none open, the line that says so.
+ * `toTimes` goes to where the form shows its times; null while it does.
  */
 export function useTimesFirst(
-  open: ReturnType<typeof useOpenWindows>,
+  visit: { readonly open: ReturnType<typeof useOpenWindows>; readonly slot: Slot },
   plan: Plan,
   form: FormRef,
-  toTimes: (() => void) | null,
-): { readonly waiting: boolean; readonly wait: () => void } {
+  toTimes: ((focus: "time") => void) | null,
+): { readonly start: string | null; readonly waiting: boolean; readonly wait: () => void } {
+  const { open } = visit;
+  const chosen = visit.slot.start;
   // The plan whose times are waited for: another plan chosen meanwhile ends the wait.
   const [waitedFor, setWaitedFor] = useState<Plan | null>(null);
   const loading = open.days === null && !open.failed;
   const waiting = waitedFor === plan && loading;
   const shown = toTimes === null;
+  const [seen, setSeen] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (shown) setSeen(chosen);
+  }, [shown, chosen]);
 
   useEffect(() => {
     if (waitedFor === null || waiting || !shown) return;
@@ -79,13 +86,14 @@ export function useTimesFirst(
   }, [waitedFor, waiting, shown, plan, open.failed, form]);
 
   return {
+    start: shown || seen === chosen ? chosen : null,
     waiting,
     wait: () => {
       // A second tap, which would go back a second step.
       if (waitedFor === plan) return;
       setWaitedFor(plan);
       if (open.failed) void open.refresh();
-      toTimes?.();
+      toTimes?.("time");
     },
   };
 }
