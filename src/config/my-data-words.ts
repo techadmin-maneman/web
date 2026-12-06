@@ -25,6 +25,7 @@ export const CODE_WORDS = {
   referral_landing: "An invite's page",
   site_waitlist: "The site's waitlist",
   try_on: "Try-on",
+  tryon_look_shared: "Your try-on look reached your WhatsApp",
   lapsed: "Paid after the slot's hold ran out",
   not_movable: "The visit had begun, or its technician or time had changed, so it could not be moved",
   // A visit's status, as the client knew it.

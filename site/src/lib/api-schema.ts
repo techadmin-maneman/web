@@ -3919,6 +3919,16 @@ export interface components {
              */
             notice_version?: string;
             attribution?: components["schemas"]["Attribution"];
+            /**
+             * @description GA4's ID for this browser, from its _ga cookie, so GA4 is told of the look shared under the visitor who made it (docs/decisions/0362-tryon-look-shared.md). Left out where the visitor declined the cookie bar.
+             * @example 1234567890.1764750000
+             */
+            ga_client_id?: string;
+            /**
+             * @description GA4's ID for this visit's session, from its stream's cookie.
+             * @example 1764750000
+             */
+            ga_session_id?: string;
         };
         TryOnAvailability: {
             /** @description False while WhatsApp cannot send a look: the try-on does not run, and the page says so. */

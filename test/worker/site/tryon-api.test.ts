@@ -37,7 +37,7 @@ describe("POST /api/tryon/upload-url", () => {
     expect(await jobRow(body.job_id)).toMatchObject({
       state: "awaiting_upload",
       upload_key: `uploads/${body.job_id}`,
-      photo_consent_version: "photo-v7",
+      photo_consent_version: "photo-v8",
       photo_consent_at: NOW.toISOString(),
       session_id: null,
       person_id: null,
@@ -53,6 +53,7 @@ describe("POST /api/tryon/upload-url", () => {
       { notice_version: "photo-v1" },
       { notice_version: "photo-v2" },
       { notice_version: "photo-v3" },
+      { notice_version: "photo-v7" },
       { extra: 1 },
     ]) {
       expect((await browser.uploadLink(body)).status).toBe(400);

@@ -50,6 +50,9 @@ const APPROVED_NOTICES: readonly string[] = [
   "gate-v7",
   "referral-consultation-v2",
   "site-consultation-v2",
+  // Approved by counsel, 3 Dec 2026; photo-v8 records the same rows.
+  "gate-v8",
+  "photo-v8",
 ];
 
 function notice(version: string): Notice {

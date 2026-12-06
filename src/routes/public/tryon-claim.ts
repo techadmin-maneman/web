@@ -59,6 +59,21 @@ const ClaimRequestSchema = z
           "(docs/decisions/0104-the-try-ons-look-on-whatsapp-only.md).",
       }),
     attribution: AttributionSchema,
+    ga_client_id: z
+      .string()
+      .regex(/^\d{1,12}\.\d{9,11}$/)
+      .optional()
+      .openapi({
+        example: "1234567890.1764750000",
+        description:
+          "GA4's ID for this browser, from its _ga cookie, so GA4 is told of the look shared under the visitor who " +
+          "made it (docs/decisions/0362-tryon-look-shared.md). Left out where the visitor declined the cookie bar.",
+      }),
+    ga_session_id: z
+      .string()
+      .regex(/^\d{9,11}$/)
+      .optional()
+      .openapi({ example: "1764750000", description: "GA4's ID for this visit's session, from its stream's cookie." }),
   })
   .strict()
   .openapi("ClaimRequest");
@@ -186,6 +201,11 @@ async function claim(c: Context<AppEnv>, request: z.infer<typeof ClaimRequestSch
     testRecord: testRecordAtCreation(c.var.config.environment, request.name),
     gateNotice,
     attribution: request.attribution ?? {},
+    // GA4's IDs are kept only for a visitor who did not decline the cookie bar.
+    ga:
+      request.ga_client_id === undefined || request.attribution?.ad_consent === "denied"
+        ? null
+        : { clientId: request.ga_client_id, sessionId: request.ga_session_id ?? null },
     ipHash: visitor.ipHash,
     requestId,
     now,

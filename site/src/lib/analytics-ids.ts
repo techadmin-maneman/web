@@ -8,8 +8,8 @@ import type { SiteEnvironment } from "./environment.ts";
 export interface AnalyticsIds {
   /** GA4 measurement ID, G-… */
   readonly ga4: string | null;
-  /** Google Ads: the account's AW-… ID and a conversion label for each kind of lead. */
-  readonly googleAds: { readonly id: string; readonly bookingLabel: string; readonly tryOnLabel: string } | null;
+  /** Google Ads: the account's AW-… ID and the lead's conversion label. A try-on is never one (ADR 0362). */
+  readonly googleAds: { readonly id: string; readonly bookingLabel: string } | null;
   /** Meta Pixel ID. */
   readonly metaPixel: string | null;
 }
