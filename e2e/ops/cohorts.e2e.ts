@@ -8,6 +8,8 @@ import { answer, CLIENT, json, type OpsReply } from "./fixtures.ts";
 import { openClient } from "./clients-fixtures.ts";
 import { cohorts as copy } from "../../apps/ops/src/content/cohorts.ts";
 import { siteUse } from "../../apps/ops/src/content/site-use.ts";
+import { clients } from "../../apps/ops/src/content/clients.ts";
+import { leadStages } from "../../apps/ops/src/content/lead-stages.ts";
 
 const ASHA = "11111111-1111-4111-8111-111111111111";
 const SYNCED = "2026-09-21T05:41:00.000Z";
@@ -88,6 +90,21 @@ for (const size of [
     await expect(recording).toHaveAttribute("href", RECORDING);
     await expect(recording).toHaveAttribute("target", "_blank");
     await expect(page.getByRole("link", { name: siteUse.posthog, exact: true })).toHaveAttribute("href", PERSON);
+    // Last on the tab, after Lead and Invite: it waits on PostHog, so nothing above it moves when it lands.
+    const after = await page.evaluate(
+      ([use, above]) => {
+        const titled = (words: string) =>
+          [...document.querySelectorAll("h2")].find((each) => each.textContent === words);
+        const last = titled(use);
+        return above.map(
+          (words) =>
+            last !== undefined &&
+            ((titled(words)?.compareDocumentPosition(last) ?? 0) & Node.DOCUMENT_POSITION_FOLLOWING) > 0,
+        );
+      },
+      [siteUse.title, [leadStages.title, clients.invite.title]] as const,
+    );
+    expect(after).toEqual([true, true]);
     expect(await axeViolations(page)).toEqual([]);
   });
 }
