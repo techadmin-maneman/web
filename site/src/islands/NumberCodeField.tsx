@@ -10,10 +10,9 @@ import { useEffect, useRef } from "preact/hooks";
 import { numberCode as words } from "../content/site.ts";
 import styles from "./NumberCodeField.module.css";
 
-/** A page's classes for what is wrong beneath the boxes, and for where "Send again" stands. */
+/** A page's class for what is wrong beneath the boxes. */
 export interface CodeFieldClasses {
   readonly error: string | undefined;
-  readonly again: string | undefined;
 }
 
 export function NumberCodeField(props: {
@@ -72,7 +71,7 @@ export function NumberCodeField(props: {
       </div>
       <TextButton
         tone={onInk ? "ink" : "plain"}
-        className={classes.again}
+        className={styles.again}
         onClick={(event) => {
           props.onAgain(event);
         }}

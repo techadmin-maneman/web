@@ -9,3 +9,8 @@
   margin-top: calc(var(--sp-12) + var(--sp-2));
   font-weight: var(--weight-semibold);
 }
+
+/* "Send a new code", as far beneath the boxes as the boards draw it. */
+.again {
+  margin-top: var(--sp-8);
+}
