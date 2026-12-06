@@ -119,6 +119,26 @@ Nothing here needs a release. The first two have dates.
 - [ ] **Spend:** Google's and Meta's from their CSVs on the Spend page; never Zoho Analytics' ad connectors, or spend
       counts twice.
 
+**PostHog** ([ADR 0365](decisions/0365-posthog.md), [tracking](tracking.md), "PostHog")
+
+- [x] **The organisation and its project** (owner, 6 December 2026): "Mane Man", in PostHog's EU region, owned by
+      tech@maneman.in, on the free plan with no card; one project, production's, `384810`. Its token is public and in
+      `packages/web-kit/usage-ids.ts`; staging and local runs send to no project.
+- [x] **`ANALYTICS_CLIENT_KEY` on production** (its name seen in the Worker's secrets, 6 December 2026): the key a
+      client is known by in PostHog is made with it, as the warehouse's is. Without it the API hands out no key and
+      sends no milestone.
+- [ ] **Developer, on the owner's go for the release that carries it:**
+  - `POSTHOG_API_KEY` on production, from the Worker's key in the git-ignored `.env.posthog` (`POSTHOG_WORKER_KEY`, a
+    personal key limited to project 384810 with `query:read`, `cohort:read` and `person:write`, never the setup key
+    beside it), piped to
+    `W secret put POSTHOG_API_KEY --env production`. Until it is set, clients erased or who turned measurement off
+    wait to be deleted in PostHog, and ops are told once (`usage_forget_held`).
+  - The named actions and the project's settings: `node --env-file=.env.posthog scripts/ops/usage-actions.ts`, read
+    what it would do, then the same with `--apply`. Run it again whenever `src/config/usage-actions.ts` changes.
+- [ ] **Check, after the release:** a visit to maneman.in shows in PostHog's Activity within a minute, its address
+      cleaned; a recording of it hides every field; a booking with a proved number joins the visit to a person whose
+      properties are our facts, never a name or number; the next five-minute run sends its `consultation_booked`.
+
 **Ops, or a developer with the Cloudflare account**
 
 - [x] **Production's resources** (item 86; provisioning, step 1); `check-buckets.ts production --strict` passed after the launch release:
