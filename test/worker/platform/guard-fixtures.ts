@@ -15,6 +15,7 @@ export const REAL = {
   ROUTES_PROVIDER: "none",
   ANALYTICS_PROVIDER: "none",
   META_CAPI_PROVIDER: "none",
+  GA4_MP_PROVIDER: "none",
   GOOGLE_ADS_PROVIDER: "none",
   HR_PROVIDER: "none",
 };
@@ -31,6 +32,7 @@ export const STUBS = {
   ROUTES_PROVIDER: "stub",
   ANALYTICS_PROVIDER: "stub",
   META_CAPI_PROVIDER: "stub",
+  GA4_MP_PROVIDER: "stub",
   GOOGLE_ADS_PROVIDER: "stub",
   HR_PROVIDER: "stub",
 };

@@ -156,6 +156,7 @@ describe("the lists", () => {
   const settings = async (lists: boolean): Promise<ConversionSettings> => ({
     testMode: true,
     sendsFrom: null,
+    ga4: null,
     meta: {
       datasetId: "1234567890",
       token: "meta-test-token",

@@ -32,7 +32,12 @@ import { INVITE_PATH_IN_URL } from "./invite.ts";
 type BookingPage = "book" | "invite";
 
 type AnalyticsEvent =
-  | { readonly name: "try_on_started" | "try_on_gate_shown" | "try_on_claimed" | "tryon_complete" }
+  /**
+   * The try-on's steps, for GA4's funnel alone: none is a lead, and none reaches Meta or Google Ads. The look reaching
+   * WhatsApp, the one try-on signal our ads use, is known only to the server, which sends it
+   * (docs/decisions/0362-tryon-look-shared.md).
+   */
+  | { readonly name: "try_on_started" | "try_on_gate_shown" | "try_on_claimed" }
   | { readonly name: "try_on_failed"; readonly failure_code: string }
   | {
       /** A lead: /book's first step sent, or a booking on an invite's page, which has no first step of its own. */
@@ -206,6 +211,14 @@ export function startAnalytics(): void {
   if (ids.metaPixel !== null && !onInvite && agreed === "granted") startMetaPixel(ids.metaPixel);
 }
 
+/** Ours that GA4 alone is sent: the try-on's steps, which no ad platform is told of. */
+const GA4_ONLY: ReadonlySet<AnalyticsEvent["name"]> = new Set([
+  "try_on_started",
+  "try_on_gate_shown",
+  "try_on_claimed",
+  "try_on_failed",
+]);
+
 /** Meta's standard event for each of ours that is one; the rest go to it as custom events. */
 const META_EVENT: Partial<Record<AnalyticsEvent["name"], string>> = {
   generate_lead: "Lead",
@@ -221,16 +234,15 @@ export function track(event: AnalyticsEvent): void {
   }
   gtag("event", name, parameters);
 
-  // A lead and a try-on claim are the conversions the Google Ads tag counts, a lead by its event ID.
+  // A lead is the conversion the Google Ads tag counts, by its event ID; a call reaches Google Ads from GA4.
   const ads = ANALYTICS_IDS[ENVIRONMENT].googleAds;
   if (ads !== null && event.name === "generate_lead") {
     gtag("event", "conversion", { send_to: `${ads.id}/${ads.bookingLabel}`, transaction_id: event.event_id });
   }
-  if (ads !== null && event.name === "try_on_claimed")
-    gtag("event", "conversion", { send_to: `${ads.id}/${ads.tryOnLabel}` });
 
-  // Nothing more reaches Meta from a page whose visitor declined, the Pixel already running included.
-  if (window.fbq === undefined || !consented()) return;
+  // Nothing more reaches Meta from a page whose visitor declined, the Pixel already running included, nor any of the
+  // try-on's steps, which are GA4's alone.
+  if (window.fbq === undefined || !consented() || GA4_ONLY.has(name)) return;
   const standard = META_EVENT[name];
   if (standard === undefined) window.fbq("trackCustom", name, parameters);
   else if (event.name === "generate_lead") window.fbq("track", standard, {}, { eventID: event.event_id });
@@ -242,4 +254,27 @@ export async function phoneHash(tenDigits: string): Promise<string | null> {
   if (!/^[6-9]\d{9}$/.test(tenDigits) || !("subtle" in crypto)) return null;
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`+91${tenDigits}`));
   return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+/**
+ * GA4's IDs for this browser and its session, as its cookies hold them, so the server can tell GA4 of what happens
+ * after the page is left: the client ID from _ga ("GA1.1.<id>.<time>"), and
+ * the session's start from the stream's own cookie, in either of the forms gtag writes ("GS1.1.<session>.…" or
+ * "GS2.1.s<session>$…"); no session where the build has no stream to name its cookie. Null for a visitor who declined,
+ * or a browser with no _ga cookie.
+ */
+export function gaIds(cookies: string = document.cookie): { clientId: string; sessionId: string | null } | null {
+  if (!consented()) return null;
+  const read = (name: string) =>
+    cookies
+      .split(";")
+      .map((part) => part.trim())
+      .find((part) => part.startsWith(`${name}=`))
+      ?.slice(name.length + 1);
+  const client = /^GA\d\.\d\.(\d{1,12}\.\d{9,11})$/.exec(read("_ga") ?? "")?.[1];
+  if (client === undefined) return null;
+  const ga4 = ANALYTICS_IDS[ENVIRONMENT].ga4;
+  const stream = (ga4 === null ? undefined : read(`_ga_${ga4.replace(/^G-/, "")}`)) ?? "";
+  const session = /^GS1\.\d\.(\d{9,11})\./.exec(stream)?.[1] ?? /^GS2\.\d\.s(\d{9,11})\$/.exec(stream)?.[1];
+  return { clientId: client, sessionId: session ?? null };
 }

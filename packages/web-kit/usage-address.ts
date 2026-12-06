@@ -3,8 +3,11 @@
 // is told each of our own addresses without them, and of another site's only its origin, as a search page's address
 // holds what was searched for. Every address an event carries is cleaned, the session recording's included.
 
-/** Query parameters an address may keep: the campaign tags. */
-export const CAMPAIGN_TAGS = /^(utm_[a-z]+|gclid|gbraid|wbraid|fbclid)$/;
+/**
+ * Query parameters an address may keep: the campaign tags. Google's own (gad_*, _gl, dclid) stay for gtag to read on
+ * the site, or GA4 loses the campaign of an ad's visit.
+ */
+export const CAMPAIGN_TAGS = /^(utm_[a-z]+|gclid|gbraid|wbraid|dclid|fbclid|gad_[a-z_]+|_gl)$/;
 
 const ID = /^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|MM-[A-Z]+-\d+)$/i;
 const ADDRESS = /^(https?:\/\/|\/)/;

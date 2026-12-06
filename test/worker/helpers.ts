@@ -93,7 +93,7 @@ export const LOCAL_SETTINGS: Settings = {
   messaging: { enabled: true, allowlist: [], everyone: false, evolution: null, msg91: null },
   devRoutes: false,
   push: null,
-  conversions: { testMode: true, meta: null, google: null, sendsFrom: null },
+  conversions: { testMode: true, meta: null, google: null, ga4: null, sendsFrom: null },
 };
 
 export const LOCAL_CONFIG: StaticConfig = {
@@ -110,6 +110,7 @@ export const LOCAL_CONFIG: StaticConfig = {
     ROUTES_PROVIDER: "stub",
     ANALYTICS_PROVIDER: "stub",
     META_CAPI_PROVIDER: "stub",
+    GA4_MP_PROVIDER: "stub",
     GOOGLE_ADS_PROVIDER: "stub",
     HR_PROVIDER: "stub",
     POSTHOG_PROVIDER: "stub",

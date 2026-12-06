@@ -31,8 +31,8 @@ describe("POST /api/tryon/claim, before the look is made", () => {
       "SELECT purpose, notice_version, created_at, source FROM consents ORDER BY purpose",
     ).all();
     expect(consents.results).toEqual([
-      { purpose: "result_delivery", notice_version: "gate-v7", created_at: NOW.toISOString(), source: "try_on" },
-      { purpose: "tryon_photo", notice_version: "photo-v7", created_at: NOW.toISOString(), source: "try_on" },
+      { purpose: "result_delivery", notice_version: "gate-v8", created_at: NOW.toISOString(), source: "try_on" },
+      { purpose: "tryon_photo", notice_version: "photo-v8", created_at: NOW.toISOString(), source: "try_on" },
     ]);
     // The try-on asks nothing of where the hair loss is, so neither the lead nor the job records it.
     expect(await jobRow(jobId)).toMatchObject({
@@ -42,6 +42,7 @@ describe("POST /api/tryon/claim, before the look is made", () => {
       claimed_at: NOW.toISOString(),
       session_id: null,
       number_proved_at: NOW.toISOString(),
+      gate_notice: "gate-v8",
     });
     // The look's message waits for the render the claim comes before.
     const message = await env.DB.prepare("SELECT kind, state, subject_id FROM outbound_messages").first();
@@ -66,21 +67,37 @@ describe("POST /api/tryon/claim, before the look is made", () => {
     expect(await count("leads")).toBe(0);
   });
 
-  // The gate's earlier notices said the result opens on the next screen, or that the photograph is kept thirty days.
+  // The gate's earlier notices said the result opens on the next screen, or that the photograph is kept thirty days;
+  // gate-v7, that nothing goes to Meta or Google (ADR 0362).
   it("records the gate's current notice, and refuses any other", async () => {
     const browser = visitor();
     const jobId = await browser.uploaded();
-    for (const version of ["gate-v1", "gate-v3", "gate-v6", "photo-v4"]) {
+    for (const version of ["gate-v1", "gate-v3", "gate-v6", "gate-v7", "photo-v4"]) {
       const refused = await browser.claim(jobId, "98100 00001", {}, { notice_version: version });
       expect(refused.status).toBe(400);
       expect(await refused.json()).toMatchObject({ error: { code: "invalid_request", fields: ["notice_version"] } });
     }
-    expect((await browser.claim(jobId, "98100 00001", {}, { notice_version: "gate-v7" })).status).toBe(201);
+    expect((await browser.claim(jobId, "98100 00001", {}, { notice_version: "gate-v8" })).status).toBe(201);
     const consents = await env.DB.prepare("SELECT purpose, notice_version FROM consents ORDER BY purpose").all();
     expect(consents.results).toEqual([
-      { purpose: "result_delivery", notice_version: "gate-v7" },
-      { purpose: "tryon_photo", notice_version: "photo-v7" },
+      { purpose: "result_delivery", notice_version: "gate-v8" },
+      { purpose: "tryon_photo", notice_version: "photo-v8" },
     ]);
+  });
+
+  // GA4 is told of the look shared under the visitor's own IDs, and never of one who declined (ADR 0362).
+  it("keeps GA4's IDs for the visitor, and none for one who declined the cookie bar", async () => {
+    const ga = { ga_client_id: "1234567890.1764750000", ga_session_id: "1764750000" };
+    const took = visitor();
+    const kept = await took.uploaded();
+    expect((await took.claim(kept, "98100 00001", {}, ga)).status).toBe(201);
+    expect(await jobRow(kept)).toMatchObject({ ga_client_id: "1234567890.1764750000", ga_session_id: "1764750000" });
+
+    const declined = visitor();
+    const dropped = await declined.uploaded();
+    const withDecline = { ...ga, attribution: { ad_consent: "denied" } };
+    expect((await declined.claim(dropped, "98100 00002", {}, withDecline)).status).toBe(201);
+    expect(await jobRow(dropped)).toMatchObject({ ga_client_id: null, ga_session_id: null });
   });
 
   // The gate wrote a person, their consents and a lead for any number typed, and sent its look there.

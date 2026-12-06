@@ -71,16 +71,17 @@ function rowsOf(value: unknown): Readonly<Record<string, unknown>>[] {
 
 /** One row, each field it holds under its label; an empty field is left out. */
 function rowList(part: Part, row: Readonly<Record<string, unknown>>): string {
+  const sectionsGiven = new Set<string>();
   const items = Object.entries(part.fields).flatMap(([key, field]) => {
-    const shown = readable(field, row[key]);
+    const shown = readable(field, row[key], sectionsGiven);
     if (shown === null) return [];
     return [`<div><dt>${escaped(field.label)}</dt><dd>${escaped(shown)}</dd></div>`];
   });
   return `<dl>${items.join("")}</dl>`;
 }
 
-/** A value as the page writes it; null for an empty one. */
-function readable(field: Field, value: unknown): string | null {
+/** A value as the page writes it; null for an empty one. `sectionsGiven`: the notice sections its row gave already. */
+function readable(field: Field, value: unknown, sectionsGiven: Set<string>): string | null {
   if (value === null || value === undefined || value === "") return null;
   switch (field.as) {
     case "time":
@@ -100,7 +101,7 @@ function readable(field: Field, value: unknown): string | null {
     case "purposes":
       return purposesOf(asText(value));
     case "notice":
-      return noticeText(asText(value));
+      return noticeText(asText(value), sectionsGiven);
     case "text":
       return eachOf(value, (each) => each);
     case "code":
@@ -157,10 +158,19 @@ function purposesOf(stored: string): string {
   return purposes.map((purpose) => purposeTitle(String(purpose))).join(", ");
 }
 
-/** The words a notice's version showed; a version no notice has, such as an erasure's withdrawal, as words. */
-function noticeText(version: string): string {
+/**
+ * The words a notice's version showed; a version no notice has, such as an erasure's withdrawal, as words. A one-line
+ * notice whose section's words its row gave already, as a try-on's photograph and gate notices share, gives its line.
+ */
+function noticeText(version: string, sectionsGiven: Set<string>): string {
   const notice = NOTICES.find((each) => each.version === version);
-  return notice === undefined ? wordsOf(version) : notice.text.join(" ");
+  if (notice === undefined) return wordsOf(version);
+  const [line = "", ...section] = notice.text;
+  if (!("line" in notice) || section.length === 0) return notice.text.join(" ");
+  const words = section.join("\n");
+  if (sectionsGiven.has(words)) return line;
+  sectionsGiven.add(words);
+  return notice.text.join(" ");
 }
 
 const ESCAPES: Readonly<Record<string, string>> = {

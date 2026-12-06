@@ -34,6 +34,7 @@ describe("validateStaticConfig: conversions", () => {
       meta: null,
       google: null,
       sendsFrom: null,
+      ga4: null,
     });
   });
 
@@ -61,7 +62,20 @@ describe("validateStaticConfig: conversions", () => {
         serviceAccount: { clientEmail: "conversions@test.iam.gserviceaccount.com", privateKey: "not-a-key" },
         audienceListId: null,
       },
+      ga4: null,
     });
+  });
+
+  // ADR 0362: the try-on's look shared goes to GA4 on the environment's own stream, once its secret is set.
+  it("reads GA4's Measurement Protocol on the environment's own stream once its secret is set, and only there", () => {
+    const GA4 = { GA4_MP_PROVIDER: "ga4", GA4_MP_API_SECRET: "ga4-test-secret" };
+    expect(conversionsOf({ ...production, ...GA4 }).ga4).toEqual({
+      measurementId: "G-SYKFYCBTQE",
+      apiSecret: "ga4-test-secret",
+    });
+    expect(conversionsOf({ ...stagingBase, ...GA4 }).ga4?.measurementId).toBe("G-4FDVTM1EHH");
+    expect(conversionsOf({ ...production, GA4_MP_PROVIDER: "ga4" }).ga4).toBeNull();
+    expect(conversionsOf({ ...production, ...GA4, GA4_MP_PROVIDER: "none" }).ga4).toBeNull();
   });
 
   it("reads click-to-WhatsApp ads' conversions beside Meta's once each of theirs is set, and refuses some alone", () => {

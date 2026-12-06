@@ -22,6 +22,7 @@ const DOCUMENTATION_CONFIG: StaticConfig = {
     ROUTES_PROVIDER: "stub",
     ANALYTICS_PROVIDER: "stub",
     META_CAPI_PROVIDER: "stub",
+    GA4_MP_PROVIDER: "stub",
     GOOGLE_ADS_PROVIDER: "stub",
     HR_PROVIDER: "stub",
     POSTHOG_PROVIDER: "stub",
@@ -80,7 +81,7 @@ const DOCUMENTATION_CONFIG: StaticConfig = {
     messaging: { enabled: false, allowlist: [], everyone: false, evolution: null, msg91: null },
     devRoutes: false,
     push: null,
-    conversions: { testMode: true, meta: null, google: null, sendsFrom: null },
+    conversions: { testMode: true, meta: null, google: null, ga4: null, sendsFrom: null },
   },
 };
 

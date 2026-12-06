@@ -52,6 +52,8 @@ interface NewClaim {
   /** The gate's notice the page showed. */
   readonly gateNotice: string;
   readonly attribution: LeadAttribution;
+  /** GA4's IDs for the visitor, for the look shared (docs/decisions/0362-tryon-look-shared.md); null for none. */
+  readonly ga: { readonly clientId: string; readonly sessionId: string | null } | null;
   readonly ipHash: string;
   readonly requestId: string;
   readonly now: Date;
@@ -134,9 +136,19 @@ export async function recordClaim(db: D1Database, claim: NewClaim): Promise<stri
       // Every claim comes with its number proved by a code, so the try-on may show in its client's app.
       db
         .prepare(
-          `UPDATE tryon_jobs SET person_id = ${PERSON_BY_MOBILE}, lead_id = ?, number_proved_at = ? WHERE id = ?`,
+          `UPDATE tryon_jobs SET person_id = ${PERSON_BY_MOBILE}, lead_id = ?, number_proved_at = ?, ga_client_id = ?,
+             ga_session_id = ?, gate_notice = ?
+           WHERE id = ?`,
         )
-        .bind(mobileE164, leadId, at, job.id),
+        .bind(
+          mobileE164,
+          leadId,
+          at,
+          claim.ga?.clientId ?? null,
+          claim.ga?.sessionId ?? null,
+          claim.gateNotice,
+          job.id,
+        ),
       db
         .prepare(
           `INSERT INTO outbound_messages (id, created_at, person_id, kind, subject_id, state)

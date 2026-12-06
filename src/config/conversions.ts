@@ -50,6 +50,18 @@ export const AUDIENCE_IDS = {
   staging: { google: "9514232390", meta: "120262129444580370" },
 } as const;
 
+/**
+ * GA4's Measurement Protocol (docs/decisions/0362-tryon-look-shared.md): the site's own data stream in each environment,
+ * which the site's tag also sends to (site/src/lib/analytics-ids.ts), and the stream's API secret.
+ */
+export interface Ga4Settings {
+  readonly measurementId: string;
+  readonly apiSecret: string;
+}
+
+/** Each environment's GA4 web stream: public IDs, the same the site's pages carry. */
+export const GA4_MEASUREMENT_IDS = { production: "G-SYKFYCBTQE", staging: "G-4FDVTM1EHH" } as const;
+
 export interface ConversionSettings {
   readonly testMode: boolean;
   /**
@@ -59,6 +71,8 @@ export interface ConversionSettings {
   readonly sendsFrom: string | null;
   readonly meta: MetaSettings | null;
   readonly google: GoogleSettings | null;
+  /** GA4's Measurement Protocol, where its secret is set; null where it is not, and its events wait. */
+  readonly ga4: Ga4Settings | null;
 }
 
 /** Each Google event's secret, the conversion action's ID. */

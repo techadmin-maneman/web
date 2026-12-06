@@ -29,6 +29,7 @@ In `wrangler.jsonc`, read at startup and checked by the startup guard (`src/conf
 | `CRM_PROVIDER` | `stub` | `stub` | `zoho` |
 | `ENVIRONMENT` | `local` | `staging` | `production` |
 | `FRAPPE_TEST_EMPLOYEES_ONLY` | `false` | `true` | `false` |
+| `GA4_MP_PROVIDER` | `stub` | `ga4` | `ga4` |
 | `GEOCODE_PROVIDER` | `stub` | `google` | `google` |
 | `GOOGLE_ADS_PROVIDER` | `stub` | `google` | `google` |
 | `HR_PROVIDER` | `stub` | `frappe` | `frappe` |
@@ -74,6 +75,7 @@ Set with `wrangler secret put` in each environment (docs/provisioning.md); never
 - `FRAPPE_API_SECRET`
 - `FRAPPE_URL`
 - `FRAPPE_WEBHOOK_SECRET`
+- `GA4_MP_API_SECRET`
 - `GOOGLE_ADS_ACTION_CONSULT_BOOKED`
 - `GOOGLE_ADS_ACTION_CONSULT_DONE`
 - `GOOGLE_ADS_ACTION_FIRST_FIT_PAID`

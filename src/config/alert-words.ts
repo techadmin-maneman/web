@@ -313,6 +313,9 @@ export const ALERT_WORDS = {
   conversions_held: (a: { readonly platform: string; readonly error: string }) =>
     `Check ${a.platform}'s conversion secrets and our access to its account (go-live, "Attribution and conversions"): ` +
     `it refuses them (${a.error}). They wait, and go on by themselves once it takes them.`,
+  signals_held: (a: { readonly platform: string; readonly error: string }) =>
+    `Check ${a.platform}'s secrets for the try-on retargeting signal and our access to its account (go-live, ` +
+    `"Try-on looks shared"): it refuses them (${a.error}). They wait, and go on by themselves once it takes them.`,
   audiences_held: (a: { readonly platform: string; readonly error: string }) =>
     `Check ${a.platform}'s Converted clients list, its secrets and our access to it (go-live, "Converted clients ` +
     `lists"): it refuses them (${a.error}). Adds and removals wait, and go on by themselves once it takes them.`,
