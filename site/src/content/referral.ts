@@ -263,7 +263,7 @@ export const referral = {
       legend: "What to book",
       options: [
         { id: "consultation", label: `Consultation · ${visitLength.consultation}` },
-        // No length: ops set the one visit's in Settings, and these lines are the Words page's (owner, 6 Dec 2026).
+        // No length: ops set the one visit's in Settings (docs/decisions/0346-the-sites-visit-lengths.md, decision 4).
         { id: "one_visit", label: "Consultation and fit" },
       ] satisfies readonly { id: OpenWindows["plan"]; label: string }[],
       // The first fit's three hours do not fit in the evening's half-slots, so the one visit starts earlier. A laptop
@@ -388,8 +388,8 @@ export const referral = {
     body: "Your technician arrives in those hours. Details are on WhatsApp at +91 {mobile}.",
     ready: {
       consultation: `${capitalised(visitLength.consultation)} at home, and free. Fitted the same day if your hair system is in the technician’s kit.`,
-      oneVisit: "At home. Paid through a Razorpay link once you’re fitted.",
-      oneVisitInApp: "At home. Pay in the app before your fit.",
+      oneVisit: "Consultation and fit at home. Paid through a Razorpay link once you’re fitted.",
+      oneVisitInApp: "Consultation and fit at home. Pay in the app before your fit.",
     },
     calendar: {
       label: "Add to your calendar",

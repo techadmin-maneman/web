@@ -36,7 +36,7 @@ export const closedIfSentBy = (now: Date): Date => new Date(now.getTime() - PAYM
 
 /**
  * How long a one visit is held for until ops set it in Settings (`one_visit_minutes`), whatever a consultation and a
- * first fit are booked for: two hours. The site says it too.
+ * first fit are booked for: two hours. The site's lines name no length for it.
  */
 export const ONE_VISIT_MINUTES = 120;
 

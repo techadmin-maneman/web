@@ -122,7 +122,7 @@ a{color:#16233A}a:hover{color:#1F2E49}
 <p style="margin: 0 0 16px; font-size: 15px">For {{pin}} · <button class="linkbtn" onClick="{{toArea}}">Change</button></p><p style="margin: 0 0 8px; font-size: 14px; font-weight: 600">What to book</p>
 <div role="radiogroup" aria-label="What to book" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px">
 <button class="choice" role="radio" aria-checked="{{isConsult}}" onClick="{{pickConsult}}"><span class="radio"></span><span>Consultation · 60 minutes</span></button>
-<button class="choice" role="radio" aria-checked="{{isFit}}" onClick="{{pickFit}}"><span class="radio"></span><span>Consultation and fit · 2 hours</span></button>
+<button class="choice" role="radio" aria-checked="{{isFit}}" onClick="{{pickFit}}"><span class="radio"></span><span>Consultation and fit</span></button>
 </div>
 <sc-if value="{{isFit}}" hint-placeholder-val="{{false}}"><p style="margin: 0 0 8px; font-size: 15px; color: #5F6670">Starts in the morning or the afternoon. Choose your hair system with your technician and have it fitted there and then. Pay by UPI at the visit, once fitted; decide against it and you pay nothing.</p></sc-if>
 <p style="margin: 18px 0 4px; font-size: 14px; font-weight: 600">Pick a date</p>
@@ -243,7 +243,7 @@ class Component extends DCLogic {
       code: s.code, onCode: (e) => set({ code: e.target.value.replace(/\D/g, '').slice(0, 6) }), codeShort: s.code.length !== 6, resend: () => set({ code: '' }),
       confirm: () => set({ step: 'done' }),
       doneWhen: WDL[dd.wd] + ' ' + dd.n + ' October, ' + (s.slot === null ? '' : tmR(s.slot)),
-      doneLine: fit ? '2 hours at home. You pay by UPI at the visit, once fitted.' : '60 minutes at home, and free. Nothing is fitted.',
+      doneLine: fit ? 'Consultation and fit at home. You pay by UPI at the visit, once fitted.' : '60 minutes at home, and free. Nothing is fitted.',
       gcal: (() => { const st = s.slot === null ? 600 : s.slot, en = st + (fit ? 120 : 60), p = (m) => String(Math.floor(m / 60)).padStart(2, '0') + String(m % 60).padStart(2, '0') + '00', d = '202610' + String(dd.n).padStart(2, '0');
         return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(fit ? 'Mane Man consultation and fit' : 'Mane Man home consultation') + '&dates=' + d + 'T' + p(st) + '/' + d + 'T' + p(en) + '&ctz=Asia/Kolkata&location=' + encodeURIComponent((s.flat || 'Flat 402') + ', ' + (s.bld || 'Palm Grove Society') + ', ' + (s.sector || 'Sector 65') + ', Gurgaon ' + (s.pin || '122018')); })(),
       outlook: (() => { const st = s.slot === null ? 600 : s.slot, en = st + (fit ? 120 : 60), t = (m) => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0') + ':00', d = '2026-10-' + String(dd.n).padStart(2, '0');

@@ -19,16 +19,15 @@ const strings = (value: unknown): string[] => {
   return [];
 };
 
-/** A line with the site's lengths taken out, so a length left in it was typed. */
+/** A line with the site's lengths taken out, so a length left in it was typed; the one visit's is named by none. */
 const typedIn = (line: string): string =>
-  Object.values(visitLength).reduce(
-    (rest, length) => rest.replaceAll(length, "").replaceAll(capitalised(length), ""),
-    line,
-  );
+  Object.entries(visitLength)
+    .filter(([kind]) => kind !== "oneVisit")
+    .map(([, length]) => length)
+    .reduce((rest, length) => rest.replaceAll(length, "").replaceAll(capitalised(length), ""), line);
 
 describe("/book's lengths", () => {
-  // The one visit's length is ops' to set, and the Words page keeps each line's text: its lines name none (owner,
-  // 6 Dec 2026).
+  // The one visit's length is ops' to set, so its lines name none (docs/decisions/0346-the-sites-visit-lengths.md).
   it("are the site's: the phone's short intro and the consultation's choice say visitLength; the one visit's, none", () => {
     expect(booking.introShort).toContain(capitalised(visitLength.consultation));
     expect(referral.consultation.plan.options.map((option) => option.label)).toEqual([

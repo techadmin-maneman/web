@@ -1,7 +1,6 @@
 // The privacy policy, as counsel drafted it, with its blanks filled and its brackets settled (docs/open-points.md, item 188).
 // Version 1.01 adds "Measuring our advertising" (docs/decisions/0288-attribution-and-conversions.md). Version 1.02 adds
-// how Customer Care may read a message's tone and see new messages on their phones (owner, 6 December 2026), neither
-// built yet.
+// how Customer Care may read a message's tone, and be told of new messages on their phones.
 
 import type { LegalPage } from "./legal.ts";
 
@@ -120,7 +119,7 @@ export const privacyPolicy: LegalPage = {
               text: "to improve customer service to effectively respond to your Service requests and support needs;",
             },
             {
-              text: "to help our Customer Care team respond to the messages you send us, which may include automated tools, including artificial intelligence, that assess the tone of a message so that a concern reaches the right person sooner;",
+              text: "to help our Customer Care team respond to your messages, for which we may use automated tools, including artificial intelligence, to assess a message’s tone so that a concern reaches the right person sooner;",
             },
             {
               text: "to track transactions and process payments;",
