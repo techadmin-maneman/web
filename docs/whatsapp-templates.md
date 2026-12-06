@@ -103,12 +103,11 @@ withdraws that alone. Both are in `AWAITING_APPROVAL` and not yet submitted: the
 
   ```
   Hi {{1}}, still thinking it over?
-  A free consultation at home answers every question. Book a time that suits you below.
+  A free consultation at home answers every question. Book a time that suits you: {{2}}
   ```
 
-- **Variables and samples:** `{{1}}` first name, Rohit.
-- **Buttons:** "Book a consultation", a URL button to `https://maneman.in/{{1}}`, sample `https://maneman.in/book`;
-  Stop these messages.
+- **Variables and samples:** `{{1}}` first name, Rohit; `{{2}}` the booking page, https://maneman.in/book.
+- **Buttons:** Stop these messages.
 
 ### `cohort_app_v1`: back to the app
 
