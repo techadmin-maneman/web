@@ -3,7 +3,7 @@
 // own page with its reference, takes an update, and their word that it is sorted; Visits lists it with where it stands.
 
 import { readFileSync } from "node:fs";
-import { expect, test } from "../support.ts";
+import { expect, expectUsage, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { fittedClient } from "./fitted.ts";
 import { logIn } from "./signed-in.ts";
@@ -12,7 +12,10 @@ import { fullDate } from "../../packages/web-kit/dates.ts";
 
 const copy = appCopy.issues;
 
-test("raises an issue about a visit, then updates it and says it is sorted, each in its log", async ({ page }) => {
+test("raises an issue about a visit, then updates it and says it is sorted, each in its log", async ({
+  page,
+  usage,
+}) => {
   const client = fittedClient();
   await logIn(page, client.mobile);
   await page.getByRole("navigation", { name: appCopy.shell.tabsLabel }).waitFor();
@@ -34,6 +37,7 @@ test("raises an issue about a visit, then updates it and says it is sorted, each
   await expect(page.getByRole("heading", { level: 1, name: appCopy.ISSUE_CATEGORIES.edges_lifting })).toBeVisible();
   await expect(page.getByText("The front lifts after the gym.")).toBeVisible();
   await expect(page.getByText(copy.page.waiting)).toBeVisible();
+  await expectUsage(usage, ["issue_reported"]);
   await expect(page.getByRole("link", { name: copy.page.theVisit })).toHaveAttribute(
     "href",
     `/visits/${client.firstFit.id}`,

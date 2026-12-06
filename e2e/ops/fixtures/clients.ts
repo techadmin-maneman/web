@@ -290,6 +290,7 @@ export const CONSENTS = {
     },
   ],
   deletion: null,
+  usage: { measured: false, at: "2027-01-12T08:00:00.000Z" },
 } satisfies OpsReply<"/api/clients/{id}/consents">;
 
 export const ERASURE_REQUESTED = {

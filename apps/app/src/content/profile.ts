@@ -19,7 +19,7 @@ export const profileMenu = {
   address: "Address and access notes",
   addressNone: "Add your address",
   privacy: "Privacy and messages",
-  privacyMeta: "Photos, WhatsApp updates",
+  privacyMeta: "Photos, WhatsApp updates, app use",
   help: "Help on WhatsApp",
   account: "Account",
   accountMeta: "Mobile number, your data, delete account",
@@ -100,6 +100,17 @@ export const profile = {
     photos_referral_cards: "Off. Friends see the Mane Man example card",
     photos_marketing: "Off unless you switch it on",
   } as Readonly<Partial<Record<string, string>>>,
+  /**
+   * Measuring how the app is used, beneath the consents: on until turned off, so not a consent (docs/posthog/DESIGN.md,
+   * 5.6). The recordings hide every word and picture. The note lists what it covers, as a consent's does, so it stands
+   * whether the switch is on or off.
+   */
+  usage: {
+    group: "This app",
+    name: "Help improve the app",
+    note: "Screens and taps, and some screen recordings with all text and photos hidden",
+    off: "Off. How you use the app isn’t measured.",
+  },
   /** Beneath the switches. */
   switchingOff: "Switching off a photo choice stops new uses. Invites already sent stay in those chats.",
   given: (date: string) => `Given ${date}`,

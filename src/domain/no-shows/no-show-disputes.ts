@@ -10,6 +10,7 @@ import type { PlacesReached } from "../../policy/access.ts";
 import { isDisputable, withinDisputeWindow, type DisputeRuling } from "../../policy/no-show.ts";
 import type { Charge } from "../../policy/moving-a-visit.ts";
 import { auditStatementIfRuled, auditStatementIfWritten, type AuditEntry } from "../platform/audit.ts";
+import { usageEventRow } from "../attribution/usage-events.ts";
 import type { Ruled } from "./after-a-ruling.ts";
 import { caseMessage, messageStateOf, type MessageColumns, type MessageState } from "./no-shows.ts";
 import { CHARGE_TAKEN } from "../visits/no-show-notes.ts";
@@ -74,6 +75,13 @@ export async function raiseDispute(
       )
       .bind(id, charged.id, input.personId, input.reason, input.now.toISOString()),
     auditStatementIfWritten(db, input.audit(id), input.now, { table: "no_show_disputes", id }),
+    // Keyed on its case, as the dispute is, so two taps at once record it once.
+    usageEventRow(db, {
+      event: "issue_raised",
+      subjectId: charged.id,
+      personId: input.personId,
+      at: input.now.toISOString(),
+    }),
   ]);
   return inserted?.meta.changes === 1 ? { kind: "raised", id } : { kind: "already_disputed" };
 }

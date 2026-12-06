@@ -36,6 +36,8 @@ import { enqueue } from "../../domain/platform/enqueue.ts";
 import { messageHeldBack } from "../../queues/messaging.ts";
 import { NumberCodeIdSchema } from "./number-codes.ts";
 import { AttributionSchema } from "../schemas/attribution.ts";
+import { PersonKeySchema } from "../schemas/usage.ts";
+import { usageKeyOf } from "../../http/usage-key.ts";
 
 const ClaimRequestSchema = z
   .object({
@@ -79,7 +81,7 @@ const ClaimRequestSchema = z
   .openapi("ClaimRequest");
 
 const ClaimResponseSchema = z
-  .object({ lead_id: z.uuid() })
+  .object({ lead_id: z.uuid(), person_key: PersonKeySchema })
   .strict()
   .openapi("ClaimResponse", { description: "Saved: the look goes to this number on WhatsApp once it is made." });
 type ClaimResponse = z.infer<typeof ClaimResponseSchema>;
@@ -219,12 +221,14 @@ async function claim(c: Context<AppEnv>, request: z.infer<typeof ClaimRequestSch
   }
 
   await enqueue(c.env.CRM_QUEUE, { lead_id: leadId, request_id: requestId }, { log, ifLost: "sweeper" });
-  return { ok: true, body: { lead_id: leadId } };
+  const personKey = personId === null ? null : await usageKeyOf(c, personId);
+  return { ok: true, body: { lead_id: leadId, person_key: personKey } };
 }
 
 /** A job already claimed, claimed again: its lead for its own number, refused for any other. */
 async function claimAgain(c: Context<AppEnv>, job: JobRow, mobileE164: string): Promise<Outcome> {
   const leadId = await leadOfOwnClaim(c.env.DB, job, mobileE164);
   if (leadId === null) return { ok: false, code: "job_not_claimable" };
-  return { ok: true, body: { lead_id: leadId } };
+  const personId = await personWithMobile(c.env.DB, mobileE164);
+  return { ok: true, body: { lead_id: leadId, person_key: personId === null ? null : await usageKeyOf(c, personId) } };
 }

@@ -5,8 +5,10 @@
 import { test as base, expect, type Page } from "@playwright/test";
 import { LOCAL_LOGIN_CODE } from "../scripts/lib/local-stack.ts";
 import sharp from "sharp";
+import { gunzipSync } from "node:zlib";
 import { drawnHead, HEAD_HEIGHT, HEAD_WIDTH, type Rgb } from "../test/node/drawn-head.ts";
 import { contractErrors, type Surface } from "./contract.ts";
+import { USAGE_SETTLE_MS } from "../packages/web-kit/usage.ts";
 export { randomMobile } from "./numbers.ts";
 import { booking, numberCode, tryOn } from "../site/src/content/site.ts";
 import { referral } from "../site/src/content/referral.ts";
@@ -46,7 +48,12 @@ export const test = base.extend<{
   /** Whether the site's pages open with the cookie bar asking. Off, a decline is kept already, so it covers nothing. */
   consentBarAsks: boolean;
   consentAnswered: undefined;
+  /** What the page sends PostHog, from before it opens (usageTraffic). */
+  usage: UsageCall[];
 }>({
+  usage: async ({ page }, use) => {
+    await use(usageTraffic(page));
+  },
   consentBarAsks: [false, { option: true }],
   consentAnswered: [
     async ({ page, consentBarAsks }, use, testInfo) => {
@@ -289,4 +296,147 @@ export async function expectNoPersonalData(page: Page, personal: readonly string
   for (const value of [...personal, "blob:", "/api/result", "/api/tryon/upload"]) {
     expect(sent, `analytics carried "${value}"`).not.toContain(value);
   }
+}
+
+/** A call a page made to PostHog through our own host (src/routes/public/usage-forward.ts), its body unzipped. */
+export interface UsageCall {
+  /** Under /api/usage: "/e/" a batch of events, "/s/" of a recording, "/array/<token>/config" the settings. */
+  readonly path: string;
+  readonly body: string;
+}
+
+/** A batch as the library sends it: gzipped where it can, else as it is. */
+function unpacked(body: Buffer | null): string {
+  if (body === null) return "";
+  try {
+    return gunzipSync(body).toString("utf8");
+  } catch {
+    return body.toString("utf8");
+  }
+}
+
+/** Every call the page makes to PostHog from now on, kept as it is sent; read it as the test goes. */
+export function usageTraffic(page: Page): UsageCall[] {
+  const calls: UsageCall[] = [];
+  page.on("request", (request) => {
+    const { pathname } = new URL(request.url());
+    if (!pathname.startsWith("/api/usage/")) return;
+    calls.push({ path: pathname.slice("/api/usage".length), body: unpacked(request.postDataBuffer()) });
+  });
+  return calls;
+}
+
+export interface UsageEvent {
+  readonly event: string;
+  readonly properties: Record<string, unknown>;
+  /** When it happened, by the page's clock. */
+  readonly timestamp: string;
+}
+
+/** The events in the batches sent, by name, each with its properties. A batch is `{ api_key, batch: [...] }`. */
+export function usageEvents(traffic: readonly UsageCall[]): UsageEvent[] {
+  return traffic
+    .filter((call) => call.path === "/e/")
+    .flatMap((call) => (JSON.parse(call.body) as { batch: UsageEvent[] }).batch);
+}
+
+/**
+ * Waits until PostHog has been sent each event named: it starts once the page has settled (packages/web-kit/usage.ts),
+ * and sends what it gathered a few seconds on. The running test is given that long more.
+ */
+export async function expectUsage(traffic: readonly UsageCall[], names: readonly string[]): Promise<void> {
+  const wait = USAGE_SETTLE_MS + 15_000;
+  test.setTimeout(test.info().timeout + wait);
+  await expect
+    .poll(() => usageEvents(traffic).map(({ event }) => event), { timeout: wait })
+    .toEqual(expect.arrayContaining([...names]));
+}
+
+/**
+ * Fails if a name, a number or an address reached PostHog, in an event or a recording. A value too short to look for
+ * alone, as a pincode among a recording's timestamps, is given as a pattern (digitsAlone).
+ */
+export function expectNothingPersonalSent(traffic: readonly UsageCall[], personal: readonly (string | RegExp)[]): void {
+  const sent = traffic.map((call) => call.body).join("\n");
+  // Where it was found, not the whole recording.
+  const found = personal.flatMap((value) => {
+    const at = typeof value === "string" ? sent.indexOf(value) : sent.search(value);
+    return at === -1 ? [] : [`${String(value)} in …${sent.slice(Math.max(0, at - 200), at + 100)}…`];
+  });
+  expect(found, "PostHog was sent").toEqual([]);
+}
+
+/** The site opens with the visitor's answer to the cookie bar given as accepted, so PostHog runs and no bar covers it. */
+export async function consentGranted(page: Page): Promise<void> {
+  await page.addInitScript((key) => {
+    localStorage.setItem(key, "granted");
+  }, CONSENT_KEY);
+}
+
+/**
+ * The pointer, moved to and fro, as PostHog holds a recording until the visitor acts once it has started; under load
+ * it can start after the last click.
+ */
+function pointerMover(page: Page): () => Promise<void> {
+  let x = 20;
+  return async () => {
+    x = x === 20 ? 120 : 20;
+    await page.mouse.move(x, 160, { steps: 3 });
+  };
+}
+
+/**
+ * Waits until a recording has carried `text`, drawn once the page reached it, so all before it has been sent too. The
+ * pointer moves while it waits, and the running test is given that long more.
+ */
+export async function recordedThrough(page: Page, traffic: readonly UsageCall[], text: string): Promise<void> {
+  const wait = USAGE_SETTLE_MS + 20_000;
+  test.setTimeout(test.info().timeout + wait);
+  const move = pointerMover(page);
+  const recorded = async () => {
+    await move();
+    return traffic.some(({ path, body }) => path === "/s/" && body.includes(text));
+  };
+  await expect.poll(recorded, { timeout: wait }).toBe(true);
+}
+
+/**
+ * Waits until a recording has sent more than it had: what the page drew before has gone. For pages whose every word is
+ * masked, as the app's, where no text can be waited for. The pointer moves while it waits, and the running test is
+ * given that long more.
+ */
+export async function recordedOnward(page: Page, traffic: readonly UsageCall[]): Promise<void> {
+  const wait = USAGE_SETTLE_MS + 20_000;
+  test.setTimeout(test.info().timeout + wait);
+  const batches = () => traffic.filter(({ path }) => path === "/s/").length;
+  const before = batches();
+  const move = pointerMover(page);
+  const moved = async () => {
+    await move();
+    return batches();
+  };
+  await expect.poll(moved, { timeout: wait }).toBeGreaterThan(before);
+}
+
+/**
+ * A pincode, or any few digits, standing alone: never as part of a longer number, such as a timestamp, nor where they
+ * begin `besides`, the page's own example that names the same digits ("122018 or Sohna Road").
+ */
+export function digitsAlone(digits: string, besides = ""): RegExp {
+  const example = besides.startsWith(digits) ? besides.slice(digits.length).replace(/[.*+?^${}()|[\]\\]/g, "\\$&") : "";
+  return new RegExp(String.raw`(?<!\d)${digits}(?!\d)` + (example === "" ? "" : `(?!${example})`));
+}
+
+/**
+ * Fails if a recording carried a picture of theirs, or the way to one: an element's source, link or background that is
+ * a photograph the page holds as a blob, or one from the API.
+ */
+export function expectNoPictureRecorded(traffic: readonly UsageCall[]): void {
+  const recorded = traffic
+    .filter(({ path }) => path === "/s/")
+    .map(({ body }) => body)
+    .join("\n");
+  const attribute = /"(?:src|srcset|href|poster|style)":"[^"]{0,200}?(?:blob:|\/api\/)[^"]{0,80}"/g;
+  const pictures = [...recorded.matchAll(attribute)].map(([found]) => found);
+  expect(pictures, "a recording carried").toEqual([]);
 }

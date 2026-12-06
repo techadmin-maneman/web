@@ -6,7 +6,7 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { openSession } from "../../../src/domain/sign-in/sessions.ts";
 import { appFor, fakeDependencies, fakeQueue, markDatabase, NOW, request, withProof } from "../helpers.ts";
-import { ADDRESS, pincode, VISITOR, post, site, BOOKED_MORNING } from "./consultations-fixtures.ts";
+import { ADDRESS, pincode, VISITOR, post, site, BOOKED_MORNING, PERSON_KEY } from "./consultations-fixtures.ts";
 
 beforeEach(async () => {
   await markDatabase();
@@ -258,7 +258,12 @@ describe("the address the consultation is at", () => {
       const answer = await book({ address: ADDRESS }, { MESSAGE_QUEUE: messages });
 
       expect(answer.status).toBe(201);
-      expect(await answer.json()).toEqual({ state: "not_booked", reason: "address_not_served", consultation: null });
+      expect(await answer.json()).toEqual({
+        state: "not_booked",
+        reason: "address_not_served",
+        consultation: null,
+        person_key: PERSON_KEY,
+      });
       expect(await count("SELECT COUNT(*) AS n FROM slot_holds")).toBe(0);
       expect(await count("SELECT COUNT(*) AS n FROM consultation_requests")).toBe(0);
       expect(await count("SELECT COUNT(*) AS n FROM addresses WHERE person_id = 'p-known'")).toBe(1);

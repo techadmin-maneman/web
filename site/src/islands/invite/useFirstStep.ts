@@ -7,6 +7,7 @@ import { useEffect, useState } from "preact/hooks";
 import { AD_NOTICE, LANDING_LINE } from "@rules/config/notices.ts";
 import { phoneHash, track } from "../../lib/analytics.ts";
 import { leadServed, leaveLead, type PincodeAnswer } from "../../lib/api.ts";
+import { provedVisitor } from "../../lib/usage.ts";
 import { readAttribution } from "../../lib/visit.ts";
 import { useNumberCode } from "../useNumberCode.ts";
 import { agreedHere, HERO_START, PERSON_START } from "./person.ts";
@@ -121,6 +122,7 @@ function useBook(
     );
     setSending(false);
     if (sent.ok) {
+      provedVisitor(sent.body.person_key);
       // Only the press that counted the lead is the ads' Lead: not one after a reload, another pincode, or a client's.
       // It is told before the page goes on, which a city page's hero does by leaving for /book.
       if (sent.body.counted) {

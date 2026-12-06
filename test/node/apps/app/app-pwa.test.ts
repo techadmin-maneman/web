@@ -66,6 +66,12 @@ describe("the service worker’s files", () => {
     ]);
   });
 
+  // PostHog loads once the app has settled, from the network: kept, it would weigh on every install and every update.
+  it("keeps none of PostHog's chunks", () => {
+    const built = ["assets/usage-library-ab12.js", "assets/usage-recorder-ef56.js", "assets/index-cd34.js"];
+    expect(precacheList(built)).toEqual(["/", "/assets/index-cd34.js"]);
+  });
+
   it("keeps no font the app never draws with: the extended Latin subsets and the rupee", () => {
     const built = [
       "index.html",

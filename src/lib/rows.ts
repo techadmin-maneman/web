@@ -2166,6 +2166,36 @@ export interface Rows {
     readonly created_at: string;
     readonly expires_at: string;
   };
+  readonly usage_choices: {
+    readonly id: string;
+    readonly person_id: string;
+    readonly measured: number;
+    readonly source: string;
+    readonly created_at: string;
+  };
+  readonly usage_events: {
+    readonly id: string;
+    readonly event: string;
+    readonly subject_id: string;
+    readonly person_id: string;
+    readonly occurred_at: string;
+    readonly by_link: number | null;
+    readonly state: string;
+    readonly tries: number;
+    readonly next_at: string | null;
+    readonly error: string | null;
+    readonly sent_at: string | null;
+    readonly created_at: string;
+  };
+  readonly usage_keys: {
+    readonly person_id: string;
+    readonly usage_key: string;
+    readonly created_at: string;
+    readonly facts_sent: string | null;
+    readonly facts_sent_at: string | null;
+    readonly forgotten_at: string | null;
+    readonly forget_from: string | null;
+  };
   readonly vendor_breakers: {
     readonly vendor: string;
     readonly failures: number;

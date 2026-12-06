@@ -10,6 +10,7 @@ import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { useEffect, useRef, useState } from "react";
 import { api, cardUrl, makeCard, storedCard, type Refer } from "../api.ts";
 import { refer } from "../content.ts";
+import { usage } from "../lib/usage.ts";
 import { useSession } from "../session.ts";
 import { firstFitPhotos, type FirstFitPair } from "./card.ts";
 import { houseCard, type Shown } from "./CardPreview.tsx";
@@ -78,10 +79,15 @@ function useSending(link: string, file: File | null, message: string) {
 
   async function sharing(attempt: () => Promise<void>) {
     setShareFailed(null);
-    await attempt().catch((error: unknown) => {
-      if (error instanceof DOMException && error.name === "AbortError") return;
-      setShareFailed(() => attempt);
-    });
+    await attempt().then(
+      () => {
+        usage({ name: "invite_shared" });
+      },
+      (error: unknown) => {
+        if (error instanceof DOMException && error.name === "AbortError") return;
+        setShareFailed(() => attempt);
+      },
+    );
   }
   const copyLink = async () => {
     await navigator.clipboard.writeText(link);

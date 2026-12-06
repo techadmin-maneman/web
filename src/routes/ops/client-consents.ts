@@ -3,6 +3,7 @@
 
 import { opsRoute } from "../../http/session-routes.ts";
 import { z } from "@hono/zod-openapi";
+import { usageChoiceOf } from "../../domain/analytics/usage-choice.ts";
 import { consentRecordsOf, type ConsentState } from "../../domain/clients/profile.ts";
 import type { App } from "../../http/context.ts";
 import { refuse } from "../../http/errors.ts";
@@ -44,6 +45,14 @@ const ClientConsentsSchema = z
         z.null(),
       ])
       .openapi({ description: "Their latest deletion request. A processed one leaves no client to read." }),
+    usage: z
+      .object({ measured: z.boolean(), at: z.union([z.iso.datetime(), z.null()]) })
+      .strict()
+      .openapi({
+        description:
+          "Whether their use of the app is measured, on until they turn it off in the app, and when they last " +
+          "changed it: null while they never have.",
+      }),
   })
   .strict()
   .openapi("ClientConsents");
@@ -68,7 +77,7 @@ export function registerOpsClientConsents(app: App): void {
     const db = c.env.DB;
     if ((await clientInReach(c, id)) === null) return refuse(c, "not_found");
 
-    const [consents, deletion] = await Promise.all([
+    const [consents, deletion, usage] = await Promise.all([
       consentRecordsOf(db, id),
       db
         .prepare(
@@ -77,6 +86,7 @@ export function registerOpsClientConsents(app: App): void {
         )
         .bind(id)
         .first<{ id: string; state: "requested" | "rejected"; created_at: string; decided_at: string | null }>(),
+      usageChoiceOf(db, id),
     ]);
     return c.json(
       {
@@ -96,6 +106,7 @@ export function registerOpsClientConsents(app: App): void {
                 requested_at: deletion.created_at,
                 decided_at: deletion.decided_at,
               },
+        usage,
       },
       200,
     );

@@ -103,8 +103,10 @@ const showFootage = isShown(footage);
   // reason. The film's address is set only when it first plays, after the page
   // has loaded, so until then nothing of it is fetched. Browsers pause media in
   // a background tab, so it is resumed when the tab returns. Reduced motion
-  // shows the last phrase.
+  // shows the last phrase. The film plays in a loop, so it is watched, once a
+  // page, when it first comes round to its start.
   import { type Connection, milliseconds, PHONE_SCREEN, playsByItself } from "../../lib/hero-film.ts";
+  import { usage } from "../../lib/usage.ts";
 
   const video = document.querySelector<HTMLVideoElement>("[data-hero-video]");
   const toggle = document.querySelector<HTMLButtonElement>("[data-hero-toggle]");
@@ -154,6 +156,17 @@ const showFootage = isShown(footage);
     if (stop) video?.pause();
     else play();
   };
+
+  let playedTo = 0;
+  const watched = () => {
+    if (video === null) return;
+    if (video.currentTime < playedTo) {
+      usage({ name: "hero_film_watched" });
+      video.removeEventListener("timeupdate", watched);
+    }
+    playedTo = video.currentTime;
+  };
+  video?.addEventListener("timeupdate", watched);
 
   if (reduced.matches) show(phrases.length - 1);
   turn();

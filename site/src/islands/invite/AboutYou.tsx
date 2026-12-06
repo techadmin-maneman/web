@@ -9,6 +9,7 @@ import { DescriptionList } from "@maneman/ui/DescriptionList";
 import { Icon } from "@maneman/ui/Icon";
 import { TextButton, TextLink } from "@maneman/ui/TextLink";
 import { ICONS } from "@maneman/brand/icons";
+import { NOT_RECORDED } from "@maneman/web-kit/usage";
 import { AD_NOTICE } from "@rules/config/notices.ts";
 import { referral } from "../../content/referral.ts";
 import { booking, numberCode as codeWords } from "../../content/site.ts";
@@ -25,18 +26,21 @@ const CODE_FIELD: CodeFieldClasses = { error: styles.error };
 
 type FirstStep = ReturnType<typeof useFirstStep>;
 
-/** The name and number once the code has proved it: as set, with the way back to the form. */
+/**
+ * The name and number once the code has proved it: as set, with the way back to the form. Theirs, so never in a
+ * recording of the page (site/src/lib/usage.ts).
+ */
 function ProvedPerson(props: { fields: PersonFields; onChange: () => void }) {
   return (
     <DescriptionList
       className={styles.proved}
       items={[
-        { term: referral.form.name, details: props.fields.name.trim() },
+        { term: referral.form.name, details: <span class={NOT_RECORDED}>{props.fields.name.trim()}</span> },
         {
           term: referral.form.mobile,
           details: (
             <>
-              {`+91 ${props.fields.mobile}`}
+              <span class={NOT_RECORDED}>{`+91 ${props.fields.mobile}`}</span>
               <Icon d={ICONS.tick} size="md" />
               <span class={styles.confirmed}>{`${booking.confirmed} ·`}</span>
               <TextButton aria-label={booking.changeYouLabel} onClick={props.onChange}>

@@ -9,6 +9,7 @@ import { readFileSync } from "node:fs";
 import type { Plugin } from "vite";
 import { colourOf } from "../brand/colours.ts";
 import { onGround } from "../brand/images.ts";
+import { usageChunkOf } from "./usage-chunk.ts";
 
 const BRAND = `${import.meta.dirname}/../../design/brand`;
 const TOKENS = `${import.meta.dirname}/../brand/tokens.css`;
@@ -85,10 +86,18 @@ const NEVER_DRAWN = /-(latin-ext|rupee)-/;
 /** A source map, built for Sentry at deploy and deleted before the app ships (scripts/release/sentry-maps.ts). */
 const isSourceMap = (name: string) => name.endsWith(".map");
 
-/** The files the service worker keeps: every file of the build, with the app itself kept as "/". */
+/**
+ * The files the service worker keeps: every file of the build, with the app itself kept as "/", but PostHog's chunks,
+ * fetched from the network once the app has settled.
+ */
 export function precacheList(fileNames: readonly string[]): string[] {
   const files = fileNames.filter(
-    (name) => name !== "index.html" && name !== "sw.js" && !NEVER_DRAWN.test(name) && !isSourceMap(name),
+    (name) =>
+      name !== "index.html" &&
+      name !== "sw.js" &&
+      !NEVER_DRAWN.test(name) &&
+      !isSourceMap(name) &&
+      usageChunkOf(name) === null,
   );
   return ["/", ...[...new Set(files)].sort().map((name) => `/${name}`)];
 }

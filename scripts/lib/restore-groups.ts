@@ -21,6 +21,24 @@ export const RESTORE_GROUPS: readonly RestoreGroup[] = [
     putBackBy: "Adding the rows since `<T>`: they are only ever added",
   },
   {
+    what: "Usage measurement turned off or on",
+    tables: ["usage_choices"],
+    leftAtT: "Someone who turned it off since `<T>` is measured again",
+    putBackBy: "Adding the rows since `<T>`: they are only ever added",
+  },
+  {
+    what: "The keys PostHog measures people under",
+    tables: ["usage_keys"],
+    leftAtT: "A key made since `<T>` is made again, the same, when next asked for",
+    putBackBy: "Adding the rows since `<T>` from the copy",
+  },
+  {
+    what: "The milestones PostHog hears of",
+    tables: ["usage_events"],
+    leftAtT: "A visit booked or done, a payment, a refund, a visit missed or an issue raised since is never sent",
+    putBackBy: "Adding the rows since `<T>` from the copy",
+  },
+  {
     what: "Terms agreed to",
     tables: ["terms_acceptances"],
     leftAtT: "A booking made since `<T>` has no record of the terms its client agreed to",

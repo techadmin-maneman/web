@@ -8,8 +8,9 @@ import { GRIEVANCE_ANSWERED_WITHIN_DAYS } from "../../src/policy/grievances.ts";
 
 test("lists the four consents off, and switches one on with its date and off again", async ({ page }) => {
   await loggedIn(page, "privacy");
+  // The four consents, and beneath them the app's usage line (the test below).
   const switches = page.getByRole("switch");
-  await expect(switches).toHaveCount(4);
+  await expect(switches).toHaveCount(5);
   // Every visit is photographed for the client's record: a line, not a switch.
   await expect(page.getByText(appCopy.profile.visitPhotos)).toBeVisible();
   for (const name of [
@@ -43,6 +44,28 @@ test("lists the four consents off, and switches one on with its date and off aga
     "false",
   );
   await expect(visitsOff).toBeVisible();
+});
+
+test("measures the app's use until the client turns it off, and keeps it off", async ({ page }) => {
+  await loggedIn(page, "privacy");
+  const usage = page.getByRole("switch", { name: appCopy.profile.usage.name });
+  const off = page.getByText(appCopy.profile.usage.off);
+  await expect(page.getByRole("heading", { name: appCopy.profile.usage.group })).toBeVisible();
+  await expect(page.getByText(appCopy.profile.usage.note)).toBeVisible();
+  await expect(usage).toHaveAttribute("aria-checked", "true");
+  await expect(off).toHaveCount(0);
+
+  const switched = page.waitForRequest("**/api/me/usage-measurement");
+  await usage.click();
+  expect((await switched).postDataJSON()).toEqual({ measured: false });
+  await expect(usage).toHaveAttribute("aria-checked", "false");
+  await expect(off).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("switch", { name: appCopy.profile.usage.name })).toHaveAttribute("aria-checked", "false");
+
+  await page.getByRole("switch", { name: appCopy.profile.usage.name }).click();
+  await expect(page.getByRole("switch", { name: appCopy.profile.usage.name })).toHaveAttribute("aria-checked", "true");
+  await expect(off).toHaveCount(0);
 });
 
 // It showed five lines; one now says it, the naming among it, with the rest of the notice a tap away.
@@ -94,6 +117,16 @@ test("a consent that did not go through says so, and the switch stays as it was"
   await visits.click();
   await expect(page.getByRole("alert")).toHaveText(appCopy.profile.switchFailed);
   await expect(visits).toHaveAttribute("aria-checked", "false");
+});
+
+test("a usage switch that did not go through says so, and stays as it was", async ({ page }) => {
+  await loggedIn(page, "privacy");
+  await page.route("**/api/me/usage-measurement", (route) => route.abort());
+  const usage = page.getByRole("switch", { name: appCopy.profile.usage.name });
+  await usage.click();
+  await expect(page.getByRole("alert")).toHaveText(appCopy.profile.switchFailed);
+  await expect(usage).toHaveAttribute("aria-checked", "true");
+  await expect(page.getByText(appCopy.profile.usage.note)).toBeVisible();
 });
 
 test("a deletion request that did not go through says so, and asks again", async ({ page }) => {

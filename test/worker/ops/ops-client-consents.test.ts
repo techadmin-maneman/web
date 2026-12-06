@@ -72,6 +72,21 @@ describe("GET /api/clients/{id}/consents", () => {
         requested_at: NOW.toISOString(),
         decided_at: null,
       },
+      usage: { measured: true, at: null },
     });
+  });
+
+  it("says whether their use of the app is measured, and when they last changed it", async () => {
+    const choose = (measured: 0 | 1, at: string) =>
+      env.DB.prepare(
+        "INSERT INTO usage_choices (id, person_id, measured, source, created_at) VALUES (?1, ?2, ?3, 'app_profile', ?4)",
+      )
+        .bind(crypto.randomUUID(), PERSON, measured, at)
+        .run();
+    await choose(0, "2026-09-01T06:00:00.000Z");
+    await choose(1, "2026-09-02T06:00:00.000Z");
+    await choose(0, "2026-09-03T06:00:00.000Z");
+    const body = await (await request(ops, `/api/clients/${PERSON}/consents`)).json<{ usage: unknown }>();
+    expect(body.usage).toEqual({ measured: false, at: "2026-09-03T06:00:00.000Z" });
   });
 });

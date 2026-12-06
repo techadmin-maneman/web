@@ -14,6 +14,7 @@ import { fullDate, shortDate } from "@maneman/web-kit/dates";
 import { useEffect, useState } from "react";
 import type { Angle, PhotoTimeline } from "../api.ts";
 import { photos, VISIT_TYPES } from "../content.ts";
+import { usage } from "../lib/usage.ts";
 import { ANGLES, shownPhase } from "./PhotoRow.tsx";
 import type { Relink } from "./relink.ts";
 import styles from "./compare.module.css";
@@ -134,6 +135,9 @@ function Both(props: { visits: readonly Visit[]; earliest: Visit; latest: Visit;
   const { from, to, pickFrom, pickTo } = usePicked(props.visits, props.earliest, props.latest);
   const { angle, leaving, choose } = useAngle();
   useBesideLoaded(from, to, angle);
+  useEffect(() => {
+    usage({ name: "before_after_opened" });
+  }, []);
   // The pickers list the visits in time order.
   const inOrder = [...props.visits].reverse();
   return (

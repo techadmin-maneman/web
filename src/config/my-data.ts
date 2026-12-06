@@ -2,7 +2,7 @@
 // heading, in the order the page shows them, and each field's label and how its value reads.
 
 import { code, day, money, named, text, time, words, yesNo, type Part } from "./my-data-fields.ts";
-import { CONSENTS_PART, TERMS_PART } from "./my-data-agreements.ts";
+import { CONSENTS_PART, TERMS_PART, USAGE_PARTS } from "./my-data-agreements.ts";
 import { CUSTOM_ORDERS_PART, MADE_TO_ORDER_PART } from "./my-data-orders.ts";
 import { ATTRIBUTION_PARTS, COOKIE_ANSWERS } from "./my-data-attribution.ts";
 import { REPORTS_PART } from "./my-data-reports.ts";
@@ -52,6 +52,7 @@ export const MY_DATA = {
       },
     },
     consents: CONSENTS_PART,
+    ...USAGE_PARTS,
     terms_acceptances: TERMS_PART,
     visits: {
       title: "Your visits",

@@ -48,6 +48,20 @@ describe("validateStaticConfig: environment and providers", () => {
     expect(problemsOf({ ...production, ANALYTICS_PROVIDER: "none" })).toEqual([]);
   });
 
+  // The same key secret makes the key a person is measured under in PostHog (src/domain/analytics/usage-key.ts).
+  it("needs the key secret wherever PostHog is on, and makes do with the stand-in's where it is a stub", () => {
+    expect(problemsOf({ ...production, POSTHOG_PROVIDER: "posthog" })).toEqual([
+      "ANALYTICS_CLIENT_KEY is not set",
+      "ANALYTICS_CLIENT_KEY must be at least 32 characters",
+    ]);
+    const secret = "k".repeat(32);
+    const posthog = validateStaticConfig({ ...production, POSTHOG_PROVIDER: "posthog", ANALYTICS_CLIENT_KEY: secret });
+    expect(posthog.settings.analytics.clientKeySecret).toBe(secret);
+    const stub = validateStaticConfig({ ENVIRONMENT: "local", ...STUBS, ...SETTINGS, ANALYTICS_PROVIDER: "none" });
+    expect(stub.settings.analytics.clientKeySecret).not.toBeNull();
+    expect(validateStaticConfig(production).settings.analytics.clientKeySecret).toBeNull();
+  });
+
   it("refuses a missing or unknown provider", () => {
     const { IMAGE_PROVIDER: _omitted, ...withoutImage } = STUBS;
     expect(problemsOf({ ENVIRONMENT: "local", ...withoutImage, ...SETTINGS })).toEqual([

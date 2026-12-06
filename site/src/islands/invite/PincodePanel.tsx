@@ -7,11 +7,15 @@ import { referral } from "../../content/referral.ts";
 import type { PincodeAnswer } from "../../lib/api.ts";
 import { fill } from "../../lib/text.ts";
 import { Icon } from "@maneman/ui/Icon";
+import { NOT_RECORDED } from "@maneman/web-kit/usage";
 import { SuggestionList } from "@maneman/ui/AddressSearch";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { TextButton } from "@maneman/ui/TextLink";
 import styles from "./Invite.module.css";
 import type { PincodeCheck } from "./usePincode.ts";
+
+/** The answer names the visitor's area and pincode, which no recording of usage shows. */
+const ANSWER = `${styles.answer ?? ""} ${NOT_RECORDED}`;
 
 /** Where we come to: the area once ops have named it, its city until then. */
 const placeOf = (answer: PincodeAnswer): string => answer.area ?? answer.city ?? answer.pincode;
@@ -29,7 +33,7 @@ export function PincodeAnswerBlock(props: {
   if (answer.served) {
     return (
       <>
-        <h2 ref={props.heading} tabIndex={-1} class={styles.answer}>
+        <h2 ref={props.heading} tabIndex={-1} class={ANSWER}>
           <Icon d={ICONS.tick} size="md" />
           <span>
             {fill(referral.consultation.served, { area: placeOf(answer) })}
@@ -49,7 +53,7 @@ export function PincodeAnswerBlock(props: {
   }
   return (
     <>
-      <h2 ref={props.heading} tabIndex={-1} class={styles.answer}>
+      <h2 ref={props.heading} tabIndex={-1} class={ANSWER}>
         {answer.area === null ? referral.waitlist.titleUnknown : fill(referral.waitlist.title, { area: answer.area })}
       </h2>
       <p class={styles.answerBody}>{referral.waitlist.body}</p>

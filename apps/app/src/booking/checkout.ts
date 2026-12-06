@@ -7,6 +7,7 @@ import { cssToken } from "@maneman/ui/cssToken";
 import type { Booking } from "../api.ts";
 import { secondsUntil } from "@maneman/web-kit/clock";
 import { reportClientError } from "@maneman/web-kit/client-errors";
+import { usage } from "../lib/usage.ts";
 
 const SCRIPT = "https://checkout.razorpay.com/v1/checkout.js";
 /**
@@ -65,7 +66,7 @@ export type Paid = "paid" | "failed" | "dismissed";
  * until the client closes it. Its script must have loaded. Checkout honours a method chosen beforehand only when it is
  * also given the client's e-mail, which the app does not have, so the app chooses none.
  */
-export function pay(checkout: NonNullable<Booking["checkout"]>, payBy: string | null): Promise<Paid> {
+function openCheckout(checkout: NonNullable<Booking["checkout"]>, payBy: string | null): Promise<Paid> {
   const Razorpay = window.Razorpay;
   if (Razorpay === undefined) {
     // The script came, and what came was not Checkout: a captive portal's page, or a file cut short.
@@ -120,4 +121,12 @@ export function pay(checkout: NonNullable<Booking["checkout"]>, payBy: string | 
     });
     razorpay.open();
   });
+}
+
+/** Checkout opened, as openCheckout does, and counted: opened, then paid or failed. A client who closes it is not. */
+export async function pay(checkout: NonNullable<Booking["checkout"]>, payBy: string | null): Promise<Paid> {
+  usage({ name: "payment_started" });
+  const outcome = await openCheckout(checkout, payBy).catch(() => "failed" as const);
+  if (outcome !== "dismissed") usage({ name: outcome === "paid" ? "payment_made" : "payment_failed" });
+  return outcome;
 }

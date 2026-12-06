@@ -5,6 +5,8 @@
 // uses nothing Preact lacks: its fields listen with onInput, which React and Preact hear alike.
 
 import { ADDRESS_FIELDS, type AddressField, type AddressPart } from "@maneman/web-kit/address";
+import { NOT_RECORDED } from "@maneman/web-kit/usage";
+import { classes } from "./classes.ts";
 import { Label, TextInput } from "./Field.tsx";
 import { TextButton } from "./TextLink.tsx";
 import type { ReactNode } from "react";
@@ -96,7 +98,8 @@ export function AddressFields(props: Props) {
           return [
             <div key={field.part} className={props.fieldClassName}>
               <p className={styles.label}>{words.labels.pincode}</p>
-              <p className={styles.shown}>{props.shownPincode}</p>
+              {/* Theirs, so never in a recording of the page. */}
+              <p className={classes(styles.shown, NOT_RECORDED)}>{props.shownPincode}</p>
             </div>,
           ];
         }

@@ -11,6 +11,7 @@ import { gaIds, track } from "../../lib/analytics.ts";
 import { claimLook, jobStatus, type Code } from "../../lib/api.ts";
 import { startRender, type Outcome, type Uploaded } from "../../lib/tryon.ts";
 import { jobProblem, type Failure } from "../../lib/tryon-errors.ts";
+import { provedVisitor } from "../../lib/usage.ts";
 import { readAttribution } from "../../lib/visit.ts";
 import { useNumberCode } from "../useNumberCode.ts";
 import { useSubmission } from "../useSubmission.ts";
@@ -68,6 +69,17 @@ async function uploaded(
   clearTimeout(slow);
   onWaiting("sending");
   return upload;
+}
+
+/**
+ * A claim saved: its code proved the number, so the visitor is measured as who they are from here, and the claim is
+ * counted. A claim answered again is the same claim, counted once.
+ */
+function claimSaved(counted: { current: string | null }, jobId: string, personKey: string | null): void {
+  provedVisitor(personKey);
+  if (counted.current === jobId) return;
+  counted.current = jobId;
+  track({ name: "try_on_claimed" });
 }
 
 /** GA4's IDs for the claim, so the look reaching WhatsApp, which the server alone learns of, is put on this visitor (ADR 0362). */
@@ -132,11 +144,7 @@ export function useGate({ state, send, uploading, jobId, turnstile, fail, refuse
       await claimRefused(answer.code, answer.fields, upload.jobId);
       return;
     }
-    // A claim answered again is the same claim, counted once.
-    if (claimCounted.current !== upload.jobId) {
-      claimCounted.current = upload.jobId;
-      track({ name: "try_on_claimed" });
-    }
+    claimSaved(claimCounted, upload.jobId, answer.body.person_key);
 
     const render = await startRender(upload, preset);
     if (render.ok) {

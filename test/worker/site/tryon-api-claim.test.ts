@@ -18,7 +18,7 @@ describe("POST /api/tryon/claim, before the look is made", () => {
     const response = await browser.claim(jobId, "98100 00001");
     expect(response.status).toBe(201);
     const body = await response.json<{ lead_id: string }>();
-    expect(Object.keys(body)).toEqual(["lead_id"]);
+    expect(Object.keys(body)).toEqual(["lead_id", "person_key"]);
     expect(response.headers.get("Set-Cookie")).toBeNull();
 
     const lead = await env.DB.prepare("SELECT source, city, first_choice_window, loss_extent FROM leads WHERE id = ?")
@@ -52,6 +52,18 @@ describe("POST /api/tryon/claim, before the look is made", () => {
       { lead_id: body.lead_id, request_id: expect.any(String) as string },
     ]);
     expect(browser.queues.MESSAGE_QUEUE.sent).toEqual([]);
+  });
+
+  // The number is proved, so the page may measure the visitor as the person they are (docs/posthog/DESIGN.md).
+  it("answers with the key PostHog measures the visitor under, and the same key when claimed again", async () => {
+    const browser = visitor();
+    const jobId = await browser.uploaded();
+
+    const body = await (await browser.claim(jobId)).json<{ person_key: string }>();
+    expect(body.person_key).toMatch(/^[0-9a-f]{32}$/);
+    const kept = await env.DB.prepare("SELECT usage_key FROM usage_keys").all();
+    expect(kept.results).toEqual([{ usage_key: body.person_key }]);
+    expect(await (await browser.claim(jobId)).json()).toMatchObject({ person_key: body.person_key });
   });
 
   it("refuses a job whose photograph has not arrived, or whose render was asked for already", async () => {

@@ -60,6 +60,7 @@ describe("POST /api/r/:code/consultation", () => {
       credits: true,
       invite: "valid",
       one_visit: false,
+      person_key: expect.stringMatching(/^[0-9a-f]{32}$/) as unknown,
     });
     const friend = await env.DB.prepare(
       `SELECT p.name, c.purpose, c.notice_version, c.source, r.code, r.via, r.grant_state, h.type, h.amount, h.state
@@ -102,7 +103,12 @@ describe("POST /api/r/:code/consultation", () => {
     // Refer is a fitted client's, so the referrer is a number we know: its code proved it, so it is told why nothing
     // was booked, and attributed nothing.
     expect(self.status).toBe(201);
-    expect(await self.json()).toEqual({ state: "not_booked", reason: "book_in_app", consultation: null });
+    expect(await self.json()).toEqual({
+      state: "not_booked",
+      reason: "book_in_app",
+      consultation: null,
+      person_key: expect.stringMatching(/^[0-9a-f]{32}$/) as unknown,
+    });
     expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM referral_attributions").first()).toEqual({ n: 0 });
     const unknown = await request(
       site(),
@@ -337,6 +343,7 @@ describe("POST /api/r/:code/consultation", () => {
       credits: true,
       invite: "valid",
       one_visit: false,
+      person_key: expect.stringMatching(/^[0-9a-f]{32}$/) as unknown,
     });
     // Nothing is held; the lead and the invite still stand.
     expect(crm.sent).toHaveLength(1);
