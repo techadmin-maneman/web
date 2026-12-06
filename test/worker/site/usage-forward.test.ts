@@ -1,0 +1,167 @@
+// PostHog's calls, made to our own hosts and forwarded to its EU hosts (src/routes/public/usage-forward.ts): the
+// visitor's address passed on, their cookies kept back, and PostHog's never set. Only the three calls the library
+// makes are forwarded; the stand-in local and staging use answers them itself; an address is held to a rate on its own
+// binding, never on D1.
+
+import { env } from "cloudflare:workers";
+import { beforeEach, describe, expect, it } from "vitest";
+import { USAGE_STUB_CONFIG } from "../../../src/config/usage.ts";
+import { appFor, captureLogs, fakeDependencies, fakeFetch, json, markDatabase, request } from "../helpers.ts";
+
+const ORIGIN = "https://maneman.test";
+const TOKEN = "phc_t573Jn6kWt9jKXEGVgwzWSSvG4j4EU2LnEbyfLVHn8ZY";
+const BATCH = new TextEncoder().encode("a gzipped batch, as the library sends it");
+
+let logs: ReturnType<typeof captureLogs>;
+
+beforeEach(async () => {
+  await markDatabase();
+  logs = captureLogs();
+});
+
+/** PostHog's hosts, faked: each answers as PostHog does, and the forwarder's calls are kept. */
+function posthog(answer: () => Response = () => json({ status: 1 })) {
+  return fakeFetch({ "https://eu.i.posthog.com/": answer, "https://eu-assets.i.posthog.com/": answer });
+}
+
+function forwarder(mode: "posthog" | "stub" | "none", fetched = posthog(), surface: "public" | "client" = "public") {
+  return appFor("local", fakeDependencies({ fetch: fetched.fetch }), {}, surface, { POSTHOG_PROVIDER: mode });
+}
+
+const post = (body: BodyInit = BATCH, headers: Record<string, string> = {}): RequestInit => ({
+  method: "POST",
+  headers: { Origin: ORIGIN, "Content-Type": "text/plain", "CF-Connecting-IP": "203.0.113.9", ...headers },
+  body,
+});
+
+const countersWritten = async () =>
+  (await env.DB.prepare("SELECT COUNT(*) AS n FROM counters").first<{ n: number }>())?.n ?? 0;
+
+describe("the usage forwarder", () => {
+  it("forwards to PostHog's EU host with the visitor's address and no cookie", async () => {
+    const fetched = posthog(
+      () => new Response('{"status":1}', { headers: { "Content-Type": "application/json", "Set-Cookie": "ph=1" } }),
+    );
+    const answer = await request(
+      forwarder("posthog", fetched),
+      "/api/usage/e/?compression=gzip-js",
+      post(BATCH, { Cookie: "mm_session=x", "User-Agent": "a phone" }),
+    );
+    expect(answer.status).toBe(200);
+    expect(await answer.json()).toEqual({ status: 1 });
+    expect(answer.headers.get("set-cookie")).toBeNull();
+    const [sent] = fetched.calls;
+    expect(fetched.calls).toHaveLength(1);
+    expect(sent?.method).toBe("POST");
+    expect(sent?.url).toBe("https://eu.i.posthog.com/e/?compression=gzip-js");
+    expect(sent?.headers.get("cookie")).toBeNull();
+    expect(sent?.headers.get("x-forwarded-for")).toBe("203.0.113.9");
+    expect(sent?.headers.get("content-type")).toBe("text/plain");
+    expect(sent?.body).toBe(new TextDecoder().decode(BATCH));
+  });
+
+  it("forwards a recording's batch to the same host", async () => {
+    const fetched = posthog();
+    expect((await request(forwarder("posthog", fetched), "/api/usage/s/", post())).status).toBe(200);
+    expect(fetched.calls.map((call) => call.url)).toEqual(["https://eu.i.posthog.com/s/"]);
+  });
+
+  it("asks PostHog's assets host for the project's settings", async () => {
+    const fetched = posthog(() => json(USAGE_STUB_CONFIG));
+    const answer = await request(forwarder("posthog", fetched), `/api/usage/array/${TOKEN}/config`);
+    expect(answer.status).toBe(200);
+    expect(fetched.calls.map((call) => `${call.method} ${call.url}`)).toEqual([
+      `GET https://eu-assets.i.posthog.com/array/${TOKEN}/config`,
+    ]);
+  });
+
+  it.each([
+    "/api/usage/static/recorder.js",
+    "/api/usage/api/projects/384810/persons/",
+    `/api/usage/array/${TOKEN}/config.js`,
+    "/api/usage/flags/",
+  ])("refuses %s", async (path) => {
+    const fetched = posthog();
+    expect((await request(forwarder("posthog", fetched), path)).status).toBe(404);
+    expect((await request(forwarder("posthog", fetched), path, post())).status).toBe(404);
+    expect(fetched.calls).toEqual([]);
+  });
+
+  it("forwards nothing where PostHog is the stub, and answers the recording config", async () => {
+    const fetched = posthog();
+    const app = forwarder("stub", fetched);
+    const config = await request(app, "/api/usage/array/phc_not_sent/config");
+    expect(await config.json()).toEqual(USAGE_STUB_CONFIG);
+    const sent = await request(app, "/api/usage/s/", post());
+    expect(sent.status).toBe(200);
+    expect(await sent.json()).toEqual({ status: 1 });
+    expect(fetched.calls).toEqual([]);
+  });
+
+  it("answers nothing where PostHog is switched off", async () => {
+    const fetched = posthog();
+    expect((await request(forwarder("none", fetched), "/api/usage/e/", post())).status).toBe(404);
+    expect(fetched.calls).toEqual([]);
+  });
+
+  it("refuses a body over 1 MiB", async () => {
+    const fetched = posthog();
+    const answer = await request(forwarder("posthog", fetched), "/api/usage/s/", post(new Uint8Array(1_048_577)));
+    expect(answer.status).toBe(400);
+    expect(await answer.json()).toMatchObject({ error: { code: "invalid_request", fields: ["body"] } });
+    expect(fetched.calls).toEqual([]);
+  });
+
+  it("takes the app's posts with no session", async () => {
+    const fetched = posthog();
+    const answer = await request(forwarder("posthog", fetched, "client"), "/api/usage/e/", post());
+    expect(answer.status).toBe(200);
+    expect(fetched.calls).toHaveLength(1);
+  });
+
+  it("answers 429 once the rate limit binding refuses an address, and writes nothing to D1", async () => {
+    const fetched = posthog();
+    const keys: string[] = [];
+    const refusing = {
+      limit: ({ key }: { key: string }) => {
+        keys.push(key);
+        return Promise.resolve({ success: false });
+      },
+    };
+    const before = await countersWritten();
+    const answer = await request(forwarder("posthog", fetched), "/api/usage/e/", post(), {
+      USAGE_FORWARD_LIMIT: refusing,
+    });
+    expect(answer.status).toBe(429);
+    expect(fetched.calls).toEqual([]);
+    expect(await countersWritten()).toBe(before);
+    expect(keys).toHaveLength(1);
+    expect(keys[0]).not.toContain("203.0.113.9");
+  });
+
+  it("answers unavailable when PostHog does not answer, in one line that holds no address", async () => {
+    const fetched = posthog(() => {
+      throw new Error("connection reset reaching https://eu.i.posthog.com/e/?ip=203.0.113.9");
+    });
+    const answer = await request(forwarder("posthog", fetched), "/api/usage/e/", post());
+    expect(answer.status).toBe(503);
+    const failed = logs.lines().filter((line) => line.event === "usage_forward_failed");
+    expect(failed).toHaveLength(1);
+    expect(failed[0]?.level).toBe("warn");
+    expect(JSON.stringify(failed)).not.toContain("posthog.com");
+    expect(JSON.stringify(failed)).not.toContain("203.0.113.9");
+  });
+
+  it("answers unavailable when PostHog refuses, saying only its status", async () => {
+    const fetched = posthog(() => new Response("bad", { status: 400 }));
+    expect((await request(forwarder("posthog", fetched), "/api/usage/e/", post())).status).toBe(503);
+    expect(logs.lines().filter((line) => line.event === "usage_forward_failed")).toEqual([
+      expect.objectContaining({ level: "warn", status: 400 }),
+    ]);
+  });
+
+  it("logs no request line for a call it forwarded", async () => {
+    await request(forwarder("posthog"), "/api/usage/s/", post());
+    expect(logs.lines().filter((line) => line.event === "request")).toEqual([]);
+  });
+});

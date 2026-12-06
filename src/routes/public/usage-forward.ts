@@ -1,0 +1,111 @@
+// PostHog's calls from the site's and the app's pages, made to our own host (the library's api_host is
+// <origin>/api/usage) and carried to PostHog's EU hosts, so the pages' content security policy names no other host
+// (docs/posthog/SPIKE.md). Only the three calls the library makes are forwarded (src/config/usage.ts); anything else
+// under /api/usage is a 404, so this is no door to the rest of PostHog's API.
+//
+// What goes on is the method, the query, the body with its content type and encoding, and the visitor's address as
+// X-Forwarded-For, which PostHog places them by. Their cookies stay here, and nothing of PostHog's headers comes
+// back but the content type. An address is held to a rate by a Workers rate limiting binding keyed on its salted
+// hash, never by D1, which a page's every batch would otherwise write to.
+//
+// It calls fetch itself, not vendorFetch: a recorded visit sends a batch every few seconds, and a vendor_call line
+// for each would bury the log. A call it answers leaves out its request line too (src/app.ts); a failure is one
+// usage_forward_failed line, which says PostHog's status or the error's kind, never an address.
+
+import { createRoute, z } from "@hono/zod-openapi";
+import type { Context } from "hono";
+import { USAGE_MOST_BYTES, USAGE_PATHS, USAGE_STUB_CONFIG, type UsagePath } from "../../config/usage.ts";
+import type { App, AppEnv } from "../../http/context.ts";
+import { errorResponse, refuse } from "../../http/errors.ts";
+import { visitorOf } from "../../http/visitor.ts";
+
+const PREFIX = "/api/usage";
+
+const TIMEOUT_MS = 10_000;
+
+/** What of the page's request PostHog is given besides its body: what it needs to read the body. */
+const PASSED_HEADERS = ["Content-Type", "Content-Encoding"] as const;
+
+/** A PostHog project's public token, which the settings call names in its path. */
+const TokenParams = z.object({ token: z.string().regex(/^phc_\w{6,80}$/) });
+
+/** The project's settings, as PostHog writes them: the library reads them, and nothing here does. */
+const UsageConfigSchema = z.record(z.string(), z.unknown()).openapi("UsageConfig");
+
+const routeOf = (usage: UsagePath) =>
+  createRoute({
+    method: usage.method,
+    path: `${PREFIX}${usage.path}`,
+    summary: usage.method === "get" ? "PostHog's settings for its project" : "Send PostHog a batch of usage",
+    description:
+      "Forwarded to PostHog's EU host where POSTHOG_PROVIDER is posthog, answered by the stand-in where it is stub, " +
+      "and a 404 where it is none. A batch is the library's own gzipped body, sent as text/plain, at most 1 MiB.",
+    request: { params: usage.method === "get" ? TokenParams : z.object({}) },
+    responses: {
+      200:
+        usage.method === "get"
+          ? {
+              description: "The project's settings, from PostHog or the stand-in",
+              content: { "application/json": { schema: UsageConfigSchema } },
+            }
+          : { description: "PostHog's answer, or the stand-in's" },
+      400: errorResponse("invalid_request: a body over 1 MiB, or a token that is not one"),
+      404: errorResponse("not_found: PostHog is switched off here"),
+      429: errorResponse("rate_limited: this address has sent as many calls as it may this minute"),
+      503: errorResponse("unavailable: PostHog did not answer, or refused the call"),
+    },
+  });
+
+/** The call's body, or null where it is larger than any batch the library sends. */
+async function bodyOf(c: Context<AppEnv>): Promise<ArrayBuffer | null> {
+  if (Number(c.req.header("Content-Length") ?? "0") > USAGE_MOST_BYTES) return null;
+  const body = await c.req.arrayBuffer();
+  return body.byteLength > USAGE_MOST_BYTES ? null : body;
+}
+
+async function forward(c: Context<AppEnv>, usage: UsagePath): Promise<Response> {
+  const mode = c.var.config.providers.POSTHOG_PROVIDER;
+  if (mode === "none") return refuse(c, "not_found");
+  const { ip, ipHash } = await visitorOf(c);
+  const { success } = await c.env.USAGE_FORWARD_LIMIT.limit({ key: ipHash });
+  if (!success) return refuse(c, "rate_limited");
+  const body = usage.method === "post" ? await bodyOf(c) : undefined;
+  if (body === null) return refuse(c, "invalid_request", ["body"]);
+
+  if (mode === "stub") {
+    c.set("forwarded", true);
+    return c.json(usage.method === "get" ? USAGE_STUB_CONFIG : { status: 1 });
+  }
+
+  const asked = new URL(c.req.url);
+  const headers = new Headers();
+  for (const name of PASSED_HEADERS) {
+    const value = c.req.header(name);
+    if (value !== undefined) headers.set(name, value);
+  }
+  if (ip !== null) headers.set("X-Forwarded-For", ip);
+  let answer: Response;
+  try {
+    answer = await c.var.deps.fetch(`${usage.host}${asked.pathname.slice(PREFIX.length)}${asked.search}`, {
+      method: usage.method.toUpperCase(),
+      headers,
+      ...(body === undefined ? {} : { body }),
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+  } catch (error) {
+    // The error's kind alone: its message may hold the address it was reaching.
+    c.var.log.warn("usage_forward_failed", { path: usage.path, error_name: error instanceof Error ? error.name : "" });
+    return refuse(c, "unavailable");
+  }
+  if (!answer.ok) {
+    c.var.log.warn("usage_forward_failed", { path: usage.path, status: answer.status });
+    return refuse(c, "unavailable");
+  }
+  const type = answer.headers.get("Content-Type");
+  c.set("forwarded", true);
+  return c.body(await answer.arrayBuffer(), 200, type === null ? {} : { "Content-Type": type });
+}
+
+export function registerUsageForward(app: App): void {
+  for (const usage of USAGE_PATHS) app.openapi(routeOf(usage), (c) => forward(c, usage));
+}
