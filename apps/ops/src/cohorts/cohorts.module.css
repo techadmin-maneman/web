@@ -32,12 +32,6 @@
     min-width: calc(var(--sp-8) * 10);
     overflow-wrap: anywhere;
   }
-
-  /* Nor does a page table's least width for its name hold here: with it the five columns outgrow the drawer, and the
-     table scrolls sideways at a desk. A long name wraps within its column instead, as above. */
-  .members thead th:first-child {
-    min-width: 0;
-  }
 }
 
 /* On a phone, or under a finger, a member's name is a finger's tap tall: in a drawer the row does not open through it

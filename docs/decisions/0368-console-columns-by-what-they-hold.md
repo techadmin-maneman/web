@@ -40,9 +40,9 @@ screens gave their own columns widths from them.
    still runs them on where they must. Every `ACTIONS` cell takes the `fit` width.
 4. A table that compares two columns side by side (an uploaded file's "Now" and "In the file") is `fixed`, so the
    columns given no width share the rest alike.
-5. A cohort's members (Growth › Cohorts) stand in a drawer, which their five columns' least widths, with the name's,
-   outgrow. So none is given a width, and the name no least width: a long name or city wraps within its column, rather
-   than scroll the drawer sideways at a desk.
+5. A table in a drawer takes none of those widths but a row's buttons' `fit`, nor the name's least width, whatever kinds
+   its columns name (`packages/ui/table.module.css`). A drawer is narrower than those widths together, so its columns
+   share its width by what they hold, and no value is kept on one line for its column's kind.
 
 ## Consequences
 
