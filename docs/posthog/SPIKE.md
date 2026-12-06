@@ -136,3 +136,21 @@ that filter; **local and staging set `opt_out_useragent_filter: true`**, so test
 GA4's production sessions cannot be read from here (no GA4 access on this machine), so the rate is **0.5**, as the
 plan says for that case. It is one constant (`USAGE_PROJECTS.production.recordingRate`); PostHog's usage page is
 read in the first month (plan, Risks 3) and the rate lowered if recordings near 5,000 a month.
+
+## PR 2: cohorts (6 Dec 2026, the Worker key, read-only)
+
+- **The Worker key's scopes reach both:** `GET /api/projects/384810/cohorts/?limit=100` and
+  `POST /api/projects/384810/query/` answer 200. No rate-limit headers come back; the documented 2,400 queries an hour
+  stand.
+- **Cohorts carry no tags** on this plan (no `tags` field). A cohort is shown in the console when its description holds
+  `[console]`. Fields read: `id`, `name`, `description`, `deleted`, `is_static`, `is_calculating`,
+  `last_calculation` (ISO 8601), `count`. The project holds one cohort today, PostHog's own "Internal / Test users".
+- **Recalculation:** "Internal / Test users" was last calculated at 21:12 UTC; the sync reads a cohort only when its
+  `last_calculation` is newer than what we hold and it is not `is_calculating`.
+- **A cohort's keys:** HogQL `SELECT distinct_id FROM person_distinct_ids WHERE person_id IN COHORT <id>`, columns
+  `["distinct_id"]`. A cohort PostHog no longer has answers 400 `{"type":"validation_error","code":"hogql_query_error",
+"detail":"Could not find cohort with ID …"}`.
+- **A key's recent events:** HogQL `SELECT event, timestamp, properties.$session_id FROM events WHERE distinct_id = {key}
+ORDER BY timestamp DESC LIMIT 10` with `values: { key }`; types `String`, `DateTime64(6, 'UTC')`, `Nullable(String)`.
+- **Links:** a person `https://eu.posthog.com/project/384810/person/<key>`; a recording
+  `https://eu.posthog.com/project/384810/replay/<session id>`.

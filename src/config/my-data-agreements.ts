@@ -32,6 +32,15 @@ const USAGE_KEYS_PART: Part = {
   },
 };
 
+const USAGE_COHORTS_PART: Part = {
+  title: "The groups your use of our site and app placed you in",
+  fields: {
+    name: words("Group"),
+    joined_at: time("Joined"),
+    left_at: time("Left"),
+  },
+};
+
 const USAGE_EVENTS_PART: Part = {
   title: "Your visits, payments and issues, for PostHog",
   fields: {
@@ -48,6 +57,7 @@ const USAGE_EVENTS_PART: Part = {
 export const USAGE_PARTS = {
   usage_choices: USAGE_CHOICES_PART,
   usage_keys: USAGE_KEYS_PART,
+  usage_cohort_members: USAGE_COHORTS_PART,
   usage_events: USAGE_EVENTS_PART,
 };
 

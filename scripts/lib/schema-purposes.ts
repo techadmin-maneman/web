@@ -23,6 +23,10 @@ export const PURPOSES: Readonly<Record<string, string>> = {
     "Whether each client's use of the app is measured: on until they turn it off in Profile › Privacy, each change its own row, only ever added (docs/posthog/DESIGN.md).",
   usage_keys:
     "The key each person is measured under in PostHog, the reporting copy's key for them, kept once a page is given it, so a page that kept it can ask whether it may still be used (docs/posthog/DESIGN.md).",
+  usage_cohorts:
+    "The PostHog cohorts Growth marks for the console, with how many PostHog counts in each and when it last calculated them, from the daily sync (docs/posthog/DESIGN.md).",
+  usage_cohort_members:
+    "Which clients are in each console cohort, from when and until when, found by the key they are measured under; the daily sync adds and closes the rows (docs/posthog/DESIGN.md).",
   usage_events:
     "Each client's milestones PostHog hears of: a consultation and first fit booked and done, a payment, a refund, a visit missed, an issue raised. Each is recorded beside the write that brings it about, once, and sent by the cron, or kept as skipped with why (docs/posthog/DESIGN.md).",
   consultation_requests:

@@ -33,6 +33,12 @@ export const RESTORE_GROUPS: readonly RestoreGroup[] = [
     putBackBy: "Adding the rows since `<T>` from the copy",
   },
   {
+    what: "The PostHog cohorts the console shows, and who is in each",
+    tables: ["usage_cohorts", "usage_cohort_members"],
+    leftAtT: "A cohort's members are as they stood at `<T>` until the next daily sync",
+    putBackBy: "Nothing: the next daily sync reads every cohort again",
+  },
+  {
     what: "The milestones PostHog hears of",
     tables: ["usage_events"],
     leftAtT: "A visit booked or done, a payment, a refund, a visit missed or an issue raised since is never sent",
