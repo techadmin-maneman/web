@@ -69,7 +69,7 @@ function Rows({ usage, onRetry }: { usage: ClientUsage; onRetry: () => void }) {
             key={`${action.at} ${action.name}`}
             label={action.name}
             value={whenOf(action.at)}
-            action={<RecordingLink action={action} />}
+            action={action.recording_url === null ? undefined : <RecordingLink action={action} />}
           />
         ))}
       </SettingPairs>

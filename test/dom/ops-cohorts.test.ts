@@ -169,6 +169,15 @@ describe("a client's use of the site and the app, on their page", () => {
     ]);
   });
 
+  it("ends a row with no recording at its time, in line with the values above it", async () => {
+    await show(createElement(SiteUse, { clientId: CLIENT }));
+    // The value is the span the row's words name by its id; what follows it is the row's end.
+    const timeOf = (at: string) =>
+      [...page.querySelectorAll("span[id]")].find((span) => span.textContent === whenOf(at));
+    expect(timeOf(PINCODE_AT)?.nextElementSibling?.querySelector("a")?.href).toBe(RECORDING);
+    expect(timeOf("2026-12-06T04:44:00.000Z")?.nextElementSibling).toBeNull();
+  });
+
   it("says None while they have done nothing named yet", async () => {
     answers[`/api/clients/${CLIENT}/usage`] = { ...USAGE, cohorts: [], actions: [] };
     await show(createElement(SiteUse, { clientId: CLIENT }));
