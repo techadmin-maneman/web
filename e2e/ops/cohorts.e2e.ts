@@ -13,6 +13,7 @@ import { cohorts as copy } from "../../apps/ops/src/content/cohorts.ts";
 import { siteUse } from "../../apps/ops/src/content/site-use.ts";
 import { clients } from "../../apps/ops/src/content/clients.ts";
 import { leadStages } from "../../apps/ops/src/content/lead-stages.ts";
+import { DISMISS, review } from "../../packages/ui/words.ts";
 
 const ASHA = "11111111-1111-4111-8111-111111111111";
 const SYNCED = "2026-09-21T05:41:00.000Z";
@@ -152,11 +153,11 @@ for (const size of [
     await check.getByRole("radio", { name: "Back to the app" }).check();
     await expect(check).toContainText(copy.send.reach(0, 3, 1));
     await expect(check).toContainText(copy.send.hadIt(1));
-    await expect(check.getByRole("button", { name: "Confirm" })).toBeDisabled();
+    await expect(check.getByRole("button", { name: review.send })).toBeDisabled();
 
     await check.getByRole("radio", { name: "Book a free consultation" }).check();
     const confirmed = page.waitForRequest((request) => request.method() === "POST");
-    await check.getByRole("button", { name: "Confirm" }).click();
+    await check.getByRole("button", { name: review.send }).click();
     expect((await confirmed).postDataJSON()).toEqual({ template: "cohort_consultation_v1", confirm: true });
     await expect(drawer.getByRole("status")).toHaveText(copy.send.done(1));
     await expect(message).toBeFocused();
@@ -169,7 +170,7 @@ for (const size of [
       "tel:+919810000002",
     );
     expect(await axeViolations(page)).toEqual([]);
-    await drawer.getByRole("button", { name: "Back" }).click();
+    await drawer.getByRole("button", { name: DISMISS.back }).click();
     await expect(calls).toBeFocused();
   });
 
@@ -263,5 +264,5 @@ test("says a template WhatsApp has not approved cannot go yet", async ({ page })
   await page.getByRole("dialog").getByRole("button", { name: copy.send.open }).click();
   const check = page.getByRole("group", { name: copy.send.question });
   await expect(check).toContainText(copy.send.errors.template_awaiting);
-  await expect(check.getByRole("button", { name: "Confirm" })).toBeDisabled();
+  await expect(check.getByRole("button", { name: review.send })).toBeDisabled();
 });
