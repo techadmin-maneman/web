@@ -397,10 +397,10 @@ describe("the legal pages", () => {
 
 describe("the publish gate", () => {
   // ADR 0104: production can no longer show the approved v1 pair, which promised the look on screen; the try-on's new
-  // notices, the privacy policy, the terms, the aftercare policy and the offer terms are approved. ADR 0364: a city
-  // page's hero line waits for its approval, and holds production's build until then.
-  it("holds production's build only for the city hero's line: every published block is real, every other notice and legal page approved", () => {
-    expect(publishProblems()).toEqual(["the hero notice (landing-line-v1) is not approved"]);
+  // notices, the city hero's line, the privacy policy, the terms, the aftercare policy and the offer terms are
+  // approved, so nothing holds production's build.
+  it("lets production build: every published block is real, and every notice and legal page approved", () => {
+    expect(publishProblems()).toEqual([]);
     expect(publishProblems(undefined, APPROVED, undefined, LEGAL_APPROVED)).toEqual([]);
   });
 

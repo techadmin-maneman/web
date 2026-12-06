@@ -28,7 +28,7 @@ export const noticeHref = (section: NoticeSection): string => `${NOTICES_PATH}#$
 
 export interface Notice {
   readonly version: string;
-  /** Counsel has signed off this wording. */
+  /** Its wording is approved, word for word. */
   readonly approved: boolean;
   readonly lines: readonly string[];
   /** Its parts, where a screen lays them out. */
@@ -39,7 +39,7 @@ export interface Notice {
 
 /**
  * The versions approved word for word: the try-on's three, and the consents, the landing's and the booking form's
- * among them, by counsel (ADR 0025).
+ * among them, by counsel (ADR 0025); the city hero's line with the city page's design (ADR 0364).
  */
 const APPROVED_NOTICES: readonly string[] = [
   "photo-v1",
@@ -54,6 +54,8 @@ const APPROVED_NOTICES: readonly string[] = [
   // Approved by counsel, 3 Dec 2026; photo-v8 records the same rows.
   "gate-v8",
   "photo-v8",
+  // Approved with the city page's design, 6 Dec 2026.
+  "landing-line-v1",
 ];
 
 function notice(version: string): Notice {
@@ -72,8 +74,7 @@ function notice(version: string): Notice {
 /**
  * Every notice the site shows, which the production build refuses unless each is approved. The try-on's two say its
  * look goes to WhatsApp only (docs/decisions/0104-the-try-ons-look-on-whatsapp-only.md), and every build shows them,
- * so production's build waited for counsel to approve them; a city page's hero shows its one line (ADR 0364), so
- * production's build waits for that line's approval.
+ * so production's build waited for counsel to approve them; a city page's hero shows its one line.
  */
 export const notices = {
   /** The try-on's photo, agreed to by using it. */

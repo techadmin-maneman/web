@@ -149,7 +149,9 @@ export const DUMMY_TOKEN = "XXXX.DUMMY.TOKEN.XXXX";
 
 /**
  * Replaces Cloudflare's Turnstile script with one that hands out the dummy
- * token, so no test depends on reaching Cloudflare from the browser.
+ * token, so no test depends on reaching Cloudflare from the browser. It draws
+ * what the real widget draws while no challenge shows: an empty frame and the
+ * hidden token, so its box is never empty, as in production.
  */
 export async function fakeTurnstile(page: Page): Promise<void> {
   await page.route("https://challenges.cloudflare.com/turnstile/**", (route) =>
@@ -157,11 +159,22 @@ export async function fakeTurnstile(page: Page): Promise<void> {
       contentType: "text/javascript",
       body: `(() => {
         let options;
+        let widget;
         const issue = () => setTimeout(() => options.callback(${JSON.stringify(DUMMY_TOKEN)}), 20);
         window.turnstile = {
-          render(container, given) { options = given; issue(); return "fake"; },
+          render(container, given) {
+            options = given;
+            const token = document.createElement("input");
+            token.type = "hidden";
+            token.name = "cf-turnstile-response";
+            widget = document.createElement("div");
+            widget.append(document.createElement("div"), token);
+            container.append(widget);
+            issue();
+            return "fake";
+          },
           reset() { issue(); },
-          remove() {},
+          remove() { widget?.remove(); },
         };
       })();`,
     }),

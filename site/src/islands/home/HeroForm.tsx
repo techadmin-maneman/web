@@ -46,7 +46,10 @@ function goToBook(person: PersonFields, answer: PincodeAnswer): void {
   location.assign("/book");
 }
 
-/** What a step's button says: its word, or while it sends, what /book's says then. */
+/**
+ * What a step's button says: its word, or while it sends, what /book's says then. A laptop's holds both in one place,
+ * the other hidden, so it keeps the wider one's width and nothing beside it moves.
+ */
 function Go(props: { label: string; sending: boolean; sendingLabel: string; tall?: boolean }) {
   const words = props.sending ? props.sendingLabel : props.label;
   return (
@@ -58,8 +61,14 @@ function Go(props: { label: string; sending: boolean; sendingLabel: string; tall
       aria-label={words}
       aria-disabled={props.sending}
     >
-      {props.sending ? <Icon d={ICONS.sending} size="xs" /> : <span class={styles.arrow}>{ARROW}</span>}
-      <span class={styles.word}>{words}</span>
+      <span class={styles.arrow}>{props.sending ? <Icon d={ICONS.sending} size="xs" /> : ARROW}</span>
+      <span class={styles.words}>
+        <span class={props.sending ? styles.hidden : undefined}>{props.label}</span>
+        <span class={props.sending ? undefined : styles.hidden}>
+          <Icon d={ICONS.sending} size="xs" />
+          {props.sendingLabel}
+        </span>
+      </span>
     </Button>
   );
 }
@@ -171,7 +180,9 @@ function MobileStep(props: { first: FirstStep; onBack: () => void }) {
 
 function CodeStep(props: { first: FirstStep; onChange: () => void }) {
   const { form, numberCode } = props.first;
-  const failure = numberCode.failure ?? form.failure;
+  // The latest of what went wrong: a code checked clears the form's, and a new code sent clears the code's.
+  const failure = form.failure ?? numberCode.failure;
+  const codeWrong = form.failure === null && numberCode.failure !== null;
   // One line beneath the boxes: a new code refused says so in the place of the note that one was sent.
   const note = props.first.booking.renewed && failure === null ? booking.codeRenewed : null;
   const described = [note === null ? null : "book-you-code-note", failure === null ? null : "book-you-code-error"];
@@ -194,7 +205,7 @@ function CodeStep(props: { first: FirstStep; onChange: () => void }) {
           className={`${codeLook.field ?? ""} ${styles.boxes ?? ""}`}
           label={codeWords.label}
           value={numberCode.code}
-          invalid={numberCode.failure !== null}
+          invalid={codeWrong}
           describedBy={described.filter((id) => id !== null).join(" ") || undefined}
           onChange={numberCode.setCode}
         />
@@ -355,7 +366,8 @@ export default function HeroForm(props: { turnstileSiteKey: string }) {
             }}
           />
         )}
-        <div ref={first.form.box} class={styles.turnstile} />
+        {/* No margin: Cloudflare's box holds its token from the first focus, so a margin would push past the floor. */}
+        <div ref={first.form.box} />
       </form>
       {at === "pincode" && <PincodeStep pincode={pincode} />}
       {at === "answer" && pincode.answer !== null && (

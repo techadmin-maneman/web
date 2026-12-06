@@ -362,8 +362,9 @@ test("says a new code was refused in the place of the note that one was sent, mo
   expect(await top(form.title)).toBe(titleAt);
 });
 
-// A new code refused is said beneath the boxes, which are not marked: nothing typed in them is wrong (as on /book).
-test("says why no new code came, without marking the code's boxes", async ({ page }) => {
+// The one line beneath the boxes says the latest of what went wrong: a new code refused after a wrong one says why no
+// code is coming, and the boxes are marked only while the line is about what was typed in them.
+test("says why no new code came after a wrong one, marking the boxes only for the wrong one", async ({ page }) => {
   await mockApi(page);
   let asked = 0;
   await page.route("**/api/number-code", (route) =>
@@ -378,9 +379,43 @@ test("says why no new code came, without marking the code's boxes", async ({ pag
   await form.mobile.fill("9810000000");
   await form.press(booking.next);
   await expect(form.code).toBeFocused();
+  const wrong = { verified: false, attempts_left: 2 };
+  await page.route("**/api/number-code/verify", (route) => route.fulfill({ json: wrong }), { times: 1 });
+  await form.code.fill("000000");
+  await form.press(booking.confirmNumber);
+  await expect(form.part.getByText(numberCode.wrong(2))).toBeVisible();
+  await expect(form.code).toHaveAttribute("aria-invalid", "true");
+
   await form.part.getByRole("button", { name: numberCode.again }).click();
   await expect(form.part.getByText(referral.errors.rateLimited)).toBeVisible();
+  await expect(form.part.getByText(numberCode.wrong(2))).toHaveCount(0);
   await expect(form.code).toHaveAttribute("aria-invalid", "false");
+});
+
+// While Continue sends, it says so as /book's does, at the width it had: Back above it stays where it was.
+test("holds a step's button at its width while it sends, so nothing beside it moves", async ({ page }) => {
+  await mockApi(page);
+  let answer: (() => void) | undefined;
+  await page.route("**/api/lead", async (route) => {
+    await new Promise<void>((resolve) => {
+      answer = resolve;
+    });
+    await route.fallback();
+  });
+  await openGurgaon(page);
+  const form = heroForm(page);
+  await form.name.fill("Test Visitor");
+  await form.press(booking.next);
+  await form.mobile.fill("9810000000");
+  const width = (await size(form.button(booking.next))).width;
+  const backAt = await form.button(tryOn.back).boundingBox();
+
+  await form.press(booking.next);
+  await expect(form.button(booking.saving)).toBeVisible();
+  expect((await size(form.button(booking.saving))).width).toBe(width);
+  expect(await form.button(tryOn.back).boundingBox()).toEqual(backAt);
+  answer?.();
+  await expect(form.code).toBeFocused();
 });
 
 // A visitor who knows their area by its name sees every area it matches, below the hero, and can pick the last.

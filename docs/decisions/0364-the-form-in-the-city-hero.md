@@ -35,8 +35,9 @@ approved on 6 December 2026: `design/site-redesign/boards/PhoneCity.dc.html` and
 4. **One line is the agreement.** Under the first two steps: "By booking, you agree to our Terms and Privacy Policy,
    and to WhatsApp updates." Its version, `landing-line-v1` (`src/config/notices.ts`), goes as `notice` with
    `POST /api/lead` and with the booking (`POST /api/consultations`), and the consent is recorded under it rather than
-   under the boxes' `site-consultation-v2`. The API takes no other value there. No ad-measurement line shows, and the
-   lead carries no `ad_notice`: the Privacy Policy says it.
+   under the boxes' `site-consultation-v2`. The API takes no other value there. The owner approved the line, with the
+   boards, on 6 December 2026. No ad-measurement line shows, and the lead carries no `ad_notice`: the Privacy Policy
+   says it, which the owner settled that day as enough, not a question for counsel.
 5. **Book is the Lead, as on /book.** `POST /api/lead/served`; when it counts, `generate_lead` goes with `page: "city"`
    and `form_location: "hero"`, and the Pixel's `Lead` with its event ID, as on /book, both sent before the page leaves
    for /book.
@@ -50,7 +51,9 @@ approved on 6 December 2026: `design/site-redesign/boards/PhoneCity.dc.html` and
    one could be sent takes three lines; 175 px on a laptop, where Book refused for want of a connection takes two.
    What went wrong wraps within its row, so a long line never widens a step and moves what is beside it, and beneath
    the code's boxes one line shows at a time: a new code refused takes the place of the note that one was sent. A
-   wrong field that is on screen gets the focus without a scroll (`site/src/islands/useInvalidFocus.ts`).
+   wrong field that is on screen gets the focus without a scroll (`site/src/islands/useInvalidFocus.ts`). A step's
+   button keeps its width while it sends, and Cloudflare's box, which holds its token from the first focus, takes no
+   room.
 8. **The cookie bar waits for the hero.** On a phone it covered the form's line and its errors. On a page whose hero
    books, the bar asks once the hero has scrolled away, as the foot bar shows (owner, 6 December 2026). Tracking starts
    as it does on every page, and Cookie choices in the footer still brings the bar back at once.
@@ -60,13 +63,14 @@ approved on 6 December 2026: `design/site-redesign/boards/PhoneCity.dc.html` and
 - An ad's visitor books from the first screen; /book is unchanged for anyone who opens it, but for one thing: a wrong
   field already in sight, its top clear of the header and its foot of any bar, is focused where it is, not scrolled
   to the screen's middle.
-- `landing-line-v1` is one of the site's notices (`site/src/content/site/notices.ts`), so production's build refuses
-  until it is approved (`docs/site.md`, "Approving a notice"); staging shows it. A production release builds the site
-  only after it has migrated the database and moved the API (`.github/workflows/deploy-production.yml`), so the line is
-  approved before this change merges, or every release after it would stop there and roll back.
+- `landing-line-v1` is one of the site's notices (`site/src/content/site/notices.ts`), approved by the owner, so
+  production's build takes it (`docs/site.md`, "Approving a notice"). A production release builds the site only after
+  it has migrated the database and moved the API (`.github/workflows/deploy-production.yml`), so a notice is approved
+  before it merges, or every release after it would stop there and roll back.
 - The consent row says which line was agreed to.
 - The server's copy of the Lead for Meta names /book as its page (`src/routes/public/lead.ts`), while the browser's
   names the city page. Meta pairs them by event ID; sending the page the press came from is a follow-up.
 - The WhatsApp code's box sizes (`--flow-code-box-h`, `--flow-code-max`) are the site's, no longer only the booking
   pages'.
+- The e2e tests' Turnstile draws the real widget's hidden token, so its box is never empty, as in production.
 - Tests: `test/worker/site/public-lead.test.ts`, `test/worker/site/consultations.test.ts`, `e2e/gurgaon.e2e.ts`.

@@ -105,10 +105,6 @@
   flex: 1;
 }
 
-.turnstile:not(:empty) {
-  margin-block: var(--sp-8);
-}
-
 /* A phone's buttons are squares holding the arrow; a laptop's carry their words. */
 @media (max-width: 760px) {
   .go {
@@ -116,7 +112,7 @@
     padding: 0;
   }
 
-  .word {
+  .words {
     display: none;
   }
 
@@ -133,10 +129,12 @@
     max-width: 100%;
   }
 
-  /* Under the row, so /book's pincode field (Invite.module.css), bundled after these, does not set its width. */
+  /* Under the row, so /book's pincode field (Invite.module.css), bundled after these, does not set its width. Its
+     width too, as Safari sizes the step from widths, not from flex-basis. */
   .row .field,
   .row .boxes {
     flex: 0 0 var(--flow-code-max);
+    width: var(--flow-code-max);
   }
 
   .go {
@@ -145,5 +143,22 @@
 
   .arrow {
     display: none;
+  }
+
+  /* The word and what the button says while it sends, in one place: the button is as wide as the wider. */
+  .words {
+    display: grid;
+  }
+
+  .words > * {
+    display: flex;
+    grid-area: 1 / 1;
+    align-items: center;
+    justify-content: center;
+    gap: var(--sp-8);
+  }
+
+  .hidden {
+    visibility: hidden;
   }
 }
