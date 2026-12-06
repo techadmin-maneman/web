@@ -66,12 +66,11 @@
     padding-inline-end: 0;
   }
 
-  /* Their icons as far over the rule as the item's name is under the rule above, each finger's square reaching past
-     them into the row's room, a little past the rule. */
+  /* Their icons as far over the rule as the item's name is under the rule above, each finger's square ending at the
+     rule. */
   .moves {
     justify-self: end;
     padding-bottom: 0;
-    margin-bottom: calc(var(--sp-8) - (var(--tap) - var(--sp-20)) / 2);
   }
 
   .move {

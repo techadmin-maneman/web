@@ -270,14 +270,26 @@
   margin-top: var(--sp-8);
 }
 
-/* The prompt's ways on, side by side where they fit: a booking, and what a replacement involves (ADR 0086). Each
-   finger's square reaches past the last line's words into Home's gap, so the prompt ends at its words, as a section
-   does, not a square's height under them. */
+/* The prompt's ways on, side by side where they fit: a booking, and what a replacement involves (ADR 0086). Each is
+   as high as its words, a thumb's height apart, and pressed in a thumb's height about them, so the prompt ends at its
+   words, as a section does, not a square's height under them. */
 .promptActions {
   display: flex;
   flex-wrap: wrap;
-  column-gap: var(--sp-24);
-  margin-bottom: calc((var(--sp-24) - var(--tap)) / 2);
+  gap: calc(var(--tap) - 1lh) var(--sp-24);
+  padding-top: calc((var(--tap) - 1lh) / 2);
+}
+
+/* The ways on themselves, not the sheets they open, which stand in the same line of markup. */
+.promptActions > :is(a, button) {
+  position: relative;
+  min-height: 0;
+}
+
+.promptActions > :is(a, button)::after {
+  content: "";
+  position: absolute;
+  inset: min(0%, calc((100% - var(--tap)) / 2)) 0;
 }
 
 /* The page on what a replacement involves: its one action, across the foot. */

@@ -41,8 +41,15 @@
   margin-top: 0;
 }
 
-/* Download their data: its finger's square reaching past its words, so the line stands as a line of words does,
-   midway between the group's rule and Erase's. */
+/* Download their data: as high as its words and pressed in a finger's height about them, so the line stands as a line
+   of words does, midway between the group's rule and Erase's. */
 .export {
-  margin-block: calc((var(--sp-24) - var(--tap)) / 2);
+  position: relative;
+  min-height: 0;
+}
+
+.export::after {
+  content: "";
+  position: absolute;
+  inset: min(0%, calc((100% - var(--tap)) / 2)) 0;
 }

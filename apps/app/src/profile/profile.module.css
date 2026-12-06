@@ -48,10 +48,18 @@
   margin-top: var(--sp-12);
 }
 
-/* The block's last way on: its finger's square reaches past its words into the block's room, so the block's words stand
-   midway between its rules. */
+/* The block's last way on: as high as its words, where a finger's square would have centred them, and pressed in a
+   finger's height about them, so the block's words stand midway between its rules. */
 .block > .link:last-child {
-  margin-bottom: calc((var(--sp-24) - var(--tap)) / 2);
+  position: relative;
+  min-height: 0;
+  margin-top: calc(var(--sp-12) + (var(--tap) - 1lh) / 2);
+}
+
+.block > .link:last-child::after {
+  content: "";
+  position: absolute;
+  inset: min(0%, calc((100% - var(--tap)) / 2)) 0;
 }
 
 .form {

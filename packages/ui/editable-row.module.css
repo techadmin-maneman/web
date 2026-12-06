@@ -169,10 +169,13 @@
     margin: 0;
   }
 
+  /* Short of a desk Change is a finger's square: the row's room above and below is as deep as its square reaches past
+     its line, so the square stays within the row's rules. */
   @media (max-width: 760px) {
     .row {
       grid-template-columns: minmax(0, 1fr);
       row-gap: var(--sp-4);
+      padding-block: calc((var(--tap) - var(--sp-20)) / 2);
     }
   }
 

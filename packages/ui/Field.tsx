@@ -442,7 +442,9 @@ export function ChoiceGroup({
       aria-invalid={errorId === null ? undefined : true}
     >
       <LegendOf look={legendLook}>{legend}</LegendOf>
-      <div className={classes(styles.choices, ruled && list.ruled, inline && styles.inline)}>{children}</div>
+      <div className={classes(styles.choices, ruled ? list.ruled : styles.unruled, inline && styles.inline)}>
+        {children}
+      </div>
       {hintId !== null && (
         <p className={styles.hint} id={hintId}>
           {hint}
