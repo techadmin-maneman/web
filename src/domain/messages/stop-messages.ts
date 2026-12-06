@@ -9,7 +9,7 @@ import { firstNameOf } from "../../lib/names.ts";
 import { signToken, verifyToken, type SigningSecret } from "../../lib/signed-token.ts";
 import { isMessagePurpose, MESSAGE_PURPOSES, type ConsentSource, type MessagePurpose } from "../../policy/consents.ts";
 import { auditStatementIfWritten } from "../platform/audit.ts";
-import { recordConsent } from "../privacy/consents.ts";
+import { recordConsent, type ConsentRule } from "../privacy/consents.ts";
 import { queueMessage } from "./queued-messages.ts";
 
 /** How long a stop link works: a reminder may be read, and acted on, long after it came. */
@@ -58,15 +58,23 @@ interface Withdrawal {
   readonly now: Date;
 }
 
-/** One purpose's withdrawal and its audit entry, each written only while the person still gives it. */
-function withdrawalStatements(db: D1Database, withdrawal: Withdrawal, purpose: MessagePurpose) {
+/**
+ * One purpose's no and its audit entry, each written under the rule given: a withdrawal only while the person still
+ * gives it; a STOP's no to a purpose only while they have said nothing on it.
+ */
+function withdrawalStatements(
+  db: D1Database,
+  withdrawal: Withdrawal,
+  purpose: MessagePurpose,
+  rule: Extract<ConsentRule, "if_granted" | "if_undecided"> = "if_granted",
+) {
   const consent = recordConsent(db, {
     person: { id: withdrawal.personId },
     purpose,
     granted: false,
     notice: WITHDRAWAL_NOTICE,
     source: withdrawal.source,
-    rule: "if_granted",
+    rule,
     ipHash: withdrawal.ipHash,
     givenAt: withdrawal.now.toISOString(),
   });
@@ -97,8 +105,10 @@ export async function withdraw(db: D1Database, withdrawal: Withdrawal): Promise<
 }
 
 /**
- * A STOP reply from a number: withdraws what its person still gives, and queues the one answer saying so. Returns
- * the answer's ID, or null for a number that is no one's, an erased person, or nothing left to withdraw.
+ * A STOP reply from a number: withdraws what its person still gives, and queues the one answer saying so; and records
+ * their no to each of our WhatsApp messages they had said nothing on, answered by nothing, so no one calls them on it
+ * either (docs/posthog/PLAN.md, 3.4). Returns the answer's ID, or null for a number that is no one's, an erased person,
+ * or nothing left to withdraw.
  */
 export async function stopByReply(
   db: D1Database,
@@ -110,14 +120,17 @@ export async function stopByReply(
     .first<{ id: string }>();
   if (person === null) return null;
 
-  const withdrawn = await withdraw(db, {
+  const stop: Withdrawal = {
     personId: person.id,
     purposes: MESSAGE_PURPOSES,
     source: "whatsapp_stop",
     ipHash: null,
     requestId: input.requestId,
     now: input.now,
-  });
+  };
+  const withdrawn = await withdraw(db, stop);
+  const undecided = stop.purposes.map((purpose) => withdrawalStatements(db, stop, purpose, "if_undecided"));
+  await db.batch(undecided.flatMap(({ consent, audit }) => [consent.statement, audit]));
   const [firstWithdrawal] = withdrawn;
   if (firstWithdrawal === undefined) return null;
 

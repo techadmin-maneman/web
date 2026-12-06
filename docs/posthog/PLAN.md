@@ -778,8 +778,9 @@ actions script), `docs/env-files.md` (`.env.posthog`), `docs/open-points.md` (th
   Sending: members holding `whatsapp_launches`, not erased, not test records, not asked us to stop, outside the gap.
   To call: every other contactable member, minus anyone who replied STOP or withdrew any WhatsApp consent, anyone
   marked not to be contacted, erased clients and test records; those who stopped sharing with Google/Meta stay. Worker
-  tests per rule. A STOP reply from a client who had given no WhatsApp consent withdraws nothing, so no consent row
-  records it (`stopByReply`, `src/domain/messages/stop-messages.ts`): the call list reads the reply itself as well.
+  tests per rule. A STOP reply withdraws what the client gave and records their no to each WhatsApp purpose they had
+  said nothing on (`stopByReply`, `src/domain/messages/stop-messages.ts`), so "withdrew any WhatsApp consent" holds
+  every STOP.
 - **3.5 Send:** `sendToCohort(db, deps, plan, staff): Promise<SendCount>` through `queueMessageOnce` at the paced line
   (`src/domain/messages/paced-line.ts`), each with its stop link; an Activity (audit_log) entry; a
   `cohort_message_sent` row through `usageEventRow` (`SERVER_USAGE_EVENTS` and the CHECK widened); "Sent a cohort

@@ -52,10 +52,8 @@ const IN_NOW = `m.left_at IS NULL AND client.erased_at IS NULL AND client.test_r
 
 /**
  * How a member is reached, as PR 3 sends: WhatsApp where their latest word on news of launches is yes; else a call,
- * where they let us contact them and never turned our WhatsApp off (a STOP reply that withdrew a consent, a stop link
- * or the app's switch); and no one reaches a number given up to its new holder. A STOP reply from a client who had
- * given no WhatsApp consent writes nothing, so one otherwise reached by a call still reads "call" here until PR 3
- * reads the reply itself (docs/posthog/PLAN.md, 3.4).
+ * where they let us contact them and never turned our WhatsApp off (a STOP reply, which records a no even to what they
+ * never gave, a stop link or the app's switch); and no one reaches a number given up to its new holder.
  */
 const REACH = `CASE WHEN client.mobile_e164 = ${goneNumberSql("released", "client.id")} THEN 'none'
     WHEN ${latestConsentSql("client.id", "whatsapp_launches")} = 1 THEN 'whatsapp'
