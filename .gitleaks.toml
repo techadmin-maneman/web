@@ -1,6 +1,7 @@
-# The secret scan's rules (ci.yml, "No secrets in the code"): gitleaks' own, less two kinds of text it takes for
-# secrets that are not: an Access application's audience tag, which Cloudflare puts in every token it signs, and the
-# frame of a PEM key made at run time.
+# The secret scan's rules (ci.yml, "No secrets in the code"): gitleaks' own, less the text it takes for secrets that
+# are not: an Access application's audience tag, which Cloudflare puts in every token it signs; the frame of a PEM key
+# made at run time; PostHog's project token, which its library sends from every browser (packages/web-kit/usage-ids.ts;
+# its personal keys, phx_, stay secrets); and the made-up keys the PostHog tests hand out.
 
 [extend]
 useDefault = true
@@ -11,4 +12,7 @@ regexTarget = "match"
 regexes = [
   '''^ACCESS_OPS_AUD"?: "[0-9a-f]{64}"''',
   '''^-----BEGIN PRIVATE KEY-----\\n\$\{''',
+  '''phc_[0-9A-Za-z]{20,}''',
+  '''(?:0123456789abcdef){2}''',
+  '''(?:fedcba9876543210){2}''',
 ]
