@@ -3,6 +3,7 @@
 // /book's first step kept are this tab's own note, so a reload resumes where it was.
 
 import type { PincodeAnswer } from "../../lib/api.ts";
+import { bookingPage, usage } from "../../lib/usage.ts";
 import { stepOf, type Step, type StepEntry } from "./step.ts";
 import type { PersonFields } from "./person.ts";
 
@@ -19,6 +20,7 @@ export function pushStep(step: "form" | "address" | "done", answer: PincodeAnswe
 export function pushStep(step: Exclude<Step, "start">, answer: PincodeAnswer | null): void {
   const entry: StepEntry = { step, answer };
   history.pushState(entry, "");
+  usage({ name: "booking_step", page: bookingPage(), step, served: answer?.served ?? null });
 }
 
 /** A reloaded page with nothing to resume from opens where it always does, so the entry it reloaded says so too. */

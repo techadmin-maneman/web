@@ -5,6 +5,7 @@
 import { test as base, expect, type Page } from "@playwright/test";
 import { LOCAL_LOGIN_CODE } from "../scripts/lib/local-stack.ts";
 import sharp from "sharp";
+import { gunzipSync } from "node:zlib";
 import { drawnHead, HEAD_HEIGHT, HEAD_WIDTH, type Rgb } from "../test/node/drawn-head.ts";
 import { contractErrors, type Surface } from "./contract.ts";
 export { randomMobile } from "./numbers.ts";
@@ -262,4 +263,57 @@ export async function expectNoPersonalData(page: Page, personal: readonly string
   for (const value of [...personal, "blob:", "/api/result", "/api/tryon/upload"]) {
     expect(sent, `analytics carried "${value}"`).not.toContain(value);
   }
+}
+
+/** A call a page made to PostHog through our own host (src/routes/public/usage-forward.ts), its body unzipped. */
+export interface UsageCall {
+  /** Under /api/usage: "/e/" a batch of events, "/s/" of a recording, "/array/<token>/config" the settings. */
+  readonly path: string;
+  readonly body: string;
+}
+
+/** A batch as the library sends it: gzipped where it can, else as it is. */
+function unpacked(body: Buffer | null): string {
+  if (body === null) return "";
+  try {
+    return gunzipSync(body).toString("utf8");
+  } catch {
+    return body.toString("utf8");
+  }
+}
+
+/** Every call the page makes to PostHog from now on, kept as it is sent; read it as the test goes. */
+export function usageTraffic(page: Page): UsageCall[] {
+  const calls: UsageCall[] = [];
+  page.on("request", (request) => {
+    const { pathname } = new URL(request.url());
+    if (!pathname.startsWith("/api/usage/")) return;
+    calls.push({ path: pathname.slice("/api/usage".length), body: unpacked(request.postDataBuffer()) });
+  });
+  return calls;
+}
+
+export interface UsageEvent {
+  readonly event: string;
+  readonly properties: Record<string, unknown>;
+  /** When it happened, by the page's clock. */
+  readonly timestamp: string;
+}
+
+/** The events in the batches sent, by name, each with its properties. A batch is `{ api_key, batch: [...] }`. */
+export function usageEvents(traffic: readonly UsageCall[]): UsageEvent[] {
+  return traffic
+    .filter((call) => call.path === "/e/")
+    .flatMap((call) => (JSON.parse(call.body) as { batch: UsageEvent[] }).batch);
+}
+
+/** Fails if a name, a number or an address reached PostHog, in an event or a recording. */
+export function expectNothingPersonalSent(traffic: readonly UsageCall[], personal: readonly string[]): void {
+  const sent = traffic.map((call) => call.body).join("\n");
+  // Where it was found, not the whole recording.
+  const found = personal.flatMap((value) => {
+    const at = sent.indexOf(value);
+    return at === -1 ? [] : [`"${value}" in …${sent.slice(Math.max(0, at - 200), at + value.length + 80)}…`];
+  });
+  expect(found, "PostHog was sent").toEqual([]);
 }

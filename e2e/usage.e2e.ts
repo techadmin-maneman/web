@@ -1,0 +1,205 @@
+// PostHog on the site (site/src/lib/usage.ts): what reaches it as a visitor books, and nothing at all once they
+// decline, at once, on the next page and in their other tabs. A booking never waits on it, and /stop never loads it.
+// PostHog starts once the page has settled (packages/web-kit/usage.ts), so each test that needs it waits for it.
+
+import type { Page, Request } from "@playwright/test";
+import { USAGE_SETTLE_MS } from "../packages/web-kit/usage.ts";
+import { usageChunkOf } from "../packages/web-kit/usage-chunk.ts";
+import { consentBar } from "../site/src/content/site.ts";
+import { fillAddress } from "./address-form.ts";
+import { checkPincode, leaveDetails, mockApi, SERVED, toAddress } from "./book-fixtures.ts";
+import {
+  bookWithCode,
+  expect,
+  expectNothingPersonalSent,
+  test,
+  usageEvents,
+  usageTraffic,
+  visit,
+  type UsageCall,
+} from "./support.ts";
+
+// Nothing is kept from the cookie bar: PostHog runs until the visitor declines.
+test.use({ consentBarAsks: true });
+// Each waits out the page settling, and a quiet spell to prove nothing is sent.
+test.describe.configure({ timeout: 60_000 });
+
+/** What the visitor typed, and what the page says back to them, that is theirs. */
+const PERSONAL = ["Test Visitor", "9810000000", "98100 00000", "Flat 402", "Palm Grove Society", SERVED.area];
+
+/** Longer than PostHog gathers events, or a recording, before it sends them. */
+const FLUSH_MS = 4_000;
+
+/** Long enough for PostHog to have started, had the page started it. */
+const STARTED_MS = USAGE_SETTLE_MS + 3_000 + FLUSH_MS;
+
+/** Where the site keeps the visitor's answer to the cookie bar (site/src/lib/analytics.ts). */
+const CONSENT_KEY = "mm-ad-consent";
+
+/** The page opens with the visitor's answer already given, so the bar covers nothing. */
+const answered = (page: Page) =>
+  page.addInitScript((key) => {
+    localStorage.setItem(key, "granted");
+  }, CONSENT_KEY);
+
+const names = (traffic: readonly UsageCall[]) => usageEvents(traffic).map(({ event }) => event);
+
+const decline = (page: Page) =>
+  page.getByRole("region", { name: consentBar.label }).getByRole("button", { name: consentBar.decline }).click();
+
+/** What PostHog would hear of: a click, and a scroll that a recording keeps; then long enough for it to be sent. */
+async function doSomething(page: Page): Promise<void> {
+  await page.getByRole("heading", { level: 1 }).click();
+  await page.mouse.wheel(0, 600);
+  await page.waitForTimeout(FLUSH_MS);
+}
+
+/** PostHog is running on the page: a scroll is recorded and sent. It holds a recording until the visitor first acts. */
+async function expectHeard(page: Page, traffic: readonly UsageCall[]): Promise<void> {
+  const before = await page.evaluate(() => Date.now());
+  await page.mouse.wheel(0, 600);
+  await expect.poll(() => sentSince(traffic, before).length, { timeout: 15_000 }).toBeGreaterThan(0);
+}
+
+/** A recording's batch: the changes to the page, each with when it happened. */
+type Snapshots = { properties: { $snapshot_data: { type: number; timestamp: number }[] } }[];
+
+/** What PostHog was sent that happened at `at` or after, by the page's clock: events by name, and recorded changes. */
+function sentSince(traffic: readonly UsageCall[], at: number): unknown[] {
+  const events = usageEvents(traffic).filter(({ timestamp }) => {
+    expect(Date.parse(timestamp), "an event's time").not.toBeNaN();
+    return Date.parse(timestamp) >= at;
+  });
+  const changes = traffic
+    .filter(({ path }) => path === "/s/")
+    .flatMap(({ body }) => (JSON.parse(body) as Snapshots).flatMap(({ properties }) => properties.$snapshot_data))
+    .filter(({ timestamp }) => timestamp >= at);
+  return [...events.map(({ event }) => event), ...changes];
+}
+
+/** The visit booked, as the page restates it. */
+const BOOKED_HEADING = { level: 1, name: "Friday 25 September, 9 am–12 noon" } as const;
+
+/** Books on /book from its first step, once PostHog has started or tried to (`started`). */
+async function bookOnce(page: Page, started: (request: Request) => boolean): Promise<void> {
+  const tried = page.waitForRequest(started, { timeout: STARTED_MS });
+  await visit(page, "/book");
+  await tried;
+  await leaveDetails(page);
+  await checkPincode(page, SERVED.pincode);
+  await toAddress(page);
+  await fillAddress(page);
+  await bookWithCode(page);
+  await expect(page.getByRole("heading", BOOKED_HEADING)).toBeVisible();
+}
+
+const isUsage = (request: Request) => new URL(request.url()).pathname.startsWith("/api/usage/");
+const isChunk = (request: Request) => usageChunkOf(new URL(request.url()).pathname) !== null;
+
+test("each step of /book reaches PostHog with nothing personal", async ({ page }) => {
+  await answered(page);
+  const traffic = usageTraffic(page);
+  await mockApi(page);
+  await bookOnce(page, isUsage);
+
+  const steps = () =>
+    usageEvents(traffic)
+      .filter(({ event }) => event === "booking_step")
+      .map(({ properties }) => [properties.step, properties.served]);
+  await expect.poll(steps).toEqual([
+    ["pincode", null],
+    ["form", true],
+    ["address", true],
+    ["done", true],
+  ]);
+  const sent = usageEvents(traffic);
+  expect(sent.find(({ event }) => event === "generate_lead")?.properties).toMatchObject({ page: "book" });
+  const confirmed = sent.find(({ event }) => event === "booking_confirmed")?.properties ?? {};
+  expect(confirmed).toMatchObject({ page: "book", state: "booked", window: "morning" });
+  expect(confirmed).not.toHaveProperty("area");
+
+  // Recorded to the end: the booked page's own heading, which holds nothing of theirs, has been sent.
+  const recorded = () => traffic.filter(({ path }) => path === "/s/").some(({ body }) => body.includes("25 September"));
+  await expect.poll(recorded, { timeout: 15_000 }).toBe(true);
+  expectNothingPersonalSent(traffic, PERSONAL);
+});
+
+test("a Decline stops capture at once and on the next page", async ({ page }) => {
+  const traffic = usageTraffic(page);
+  await page.goto("/");
+  await expect.poll(() => names(traffic), { timeout: STARTED_MS }).toContain("$pageview");
+  await expectHeard(page, traffic);
+
+  const reported = page.waitForRequest((request) => new URL(request.url()).pathname === "/api/landings/declined");
+  await decline(page);
+  await reported;
+  const declinedAt = await page.evaluate(() => Date.now());
+  await doSomething(page);
+  // Nothing was clicked before the Decline, so a click sent is the Decline's own, or one after it.
+  expect(names(traffic)).not.toContain("$autocapture");
+  expect(sentSince(traffic, declinedAt)).toEqual([]);
+
+  const left = traffic.length;
+  await visit(page, "/try");
+  await page.waitForTimeout(USAGE_SETTLE_MS);
+  await doSomething(page);
+  expect(traffic.slice(left)).toEqual([]);
+});
+
+test("a Decline in one tab stops another", async ({ page, context }) => {
+  const other = await context.newPage();
+  const otherTraffic = usageTraffic(other);
+  await other.goto("/");
+  await expect.poll(() => names(otherTraffic), { timeout: STARTED_MS }).toContain("$pageview");
+  await expectHeard(other, otherTraffic);
+  // When the other tab hears of the Decline, by its own clock: after the site's own listener, added first, has run.
+  await other.evaluate((key) => {
+    (window as unknown as { heard: Promise<number> }).heard = new Promise((heard) => {
+      addEventListener("storage", (event) => {
+        if (event.key === key) heard(Date.now());
+      });
+    });
+  }, CONSENT_KEY);
+
+  await page.goto("/");
+  await decline(page);
+  const heardAt = await other.evaluate(() => (window as unknown as { heard: Promise<number> }).heard);
+  await doSomething(other);
+  expect(sentSince(otherTraffic, heardAt)).toEqual([]);
+});
+
+const BLOCKED = [
+  { what: "PostHog's chunks", pattern: (url: URL) => usageChunkOf(url.pathname) !== null, tried: isChunk },
+  { what: "PostHog's calls", pattern: "**/api/usage/**", tried: isUsage },
+] as const;
+
+for (const { what, pattern, tried } of BLOCKED) {
+  test(`booking finishes with ${what} blocked`, async ({ page }) => {
+    await answered(page);
+    await page.route(pattern, (route) => route.abort("blockedbyclient"));
+    const reported: string[] = [];
+    page.on("request", (request) => {
+      if (new URL(request.url()).pathname === "/api/client-errors") reported.push(request.postData() ?? "");
+    });
+    const thrown: Error[] = [];
+    page.on("pageerror", (error) => thrown.push(error));
+
+    await mockApi(page);
+    await bookOnce(page, tried);
+    expect(reported).toEqual([]);
+    expect(thrown).toEqual([]);
+  });
+}
+
+test("/stop never loads the usage chunk", async ({ page }) => {
+  const chunks: string[] = [];
+  page.on("request", (request) => {
+    if (usageChunkOf(new URL(request.url()).pathname) !== null) chunks.push(request.url());
+  });
+  const traffic = usageTraffic(page);
+  await page.goto("/stop#a-stop-token");
+  await page.waitForLoadState("networkidle");
+  await page.waitForTimeout(STARTED_MS);
+  expect(chunks).toEqual([]);
+  expect(traffic).toEqual([]);
+});

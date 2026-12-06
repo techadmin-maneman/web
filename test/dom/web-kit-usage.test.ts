@@ -1,4 +1,4 @@
-// The usage module (packages/web-kit/usage.ts): PostHog loads after the page has drawn, as its own chunk, and what the
+// The usage module (packages/web-kit/usage.ts): PostHog loads once the page has settled, as its own chunk, and what the
 // page asked of it before then is kept, in order, up to a limit. A chunk that never comes (an ad blocker, a dropped
 // connection) costs the page nothing: no error, no unhandled rejection. A Decline before the chunk arrives starts it
 // already stopped. The options (packages/web-kit/usage-library.ts) mask what each surface must not show.
@@ -6,6 +6,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { LibraryStart, UsageLibrary } from "../../packages/web-kit/usage-library.ts";
 import { USAGE_PROJECTS } from "../../packages/web-kit/usage-ids.ts";
+import { USAGE_SETTLE_MS } from "../../packages/web-kit/usage.ts";
 
 const LIBRARY = "../../packages/web-kit/usage-library.ts";
 const RECORDER = "../../packages/web-kit/usage-recorder.ts";
@@ -45,7 +46,11 @@ async function load(refused = false): Promise<Loaded> {
   return { usage, library, asked, startLibrary, recorder };
 }
 
+/** As long as PostHog waits after the page's load, on the faked clock. */
+const settle = () => vi.advanceTimersByTimeAsync(USAGE_SETTLE_MS);
+
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
   const { jsdom } = globalThis as unknown as { jsdom?: { window: Window } };
   if (jsdom !== undefined) {
     vi.stubGlobal("localStorage", jsdom.window.localStorage);
@@ -56,6 +61,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.doUnmock(LIBRARY);
   vi.doUnmock(RECORDER);
   vi.unstubAllGlobals();
@@ -63,12 +69,26 @@ afterEach(() => {
 });
 
 describe("startUsage", () => {
+  // Its parse, its start and the recorder's first copy of the page take a slow phone a few hundred milliseconds, which
+  // Lighthouse counted as blocking time while they ran as soon as the page went idle (docs/posthog/PLAN.md, Task 5).
+  it("waits five seconds after the page's load, so none of its work is part of the first view", async () => {
+    const { usage, startLibrary } = await load();
+    usage.startUsage({ project: PROJECT, maskAllText: false });
+    await vi.advanceTimersByTimeAsync(4_900);
+    expect(startLibrary).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(200);
+    await vi.waitFor(() => {
+      expect(startLibrary).toHaveBeenCalledTimes(1);
+    });
+  });
+
   it("replays what was asked before the chunk arrived, in order", async () => {
     const { usage, library, asked, startLibrary } = await load();
     usage.captureUsage("first", { step: "form" });
     usage.identifyUsage("a".repeat(32));
     usage.startUsage({ project: PROJECT, maskAllText: false });
     usage.captureUsage("second");
+    await settle();
     await vi.waitFor(() => {
       expect(startLibrary).toHaveBeenCalledTimes(1);
     });
@@ -84,6 +104,7 @@ describe("startUsage", () => {
     const { usage, library, startLibrary } = await load();
     for (let n = 1; n <= 51; n += 1) usage.captureUsage(`event_${String(n)}`);
     usage.startUsage({ project: PROJECT, maskAllText: false });
+    await settle();
     await vi.waitFor(() => {
       expect(startLibrary).toHaveBeenCalled();
     });
@@ -99,7 +120,10 @@ describe("startUsage", () => {
       usage.startUsage({ project: PROJECT, maskAllText: false });
     }).not.toThrow();
     for (let n = 1; n <= 80; n += 1) usage.captureUsage(`event_${String(n)}`);
-    await new Promise((settled) => setTimeout(settled, 50));
+    await settle();
+    // The refused chunk's rejection, given real time to surface.
+    vi.useRealTimers();
+    await new Promise((surfaced) => setTimeout(surfaced, 50));
     expect(unhandled).not.toHaveBeenCalled();
     window.removeEventListener("unhandledrejection", unhandled);
   });
@@ -110,6 +134,7 @@ describe("startUsage", () => {
     usage.stopUsage();
     usage.captureUsage("after_the_decline");
     usage.startUsage({ project: PROJECT, maskAllText: false });
+    await settle();
     await vi.waitFor(() => {
       expect(startLibrary).toHaveBeenCalled();
     });
@@ -121,10 +146,11 @@ describe("startUsage", () => {
     const { usage, startLibrary } = await load();
     usage.startUsage({ project: PROJECT, maskAllText: false });
     usage.startUsage({ project: PROJECT, maskAllText: false });
+    await settle();
     await vi.waitFor(() => {
       expect(startLibrary).toHaveBeenCalled();
     });
-    await new Promise((settled) => setTimeout(settled, 20));
+    await vi.advanceTimersByTimeAsync(20);
     expect(startLibrary).toHaveBeenCalledTimes(1);
   });
 
@@ -132,6 +158,7 @@ describe("startUsage", () => {
     vi.spyOn(Math, "random").mockReturnValue(0.9);
     const first = await load();
     first.usage.startUsage({ project: { ...PROJECT, recordingRate: 0.5 }, maskAllText: false });
+    await settle();
     await vi.waitFor(() => {
       expect(first.startLibrary).toHaveBeenCalled();
     });
@@ -141,6 +168,7 @@ describe("startUsage", () => {
     vi.spyOn(Math, "random").mockReturnValue(0.1);
     const second = await load();
     second.usage.startUsage({ project: { ...PROJECT, recordingRate: 0.5 }, maskAllText: false });
+    await settle();
     await vi.waitFor(() => {
       expect(second.startLibrary).toHaveBeenCalled();
     });
@@ -151,6 +179,7 @@ describe("startUsage", () => {
     vi.spyOn(Math, "random").mockReturnValue(0.1);
     const { usage, recorder, startLibrary } = await load();
     usage.startUsage({ project: { ...PROJECT, recordingRate: 0.5 }, maskAllText: false });
+    await settle();
     await vi.waitFor(() => {
       expect(startLibrary).toHaveBeenCalled();
     });
@@ -170,6 +199,7 @@ describe("startUsage", () => {
   it("tells a running library to stop, resume and forget", async () => {
     const { usage, library, startLibrary } = await load();
     usage.startUsage({ project: PROJECT, maskAllText: false });
+    await settle();
     await vi.waitFor(() => {
       expect(startLibrary).toHaveBeenCalled();
     });

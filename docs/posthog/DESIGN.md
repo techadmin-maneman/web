@@ -116,7 +116,9 @@ Anti-goals (would make this a failure even if it works):
   the types allow no name, number, address, pincode, photo or code.
 - `posthog-js` from npm, in the build that carries the recorder and **loads nothing at run time**
   (`module.full.no-external` or the smallest equivalent; the PR 1 spike measures and picks it).
-- **Loaded after the page has drawn** (on idle, after the load event), as its own chunk from our own origin.
+- **Loaded once the page has settled** (5 s after the load event, then on idle), as its own chunk from our own origin:
+  begun at the first idle moment, its parse, start and first recorded copy of the page were 180–230 ms of Lighthouse's
+  blocking time on a slowed phone (Task 5).
   **Budgets (owner):** the site's 60 KB home page check keeps measuring our code, and the PostHog chunk gets its own
   limit, its measured size plus 10%, so an update that grows it fails the check. In the app, the chunk is **left out
   of what the service worker keeps for offline**: the 200 KB first load and the 260 KB offline ceiling (ADR 0284)

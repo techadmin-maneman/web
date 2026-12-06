@@ -19,14 +19,17 @@
 // The tags start with consent granted, and a visitor's Decline on the cookie bar
 // switches them off: Google's consent is updated to denied, a Meta Pixel already
 // running on the page has its consent revoked and is sent no more events, and the
-// Pixel is never loaded on a page after it (CONSENT_KEY; ADR 0288).
+// Pixel is never loaded on a page after it (CONSENT_KEY; ADR 0288). PostHog follows the same answer (./usage.ts),
+// and is told each event without the area or the number.
 
 import { scriptAddress } from "@maneman/web-kit/trusted-scripts";
+import { captureUsage, resumeUsage, stopUsage } from "@maneman/web-kit/usage";
 import { CAMPAIGN_TAGS } from "@maneman/web-kit/usage-address";
 import type { BookingWindow } from "@rules/config/scheduling.ts";
 import { ANALYTICS_IDS } from "./analytics-ids.ts";
 import { ENVIRONMENT } from "./build.ts";
 import { INVITE_PATH_IN_URL } from "./invite.ts";
+import type { SiteUsageEvent } from "./usage.ts";
 
 /** Which booking page: the site's own /book, or a friend's invite at /r/:code. */
 type BookingPage = "book" | "invite";
@@ -119,7 +122,7 @@ function reportedAddress(address: string): string {
 }
 
 /** Where the visitor's answer to the site's ad and measurement cookies is kept, "granted" once they agree. */
-const CONSENT_KEY = "mm-ad-consent";
+export const CONSENT_KEY = "mm-ad-consent";
 
 /** The visitor's answer to the ad tags: granted, denied, or null while they have not answered. */
 export function consentAnswer(): "granted" | "denied" | null {
@@ -157,6 +160,9 @@ export function answerConsent(answer: "granted" | "denied"): void {
   // A Pixel already running on the page stops at a Decline and goes on at an Accept; else an Accept starts it.
   if (window.fbq !== undefined) window.fbq("consent", answer === "granted" ? "grant" : "revoke");
   else if (answer === "granted" && ids.metaPixel !== null && !onInvite) startMetaPixel(ids.metaPixel);
+  // PostHog stops at once at a Decline; at an Accept, one that was stopped on this page goes on.
+  if (answer === "denied") stopUsage();
+  else resumeUsage();
 }
 
 /** The page whose address carries the token that stops a person's messages. */
@@ -167,6 +173,9 @@ const STOP_PATH = "/stop";
  * /stop, a client's own link (docs/decisions/0300-payment-links-on-whatsapp.md). An Accept there starts them, as there.
  */
 const PAY_PATH = /^\/pay(?:-again)?(?:\/|$)/;
+
+/** Whether the tags, and PostHog, start as this page opens: never on /stop or a payment link's pages. */
+export const tagsStartHere = (): boolean => location.pathname !== STOP_PATH && !PAY_PATH.test(location.pathname);
 
 /** What an event says of the person, which no tag is given as a parameter: the area, and the hashed number. */
 const PERSONAL_PARAMETERS = new Set(["area", "phone_hash"]);
@@ -189,7 +198,7 @@ function clearUnknownParameters(): void {
 export function startAnalytics(): void {
   clearUnknownParameters();
   window.dataLayer ??= [];
-  if (location.pathname === STOP_PATH || PAY_PATH.test(location.pathname)) return;
+  if (!tagsStartHere()) return;
   const ids = ANALYTICS_IDS[ENVIRONMENT];
   const agreed = consented() ? "granted" : "denied";
   gtag("consent", "default", {
@@ -226,7 +235,28 @@ const META_EVENT: Partial<Record<AnalyticsEvent["name"], string>> = {
   call_click: "Contact",
 };
 
+/** What PostHog is told of an event: its name and the few fields SiteUsageEvent allows, never the area or the number. */
+function usageOf(event: AnalyticsEvent): SiteUsageEvent {
+  switch (event.name) {
+    case "generate_lead":
+    case "waitlist_submitted":
+      return { name: event.name, page: event.page };
+    case "booking_confirmed":
+      return { name: event.name, page: event.page, state: event.state, window: event.window };
+    case "try_on_failed":
+      return { name: event.name, failure_code: event.failure_code };
+    case "try_on_started":
+    case "try_on_gate_shown":
+    case "try_on_claimed":
+    case "whatsapp_click":
+    case "call_click":
+      return { name: event.name };
+  }
+}
+
 export function track(event: AnalyticsEvent): void {
+  const { name: told, ...usageFields } = usageOf(event);
+  captureUsage(told, usageFields);
   const { name, ...all } = event;
   const parameters = withoutPersonal(all);
   if (event.name === "generate_lead" && event.phone_hash !== null && consented()) {

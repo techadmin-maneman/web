@@ -5,6 +5,7 @@ import "./refs-as-props.ts";
 import { CodeField } from "@maneman/ui/CodeField";
 import { Label } from "@maneman/ui/Field";
 import { TextButton } from "@maneman/ui/TextLink";
+import { NOT_RECORDED } from "@maneman/web-kit/usage";
 import { useEffect, useRef } from "preact/hooks";
 import { numberCode as words } from "../content/site.ts";
 
@@ -54,8 +55,9 @@ export function NumberCodeField(props: {
         onChange={props.onInput}
       />
       <p id={hintId} class={classes.hint}>
-        {`${words.sentTo}${props.mobile}.`}
-        <span class={classes.why}>{` ${words.hint}`}</span>
+        {words.sentTo}
+        {/* Theirs, so never in a recording of the page (site/src/lib/usage.ts). */}
+        <span class={NOT_RECORDED}>{props.mobile}</span>.<span class={classes.why}>{` ${words.hint}`}</span>
       </p>
       <div aria-live="polite">
         {bad && (

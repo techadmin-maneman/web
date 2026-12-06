@@ -1,4 +1,4 @@
-// PostHog itself, loaded as its own chunk once the page has drawn (usage.ts). The slim build with only what we use:
+// PostHog itself, loaded as its own chunk once the page has settled (usage.ts). The slim build with only what we use:
 // page views, clicks, rage and dead clicks, and session recording, nothing loaded from PostHog at run time
 // (docs/posthog/SPIKE.md). Every masking option is set here, as PostHog's project settings fill in any left unset.
 

@@ -6,6 +6,7 @@ import { Button } from "@maneman/ui/Button";
 import { Checkbox } from "@maneman/ui/Field";
 import { TextButton, TextLink } from "@maneman/ui/TextLink";
 import { useEffect, useRef } from "preact/hooks";
+import { NOT_RECORDED } from "@maneman/web-kit/usage";
 import { whatsappChat } from "@maneman/web-kit/whatsapp";
 import { CLIENT_WORDS } from "@maneman/web-kit/client-words";
 import { NoticeLine } from "@maneman/ui/NoticeLine";
@@ -245,7 +246,10 @@ export function StepLine(props: { at: number; name: string; focus: boolean }) {
 export function BookingFor(props: { person: PersonFields; onChange: () => void }) {
   return (
     <p class={shared.forPincode}>
-      {fill(booking.bookingFor, { name: props.person.name.trim(), mobile: props.person.mobile })}
+      {/* Theirs, so never in a recording of the page (site/src/lib/usage.ts). */}
+      <span class={NOT_RECORDED}>
+        {fill(booking.bookingFor, { name: props.person.name.trim(), mobile: props.person.mobile })}
+      </span>
       {" · "}
       <TextButton aria-label={booking.changeYouLabel} onClick={props.onChange}>
         {booking.changeYou}

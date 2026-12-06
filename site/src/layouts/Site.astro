@@ -123,18 +123,21 @@ const ogImage = new URL(image.path, SITE_ORIGIN).href;
       // /book, read before the analytics tags tidy the address; an invite this
       // browser has remembered for more than thirty days, taken away; and each
       // chat or call begun from a link, told to the tags
-      // (docs/decisions/0288-attribution-and-conversions.md).
+      // (docs/decisions/0288-attribution-and-conversions.md). PostHog, once
+      // the page has drawn, unless the visitor declined (docs/posthog/DESIGN.md).
       import { reportUncaughtErrors } from "@maneman/web-kit/client-errors";
       import { startAnalytics } from "../lib/analytics.ts";
       import { keepBroughtPincode } from "../lib/brought-pincode.ts";
       import { watchContactLinks } from "../lib/contact-clicks.ts";
       import { forgetStaleInvite } from "../lib/remembered-invite.ts";
+      import { startSiteUsage } from "../lib/usage.ts";
       import { captureAttribution } from "../lib/visit.ts";
       reportUncaughtErrors();
       forgetStaleInvite();
       captureAttribution();
       keepBroughtPincode();
       startAnalytics();
+      startSiteUsage();
       watchContactLinks();
     </script>
   </body>

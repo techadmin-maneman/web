@@ -1,5 +1,5 @@
 // How the site and the client app tell PostHog how they are used (docs/posthog/DESIGN.md). PostHog is its own chunk
-// (usage-library.ts), fetched once the page has drawn and the browser is idle, so it never slows the first view;
+// (usage-library.ts), fetched once the page has settled and the browser is idle, so it never slows the first view;
 // what the page asks of it before then waits, in order, up to MOST_WAITING calls. A chunk that never arrives, as an ad
 // blocker or a lost connection leaves it, costs the page nothing. The recorder is a second chunk, fetched only for
 // a session picked to be recorded. Nothing reaches PostHog's own hosts from the browser: mm-api passes it on.
@@ -48,13 +48,21 @@ function recorded(rate: number): boolean {
   }
 }
 
-function afterTheDraw(then: () => void): void {
-  const whenIdle = () => {
-    if ("requestIdleCallback" in window) window.requestIdleCallback(then, { timeout: 3000 });
-    else setTimeout(then, 1);
+/**
+ * How long after the page's load PostHog waits. Its parse, its start and the recorder's first copy of the page take a
+ * slow phone a few hundred milliseconds; begun as soon as the page went idle they were the page's own blocking time.
+ */
+export const USAGE_SETTLE_MS = 5_000;
+
+function onceSettled(then: () => void): void {
+  const whenSettled = () => {
+    setTimeout(() => {
+      if ("requestIdleCallback" in window) window.requestIdleCallback(then, { timeout: 3000 });
+      else then();
+    }, USAGE_SETTLE_MS);
   };
-  if (document.readyState === "complete") whenIdle();
-  else window.addEventListener("load", whenIdle, { once: true });
+  if (document.readyState === "complete") whenSettled();
+  else window.addEventListener("load", whenSettled, { once: true });
 }
 
 async function load(start: UsageStart): Promise<void> {
@@ -67,11 +75,11 @@ async function load(start: UsageStart): Promise<void> {
   waiting = [];
 }
 
-/** Starts PostHog once the page has drawn. Asked again, it does nothing. */
+/** Starts PostHog once the page has settled. Asked again, it does nothing. */
 export function startUsage(start: UsageStart): void {
   if (started) return;
   started = true;
-  afterTheDraw(() => {
+  onceSettled(() => {
     load(start).catch(() => {
       lost = true;
       waiting = [];
