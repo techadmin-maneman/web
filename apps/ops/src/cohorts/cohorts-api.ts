@@ -4,9 +4,9 @@ import type { Success } from "@maneman/web-kit/api";
 import { client } from "../api.ts";
 import type { paths } from "../api-schema.ts";
 
-export type Cohorts = Success<paths["/api/cohorts"]["get"]>;
+type Cohorts = Success<paths["/api/cohorts"]["get"]>;
 export type Cohort = Cohorts["cohorts"][number];
-export type CohortPage = Success<paths["/api/cohorts/{id}"]["get"]>;
+type CohortPage = Success<paths["/api/cohorts/{id}"]["get"]>;
 export type CohortMember = CohortPage["members"][number];
 
 export const cohortsApi = {
