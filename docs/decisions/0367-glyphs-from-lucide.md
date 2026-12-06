@@ -1,4 +1,4 @@
-# 0364. Glyphs from Lucide: four in the house set, and the console's navigation
+# 0367. Glyphs from Lucide: four in the house set, and the console's navigation
 
 - Status: accepted, on the owner's brief of 6 December 2026 (the UI polish pass) and their rulings that day
 - Date: 2026-12-06

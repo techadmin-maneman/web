@@ -1,4 +1,4 @@
-# 0366. The console's table columns, as wide as what they hold
+# 0368. The console's table columns, as wide as what they hold
 
 - Status: accepted, on the owner's ruling of 6 December 2026 (the UI polish pass)
 - Date: 2026-12-06

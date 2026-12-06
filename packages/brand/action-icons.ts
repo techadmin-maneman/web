@@ -155,7 +155,7 @@ export const ACTION_ICONS = {
     "M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2M15 18H9M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14M15 18a2 2 0 1 0 4 0a2 2 0 1 0 -4 0M5 18a2 2 0 1 0 4 0a2 2 0 1 0 -4 0",
   navigation: "M3 11L22 2L13 21L11 13L3 11z",
   // The console's navigation and frame draw Lucide too, so they ink as the actions beside them do
-  // (docs/decisions/0364-glyphs-from-lucide.md). The client and technician apps keep the house glyphs.
+  // (docs/decisions/0367-glyphs-from-lucide.md). The client and technician apps keep the house glyphs.
   indianRupee: "M14 20l-8-8h4c5.333 0 5.333-8 0-8M6 4h12M6 8h12",
   listChecks: "M13 5h8M13 12h8M13 19h8M3 17l2 2 4-4M3 7l2 2 4-4",
   squareKanban: "M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM8 7v7M12 7v4M16 7v9",
