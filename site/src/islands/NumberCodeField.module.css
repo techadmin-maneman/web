@@ -1,0 +1,11 @@
+/* The WhatsApp code's boxes as /book's and /try's boards draw them: white boxes, semibold digits, the next box in navy. */
+.field {
+  --code-box-height: var(--flow-code-box-h);
+  --code-box-ground: var(--ui-box);
+  --code-box-next: var(--site-navy);
+  --code-box-next-width: calc(var(--hairline) * 2);
+
+  max-width: var(--flow-code-max);
+  margin-top: calc(var(--sp-12) + var(--sp-2));
+  font-weight: var(--weight-semibold);
+}

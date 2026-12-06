@@ -21,7 +21,7 @@ import { useFirstStep, type FirstStepProps } from "./useFirstStep.ts";
 import type { PersonFields } from "./useTurnstileForm.ts";
 
 /** The WhatsApp code's field, on the step's paper, as the board draws it. */
-const CODE_FIELD: CodeFieldClasses = { field: styles.codeField, error: styles.error, again: undefined };
+const CODE_FIELD: CodeFieldClasses = { error: styles.error, again: undefined };
 
 type FirstStep = ReturnType<typeof useFirstStep>;
 

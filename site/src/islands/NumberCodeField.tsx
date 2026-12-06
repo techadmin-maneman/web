@@ -8,10 +8,10 @@ import { InlineMessage } from "@maneman/ui/InlineMessage";
 import { TextButton } from "@maneman/ui/TextLink";
 import { useEffect, useRef } from "preact/hooks";
 import { numberCode as words } from "../content/site.ts";
+import styles from "./NumberCodeField.module.css";
 
-/** A page's classes for the boxes, for what is wrong beneath them, and for where "Send again" stands. */
+/** A page's classes for what is wrong beneath the boxes, and for where "Send again" stands. */
 export interface CodeFieldClasses {
-  readonly field: string | undefined;
   readonly error: string | undefined;
   readonly again: string | undefined;
 }
@@ -51,7 +51,7 @@ export function NumberCodeField(props: {
       <CodeField
         id={`${idPrefix}-code`}
         ref={field}
-        className={classes.field}
+        className={styles.field}
         label={words.label}
         value={props.code}
         invalid={bad}
