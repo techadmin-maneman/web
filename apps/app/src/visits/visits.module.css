@@ -142,7 +142,10 @@
   font-size: var(--fs-16);
 }
 
+/* A fact's name keeps its words together, to a little over half the row; its value wraps. */
 .fact dt {
+  flex-shrink: 0;
+  max-width: 60%;
   color: var(--ink-500);
 }
 

@@ -9,6 +9,7 @@
 
 import { Badge } from "@maneman/ui/Badge";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
+import { textLinkLook } from "@maneman/ui/TextLink";
 import { TileLink } from "@maneman/ui/Tile";
 import { capsLook } from "@maneman/ui/Caps";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
@@ -105,7 +106,11 @@ function OwedRow({ owed, thisYear }: { owed: OwedPayment; thisYear: number }) {
       <span className={styles.entryText}>
         <span className={styles.what}>{owed.product}</span>
         <span className={styles.meta}>{copy.meta(listDate(owed.date, thisYear))}</span>
-        <span className={styles.status}>{owed.url === null ? copy.onItsWay : copy.pay}</span>
+        {owed.url === null ? (
+          <span className={styles.status}>{copy.onItsWay}</span>
+        ) : (
+          <span className={textLinkLook({ tone: "brass", className: styles.payNow })}>{copy.pay}</span>
+        )}
       </span>
       <span className={styles.money}>
         <span className={styles.amount}>{rupees(owed.amount)}</span>

@@ -138,6 +138,11 @@ a.secondary {
   width: 100%;
 }
 
+/* Beneath a list of rows, off its last rule. */
+.card > .consents + .secondary {
+  margin-top: var(--sp-16);
+}
+
 .card > a.secondary + .secondary {
   margin-top: var(--sp-8);
 }

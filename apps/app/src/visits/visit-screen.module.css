@@ -52,6 +52,16 @@
   display: none;
 }
 
+/* A line of words in a document's place needs no rule over it: the facts above end in one. Under a document's row, it
+   stands off the row's rule. */
+.documents:has(> :is(.late, .invoiceLine):first-child) {
+  border-top: 0;
+}
+
+.documents > * + :is(.late, .invoiceLine) {
+  margin-top: var(--sp-16);
+}
+
 .report {
   align-self: flex-start;
   font-size: var(--fs-14);
