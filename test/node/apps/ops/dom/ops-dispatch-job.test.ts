@@ -20,7 +20,7 @@ import {
 import { daysUntil } from "../../../../../apps/ops/src/lib/due.ts";
 import { whatsappChat } from "../../../../../packages/web-kit/whatsapp.ts";
 import { firstNameOf } from "../../../../../src/lib/names.ts";
-import { plain } from "../../../front-ends/plain-text.ts";
+import { areaWhole } from "../../../../../packages/web-kit/kept-whole.ts";
 
 const ROHIT = {
   id: "p1",
@@ -96,9 +96,9 @@ const inTray = (overrides: Partial<Unassigned> = {}): TrayJob => ({
 describe("a job’s name on the board", () => {
   it("is the client on the block, else the kind of visit and where, else the board’s word for nothing", () => {
     expect(nameOf(onBoard())).toBe("Rohit M.");
-    // Drawn, an area keeps its figure with its word (areaWhole).
-    expect(plain(nameOf(inTray()))).toBe("First fit · DLF 3");
-    expect(plain(nameOf(inTray({ type: null })))).toBe("DLF 3");
+    // Drawn, an area keeps its figure with its word.
+    expect(nameOf(inTray())).toBe(`First fit · ${areaWhole("DLF 3")}`);
+    expect(nameOf(inTray({ type: null }))).toBe(areaWhole("DLF 3"));
     expect(nameOf(inTray({ type: null, sector: null }))).not.toBe("");
   });
 
