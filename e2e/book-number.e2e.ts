@@ -84,12 +84,18 @@ test("an expired proof asks for a new code at Book, and keeps the area", async (
   await checkPincode(page, SERVED.pincode);
   await page.getByRole("button", { name: siteCopy.booking.start }).click();
 
-  await expect(page.getByLabel(siteCopy.numberCode.label)).toBeFocused();
-  await expect(page.getByText(siteCopy.booking.codeRenewed)).toBeVisible();
+  const code = page.getByLabel(siteCopy.numberCode.label);
+  await expect(code).toBeFocused();
+  await expect(code).toHaveAccessibleDescription(siteCopy.booking.codeRenewed);
   expect(await leadsCounted(page)).toEqual([]);
+
+  // Another number instead: its code says nothing of the one that ran out.
+  await page.getByLabel(siteCopy.tryOn.gate.mobile).fill("9810000001");
+  await page.getByRole("button", { name: siteCopy.booking.next }).click();
+  await expect(code).toBeFocused();
+  await expect(page.getByText(siteCopy.booking.codeRenewed)).toHaveCount(0);
   await enterNumberCode(page, siteCopy.booking.confirmNumber);
   await expect(page.getByRole("heading", { level: 2, name: new RegExp(SERVED.area) })).toBeFocused();
-  await expect(page.getByText(siteCopy.booking.codeRenewed)).toHaveCount(0);
   await bookServed(page);
   expect(served).toHaveLength(2);
   await expect.poll(async () => (await leadsCounted(page)).length).toBe(1);
@@ -137,7 +143,7 @@ test("a Book the API had counted already tells the ads nothing", async ({ page }
 
 // Any change to the name or a box took the code's field away, and the next press sent a second code; the field coming
 // back took focus from where the visitor was typing.
-test("the code waits through a changed name, which is kept as the code is confirmed", async ({ page }) => {
+test("the code waits through a changed name, which goes on with it and leaves no second lead", async ({ page }) => {
   await mockApi(page);
   const leads = await leadCalls(page);
   const asked: unknown[] = [];
@@ -164,10 +170,10 @@ test("the code waits through a changed name, which is kept as the code is confir
   await expect(page.getByLabel(referralCopy.referral.pincode.label)).toBeFocused();
   await expect(page.getByText("Test Visitor Two")).toBeVisible();
   expect(asked).toHaveLength(1);
-  expect(leads.map((call) => (call.postDataJSON() as { name: string }).name)).toEqual([
-    "Test Visitor",
-    "Test Visitor Two",
-  ]);
+  expect(leads).toHaveLength(1);
+  // The tab keeps the number with the name as it now stands, for a reload and the try-on.
+  const kept = await page.evaluate(() => sessionStorage.getItem("mm_visitor"));
+  expect(JSON.parse(kept ?? "{}")).toMatchObject({ name: "Test Visitor Two", mobile: "9810000000" });
 });
 
 // The lead is ours once Continue is pressed, whether or not the code can be sent.

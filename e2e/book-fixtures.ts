@@ -224,10 +224,10 @@ export async function leadCalls(page: Page): Promise<Request[]> {
   return calls;
 }
 
-/** Book's calls for a served pincode, answered in turn by `answers`, the last for every call after it. */
 /** Book's answer for the press that counted the lead. */
 export const COUNTED = { status: 201, body: { counted: true } };
 
+/** Book's calls for a served pincode, answered in turn by `answers`, the last for every call after it. */
 export async function servedCalls(page: Page, answers: readonly Answer[] = [COUNTED]) {
   const calls: Request[] = [];
   await page.route("**/api/lead/served", (route) => {

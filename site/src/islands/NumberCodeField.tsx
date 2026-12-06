@@ -4,6 +4,7 @@
 import "./refs-as-props.ts";
 import { CodeField } from "@maneman/ui/CodeField";
 import { Label } from "@maneman/ui/Field";
+import { InlineMessage } from "@maneman/ui/InlineMessage";
 import { TextButton } from "@maneman/ui/TextLink";
 import { useEffect, useRef } from "preact/hooks";
 import { numberCode as words } from "../content/site.ts";
@@ -25,11 +26,16 @@ export function NumberCodeField(props: {
   onAgain: (event: Event) => void;
   /** False where the page moves focus to the field itself, as each code is sent, rather than as the field appears. */
   focusOnShow?: boolean;
+  /** Why this code was sent, read with the field as focus comes to it; none for most. */
+  note?: string | null;
 }) {
   const { idPrefix, onInk, classes, failure } = props;
   const field = useRef<HTMLInputElement>(null);
   const bad = failure !== null;
   const errorId = `${idPrefix}-code-error`;
+  const noteId = `${idPrefix}-code-note`;
+  const note = props.note ?? null;
+  const describedBy = [note === null ? null : noteId, bad ? errorId : null].filter((id) => id !== null).join(" ");
 
   // The field appears once the code is on its way, and is where the visitor goes next.
   const focusOnShow = props.focusOnShow ?? true;
@@ -49,9 +55,14 @@ export function NumberCodeField(props: {
         label={words.label}
         value={props.code}
         invalid={bad}
-        describedBy={bad ? errorId : undefined}
+        describedBy={describedBy === "" ? undefined : describedBy}
         onChange={props.onInput}
       />
+      {note !== null && (
+        <InlineMessage tone="note" ground={onInk ? "ink" : "paper"} id={noteId} className={classes.error}>
+          {note}
+        </InlineMessage>
+      )}
       <div aria-live="polite">
         {bad && (
           <div id={errorId} class={classes.error}>

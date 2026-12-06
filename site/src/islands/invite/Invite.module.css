@@ -195,12 +195,21 @@
   max-width: var(--flow-code-max);
 }
 
-/* The WhatsApp code on /book's first step, as its board draws it: the next box in navy on the paper. */
+/* The WhatsApp code on /book's first step, as its board draws it: white boxes, semibold digits, the next box in navy. */
 .codeField {
   --code-box-height: var(--flow-code-box-h);
   --code-box-next: var(--site-navy);
 
   max-width: var(--flow-code-max);
+  font-weight: var(--weight-semibold);
+}
+
+.codeField [data-next] {
+  background: var(--ui-box);
+}
+
+.codeField:not([data-invalid="true"]):focus-within [data-next="true"] {
+  box-shadow: inset 0 0 0 var(--hairline) var(--site-navy);
 }
 
 /* The field takes the row, with the button beside it, as the board draws them. */

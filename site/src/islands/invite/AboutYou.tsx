@@ -72,6 +72,7 @@ function PersonPart(props: { step: FirstStep }) {
               onInput={numberCode.setCode}
               onAgain={props.step.askCode}
               focusOnShow={false}
+              note={props.step.booking.renewed ? booking.codeRenewed : null}
             />
           )
         }
@@ -88,7 +89,7 @@ function PersonSend(props: { step: FirstStep }) {
   return (
     <>
       <Send
-        failure={form.failure ?? props.step.booking.failure}
+        failure={form.failure}
         marked={form.personBad.length}
         sending={form.sending || numberCode.checking}
         label={codeWaiting ? booking.confirmNumber : booking.next}
