@@ -15,8 +15,10 @@ are the one exception to working without agents.
      state at 360 and 390 px, and 1440 where the screen has a laptop design, in Chromium and WebKit, measured from
      before the first interaction, with third-party widgets real; the technician app's also with text at 130%. A sweep
      or test from an earlier round counts only for the states it reaches, so extend it to each new one first.
-   - Run by name every CI check the change can trip: Lighthouse for a page whose scripts, images or markup change, and
-     the guard tests for each route, word, setting, secret pattern or coverage floor it touches.
+   - Run by name only the CI checks the change can trip, and nothing broader: Lighthouse only on the pages whose
+     scripts, images or markup change, and the guard test for each route, word, setting, secret pattern or coverage
+     floor it touches. Never a folder, a project or a whole suite; CI runs the rest. A check green since the last edit
+     is not run again.
    - A change that copies a precedent copies all of it (its words, pending states, focus and history), or the list
      says why a part does not apply.
 
