@@ -7,7 +7,7 @@
 import { env } from "cloudflare:workers";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { ANALYTICS_IDS } from "../../../site/src/lib/analytics-ids.ts";
-import { GA4_MEASUREMENT_IDS } from "../../../src/config/conversions.ts";
+import { type ConversionSettings, GA4_MEASUREMENT_IDS } from "../../../src/config/conversions.ts";
 import type { Settings } from "../../../src/config/settings.ts";
 import { stopSharing } from "../../../src/domain/attribution/attribution.ts";
 import { sendSignals } from "../../../src/domain/attribution/retarget-signals.ts";
@@ -17,7 +17,11 @@ import { DAY_MS } from "../../../src/lib/durations.ts";
 import { createLogger } from "../../../src/log.ts";
 import { createMetaSignals, metaSignalEvent } from "../../../src/providers/conversions/meta.ts";
 import { createGa4Signals, ga4Body } from "../../../src/providers/retarget/ga4.ts";
-import type { SignalPlatforms, SignalToSend } from "../../../src/providers/retarget/index.ts";
+import {
+  createSignalPlatforms,
+  type SignalPlatforms,
+  type SignalToSend,
+} from "../../../src/providers/retarget/index.ts";
 import { createStubSignals, STUB_SIGNAL_ANSWER, STUB_SIGNALS_SENT } from "../../../src/providers/retarget/stub.ts";
 import {
   appFor,
@@ -25,6 +29,7 @@ import {
   fakeDependencies,
   fakeFetch,
   fakeQueue,
+  json,
   LOCAL_SETTINGS,
   markDatabase,
   NOW,
@@ -320,6 +325,37 @@ describe("a try-on look shared", () => {
     expect(ops.resolved).toContain("signals_held:meta");
   });
 
+  it("holds GA4's sends as it does Meta's, and Meta's go on", async () => {
+    await aLookSent();
+    await post(report("msg-look", "delivered"));
+    const ops = opsTold();
+    STUB_SIGNAL_ANSWER.ga4 = { kind: "held", error: "403" };
+    await run(stubs(), new Date(NOW.getTime() + MINUTE), ops.alerts);
+    expect(await signals()).toMatchObject([{ meta_state: "sent", ga4_state: "pending", ga4_error: "403" }]);
+    expect(ops.raised).toEqual(["signals_held:ga4"]);
+  });
+
+  it("waits, untried, for a platform switched off", async () => {
+    await aLookSent();
+    await post(report("msg-look", "delivered"));
+    await run({ meta: createStubSignals("meta", log), ga4: null }, new Date(NOW.getTime() + MINUTE));
+    expect(await signals()).toMatchObject([{ meta_state: "sent", ga4_state: "pending", ga4_error: null }]);
+  });
+
+  it("waits, untried, once the run's calls are spent", async () => {
+    await aLookSent();
+    await post(report("msg-look", "delivered"));
+    await sendSignals(env.DB, stubs(), {
+      now: new Date(NOW.getTime() + MINUTE),
+      budget: createCallBudget(0),
+      log,
+      origin: "https://maneman.test",
+      alerts: opsTold().alerts,
+    });
+    expect(STUB_SIGNALS_SENT).toEqual([]);
+    expect(await signals()).toMatchObject([{ meta_state: "pending", meta_tries: 0, ga4_state: "pending" }]);
+  });
+
   // Meta takes a website's event for a week; GA4 backdates one by 72 hours, and we stop an hour short of that.
   it.each([
     [2, "sent", "sent"],
@@ -424,6 +460,71 @@ describe("each platform's answer", () => {
   it("Meta: one with no answer is tried again, as Meta counts an event once by its ID", async () => {
     expect((await meta(noAnswer)).kind).toBe("retry");
   });
+
+  it("GA4 in test mode: what the validation server would refuse gives the send up; nothing to refuse sends it", async () => {
+    const validated = (answer: () => Response) =>
+      createGa4Signals({ measurementId: "G-TEST000000", apiSecret: "ga4-test-secret" }, true, {
+        fetch: fakeFetch({ "https://www.google-analytics.com/debug/mp/collect": answer }).fetch,
+        log,
+      }).send(signal);
+    expect(await validated(() => json({ validationMessages: [{ description: "Unknown event" }, {}] }))).toEqual({
+      kind: "refused",
+      error: "Unknown event; invalid",
+    });
+    expect(await validated(() => json({ validationMessages: [] }))).toEqual({ kind: "sent" });
+    expect(await validated(() => new Response("not json"))).toEqual({ kind: "sent" });
+  });
+
+  it("GA4: a signal with no GA4 visitor is never sent", async () => {
+    const { fetch, calls } = fakeFetch({});
+    const ga4Platform = createGa4Signals({ measurementId: "G-TEST000000", apiSecret: "ga4-test-secret" }, false, {
+      fetch,
+      log,
+    });
+    expect(await ga4Platform.send({ ...signal, ga: null })).toEqual({ kind: "refused", error: "no GA4 visitor" });
+    expect(calls).toEqual([]);
+  });
+});
+
+describe("the platforms a signal goes to", () => {
+  const conversions: ConversionSettings = {
+    testMode: false,
+    sendsFrom: null,
+    google: null,
+    meta: { datasetId: "1234567890", token: "meta-test-token", testEventCode: null, chats: null, audience: null },
+    ga4: { measurementId: "G-TEST000000", apiSecret: "ga4-test-secret" },
+  };
+  const live = { META_CAPI_PROVIDER: "meta", GA4_MP_PROVIDER: "ga4" };
+
+  it("each as its provider var names it, sending to the platform itself", async () => {
+    const { fetch, calls } = fakeFetch({
+      "https://graph.facebook.com/": () => json({ events_received: 1 }),
+      "https://www.google-analytics.com/": () => new Response(null, { status: 204 }),
+    });
+    const platforms = createSignalPlatforms(live, conversions, { fetch, log });
+    await platforms.meta?.send(signal);
+    await platforms.ga4?.send(signal);
+    expect(calls.map((call) => new URL(call.url).host)).toEqual(["graph.facebook.com", "www.google-analytics.com"]);
+  });
+
+  it("none where switched off, or where its settings are missing, so its signals wait", () => {
+    const deps = { fetch: fakeFetch({}).fetch, log };
+    const off = { META_CAPI_PROVIDER: "none", GA4_MP_PROVIDER: "none" };
+    expect(createSignalPlatforms(off, conversions, deps)).toEqual({ meta: null, ga4: null });
+    expect(createSignalPlatforms(live, { ...conversions, meta: null, ga4: null }, deps)).toEqual({
+      meta: null,
+      ga4: null,
+    });
+  });
+
+  it("the stubs, with no settings, sending nowhere", async () => {
+    const { fetch, calls } = fakeFetch({});
+    const stubs = { META_CAPI_PROVIDER: "stub", GA4_MP_PROVIDER: "stub" };
+    const platforms = createSignalPlatforms(stubs, { ...conversions, meta: null, ga4: null }, { fetch, log });
+    expect(await platforms.meta?.send(signal)).toEqual({ kind: "sent" });
+    expect(await platforms.ga4?.send(signal)).toEqual({ kind: "sent" });
+    expect(calls).toEqual([]);
+  });
 });
 
 describe("what each platform is told", () => {
@@ -448,6 +549,13 @@ describe("what each platform is told", () => {
       events: [{ name: "tryon_look_shared", params: { session_id: 1764750000 } }],
     });
     expect(ga4Body({ ...signal, ga: null })).toBeNull();
+    // With no session, or one GA4 could not read as a number, the event goes on the client ID alone.
+    for (const sessionId of [null, "not-a-number"]) {
+      const [event] = (ga4Body({ ...signal, ga: { clientId: "1234567890.1764750000", sessionId } })?.events ?? []) as {
+        params: Record<string, unknown>;
+      }[];
+      expect(event?.params).toEqual({ engagement_time_msec: 1 });
+    }
   });
 
   // The look shared lands in the stream the visitor's own pages sent to.
