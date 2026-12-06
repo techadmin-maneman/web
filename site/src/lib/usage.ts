@@ -34,11 +34,14 @@ export type SiteUsageEvent =
       readonly window: BookingWindow;
     }
   | {
-      /** Each step of the booking reached: the pincode's, then the visit or the list, the address, and done. */
+      /**
+       * Each step of the booking reached once the number is proved and the area known: the visit or the list, the
+       * address, and done.
+       */
       readonly name: "booking_step";
       readonly page: BookingPage;
-      readonly step: "pincode" | "form" | "address" | "done";
-      /** Whether the pincode is one we come to; null at the pincode's own step, before it is known. */
+      readonly step: "form" | "address" | "done";
+      /** Whether the pincode is one we come to; null where the step was reached with no answer for it. */
       readonly served: boolean | null;
     }
   | { readonly name: "whatsapp_click" | "call_click" | "hero_film_watched" };

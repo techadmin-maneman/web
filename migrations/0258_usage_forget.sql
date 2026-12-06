@@ -1,4 +1,4 @@
--- Migration number: 0257
+-- Migration number: 0258
 -- When PostHog is to forget a client (docs/posthog/DESIGN.md): set as they are erased or turn measurement off, cleared
 -- once it has, so the job that tells it reads only the clients waiting.
 

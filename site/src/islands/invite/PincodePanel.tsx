@@ -61,9 +61,13 @@ function PincodeAnswerBlock(props: {
   );
 }
 
-/** The panel's classes: the field's, or the answer's on navy; on a phone, none past the visit. */
-function panelLook(answer: PincodeAnswer | null, past: boolean): string {
+/**
+ * The panel's classes: the field's, or the answer's on navy; on a phone, none past the visit. On /book's first page a
+ * laptop's banner names the pincode and carries its Change, which past it the form's own line does.
+ */
+function panelLook(answer: PincodeAnswer | null, past: boolean, first: boolean): string {
   const looks = [styles.panel];
+  if (first) looks.push(styles.panelFirst);
   if (answer !== null) looks.push(styles.answered, "on-ink");
   if (answer?.served === false) looks.push(styles.answeredNot);
   if (past) looks.push(styles.panelPast);
@@ -74,15 +78,29 @@ function panelLook(answer: PincodeAnswer | null, past: boolean): string {
 const typedOf = (typed: string): string =>
   /[^\d\s]/.test(typed) ? typed.slice(0, 40) : typed.replace(/\D/g, "").slice(0, 6);
 
-/**
- * The pincode field, which the answer replaces in place, with no new page. `past`: the address step, where a phone
- * keeps to what it asks.
- */
-export function PincodePanel(props: { check: PincodeCheck; past: boolean }) {
+interface PanelProps {
+  check: PincodeCheck;
+  /** The address step, where a phone keeps to what it asks. */
+  past: boolean;
+  /** /book's first step. */
+  first?: boolean;
+  /** Where the answer leads. */
+  onAnswer: (answer: PincodeAnswer) => void;
+}
+
+/** Check: the answer, then where the page says it leads. */
+const checkThen = (props: PanelProps) => (event: Event) => {
+  void props.check.check(event).then((checked) => {
+    if (checked !== null) props.onAnswer(checked);
+  });
+};
+
+/** The pincode field, which the answer replaces in place, with no new page. */
+export function PincodePanel(props: PanelProps) {
   const { answer, error } = props.check;
   const { suggestions, active, shown, searchAfterTyping, choose, onKeyDown, close } = props.check.placesFound;
   return (
-    <section ref={props.check.panel} class={panelLook(answer, props.past)}>
+    <section ref={props.check.panel} class={panelLook(answer, props.past, props.first === true)}>
       {answer !== null ? (
         <PincodeAnswerBlock answer={answer} heading={props.check.answerHeading} onChange={props.check.change} />
       ) : (
@@ -90,12 +108,7 @@ export function PincodePanel(props: { check: PincodeCheck; past: boolean }) {
           <h2 class={styles.panelTitle}>{referral.pincode.title}</h2>
           {/* The island wakes once the page is idle; until then a dialog's method sends the form nowhere, so a tap on
               Check neither reloads the page nor loses what was typed. */}
-          <form
-            class={styles.pincodeForm}
-            method="dialog"
-            onSubmit={(event) => void props.check.check(event)}
-            noValidate
-          >
+          <form class={styles.pincodeForm} method="dialog" onSubmit={checkThen(props)} noValidate>
             <div class={styles.pincodeField}>
               <Label htmlFor="invite-pincode">{referral.pincode.label}</Label>
               <TextInput

@@ -54,8 +54,11 @@ export function useNumberCode() {
     return answer;
   }
 
-  /** Checks the code typed: the code's ID once it proves the number, otherwise null and why beneath the field. */
-  async function confirm(): Promise<string | null> {
+  /**
+   * Checks the code typed: the code's ID once it proves the number, otherwise null and why beneath the field. The tab
+   * keeps the number with `name`, the name as it now stands, or else the one typed as the code was asked.
+   */
+  async function confirm(name?: string): Promise<string | null> {
     if (sent === null || checking) return null;
     const typed = code.replace(/\D/g, "");
     if (!CODE_TEXT.test(typed)) {
@@ -67,7 +70,7 @@ export function useNumberCode() {
     setChecking(false);
     if (answer.ok && answer.body.verified) {
       setSent({ ...sent, proved: true });
-      rememberVisitor({ name: sent.name, mobile: sent.digits, proof: sent.codeId });
+      rememberVisitor({ name: name ?? sent.name, mobile: sent.digits, proof: sent.codeId });
       setFailure(null);
       return sent.codeId;
     }

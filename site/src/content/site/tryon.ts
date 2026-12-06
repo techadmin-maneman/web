@@ -202,9 +202,6 @@ export const tryOn = {
  */
 export const numberCode = {
   label: "WhatsApp code",
-  /** The number the code went to goes after it. */
-  sentTo: "Sent on WhatsApp to +91 ",
-  hint: "It confirms the number is yours.",
   incomplete: "Enter the 6 digits from WhatsApp.",
   wrong: codeMismatch,
   expired: "That code has expired. Send a new one.",

@@ -54,6 +54,8 @@ interface NewClaim {
   readonly attribution: LeadAttribution;
   /** GA4's IDs for the visitor, for the look shared (docs/decisions/0362-tryon-look-shared.md); null for none. */
   readonly ga: { readonly clientId: string; readonly sessionId: string | null } | null;
+  /** The browser the visitor cookie names, whose Decline counts unless the claim says it has since accepted. */
+  readonly visitorId: string | null;
   readonly ipHash: string;
   readonly requestId: string;
   readonly now: Date;
@@ -89,6 +91,13 @@ function claimLead(
       claim.requestId,
     );
 }
+
+/**
+ * Whether a claim is a decline, as SQL over its answer `?7` and its browser `?8`: the page says so, or the browser
+ * declined already and the page does not say it has since accepted, as its touches are (../attribution/touches.ts).
+ */
+const CLAIM_DECLINED = `(?7 = 'denied' OR (?7 IS NOT 'granted'
+  AND EXISTS (SELECT 1 FROM visitors WHERE id = ?8 AND declined_at IS NOT NULL)))`;
 
 /**
  * Writes a reserved job's claim in one batch, and returns its lead. The look's message waits for the render, which
@@ -133,12 +142,16 @@ export async function recordClaim(db: D1Database, claim: NewClaim): Promise<stri
         givenAt: job.photo_consent_at,
       }).statement,
       claimLead(db, { claim, leadId, at }),
-      // Every claim comes with its number proved by a code, so the try-on may show in its client's app.
+      // Every claim comes with its number proved by a code, so the try-on may show in its client's app. The
+      // cookie bar's answer is kept here, with the claim, as the claim's touch is written after it and may fail; a
+      // decline keeps no GA4 IDs.
       db
         .prepare(
-          `UPDATE tryon_jobs SET person_id = ${PERSON_BY_MOBILE}, lead_id = ?, number_proved_at = ?, ga_client_id = ?,
-             ga_session_id = ?, gate_notice = ?
-           WHERE id = ?`,
+          `UPDATE tryon_jobs SET person_id = (SELECT id FROM people WHERE mobile_e164 = ?1), lead_id = ?2,
+             number_proved_at = ?3, ga_client_id = iif(${CLAIM_DECLINED}, NULL, ?4),
+             ga_session_id = iif(${CLAIM_DECLINED}, NULL, ?5), gate_notice = ?6,
+             ad_consent = iif(${CLAIM_DECLINED}, 'denied', ?7)
+           WHERE id = ?9`,
         )
         .bind(
           mobileE164,
@@ -147,6 +160,8 @@ export async function recordClaim(db: D1Database, claim: NewClaim): Promise<stri
           claim.ga?.clientId ?? null,
           claim.ga?.sessionId ?? null,
           claim.gateNotice,
+          claim.attribution.ad_consent ?? null,
+          claim.visitorId,
           job.id,
         ),
       db

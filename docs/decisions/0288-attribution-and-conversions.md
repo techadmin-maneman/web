@@ -29,7 +29,7 @@ cookies; a WhatsApp chat or a call carried nothing; and nothing was sent to eith
    the campaign tags, Google's three click IDs, Meta's click ID and cookies (its click cookie built from the click ID
    where the browser had none of that click, dated by the visitor's landing from it), the page before, the landing
    page, any code of ours, and the visitor's answer to the cookie bar. A WhatsApp chat that opens with the visitor's
-   reference ("Ref M7K2Q9XP"), or from a click-to-WhatsApp ad, and a call ops take, are touches too.
+   reference ("(code M7K2Q9XP)"), or from a click-to-WhatsApp ad, and a call ops take, are touches too.
 2. **The record is the person's, by their number.** `people` already holds one row per number; `person_attribution`
    holds, beside it, the first touch, the last touch, the client's channel and their last touch's channel. The first
    touch is set once and never moved, but by history: the hourly job gives each lead from before touches one, from what

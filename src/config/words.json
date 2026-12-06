@@ -1592,14 +1592,6 @@
     "reviewed": false
   },
   {
-    "key": "site:pages/booking.steps.area",
-    "surface": "site",
-    "group": "Book",
-    "where": "booking",
-    "text": "Your area",
-    "reviewed": true
-  },
-  {
     "key": "site:pages/booking.steps.visit",
     "surface": "site",
     "group": "Book",
@@ -1637,6 +1629,38 @@
     "group": "Book",
     "where": "booking",
     "text": "Continue",
+    "reviewed": true
+  },
+  {
+    "key": "site:pages/booking.confirmNumber",
+    "surface": "site",
+    "group": "Book",
+    "where": "booking",
+    "text": "Confirm my number",
+    "reviewed": false
+  },
+  {
+    "key": "site:pages/booking.confirmed",
+    "surface": "site",
+    "group": "Book",
+    "where": "booking",
+    "text": "Confirmed",
+    "reviewed": false
+  },
+  {
+    "key": "site:pages/booking.codeExpired",
+    "surface": "site",
+    "group": "Book",
+    "where": "booking",
+    "text": "Your WhatsApp code has expired.",
+    "reviewed": true
+  },
+  {
+    "key": "site:pages/booking.codeRenewed",
+    "surface": "site",
+    "group": "Book",
+    "where": "booking",
+    "text": "Your WhatsApp code has expired. We’ve sent a new one.",
     "reviewed": true
   },
   {
@@ -2909,22 +2933,6 @@
     "group": "Try-on",
     "where": "numberCode",
     "text": "WhatsApp code",
-    "reviewed": true
-  },
-  {
-    "key": "site:tryon/numberCode.sentTo",
-    "surface": "site",
-    "group": "Try-on",
-    "where": "numberCode",
-    "text": "Sent on WhatsApp to +91 ",
-    "reviewed": true
-  },
-  {
-    "key": "site:tryon/numberCode.hint",
-    "surface": "site",
-    "group": "Try-on",
-    "where": "numberCode",
-    "text": "It confirms the number is yours.",
     "reviewed": true
   },
   {
@@ -4724,7 +4732,7 @@
     "surface": "site",
     "group": "Invite page",
     "where": "referral",
-    "text": "Consultation and fit · 2 hours",
+    "text": "Consultation and fit",
     "reviewed": false
   },
   {
@@ -5268,7 +5276,7 @@
     "surface": "site",
     "group": "Invite page",
     "where": "referral",
-    "text": "2 hours at home. Paid through a Razorpay link once you’re fitted.",
+    "text": "Consultation and fit at home. Paid through a Razorpay link once you’re fitted.",
     "reviewed": false
   },
   {
@@ -5276,7 +5284,7 @@
     "surface": "site",
     "group": "Invite page",
     "where": "referral",
-    "text": "2 hours at home. Pay in the app before your fit.",
+    "text": "Consultation and fit at home. Pay in the app before your fit.",
     "reviewed": false
   },
   {

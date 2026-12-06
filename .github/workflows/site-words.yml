@@ -1,6 +1,6 @@
 # Rebuilds staging's site once the Words page publishes new words (docs/decisions/0127-publishing-the-words.md), or ops
-# change Customer Care's hours, its opening hours, how long a consultation and fit in one visit takes, which /book says
-# (docs/decisions/0346-the-sites-visit-lengths.md), or the cities served, each with its page
+# change Customer Care's hours, its opening hours, how long a consultation and fit in one visit takes, which no line names now
+# (docs/decisions/0346-the-sites-visit-lengths.md, decision 4), or the cities served, each with its page
 # (docs/decisions/0327-a-city-switched-off.md): on a ten-minute schedule, which GitHub
 # runs about every half hour, it asks staging for each of them, and builds and deploys mm-site only for a set other
 # than the one it shipped last. It builds the commit staging's mm-api runs, as

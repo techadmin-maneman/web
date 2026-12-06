@@ -1,4 +1,4 @@
--- Migration number: 0255
+-- Migration number: 0256
 -- The key each person is measured under in PostHog: the reporting copy's key for them (ADR 0146), kept once it is
 -- handed to a page whose number is proved or who is signed in, so a later page's check, the nightly facts and the
 -- forgetting all find it.

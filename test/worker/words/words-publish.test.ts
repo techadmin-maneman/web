@@ -91,7 +91,8 @@ describe("publishing the site's words", () => {
     expect(await onSite(HERO)).toBe(true);
   });
 
-  // The site says its own visit lengths, whatever the console books a kind of visit for, but the one visit's.
+  // The site says its own visit lengths, whatever the console books a kind of visit for; the one visit's goes to its
+  // build, though no line names it (docs/decisions/0346-the-sites-visit-lengths.md, decision 4).
   it("tells the site's build how long ops book a one visit for, and no other length", async () => {
     expect(Object.keys(await siteWords())).toEqual(["id", "published_at", "words", "care_times", "one_visit_minutes"]);
     expect((await siteWords()).one_visit_minutes).toBe(120);

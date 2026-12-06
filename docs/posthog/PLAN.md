@@ -114,10 +114,10 @@ PostHog after an erasure or a switch-off.
 | `src/config/usage-settings.ts` (new), `src/config/settings.ts`                                                                                                                                              | Worker settings: token, project, API key; client-key secret read for PostHog too                                         |
 | `src/config/environments.ts`, `wrangler.jsonc`, `.dev.vars.example`, `src/worker-configuration.d.ts`                                                                                                        | `POSTHOG_PROVIDER`, `POSTHOG_API_KEY`, the forwarder's rate limit binding                                                |
 | `src/routes/public/usage-forward.ts` (new), `src/app.ts`                                                                                                                                                    | The forwarder and the key check, on the public and client surfaces                                                       |
-| `migrations/0254_usage_choices.sql`, `src/domain/analytics/usage-choice.ts`, `src/routes/client/usage-choice.ts` (new)                                                                                      | The app switch: its table, its reads, its route                                                                          |
-| `migrations/0255_usage_keys.sql`, `src/domain/analytics/usage-key.ts` (new)                                                                                                                                 | Key per person, kept for the way back; given or withheld                                                                 |
+| `migrations/0255_usage_choices.sql`, `src/domain/analytics/usage-choice.ts`, `src/routes/client/usage-choice.ts` (new)                                                                                      | The app switch: its table, its reads, its route                                                                          |
+| `migrations/0256_usage_keys.sql`, `src/domain/analytics/usage-key.ts` (new)                                                                                                                                 | Key per person, kept for the way back; given or withheld                                                                 |
 | `src/routes/public/{tryon-claim,forms,consultations,referral-landing}.ts`, `src/domain/booking/public-consultation.ts`, `src/routes/client/me.ts`, `src/routes/schemas/me.ts`                               | `person_key` in their answers                                                                                            |
-| `migrations/0256_usage_events.sql`, `src/config/usage-events.ts`, `src/domain/attribution/usage-events.ts` (new)                                                                                            | The milestone outbox and its upkeep                                                                                      |
+| `migrations/0257_usage_events.sql`, `src/config/usage-events.ts`, `src/domain/attribution/usage-events.ts` (new)                                                                                            | The milestone outbox and its upkeep                                                                                      |
 | `src/domain/visits/visit-upkeep.ts`, `src/domain/money/{payments,upi-payments}.ts`, `src/domain/care/app-reports.ts`, `src/domain/no-shows/no-show-disputes.ts`, `src/domain/privacy/erasure-statements.ts` | Upkeep beside the writes; erasure removes rows                                                                           |
 | `src/providers/posthog/{index,posthog,stub}.ts` (new), `src/providers/vendor-fetch.ts`                                                                                                                      | The vendor: batch capture, forget                                                                                        |
 | `src/domain/analytics/{usage-sends,usage-facts,usage-forget}.ts` (new)                                                                                                                                      | Sender, nightly facts, deletions                                                                                         |
@@ -293,7 +293,7 @@ it("answers 429 once the rate limit binding refuses an address, and writes nothi
 
 ### Task 4: The app's usage measurement switch
 
-**Files:** Create `migrations/0254_usage_choices.sql` (`usage_choices(id PK, person_id REFERENCES people(id), measured
+**Files:** Create `migrations/0255_usage_choices.sql` (`usage_choices(id PK, person_id REFERENCES people(id), measured
 INTEGER NOT NULL CHECK (measured IN (0,1)), source TEXT NOT NULL, created_at TEXT NOT NULL)`, an index on
 `(person_id, created_at)`, append-only triggers as on `consents`), `src/domain/analytics/usage-choice.ts`,
 `src/routes/client/usage-choice.ts`. Modify `src/routes/client/me.ts` and `src/routes/schemas/me.ts` (`usage_measured`),
@@ -325,7 +325,7 @@ it("keeps every change, never overwriting one", ...); // two rows after off then
 - [ ] **Step 5: Run it to see it pass.**
       `npx vitest run test/worker/app/usage-choice.test.ts test/worker/privacy test/node/apps/app/app-content.test.ts`.
 - [ ] **Step 6: Commit** (after the owner's yes).
-      `git add migrations/0254_usage_choices.sql src apps scripts docs test eslint.config.ts && git commit -m "feat(app): a switch for usage measurement, on unless turned off"`
+      `git add migrations/0255_usage_choices.sql src apps scripts docs test eslint.config.ts && git commit -m "feat(app): a switch for usage measurement, on unless turned off"`
 
 ### Task 5: The site measured
 
@@ -389,7 +389,7 @@ Budget: in `launch.e2e.ts` the chunk (`url.includes(USAGE_CHUNK_NAME)`) is left 
 
 ### Task 6: Keys where the number is proved, and checked before reuse
 
-**Files:** Create `migrations/0255_usage_keys.sql`, `src/domain/analytics/usage-key.ts`,
+**Files:** Create `migrations/0256_usage_keys.sql`, `src/domain/analytics/usage-key.ts`,
 `test/worker/analytics/usage-key.test.ts`. Modify `src/config/settings.ts:414-420` (read `ANALYTICS_CLIENT_KEY` when
 `ANALYTICS_PROVIDER` is `"supabase"` or `POSTHOG_PROVIDER` is `"posthog"`; the stub key when either is `"stub"`),
 `src/routes/public/tryon-claim.ts:62-66` (`ClaimResponse` gains `person_key`), `src/domain/booking/public-consultation.ts`
@@ -442,7 +442,7 @@ never `identifyUsage`.
       `npx vitest run test/dom/site-usage.test.ts test/worker/platform test/worker/privacy` and
       `npx tsc -p tsconfig.browser.json --noEmit`.
 - [ ] **Step 5: Commit.**
-      `git add migrations/0255_usage_keys.sql src site test scripts docs eslint.config.ts && git commit -m "feat(api): the usage key where a number is proved or signed in"`
+      `git add migrations/0256_usage_keys.sql src site test scripts docs eslint.config.ts && git commit -m "feat(api): the usage key where a number is proved or signed in"`
 
 ### Task 7: The app measured
 
@@ -529,7 +529,7 @@ expect(exposed).toEqual([]);
 
 ### Task 9: The milestone outbox
 
-**Files:** Create `migrations/0256_usage_events.sql`, `src/config/usage-events.ts`, `src/domain/attribution/usage-events.ts`,
+**Files:** Create `migrations/0257_usage_events.sql`, `src/config/usage-events.ts`, `src/domain/attribution/usage-events.ts`,
 `test/worker/analytics/usage-events.test.ts`. Modify `src/domain/visits/visit-upkeep.ts:77`,
 `src/domain/money/payments.ts:70` and `recordRefund` (:266), `src/domain/money/upi-payments.ts:99` (spread
 `usageEventUpkeep` after `conversionUpkeep`), `src/domain/care/app-reports.ts:157` (`reportProblem` batch) and
@@ -565,7 +565,7 @@ it.each(["a test record", "an erased client", "a client who stopped sharing", "a
       test_record, erased_at, sharing_stopped_at and `usageMeasuredSql`. Then `npm run db:local && npm run gen`.
 - [ ] **Step 4: Run it to see it pass.** Same, plus `npx vitest run test/worker/attribution test/worker/privacy test/worker/platform`.
 - [ ] **Step 5: Commit.**
-      `git add migrations/0256_usage_events.sql src scripts docs test eslint.config.ts && git commit -m "feat(api): an outbox for the milestones PostHog hears of"`
+      `git add migrations/0257_usage_events.sql src scripts docs test eslint.config.ts && git commit -m "feat(api): an outbox for the milestones PostHog hears of"`
 
 ### Task 10: Sending milestones, with each client's facts
 

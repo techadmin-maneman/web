@@ -1,4 +1,4 @@
--- Migration number: 0256
+-- Migration number: 0257
 -- The milestones PostHog hears of from our own records (docs/posthog/DESIGN.md): a client's consultation and first
 -- fit booked and done, each payment, each refund, a visit missed and an issue raised. Each is recorded once, beside
 -- the write that brings it about, to wait for the cron to send it; one PostHog must not hear of is kept as skipped,

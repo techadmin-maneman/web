@@ -99,34 +99,41 @@ a{color:#16233A}a:hover{color:#1F2E49}
 <h1>Free consultation</h1>
 <a class="icon-btn" href="Main.dc.html" aria-label="Back to the site"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></a>
 </div>
-<div class="stepbar" style="padding: 0 20px" aria-label="{{stepLabel}}"><i class="{{b1}}"></i><i class="{{b2}}"></i><i class="{{b3}}"></i><i class="{{b4}}"></i></div>
+<div class="stepbar" style="padding: 0 20px" aria-label="{{stepLabel}}"><i class="{{b1}}"></i><i class="{{b2}}"></i><i class="{{b3}}"></i></div>
 </sc-if>
 <sc-if value="{{isYou}}" hint-placeholder-val="{{true}}"><div style="flex: 1; overflow-y: auto"><div class="pad"><h2 class="title">{{pageTitle}}</h2>
 <p class="lede" style="margin-bottom: 20px">60 minutes at your home, completely free.</p>
-<div class="field"><label for="nm">Name</label><input id="nm" class="{{nameCls}}" autocomplete="name" value="{{name}}" onChange="{{onName}}"><sc-if value="{{nameErr}}" hint-placeholder-val="{{false}}"><span class="ferr">Enter your name.</span></sc-if></div>
-<div class="field"><label for="mob">Mobile</label><div class="{{mobCls}}"><span>+91</span><input id="mob" inputmode="numeric" autocomplete="tel-national" maxlength="10" value="{{mobile}}" onChange="{{onMobile}}"></div><sc-if value="{{mobErr}}" hint-placeholder-val="{{false}}"><span class="ferr">Enter a valid 10-digit mobile number.</span></sc-if></div>
-<button class="ck" role="checkbox" aria-checked="{{wa}}" onClick="{{toggleWa}}"><span class="bx"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4.5 12.5 5 5 10-11"></path></svg></span><span>Send my booking confirmation and updates via WhatsApp. <a href="PhoneNotices.dc.html">Details</a></span></button>
+<sc-if value="{{numOpen}}" hint-placeholder-val="{{true}}"><div class="field"><label for="nm">Name</label><input id="nm" class="{{nameCls}}" autocomplete="name" value="{{name}}" onChange="{{onName}}"><sc-if value="{{nameErr}}" hint-placeholder-val="{{false}}"><span class="ferr">Enter your name.</span></sc-if></div></sc-if>
+<sc-if value="{{numKept}}" hint-placeholder-val="{{false}}"><div class="field"><label>Name</label><div class="ro">{{name}}</div></div></sc-if>
+<sc-if value="{{numOpen}}" hint-placeholder-val="{{true}}"><div class="field"><label for="mob">Mobile</label><div class="{{mobCls}}"><span>+91</span><input id="mob" inputmode="numeric" autocomplete="tel-national" maxlength="10" value="{{mobile}}" onChange="{{onMobile}}"></div><sc-if value="{{mobErr}}" hint-placeholder-val="{{false}}"><span class="ferr">Enter a valid 10-digit mobile number.</span></sc-if></div></sc-if>
+<sc-if value="{{numKept}}" hint-placeholder-val="{{false}}"><div class="field"><label>Mobile</label><div class="ro" style="gap: 8px"><span>+91 {{mobileFmt}}</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#16233A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4.5 12.5 5 5 10-11"></path></svg><span class="xs" style="font-size: 14px">Confirmed ·</span><button class="linkbtn" style="font-size: 15px" onClick="{{changeNumber}}">Change</button></div></div></sc-if>
+<sc-if value="{{youCode}}" hint-placeholder-val="{{false}}"><div class="field"><label>WhatsApp code</label>
+<div class="otp"><sc-for list="{{cells}}" as="c" hint-placeholder-count="6"><div class="{{c.cls}}">{{c.v}}</div></sc-for><input id="code1" inputmode="numeric" autocomplete="one-time-code" maxlength="6" value="{{code}}" onChange="{{onCode}}" aria-label="WhatsApp code"></div>
+<button class="linkbtn" style="font-size: 15px; margin-top: 6px; align-self: flex-start" onClick="{{resend}}">Send a new code</button>
+<span class="xs">Prototype: any 6 digits work.</span></div></sc-if>
+<sc-if value="{{showAgree}}" hint-placeholder-val="{{true}}"><button class="ck" role="checkbox" aria-checked="{{wa}}" onClick="{{toggleWa}}"><span class="bx"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4.5 12.5 5 5 10-11"></path></svg></span><span>Send my booking confirmation and updates via WhatsApp. <a href="PhoneNotices.dc.html">Details</a></span></button>
 <button class="{{termsCls}}" role="checkbox" aria-checked="{{terms}}" onClick="{{toggleTerms}}"><span class="bx"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4.5 12.5 5 5 10-11"></path></svg></span><span>I agree to the <a href="PhoneTerms.dc.html">Terms and Conditions</a> and the <a href="PhonePrivacy.dc.html">Privacy Policy</a>.</span></button>
-<div style="padding-left: 34px"><sc-if value="{{termsErr}}" hint-placeholder-val="{{false}}"><span class="ferr">Agree to the Terms and the Privacy Policy to book.</span></sc-if></div>
-<sc-if value="{{youErr}}" hint-placeholder-val="{{false}}"><p role="alert" class="ferr" style="margin: 14px 0 0; font-size: 14px">{{youErrText}}</p></sc-if><div style="margin: 28px 0 24px; border-top: 1px solid #D9DCE1"><button class="linkbtn" aria-expanded="{{howOpen}}" onClick="{{toggleHow}}" style="display: flex; width: 100%; justify-content: space-between; align-items: center; min-height: 52px; font-size: 15px; font-weight: 600; color: #16233A; text-decoration: none"><span>How it works</span><span style="font-size: 20px; font-weight: 400">{{howSign}}</span></button><sc-if value="{{howOpen}}" hint-placeholder-val="{{false}}"><ol class="how" style="list-style: none; margin: 0; padding: 0; border-top: 1px solid #D9DCE1">
-<li><span style="color: #5F6670">1</span><div><div style="font-weight: 600">Consultation at home</div><div>60 minutes. Completely confidential.</div><div class="xs" style="font-size: 14px">We map your scalp, match your exact hair texture and tone, and let you feel the hair in person. Zero obligation, zero cost.</div></div></li>
-<li><span style="color: #5F6670">2</span><div><div style="font-weight: 600">The first fit</div><div>90 minutes. Real-time transformation. Be the Main Man, again!</div><div class="xs" style="font-size: 14px">Crafted, cut, blended and styled right in your living room. Look in the mirror and walk out with seamless, natural-looking hair.</div></div></li>
-<li><span style="color: #5F6670">3</span><div><div style="font-weight: 600">Regular service visits</div><div>No trips to the salon. We come to you.</div><div class="xs" style="font-size: 14px">A tune-up every month, or every two weeks on Celebrity, to keep you looking sharp.</div></div></li>
-</ol></sc-if></div></div></div><div class="footer-cta"><button class="btn btn-primary" onClick="{{toArea2}}">Book your free consultation <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></button></div></sc-if><sc-if value="{{isArea}}" hint-placeholder-val="{{false}}"><div style="flex: 1; overflow-y: auto"><div class="pad">
-<p style="margin: 0 0 16px; font-size: 15px">For {{whoName}}, +91 {{mobileFmt}} · <button class="linkbtn" onClick="{{toYou}}">Change</button></p>
-
+<div style="padding-left: 34px"><sc-if value="{{termsErr}}" hint-placeholder-val="{{false}}"><span class="ferr">Agree to the Terms and the Privacy Policy to book.</span></sc-if></div></sc-if>
+<sc-if value="{{youErr}}" hint-placeholder-val="{{false}}"><p role="alert" class="ferr" style="margin: 14px 0 0; font-size: 14px">{{youErrText}}</p></sc-if>
+<sc-if value="{{askPin}}" hint-placeholder-val="{{false}}"><div style="margin: 28px 0 0">
 <h3 style="margin: 0 0 10px; font-size: 20px; font-weight: 600; color: #16233A">Do we come to you?</h3>
 <label for="pin" style="font-size: 14px; font-weight: 500; display: block; margin: 0 0 6px">Pincode</label>
 <div style="display: flex; gap: 8px; max-width: 420px"><input id="pin" class="{{pinCls}}" inputmode="numeric" autocomplete="postal-code" maxlength="6" value="{{pin}}" onChange="{{onPin}}" style="flex: 1"><button class="btn btn-primary" style="width: auto; padding: 0 22px" onClick="{{checkPin}}">Check</button></div>
 <div style="margin-top: 6px"><sc-if value="{{pinEmpty}}" hint-placeholder-val="{{false}}"><span class="ferr">Enter your pincode.</span></sc-if><sc-if value="{{pinBad}}" hint-placeholder-val="{{false}}"><span class="ferr">That isn’t a 6-digit Indian pincode.</span></sc-if></div>
-<p class="xs" style="margin: 14px 0 0">Prototype: 122018 is served, 400050 is not.</p><div style="height: 24px"></div></div></div></sc-if><sc-if value="{{isVisit}}" hint-placeholder-val="{{false}}"><div style="flex: 1; overflow-y: auto"><div class="pad">
+<p class="xs" style="margin: 14px 0 0">Prototype: 122018 is served, 400050 is not.</p></div></sc-if>
+<sc-if value="{{servedHere}}" hint-placeholder-val="{{false}}"><div class="banner" style="margin: 28px 0 0"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#C9A363" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4.5 12.5 5 5 10-11"></path></svg><span style="flex: 1">We come to Sector 65, {{pin}}</span><button class="linkbtn" style="color: #FDFDFB" onClick="{{toArea}}">Change</button></div></sc-if>
+<div style="margin: 28px 0 24px; border-top: 1px solid #D9DCE1"><button class="linkbtn" aria-expanded="{{howOpen}}" onClick="{{toggleHow}}" style="display: flex; width: 100%; justify-content: space-between; align-items: center; min-height: 52px; font-size: 15px; font-weight: 600; color: #16233A; text-decoration: none"><span>How it works</span><span style="font-size: 20px; font-weight: 400">{{howSign}}</span></button><sc-if value="{{howOpen}}" hint-placeholder-val="{{false}}"><ol class="how" style="list-style: none; margin: 0; padding: 0; border-top: 1px solid #D9DCE1">
+<li><span style="color: #5F6670">1</span><div><div style="font-weight: 600">Consultation at home</div><div>60 minutes. Completely confidential.</div><div class="xs" style="font-size: 14px">We map your scalp, match your exact hair texture and tone, and let you feel the hair in person. Zero obligation, zero cost.</div></div></li>
+<li><span style="color: #5F6670">2</span><div><div style="font-weight: 600">The first fit</div><div>90 minutes. Real-time transformation. Be the Main Man, again!</div><div class="xs" style="font-size: 14px">Crafted, cut, blended and styled right in your living room. Look in the mirror and walk out with seamless, natural-looking hair.</div></div></li>
+<li><span style="color: #5F6670">3</span><div><div style="font-weight: 600">Regular service visits</div><div>No trips to the salon. We come to you.</div><div class="xs" style="font-size: 14px">A tune-up every month, or every two weeks on Celebrity, to keep you looking sharp.</div></div></li>
+</ol></sc-if></div></div></div><sc-if value="{{youFooter}}" hint-placeholder-val="{{true}}"><div class="footer-cta"><sc-if value="{{youForm}}" hint-placeholder-val="{{true}}"><button class="btn btn-primary" onClick="{{sendYouCode}}">Continue</button></sc-if><sc-if value="{{youCode}}" hint-placeholder-val="{{false}}"><button class="btn btn-primary" disabled="{{codeShort}}" onClick="{{confirmNumber}}">Confirm my number</button></sc-if><sc-if value="{{servedHere}}" hint-placeholder-val="{{false}}"><button class="btn btn-primary" onClick="{{toVisit}}">Book your free consultation <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></button></sc-if></div></sc-if></sc-if><sc-if value="{{isVisit}}" hint-placeholder-val="{{false}}"><div style="flex: 1; overflow-y: auto"><div class="pad">
 
 <div class="banner"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#C9A363" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4.5 12.5 5 5 10-11"></path></svg><span style="flex: 1">We come to Sector 65, {{pin}}</span><button class="linkbtn" style="color: #FDFDFB" onClick="{{toArea}}">Change</button></div>
 
 
 <div role="radiogroup" aria-label="What to book" style="">
 <button class="choice" role="radio" aria-checked="{{isConsult}}" onClick="{{pickConsult}}"><span class="radio"></span><span>Consultation · 60 minutes</span></button>
-<button class="choice" role="radio" aria-checked="{{isFit}}" onClick="{{pickFit}}"><span class="radio"></span><span>Consultation and fit · 2 hours</span></button>
+<button class="choice" role="radio" aria-checked="{{isFit}}" onClick="{{pickFit}}"><span class="radio"></span><span>Consultation and fit</span></button>
 </div>
 <sc-if value="{{isFit}}" hint-placeholder-val="{{false}}"><p style="margin: 0 0 8px; font-size: 15px; color: #5F6670">Pay by UPI once fitted. Decide against it and you pay nothing.</p></sc-if>
 <p style="margin: 18px 0 4px; font-size: 14px; font-weight: 600">Pick a date</p>
@@ -155,10 +162,9 @@ a{color:#16233A}a:hover{color:#1F2E49}
 <sc-if value="{{codeSent}}" hint-placeholder-val="{{false}}">
 <div class="field" style="margin-top: 8px"><label>WhatsApp code</label>
 <div class="otp"><sc-for list="{{cells}}" as="c" hint-placeholder-count="6"><div class="{{c.cls}}">{{c.v}}</div></sc-for><input inputmode="numeric" autocomplete="one-time-code" maxlength="6" value="{{code}}" onChange="{{onCode}}" aria-label="WhatsApp code"></div>
-<span class="xs">Sent on WhatsApp to +91 {{mobileFmt}}.</span>
 <button class="linkbtn" style="font-size: 15px; margin-top: 6px; align-self: flex-start" onClick="{{resend}}">Send a new code</button>
 <span class="xs">Prototype: any 6 digits work.</span></div>
-</sc-if><div style="height: 24px"></div></div></div><div class="footer-cta"><sc-if value="{{codeNotSent}}" hint-placeholder-val="{{true}}"><button class="btn btn-primary" onClick="{{sendCode}}">Book the consultation</button></sc-if><sc-if value="{{codeSent}}" hint-placeholder-val="{{false}}"><button class="btn btn-primary" disabled="{{codeShort}}" onClick="{{confirm}}">Confirm and book</button></sc-if></div></sc-if><sc-if value="{{isNotServed}}" hint-placeholder-val="{{false}}"><div style="flex: 1; overflow-y: auto"><div class="pad"><h2 class="title">Not in your area yet</h2>
+</sc-if><sc-if value="{{codeNotSent}}" hint-placeholder-val="{{true}}"><p class="xs" style="margin: 8px 0 0">Prototype: <button class="linkbtn" style="font-size: 14px" onClick="{{lapse}}">{{lapseText}}</button></p></sc-if><div style="height: 24px"></div></div></div><div class="footer-cta"><sc-if value="{{codeNotSent}}" hint-placeholder-val="{{true}}"><button class="btn btn-primary" onClick="{{sendCode}}">Book the consultation</button></sc-if><sc-if value="{{codeSent}}" hint-placeholder-val="{{false}}"><button class="btn btn-primary" disabled="{{codeShort}}" onClick="{{confirm}}">Confirm and book</button></sc-if></div></sc-if><sc-if value="{{isNotServed}}" hint-placeholder-val="{{false}}"><div style="flex: 1; overflow-y: auto"><div class="pad"><h2 class="title">Not in your area yet</h2>
 <p style="margin: 0 0 16px; font-size: 15px">For {{whoName}}, +91 {{mobileFmt}} · <button class="linkbtn" onClick="{{toYou}}">Change</button></p>
 <div style="padding: 14px 16px; background: #16233A; color: #FDFDFB; margin: 0 0 18px"><div style="font-weight: 600">We’re not in Bandra yet</div><div style="color: #A9B2C1; font-size: 14px">Delhi NCR only, for now.</div></div>
 
@@ -190,7 +196,7 @@ class Component extends DCLogic {
   renderVals() {
     const s = Object.assign({ step: 'you', name: '', mobile: '', wa: true, terms: false, triedYou: false, pin: '', pinErr: '', kind: 'consult', day: null, slot: null,
       bq: '', flat: '', floor: '', tower: '', bld: '', street: '', landmark: '', sector: '', city: 'Gurgaon', notes: '', dcode: '', more: false, triedAddr: false,
-      codeSent: false, code: '', contact: false, launch: false, triedList: false, calG: false, calA: false, howOpen: false }, this.state || {});
+      codeSent: false, code: '', stage: 'form', served: false, lapsed: false, contact: false, launch: false, triedList: false, calG: false, calA: false, howOpen: false }, this.state || {});
     const set = (o) => this.setState(o);
     const WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], WDL = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
     const tm = (m) => { const h = Math.floor(m / 60), mi = m % 60, hh = ((h + 11) % 12) + 1; return hh + (mi ? ':' + String(mi).padStart(2, '0') : '') + ' ' + (h < 12 ? 'am' : 'pm'); };
@@ -205,26 +211,30 @@ class Component extends DCLogic {
     const eName = !s.name.trim(), eMob = s.mobile.length !== 10, eTerms = !s.terms;
     const nYou = [eName, eMob, eTerms].filter(Boolean).length;
     const eFlat = !s.flat.trim(), eBld = !s.bld.trim();
-    const stepN = { you: 1, area: 2, visit: 3, address: 4, nots: 3 }[s.step] || 4;
-    const bars = [1, 2, 3, 4].map(n => n <= stepN ? 'on' : '');
+    const stepN = { you: 1, visit: 2, address: 3, nots: 2 }[s.step] || 3;
+    const bars = [1, 2, 3].map(n => n <= stepN ? 'on' : '');
     const SUG = [['Palm Grove Society', 'Sector 65, Gurgaon, Haryana', 'Sector 65'], ['Palm Springs', 'Golf Course Road, Sector 54, Gurgaon, Haryana', 'Sector 54'], ['Palm Terraces Select', 'Sector 66, Gurgaon, Haryana', 'Sector 66']];
     const mf = s.mobile.length === 10 ? s.mobile.slice(0, 5) + ' ' + s.mobile.slice(5) : (s.mobile || '98100 00000');
     const v = (k) => (e) => set({ [k]: e.target.value });
     return {
       howOpen: !!s.howOpen, howSign: s.howOpen ? '−' : '+', toggleHow: () => set({ howOpen: !s.howOpen }),
       pageTitle: fit ? 'Book a consultation and fit' : 'Meet your hair again. Completely private, right at home.',
-      inFlow: ['you', 'area', 'visit', 'address', 'nots', 'listed'].includes(s.step), canBack: ['area', 'visit', 'address', 'nots'].includes(s.step), noBack: !['area', 'visit', 'address', 'nots'].includes(s.step),
-      back: () => set({ step: { area: 'you', visit: 'area', address: 'visit', nots: 'area' }[s.step] }),
-      stepLabel: 'Step ' + stepN + ' of 4', b1: bars[0], b2: bars[1], b3: bars[2], b4: bars[3],
-      isYou: s.step === 'you', isArea: s.step === 'area', isVisit: s.step === 'visit', isAddress: s.step === 'address', isDone: s.step === 'done', isNotServed: s.step === 'nots', isListed: s.step === 'listed',
+      inFlow: ['you', 'visit', 'address', 'nots', 'listed'].includes(s.step), canBack: ['visit', 'address', 'nots'].includes(s.step), noBack: !['visit', 'address', 'nots'].includes(s.step),
+      back: () => set({ step: { visit: 'you', address: 'visit', nots: 'you' }[s.step] }),
+      stepLabel: 'Step ' + stepN + ' of 3', b1: bars[0], b2: bars[1], b3: bars[2],
+      isYou: s.step === 'you', isVisit: s.step === 'visit', isAddress: s.step === 'address', isDone: s.step === 'done', isNotServed: s.step === 'nots', isListed: s.step === 'listed',
       name: s.name, onName: v('name'), nameErr: s.triedYou && eName, nameCls: s.triedYou && eName ? 'input err' : 'input',
-      mobile: s.mobile, onMobile: (e) => set({ mobile: e.target.value.replace(/\D/g, '').slice(0, 10) }), mobErr: s.triedYou && eMob, mobCls: s.triedYou && eMob ? 'phone err' : 'phone',
+      mobile: s.mobile, onMobile: (e) => set({ mobile: e.target.value.replace(/\D/g, '').slice(0, 10), stage: 'form' }), mobErr: s.triedYou && eMob, mobCls: s.triedYou && eMob ? 'phone err' : 'phone',
       wa: s.wa, toggleWa: () => set({ wa: !s.wa }), terms: s.terms, toggleTerms: () => set({ terms: !s.terms }), termsErr: s.triedYou && eTerms, termsCls: s.triedYou && eTerms ? 'ck err' : 'ck',
       youErr: s.triedYou && nYou > 0, youErrText: 'Check the ' + nYou + (nYou === 1 ? ' field' : ' fields') + ' marked above.',
-      toArea2: () => { if (nYou) return set({ triedYou: true }); set({ step: 'area', triedYou: false }); },
-      toYou: () => set({ step: 'you' }), toArea: () => set({ step: 'area' }), mobileFmt: mf, whoName: s.name || 'Test Visitor',
+      numOpen: s.stage !== 'proved', numKept: s.stage === 'proved', showAgree: s.stage !== 'proved', youForm: s.stage === 'form', youCode: s.stage === 'code',
+      askPin: s.stage === 'proved' && !s.served, servedHere: s.stage === 'proved' && s.served, youFooter: !(s.stage === 'proved' && !s.served),
+      sendYouCode: () => { if (nYou) return set({ triedYou: true }); set({ stage: 'code', code: '', triedYou: false }); },
+      confirmNumber: () => set({ stage: 'proved' }), changeNumber: () => set({ stage: 'form', served: false, pin: '', pinErr: '' }),
+      toVisit: () => set({ step: 'visit' }),
+      toYou: () => set({ step: 'you' }), toArea: () => set({ step: 'you', stage: 'proved', served: false }), mobileFmt: mf, whoName: s.name || 'Test Visitor',
       pin: s.pin, onPin: (e) => set({ pin: e.target.value.replace(/\D/g, '').slice(0, 6), pinErr: '' }), pinEmpty: s.pinErr === 'empty', pinBad: s.pinErr === 'bad', pinCls: s.pinErr ? 'input err' : 'input',
-      checkPin: () => { if (!s.pin) return set({ pinErr: 'empty' }); if (s.pin.length !== 6) return set({ pinErr: 'bad' }); set({ step: s.pin.startsWith('4') ? 'nots' : 'visit', city: 'Gurgaon' }); },
+      checkPin: () => { if (!s.pin) return set({ pinErr: 'empty' }); if (s.pin.length !== 6) return set({ pinErr: 'bad' }); set(s.pin.startsWith('4') ? { step: 'nots', served: false } : { served: true, city: 'Gurgaon' }); },
       isConsult: !fit, isFit: fit, pickConsult: () => set({ kind: 'consult', slot: null }), pickFit: () => set({ kind: 'fit', slot: null }),
       days: days.map(d => ({ wd: WD[d.wd], n: d.n, left: d.full ? 'Full' : '', full: d.full, on: d.i === day, aria: WD[d.wd] + ' ' + d.n + ' October' + (d.full ? ', full' : ''), pick: () => set({ day: d.i, slot: null }) })),
       groups, noSlot: s.slot === null, toAddress: () => set({ step: 'address' }),
@@ -235,12 +245,13 @@ class Component extends DCLogic {
       floor: s.floor, onFloor: v('floor'), tower: s.tower, onTower: v('tower'), street: s.street, onStreet: v('street'), landmark: s.landmark, onLandmark: v('landmark'),
       sector: s.sector, onSector: v('sector'), city: s.city, onCity: v('city'), notes: s.notes, onNotes: v('notes'), dcode: s.dcode, onDcode: v('dcode'),
       moreAddr: s.more, lessAddr: !s.more, openMore: () => set({ more: true }),
-      codeSent: s.codeSent, codeNotSent: !s.codeSent, sendCode: () => { if (eFlat || eBld) return set({ triedAddr: true }); set({ codeSent: true, code: '', triedAddr: false }); },
+      codeSent: s.codeSent, codeNotSent: !s.codeSent, sendCode: () => { if (eFlat || eBld) return set({ triedAddr: true }); set(s.lapsed ? { codeSent: true, code: '', triedAddr: false } : { step: 'done' }); },
+      lapse: () => set({ lapsed: !s.lapsed }), lapseText: s.lapsed ? 'number confirmed under 30 minutes ago' : 'number confirmed over 30 minutes ago',
       cells: [0, 1, 2, 3, 4, 5].map(i => ({ v: s.code[i] || '', cls: i === s.code.length ? 'cur' : '' })),
       code: s.code, onCode: (e) => set({ code: e.target.value.replace(/\D/g, '').slice(0, 6) }), codeShort: s.code.length !== 6, resend: () => set({ code: '' }),
       confirm: () => set({ step: 'done' }),
       doneWhen: WDL[dd.wd] + ' ' + dd.n + ' October, ' + (s.slot === null ? '' : tmR(s.slot)),
-      doneLine: fit ? '2 hours at home. You pay by UPI at the visit, once fitted.' : '60 minutes at home, and free. Nothing is fitted.',
+      doneLine: fit ? 'Consultation and fit at home. You pay by UPI at the visit, once fitted.' : '60 minutes at home, and free. Nothing is fitted.',
       gcal: (() => { const st = s.slot === null ? 600 : s.slot, en = st + (fit ? 120 : 60), p = (m) => String(Math.floor(m / 60)).padStart(2, '0') + String(m % 60).padStart(2, '0') + '00', d = '202610' + String(dd.n).padStart(2, '0');
         return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(fit ? 'Mane Man consultation and fit' : 'Mane Man home consultation') + '&dates=' + d + 'T' + p(st) + '/' + d + 'T' + p(en) + '&ctz=Asia/Kolkata&location=' + encodeURIComponent((s.flat || 'Flat 402') + ', ' + (s.bld || 'Palm Grove Society') + ', ' + (s.sector || 'Sector 65') + ', Gurgaon ' + (s.pin || '122018')); })(),
       outlook: (() => { const st = s.slot === null ? 600 : s.slot, en = st + (fit ? 120 : 60), t = (m) => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0') + ':00', d = '2026-10-' + String(dd.n).padStart(2, '0');

@@ -13,7 +13,7 @@ import shared from "./TryOn.module.css";
 import { LegalLinks } from "../LegalLinks.tsx";
 
 /** The WhatsApp code's field, on the gate's white. */
-const CODE_FIELD: CodeFieldClasses = { hint: styles.codeHint, error: styles.error, again: styles.codeAgain };
+const CODE_FIELD: CodeFieldClasses = { error: styles.error };
 
 /** The code sent to the number typed, while it waits to be entered. */
 export interface GateCode {
@@ -81,7 +81,6 @@ export function Gate(props: {
           {code !== null && (
             <NumberCodeField
               idPrefix="gate"
-              mobile={props.mobile}
               code={code.value}
               failure={code.failure}
               onInk={false}

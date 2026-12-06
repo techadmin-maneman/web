@@ -1,4 +1,4 @@
--- Migration number: 0254
+-- Migration number: 0255
 -- Whether a client's use of the app is measured: on until they turn it off in Profile › Privacy, each change its own
 -- row. Not a consent, being on unless turned off, so a table of its own; append-only, as consents are.
 

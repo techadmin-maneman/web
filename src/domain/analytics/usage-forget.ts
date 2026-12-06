@@ -1,6 +1,6 @@
 // Telling PostHog to forget a client (docs/posthog/DESIGN.md): their person, events and recordings. An erased client's
 // key is let go once PostHog has taken it; a client who turned measurement off keeps theirs, marked forgotten, until
-// they turn it back on, when PostHog may hear of them afresh (both kept up by migration 0257's triggers). An erasure
+// they turn it back on, when PostHog may hear of them afresh (both kept up by migration 0258's triggers). An erasure
 // only marks the key, so an unreachable PostHog never holds one up. While the Worker has no key PostHog takes, every
 // forget waits, and ops are told once.
 
@@ -22,7 +22,7 @@ interface Due {
   readonly forget_from: string;
 }
 
-/** Each key PostHog is to forget, set as its client is erased or turns measurement off (migration 0257), oldest first. */
+/** Each key PostHog is to forget, set as its client is erased or turns measurement off (migration 0258), oldest first. */
 const DUE = `SELECT k.person_id, k.usage_key, p.erased_at IS NOT NULL AS erased, k.forget_from
   FROM usage_keys k JOIN people p ON p.id = k.person_id
   WHERE k.forget_from IS NOT NULL

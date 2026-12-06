@@ -46,12 +46,13 @@ const TELLS_OF_ADS = AD_SHARING_GATE_NOTICES.map((version) => `'${version}'`).jo
 /**
  * Why a person's signal is never sent, as SQL over people `p`, their attribution `pa`, the try-on's first look `r` and
  * the claim's touch `t`: a test record, one who asked us to stop, a claim under a gate notice that did not tell of it,
- * or a visitor who declined the cookie bar; null where it may be.
+ * or a visitor who declined the cookie bar, at the claim (kept on the job) or later (kept on the touch); null where it
+ * may be.
  */
 const NEVER = `CASE WHEN p.test_record = 1 THEN 'test_record' WHEN p.erased_at IS NOT NULL THEN 'erased'
   WHEN pa.sharing_stopped_at IS NOT NULL THEN 'sharing_stopped'
   WHEN r.gate_notice IS NULL OR r.gate_notice NOT IN (${TELLS_OF_ADS}) THEN 'notice_without_ads'
-  WHEN t.ad_consent = 'denied' THEN 'ad_consent_denied'
+  WHEN r.ad_consent = 'denied' OR t.ad_consent = 'denied' THEN 'ad_consent_denied'
   END`;
 
 /** The try-on's first look `r` of the job `j` a message carries, its lead and the claim's touch. */

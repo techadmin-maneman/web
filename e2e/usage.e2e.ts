@@ -7,10 +7,17 @@ import { USAGE_SETTLE_MS } from "../packages/web-kit/usage.ts";
 import { usageChunkOf } from "../packages/web-kit/usage-chunk.ts";
 import { referral } from "../site/src/content/referral.ts";
 import { consentBar } from "../site/src/content/site.ts";
-import { fillAddress } from "./address-form.ts";
-import { checkPincode, leaveDetails, mockApi, PERSON_KEY, SERVED, toAddress } from "./book-fixtures.ts";
 import {
-  bookWithCode,
+  bookServed,
+  checkPincode,
+  fillAndBook,
+  leaveDetails,
+  mockApi,
+  PERSON_KEY,
+  SERVED,
+  toAddress,
+} from "./book-fixtures.ts";
+import {
   digitsAlone,
   expect,
   expectNoPictureRecorded,
@@ -98,11 +105,12 @@ async function bookOnce(page: Page, started: (request: Request) => boolean): Pro
   const tried = page.waitForRequest(started, { timeout: STARTED_MS });
   await visit(page, "/book");
   await tried;
+  // The number is proved at the first step, then the area asked (ADR 0363).
   await leaveDetails(page);
   await checkPincode(page, SERVED.pincode);
+  await bookServed(page);
   await toAddress(page);
-  await fillAddress(page);
-  await bookWithCode(page);
+  await fillAndBook(page);
   await expect(page.getByRole("heading", BOOKED_HEADING)).toBeVisible();
 }
 
@@ -120,7 +128,6 @@ test("each step of /book reaches PostHog with nothing personal", async ({ page }
       .filter(({ event }) => event === "booking_step")
       .map(({ properties }) => [properties.step, properties.served]);
   await expect.poll(steps).toEqual([
-    ["pincode", null],
     ["form", true],
     ["address", true],
     ["done", true],

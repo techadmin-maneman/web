@@ -48,7 +48,9 @@ const MINUTE = 60_000;
 const log = createLogger();
 
 interface Claimed {
+  /** The cookie bar's answer on the claim's touch, and on the job (null unless given). */
   readonly consent?: "granted" | "denied" | null;
+  readonly jobConsent?: "granted" | "denied" | null;
   readonly ga?: boolean;
   readonly testRecord?: boolean;
   /** The gate's notice the claim agreed to: gate-v8 unless given; null for a claim from before it was recorded. */
@@ -79,6 +81,7 @@ async function aLookSent(extra: Claimed = {}) {
     ga_client_id: extra.ga === false ? null : "1234567890.1764750000",
     ga_session_id: extra.ga === false ? null : "1764750000",
     gate_notice: extra.notice === undefined ? "gate-v8" : extra.notice,
+    ad_consent: extra.jobConsent ?? null,
   });
   await env.DB.prepare(
     `INSERT INTO outbound_messages (id, created_at, person_id, kind, subject_id, state, provider_message_id, sent_at)
@@ -221,10 +224,18 @@ describe("a try-on look shared", () => {
     ]);
   });
 
-  it("is skipped for a visitor who declined the cookie bar at the claim", async () => {
-    await aLookSent({ consent: "denied" });
+  // The job keeps the claim's answer, as the claim's touch is written after it and may fail; a Decline after the claim
+  // marks the touch (src/domain/attribution/page-visit.ts). Either is enough.
+  it.each([
+    ["at the claim, though the claim's touch holds no answer", { jobConsent: "denied", consent: null }],
+    ["after the claim", { jobConsent: "granted", consent: "denied" }],
+    ["at a claim from before the job kept the answer", { jobConsent: null, consent: "denied" }],
+  ] as const)("is skipped for a visitor who declined the cookie bar %s", async (_, claimed) => {
+    await aLookSent(claimed);
     await post(report("msg-look", "delivered"));
-    expect(await signals()).toMatchObject([{ meta_state: "skipped", meta_error: "ad_consent_denied" }]);
+    expect(await signals()).toMatchObject([
+      { meta_state: "skipped", meta_error: "ad_consent_denied", ga4_state: "skipped", ga4_error: "ad_consent_denied" },
+    ]);
     await run(stubs());
     expect(STUB_SIGNALS_SENT).toEqual([]);
   });

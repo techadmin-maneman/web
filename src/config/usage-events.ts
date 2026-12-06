@@ -1,6 +1,6 @@
 // The milestones from our own records that PostHog hears of (docs/posthog/DESIGN.md): a client's way through booking,
 // fitting, paying and coming back, each recorded beside the write that brings it about
-// (src/domain/attribution/usage-events.ts), as migrations/0256_usage_events.sql allows them.
+// (src/domain/attribution/usage-events.ts), as migrations/0257_usage_events.sql allows them.
 
 export const SERVER_USAGE_EVENTS = [
   "consultation_booked",

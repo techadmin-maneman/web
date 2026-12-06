@@ -6,10 +6,14 @@
 // someone who has had a visit, or booked or asked for one: they are followed up already. Nor is a second lead for
 // someone who left one in the last day. The booking that follows leaves its own lead, which the CRM adds to the same
 // record (src/queues/crm-sync.ts).
+//
+// Once a code has proved the number and the pincode is one we serve, the same lead takes the pincode's city, and only
+// then do the ads hear of it as a Lead (docs/decisions/0363-the-number-proved-and-the-area-first.md).
 
 import { CONSULTATION_NOTICES } from "../../config/notices.ts";
 import { DAY_MS } from "../../lib/durations.ts";
 import { testRecordAtCreation } from "../../policy/staging-test-records.ts";
+import type { Pincode } from "../clients/service-area.ts";
 import type { LeadAttribution } from "../leads/leads.ts";
 import { touchForLead } from "../attribution/lead-touch.ts";
 import { hasAskedForAVisit } from "../referrals/referrals.ts";
@@ -31,17 +35,38 @@ interface LeadRequest {
   readonly adNotice: string | null;
 }
 
+/** The leads this step left for person ?1 since ?2: a form's, with no date or window yet. */
+const LEFT_HERE_SINCE = `SELECT id FROM leads
+  WHERE person_id = ?1 AND source = 'form' AND proposed_visit_date IS NULL AND first_choice_window IS NULL
+    AND created_at > ?2`;
+
+const aDayBefore = (now: Date): string => new Date(now.getTime() - DAY_MS).toISOString();
+
 /** Whether the person left their name and number here in the last day. */
 async function leftOneToday(db: D1Database, personId: string, now: Date): Promise<boolean> {
+  const row = await db.prepare(`${LEFT_HERE_SINCE} LIMIT 1`).bind(personId, aDayBefore(now)).first();
+  return row !== null;
+}
+
+/**
+ * The lead the person left here in the last day, now that their number is proved and their pincode served: it takes
+ * the pincode's city, and its ID is returned for the ads' Lead. Null for a client, followed up already, or with no such
+ * lead.
+ */
+export async function servedLead(
+  db: D1Database,
+  input: { readonly personId: string; readonly pincode: Pincode; readonly now: Date },
+): Promise<string | null> {
+  if (await hasAskedForAVisit(db, input.personId)) return null;
   const row = await db
     .prepare(
-      `SELECT 1 FROM leads
-       WHERE person_id = ?1 AND source = 'form' AND proposed_visit_date IS NULL AND first_choice_window IS NULL
-         AND created_at > ?2 LIMIT 1`,
+      `UPDATE leads SET city = (SELECT name FROM cities WHERE name = ?3)
+       WHERE id = (${LEFT_HERE_SINCE} ORDER BY created_at DESC LIMIT 1)
+       RETURNING id`,
     )
-    .bind(personId, new Date(now.getTime() - DAY_MS).toISOString())
-    .first();
-  return row !== null;
+    .bind(input.personId, aDayBefore(input.now), input.pincode.city)
+    .first<{ id: string }>();
+  return row?.id ?? null;
 }
 
 /** Whether a lead is owed for this number: not for a client, nor twice in a day. */

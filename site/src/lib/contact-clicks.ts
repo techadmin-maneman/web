@@ -1,6 +1,6 @@
 // A chat or a call begun from any link on a page (docs/decisions/0288-attribution-and-conversions.md): each is
 // reported to the analytics tags, and a chat with our number opens with the visitor's reference at the end of its
-// words, "Hi, I'd like to know more. Ref M7K2Q9XP", so the chat that reaches Care carries where the visit came from. One
+// words, "Hi, I'd like to know more. (code M7K2Q9XP)", so the chat that reaches Care carries where the visit came from. One
 // listener for the page, so every link, the footer's and the forms' alike, is read the same way. The greeting comes
 // from the page (layouts/Site.astro), so the site's copy stays out of the script every page loads before it paints.
 

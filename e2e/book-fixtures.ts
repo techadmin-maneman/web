@@ -1,11 +1,11 @@
-// The site's booking page's mocked answers and its steps, for ./book.e2e.ts, ./book-invites.e2e.ts and
-// ./book-errors.e2e.ts.
+// The site's booking page's mocked answers and its steps, for ./book.e2e.ts, ./book-number.e2e.ts,
+// ./book-invites.e2e.ts and ./book-errors.e2e.ts.
 
 import type { Page, Request } from "@playwright/test";
 import { fillAddress } from "./address-form.ts";
 import * as siteCopy from "../site/src/content/site.ts";
 import * as referralCopy from "../site/src/content/referral.ts";
-import { bookWithCode, expect, fakeTurnstile, mockNumberCode, visit } from "./support.ts";
+import { analyticsEvents, enterNumberCode, expect, fakeTurnstile, mockNumberCode, visit } from "./support.ts";
 
 export const SERVED = { pincode: "122018", served: true, area: "Sector 65", city: "Gurgaon" };
 export const UNSERVED = { pincode: "400050", served: false, area: "Bandra", city: "Mumbai" };
@@ -99,6 +99,7 @@ export async function mockApi(
     return route.fulfill({ json: pincode === SERVED.pincode ? SERVED : UNSERVED });
   });
   await page.route("**/api/lead", (route) => route.fulfill({ status: 201, json: {} }));
+  await page.route("**/api/lead/served", (route) => route.fulfill({ status: 201, json: COUNTED.body }));
   await page.route("**/api/consultation", (route) => {
     requests.push(route.request());
     const answer = answers.consultation ?? { status: 201, body: BOOKED };
@@ -130,14 +131,37 @@ export const AGREE_TERMS = Object.values(referralCopy.referral.form.agree).join(
 /** Where the agreement on /book's first step, and on the consultation's, is ticked. */
 export const CONSULTATION_CONSENT = referralCopy.referral.consultation.consent.says;
 
-/** /book's first step: the name, the number and the agreement, kept before anything else (ADR 0116). */
+/**
+ * Continue, which keeps the name and number, then the WhatsApp code it sends: the pincode opens (ADR 0363). A number
+ * this tab proved already, at the try-on or an earlier booking, is not sent a code.
+ */
+export async function keepAndProve(page: Page): Promise<void> {
+  await page.getByRole("button", { name: siteCopy.booking.next }).click();
+  const code = page.getByLabel(siteCopy.numberCode.label);
+  const pincode = page.getByLabel(referralCopy.referral.pincode.label);
+  await expect(code.or(pincode)).toBeVisible();
+  if (await code.isVisible()) await enterNumberCode(page, siteCopy.booking.confirmNumber);
+  await expect(pincode).toBeFocused();
+}
+
+/** The Leads the page counted for the ads. */
+export const leadsCounted = async (page: Page) =>
+  (await analyticsEvents(page)).filter(([name]) => name === "generate_lead").map(([, parameters]) => parameters);
+
+/** /book's first step filled in: the name, the number and the agreement. */
+export async function fillFirstStep(page: Page, mobile = "9810000000"): Promise<void> {
+  await page.getByLabel(siteCopy.tryOn.gate.name).fill("Test Visitor");
+  await page.getByLabel(siteCopy.tryOn.gate.mobile).fill(mobile);
+  await page.getByRole("checkbox", { name: AGREE_TERMS }).check();
+}
+
+/** /book's first step: the name, the number and the agreement, kept before anything else (ADR 0116), then the code. */
 export async function leaveDetails(page: Page, mobile = "9810000000"): Promise<void> {
   await page.getByLabel(siteCopy.tryOn.gate.name).fill("Test Visitor");
   await page.getByLabel(siteCopy.tryOn.gate.mobile).fill(mobile);
   await expect(page.getByRole("checkbox", { name: CONSULTATION_CONSENT })).toBeChecked();
   await page.getByRole("checkbox", { name: AGREE_TERMS }).check();
-  await page.getByRole("button", { name: siteCopy.booking.start }).click();
-  await expect(page.getByLabel(referralCopy.referral.pincode.label)).toBeFocused();
+  await keepAndProve(page);
 }
 
 /** A pincode checked. */
@@ -146,7 +170,13 @@ export async function checkPincode(page: Page, pincode: string): Promise<void> {
   await page.getByRole("button", { name: referralCopy.referral.pincode.check }).click();
 }
 
-/** /book, at the pincode, its first step done. */
+/** Book, once the pincode is one we serve: on to the visit. */
+export async function bookServed(page: Page): Promise<void> {
+  await page.getByRole("button", { name: siteCopy.booking.start }).click();
+  await expect(page.getByText("Step 2 · Your visit")).toBeVisible();
+}
+
+/** /book, at the pincode, the number proved. */
 export async function openAtPincode(page: Page): Promise<void> {
   await visit(page, "/book");
   await leaveDetails(page);
@@ -156,6 +186,7 @@ export async function openAtPincode(page: Page): Promise<void> {
 export async function openForm(page: Page): Promise<void> {
   await openAtPincode(page);
   await checkPincode(page, SERVED.pincode);
+  await bookServed(page);
 }
 
 /** /book, for the pincode we do not serve, at the list. */
@@ -167,13 +198,13 @@ export async function openWaitlist(page: Page): Promise<void> {
 /** On from the visit to the address. */
 export async function toAddress(page: Page): Promise<void> {
   await page.getByRole("button", { name: siteCopy.booking.next }).click();
-  await expect(page.getByText("Step 4 · Your address")).toBeFocused();
+  await expect(page.getByText("Step 3 · Your address")).toBeFocused();
 }
 
-/** The address filled in and the booking sent, with the WhatsApp code it sends the number. */
+/** The address filled in and the booking sent: the first step proved the number, so no code is asked. */
 export async function fillAndBook(page: Page): Promise<void> {
   await fillAddress(page);
-  await bookWithCode(page);
+  await page.getByRole("button", { name: referralCopy.referral.consultation.submit }).click();
 }
 
 /** From the visit: on to the address, and booked. */
@@ -193,6 +224,20 @@ export async function leadCalls(page: Page): Promise<Request[]> {
   await page.route("**/api/lead", (route) => {
     calls.push(route.request());
     return route.fulfill({ status: 201, json: {} });
+  });
+  return calls;
+}
+
+/** Book's answer for the press that counted the lead. */
+export const COUNTED = { status: 201, body: { counted: true } };
+
+/** Book's calls for a served pincode, answered in turn by `answers`, the last for every call after it. */
+export async function servedCalls(page: Page, answers: readonly Answer[] = [COUNTED]) {
+  const calls: Request[] = [];
+  await page.route("**/api/lead/served", (route) => {
+    calls.push(route.request());
+    const answer = answers[Math.min(calls.length, answers.length) - 1] ?? COUNTED;
+    return route.fulfill({ status: answer.status, json: answer.body });
   });
   return calls;
 }

@@ -313,7 +313,6 @@ test("the gate claims nothing until the WhatsApp code sent to the number is ente
   await page.getByLabel(siteCopy.tryOn.gate.mobile).fill(MOBILE);
   await page.getByRole("button", { name: siteCopy.tryOn.gate.submit }).click();
 
-  await expect(page.getByText("Sent on WhatsApp to +91 98100 00000.", { exact: false })).toBeVisible();
   await expect(page.getByLabel(siteCopy.numberCode.label)).toBeFocused();
   await page.getByLabel(siteCopy.numberCode.label).fill("111111");
   await page.getByRole("button", { name: siteCopy.tryOn.gate.confirm }).click();

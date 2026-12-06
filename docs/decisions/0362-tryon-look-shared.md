@@ -43,12 +43,16 @@ from WhatsApp's receipt for the message carrying it.
    the provider var `GA4_MP_PROVIDER`. A try-on whose page had no GA4 cookie is not sent to GA4.
 4. **Google Ads.** No conversion action. Google Ads reaches these visitors only through GA4 audiences shared with it.
    The site's `tryOnLabel` is removed.
-5. **The browser.** `tryon_complete` is removed. `try_on_started`, `try_on_gate_shown` and `try_on_claimed` stay, for
-   GA4's funnel alone: none reaches the Meta Pixel any more.
+5. **The browser.** `tryon_complete` is removed. `try_on_started`, `try_on_gate_shown`, `try_on_claimed` and
+   `try_on_failed` stay, for GA4's funnel alone: none reaches the Meta Pixel any more.
 6. **Who is never sent.** A test record, a person erased or who asked that nothing of theirs go to Google or Meta (Stop
    sharing lets their waiting signals go), a try-on claimed under a notice that did not tell of it (7), and a visitor
-   who declined the cookie bar at the claim, whose GA4 IDs are never kept. Each platform's sends wait, are retried and
-   are given up as the conversions' are, in a cron job of their own (`retarget_signals`, every five minutes). Meta
+   who declined the cookie bar at the claim, whose GA4 IDs are never kept. The claim keeps the bar's answer on the job
+   (`tryon_jobs.ad_consent`), and a decline where the browser had declined already, as the claim's touch is written
+   after it and may fail. A Decline after the claim marks the claim's touch where that was written (one the hourly
+   backfill writes in its place names no browser), and either skips the signal as `ad_consent_denied`. Each
+   platform's sends wait, are retried and are given up as the conversions' are, in a cron job of their own
+   (`retarget_signals`, every five minutes). Meta
    takes one up to a week old, GA4 up to three days. In test mode Meta's go to Test Events and GA4's to its validation
    server, so nothing counts. GA4's collect endpoint answers 2xx to every send it receives, with a wrong secret or
    stream too, so a wrong GA4 secret is never refused or alerted: it is checked in GA4 itself (Realtime, or DebugView

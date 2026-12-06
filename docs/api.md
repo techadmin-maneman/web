@@ -1605,6 +1605,235 @@ Request body:
 }
 ```
 
+### POST /api/lead/served
+
+Book pressed: the lead's number proved, in a pincode we serve
+
+Request body:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "mobile": {
+      "type": "string",
+      "maxLength": 20
+    },
+    "number_code_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "The WhatsApp code that proved the number (POST /api/number-code/verify) in the last 30 minutes."
+    },
+    "pincode": {
+      "type": "string",
+      "pattern": "^[1-8]\\d{5}$",
+      "description": "A six-digit Indian pincode."
+    },
+    "event_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "The ID the page's own Meta Pixel Lead carried, so Meta counts the browser's and the server's once."
+    }
+  },
+  "required": [
+    "mobile",
+    "number_code_id",
+    "pincode",
+    "event_id"
+  ],
+  "additionalProperties": false
+}
+```
+
+**201**: Taken. A client's proved number gets this answer too, not counted, and nothing is written of them.
+
+```json
+{
+  "$ref": "#/components/schemas/LeadServed"
+}
+```
+
+**400**: invalid_request: fields names what was refused
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: number_not_proved: no WhatsApp code that proved the number in the last 30 minutes
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "number_not_proved"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**409**: idempotency_in_progress: the first request with this key is still running
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "idempotency_in_progress"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**422**: not_bookable: the pincode takes no new clients; idempotency_key_reused: the key was used with a different body
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "idempotency_key_reused",
+                "not_bookable"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**429**: rate_limited: this number has pressed Book too many times today
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "rate_limited"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
 ### POST /api/landings
 
 A page's report of its visitor's landing, kept where it is their first or a campaign's
@@ -6353,6 +6582,24 @@ Frappe HR's webhook: employees and leave
 }
 ```
 
+### LeadServed
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "counted": {
+      "type": "boolean",
+      "description": "Whether this Book was the lead's Lead for the ads, so the page sends its own with the same event_id. False for a lead counted already, for a client's number, where no lead was left in the last day, and for a number that stopped sharing with Google and Meta."
+    }
+  },
+  "required": [
+    "counted"
+  ],
+  "additionalProperties": false
+}
+```
+
 ### VisitAnswer
 
 ```json
@@ -6369,7 +6616,7 @@ Frappe HR's webhook: employees and leave
         }
       ],
       "example": "M7K2Q9XP",
-      "description": "What the visitor's WhatsApp message ends with, \"Ref M7K2Q9XP\"; null where nothing was kept."
+      "description": "What the visitor's WhatsApp message ends with, \"(code M7K2Q9XP)\"; null where nothing was kept."
     }
   },
   "required": [

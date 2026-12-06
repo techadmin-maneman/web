@@ -196,6 +196,7 @@ async function claim(c: Context<AppEnv>, request: z.infer<typeof ClaimRequestSch
 
   if (!(await reserveJob(db, job.id, now))) return { ok: false, code: "job_not_claimable" };
   const visitor = await visitorOf(c);
+  const visit = visitContextOf(c);
   const leadId = await recordClaim(db, {
     job,
     mobileE164,
@@ -208,6 +209,7 @@ async function claim(c: Context<AppEnv>, request: z.infer<typeof ClaimRequestSch
       request.ga_client_id === undefined || request.attribution?.ad_consent === "denied"
         ? null
         : { clientId: request.ga_client_id, sessionId: request.ga_session_id ?? null },
+    visitorId: visit.visitorId,
     ipHash: visitor.ipHash,
     requestId,
     now,
@@ -215,11 +217,7 @@ async function claim(c: Context<AppEnv>, request: z.infer<typeof ClaimRequestSch
   log.info("tryon_claimed", { lead_id: leadId, job_id: job.id });
   const personId = await personWithMobile(db, mobileE164);
   if (personId !== null) {
-    await touchForLead(
-      db,
-      { leadId, personId, visit: visitContextOf(c), attribution: request.attribution ?? {}, now },
-      log,
-    );
+    await touchForLead(db, { leadId, personId, visit, attribution: request.attribution ?? {}, now }, log);
   }
 
   await enqueue(c.env.CRM_QUEUE, { lead_id: leadId, request_id: requestId }, { log, ifLost: "sweeper" });

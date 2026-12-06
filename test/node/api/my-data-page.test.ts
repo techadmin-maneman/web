@@ -112,14 +112,29 @@ describe("the readable copy of a client's data", () => {
     expect(page).not.toContain('{"hairline"');
   });
 
-  // photo-v8 records the try-on section's words as gate-v8 shows them (ADR 0362): given twice, they read as two notices.
-  it("gives a try-on's notice section once, the gate's notice its line alone", () => {
-    const tryOn = { state: "ready", photo_consent_version: "photo-v8", gate_notice: "gate-v8" };
-    const page = read(myDataPage({ ...held, try_ons: [tryOn] }, EXPORTED));
-    const [first] = NOTICE_SECTIONS["try-on"].rows;
-    expect(page.split(`${first.label}: ${first.says}`)).toHaveLength(2);
+  // photo-v8 records the try-on section's words as gate-v8 shows them (ADR 0362), and a claim records both as consents
+  // too: given each time, they read as four notices.
+  it("gives a try-on's notice section once on the page, a part a line, and every later notice its line alone", () => {
+    const claimed = { granted: 1, source: "try_on", created_at: "2026-09-21T06:30:00.000Z" };
+    const consents = [
+      ...held.consents,
+      { ...claimed, purpose: "result_delivery", notice_version: "gate-v8" },
+      { ...claimed, purpose: "tryon_photo", notice_version: "photo-v8" },
+    ];
+    const tryOn = { state: "ready", photo_consent_version: "photo-v8", gate_notice: "gate-v8", ad_consent: "granted" };
+    const html = myDataPage({ ...held, consents, try_ons: [tryOn] }, EXPORTED);
+    const page = read(html);
+    const [first, second] = NOTICE_SECTIONS["try-on"].rows;
+    const section = `${first.label}: ${first.says}`;
+    expect(page.split(section)).toHaveLength(2);
+    expect(page).toContain(`${section}\n${second.label}: ${second.says}\n`);
+    expect(html).toMatch(/dd \{[^}]*white-space: pre-line;/);
+    expect(page.indexOf(section)).toBeLessThan(page.indexOf("Your try-ons"));
     expect(page).toContain("What you were shown\n By using this photo, you agree to our try-on notice. ");
-    expect(page).toContain("What you were shown on sending\n By sending it, you agree to our try-on notice. \n");
+    expect(page).toContain(
+      "What you were shown on sending\n By sending it, you agree to our try-on notice. " +
+        "Your answer about cookies, on sending\n Accepted",
+    );
   });
 
   it("names a hair system by its name, leaving its code to the file", () => {

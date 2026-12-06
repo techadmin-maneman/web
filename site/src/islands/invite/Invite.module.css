@@ -190,6 +190,11 @@
   align-items: flex-end;
 }
 
+/* /book's first step draws the pincode's row no wider than its board does. */
+.panelFirst .pincodeForm {
+  max-width: var(--flow-code-max);
+}
+
 /* The field takes the row, with the button beside it, as the board draws them. */
 .pincodeField {
   position: relative;
@@ -223,6 +228,12 @@
 
 .answeredNot {
   display: block;
+}
+
+/* On /book's first step, Change keeps its full-size target inside the banner's padding, so a banner of one line is as
+   tall as its words. */
+.panelFirst.answered .answerChange {
+  margin-block: calc(-1 * (var(--sp-8) + var(--sp-2)));
 }
 
 .answer {
@@ -278,6 +289,46 @@
 
 .form > * {
   margin: 0;
+}
+
+/* /book's first step once the code has proved the number: the name and number above the pincode, as set. */
+.formProved {
+  order: 5;
+}
+
+.formProved + .panel {
+  margin-top: var(--sp-28);
+}
+
+/* Each name over its value, the value as tall as the field it was typed in. */
+.proved {
+  flex-direction: column;
+  gap: var(--sp-16);
+}
+
+/* As far below its name as the field's box was below its label, so the value stays where it was typed. */
+.proved > * {
+  gap: var(--sp-8);
+}
+
+.proved dt {
+  font-size: var(--fs-14);
+  font-weight: var(--label-weight);
+  color: var(--label-text);
+}
+
+.proved dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-8);
+  min-height: var(--site-button-h);
+  font-size: var(--fs-16);
+}
+
+.confirmed {
+  font-size: var(--fs-14);
+  color: var(--site-text-muted);
 }
 
 .form > * + * {
@@ -451,10 +502,11 @@
 /* ---- A laptop ------------------------------------------------------------------------ */
 
 @media (min-width: 761px) {
-  /* A laptop names the area alone in the banner, the pincode and its Change beneath it in the form. */
+  /* Past /book's first step, a laptop names the area alone in the banner, the pincode and its Change beneath it in
+     the form. */
   .introShort,
-  .answerPincode,
-  .answerChange {
+  .panel:not(.panelFirst) .answerPincode,
+  .panel:not(.panelFirst) .answerChange {
     display: none;
   }
 
@@ -499,6 +551,15 @@
 
   .form > .send {
     margin-top: var(--sp-28);
+  }
+
+  /* Book, the first step's last button: its hairline as far below the banner as the board draws it. */
+  .panelFirst.answered {
+    margin-bottom: 0;
+  }
+
+  .bookForm {
+    margin-top: 0;
   }
 }
 
