@@ -4474,7 +4474,7 @@ Made by `0003_tryon.sql`; changed by `0037_cron_indexes.sql`, `0045_kept_try_ons
 | `ga_client_id` | TEXT | yes |  |  |  |
 | `ga_session_id` | TEXT | yes |  |  |  |
 | `gate_notice` | TEXT | yes |  |  | The gate's notice the claim agreed to (src/config/notices.ts); null for a job claimed before this release. |
-| `ad_consent` | TEXT | yes |  |  | The cookie bar's answer the claim sent; null where it sent none, or for a job claimed before this release. |
+| `ad_consent` | TEXT | yes |  |  | The cookie bar's answer at the claim: what the page sent, or denied where its browser had declined already and the page did not say it has since accepted; null where neither, or for a job claimed before this release. |
 
 Indexes:
 
