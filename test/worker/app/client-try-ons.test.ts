@@ -174,6 +174,7 @@ describe("GET /api/photos's try-ons", () => {
       gateNotice: "gate-v1",
       attribution: {},
       ga: null,
+      visitorId: null,
       ipHash: "ip-hash",
       requestId: "request",
       now: NOW,

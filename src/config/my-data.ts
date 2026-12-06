@@ -1,10 +1,10 @@
 // The readable copy of a client's data export (GET /api/me/export.html; src/domain/privacy/my-data-page.ts): each part's
 // heading, in the order the page shows them, and each field's label and how its value reads.
 
-import { code, day, money, text, time, words, yesNo, type Part } from "./my-data-fields.ts";
+import { code, day, money, named, text, time, words, yesNo, type Part } from "./my-data-fields.ts";
 import { CONSENTS_PART, TERMS_PART } from "./my-data-agreements.ts";
 import { CUSTOM_ORDERS_PART, MADE_TO_ORDER_PART } from "./my-data-orders.ts";
-import { ATTRIBUTION_PARTS } from "./my-data-attribution.ts";
+import { ATTRIBUTION_PARTS, COOKIE_ANSWERS } from "./my-data-attribution.ts";
 import { REPORTS_PART } from "./my-data-reports.ts";
 import { RATINGS_PART, SIGN_OFFS_PART } from "./my-data-sign-offs.ts";
 import { CODE_WORDS, PURPOSE_WORDS } from "./my-data-words.ts";
@@ -335,6 +335,7 @@ export const MY_DATA = {
         ga_client_id: text("Google Analytics' ID for your browser"),
         ga_session_id: text("Google Analytics' ID for that visit"),
         gate_notice: { label: "What you were shown on sending", as: "notice" },
+        ad_consent: named("Your answer about cookies, on sending", COOKIE_ANSWERS),
         created_at: time("When"),
       },
     },

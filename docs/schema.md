@@ -4425,7 +4425,7 @@ Indexes:
 
 One try-on render: the photograph, the look, the provider's job and the result (ADR 0014, ADR 0015).
 
-Made by `0003_tryon.sql`; changed by `0037_cron_indexes.sql`, `0045_kept_try_ons.sql`, `0074_number_codes.sql`, `0171_tryon_on_youcam.sql`, `0221_refused_messages.sql`, `0253_tryon_look_shared.sql`.
+Made by `0003_tryon.sql`; changed by `0037_cron_indexes.sql`, `0045_kept_try_ons.sql`, `0074_number_codes.sql`, `0171_tryon_on_youcam.sql`, `0221_refused_messages.sql`, `0253_tryon_look_shared.sql`, `0254_tryon_ad_consent.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -4474,6 +4474,7 @@ Made by `0003_tryon.sql`; changed by `0037_cron_indexes.sql`, `0045_kept_try_ons
 | `ga_client_id` | TEXT | yes |  |  |  |
 | `ga_session_id` | TEXT | yes |  |  |  |
 | `gate_notice` | TEXT | yes |  |  | The gate's notice the claim agreed to (src/config/notices.ts); null for a job claimed before this release. |
+| `ad_consent` | TEXT | yes |  |  | The cookie bar's answer at the claim: what the page sent, or denied where its browser had declined already and the page did not say it has since accepted; null where neither, or for a job claimed before this release. |
 
 Indexes:
 
