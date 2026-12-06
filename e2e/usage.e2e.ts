@@ -3,6 +3,7 @@
 // PostHog starts once the page has settled (packages/web-kit/usage.ts), so each test that needs it waits for it.
 
 import type { Page, Request } from "@playwright/test";
+import { keptWhole } from "../packages/web-kit/kept-whole.ts";
 import { USAGE_SETTLE_MS } from "../packages/web-kit/usage.ts";
 import { usageChunkOf } from "../packages/web-kit/usage-chunk.ts";
 import { referral } from "../site/src/content/referral.ts";
@@ -143,8 +144,8 @@ test("each step of /book reaches PostHog with nothing personal", async ({ page }
   const identified = () => usageEvents(traffic).find(({ event }) => event === "$identify")?.properties.distinct_id;
   await expect.poll(identified).toBe(PERSON_KEY);
 
-  // Recorded to the end: the booked page's own heading, which holds nothing of theirs, has been sent.
-  await recordedThrough(page, traffic, "25 September");
+  // Recorded to the end: the booked page's own heading, which holds nothing of theirs, has been sent, as drawn.
+  await recordedThrough(page, traffic, keptWhole("25 September"));
   expectNothingPersonalSent(traffic, PERSONAL);
   expectNoPictureRecorded(traffic);
 });
