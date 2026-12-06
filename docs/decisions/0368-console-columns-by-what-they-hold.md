@@ -40,11 +40,9 @@ screens gave their own columns widths from them.
    still runs them on where they must. Every `ACTIONS` cell takes the `fit` width.
 4. A table that compares two columns side by side (an uploaded file's "Now" and "In the file") is `fixed`, so the
    columns given no width share the rest alike.
-5. A drawer is narrower than a page, so three drawers' tables bend these rules rather than scroll sideways at a desk.
-   On Usage (a technician's items) and Technician pay (their lines) the columns name their kinds, and a long item's name
-   or city wraps within its column, a city's no narrower than its kind's width. In a cohort's members (Growth › Cohorts)
-   the five columns' least widths, with the name's, outgrow the drawer, so none is given a width, the name has no least
-   width, and a long name or city wraps.
+5. A cohort's members (Growth › Cohorts) stand in a drawer, which their five columns' least widths, with the name's,
+   outgrow. So none is given a width, and the name no least width: a long name or city wraps within its column, rather
+   than scroll the drawer sideways at a desk.
 
 ## Consequences
 

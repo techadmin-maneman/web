@@ -107,7 +107,7 @@ const amountOf = (paise: number | null): string => (paise === null ? copy.noRate
 function TechnicianLines({ lines }: { lines: readonly Line[] }) {
   const [city, kind, visits, rate, amount] = copy.lineColumns;
   return (
-    <Table className={styles.lines}>
+    <Table>
       <thead>
         <tr>
           <th scope="col" className={columnWidth("short")}>

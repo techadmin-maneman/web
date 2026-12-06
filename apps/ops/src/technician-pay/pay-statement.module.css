@@ -23,14 +23,6 @@
   align-items: flex-end;
 }
 
-/* A technician's lines in their drawer: a long city wraps within its column, never narrower than a city's width, as a
-   cohort's members' cities do (../cohorts/cohorts.module.css), rather than scroll the drawer sideways at a desk. */
-.lines th[scope="row"] {
-  min-width: var(--table-column-short);
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-
 /* On a phone the month's choice takes a line of its own beneath the panel's title, which stays on one. */
 @media (max-width: 600px) {
   .month {
