@@ -123,6 +123,13 @@ describe("an event PostHog recorded", () => {
       "Paid by link",
     ],
     ["one any action takes", { event: "service_paid", url: null, properties: {} }, "Service paid"],
+    ["an invite by its own page", page("https://maneman.in/r/?utm_source=x"), "Opened an invite link"],
+    ["a booking page", page("https://maneman.in/book"), "Started booking"],
+    ["a visit by its own page", page("https://app.maneman.in/visits/:id"), "Opened a visit"],
+    ["the hair systems by their own page", page("https://app.maneman.in/hair-systems"), "Compared hair systems"],
+    ["photos by their own page", page("https://app.maneman.in/photos"), "Opened photos"],
+    ["rewards by their own page", page("https://app.maneman.in/rewards"), "Opened rewards"],
+    ["any other page of the app", page("https://app.maneman.in/settings"), "Opened the app"],
     [
       "nothing for an event no action names",
       { event: "booking_step", url: null, properties: { step: "elsewhere" } },
