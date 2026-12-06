@@ -1,5 +1,6 @@
-// A lead from a campaign's landing, on staging as a visitor leaves it (ADR 0288; docs/tracking.md): /book's first step
-// sent once, and what each side recorded of it under one event ID. GA4 is told `generate_lead` with the event ID, after
+// A lead from a campaign's landing, on staging as a visitor leaves it (ADR 0288; docs/tracking.md): /book's Book
+// pressed once, the number proved with staging's code for a test record and the pincode one staging serves (ADR 0363),
+// and what each side recorded of it under one event ID. GA4 is told `generate_lead` with the event ID, after
 // the hashed number for Google's enhanced conversions; the Pixel `Lead` with the same eventID (staging loads no Pixel,
 // so a recorder stands where it would be and is handed what it would be); and mm-api keeps the lead's `lead_submit`
 // conversion under that ID, the lead and its touch carrying every campaign tag and click ID the landing had, and its touch
@@ -11,6 +12,7 @@ import { createHash, randomInt } from "node:crypto";
 import { resolve } from "node:path";
 import { promisify } from "node:util";
 import type { Page } from "@playwright/test";
+import { referral } from "../../site/src/content/referral.ts";
 import * as siteCopy from "../../site/src/content/site.ts";
 import { AGREE_TERMS } from "../book-fixtures.ts";
 import { expect, fakeTurnstile, test } from "../support.ts";
@@ -18,6 +20,8 @@ import { expect, fakeTurnstile, test } from "../support.ts";
 const run = promisify(execFile);
 const WRANGLER = resolve("node_modules/wrangler/bin/wrangler.js");
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+/** A pincode staging serves (scripts/staging/staging-lead.ts). */
+const SERVED_PINCODE = "122018";
 
 /** Rows of a read of staging's database; `eventId` is checked as a UUID before it is put in the query. */
 async function stagingRows(sql: string): Promise<Record<string, unknown>[]> {
@@ -93,6 +97,13 @@ test("a campaign's lead reaches GA4, the Pixel and the server under one event ID
   await page.getByLabel(siteCopy.tryOn.gate.name).fill(name);
   await page.getByLabel(siteCopy.tryOn.gate.mobile).fill(mobile);
   await page.getByRole("checkbox", { name: AGREE_TERMS }).check();
+  await page.getByRole("button", { name: siteCopy.booking.next }).click();
+  await page.getByLabel(siteCopy.numberCode.label).fill(process.env.STAGING_TEST_RECORD_CODE ?? "");
+  await page.getByRole("button", { name: siteCopy.booking.confirmNumber }).click();
+  await page.getByLabel(referral.pincode.label).fill(SERVED_PINCODE);
+  await page.getByRole("button", { name: referral.pincode.check }).click();
+  // Nothing is told the ads until Book.
+  expect((await handed(page)).pixel).toEqual([]);
   const hit = page.waitForRequest((request) => {
     const url = request.url();
     return url.includes("/g/collect") && `${url}\n${request.postData() ?? ""}`.includes("en=generate_lead");

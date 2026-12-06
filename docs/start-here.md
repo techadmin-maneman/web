@@ -297,7 +297,8 @@ docs/tracking.md).
   first and last touch and channel, what they told ops, and stopping their sharing), `page-visit` (a page's landing),
   `lead-touch` (a lead's touch), `chat-touch` (a chat's reference or ad), `call-lead` (a lead taken on a call),
   `conversion-upkeep` (the conversions a visit's or a payment's write brings about), `conversions` (a lead's),
-  `conversion-sends` (each sent to Meta and Google, tried again on failure), `backfill` (old leads' touches, and what
+  `conversion-sends` (each sent to Meta and Google, tried again on failure), `retarget-signals` (a try-on's look
+  shared, sent to Meta and GA4 for retargeting), `backfill` (old leads' touches, and what
   retention lets go), `heard-from-task` (the Tasks board's How they heard of us), `audiences` (clients whose first fit
   was paid, on Google's and Meta's lists of our clients)
 - **Database work** (`src/domain/growth/`): `campaign-links` (society activations and offer links, their costs, and the

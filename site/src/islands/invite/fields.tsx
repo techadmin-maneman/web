@@ -1,6 +1,7 @@
 // The parts both forms are made of: the pincode they are for, the person's fields, the
 // invite /book remembers, and the button that sends them; and /book's steps, with the name and number it kept first.
 
+import type { ComponentChildren } from "preact";
 import { messageLook } from "@maneman/ui/InlineMessage";
 import { Button } from "@maneman/ui/Button";
 import { Checkbox } from "@maneman/ui/Field";
@@ -58,6 +59,8 @@ export function PersonFieldset(props: {
   idPrefix: string;
   consentLabel: NoticeWords;
   consentNote: string;
+  /** /book's WhatsApp code, under the number it went to (AboutYou.tsx). */
+  code?: ComponentChildren;
   onChange: (fields: PersonFields) => void;
 }) {
   const { fields, idPrefix } = props;
@@ -82,6 +85,7 @@ export function PersonFieldset(props: {
             props.onChange({ ...fields, mobile });
           }}
         />
+        {props.code}
       </div>
 
       <ConsentBox
@@ -266,6 +270,8 @@ function markedLine(marked: number): string | null {
  */
 export function Send(props: {
   failure: string | null;
+  /** Said first, before why it failed: what the failure undid. */
+  before?: string | null;
   /** How many fields the form marks as wrong. */
   marked: number;
   sending: boolean;
@@ -273,11 +279,13 @@ export function Send(props: {
   sendingLabel: string;
 }) {
   const line = markedLine(props.marked) ?? props.failure;
+  const before = props.before ?? null;
   return (
     <div class={shared.send}>
       <div aria-live="polite">
         {line !== null && (
           <div class={messageLook({ tone: "error", className: shared.failure })}>
+            {before !== null && `${before} `}
             {line}
             {line === referral.errors.rateLimited && (
               <>

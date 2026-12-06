@@ -36,7 +36,6 @@ import { byDoor, leadSent } from "./submit.ts";
 import { useOpenWindows } from "./useOpenWindows.ts";
 import { mobileToSend, PERSON_FIELDS, useTurnstileForm, type PersonFields } from "./useTurnstileForm.ts";
 import { isOneOf } from "@rules/lib/one-of.ts";
-import { hiddenOnPhoneLook } from "@maneman/ui/VisuallyHidden";
 import { BOOKING_DAYS } from "@rules/config/scheduling.ts";
 import type { Plan } from "./flow.ts";
 
@@ -60,13 +59,8 @@ interface ConsultationProps extends FormProps {
 /** Whether a consultation and fit in one visit can start in a window: the morning or the afternoon. */
 const oneVisitStartsIn = (window: BookingWindow): boolean => isOneOf(ONE_VISIT_WINDOWS, window);
 
-/** The WhatsApp code's field, on this form's paper; why it is asked, out of a phone's sight (ADR 0265). */
-const CODE_FIELD: CodeFieldClasses = {
-  hint: styles.hint,
-  why: hiddenOnPhoneLook,
-  error: styles.error,
-  again: undefined,
-};
+/** The WhatsApp code's field, on this form's paper. */
+const CODE_FIELD: CodeFieldClasses = { field: undefined, error: styles.error, again: undefined };
 
 /** Counts what the API booked or asked of ops; a number we know that had nothing booked was a lead only. */
 function trackBooked(booked: ReferralConsultation | PublicConsultation | NotBooked, page: "invite" | "book"): void {
@@ -98,7 +92,7 @@ const AGREED = { consent: true, terms: true } as const;
 /** Whether a refusal means the strip is out of date: a window filled, or a day closed, since it was drawn. */
 const outOfDate = (code: Code): boolean => code === "taken" || code === "not_bookable";
 
-/** The visit's part of the form: what it books, the day and the window. On /book, its third step. */
+/** The visit's part of the form: what it books, the day and the window. On /book, its second step. */
 function VisitPart(
   props: ConsultationProps & {
     days: readonly StripDay[];
@@ -116,7 +110,7 @@ function VisitPart(
   return (
     <>
       <div class={stage === "visit" ? styles.visitHead : undefined}>
-        {stage === "visit" && <StepLine at={3} name={booking.steps.visit} focus={false} />}
+        {stage === "visit" && <StepLine at={2} name={booking.steps.visit} focus={false} />}
         {/* The site's own page is already headed and introduced; the invite's is not. */}
         {props.invited && (
           <>
@@ -159,7 +153,7 @@ function VisitPart(
   );
 }
 
-/** The address's part of the form, and who is booking. On /book, its fourth step. */
+/** The address's part of the form, and who is booking. On /book, its third step. */
 function AddressPart(
   props: ConsultationProps & {
     form: ReturnType<typeof useTurnstileForm>;
@@ -179,7 +173,7 @@ function AddressPart(
   const { consultation } = referral;
   return (
     <>
-      {props.stage === "address" && <StepLine at={4} name={booking.steps.address} focus />}
+      {props.stage === "address" && <StepLine at={3} name={booking.steps.address} focus />}
       <AddressFieldset
         address={props.address}
         missing={props.addressBad}
@@ -212,7 +206,6 @@ function AddressPart(
       {numberCode !== null && (
         <NumberCodeField
           idPrefix="invite-number"
-          mobile={form.fields.mobile}
           code={numberCode.code}
           failure={numberCode.failure}
           onInk={false}

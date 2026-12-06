@@ -173,6 +173,7 @@ describe("GET /api/photos's try-ons", () => {
       testRecord: false,
       gateNotice: "gate-v1",
       attribution: {},
+      ga: null,
       ipHash: "ip-hash",
       requestId: "request",
       now: NOW,

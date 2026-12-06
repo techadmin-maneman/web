@@ -76,7 +76,7 @@ export function Waitlist(props: FormProps & { person: PersonFields | null; onLis
   return (
     <form ref={form.element} class={styles.form} onSubmit={submit} noValidate>
       <div>
-        {person !== null && <StepLine at={3} name={booking.steps.list} focus={false} />}
+        {person !== null && <StepLine at={2} name={booking.steps.list} focus={false} />}
         <h2 class={styles.waitlistTitle}>{person === null ? waitlist.leave : booking.waitlistTitle}</h2>
         <ForPincode text={forPincode} onChange={props.onChangePincode} />
       </div>

@@ -92,6 +92,19 @@ const AD_SENDS_PART: Part = {
   },
 };
 
+const RETARGETING_PART: Part = {
+  title: "What Google and Meta were told of your try-ons",
+  fields: {
+    signal: words("What happened"),
+    occurred_at: time("When"),
+    meta_state: words("Meta"),
+    meta_sent_at: time("Sent to Meta"),
+    ga4_state: words("Google Analytics"),
+    ga4_sent_at: time("Sent to Google Analytics"),
+    created_at: time("Recorded"),
+  },
+};
+
 const AUDIENCES_PART: Part = {
   title: "Google's and Meta's lists of our clients",
   fields: {
@@ -119,6 +132,7 @@ export const ATTRIBUTION_PARTS = {
   touches: TOUCHES_PART,
   attribution: ATTRIBUTION_PART,
   ad_sends: AD_SENDS_PART,
+  retargeting: RETARGETING_PART,
   audiences: AUDIENCES_PART,
   browsers: BROWSERS_PART,
 };

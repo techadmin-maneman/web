@@ -225,11 +225,11 @@ export const RESTORE_GROUPS: readonly RestoreGroup[] = [
   },
   {
     what: "Where clients came from, and what Google and Meta were told",
-    tables: ["visitors", "touches", "person_attribution", "conversions", "audience_members"],
+    tables: ["visitors", "touches", "person_attribution", "conversions", "retarget_signals", "audience_members"],
     leftAtT:
-      "A visit, chat or call since is not put down to its channel, what a client told ops is gone, a conversion recorded since is never sent, and a client fitted since joins no list of our clients",
+      "A visit, chat or call since is not put down to its channel, what a client told ops is gone, a conversion or a look shared since is never sent, and a client fitted since joins no list of our clients",
     putBackBy:
-      "Adding the touches, conversions and list members since `<T>` from the copy, then bringing each person's attribution up to date from their touches",
+      "Adding the touches, conversions, looks shared and list members since `<T>` from the copy, then bringing each person's attribution up to date from their touches",
   },
   {
     what: "Referrals and credits",

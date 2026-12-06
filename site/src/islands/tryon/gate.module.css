@@ -19,13 +19,6 @@
   margin-top: var(--sp-16);
 }
 
-.codeHint {
-  margin: var(--sp-8) 0 0;
-  font-size: var(--fs-13);
-  line-height: var(--lh-145);
-  color: var(--site-text-muted);
-}
-
 .codeAgain {
   margin-top: var(--sp-8);
 }

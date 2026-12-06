@@ -151,6 +151,9 @@ export const PROVIDER_VARS = {
   // sends once its secrets are set, and holds its conversions while none is (src/config/conversion-settings.ts).
   META_CAPI_PROVIDER: ["meta", "stub", "none"],
   GOOGLE_ADS_PROVIDER: ["google", "stub", "none"],
+  // GA4's Measurement Protocol, for what only the server knows of a visitor, a try-on look shared
+  // (docs/decisions/0362-tryon-look-shared.md). It sends once GA4_MP_API_SECRET is set, and holds its events meanwhile.
+  GA4_MP_PROVIDER: ["ga4", "stub", "none"],
   // Frappe HR, for staff records, leave and payroll (docs/hr/frappe-hr-design.md). "none" in production until the
   // owner's go: staging and production share the one site.
   HR_PROVIDER: ["frappe", "stub", "none"],

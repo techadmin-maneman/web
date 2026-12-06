@@ -33,10 +33,16 @@ export const NOTICE_SECTIONS = {
       { label: "Training", says: "Never used to train any model." },
       {
         label: "Shared with",
-        says: "YouCam (Perfect Corp), which makes the look and keeps its copy of your photo for 30 days, and WhatsApp, which delivers it.",
+        says: "YouCam (Perfect Corp), which makes the look and keeps its copy of your photo for 30 days; WhatsApp, which delivers it; and Meta and Google, as below.",
       },
-      { label: "Marketing", says: "None. No password and no account either." },
-      { label: "To withdraw", says: "Message us and it is deleted the same day." },
+      {
+        label: "Marketing",
+        says: "Once your look reaches your WhatsApp, we tell Meta and Google, with your number hashed, so we can show you our ads. Your photo and your look are never shared with them. If you decline our cookies, your browser’s details are not sent. No password and no account.",
+      },
+      {
+        label: "To withdraw",
+        says: "Message us and your photo is deleted the same day, and nothing more of yours goes to Meta or Google.",
+      },
     ],
   },
   photos: {
