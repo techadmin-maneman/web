@@ -324,7 +324,8 @@
   --hero-title-gap: clamp(18px, calc(15.77px + 0.571vw), 24px); /* the turning line to the title */
   --hero-actions-gap: clamp(24px, calc(19.54px + 1.143vw), 36px); /* the words to the buttons */
   /* A city's hero form at its tallest: every step and error keeps it, so none moves the hero. On a phone, the number
-     asked again when its code ran out and no new one could be sent, three lines of why; on a laptop, a wrong code. */
+     asked again when its code ran out and no new one could be sent, three lines of why; on a laptop, Book refused for
+     want of a connection, two lines beneath the answer. */
   --hero-form-min-h: 206px;
 
   /* The results' before and after at its tallest. */
@@ -346,6 +347,6 @@
 
 @media (min-width: 761px) {
   :root {
-    --hero-form-min-h: 168px; /* a laptop's errors take a line, so its tallest is a wrong WhatsApp code */
+    --hero-form-min-h: 175px; /* a laptop's errors wrap within a wider row */
   }
 }

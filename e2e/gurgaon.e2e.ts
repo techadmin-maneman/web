@@ -297,7 +297,7 @@ test("sends a pincode we do not serve on to /book's list", async ({ page }) => {
   await expect(page.getByText("Step 2 · The list")).toBeVisible();
 });
 
-// The form's floor is its tallest state's: Book finding the code ran out, and no new one sent, asks for the number
+// A phone's floor is its tallest state's: Book finding the code ran out, and no new one sent, asks for the number
 // again with three lines of why (as /book says it), and still nothing above the field moves.
 test("asks for the number again when its code ran out and none could be sent, moving nothing", async ({ page }) => {
   await mockApi(page);
@@ -319,6 +319,68 @@ test("asks for the number again when its code ran out and none could be sent, mo
   await expect(form.mobile).toBeVisible();
   expect(await top(form.button(booking.next))).toBe(rowAt);
   expect(await top(form.title)).toBe(titleAt);
+  // The line wraps within its row: Back still ends where the row's button does, not beyond it.
+  const rightOf = async (element: Locator) => {
+    const box = await element.boundingBox();
+    return Math.round((box?.x ?? 0) + (box?.width ?? 0));
+  };
+  expect(await rightOf(form.button(tryOn.back))).toBe(await rightOf(form.button(booking.next)));
+});
+
+// A laptop's floor is its tallest state's: Book refused for want of a connection, two lines beneath the answer.
+test("says beneath the answer why Book went nowhere, moving nothing", async ({ page }) => {
+  await mockApi(page);
+  await page.route("**/api/lead/served", (route) => route.abort());
+  await openGurgaon(page);
+  const form = heroForm(page);
+  const titleAt = await top(form.title);
+  await heroToAnswer(page, SERVED.pincode);
+  await form.press(booking.start);
+  await expect(form.part.getByText(referral.errors.network)).toBeVisible();
+  expect(await top(form.title)).toBe(titleAt);
+});
+
+// After Book sent a new code, Send a new code refused says so in the note's place: one line beneath the boxes.
+test("says a new code was refused in the place of the note that one was sent, moving nothing", async ({ page }) => {
+  await mockApi(page);
+  await servedCalls(page, [{ status: 403, body: { error: { code: "number_not_proved", request_id: "r" } } }]);
+  let asked = 0;
+  await page.route("**/api/number-code", (route) =>
+    ++asked <= 2
+      ? route.fulfill({ status: 202, json: { code_id: NUMBER_CODE_ID } })
+      : route.fulfill({ status: 429, json: { error: { code: "rate_limited", request_id: "r" } } }),
+  );
+  await openGurgaon(page);
+  const form = heroForm(page);
+  const titleAt = await top(form.title);
+  await heroToAnswer(page, SERVED.pincode);
+  await form.press(booking.start);
+  await expect(form.part.getByText(booking.codeRenewed)).toBeVisible();
+  await form.part.getByRole("button", { name: numberCode.again }).click();
+  await expect(form.part.getByText(referral.errors.rateLimited)).toBeVisible();
+  await expect(form.part.getByText(booking.codeRenewed)).toHaveCount(0);
+  expect(await top(form.title)).toBe(titleAt);
+});
+
+// A new code refused is said beneath the boxes, which are not marked: nothing typed in them is wrong (as on /book).
+test("says why no new code came, without marking the code's boxes", async ({ page }) => {
+  await mockApi(page);
+  let asked = 0;
+  await page.route("**/api/number-code", (route) =>
+    ++asked === 1
+      ? route.fulfill({ status: 202, json: { code_id: NUMBER_CODE_ID } })
+      : route.fulfill({ status: 429, json: { error: { code: "rate_limited", request_id: "r" } } }),
+  );
+  await openGurgaon(page);
+  const form = heroForm(page);
+  await form.name.fill("Test Visitor");
+  await form.press(booking.next);
+  await form.mobile.fill("9810000000");
+  await form.press(booking.next);
+  await expect(form.code).toBeFocused();
+  await form.part.getByRole("button", { name: numberCode.again }).click();
+  await expect(form.part.getByText(referral.errors.rateLimited)).toBeVisible();
+  await expect(form.code).toHaveAttribute("aria-invalid", "false");
 });
 
 // A visitor who knows their area by its name sees every area it matches, below the hero, and can pick the last.

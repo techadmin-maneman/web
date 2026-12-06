@@ -24,8 +24,8 @@ export interface PersonFields {
 export const PERSON_START: PersonFields = { name: "", mobile: "", consent: true, terms: false };
 
 /**
- * The person once /book's own form keeps their lead: its boxes are what they agreed to, so the booking records them,
- * not a city page's hero's line kept before.
+ * The person once their name or number is changed on /book: the lead that follows is agreed under /book's boxes, so it
+ * and its booking record them, not a city page's hero's line kept before.
  */
 export function agreedHere(person: PersonFields): PersonFields {
   const { notice, ...here } = person;

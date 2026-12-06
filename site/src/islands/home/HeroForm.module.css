@@ -77,8 +77,10 @@
   margin: 0;
 }
 
+/* What went wrong wraps within its row: a long line never widens the step, so nothing beside it moves. */
 .problem {
   margin-top: var(--sp-8);
+  contain: inline-size;
 }
 
 /* The one line agreed under, in the hero's quieter white. */

@@ -2,7 +2,7 @@
 // hero's two buttons had, one field at a time with its button beside it, in /book's own parts and words. The name; the
 // number, whose Continue keeps them as a lead and sends the WhatsApp code; the code, which proves the number; the
 // pincode. A pincode we serve gets Book, which tells the ads of the lead and goes on to /book's visit; one we do not,
-// the way to /book's list. The form keeps the height of its tallest step, so no step and no error moves the hero.
+// the way to /book's list. The form keeps the height of its tallest state, so no step and no error moves the hero.
 
 import "../refs-as-props.ts";
 import { ICONS } from "@maneman/brand/icons";
@@ -172,7 +172,8 @@ function MobileStep(props: { first: FirstStep; onBack: () => void }) {
 function CodeStep(props: { first: FirstStep; onChange: () => void }) {
   const { form, numberCode } = props.first;
   const failure = numberCode.failure ?? form.failure;
-  const note = props.first.booking.renewed ? booking.codeRenewed : null;
+  // One line beneath the boxes: a new code refused says so in the place of the note that one was sent.
+  const note = props.first.booking.renewed && failure === null ? booking.codeRenewed : null;
   const described = [note === null ? null : "book-you-code-note", failure === null ? null : "book-you-code-error"];
   return (
     <>
@@ -193,7 +194,7 @@ function CodeStep(props: { first: FirstStep; onChange: () => void }) {
           className={`${codeLook.field ?? ""} ${styles.boxes ?? ""}`}
           label={codeWords.label}
           value={numberCode.code}
-          invalid={failure !== null}
+          invalid={numberCode.failure !== null}
           describedBy={described.filter((id) => id !== null).join(" ") || undefined}
           onChange={numberCode.setCode}
         />

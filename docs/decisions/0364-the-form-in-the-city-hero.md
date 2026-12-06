@@ -47,8 +47,10 @@ approved on 6 December 2026: `design/site-redesign/boards/PhoneCity.dc.html` and
    lead and its booking are agreed under /book's boxes.
 7. **Nothing moves.** The form holds its tallest state's height (`--hero-form-min-h`), so no step and no error moves
    the field or the words above it: 206 px on a phone, where the number asked again after a code ran out and no new
-   one could be sent takes three lines; 168 px on a laptop, a wrong code's. A wrong field that is on screen gets the focus without a scroll
-   (`site/src/islands/useInvalidFocus.ts`).
+   one could be sent takes three lines; 175 px on a laptop, where Book refused for want of a connection takes two.
+   What went wrong wraps within its row, so a long line never widens a step and moves what is beside it, and beneath
+   the code's boxes one line shows at a time: a new code refused takes the place of the note that one was sent. A
+   wrong field that is on screen gets the focus without a scroll (`site/src/islands/useInvalidFocus.ts`).
 8. **The cookie bar waits for the hero.** On a phone it covered the form's line and its errors. On a page whose hero
    books, the bar asks once the hero has scrolled away, as the foot bar shows (owner, 6 December 2026). Tracking starts
    as it does on every page, and Cookie choices in the footer still brings the bar back at once.
@@ -59,7 +61,9 @@ approved on 6 December 2026: `design/site-redesign/boards/PhoneCity.dc.html` and
   field already in sight, its top clear of the header and its foot of any bar, is focused where it is, not scrolled
   to the screen's middle.
 - `landing-line-v1` is one of the site's notices (`site/src/content/site/notices.ts`), so production's build refuses
-  until it is approved (`docs/site.md`, "Approving a notice"); staging shows it.
+  until it is approved (`docs/site.md`, "Approving a notice"); staging shows it. A production release builds the site
+  only after it has migrated the database and moved the API (`.github/workflows/deploy-production.yml`), so the line is
+  approved before this change merges, or every release after it would stop there and roll back.
 - The consent row says which line was agreed to.
 - The server's copy of the Lead for Meta names /book as its page (`src/routes/public/lead.ts`), while the browser's
   names the city page. Meta pairs them by event ID; sending the page the press came from is a follow-up.
