@@ -40,6 +40,9 @@ screens gave their own columns widths from them.
    still runs them on where they must. Every `ACTIONS` cell takes the `fit` width.
 4. A table that compares two columns side by side (an uploaded file's "Now" and "In the file") is `fixed`, so the
    columns given no width share the rest alike.
+5. A table in a drawer (a cohort's members, Growth › Cohorts) is given no widths, and its name no least width: the
+   drawer is narrower than the kinds' widths together, so its columns share the drawer's width as their words need,
+   rather than scroll sideways at a desk.
 
 ## Consequences
 

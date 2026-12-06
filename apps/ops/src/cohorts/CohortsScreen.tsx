@@ -33,10 +33,10 @@ const updatedOf = (at: string) => (indiaDate(at) === todayInIndia(apiNow()) ? in
 
 const COLUMNS: readonly Column<Cohort>[] = [
   { label: copy.columns.name, sort: (cohort) => cohort.name },
-  { label: copy.columns.members, sort: (cohort) => cohort.members, figure: true },
-  { label: copy.columns.joined, sort: (cohort) => cohort.joined_today, figure: true },
-  { label: copy.columns.posthog, sort: (cohort) => cohort.posthog_count, figure: true },
-  { label: copy.columns.synced, sort: (cohort) => cohort.synced_at ?? "" },
+  { label: copy.columns.members, sort: (cohort) => cohort.members, figure: true, width: "count" },
+  { label: copy.columns.joined, sort: (cohort) => cohort.joined_today, figure: true, width: "count" },
+  { label: copy.columns.posthog, sort: (cohort) => cohort.posthog_count, figure: true, width: "count" },
+  { label: copy.columns.synced, sort: (cohort) => cohort.synced_at ?? "", width: "short" },
 ];
 
 const MEMBER_COLUMNS: readonly Column<CohortMember>[] = [

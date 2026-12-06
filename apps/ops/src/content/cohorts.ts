@@ -1,13 +1,14 @@
 // The Cohorts page's words (docs/posthog/DESIGN.md). No design draws it; every word here is ours.
 
 import { quantity } from "@maneman/web-kit/figures";
+import { keptWhole } from "@maneman/web-kit/kept-whole";
 
 export const cohorts = {
   title: "Cohorts",
   /** Beside the page's title: the cohorts shown. */
-  count: (count: number) => (count === 1 ? "1 cohort" : `${quantity(count)} cohorts`),
+  count: (count: number) => keptWhole(count === 1 ? "1 cohort" : `${quantity(count)} cohorts`),
   find: "Find a cohort",
-  open: (name: string) => `Open ${name}`,
+  open: (name: string) => keptWhole(`Open ${name}`),
   none: "No cohorts yet.",
   /** Beneath it: how Growth bring one in. */
   noneHow: "In PostHog, add [console] to a cohort’s description.",

@@ -10,6 +10,7 @@ import { CohortsScreen } from "../../apps/ops/src/cohorts/CohortsScreen.tsx";
 import { SiteUse, whenOf } from "../../apps/ops/src/clients/SiteUse.tsx";
 import { cohorts as copy } from "../../apps/ops/src/content/cohorts.ts";
 import { siteUse } from "../../apps/ops/src/content/site-use.ts";
+import { keptWhole } from "../../packages/web-kit/kept-whole.ts";
 import { answered } from "./render-hook.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 import { contractChecked } from "./contract-fetch.ts";
@@ -158,7 +159,8 @@ describe("a client's use of the site and the app, on their page", () => {
     await show(createElement(SiteUse, { clientId: CLIENT }));
     expect(page.textContent).toContain("Booked, never paid\nOpened the app, never booked");
     expect(page.textContent).toContain(`Entered a pincode${whenOf(PINCODE_AT)}`);
-    expect(whenOf(PINCODE_AT)).toBe("6 Dec, 10:15 am");
+    // Drawn, the day keeps its figure and the time its am.
+    expect(whenOf(PINCODE_AT)).toBe(keptWhole("6 Dec, 10:15 am"));
   });
 
   it("opens each recording, told apart by its action and time, and their PostHog page, beside the console", async () => {
