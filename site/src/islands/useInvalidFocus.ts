@@ -5,11 +5,22 @@ import { useEffect, useState } from "preact/hooks";
 
 export type FormRef = { current: HTMLFormElement | null };
 
-/** Brings the form's first field marked invalid into view, and focuses it. */
+/** Whether the whole field is on the screen, with nothing over its foot, such as a bar fixed at the screen's. */
+function inSight(field: HTMLElement): boolean {
+  const box = field.getBoundingClientRect();
+  if (box.top < 0 || box.bottom > innerHeight) return false;
+  const seen = document.elementFromPoint(box.left + box.width / 2, box.bottom - 1);
+  return seen !== null && (field.contains(seen) || seen.contains(field));
+}
+
+/**
+ * Brings the form's first field marked invalid into view, and focuses it. A field in sight already stays where it is,
+ * so the page does not move under the visitor: a city page's hero form, at the screen's foot, among them.
+ */
 function focusFirstInvalid(form: HTMLFormElement): void {
   const first = form.querySelector<HTMLElement>('[aria-invalid="true"]');
   if (first === null) return;
-  first.scrollIntoView({ block: "center" });
+  if (!inSight(first)) first.scrollIntoView({ block: "center" });
   first.focus({ preventScroll: true });
 }
 

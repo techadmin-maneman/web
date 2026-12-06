@@ -105,6 +105,18 @@ describe("POST /api/lead", () => {
     expect(await rows("SELECT COUNT(*) AS n FROM people")).toEqual([{ n: 0 }]);
   });
 
+  // A city page's hero form agrees under its one line, not /book's boxes, and the consent says so (ADR 0364).
+  it("records a city hero's line as the agreement where the form names it, and refuses any other line", async () => {
+    expect((await leave({ ...LEFT, notice: "landing-line-v1" })).status).toBe(201);
+    expect(await rows("SELECT notice_version, source FROM consents")).toEqual([
+      { notice_version: "landing-line-v1", source: "site_booking" },
+    ]);
+
+    const other = await leave({ ...LEFT, mobile: "9810000003", notice: "site-consultation-v2" });
+    expect(other.status).toBe(400);
+    expect(await rows("SELECT COUNT(*) AS n FROM people")).toEqual([{ n: 1 }]);
+  });
+
   // /book's first press, before the code: the lead is kept, and the ads hear of it only at Book (ADR 0363).
   it("keeps the name and number with no conversion when no event_id is sent", async () => {
     const answer = await leave();

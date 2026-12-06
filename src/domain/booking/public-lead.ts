@@ -10,7 +10,7 @@
 // Once a code has proved the number and the pincode is one we serve, the same lead takes the pincode's city, and only
 // then do the ads hear of it as a Lead (docs/decisions/0363-the-number-proved-and-the-area-first.md).
 
-import { CONSULTATION_NOTICES } from "../../config/notices.ts";
+import { CONSULTATION_NOTICES, type LANDING_LINE } from "../../config/notices.ts";
 import { DAY_MS } from "../../lib/durations.ts";
 import { testRecordAtCreation } from "../../policy/staging-test-records.ts";
 import type { Pincode } from "../clients/service-area.ts";
@@ -33,6 +33,8 @@ interface LeadRequest {
   readonly attribution: LeadAttribution;
   /** The version of the notice on Google and Meta the step showed; null where it showed none we know. */
   readonly adNotice: string | null;
+  /** The line the agreement was given under where it was not /book's: a city page's hero form's. */
+  readonly notice: typeof LANDING_LINE.version | null;
 }
 
 /** The leads this step left for person ?1 since ?2: a form's, with no date or window yet. */
@@ -110,7 +112,7 @@ export async function leaveNameAndNumber(
     name: request.name,
     testRecord: testRecordAtCreation(form.environment, request.name),
     purpose: "whatsapp_visits",
-    notice: CONSULTATION_NOTICES.site_booking,
+    notice: request.notice ?? CONSULTATION_NOTICES.site_booking,
     source: "site_booking",
     ipHash: checked.ipHash,
     now,

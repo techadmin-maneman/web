@@ -287,20 +287,7 @@ export function Send(props: {
         {line !== null && (
           <div class={messageLook({ tone: "error", className: shared.failure })}>
             {before !== null && `${before} `}
-            {line}
-            {line === referral.errors.rateLimited && (
-              <>
-                {" "}
-                <TextLink inline href={whatsappChat(whatsapp.number)}>
-                  {referral.errors.reachUsChat}
-                </TextLink>
-                {referral.errors.reachUsOr}
-                <TextLink inline href={call.href}>
-                  {referral.errors.reachUsCall}
-                </TextLink>
-                {referral.errors.reachUsAfter}
-              </>
-            )}
+            <FailureWords line={line} />
           </div>
         )}
       </div>
@@ -315,6 +302,29 @@ export function Send(props: {
         {props.sending ? props.sendingLabel : props.label}
       </Button>
     </div>
+  );
+}
+
+/** What a refusal says, and for the day's limit, the ways to reach us instead; on navy, its links in the ink's tone. */
+export function FailureWords(props: { line: string; onInk?: boolean }) {
+  const tone = props.onInk === true ? "ink" : "plain";
+  return (
+    <>
+      {props.line}
+      {props.line === referral.errors.rateLimited && (
+        <>
+          {" "}
+          <TextLink inline tone={tone} href={whatsappChat(whatsapp.number)}>
+            {referral.errors.reachUsChat}
+          </TextLink>
+          {referral.errors.reachUsOr}
+          <TextLink inline tone={tone} href={call.href}>
+            {referral.errors.reachUsCall}
+          </TextLink>
+          {referral.errors.reachUsAfter}
+        </>
+      )}
+    </>
   );
 }
 

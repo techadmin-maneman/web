@@ -69,7 +69,7 @@ export function NameField({ id, value, bad, words, onInk = false, onInput }: Fie
 }
 
 /** What is wrong with a name the form refuses: left empty, or typed with something not a letter. */
-const nameProblem = (value: string, words: PersonWords): string =>
+export const nameProblem = (value: string, words: PersonWords): string =>
   value.trim() === "" ? words.nameError : words.nameLetters;
 
 /** The ten digits behind +91, spaced as typed: "98100 00000". */

@@ -99,6 +99,31 @@ describe("POST /api/consultation", () => {
     });
   });
 
+  // /book goes on from a city page's hero form with the line its visitor agreed under there (ADR 0364).
+  it("records a city hero's line as the booking's agreement", async () => {
+    await pincode("122018", "Gurgaon South City II", "Gurgaon", true);
+    const booking = {
+      ...VISITOR,
+      pincode: "122018",
+      date: "2026-09-23",
+      window: "morning",
+      consent: true,
+      terms: true,
+    };
+    const answer = await request(
+      site(),
+      "/api/consultation",
+      post(await withProof({ ...booking, address: ADDRESS, notice: "landing-line-v1" })),
+      { CRM_QUEUE: fakeQueue() },
+    );
+
+    expect(answer.status).toBe(201);
+    const consents = await env.DB.prepare("SELECT purpose, notice_version, source FROM consents").all();
+    expect(consents.results).toEqual([
+      { purpose: "whatsapp_visits", notice_version: "landing-line-v1", source: "site_booking" },
+    ]);
+  });
+
   // Each D1 read is a round trip to the database's region, so the booking's reads that need nothing from each
   // other go together. The request's log line says how many it waited on.
   it("waits on few round trips to D1", async () => {

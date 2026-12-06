@@ -27,8 +27,8 @@ import { ANALYTICS_IDS } from "./analytics-ids.ts";
 import { ENVIRONMENT } from "./build.ts";
 import { INVITE_PATH_IN_URL } from "./invite.ts";
 
-/** Which booking page: the site's own /book, or a friend's invite at /r/:code. */
-type BookingPage = "book" | "invite";
+/** Which booking page: the site's own /book, a friend's invite at /r/:code, or a city's page, whose hero books. */
+type BookingPage = "book" | "invite" | "city";
 
 type AnalyticsEvent =
   /**
@@ -42,6 +42,8 @@ type AnalyticsEvent =
       /** A lead: /book's first step sent, or a booking on an invite's page, which has no first step of its own. */
       readonly name: "generate_lead";
       readonly page: BookingPage;
+      /** Where on the page the form was: a city page's hero (docs/decisions/0364-the-form-in-the-city-hero.md). */
+      readonly form_location?: "hero";
       /** The ID the server's copy for Meta carries, so Meta counts the two once. */
       readonly event_id: string;
       /** The number, hashed in the browser for Google's enhanced conversions; null where there is none. */

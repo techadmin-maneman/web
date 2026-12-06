@@ -3,12 +3,12 @@
 // and Book tells the ads of the lead for a pincode we serve.
 
 import { useEffect, useState } from "preact/hooks";
-import { AD_NOTICE } from "@rules/config/notices.ts";
+import { AD_NOTICE, LANDING_LINE } from "@rules/config/notices.ts";
 import { phoneHash, track } from "../../lib/analytics.ts";
 import { leadServed, leaveLead, type PincodeAnswer } from "../../lib/api.ts";
 import { readAttribution } from "../../lib/visit.ts";
 import { useNumberCode } from "../useNumberCode.ts";
-import { PERSON_START } from "./person.ts";
+import { agreedHere, HERO_START, PERSON_START } from "./person.ts";
 import type { PincodeCheck } from "./usePincode.ts";
 import { mobileToSend, refusal, useTurnstileForm, type PersonFields } from "./useTurnstileForm.ts";
 
@@ -21,6 +21,11 @@ export interface FirstStepProps {
   pincode: PincodeCheck;
   /** On to the visit for a pincode we serve, or the list for one we do not. */
   onKept: (fields: PersonFields, answer: PincodeAnswer) => void;
+  /**
+   * A city page's hero form (docs/decisions/0364-the-form-in-the-city-hero.md): its one line is the agreement, in place
+   * of /book's boxes and its line on our ads, and its Lead is the city page's.
+   */
+  inHero?: boolean;
 }
 
 /** Whether the fields hold the name and number kept already, with both boxes ticked. */
@@ -100,10 +105,12 @@ function useBook(
     setSending(false);
     if (sent.ok) {
       // Only the press that counted the lead is the ads' Lead: not one after a reload, another pincode, or a client's.
+      // It is told before the page goes on, which a city page's hero does by leaving for /book.
       if (sent.body.counted) {
-        void phoneHash(mobile).then((hash) => {
-          track({ name: "generate_lead", page: "book", event_id: eventId, phone_hash: hash });
-        });
+        const hash = await phoneHash(mobile);
+        const where =
+          props.inHero === true ? ({ page: "city", form_location: "hero" } as const) : { page: "book" as const };
+        track({ name: "generate_lead", ...where, event_id: eventId, phone_hash: hash });
       }
       props.onKept(fields, answer);
       return;
@@ -119,7 +126,9 @@ function useBook(
 }
 
 export function useFirstStep(props: FirstStepProps) {
-  const form = useTurnstileForm(props.turnstileSiteKey, undefined, props.kept ?? PERSON_START, props.kept === null);
+  const inHero = props.inHero === true;
+  const start = inHero ? HERO_START : PERSON_START;
+  const form = useTurnstileForm(props.turnstileSiteKey, undefined, props.kept ?? start, props.kept === null && !inHero);
   const numberCode = useNumberCode();
   // The name and number Continue kept: the code is for them, and the pincode opens once it proves them.
   const [left, setLeft] = useState<PersonFields | null>(props.kept);
@@ -149,13 +158,14 @@ export function useFirstStep(props: FirstStepProps) {
       mobile: digits,
       consent: true as const,
       terms: true as const,
-      ad_notice: AD_NOTICE.version,
+      ...(inHero ? { notice: LANDING_LINE.version } : { ad_notice: AD_NOTICE.version }),
       ...(attribution === undefined ? {} : { attribution }),
     };
     void form.submit(
       event,
       (token, keyFor) => leaveLead({ ...request, turnstile_token: token }, keyFor(request)),
       () => {
+        if (!inHero && fields.notice !== undefined) form.setFields(agreedHere(fields));
         setLeft(fields);
         if (numberCode.proofFor(digits) === null) askCode(event);
         else focus.toPincode();

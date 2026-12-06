@@ -8,28 +8,37 @@
 // until Pause stops it with the film; a screen reader hears the whole line
 // once, and reduced motion shows the last phrase alone. Restyled in Plex on the page's column, the area at the top
 // left and Pause at the top right, Book gold and first (ADR 0264). A city's page names its city at the top left, and
-// may give its own footage, as Gurgaon's gives its clients'.
+// may give its own footage, as Gurgaon's gives its clients'; in its two buttons' place, at the hero's foot, it books
+// (docs/decisions/0364-the-form-in-the-city-hero.md).
 import { capsLook } from "@maneman/ui/Caps";
 import { buttonLook } from "@maneman/ui/Button";
 import { hero, heroFootage, type HeroFootage } from "../../content/site.ts";
-import { isShown, isTaggedPlaceholder } from "../../lib/build.ts";
+import { ENVIRONMENT, isShown, isTaggedPlaceholder } from "../../lib/build.ts";
 import { PHONE_SCREEN } from "../../lib/hero-film.ts";
 import { heroPosters, PHONE_POSTER } from "../../lib/hero.ts";
 import { designMedia } from "../../lib/images.ts";
+import { TURNSTILE_SITE_KEYS } from "../../lib/turnstile.ts";
+import HeroForm from "../../islands/home/HeroForm.tsx";
 
 interface Props {
   footage?: HeroFootage | undefined;
   /** Where the service is, at the top left: the home page's own line unless a city's page names its city. */
   area?: string;
+  /** A city's page: the booking form in the buttons' place. */
+  form?: boolean;
 }
 
-const { area = hero.area } = Astro.props;
+const { area = hero.area, form = false } = Astro.props;
 const footage: HeroFootage = Astro.props.footage ?? heroFootage;
 const posters = await heroPosters(footage);
 const showFootage = isShown(footage);
 ---
 
-<section class="hero on-ink" data-section="hero">
+<section
+  class:list={["hero on-ink", { "hero--form": form }]}
+  data-section="hero"
+  data-hero-books={form ? "" : undefined}
+>
   {showFootage && posters !== undefined && (
     <div class="footage" data-subject={footage.subject}>
       <picture>
@@ -72,14 +81,18 @@ const showFootage = isShown(footage);
     </p>
     <h1>{hero.title}</h1>
     <p class="body">{hero.body}</p>
-    <div class="actions">
-      <a class={buttonLook({ variant: "goldOnNavy", size: "action", className: "act book" })} href="/book">
-        {hero.book}
-      </a>
-      <a class={buttonLook({ variant: "outlineOnNavy", size: "action", className: "act try" })} href="/try">
-        {hero.tryOn}
-      </a>
-    </div>
+    {form ? (
+      <HeroForm client:load turnstileSiteKey={TURNSTILE_SITE_KEYS[ENVIRONMENT]} />
+    ) : (
+      <div class="actions">
+        <a class={buttonLook({ variant: "goldOnNavy", size: "action", className: "act book" })} href="/book">
+          {hero.book}
+        </a>
+        <a class={buttonLook({ variant: "outlineOnNavy", size: "action", className: "act try" })} href="/try">
+          {hero.tryOn}
+        </a>
+      </div>
+    )}
   </div>
 </section>
 
@@ -177,6 +190,18 @@ const showFootage = isShown(footage);
        run under them. */
     padding-top: calc(var(--hero-tag-top) + var(--tap) + var(--sp-16));
     padding-bottom: var(--bar-reserve);
+  }
+  /* A city's form sits at the hero's foot: the bar, down until the hero has gone, needs no room kept for it. */
+  .hero--form {
+    padding-bottom: var(--sp-12);
+  }
+  .hero--form .content {
+    padding-bottom: 0;
+  }
+  @media (min-width: 761px) {
+    .hero--form {
+      padding-bottom: var(--sp-16);
+    }
   }
   .footage {
     position: absolute;

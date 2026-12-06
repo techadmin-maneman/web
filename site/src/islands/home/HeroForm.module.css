@@ -1,0 +1,142 @@
+/* What ./HeroForm.tsx draws on the hero's navy: /book's fields, buttons, banner and errors, only their colours changed
+   for the ground (docs/decisions/0364-the-form-in-the-city-hero.md). */
+
+/* Where the hero's two buttons were, holding its tallest step's height, so the next step or an error moves nothing. */
+.form {
+  margin-top: var(--hero-actions-gap);
+  min-height: var(--hero-form-min-h);
+}
+
+/* A field's name, white on the navy. */
+.label {
+  display: block;
+  margin: 0 0 calc(var(--sp-4) + var(--sp-2));
+  font-size: var(--fs-14);
+  font-weight: var(--label-weight);
+  line-height: var(--lh-150);
+  color: var(--site-on-navy);
+}
+
+/* The name beside the way back, on the line a name alone takes, so the field beneath keeps its place; the link's tap
+   reaches above and below the line. */
+.labelRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-12);
+  height: calc(var(--fs-14) * var(--lh-150));
+  margin-bottom: calc(var(--sp-4) + var(--sp-2));
+}
+
+.labelRow .label {
+  margin: 0;
+}
+
+/* The number the code went to, and its Change: one line of words, so the space before Change stays. */
+.number {
+  font-size: var(--fs-14);
+  white-space: nowrap;
+  color: var(--site-on-navy-muted);
+}
+
+/* The field, with its button beside it. */
+.row {
+  display: flex;
+  gap: var(--sp-8);
+}
+
+/* Each field's top on the row's, as the button's is: the name's line sets the gap above it. */
+.row > *,
+.row input {
+  margin: 0;
+}
+
+.field {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: var(--flow-code-max);
+}
+
+.go {
+  flex: none;
+}
+
+/* The code's button, as tall as the boxes beside it. */
+.goTall {
+  height: var(--flow-code-box-h);
+}
+
+.row .boxes {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+}
+
+.problem {
+  margin-top: var(--sp-8);
+}
+
+/* The one line agreed under, in the hero's quieter white. */
+.line {
+  margin: calc(var(--sp-8) + var(--sp-2)) 0 0;
+  font-size: var(--fs-13);
+  line-height: var(--lh-145);
+  color: var(--site-on-navy-muted);
+}
+
+/* "Send a new code", as far beneath the boxes as /book draws it. */
+.again {
+  margin-top: var(--sp-8);
+}
+
+/* Book, or Join the list, beneath the answer: on the button, since /book's rules set the banner's own margins. */
+.answerGo {
+  margin-top: calc(var(--sp-16) + var(--sp-2));
+}
+
+.answerWords {
+  flex: 1;
+}
+
+.turnstile:not(:empty) {
+  margin-block: var(--sp-8);
+}
+
+/* A phone's buttons are squares holding the arrow; a laptop's carry their words. */
+@media (max-width: 760px) {
+  .go {
+    width: var(--site-button-h);
+    padding: 0;
+  }
+
+  .word {
+    display: none;
+  }
+
+  /* The answer's button takes the row, as /book's Book does on a phone (invite/fields.module.css). */
+  .answerGo {
+    width: 100%;
+  }
+}
+
+@media (min-width: 761px) {
+  /* A step is as wide as its row, so the name's line and the banner end where the button does. */
+  .step {
+    width: fit-content;
+    max-width: 100%;
+  }
+
+  /* Under the row, so /book's pincode field (Invite.module.css), bundled after these, does not set its width. */
+  .row .field,
+  .row .boxes {
+    flex: 0 0 var(--flow-code-max);
+  }
+
+  .go {
+    padding-inline: calc(var(--sp-20) + var(--sp-2));
+  }
+
+  .arrow {
+    display: none;
+  }
+}

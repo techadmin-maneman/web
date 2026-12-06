@@ -40,7 +40,7 @@ import { TOLD_NOTICES } from "../../config/notices.ts";
 import { BOOKING_WINDOWS } from "../../config/scheduling.ts";
 import { NOT_BOOKED_FROM_SITE } from "../../policy/site-booking.ts";
 import { WindowHoursSchema } from "../schemas/booking.ts";
-import { TermsSchema } from "../schemas/terms.ts";
+import { LandingLineSchema, TermsSchema } from "../schemas/terms.ts";
 import { openDays, tellIfFullyBooked } from "../../domain/booking/open-windows.ts";
 import { takesNewClients } from "../../domain/clients/service-area.ts";
 import { takesPaymentsOnline } from "../../providers/payments/index.ts";
@@ -161,6 +161,7 @@ const ConsultationRequestSchema = z
       }),
     consent: z.literal(true).openapi({ description: '"You may contact me on WhatsApp about this consultation."' }),
     terms: TermsSchema,
+    notice: LandingLineSchema,
   })
   .strict()
   .refine(startOnDate, { message: "the start is on another day", path: ["starts_at"] });
@@ -425,6 +426,7 @@ export function registerConsultations(app: App): void {
         invite: await rememberedInvite(c, body),
         toldNotice: TOLD_NOTICES.book,
         source: "site_booking",
+        notice: body.notice ?? null,
         plan: planOf(body.one_visit),
         discountCode: body.discount_code ?? null,
         numberCodeId: body.number_code_id ?? null,

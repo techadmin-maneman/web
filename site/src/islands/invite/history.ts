@@ -9,6 +9,9 @@ import type { PersonFields } from "./person.ts";
 /** The tab's note of the name and number, which ends with the tab and goes once the visit is booked. */
 const PERSON = "mm_book_person";
 
+/** The tab's note of the step a city page's hero form left the visitor at, which /book opens at once. */
+const HANDED = "mm_book_handed";
+
 export function currentStep(): Step {
   return stepOf(history.state).step;
 }
@@ -51,6 +54,31 @@ export function keepForReload(person: PersonFields | null): void {
     else sessionStorage.setItem(PERSON, JSON.stringify(person));
   } catch {
     // A browser that keeps nothing starts a reload at the start.
+  }
+}
+
+/**
+ * A city page's hero form, its name and number kept and proved, and its pincode answered
+ * (docs/decisions/0364-the-form-in-the-city-hero.md): /book is handed what its own first step would have kept, and
+ * opens where that step would have gone on to, the visit or the list.
+ */
+export function handToBook(person: PersonFields, answer: PincodeAnswer): void {
+  keepForReload(person);
+  try {
+    sessionStorage.setItem(HANDED, JSON.stringify({ step: "form", answer }));
+  } catch {
+    // Kept nowhere: /book opens at its start, with the number the tab proved.
+  }
+}
+
+/** The step a hero form handed /book, taken once, as an entry above /book's start, so Back returns to the start. */
+export function takeHanded(): void {
+  try {
+    const handed = stepOf(JSON.parse(sessionStorage.getItem(HANDED) ?? "null"));
+    sessionStorage.removeItem(HANDED);
+    if (handed.step === "form" && handed.answer !== null) pushStep("form", handed.answer);
+  } catch {
+    // Nothing was handed.
   }
 }
 

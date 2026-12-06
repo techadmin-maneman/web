@@ -13,7 +13,7 @@ import { answerKeyed, IdempotencyKeyHeaderSchema, onceForKey } from "../../http/
 import { PersonNameSchema } from "../../http/openapi.ts";
 import { formRequest } from "../../http/public-form.ts";
 import { AttributionSchema } from "../schemas/attribution.ts";
-import { TermsSchema } from "../schemas/terms.ts";
+import { LandingLineSchema, TermsSchema } from "../schemas/terms.ts";
 
 const LeadRequestSchema = z
   .object({
@@ -23,6 +23,7 @@ const LeadRequestSchema = z
     terms: TermsSchema,
     turnstile_token: z.string().min(1).max(2048),
     attribution: AttributionSchema,
+    notice: LandingLineSchema,
     ad_notice: z.string().max(40).optional().openapi({
       description: "The version of the line under the button that says the details are shared with Google and Meta.",
     }),
@@ -68,6 +69,7 @@ export function registerLead(app: App): void {
         turnstileToken: body.turnstile_token,
         attribution: body.attribution ?? {},
         adNotice: body.ad_notice === AD_NOTICE.version ? body.ad_notice : null,
+        notice: body.notice ?? null,
       });
       if (!left.ok) return left;
       if (left.lead !== null && body.event_id !== undefined) {

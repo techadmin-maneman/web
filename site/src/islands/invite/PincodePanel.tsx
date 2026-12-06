@@ -20,7 +20,7 @@ const placeOf = (answer: PincodeAnswer): string => answer.area ?? answer.city ??
  * What the pincode answered, in the field's place, on navy: where we come, a banner, which on a phone also names the
  * pincode and carries its Change; where we do not, why not.
  */
-function PincodeAnswerBlock(props: {
+export function PincodeAnswerBlock(props: {
   answer: PincodeAnswer;
   heading: { current: HTMLHeadingElement | null };
   onChange: () => void;
@@ -91,10 +91,58 @@ const checkThen = (props: PanelProps) => (event: Event) => {
   });
 };
 
+/**
+ * The box a pincode or an area's name is typed in, with the served areas the name matches beneath it: /book's, and a
+ * city page's hero form's (docs/decisions/0364-the-form-in-the-city-hero.md).
+ */
+export function PincodeSearch(props: { check: PincodeCheck }) {
+  const { error } = props.check;
+  const { suggestions, active, shown, searchAfterTyping, choose, onKeyDown, close } = props.check.placesFound;
+  return (
+    <>
+      <TextInput
+        ref={props.check.field}
+        id="invite-pincode"
+        role="combobox"
+        aria-expanded={shown}
+        aria-controls="invite-pincode-places"
+        aria-autocomplete="list"
+        aria-activedescendant={shown && active >= 0 ? `invite-pincode-place-${String(active)}` : undefined}
+        value={props.check.pincode}
+        placeholder={referral.pincode.placeholder}
+        autocomplete="postal-code"
+        aria-required="true"
+        aria-invalid={error !== null}
+        aria-describedby={error === null ? undefined : "invite-pincode-error"}
+        onKeyDown={onKeyDown}
+        onBlur={close}
+        onInput={(event) => {
+          const typed = typedOf(event.currentTarget.value);
+          props.check.setPincode(typed);
+          searchAfterTyping(typed);
+        }}
+      />
+      {shown && (
+        <SuggestionList
+          className={styles.places}
+          listId="invite-pincode-places"
+          optionId="invite-pincode-place"
+          label={referral.pincode.places}
+          suggestions={suggestions}
+          active={active}
+          onChoose={choose}
+        />
+      )}
+      <VisuallyHidden as="p" role="status">
+        {shown ? referral.pincode.found(suggestions.length) : ""}
+      </VisuallyHidden>
+    </>
+  );
+}
+
 /** The pincode field, which the answer replaces in place, with no new page. */
 export function PincodePanel(props: PanelProps) {
   const { answer, error } = props.check;
-  const { suggestions, active, shown, searchAfterTyping, choose, onKeyDown, close } = props.check.placesFound;
   return (
     <section ref={props.check.panel} class={panelLook(answer, props.past, props.first === true)}>
       {answer !== null ? (
@@ -107,42 +155,7 @@ export function PincodePanel(props: PanelProps) {
           <form class={styles.pincodeForm} method="dialog" onSubmit={checkThen(props)} noValidate>
             <div class={styles.pincodeField}>
               <Label htmlFor="invite-pincode">{referral.pincode.label}</Label>
-              <TextInput
-                ref={props.check.field}
-                id="invite-pincode"
-                role="combobox"
-                aria-expanded={shown}
-                aria-controls="invite-pincode-places"
-                aria-autocomplete="list"
-                aria-activedescendant={shown && active >= 0 ? `invite-pincode-place-${String(active)}` : undefined}
-                value={props.check.pincode}
-                placeholder={referral.pincode.placeholder}
-                autocomplete="postal-code"
-                aria-required="true"
-                aria-invalid={error !== null}
-                aria-describedby={error === null ? undefined : "invite-pincode-error"}
-                onKeyDown={onKeyDown}
-                onBlur={close}
-                onInput={(event) => {
-                  const typed = typedOf(event.currentTarget.value);
-                  props.check.setPincode(typed);
-                  searchAfterTyping(typed);
-                }}
-              />
-              {shown && (
-                <SuggestionList
-                  className={styles.places}
-                  listId="invite-pincode-places"
-                  optionId="invite-pincode-place"
-                  label={referral.pincode.places}
-                  suggestions={suggestions}
-                  active={active}
-                  onChoose={choose}
-                />
-              )}
-              <VisuallyHidden as="p" role="status">
-                {shown ? referral.pincode.found(suggestions.length) : ""}
-              </VisuallyHidden>
+              <PincodeSearch check={props.check} />
             </div>
             <Button
               variant="primary"

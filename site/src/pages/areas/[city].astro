@@ -49,7 +49,7 @@ const structuredData = [organization(), localBusiness(), faqPage(), breadcrumbs(
   sections={["faq"]}
   home
 >
-  <Hero footage={media?.hero} area={words(cityPage.area)} />
+  <Hero footage={media?.hero} area={words(cityPage.area)} form />
   {media !== undefined && <Films films={media.films} />}
   <GuaranteeFounder film={isShown(founderFilm) ? founderFilm : undefined} />
   <HowItWorks />
