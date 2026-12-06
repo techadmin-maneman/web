@@ -132,7 +132,7 @@ export const EXPORT_QUERIES = {
     ORDER BY platform`,
   browsers: "SELECT ref, created_at, seen_at, declined_at FROM visitors WHERE person_id = ?1 ORDER BY created_at",
   try_ons: `SELECT stage, preset, hair_color, state, photo_consent_version, photo_consent_at, kept_at, upload_deleted_at,
-      look_shown_at, ga_client_id, ga_session_id, gate_notice, created_at
+      look_shown_at, ga_client_id, ga_session_id, gate_notice, ad_consent, created_at
     FROM tryon_jobs WHERE person_id = ?1 ORDER BY created_at`,
   // What was sent and when, never its words.
   messages: `SELECT kind, state, created_at, sent_at, delivered_at, read_at FROM outbound_messages WHERE person_id = ?1

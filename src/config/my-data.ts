@@ -335,6 +335,7 @@ export const MY_DATA = {
         ga_client_id: text("Google Analytics' ID for your browser"),
         ga_session_id: text("Google Analytics' ID for that visit"),
         gate_notice: { label: "What you were shown on sending", as: "notice" },
+        ad_consent: words("Your answer about cookies"),
         created_at: time("When"),
       },
     },

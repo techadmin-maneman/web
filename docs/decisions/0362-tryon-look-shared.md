@@ -47,7 +47,9 @@ from WhatsApp's receipt for the message carrying it.
    `try_on_failed` stay, for GA4's funnel alone: none reaches the Meta Pixel any more.
 6. **Who is never sent.** A test record, a person erased or who asked that nothing of theirs go to Google or Meta (Stop
    sharing lets their waiting signals go), a try-on claimed under a notice that did not tell of it (7), and a visitor
-   who declined the cookie bar at the claim, whose GA4 IDs are never kept. Each platform's sends wait, are retried and
+   who declined the cookie bar at the claim, whose GA4 IDs are never kept. The claim keeps the bar's answer on the job
+   (`tryon_jobs.ad_consent`), as the claim's touch is written after it and may fail; a Decline after the claim marks
+   the touch, and either skips the signal as `ad_consent_denied`. Each platform's sends wait, are retried and
    are given up as the conversions' are, in a cron job of their own (`retarget_signals`, every five minutes). Meta
    takes one up to a week old, GA4 up to three days. In test mode Meta's go to Test Events and GA4's to its validation
    server, so nothing counts. GA4's collect endpoint answers 2xx to every send it receives, with a wrong secret or

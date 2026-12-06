@@ -85,19 +85,24 @@ describe("POST /api/tryon/claim, before the look is made", () => {
     ]);
   });
 
-  // GA4 is told of the look shared under the visitor's own IDs, and never of one who declined (ADR 0362).
-  it("keeps GA4's IDs for the visitor, and none for one who declined the cookie bar", async () => {
+  // GA4 is told of the look shared under the visitor's own IDs, and nothing is told of one who declined (ADR 0362):
+  // the job keeps the decline itself, as the claim's touch is written after it and may fail.
+  it("keeps GA4's IDs for the visitor; for one who declined the cookie bar, none, and the decline", async () => {
     const ga = { ga_client_id: "1234567890.1764750000", ga_session_id: "1764750000" };
     const took = visitor();
     const kept = await took.uploaded();
     expect((await took.claim(kept, "98100 00001", {}, ga)).status).toBe(201);
-    expect(await jobRow(kept)).toMatchObject({ ga_client_id: "1234567890.1764750000", ga_session_id: "1764750000" });
+    expect(await jobRow(kept)).toMatchObject({
+      ga_client_id: "1234567890.1764750000",
+      ga_session_id: "1764750000",
+      ad_consent: null,
+    });
 
     const declined = visitor();
     const dropped = await declined.uploaded();
     const withDecline = { ...ga, attribution: { ad_consent: "denied" } };
     expect((await declined.claim(dropped, "98100 00002", {}, withDecline)).status).toBe(201);
-    expect(await jobRow(dropped)).toMatchObject({ ga_client_id: null, ga_session_id: null });
+    expect(await jobRow(dropped)).toMatchObject({ ga_client_id: null, ga_session_id: null, ad_consent: "denied" });
   });
 
   // The gate wrote a person, their consents and a lead for any number typed, and sent its look there.

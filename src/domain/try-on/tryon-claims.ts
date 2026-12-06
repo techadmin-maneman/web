@@ -133,11 +133,12 @@ export async function recordClaim(db: D1Database, claim: NewClaim): Promise<stri
         givenAt: job.photo_consent_at,
       }).statement,
       claimLead(db, { claim, leadId, at }),
-      // Every claim comes with its number proved by a code, so the try-on may show in its client's app.
+      // Every claim comes with its number proved by a code, so the try-on may show in its client's app. The
+      // cookie bar's answer is kept here, with the claim, as the claim's touch is written after it and may fail.
       db
         .prepare(
           `UPDATE tryon_jobs SET person_id = ${PERSON_BY_MOBILE}, lead_id = ?, number_proved_at = ?, ga_client_id = ?,
-             ga_session_id = ?, gate_notice = ?
+             ga_session_id = ?, gate_notice = ?, ad_consent = ?
            WHERE id = ?`,
         )
         .bind(
@@ -147,6 +148,7 @@ export async function recordClaim(db: D1Database, claim: NewClaim): Promise<stri
           claim.ga?.clientId ?? null,
           claim.ga?.sessionId ?? null,
           claim.gateNotice,
+          claim.attribution.ad_consent ?? null,
           job.id,
         ),
       db
