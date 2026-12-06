@@ -6012,7 +6012,7 @@ Frappe HR's webhook: employees and leave
         }
       ],
       "example": "M7K2Q9XP",
-      "description": "What the visitor's WhatsApp message ends with, \"Ref M7K2Q9XP\"; null where nothing was kept."
+      "description": "What the visitor's WhatsApp message ends with, \"(code M7K2Q9XP)\"; null where nothing was kept."
     }
   },
   "required": [

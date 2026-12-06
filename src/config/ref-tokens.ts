@@ -1,5 +1,5 @@
-// The short reference a site visitor's WhatsApp message carries, "Ref M7K2Q9XP", which ties the chat to where the visit
-// came from (docs/decisions/0288-attribution-and-conversions.md). The API gives each visitor one; the site puts it at the
+// The short reference a site visitor's WhatsApp message carries, "(code M7K2Q9XP)", which ties the chat to where the
+// visit came from (docs/decisions/0288-attribution-and-conversions.md). The API gives each visitor one; the site puts it at the
 // end of the words the chat opens with, and the WhatsApp webhook reads it back. Its letters are those no one misreads.
 
 export const REF_ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
@@ -10,13 +10,17 @@ export const REF_LENGTH = 8;
 /** A reference on its own, as the API gives it. */
 export const REF_PATTERN = new RegExp(`^[${REF_ALPHABET}]{${String(REF_LENGTH)}}$`);
 
-/** The line the message ends with. */
-export const refLine = (ref: string): string => `Ref ${ref}`;
+/** The line the message ends with: in brackets, as a code the visitor leaves alone. */
+export const refLine = (ref: string): string => `(code ${ref})`;
+
+const CODE = `([${REF_ALPHABET}]{${String(REF_LENGTH)}})`;
+/** "(code M7K2Q9XP)", in its brackets: a client's own "code", as a discount's, is not one. */
+const IN_BRACKETS = new RegExp(`\\(\\s*code\\s*[:#-]?\\s*${CODE}\\s*\\)`, "i");
+/** "Ref M7K2Q9XP", the line before it, which a page opened before the change still sends. */
+const AS_BEFORE = new RegExp(`\\bref\\s*[:#-]?\\s*${CODE}\\b`, "i");
 
 /** The reference a message carries, in capitals, or null; a client who retypes it in small letters is still read. */
 export function refIn(text: string): string | null {
-  const found = new RegExp(`\\bref\\s*[:#-]?\\s*([${REF_ALPHABET}]{${String(REF_LENGTH)}})\\b`, "i").exec(
-    text.toUpperCase(),
-  );
-  return found?.[1] ?? null;
+  const upper = text.toUpperCase();
+  return (IN_BRACKETS.exec(upper) ?? AS_BEFORE.exec(upper))?.[1] ?? null;
 }

@@ -110,10 +110,25 @@ describe("Meta's click cookie", () => {
 });
 
 describe("the WhatsApp reference", () => {
+  it("ends the message in brackets, as a code", () => {
+    expect(refLine("M7K2Q9XP")).toBe("(code M7K2Q9XP)");
+  });
+
   it("is read back from the message, in either case, wherever the line is", () => {
     expect(refIn(`Hi, I'd like to know more. ${refLine("M7K2Q9XP")}`)).toBe("M7K2Q9XP");
+    expect(refIn("hello (Code m7k2q9xp) thanks")).toBe("M7K2Q9XP");
+    expect(refIn("( code: M7K2Q9XP )")).toBe("M7K2Q9XP");
+  });
+
+  // A page opened before the words changed still sends them, for as long as the tab stays open.
+  it("is read back from the line it used to be", () => {
     expect(refIn("hello ref m7k2q9xp thanks")).toBe("M7K2Q9XP");
     expect(refIn("Ref: M7K2Q9XP")).toBe("M7K2Q9XP");
+  });
+
+  // Clients write "code" of their own, as a discount's.
+  it("is not read from the word code outside its brackets", () => {
+    expect(refIn("Can I use code SUMMER25?")).toBeNull();
   });
 
   it("is none where the message carries none, or a code with letters we never use", () => {
