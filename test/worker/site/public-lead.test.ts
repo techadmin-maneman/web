@@ -5,7 +5,7 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { fakeQueue, markDatabase, NOW, provedNumberCode, request } from "../helpers.ts";
-import { pincode, post, site, VISITOR } from "./consultations-fixtures.ts";
+import { PERSON_KEY, pincode, post, site, VISITOR } from "./consultations-fixtures.ts";
 
 const LEFT = { name: "Karan Bhatia", mobile: "9810000002", consent: true, terms: true, turnstile_token: "token" };
 const MOBILE = "+919810000002";
@@ -173,12 +173,23 @@ describe("POST /api/lead/served", () => {
     const answer = await serve(await bookPressed());
 
     expect(answer.status).toBe(201);
-    expect(await answer.json()).toEqual({ counted: true });
+    expect(await answer.json()).toMatchObject({ counted: true });
     const [lead] = await rows("SELECT id, city FROM leads");
     expect(lead).toEqual({ id: expect.any(String) as string, city: "Gurgaon" });
     expect(await rows("SELECT event_id, event, subject_id FROM conversions")).toEqual([
       { event_id: EVENT, event: "lead_submit", subject_id: lead?.id },
     ]);
+  });
+
+  // The code proved the number, so the page joins the visitor to the key PostHog knows them by, which names nobody
+  // (docs/decisions/0365-posthog.md); a test record is never measured.
+  it("hands the proved number its key, and a test record none", async () => {
+    await leave();
+    expect(await (await serve(await bookPressed())).json()).toEqual({ counted: true, person_key: PERSON_KEY });
+
+    await env.DB.prepare("UPDATE people SET test_record = 1").run();
+    const again = await serve(await bookPressed({ event_id: crypto.randomUUID() }));
+    expect(await again.json()).toEqual({ counted: false, person_key: null });
   });
 
   // A reload, another served pincode, or the list and back: Book again is the same lead, so the page tells the ads
@@ -191,7 +202,7 @@ describe("POST /api/lead/served", () => {
     for (const pin of ["122018", "122019"]) {
       const again = await serve(await bookPressed({ pincode: pin, event_id: crypto.randomUUID() }));
       expect(again.status).toBe(201);
-      expect(await again.json()).toEqual({ counted: false });
+      expect(await again.json()).toMatchObject({ counted: false });
     }
     expect(await rows("SELECT COUNT(*) AS n FROM conversions")).toEqual([{ n: 1 }]);
   });
@@ -204,7 +215,7 @@ describe("POST /api/lead/served", () => {
 
     const answer = await serve(await bookPressed());
 
-    expect(await answer.json()).toEqual({ counted: false });
+    expect(await answer.json()).toMatchObject({ counted: false });
     expect(await rows("SELECT city FROM leads")).toEqual([{ city: null }]);
     expect(await rows("SELECT COUNT(*) AS n FROM conversions")).toEqual([{ n: 0 }]);
   });
@@ -222,7 +233,7 @@ describe("POST /api/lead/served", () => {
 
     const answer = await serve(await bookPressed());
 
-    expect(await answer.json()).toEqual({ counted: false });
+    expect(await answer.json()).toMatchObject({ counted: false });
     expect(await rows("SELECT meta_state, meta_error FROM conversions")).toEqual([
       { meta_state: "skipped", meta_error: "sharing_stopped" },
     ]);
@@ -236,7 +247,7 @@ describe("POST /api/lead/served", () => {
 
     const answer = await serve(await bookPressed());
 
-    expect(await answer.json()).toEqual({ counted: true });
+    expect(await answer.json()).toMatchObject({ counted: true });
     expect(await rows("SELECT meta_state, meta_error FROM conversions")).toEqual([
       { meta_state: "skipped", meta_error: "test_record" },
     ]);
@@ -255,7 +266,7 @@ describe("POST /api/lead/served", () => {
 
     const answer = await serve(await bookPressed());
 
-    expect(await answer.json()).toEqual({ counted: false });
+    expect(await answer.json()).toMatchObject({ counted: false });
     expect(await rows("SELECT meta_state, meta_error FROM conversions")).toEqual([
       { meta_state: "skipped", meta_error: "sharing_stopped" },
     ]);
@@ -286,7 +297,7 @@ describe("POST /api/lead/served", () => {
     const answer = await serve(await bookPressed());
 
     expect(answer.status).toBe(201);
-    expect(await answer.json()).toEqual({ counted: false });
+    expect(await answer.json()).toMatchObject({ counted: false });
     expect(await rows("SELECT city FROM leads")).toEqual([{ city: null }]);
     expect(await rows("SELECT COUNT(*) AS n FROM conversions")).toEqual([{ n: 0 }]);
   });

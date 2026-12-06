@@ -8,6 +8,7 @@
 // always be typed into the fields below it.
 
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { NOT_RECORDED } from "@maneman/web-kit/usage";
 import { Label, TextInput } from "./Field.tsx";
 import { VisuallyHidden } from "./VisuallyHidden.tsx";
 import { classes } from "./classes.ts";
@@ -142,8 +143,9 @@ export function SuggestionList(props: {
   readonly className?: string | undefined;
 }) {
   return (
+    // Each suggestion names where the person lives: never in a recording.
     <ul
-      className={classes(styles.suggestions, props.className)}
+      className={classes(styles.suggestions, NOT_RECORDED, props.className)}
       id={props.listId}
       role="listbox"
       aria-label={props.label}

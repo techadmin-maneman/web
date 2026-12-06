@@ -99,12 +99,54 @@ describe("a visitor whose number was proved", () => {
     expect(localStorage.getItem(KEY_KEPT)).toBe(KEY);
   });
 
-  it("is measured no further where the API gave no key, and none is kept", () => {
+  // PostHog may hold whoever this browser was joined to before: it lets them go, so no later page goes on under them.
+  it("is measured no further where the API gave no key, none is kept, and nobody stays joined", () => {
     localStorage.setItem(KEY_KEPT, KEY);
     provedVisitor(null);
     expect(usage.stopUsage).toHaveBeenCalled();
+    expect(usage.forgetUsage).toHaveBeenCalled();
     expect(usage.identifyUsage).not.toHaveBeenCalled();
     expect(localStorage.getItem(KEY_KEPT)).toBeNull();
+  });
+
+  it("starts afresh where this browser was joined to someone else, and goes on where it was joined to them", () => {
+    localStorage.setItem(KEY_KEPT, "fedcba9876543210fedcba9876543210");
+    provedVisitor(KEY);
+    expect(called()).toEqual(["forgetUsage", "identifyUsage"]);
+
+    usage.forgetUsage.mockClear();
+    provedVisitor(KEY);
+    expect(usage.forgetUsage).not.toHaveBeenCalled();
+  });
+
+  // Turned off in the app while this tab was open: the tab asks again when the visitor comes back to it.
+  it("asks again on coming back to the tab, at most once a minute, and lets go of a key no longer measured", async () => {
+    localStorage.setItem(KEY_KEPT, KEY);
+    const answers = [true, false];
+    const asked = vi.fn((_path: string, _init: RequestInit) => answered(answers.shift() ?? false));
+    vi.stubGlobal("fetch", contractChecked("public", asked));
+    const now = vi.spyOn(Date, "now").mockReturnValue(1_000_000);
+    try {
+      startSiteUsage();
+      await vi.waitFor(() => {
+        expect(usage.startUsage).toHaveBeenCalled();
+      });
+      const comeBack = (at: number) => {
+        now.mockReturnValue(at);
+        Object.defineProperty(document, "visibilityState", { value: "visible", configurable: true });
+        document.dispatchEvent(new Event("visibilitychange"));
+      };
+      comeBack(1_030_000);
+      expect(asked).toHaveBeenCalledTimes(1);
+      comeBack(1_061_000);
+      await vi.waitFor(() => {
+        expect(usage.forgetUsage).toHaveBeenCalled();
+      });
+      expect(asked).toHaveBeenCalledTimes(2);
+      expect(localStorage.getItem(KEY_KEPT)).toBeNull();
+    } finally {
+      now.mockRestore();
+    }
   });
 
   it("is measured under the key on a later page once the API says it still may be", async () => {

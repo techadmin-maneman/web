@@ -30,7 +30,7 @@ export const RESTORE_GROUPS: readonly RestoreGroup[] = [
     what: "The keys PostHog measures people under",
     tables: ["usage_keys"],
     leftAtT: "A key made since `<T>` is made again, the same, when next asked for",
-    putBackBy: "Nothing: each key is made again from the person it is for",
+    putBackBy: "Adding the rows since `<T>` from the copy",
   },
   {
     what: "The milestones PostHog hears of",

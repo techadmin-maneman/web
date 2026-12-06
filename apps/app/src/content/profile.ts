@@ -19,7 +19,7 @@ export const profileMenu = {
   address: "Address and access notes",
   addressNone: "Add your address",
   privacy: "Privacy and messages",
-  privacyMeta: "Photos, WhatsApp updates",
+  privacyMeta: "Photos, WhatsApp updates, app use",
   help: "Help on WhatsApp",
   account: "Account",
   accountMeta: "Mobile number, your data, delete account",
@@ -102,12 +102,12 @@ export const profile = {
   } as Readonly<Partial<Record<string, string>>>,
   /**
    * Measuring how the app is used, beneath the consents: on until turned off, so not a consent (docs/posthog/DESIGN.md,
-   * 5.6). The recordings hide every word and picture.
+   * 5.6). The recordings hide every word and picture. The note shows while it is on, the off line while it is off.
    */
   usage: {
     group: "This app",
     name: "Help improve the app",
-    note: "Counts the screens you use. Recordings hide all text and photos.",
+    note: "Counts the screens you open and what you tap, and records some visits with all text and photos hidden.",
     off: "Off. How you use the app isn’t measured.",
   },
   /** Beneath the switches. */

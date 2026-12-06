@@ -186,11 +186,6 @@ const NOT_SENT: readonly (readonly [string, string, (personId: string) => Promis
     (id) => env.DB.prepare("UPDATE people SET test_record = 1 WHERE id = ?1").bind(id).run(),
   ],
   [
-    "an erased client",
-    "erased",
-    (id) => env.DB.prepare("UPDATE people SET erased_at = ?2 WHERE id = ?1").bind(id, AT).run(),
-  ],
-  [
     "a client who stopped sharing",
     "sharing_stopped",
     (id) =>
@@ -214,4 +209,24 @@ it.each(NOT_SENT)("writes %s's milestones as skipped", async (_who, why, made) =
   await aVisit({ person_id: personId, type: "consultation", first_seen_at: daysAgo(1) });
 
   expect(await milestones()).toMatchObject([{ event: "consultation_booked", state: "skipped", error: why }]);
+});
+
+// Erasure deleted their milestones: a refund Razorpay processes after it, or any later write, brings none back.
+it("records nothing of an erased client", async () => {
+  const personId = await client("+919810000108");
+  await aPayment({ person_id: personId, razorpay_payment_id: "pay_erased", captured_at: daysAgo(3) });
+  await env.DB.batch([
+    env.DB.prepare("UPDATE people SET erased_at = ?2 WHERE id = ?1").bind(personId, AT),
+    env.DB.prepare("DELETE FROM usage_events WHERE person_id = ?1").bind(personId),
+  ]);
+
+  await recordRefund(
+    env.DB,
+    { id: "rfnd_erased", payment_id: "pay_erased", amount: 100_000, status: "processed", created_at: 1_790_000_000 },
+    NOW,
+  );
+  await aVisit({ person_id: personId, type: "consultation", first_seen_at: daysAgo(1) });
+  await upkeep(personId);
+
+  expect(await milestones()).toEqual([]);
 });

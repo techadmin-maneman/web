@@ -33,7 +33,7 @@ const USAGE_KEYS_PART: Part = {
 };
 
 const USAGE_EVENTS_PART: Part = {
-  title: "What PostHog was told of your visits and payments",
+  title: "Your visits, payments and issues, for PostHog",
   fields: {
     event: words("What happened"),
     occurred_at: time("When"),

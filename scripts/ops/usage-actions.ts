@@ -32,6 +32,9 @@ const PROJECT = `${POSTHOG_API}/api/projects/${String(POSTHOG_PROJECT_ID)}`;
 const DESCRIPTION = "Named in the repository (src/config/usage-actions.ts): change it there, not here.";
 
 async function call<T>(method: "GET" | "POST" | "PATCH", url: string, body?: unknown): Promise<T> {
+  // The setup key goes to PostHog's own host alone, whatever host a list's next page names.
+  const host = new URL(url).origin;
+  if (host !== new URL(POSTHOG_API).origin) throw new Error(`${method} refused: ${host} is not PostHog's API host`);
   const answer = await fetch(url, {
     method,
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },

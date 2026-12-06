@@ -229,7 +229,7 @@ export async function leadCalls(page: Page): Promise<Request[]> {
 }
 
 /** Book's answer for the press that counted the lead. */
-export const COUNTED = { status: 201, body: { counted: true } };
+export const COUNTED = { status: 201, body: { counted: true, person_key: PERSON_KEY } };
 
 /** Book's calls for a served pincode, answered in turn by `answers`, the last for every call after it. */
 export async function servedCalls(page: Page, answers: readonly Answer[] = [COUNTED]) {

@@ -19,6 +19,7 @@ import { createRoute, z } from "@hono/zod-openapi";
 import type { Context } from "hono";
 import { USAGE_MOST_BYTES, USAGE_PATHS, USAGE_STUB_CONFIG, type UsagePath } from "../../config/usage.ts";
 import { keyStillMeasured, USAGE_KEY_PATTERN } from "../../domain/analytics/usage-key.ts";
+import { cappedBody } from "../../http/capped-body.ts";
 import type { App, AppEnv } from "../../http/context.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
 import { visitorOf } from "../../http/visitor.ts";
@@ -60,20 +61,14 @@ const routeOf = (usage: UsagePath) =>
     },
   });
 
-/** The call's body, or null where it is larger than any batch the library sends. */
-async function bodyOf(c: Context<AppEnv>): Promise<ArrayBuffer | null> {
-  if (Number(c.req.header("Content-Length") ?? "0") > USAGE_MOST_BYTES) return null;
-  const body = await c.req.arrayBuffer();
-  return body.byteLength > USAGE_MOST_BYTES ? null : body;
-}
-
 async function forward(c: Context<AppEnv>, usage: UsagePath): Promise<Response> {
   const mode = c.var.config.providers.POSTHOG_PROVIDER;
   if (mode === "none") return refuse(c, "not_found");
   const { ip, ipHash } = await visitorOf(c);
   const { success } = await c.env.USAGE_FORWARD_LIMIT.limit({ key: ipHash });
   if (!success) return refuse(c, "rate_limited");
-  const body = usage.method === "post" ? await bodyOf(c) : undefined;
+  // Null where it is larger than any batch the library sends.
+  const body = usage.method === "post" ? await cappedBody(c.req.raw, USAGE_MOST_BYTES) : undefined;
   if (body === null) return refuse(c, "invalid_request", ["body"]);
 
   if (mode === "stub") {

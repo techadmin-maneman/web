@@ -161,8 +161,8 @@ export function ConsentList({ consents, onSwitched, after }: ConsentListProps) {
         </h2>
         <ul className={shared.consents}>{group("whatsapp").map(row)}</ul>
       </section>
-      {after}
       <p className={styles.footnote}>{copy.switchingOff}</p>
+      {after}
     </div>
   );
 }

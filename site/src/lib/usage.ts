@@ -60,6 +60,9 @@ const KEY_KEPT = "mm-usage-key";
 /** How long a page waits to hear whether the key it kept may still be used, before it goes on without it. */
 const KEY_CHECK_MS = 3_000;
 
+/** How long a tab goes before it asks again, as the visitor comes back to it, whether its key may still be used. */
+const KEY_RECHECK_MS = 60_000;
+
 function keptKey(): string | null {
   try {
     return localStorage.getItem(KEY_KEPT);
@@ -79,12 +82,39 @@ function keep(key: string | null): void {
 
 /**
  * The visitor's number is proved: they are joined to the key the API gave, kept for the pages after. No key, for a
- * test record or someone who turned measurement off, and nothing more is sent from this page.
+ * test record or someone who turned measurement off, and nothing more is sent from this page. Either way, whoever this
+ * browser was joined to before, someone else, is let go first.
  */
 export function provedVisitor(key: string | null): void {
+  const before = keptKey();
   keep(key);
-  if (key === null) stopUsage();
-  else identifyUsage(key);
+  if (key === null) {
+    stopUsage();
+    forgetUsage();
+    return;
+  }
+  if (before !== null && before !== key) forgetUsage();
+  identifyUsage(key);
+}
+
+/** The key let go where the API no longer says it may be used: the page goes on as nobody in particular. */
+function letGoUnlessMeasured(kept: string): Promise<void> {
+  return checkUsageKey(kept, KEY_CHECK_MS).then((answer) => {
+    if (answer.ok || keptKey() !== kept) return;
+    keep(null);
+    forgetUsage();
+  });
+}
+
+/** A tab left open while the visitor turned measurement off in the app asks again when they come back to it. */
+function askAgainOnReturn(): void {
+  let askedAt = Date.now();
+  document.addEventListener("visibilitychange", () => {
+    const kept = keptKey();
+    if (document.visibilityState !== "visible" || kept === null || Date.now() - askedAt < KEY_RECHECK_MS) return;
+    askedAt = Date.now();
+    void letGoUnlessMeasured(kept);
+  });
 }
 
 export function startSiteUsage(): void {
@@ -96,16 +126,11 @@ export function startSiteUsage(): void {
   const start = () => {
     startUsage({ project: USAGE_PROJECTS[ENVIRONMENT], maskAllText: bookingPage() === "invite" });
   };
+  askAgainOnReturn();
   const kept = keptKey();
   if (kept === null) {
     start();
     return;
   }
-  void checkUsageKey(kept, KEY_CHECK_MS).then((answer) => {
-    if (!answer.ok) {
-      keep(null);
-      forgetUsage();
-    }
-    start();
-  });
+  void letGoUnlessMeasured(kept).then(start);
 }

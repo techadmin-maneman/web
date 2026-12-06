@@ -36,7 +36,9 @@ builder from a named list of actions; the free plan, with no card; and no projec
    ([ADR 0146](0146-the-nightly-analytics-copy.md)), kept in `usage_keys` so the API goes from key to person. The
    API hands it out **only once the number is proved** with a WhatsApp code (the try-on's claim, a booking with a
    proved number) or in a signed-in session (`/api/me`): a form that takes any number never does, so nobody joins a
-   stranger's person by typing their number. Anonymous visitors make no person.
+   stranger's person by typing their number. Anonymous visitors make no person. The milestones of our own records (9)
+   go under it from a client's first booking, however it was made, a booking Care made included, without handing it
+   to any browser.
 6. **Recordings, masked, for half of the sessions over two seconds.** The site masks every field and every element
    that echoes what the visitor gave (one shared class, `NOT_RECORDED`), and blanks their photos and the try-on's
    canvas; an invite page masks every word. The app masks all text and every field, and blanks every picture. Console
@@ -67,7 +69,9 @@ builder from a named list of actions; the free plan, with no card; and no projec
 
 ## Consequences
 
-- The free plan's 5,000 recordings a month is held by the sample rate, a project setting the script writes.
+- The free plan's 5,000 recordings a month is held by the share of tabs the site and the app record
+  (`recordingRate`, `packages/web-kit/usage-ids.ts`); the project records every tab they pick, so the sample is taken
+  once.
 - Staging shows nothing in PostHog. The site's and the app's code is proved locally and on staging against the
   stand-in, and production is checked by hand after its release ([go-live](../go-live.md), "PostHog").
 - Until `POSTHOG_API_KEY` is set on production, forgetting waits, and ops are told once.

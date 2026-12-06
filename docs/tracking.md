@@ -148,7 +148,8 @@ set (`.dev.vars.example` lists them) and holds its conversions while none is; th
 How the site and the client app are used, for the product and for Care's and Growth's cohorts, is measured with
 PostHog ([ADR 0365](decisions/0365-posthog.md)), apart from what Google and Meta are told. It sees what GA4 sees and
 more: every page and screen, taps, and a masked recording of half of the sessions; but a person only once their number
-is proved or they sign in, under our pseudonymous key, never a name or a number.
+is proved, they sign in or they first book with us (a booking Care made included), under our pseudonymous key, never a
+name or a number.
 
 - **What the teams pick from** are the named actions in `src/config/usage-actions.ts`, each an event we send or a page
   opened, under a plain name. `node --env-file=.env.posthog scripts/ops/usage-actions.ts --apply` writes them into
@@ -157,8 +158,9 @@ is proved or they sign in, under our pseudonymous key, never a name or a number.
   `hero_film_watched` to PostHog alone. **The app's** are in `apps/app/src/lib/usage.ts`. **Milestones from our
   records** (`src/config/usage-events.ts`) go through `usage_events` every five minutes, as the conversions do, and a
   nightly pass sends the facts of clients whose facts changed.
-- **Who is never measured:** a visitor who declined the cookie bar, from that moment; a client who turned off "Help
-  improve the app" in the app (what PostHog holds of them is deleted); a test record; an erased client.
+- **Who is never measured:** a visitor who declined the cookie bar, on the site, from that moment (the milestones of
+  our own records still go, under their key); a client who turned off "Help improve the app" in the app (what PostHog
+  holds of them is deleted); a test record; an erased client.
 - **Staging and local runs** send nothing to PostHog: their forwarder answers for it. A change is checked there by
   the browser tests, which decode what would have been sent, and in production by hand ([go-live](go-live.md),
   "PostHog").

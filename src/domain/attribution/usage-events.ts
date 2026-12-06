@@ -2,14 +2,15 @@
 // brings each about, as the conversions are (./conversion-upkeep.ts), and sent by the cron. Each is worked
 // out again from the client's records as they now stand: the conversions the same batch has just written, their first
 // fit booked and done, each refund Razorpay processed and each visit closed as a no-show. An issue raised is recorded
-// where it is raised (usageEventRow). Each is recorded once, by what it is. One of a test record, an erased client, a
-// client who asked us to stop sharing or one who turned measurement off is kept as skipped, with why.
+// where it is raised (usageEventRow). Each is recorded once, by what it is. Nothing is recorded of an erased client,
+// whose milestones erasure deleted; one of a test record, a client who asked us to stop sharing or one who turned
+// measurement off is kept as skipped, with why.
 
 import { BOOKED_AT, DONE, FIRST_OF, STANDING, UUID } from "./conversion-upkeep.ts";
 import { usageMeasuredSql } from "../analytics/usage-choice.ts";
 
 /** Why PostHog must hear nothing of the client `p` (with their attribution `pa`); NULL where it may. */
-const WHY = `CASE WHEN p.test_record = 1 THEN 'test_record' WHEN p.erased_at IS NOT NULL THEN 'erased'
+const WHY = `CASE WHEN p.test_record = 1 THEN 'test_record'
   WHEN pa.sharing_stopped_at IS NOT NULL THEN 'sharing_stopped' WHEN ${usageMeasuredSql("p.id")} = 0 THEN 'not_measured'
   END`;
 const STATE = `CASE WHEN (${WHY}) IS NULL THEN 'pending' ELSE 'skipped' END`;
@@ -46,7 +47,7 @@ export function usageEventUpkeep(db: D1Database, whose: string, list: string, at
          SELECT ${UUID}, ${FROM_CONVERSION}, c.subject_id, c.person_id, c.occurred_at, ${BY_LINK}, ${REST}
          FROM conversions c JOIN people p ON p.id = c.person_id
            LEFT JOIN person_attribution pa ON pa.person_id = c.person_id
-         WHERE c.person_id IN (${whose})
+         WHERE c.person_id IN (${whose}) AND p.erased_at IS NULL
            AND c.event IN ('consult_booked', 'consult_done', 'first_fit_paid', 'service_paid')
          ON CONFLICT DO NOTHING`,
       )
@@ -57,7 +58,8 @@ export function usageEventUpkeep(db: D1Database, whose: string, list: string, at
          SELECT ${UUID}, 'fit_booked', a.id, a.person_id, ${BOOKED_AT("a")}, NULL, ${REST}
          FROM appointments a JOIN people p ON p.id = a.person_id
            LEFT JOIN person_attribution pa ON pa.person_id = a.person_id
-         WHERE a.person_id IN (${whose}) AND ${FIRST_OF("'first_fit'", STANDING, BOOKED_AT("x"))}
+         WHERE a.person_id IN (${whose}) AND p.erased_at IS NULL
+           AND ${FIRST_OF("'first_fit'", STANDING, BOOKED_AT("x"))}
            AND ${NONE_YET("fit_booked")}
          ON CONFLICT DO NOTHING`,
       )
@@ -68,7 +70,8 @@ export function usageEventUpkeep(db: D1Database, whose: string, list: string, at
          SELECT ${UUID}, 'fit_done', a.id, a.person_id, a.window_start, NULL, ${REST}
          FROM appointments a JOIN people p ON p.id = a.person_id
            LEFT JOIN person_attribution pa ON pa.person_id = a.person_id
-         WHERE a.person_id IN (${whose}) AND ${FIRST_OF("'first_fit'", DONE, "x.window_start")}
+         WHERE a.person_id IN (${whose}) AND p.erased_at IS NULL
+           AND ${FIRST_OF("'first_fit'", DONE, "x.window_start")}
            AND ${NONE_YET("fit_done")}
          ON CONFLICT DO NOTHING`,
       )
@@ -79,7 +82,7 @@ export function usageEventUpkeep(db: D1Database, whose: string, list: string, at
          SELECT ${UUID}, 'refunded', r.id, y.person_id, COALESCE(r.processed_at, r.updated_at), NULL, ${REST}
          FROM refunds r JOIN payments y ON y.id = r.payment_id JOIN people p ON p.id = y.person_id
            LEFT JOIN person_attribution pa ON pa.person_id = y.person_id
-         WHERE y.person_id IN (${whose}) AND r.status = 'processed'
+         WHERE y.person_id IN (${whose}) AND p.erased_at IS NULL AND r.status = 'processed'
          ON CONFLICT DO NOTHING`,
       )
       .bind(list, at),
@@ -89,7 +92,8 @@ export function usageEventUpkeep(db: D1Database, whose: string, list: string, at
          SELECT ${UUID}, 'visit_missed', a.id, a.person_id, MIN(n.closed_at), NULL, ${REST}
          FROM no_show_cases n JOIN appointments a ON a.id = n.appointment_id JOIN people p ON p.id = a.person_id
            LEFT JOIN person_attribution pa ON pa.person_id = a.person_id
-         WHERE a.person_id IN (${whose}) AND n.closed_at IS NOT NULL AND a.deleted_at IS NULL
+         WHERE a.person_id IN (${whose}) AND p.erased_at IS NULL AND n.closed_at IS NOT NULL
+           AND a.deleted_at IS NULL
          GROUP BY a.id
          ON CONFLICT DO NOTHING`,
       )
@@ -107,7 +111,7 @@ export function usageEventRow(
       `${INSERT}
        SELECT ${UUID}, ?3, ?4, p.id, ?2, NULL, ${REST}
        FROM people p LEFT JOIN person_attribution pa ON pa.person_id = p.id
-       WHERE p.id = ?1
+       WHERE p.id = ?1 AND p.erased_at IS NULL
        ON CONFLICT DO NOTHING`,
     )
     .bind(row.personId, row.at, row.event, row.subjectId);

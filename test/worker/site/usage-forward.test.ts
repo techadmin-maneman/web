@@ -112,6 +112,29 @@ describe("the usage forwarder", () => {
     expect(fetched.calls).toEqual([]);
   });
 
+  // A sender may leave the length out: the forwarder stops reading once the bytes pass the cap, so a long body never
+  // fills the Worker's memory.
+  it("stops reading a body sent without its length once it passes 1 MiB", async () => {
+    const fetched = posthog();
+    let read = 0;
+    const endless = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        if (read >= 8 * 1_048_576) {
+          controller.close();
+          return;
+        }
+        read += 65_536;
+        controller.enqueue(new Uint8Array(65_536));
+      },
+    });
+
+    const answer = await request(forwarder("posthog", fetched), "/api/usage/s/", post(endless));
+
+    expect(answer.status).toBe(400);
+    expect(read).toBeLessThan(2 * 1_048_576);
+    expect(fetched.calls).toEqual([]);
+  });
+
   it("takes the app's posts with no session", async () => {
     const fetched = posthog();
     const answer = await request(forwarder("posthog", fetched, "client"), "/api/usage/e/", post());

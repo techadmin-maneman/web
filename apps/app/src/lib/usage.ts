@@ -39,28 +39,32 @@ export function usage(event: AppUsageEvent): void {
   captureUsage(name, properties);
 }
 
-export function startAppUsage(): void {
+function startAppUsage(): void {
   startUsage({ project: USAGE_PROJECTS[import.meta.env.MM_ENV], maskAllText: true });
 }
 
 /** The session as PostHog needs it: signed in, under a key or none, or signed out. */
 export type UsageSession = { readonly kind: "in"; readonly key: string | null } | { readonly kind: "out" };
 
-type UsageStep = "identify" | "stop" | "resume" | "forget";
+type UsageStep = "identify" | "stop" | "resume" | "forget" | "start";
 
 /**
- * What PostHog is told as the session turns: a key left behind is forgotten, a new key is joined to, and a client
- * with no key is not measured until they have one again. Nothing, while the session stands as it was.
+ * What PostHog is told as the session turns: whoever it may hold is let go, a new key is joined to, and a client with
+ * no key is not measured until they have one again. Nothing, while the session stands as it was. It starts once the
+ * session is first known, so a client who turned measurement off is never measured while it is checked.
  */
 export function nextUsage(last: UsageSession | null, now: UsageSession): readonly UsageStep[] {
   const lastKey = last?.kind === "in" ? last.key : undefined;
   const nowKey = now.kind === "in" ? now.key : undefined;
   if (last?.kind === now.kind && lastKey === nowKey) return [];
-  // On opening, PostHog may still hold whoever this browser was last joined to; found signed out, they are let go.
-  const identified = last === null ? now.kind === "out" : typeof lastKey === "string";
-  const steps: UsageStep[] = identified ? ["forget"] : [];
+  // PostHog holds whoever was joined to a key before this turn, and, on opening, may hold whoever was signed in when the
+  // app last ran: each is let go, unless a client opens the app to their own key. A client with no key was let go as
+  // they turned measurement off, so whatever was sent since, the switch's own event, joins them when they turn it on.
+  const letGo = last === null ? typeof nowKey !== "string" : typeof lastKey === "string";
+  const steps: UsageStep[] = letGo ? ["forget"] : [];
   if (nowKey === null) steps.push("stop");
-  if (typeof nowKey === "string") steps.push(...(identified ? [] : ["resume" as const]), "identify");
+  if (typeof nowKey === "string") steps.push(...(typeof lastKey === "string" ? [] : ["resume" as const]), "identify");
+  if (last === null) steps.push("start");
   return steps;
 }
 
@@ -68,6 +72,7 @@ const STEPS: Readonly<Record<Exclude<UsageStep, "identify">, () => void>> = {
   stop: stopUsage,
   resume: resumeUsage,
   forget: forgetUsage,
+  start: startAppUsage,
 };
 
 /** Tells PostHog of each turn of the session; null while it is being checked, or could not be. */

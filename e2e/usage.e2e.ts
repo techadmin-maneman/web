@@ -16,12 +16,14 @@ import {
   PERSON_KEY,
   SERVED,
   toAddress,
+  UNSERVED,
 } from "./book-fixtures.ts";
 import {
   digitsAlone,
   expect,
   expectNoPictureRecorded,
   expectNothingPersonalSent,
+  recordedOnward,
   recordedThrough,
   test,
   usageEvents,
@@ -145,6 +147,75 @@ test("each step of /book reaches PostHog with nothing personal", async ({ page }
   await recordedThrough(page, traffic, "25 September");
   expectNothingPersonalSent(traffic, PERSONAL);
   expectNoPictureRecorded(traffic);
+});
+
+// Book, once the code proved the number and the area is served: the visitor is joined to their key before the visit is
+// booked, so one who leaves at the visit's step is still known (docs/decisions/0365-posthog.md).
+test("a proved number in an area we serve is joined to its key before anything is booked", async ({ page }) => {
+  await answered(page);
+  const traffic = usageTraffic(page);
+  await mockApi(page);
+  const tried = page.waitForRequest(isUsage, { timeout: STARTED_MS });
+  await visit(page, "/book");
+  await tried;
+  await leaveDetails(page);
+  await checkPincode(page, SERVED.pincode);
+  await bookServed(page);
+
+  const identified = () => usageEvents(traffic).find(({ event }) => event === "$identify")?.properties.distinct_id;
+  await expect.poll(identified, { timeout: 15_000 }).toBe(PERSON_KEY);
+});
+
+// The list's confirmation names the visitor's area and pincode, and the lists offered as they type name where they
+// live: each is masked in a recording.
+test("the list's confirmation reaches PostHog with nothing of where the visitor lives", async ({ page }) => {
+  await answered(page);
+  const traffic = usageTraffic(page);
+  await mockApi(page);
+  const tried = page.waitForRequest(isUsage, { timeout: STARTED_MS });
+  await visit(page, "/book");
+  await tried;
+  await leaveDetails(page);
+  await checkPincode(page, UNSERVED.pincode);
+  await page.getByText(referral.waitlist.contactConsent.says).click();
+  await page.getByText(referral.waitlist.launchAlert.says).click();
+  await page.getByRole("button", { name: referral.waitlist.submit }).click();
+  await expect(page.getByRole("heading", { name: `You are on the ${UNSERVED.area} list` })).toBeVisible();
+
+  await recordedThrough(page, traffic, referral.listed.label);
+  expectNothingPersonalSent(traffic, [...PERSONAL.slice(0, 3), UNSERVED.area, digitsAlone(UNSERVED.pincode)]);
+});
+
+test("the areas and buildings offered as a visitor types reach PostHog with nothing of theirs", async ({ page }) => {
+  const area = "Quietwater Lane";
+  const building = { place_id: "p-1", primary: "Palm Grove Society", secondary: `${area}, Gurgaon` };
+  await answered(page);
+  const traffic = usageTraffic(page);
+  await mockApi(page);
+  await page.route("**/api/served-cities", (route) =>
+    route.fulfill({
+      json: { cities: ["Gurgaon"], areas: { Gurgaon: [area] }, places: [{ name: area, pincode: SERVED.pincode }] },
+    }),
+  );
+  await page.route("**/api/buildings/suggestions", (route) =>
+    route.fulfill({ json: { suggestions: [building], attribution: "Google Maps" } }),
+  );
+  const tried = page.waitForRequest(isUsage, { timeout: STARTED_MS });
+  await visit(page, "/book");
+  await tried;
+  await leaveDetails(page);
+  // Recording, before anything is offered.
+  await recordedThrough(page, traffic, referral.pincode.label);
+
+  await page.getByRole("combobox", { name: referral.pincode.label }).fill("quietwater");
+  await page.getByRole("listbox", { name: referral.pincode.places }).getByRole("option").first().click();
+  await bookServed(page);
+  await toAddress(page);
+  await page.getByRole("combobox", { name: referral.address.building.label }).fill("palm");
+  await expect(page.getByRole("option", { name: new RegExp(building.primary) })).toBeVisible();
+
+  await recordedOnward(page, traffic);
+  expectNothingPersonalSent(traffic, [...PERSONAL.slice(0, 3), area, building.primary]);
 });
 
 test("a Decline stops capture at once and on the next page", async ({ page }) => {

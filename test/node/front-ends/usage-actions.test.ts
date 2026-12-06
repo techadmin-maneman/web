@@ -5,7 +5,13 @@
 import { describe, expect, it } from "vitest";
 import type { AppUsageEvent } from "../../../apps/app/src/lib/usage.ts";
 import type { SiteUsageEvent } from "../../../site/src/lib/usage.ts";
-import { USAGE_ACTIONS, usageActionSteps, type UsageAction } from "../../../src/config/usage-actions.ts";
+import { USAGE_PROJECTS } from "../../../packages/web-kit/usage-ids.ts";
+import {
+  USAGE_ACTIONS,
+  USAGE_PROJECT_SETTINGS,
+  usageActionSteps,
+  type UsageAction,
+} from "../../../src/config/usage-actions.ts";
 import { SERVER_USAGE_EVENTS, type ServerUsageEvent } from "../../../src/config/usage-events.ts";
 
 /** Every event each sends, by name: a new one fails to compile here until it is listed. */
@@ -96,5 +102,14 @@ describe("the named actions", () => {
       { event: "first_fit_paid", properties: [{ key: "by_link", value: true, operator: "exact", type: "event" }] },
       { event: "service_paid", properties: [{ key: "by_link", value: true, operator: "exact", type: "event" }] },
     ]);
+  });
+});
+
+describe("the project's settings", () => {
+  // The site and the app each pick the tabs they record (usage-ids.ts); PostHog sampling those again would record a
+  // quarter of the sessions, not half.
+  it("record every tab the site or the app picked, so the sample is taken once", () => {
+    expect(USAGE_PROJECT_SETTINGS.session_recording_sample_rate).toBe("1.00");
+    expect(USAGE_PROJECTS.production.recordingRate).toBe(0.5);
   });
 });

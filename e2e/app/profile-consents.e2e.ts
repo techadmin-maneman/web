@@ -60,6 +60,8 @@ test("measures the app's use until the client turns it off, and keeps it off", a
   expect((await switched).postDataJSON()).toEqual({ measured: false });
   await expect(usage).toHaveAttribute("aria-checked", "false");
   await expect(off).toBeVisible();
+  // What it measures is said while it is on alone, so nothing reads as measured beside "Off".
+  await expect(page.getByText(appCopy.profile.usage.note)).toHaveCount(0);
   await page.reload();
   await expect(page.getByRole("switch", { name: appCopy.profile.usage.name })).toHaveAttribute("aria-checked", "false");
 
@@ -117,6 +119,16 @@ test("a consent that did not go through says so, and the switch stays as it was"
   await visits.click();
   await expect(page.getByRole("alert")).toHaveText(appCopy.profile.switchFailed);
   await expect(visits).toHaveAttribute("aria-checked", "false");
+});
+
+test("a usage switch that did not go through says so, and stays as it was", async ({ page }) => {
+  await loggedIn(page, "privacy");
+  await page.route("**/api/me/usage-measurement", (route) => route.abort());
+  const usage = page.getByRole("switch", { name: appCopy.profile.usage.name });
+  await usage.click();
+  await expect(page.getByRole("alert")).toHaveText(appCopy.profile.switchFailed);
+  await expect(usage).toHaveAttribute("aria-checked", "true");
+  await expect(page.getByText(appCopy.profile.usage.note)).toBeVisible();
 });
 
 test("a deletion request that did not go through says so, and asks again", async ({ page }) => {

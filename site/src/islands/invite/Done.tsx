@@ -302,10 +302,10 @@ export function Listed(props: {
         <Icon d={ICONS.tick} size="xl" />
       </span>
       <div class={styles.label}>{listed.label}</div>
-      <h1 ref={props.heading} tabIndex={-1} class={styles.listedTitle}>
+      <h1 ref={props.heading} tabIndex={-1} class={`${styles.listedTitle} ${NOT_RECORDED}`}>
         {area === null ? listed.titleUnknown : fill(listed.title, { area })}
       </h1>
-      {lines.length > 0 && <p class={styles.listedBody}>{lines.join(" ")}</p>}
+      {lines.length > 0 && <p class={`${styles.listedBody} ${NOT_RECORDED}`}>{lines.join(" ")}</p>}
       {invite === "expired" && <Expired reward={props.reward} />}
       <div class={`${shared.send} ${styles.listedActions}`}>
         <ButtonLink variant="primary" size="action" href="/try">
