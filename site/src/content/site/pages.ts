@@ -3,6 +3,9 @@
 import { capitalised, serviceArea, visitLength } from "../service.ts";
 import { tryOnTeaser } from "./home.ts";
 
+/** What /book says once the code entered no longer proves the number, said the same in both places. */
+const CODE_EXPIRED = "Your WhatsApp code has expired.";
+
 /**
  * The site's own booking page, the referral landing without its invite (docs/decisions/0051-booking-from-the-site.md).
  * The form's words are the landing's (referral.ts); these are the page's own.
@@ -31,9 +34,10 @@ export const booking = {
   confirmNumber: "Confirm my number",
   /** Beside the number once its code is entered. */
   confirmed: "Confirmed",
+  /** Book, once the code entered no longer proves the number, and no new one could be sent: before why. */
+  codeExpired: CODE_EXPIRED,
   /** Book, once the code entered no longer proves the number: a new one is on its way. */
-  codeExpired: "Your WhatsApp code has expired.",
-  codeRenewed: "Your WhatsApp code has expired. We’ve sent a new one.",
+  codeRenewed: `${CODE_EXPIRED} We’ve sent a new one.`,
   saving: "One moment…",
   /** The name and number the first step kept, and the way back to them. */
   bookingFor: "For {name}, +91 {mobile}",

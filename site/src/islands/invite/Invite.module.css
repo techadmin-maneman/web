@@ -203,7 +203,7 @@
   --code-box-next-width: calc(var(--hairline) * 2);
 
   max-width: var(--flow-code-max);
-  margin-top: var(--sp-8);
+  margin-top: calc(var(--sp-12) + var(--sp-2));
   font-weight: var(--weight-semibold);
 }
 

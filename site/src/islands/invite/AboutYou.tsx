@@ -91,7 +91,8 @@ function PersonSend(props: { step: FirstStep }) {
   return (
     <>
       <Send
-        failure={unsent ? `${booking.codeExpired} ${form.failure}` : form.failure}
+        failure={form.failure}
+        before={unsent ? booking.codeExpired : null}
         marked={form.personBad.length}
         sending={form.sending || numberCode.checking}
         label={codeWaiting ? booking.confirmNumber : booking.next}

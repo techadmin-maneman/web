@@ -118,6 +118,8 @@ test("an expired proof whose new code is refused says the code expired, and why 
   await expect(
     page.getByText(`${siteCopy.booking.codeExpired} ${referralCopy.referral.errors.rateLimited}`),
   ).toBeVisible();
+  // The ways to book without a code stay beside it.
+  await expect(page.getByRole("link", { name: referralCopy.referral.errors.reachUsChat })).toBeVisible();
   await expect(page.getByLabel(siteCopy.numberCode.label)).toHaveCount(0);
   await expect(page.getByLabel(siteCopy.tryOn.gate.mobile)).toBeFocused();
   expect(asked).toBe(2);

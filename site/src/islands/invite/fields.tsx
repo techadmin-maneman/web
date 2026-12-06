@@ -270,6 +270,8 @@ function markedLine(marked: number): string | null {
  */
 export function Send(props: {
   failure: string | null;
+  /** Said first, before why it failed: what the failure undid. */
+  before?: string | null;
   /** How many fields the form marks as wrong. */
   marked: number;
   sending: boolean;
@@ -277,11 +279,13 @@ export function Send(props: {
   sendingLabel: string;
 }) {
   const line = markedLine(props.marked) ?? props.failure;
+  const before = props.before ?? null;
   return (
     <div class={shared.send}>
       <div aria-live="polite">
         {line !== null && (
           <div class={messageLook({ tone: "error", className: shared.failure })}>
+            {before !== null && `${before} `}
             {line}
             {line === referral.errors.rateLimited && (
               <>
