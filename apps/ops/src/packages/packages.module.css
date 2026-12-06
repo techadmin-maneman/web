@@ -21,8 +21,11 @@
   border-top: var(--hairline) solid var(--ui-line);
 }
 
+/* A hair system's own rows, in a box as wide as the table it opened from, set in from the box's edge. */
 .hairSystem {
-  margin: var(--sp-8) var(--sp-20) var(--sp-12);
+  --row-inset: var(--sp-20);
+
+  margin: var(--sp-8) 0 var(--sp-12);
   border: var(--hairline) solid var(--ui-line);
 }
 
@@ -39,7 +42,7 @@
 
 /* Why a hair system just added has no price, beneath the list, set in as its rows are. */
 .unpricedSaid {
-  margin: var(--sp-8) var(--sp-20) 0;
+  margin: var(--sp-8) var(--row-inset) 0;
 }
 
 .addRow {
@@ -48,7 +51,7 @@
 }
 
 .addRow {
-  padding: var(--sp-12) var(--sp-20);
+  padding: var(--sp-12) var(--row-inset);
 }
 
 .foot {
@@ -56,7 +59,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--sp-12);
-  padding: var(--sp-16) var(--sp-20);
+  padding: var(--sp-16) var(--row-inset);
   border-top: var(--hairline) solid var(--ui-line);
 }
 

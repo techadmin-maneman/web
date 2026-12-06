@@ -27,11 +27,13 @@
   border-bottom: 0;
 }
 
+/* In its price's own columns (@maneman/ui/EditableRow), each under the price's words. */
 .list {
   display: grid;
-  gap: var(--sp-4);
+  grid-template-columns: var(--setting-label-width) minmax(0, 1fr);
+  gap: var(--sp-4) var(--sp-16);
   margin: 0;
-  padding: 0 var(--sp-20) var(--sp-12) calc(var(--setting-label-width) + var(--sp-36));
+  padding: 0 var(--row-inset) var(--sp-12);
   border-bottom: var(--hairline) solid var(--ui-line);
   list-style: none;
 }
@@ -43,6 +45,7 @@
 
 .line {
   display: flex;
+  grid-column: 2;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--sp-12);
@@ -52,13 +55,21 @@
 
 /* On a page, beneath the price at its row's end. */
 .onPage {
+  grid-template-columns: minmax(0, 1fr);
   justify-items: end;
-  padding-left: var(--sp-20);
+}
+
+.onPage > .line {
+  grid-column: 1;
 }
 
 @media (max-width: 760px) {
   .list {
-    padding-left: var(--sp-20);
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .line {
+    grid-column: 1;
   }
 
   /* Short of a desk a setting's value stands under its name, from its start: so do those to come. */

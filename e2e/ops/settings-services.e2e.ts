@@ -25,6 +25,14 @@ const dialogBox = (page: Page, label: string) => page.getByRole("dialog").getByL
 
 const panel = (page: Page, name: string) => page.getByRole("region", { name, exact: true });
 
+/** Where an element's own words start across the page, its padding aside. */
+const wordsStart = (at: Locator) =>
+  at.evaluate((element) => {
+    const words = document.createRange();
+    words.selectNodeContents(element);
+    return Math.round(words.getBoundingClientRect().left);
+  });
+
 test.describe("the consultation and the late fees", () => {
   test("lists the consultation's name, length and price, and each late fee, and no other kind", async ({ page }) => {
     await open(page, "/settings/services");
@@ -386,6 +394,15 @@ test.describe("the packages", () => {
     await record.getByRole("button", { name: packagesCopy.hairSystems.open(spec) }).click();
     const piece = record.getByRole("group", { name: PACKAGES.packages[0]?.hair_systems[0]?.name ?? "" });
     await expect(shown(piece, packagesCopy.hairSystems.columns.cost)).toContainText("Rs. 8,000");
+    // The rows stand under their groups' names, at the drawer's edge, and a hair system's inside its own box.
+    const every = await wordsStart(record.getByText(packagesCopy.rows.every, { exact: true }));
+    for (const title of [packagesCopy.sections.service, packagesCopy.sections.hairSystems])
+      expect(await wordsStart(record.getByRole("heading", { name: title, exact: true })), title).toBe(every);
+    const box = await piece.evaluate((element) => Math.round(element.getBoundingClientRect().left));
+    expect(box).toBe(every);
+    expect(
+      await wordsStart(piece.getByText(packagesCopy.hairSystems.columns.cost, { exact: true })),
+    ).toBeGreaterThanOrEqual(box + 20);
     // Stocked before, it may be retired, never deleted.
     await expect(piece.getByRole("button", { name: new RegExp(`^${packagesCopy.hairSystems.delete} `) })).toHaveCount(
       0,
