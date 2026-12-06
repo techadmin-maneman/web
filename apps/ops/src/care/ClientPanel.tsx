@@ -6,7 +6,7 @@ import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { buttonLook } from "@maneman/ui/Button";
 import { useLoad } from "@maneman/ui/useLoad";
 import { indiaClock, shortDate } from "@maneman/web-kit/dates";
-import { useCallback } from "react";
+import { useCallback, useId } from "react";
 import { api, isErased, type ClientVisit } from "../api.ts";
 import { clientsApi, cohortLines, PostHogLink, RecordingLink, whenOf } from "../clients/index.ts";
 import { siteUse } from "../content/site-use.ts";
@@ -72,17 +72,24 @@ export function ClientPanel({ personId, carePerson }: { readonly personId: strin
   );
 }
 
-/** Their cohorts and newest named action, with its recording and their person in PostHog, where their use is measured. */
+/**
+ * Their cohorts and newest named action under the client page's own title for them, with its recording and their
+ * person in PostHog, where their use is measured.
+ */
 export function ClientUse({ personId }: { readonly personId: string }) {
   const read = useCallback(() => clientsApi.usage(personId), [personId]);
   const [use] = useLoad(read);
+  const titleId = useId();
   if (use.state !== "loaded" || !use.value.measured) return null;
   const usage = use.value;
   const [latest] = usage.actions ?? [];
   const recorded = latest !== undefined && latest.recording_url !== null;
   return (
     <>
-      <dl className={styles.facts} aria-label={siteUse.title}>
+      <h4 id={titleId} className={styles.useTitle}>
+        {siteUse.title}
+      </h4>
+      <dl className={styles.facts} aria-labelledby={titleId}>
         <dt>{siteUse.cohorts}</dt>
         <dd>{cohortLines(usage)}</dd>
         <dt>{siteUse.latest}</dt>

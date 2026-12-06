@@ -87,6 +87,14 @@
   margin: 0;
 }
 
+/* Their use of the site and the app named over it, as a field's label names its box ("Move to" just above). */
+.useTitle {
+  margin: 0;
+  font-size: var(--fs-14);
+  font-weight: var(--label-weight);
+  color: var(--label-text);
+}
+
 /* What Care do for them, a row of icons that wraps, one gap between: the parts of their page, free service visits and
    a matter for their city. */
 .panelLinks {

@@ -1,7 +1,7 @@
 /*
  * Growth · Cohorts (./CohortsScreen.tsx), drawn from what the console's tables and drawers already draw. These are the
- * few things those lack: a long name wrapping within its column, a member's day kept on one line, and a member's name a
- * finger's tap tall in the drawer.
+ * few things those lack: a long name wrapping within its column, a member's day kept on one line, the members' five
+ * columns in a drawer's width, and a member's name a finger's tap tall in the drawer.
  */
 
 /* A cohort's or a member's long name wraps within its column, rather than pushing the columns after it out of view. */
@@ -14,6 +14,24 @@
 /* The day a member joined, "18 Sep", on one line however narrow the drawer leaves its column. */
 .members td:nth-child(4) {
   white-space: nowrap;
+}
+
+/* Where the members are a table, not a phone's cards (packages/ui/table.module.css, to 600 px), five columns share a
+   drawer's width: half the room between columns, and a city wider than "Bengaluru" wrapping in its column, leave a
+   member's name the room for its words whole. */
+@media (min-width: 601px) {
+  .members :is(th, td):not(:first-child) {
+    padding-left: var(--sp-4);
+  }
+
+  .members :is(th, td):not(:last-child) {
+    padding-right: var(--sp-4);
+  }
+
+  .members td:nth-child(2) {
+    min-width: calc(var(--sp-8) * 10);
+    overflow-wrap: anywhere;
+  }
 }
 
 /* On a phone, or under a finger, a member's name is a finger's tap tall: in a drawer the row does not open through it
