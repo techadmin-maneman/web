@@ -568,6 +568,11 @@ export interface paths {
                          * @enum {boolean}
                          */
                         terms: true;
+                        /**
+                         * @description The line the visitor agreed under where it was not the form's own boxes: a city page's hero form's one line, "By booking, you agree to our Terms and Privacy Policy, and to WhatsApp updates." Without it, the boxes.
+                         * @enum {string}
+                         */
+                        notice?: "landing-line-v1";
                     };
                 };
             };
@@ -987,6 +992,11 @@ export interface paths {
                         terms: true;
                         turnstile_token: string;
                         attribution?: components["schemas"]["Attribution"];
+                        /**
+                         * @description The line the visitor agreed under where it was not the form's own boxes: a city page's hero form's one line, "By booking, you agree to our Terms and Privacy Policy, and to WhatsApp updates." Without it, the boxes.
+                         * @enum {string}
+                         */
+                        notice?: "landing-line-v1";
                         /** @description The version of the line under the button that says the details are shared with Google and Meta. */
                         ad_notice?: string;
                         /**

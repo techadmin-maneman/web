@@ -241,11 +241,14 @@ describe("track", () => {
   it("tells PostHog an event without the area or the hashed number", () => {
     track({ name: "booking_confirmed", page: "book", area: "Sector 56", window: "morning", state: "booked" });
     track({ name: "generate_lead", page: "book", event_id: "e1", phone_hash: "abc123" });
+    // A city page's hero: its page, and nothing of where on it.
+    track({ name: "generate_lead", page: "city", form_location: "hero", event_id: "e2", phone_hash: "def456" });
     track({ name: "waitlist_submitted", page: "invite", area: "Bandra" });
     track({ name: "call_click", page_path: "/r/AB12CD" });
     expect(usage.captureUsage.mock.calls).toEqual([
       ["booking_confirmed", { page: "book", window: "morning", state: "booked" }],
       ["generate_lead", { page: "book" }],
+      ["generate_lead", { page: "city" }],
       ["waitlist_submitted", { page: "invite" }],
       ["call_click", {}],
     ]);

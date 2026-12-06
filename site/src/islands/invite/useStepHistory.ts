@@ -2,7 +2,7 @@
 
 import { useEffect } from "preact/hooks";
 import { useLatest } from "../useLatest.ts";
-import { onStepChange, resumed, startAtTheStart } from "./history.ts";
+import { onStepChange, resumed, startAtTheStart, takeHanded } from "./history.ts";
 import type { StepEntry } from "./step.ts";
 import type { PersonFields } from "./useTurnstileForm.ts";
 
@@ -15,13 +15,15 @@ export interface StepMoves {
 }
 
 /**
- * A reload resumes the step it was on, with /book's name and number from this tab's note; without them it starts.
- * Back and Forward move between the steps.
+ * A reload resumes the step it was on, with /book's name and number from this tab's note; without them it starts. /book
+ * opens at the step a city page's hero form handed it, as a reload would resume it. Back and Forward move between the
+ * steps.
  */
 export function useStepHistory(invited: boolean, moves: StepMoves): void {
   const latest = useLatest(moves);
 
   useEffect(() => {
+    if (!invited) takeHanded();
     const { entry, person } = resumed();
     if (entry.step === "start" || entry.step === "done" || (!invited && person === null)) {
       startAtTheStart();
