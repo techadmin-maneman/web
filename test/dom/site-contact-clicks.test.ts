@@ -39,7 +39,7 @@ describe("a chat begun from a link", () => {
     localStorage.setItem("mm_ref", "7KQ3M9XP");
     link.click();
 
-    expect(new URL(link.href).searchParams.get("text")).toBe("Hi, I’d like to know more. Ref 7KQ3M9XP");
+    expect(new URL(link.href).searchParams.get("text")).toBe("Hi, I’d like to know more. (code 7KQ3M9XP)");
   });
 
   it("keeps a link's own words, the reference after them, once", () => {
@@ -48,7 +48,7 @@ describe("a chat begun from a link", () => {
     link.click();
     link.click();
 
-    expect(new URL(link.href).searchParams.get("text")).toBe("About my visit Ref 7KQ3M9XP");
+    expect(new URL(link.href).searchParams.get("text")).toBe("About my visit (code 7KQ3M9XP)");
   });
 
   it("is left as it is while no reference is kept", () => {

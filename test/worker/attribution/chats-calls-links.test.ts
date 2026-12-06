@@ -5,6 +5,7 @@
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
+import { refLine } from "../../../src/config/ref-tokens.ts";
 import type { Settings } from "../../../src/config/settings.ts";
 import type { App } from "../../../src/http/context.ts";
 import {
@@ -92,7 +93,7 @@ describe("a WhatsApp message", () => {
       body: JSON.stringify({ landing_path: "/", gclid: "Cj0KCQ_test" }),
     });
     const { ref } = await landed.json<{ ref: string }>();
-    await whatsApp("919811112222", `Hi, I’d like to know more. Ref ${ref}`);
+    await whatsApp("919811112222", `Hi, I’d like to know more. ${refLine(ref)}`);
 
     expect(await rows("SELECT via, visitor_id, mobile_e164, person_id, channel FROM touches ORDER BY rowid")).toEqual([
       { via: "site", visitor_id: VISITOR, mobile_e164: null, person_id: null, channel: "google_ads" },
