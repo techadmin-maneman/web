@@ -295,6 +295,9 @@ test("a number with +91, 91, 0 or 0091 in front books its own ten digits, pasted
   await expect(
     page.getByText("Your technician arrives in those hours. Details are on WhatsApp at +91 98765 43210."),
   ).toBeVisible();
+  // "+91" stays on the number's line, and the number's groups on one line: a narrow screen never breaks inside it.
+  const said = page.getByText(/Details are on WhatsApp at/);
+  expect(await said.textContent()).toContain("+91\u00a098765\u00a043210");
   expect(leads[0]?.postDataJSON()).toMatchObject({ mobile: "9876543210" });
   expect(requests[0]?.postDataJSON()).toMatchObject({ mobile: "9876543210" });
 });
