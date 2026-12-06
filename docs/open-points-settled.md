@@ -6,6 +6,9 @@ The points of `docs/open-points.md` that are settled, each with its answer, its 
 
 Each keeps its number. Where something follows from a ruling and is still owed, it is an open point of its own, named here.
 
+- **193. Privacy policy 1.03 and PostHog's words.** Settled 7 December 2026: the owner accepted the builder's wording
+  (ADRs 0365 to 0367) and released it, with no check by counsel; both cohort templates were submitted and WhatsApp
+  approved them the same day.
 - **187. The booking form's WhatsApp line, ticked to begin with.** Settled 29 November 2026: counsel approved the line,
   "Send my booking confirmation and updates via WhatsApp.", and its starting ticked (ADR 0213). `site-consultation-v2`
   joins `referral-consultation-v2` in `APPROVED_NOTICES` (`site/src/content/site/notices.ts`).

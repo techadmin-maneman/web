@@ -127,7 +127,7 @@ Nothing here needs a release. The first two have dates.
 - [x] **`ANALYTICS_CLIENT_KEY` on production** (its name seen in the Worker's secrets, 6 December 2026): the key a
       client is known by in PostHog is made with it, as the warehouse's is. Without it the API hands out no key and
       sends no milestone.
-- [ ] **Developer, on the owner's go, before the release that carries it**, in this order, so PostHog discards the
+- [x] **Developer, on the owner's go, before the release that carries it** (done 7 December 2026), in this order, so PostHog discards the
       first visitor's address and records only the tabs the pages pick:
   - The named actions and the project's settings: `node --env-file=.env.posthog scripts/ops/usage-actions.ts`, read
     what it would do, then the same with `--apply`. Run it again whenever `src/config/usage-actions.ts` changes.

@@ -9,6 +9,7 @@ import { gunzipSync } from "node:zlib";
 import { drawnHead, HEAD_HEIGHT, HEAD_WIDTH, type Rgb } from "../test/node/drawn-head.ts";
 import { contractErrors, type Surface } from "./contract.ts";
 import { USAGE_SETTLE_MS } from "../packages/web-kit/usage.ts";
+import { USAGE_STUB_CONFIG } from "../src/config/usage.ts";
 export { randomMobile } from "./numbers.ts";
 import { booking, numberCode, tryOn } from "../site/src/content/site.ts";
 import { referral } from "../site/src/content/referral.ts";
@@ -300,7 +301,7 @@ export async function expectNoPersonalData(page: Page, personal: readonly string
 
 /** A call a page made to PostHog through our own host (src/routes/public/usage-forward.ts), its body unzipped. */
 export interface UsageCall {
-  /** Under /api/usage: "/e/" a batch of events, "/s/" of a recording, "/array/<token>/config" the settings. */
+  /** Under /api/usage: a batch of events (EVENT_PATHS), "/s/" of a recording, "/array/<token>/config" the settings. */
   readonly path: string;
   readonly body: string;
 }
@@ -333,10 +334,13 @@ export interface UsageEvent {
   readonly timestamp: string;
 }
 
+/** Where a page sends events: before it has read PostHog's settings, and after. */
+const EVENT_PATHS: readonly string[] = ["/e/", USAGE_STUB_CONFIG.analytics.endpoint];
+
 /** The events in the batches sent, by name, each with its properties. A batch is `{ api_key, batch: [...] }`. */
 export function usageEvents(traffic: readonly UsageCall[]): UsageEvent[] {
   return traffic
-    .filter((call) => call.path === "/e/")
+    .filter((call) => EVENT_PATHS.includes(call.path))
     .flatMap((call) => (JSON.parse(call.body) as { batch: UsageEvent[] }).batch);
 }
 

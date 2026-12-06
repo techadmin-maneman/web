@@ -1,11 +1,11 @@
 // PostHog's calls, made to our own hosts and forwarded to its EU hosts (src/routes/public/usage-forward.ts): the
-// visitor's address passed on, their cookies kept back, and PostHog's never set. Only the three calls the library
+// visitor's address passed on, their cookies kept back, and PostHog's never set. Only the four calls the library
 // makes are forwarded; the stand-in local and staging use answers them itself; an address is held to a rate on its own
 // binding, never on D1.
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
-import { USAGE_STUB_CONFIG } from "../../../src/config/usage.ts";
+import { USAGE_PATHS, USAGE_STUB_CONFIG } from "../../../src/config/usage.ts";
 import { appFor, captureLogs, fakeDependencies, fakeFetch, json, markDatabase, request } from "../helpers.ts";
 
 const ORIGIN = "https://maneman.test";
@@ -64,6 +64,19 @@ describe("the usage forwarder", () => {
     const fetched = posthog();
     expect((await request(forwarder("posthog", fetched), "/api/usage/s/", post())).status).toBe(200);
     expect(fetched.calls.map((call) => call.url)).toEqual(["https://eu.i.posthog.com/s/"]);
+  });
+
+  // Production's first visits lost every click: PostHog's settings name an address for events, which was a 404 here.
+  it("forwards a batch sent where PostHog's settings ask for events, once the page has read them", async () => {
+    const fetched = posthog();
+    expect((await request(forwarder("posthog", fetched), "/api/usage/i/v0/e/", post())).status).toBe(200);
+    expect(fetched.calls.map((call) => call.url)).toEqual(["https://eu.i.posthog.com/i/v0/e/"]);
+  });
+
+  it("forwards each address the settings name, which the stand-in's name as PostHog's do", () => {
+    const posts = USAGE_PATHS.filter(({ method }) => method === "post").map(({ path }) => path);
+    expect(posts).toContain(USAGE_STUB_CONFIG.analytics.endpoint);
+    expect(posts).toContain(USAGE_STUB_CONFIG.sessionRecording.endpoint);
   });
 
   // Another site could point its own PostHog at our host, to get past ad blockers: its pages say where they are.

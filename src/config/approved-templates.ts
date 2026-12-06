@@ -78,14 +78,10 @@ const DIFFERS: Partial<Record<TemplateName, { readonly text?: string; readonly b
 /**
  * Submitted and not yet approved: MSG91 is not asked to send them, and their messages are skipped rather than failed
  * (docs/decisions/0300-payment-links-on-whatsapp.md); the reminder and the nudges of
- * docs/decisions/0359-reminder-and-nudges.md are not even written while theirs are here. A cohort's templates
- * (docs/decisions/0367-messaging-a-cohort.md) are not submitted yet: their messages are skipped wherever MSG91 would
- * send them. A template leaves the list once WhatsApp approves it.
+ * docs/decisions/0359-reminder-and-nudges.md are not even written while theirs are here, and a cohort's are refused
+ * (docs/decisions/0367-messaging-a-cohort.md). A template leaves the list once WhatsApp approves it.
  */
-export const AWAITING_APPROVAL: ReadonlySet<TemplateName> = new Set<TemplateName>([
-  "cohort_consultation_v1",
-  "cohort_app_v1",
-]);
+export const AWAITING_APPROVAL: ReadonlySet<TemplateName> = new Set<TemplateName>();
 
 /** The templates that ask the client to do more with us, which WhatsApp prices and polices as marketing. */
 const MARKETING: ReadonlySet<TemplateName> = new Set([
