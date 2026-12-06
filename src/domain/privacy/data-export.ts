@@ -29,6 +29,8 @@ export const EXPORT_QUERIES = {
   usage_keys: `SELECT usage_key, created_at, forgotten_at FROM usage_keys WHERE person_id = ?1`,
   usage_cohort_members: `SELECT c.name, m.joined_at, m.left_at FROM usage_cohort_members m
     JOIN usage_cohorts c ON c.posthog_id = m.cohort_id WHERE m.person_id = ?1 ORDER BY m.joined_at`,
+  cohort_sends: `SELECT c.name, s.template, s.created_at FROM cohort_sends s
+    JOIN usage_cohorts c ON c.posthog_id = s.cohort_id WHERE s.person_id = ?1 ORDER BY s.created_at`,
   usage_events: `SELECT event, occurred_at, by_link, state, sent_at, created_at FROM usage_events WHERE person_id = ?1
     ORDER BY occurred_at`,
   terms_acceptances: `SELECT terms_version, privacy_version, source, created_at FROM terms_acceptances WHERE person_id = ?1

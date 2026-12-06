@@ -41,6 +41,7 @@ import {
 } from "../domain/referrals/referral-messages.ts";
 import { composeSiteNotice, isSiteNoticeKind } from "../domain/booking/site-notices.ts";
 import { composeMessagesStopped, stopLink } from "../domain/messages/stop-messages.ts";
+import { composeCohortMessage } from "../domain/analytics/cohort-sends.ts";
 import { composeLaunchAlert, composeWaitlistConfirmation } from "../domain/booking/waitlist.ts";
 import { isMessageStale, VISIT_MESSAGE_KINDS, type VisitMessageKind } from "../domain/messages/visit-messages.ts";
 import { composeVisitMessage, paidInApp } from "../domain/messages/visit-message-text.ts";
@@ -284,6 +285,8 @@ async function contentOf(
       return composeMoveProposed(db, row.subject_id, row.person_id, now);
     case "technician_update":
       return composeTechnicianUpdate(db, row.subject_id, row.person_id, now);
+    case "cohort_message":
+      return composeCohortMessage(db, row.subject_id, row.person_id, config.environment);
   }
 }
 

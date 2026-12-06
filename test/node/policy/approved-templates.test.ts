@@ -5,7 +5,7 @@ import {
   approvedTemplate,
   AWAITING_APPROVAL,
 } from "../../../src/config/approved-templates.ts";
-import { sendsToApp, TEMPLATES } from "../../../src/config/message-templates.ts";
+import { COHORT_TEMPLATES, sendsToApp, TEMPLATES } from "../../../src/config/message-templates.ts";
 
 const VARIABLES = /\{\{(\d+)\}\}/g;
 
@@ -94,5 +94,17 @@ describe("the templates submitted to WhatsApp", () => {
     });
     expect(approvedTemplate("fit_nudge_v1")?.buttons.map((button) => button.kind)).toEqual(["app", "stop"]);
     expect(approvedTemplate("consultation_soon_v1")?.buttons.map((button) => button.kind)).toEqual(["stop"]);
+  });
+
+  it("submit the cohort templates as marketing, each with a button to stop it, and hold them till WhatsApp approves", () => {
+    expect(approvedTemplate("cohort_consultation_v1")).toMatchObject({
+      category: "marketing",
+      body: "Hi {{1}}, still thinking it over?\nA free consultation at home answers every question. Book a time that suits you below.",
+      takes: [1],
+      buttons: [{ kind: "link", label: "Book a consultation", param: 2 }, { kind: "stop" }],
+    });
+    expect(approvedTemplate("cohort_app_v1")).toMatchObject({ category: "marketing", takes: [1] });
+    expect(approvedTemplate("cohort_app_v1")?.buttons.map((button) => button.kind)).toEqual(["app", "stop"]);
+    for (const name of COHORT_TEMPLATES) expect(AWAITING_APPROVAL.has(name), name).toBe(true);
   });
 });
