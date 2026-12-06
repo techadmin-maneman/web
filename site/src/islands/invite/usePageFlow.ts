@@ -3,6 +3,7 @@
 // opens. Each step the page moves on to is written to the history (./history.ts), so Back returns to the one before.
 
 import { useEffect, useReducer, useRef } from "preact/hooks";
+import type { PincodeAnswer } from "../../lib/api.ts";
 import { flow, holdsConfirmation, OPENED, type Plan } from "./flow.ts";
 import { goOnSignedIn } from "../../lib/app-sign-in.ts";
 import type { Booking, Listing } from "./outcomes.ts";
@@ -14,7 +15,7 @@ import type { PersonFields } from "./useTurnstileForm.ts";
 import { useStepHistory } from "./useStepHistory.ts";
 
 /** How far back /book's first step is from each step after it, in the browser's history. */
-const BACK_TO_START: Partial<Record<Step, number>> = { pincode: 1, form: 2, address: 3 };
+const BACK_TO_START: Partial<Record<Step, number>> = { form: 1, address: 2 };
 
 /** `invited` is an invite's page, which asks for everything in one form; /book asks a step at a time. */
 export function usePageFlow(invited: boolean, allowStateSwitch: boolean) {
@@ -39,14 +40,14 @@ export function usePageFlow(invited: boolean, allowStateSwitch: boolean) {
     moved: (entry) => {
       const confirmation = holdsConfirmation(state, entry.step);
       dispatch({ type: "historyMoved", step: entry.step });
-      if (!confirmation) pincode.show(entry.answer);
+      if (confirmation) return;
+      // Back to /book's first page keeps a served pincode's answer, so Book is there again, unless its Change asked
+      // for the field (ADR 0363).
+      const forField = pincode.backForField();
+      if (!invited && entry.step === "start" && !forField && pincode.answer?.served === true) return;
+      pincode.show(entry.answer);
     },
   });
-
-  // /book's pincode field takes focus as its step opens, from the name and number or back from the form.
-  useEffect(() => {
-    if (state.step === "pincode") pincode.field.current?.focus();
-  }, [state.step, pincode.field]);
 
   useEffect(() => {
     if (state.view !== "arrival") {
@@ -60,11 +61,12 @@ export function usePageFlow(invited: boolean, allowStateSwitch: boolean) {
     state,
     pincode,
     heading,
-    /** /book's first step kept the name and number: on to the pincode. */
-    keepPerson: (person: PersonFields) => {
-      dispatch({ type: "kept", person });
+    /** /book's first page kept the name and number, and has the pincode's answer: on to the visit or the list. */
+    keepPerson: (person: PersonFields, checked: PincodeAnswer) => {
+      dispatch({ type: "kept", person, answer: checked });
       keepForReload(person);
-      pushStep("pincode", null);
+      pushStep("form", checked);
+      pincode.reveal();
     },
     /** Back to the name and number, as the browser's Back would go. */
     changePerson: () => {

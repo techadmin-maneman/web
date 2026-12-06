@@ -1,7 +1,7 @@
 // A one-time code's boxes, as one labelled field: assistive technology sees a single input, and the boxes
 // only draw what is typed into it. The client app's login, the technician app's and the site's number checks draw it;
-// each sets its boxes' height and gap with --code-box-height and --code-box-gap on its own class, and its ground's
-// roles (data-ground) colour the boxes.
+// each sets its boxes' size and look with the --code-box-* properties on its own class (./code-field.module.css), and
+// its ground's roles (data-ground) colour the boxes.
 
 import type { Ref } from "react";
 import { ONE_TIME_CODE } from "@rules/policy/one-time-code.ts";
@@ -67,7 +67,11 @@ export function CodeField(props: Props) {
       />
       <div className={styles.boxes} aria-hidden="true">
         {Array.from({ length: ONE_TIME_CODE.digits }, (_, index) => (
-          <div key={index} className={styles.box} data-next={index === value.length}>
+          <div
+            key={index}
+            className={styles.box}
+            data-next={index === Math.min(value.length, ONE_TIME_CODE.digits - 1)}
+          >
             {value[index] ?? (index === value.length ? <span className={styles.caret} /> : null)}
           </div>
         ))}

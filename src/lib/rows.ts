@@ -1504,6 +1504,24 @@ export interface Rows {
     readonly requested_at: string;
     readonly settled_at: string | null;
   };
+  readonly retarget_signals: {
+    readonly event_id: string;
+    readonly signal: string;
+    readonly subject_id: string;
+    readonly person_id: string;
+    readonly occurred_at: string;
+    readonly meta_state: string;
+    readonly meta_tries: number;
+    readonly meta_next_at: string | null;
+    readonly meta_error: string | null;
+    readonly meta_sent_at: string | null;
+    readonly ga4_state: string;
+    readonly ga4_tries: number;
+    readonly ga4_next_at: string | null;
+    readonly ga4_error: string | null;
+    readonly ga4_sent_at: string | null;
+    readonly created_at: string;
+  };
   readonly role_levels: {
     readonly role_id: string;
     readonly area: string;
@@ -2137,6 +2155,10 @@ export interface Rows {
     readonly render_key: string | null;
     readonly renders: number;
     readonly look_shown_at: string | null;
+    readonly ga_client_id: string | null;
+    readonly ga_session_id: string | null;
+    readonly gate_notice: string | null;
+    readonly ad_consent: string | null;
   };
   readonly tryon_sessions: {
     readonly id: string;

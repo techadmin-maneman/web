@@ -29,6 +29,7 @@ In `wrangler.jsonc`, read at startup and checked by the startup guard (`src/conf
 | `CRM_PROVIDER` | `stub` | `stub` | `zoho` |
 | `ENVIRONMENT` | `local` | `staging` | `production` |
 | `FRAPPE_TEST_EMPLOYEES_ONLY` | `false` | `true` | `false` |
+| `GA4_MP_PROVIDER` | `stub` | `ga4` | `ga4` |
 | `GEOCODE_PROVIDER` | `stub` | `google` | `google` |
 | `GOOGLE_ADS_PROVIDER` | `stub` | `google` | `google` |
 | `HR_PROVIDER` | `stub` | `frappe` | `frappe` |
@@ -73,6 +74,7 @@ Set with `wrangler secret put` in each environment (docs/provisioning.md); never
 - `FRAPPE_API_SECRET`
 - `FRAPPE_URL`
 - `FRAPPE_WEBHOOK_SECRET`
+- `GA4_MP_API_SECRET`
 - `GOOGLE_ADS_ACTION_CONSULT_BOOKED`
 - `GOOGLE_ADS_ACTION_CONSULT_DONE`
 - `GOOGLE_ADS_ACTION_FIRST_FIT_PAID`
@@ -189,6 +191,7 @@ In the console, Settings · Rules: kept in D1 (`ops_settings`), in force from th
 | `same_day_booking` | Booking for today | a choice | `{"consultation":"yes","first_fit":"no","service":"yes","replacement":"yes"}` |
 | `working_hours` | Working hours | hour of the day, in India | `{"opens":9,"closes":20}` |
 | `drive_estimate` | Drive estimate | minutes | `{"road_factor":140,"peak_kmh":18,"offpeak_kmh":24,"parking":10,"least":10,"morning_from":8,"morning_to":11,"evening_from":17,"evening_to":21}` |
+| `one_visit_minutes` | Consultation and fit length | minutes | `120` |
 | `technician_radius_km` | Technician radius | km | `10` |
 | `allotment` | Who takes a visit | minutes | `{"overflow":150,"overflow_cost":30,"stockroom_cost":30,"no_piece_cost":90,"share_cost":10}` |
 | `steering` | Times offered to clients | minutes | `{"recommended":3,"drive_cap":30}` |

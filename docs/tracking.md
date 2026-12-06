@@ -1,25 +1,27 @@
 # Tracking: events, campaign tags and campaign links
 
 How a client's first visit, lead, consultation and payments are put down to the channel that brought them, and what
-Google and Meta are told. The decisions are [ADR 0288](decisions/0288-attribution-and-conversions.md); this page is
-the working reference.
+Google and Meta are told. The decisions are [ADR 0288](decisions/0288-attribution-and-conversions.md) and, for the
+try-on, [ADR 0362](decisions/0362-tryon-look-shared.md); this page is the working reference. For marketing the only
+leads are a booking and a call; a try-on is a retargeting signal, never a lead.
 
 ## The events
 
 Each event has one `event_id`. Where a browser copy and a server copy are both sent, they carry the same ID, so Meta
 counts the two once.
 
-| Event                           | Fired from                                                 | Goes to                                                                                                 |
-| ------------------------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `page_view`                     | the browser, every page                                    | GA4                                                                                                     |
-| `tryon_complete`                | the browser, when a try-on look is made                    | GA4                                                                                                     |
-| `whatsapp_click`                | the browser, any link to our WhatsApp                      | GA4; Meta Pixel as `Contact`                                                                            |
-| `call_click`                    | the browser, any `tel:` link                               | GA4 (a key event); Google Ads, imported from GA4 (primary); Meta Pixel as `Contact`                     |
-| `generate_lead` (`lead_submit`) | the browser, /book's first step sent; the server, its lead | GA4 (a key event); Google Ads, imported from GA4 (secondary); Meta Pixel and Conversions API as `Lead`  |
-| `consult_booked`                | the server, a client's first consultation booked           | Meta Conversions API as `Schedule` (`LeadSubmitted` for a chat ad's client); Google Ads (Data Manager)  |
-| `consult_done`                  | the server, a client's first consultation done             | Meta Conversions API as `ConsultationDone` (`QualifiedLead` for a chat ad's client); Google Ads         |
-| `first_fit_paid`                | the server, a first fit's payment captured                 | Meta Conversions API as `Purchase` (physical store, or a chat ad's), its value; Google Ads, its value   |
-| `service_paid`                  | the server, any other payment captured                     | Meta Conversions API as `ServicePaid` (physical store), its value; Google Ads (Data Manager), its value |
+| Event                                                              | Fired from                                                                                                                                          | Goes to                                                                                                 |
+| ------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `page_view`                                                        | the browser, every page                                                                                                                             | GA4                                                                                                     |
+| `try_on_started`, `_gate_shown`, `try_on_claimed`, `try_on_failed` | the browser, each step of the try-on, and a step that failed                                                                                        | GA4 alone, for the funnel: none is a lead or a conversion (ADR 0362)                                    |
+| `tryon_look_shared`                                                | the server, WhatsApp's first receipt for the try-on's look                                                                                          | Meta Conversions API as `TryOnLookShared` (custom); GA4 by the Measurement Protocol. Retargeting only   |
+| `whatsapp_click`                                                   | the browser, any link to our WhatsApp                                                                                                               | GA4; Meta Pixel as `Contact`                                                                            |
+| `call_click`                                                       | the browser, any `tel:` link                                                                                                                        | GA4 (a key event); Google Ads, imported from GA4 (primary); Meta Pixel as `Contact`                     |
+| `generate_lead` (`lead_submit`)                                    | the browser, /book's Book for a proved number in a pincode we serve, once the API says that press counted the lead (ADR 0363); the server, its lead | GA4 (a key event); Google Ads, imported from GA4 (secondary); Meta Pixel and Conversions API as `Lead`  |
+| `consult_booked`                                                   | the server, a client's first consultation booked                                                                                                    | Meta Conversions API as `Schedule` (`LeadSubmitted` for a chat ad's client); Google Ads (Data Manager)  |
+| `consult_done`                                                     | the server, a client's first consultation done                                                                                                      | Meta Conversions API as `ConsultationDone` (`QualifiedLead` for a chat ad's client); Google Ads         |
+| `first_fit_paid`                                                   | the server, a first fit's payment captured                                                                                                          | Meta Conversions API as `Purchase` (physical store, or a chat ad's), its value; Google Ads, its value   |
+| `service_paid`                                                     | the server, any other payment captured                                                                                                              | Meta Conversions API as `ServicePaid` (physical store), its value; Google Ads (Data Manager), its value |
 
 Values are what was paid, before GST, in rupees. The server's events are recorded in `conversions` beside the write
 that brings them about, and sent every five minutes by the cron; a platform that is down is tried again, and never
@@ -30,11 +32,31 @@ A client whose latest Meta ad was a click-to-WhatsApp ad has their booking, cons
 Meta as the chat's (ADR 0345): to the dataset linked to our WhatsApp account, under the ad's click ID, as
 `LeadSubmitted`, `QualifiedLead` and `Purchase`, while a week old at most. Each goes one way or the other, never both.
 
+## A try-on look shared
+
+A try-on is marked for retargeting once its look reaches the person's WhatsApp, as WhatsApp's first receipt for the
+message carrying it says (ADR 0362). It is recorded once a try-on in `retarget_signals` and sent by the cron's
+`retarget_signals` job: to Meta as the custom event `TryOnLookShared` on the Pixel's dataset, under
+`tryon_look_shared.<job ID>`, and to GA4 as `tryon_look_shared` on the visitor's `_ga` client ID, sent with the claim.
+Only for a try-on claimed under the gate's notice `gate-v8` or later, which tells of it (counsel approved it on 3
+December 2026); never for one claimed under `gate-v7` or before, a test record, a person erased or who asked us to stop,
+or a visitor who declined the cookie bar.
+
+| Audience                               | Where | Rule                                                                                              |
+| -------------------------------------- | ----- | ------------------------------------------------------------------------------------------------- |
+| `RT - Try-on look shared 30d, no lead` | Meta  | `TryOnLookShared` in 30 days, leaving out `Lead` and `Contact`                                    |
+| `RT - Try-on look shared 30d, no lead` | GA4   | `tryon_look_shared` in 30 days, leaving out `generate_lead`, `call_click`; shared with Google Ads |
+
+`tryon_look_shared` is not a GA4 key event, and must never be made one: Google Ads would import it as a conversion.
+
 ## Click-to-WhatsApp ads
 
 Meta's Page `1414059831782940` is linked to our WhatsApp number, +91 90345 72990 (WhatsApp account
 `1801537914505774`, in Business Manager `1093720667002018`), and the ad set `120262136366100370`, paused, optimises
-for conversations. A client it brings is put down to it this way:
+for conversations. The number's ID is `1479896471868226`. The dataset linked to the WhatsApp account is
+`1643288730812622` ("Mane Man - WhatsApp chats", made by `POST /1801537914505774/dataset` on 3 December 2026), set as
+`META_CHATS_DATASET_ID`. Site events stay in `4633949850213113`; chat-ad events go to `1643288730812622`. A client it
+brings is put down to it this way:
 
 1. A tap on the ad opens a chat with us. Its first message reaches MSG91's webhook (`/api/hooks/msg91`) with Meta's
    referral: the click ID `ctwa_clid`, the ad `source_id` and its `source_url`.

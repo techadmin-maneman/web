@@ -16,6 +16,7 @@ import { answerAfterHours, AUTO_REPLY } from "../care/after-hours.ts";
 import { fileInbound } from "../care/inbox.ts";
 import { stopByReply } from "./stop-messages.ts";
 import { touchFromChat, type AdReferral } from "../attribution/chat-touch.ts";
+import { lookSharedStatement } from "../attribution/retarget-signals.ts";
 
 export type Inbound =
   | {
@@ -148,12 +149,15 @@ async function recordRefusal(
   return (automatic?.meta.changes ?? 0) + (reply?.meta.changes ?? 0);
 }
 
-/** Marks our message delivered, and read if it was. The first report of each wins. */
+/**
+ * Marks our message delivered, and read if it was. The first report of each wins. A try-on's look so reaching the
+ * phone is recorded as shared, once, for our retargeting audiences (docs/decisions/0362-tryon-look-shared.md).
+ */
 async function recordReceipt(
   { db, now }: InboundContext,
   receipt: Extract<Inbound, { kind: "receipt" }>,
 ): Promise<number> {
-  const results = await db.batch(
+  const [automatic, reply] = await db.batch(
     [
       `UPDATE outbound_messages
        SET delivered_at = COALESCE(delivered_at, ?2),
@@ -164,7 +168,9 @@ async function recordReceipt(
            read_at = CASE WHEN ?3 = 1 THEN COALESCE(read_at, ?2) ELSE read_at END
        WHERE provider_message_id = ?1 AND direction = 'out' AND delivery = 'sent'
          AND (delivered_at IS NULL OR (?3 = 1 AND read_at IS NULL))`,
-    ].map((sql) => db.prepare(sql).bind(receipt.providerMessageId, now.toISOString(), receipt.read ? 1 : 0)),
+    ]
+      .map((sql) => db.prepare(sql).bind(receipt.providerMessageId, now.toISOString(), receipt.read ? 1 : 0))
+      .concat(lookSharedStatement(db, receipt.providerMessageId, now.toISOString())),
   );
-  return results.reduce((changes, result) => changes + result.meta.changes, 0);
+  return (automatic?.meta.changes ?? 0) + (reply?.meta.changes ?? 0);
 }

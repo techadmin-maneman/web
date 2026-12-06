@@ -2,7 +2,7 @@
 // (apps/app/src/booking/steps/shared.tsx). On a phone, in the site header's place, a top bar: the way back where there
 // is one, the flow's name, and the way out to the site. On both, over the step, a bar of the flow's steps, those
 // reached in navy; on a laptop the way back is a link above it. What the step bar shows is said by the step's own line
-// ("Step 2 · Your area"), so the bar is unread.
+// ("Step 2 · Your visit"), so the bar is unread.
 
 import { ICONS } from "@maneman/brand/icons";
 import { Icon } from "@maneman/ui/Icon";
@@ -10,10 +10,8 @@ import { IconButton } from "@maneman/ui/IconButton";
 import { StepProgress } from "@maneman/ui/Progress";
 import { TextButton, TextLink } from "@maneman/ui/TextLink";
 import { header, tryOn } from "../../content/site.ts";
+import { BOOK_STEPS } from "./flow.ts";
 import styles from "./flow-frame.module.css";
-
-/** /book's steps: the name and number, the area, the visit or the list, and the address. */
-export const BOOK_STEPS = 4;
 
 /** The phone's top bar, which the site's header gives way to, named for its flow: /book's by default. */
 export function FlowTop(props: { onBack: (() => void) | null; title?: string }) {
@@ -31,7 +29,7 @@ export function FlowTop(props: { onBack: (() => void) | null; title?: string }) 
 }
 
 /**
- * The step bar, with a laptop's way back above it: /book's four steps by default. `at` null: the way back alone, on a
+ * The step bar, with a laptop's way back above it: /book's three steps by default. `at` null: the way back alone, on a
  * screen that stands outside the steps, as the try-on's error.
  */
 export function FlowSteps(props: { at: number | null; of?: number; onBack: (() => void) | null }) {

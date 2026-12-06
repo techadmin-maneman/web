@@ -20,6 +20,7 @@ export const KEEPING_NOTICES: readonly string[] = [
   "photo-v5",
   "photo-v6",
   "photo-v7",
+  "photo-v8",
 ];
 
 export interface HeldTryOn {

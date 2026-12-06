@@ -58,6 +58,21 @@ Nothing here needs a release. The first two have dates.
       dataset. `maneman.in` is verified for it.
 - [x] **Staging's Meta secrets** (22 November 2026): `META_DATASET_ID`, `META_CAPI_TOKEN`, and the **Offline** view's
       test code as `META_TEST_EVENT_CODE` (four of the five events are offline ones).
+- [ ] **Try-on looks shared** ([ADR 0362](decisions/0362-tryon-look-shared.md), [tracking](tracking.md), "A try-on
+      look shared"):
+  - **GA4's Measurement Protocol secret, production, done:** `GA4_MP_API_SECRET` is set (its name seen in the
+    Worker's secrets, 3 December 2026).
+  - **Owner, staging:** not set (3 December 2026). In GA4 property `565265106`, Admin › Data streams › the staging web
+    stream (`G-4FDVTM1EHH`) › Measurement Protocol API secrets, a secret named `mm-api`; set it as
+    `GA4_MP_API_SECRET` (`npx wrangler secret put GA4_MP_API_SECRET --env staging`). Until it is set staging's GA4
+    signals wait; Meta's go with the conversions' secrets.
+  - **Developer, once each secret is set:** see the first `tryon_look_shared` in GA4 (Realtime on production,
+    DebugView on staging). GA4 answers a wrong secret as it does a right one, so nothing of ours notices one.
+  - **Owner:** keep `tryon_look_shared` off GA4's key events, so Google Ads never imports it as a conversion.
+  - **The audiences, made:** Meta's "RT - Try-on look shared 30d, no lead" (`120262156356970370`) and GA4's "RT -
+    Try-on look shared 30d, no lead" ([tracking](tracking.md), "A try-on look shared"); targeted only once the owner
+    adds them to an ad set or campaign. Meta's "RT - Leads 180d (exclusion)" (`120262135714950370`) now covers `Lead`
+    or `Contact`.
 - [ ] **Click-to-WhatsApp ads' conversions** (ADR 0345):
   - **Meta's side, done** (owner, 2 December 2026): Page `1414059831782940` linked to +91 90345 72990, and the
     click-to-WhatsApp ad set `120262136366100370`, paused, optimising for conversations ([tracking](tracking.md),
@@ -65,17 +80,18 @@ Nothing here needs a release. The first two have dates.
   - **Owner:**
     - a Meta app of type Business in the Mane Man portfolio, asking for `whatsapp_business_management` and
       `whatsapp_business_manage_events`;
-    - a system user given the WhatsApp account `1801537914505774` ("Mane Man - MSG91"), the dataset
-      `4633949850213113` and the app;
+    - a system user given the WhatsApp account `1801537914505774` ("Mane Man - MSG91"), the chats dataset
+      `1643288730812622` and the app;
     - two tokens from it, in `.env.meta-conversions`: one with `whatsapp_business_management` for the dataset lookup,
       used once and then revoked; and one with `whatsapp_business_manage_events` alone, never expiring, for the
       Worker, so a leak of the Worker's cannot change our WhatsApp account;
     - Meta's own reading of events from our chats turned off, or each sale counts twice.
   - **Developer:**
-    - `GET`, then if needed `POST`, `/{waba}/dataset` for the dataset linked to the account, `4633949850213113`
-      unless the lookup says otherwise;
-    - a test event through our own code;
-    - `META_WABA_ID`, `META_CHATS_DATASET_ID` and `META_CHATS_TOKEN` in the same bulk set as Meta's others.
+    - done: `POST /1801537914505774/dataset` made the dataset linked to the account, `1643288730812622` ("Mane Man -
+      WhatsApp chats", 3 December 2026; [tracking](tracking.md)), as the account had none;
+    - done: `META_WABA_ID`, `META_CHATS_DATASET_ID` and `META_CHATS_TOKEN` set on production with Meta's others;
+    - a test event through our own code: the chats dataset has had none yet. Where the chats token cannot reach it,
+      Meta refuses the send, the event goes the main way and ops are told once.
   - **Check:** a ₹100 click-to-WhatsApp ad, tapped from a phone that never wrote to us, shows its click ID in MSG91's
     webhook log and on the chat's touch.
 - [ ] **Converted clients lists** ([ADR 0355](decisions/0355-converted-clients-audiences.md)):
@@ -151,7 +167,7 @@ Each is written up in `docs/verification.md` when it passes. The payment run was
   11. Book and pay one for tomorrow's first window, then cancel: the payment is kept, and the app says so.
   12. Give the client a credit in the console and book a service visit: "Credit covers it"; cancel it more than 24 hours out and the credit comes back.
   13. Read every open alert (RB, "Alerts and the cron"), check Razorpay's webhook deliveries all succeeded, and list every Zoho record the run made, for item 19's clean-up.
-- [ ] **A restore drill** within the month before launch: the three ways back in RB, "Restoring D1", timed again on staging and written up beside the drill of 13 October 2026.
+- [x] **A restore drill** within the month before launch: the three ways back in RB, "Restoring D1", timed again on staging and written up beside the drill of 13 October 2026. Done 6 December 2026, with a Worker rollback (`docs/verification.md`).
 - [ ] **A technician's writes** (item 57): one job each closed in the app as done, partial and no-show, and one reassignment, read back in the console; the done job's consumables out of their kit on the Stock page (ADR 0087).
 - [ ] **The field test** (item 72) with the first technician, on their own phone: it tunes the check-in radius (item 56).
 - [ ] **A try-on on a mid-range Android phone over mobile data**, and staging's `alerts` read after a day (item 91).

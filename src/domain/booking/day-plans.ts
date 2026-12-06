@@ -60,6 +60,7 @@ interface VisitRow extends Located {
   readonly window_start: string;
   readonly window_end: string | null;
   readonly service_minutes: number | null;
+  readonly one_visit: string | null;
 }
 
 interface HoldRow extends Located {
@@ -136,7 +137,7 @@ function statements(
     // A visit is the standard tier's where it names no other (migration 0050).
     db
       .prepare(
-        `SELECT a.technician_id, a.type, a.window_start, a.window_end, s.minutes AS service_minutes, ${PIN}
+        `SELECT a.technician_id, a.type, a.window_start, a.window_end, s.minutes AS service_minutes, a.one_visit, ${PIN}
          FROM appointments a
          LEFT JOIN services s ON s.kind = a.type AND s.tier = ${tierOf("a.tier")} ${VISIT_PLACE}
          WHERE a.deleted_at IS NULL AND ${whoseRows("a.technician_id", whose)}

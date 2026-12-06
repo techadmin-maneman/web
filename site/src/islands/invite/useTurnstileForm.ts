@@ -33,7 +33,7 @@ function personProblems(fields: PersonFields): PersonField[] {
 }
 
 /** What a form says when the API refuses it. */
-function refusal(code: Code): string {
+export function refusal(code: Code): string {
   const { errors } = referral;
   if (code === "rate_limited") return errors.rateLimited;
   if (code === "turnstile_failed") return errors.turnstile;
@@ -174,6 +174,13 @@ export function useTurnstileForm(
     sent(result.body);
   }
 
+  /** Checks the fields without sending: what is wrong is marked, as a press that sends would mark it. */
+  function check(): boolean {
+    if (problems.length === 0) return true;
+    submission.stopAtFields();
+    return false;
+  }
+
   /** Moving on from a step: what it last said no longer stands. */
   function clearFailure() {
     setFailure(null);
@@ -186,6 +193,7 @@ export function useTurnstileForm(
     sending,
     failure,
     clearFailure,
+    check,
     refusedFields,
     personBad,
     box,

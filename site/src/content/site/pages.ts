@@ -3,6 +3,9 @@
 import { capitalised, serviceArea, visitLength } from "../service.ts";
 import { tryOnTeaser } from "./home.ts";
 
+/** What /book says once the code entered no longer proves the number, said the same in both places. */
+const CODE_EXPIRED = "Your WhatsApp code has expired.";
+
 /**
  * The site's own booking page, the referral landing without its invite (docs/decisions/0051-booking-from-the-site.md).
  * The form's words are the landing's (referral.ts); these are the page's own.
@@ -19,16 +22,24 @@ export const booking = {
   /** A phone's one line under the first step's title, in place of the two above (ADR 0265). */
   introShort: `${capitalised(visitLength.consultation)} at your home, completely free.`,
   /**
-   * The page's steps, the name and number first, kept before anything else
-   * (docs/decisions/0116-book-asks-for-the-name-and-number-first.md).
+   * The page's steps. The first proves the number with its code, then asks the pincode
+   * (docs/decisions/0363-the-number-proved-and-the-area-first.md).
    */
   step: "Step {at} · {name}",
-  steps: { you: "About you", area: "Your area", visit: "Your visit", address: "Your address", list: "The list" },
-  /** The first step's button, which keeps the name and number before the pincode is asked. Its arrow keeps to the last word. */
+  steps: { you: "About you", visit: "Your visit", address: "Your address", list: "The list" },
+  /** The first step's last button, once the pincode is one we serve. Its arrow keeps to the last word. */
   start: "Book your free consultation\u00a0→",
+  /** The first step's first button, which keeps the name and number and sends the code; and the visit's. */
   next: "Continue",
+  confirmNumber: "Confirm my number",
+  /** Beside the number once its code is entered. */
+  confirmed: "Confirmed",
+  /** Book, once the code entered no longer proves the number, and no new one could be sent: before why. */
+  codeExpired: CODE_EXPIRED,
+  /** Book, once the code entered no longer proves the number: a new one is on its way. */
+  codeRenewed: `${CODE_EXPIRED} We’ve sent a new one.`,
   saving: "One moment…",
-  /** Beneath the first step, the name and number it kept, and the way back to them. */
+  /** The name and number the first step kept, and the way back to them. */
   bookingFor: "For {name}, +91 {mobile}",
   changeYou: "Change",
   changeYouLabel: "Change your name or number",

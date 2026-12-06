@@ -108,6 +108,17 @@ describe("the production release", () => {
   });
 });
 
+// Each site is rebuilt when what its build reads from the console changes: the words, Care's hours, the one visit's
+// length, which no line names now, and the cities served (docs/decisions/0346-the-sites-visit-lengths.md).
+describe.each([
+  ["publish", "Staging's latest publish, Care's hours, the one visit's length and the cities served"],
+  ["publish-production", "Production's latest publish, Care's hours, the one visit's length and the cities served"],
+])("site-words.yml's %s job", (key, step) => {
+  it("rebuilds the site when ops change how long a one visit is booked for", () => {
+    expect(stepOf(jobOf(workflow("site-words.yml"), key), step).run).toContain(".one_visit_minutes");
+  });
+});
+
 // Production's site takes its words, Care's hours and cities served within the hour, but only into the code production
 // already runs, and never under a release (docs/decisions/0127-publishing-the-words.md).
 describe("site-words.yml's production job", () => {

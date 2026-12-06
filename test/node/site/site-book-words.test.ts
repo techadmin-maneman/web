@@ -2,6 +2,8 @@
 // typed into a line; and the one visit is paid through a Razorpay link (ADR 0269, ADR 0272), never by UPI or in cash.
 
 import { describe, expect, it } from "vitest";
+import { lengthWords } from "@maneman/web-kit/visit-length";
+import { ONE_VISIT_MINUTES } from "../../../src/policy/one-visit.ts";
 import { referral } from "../../../site/src/content/referral.ts";
 import { capitalised, visitLength } from "../../../site/src/content/service.ts";
 import { booking } from "../../../site/src/content/site.ts";
@@ -17,20 +19,28 @@ const strings = (value: unknown): string[] => {
   return [];
 };
 
-/** A line with the site's lengths taken out, so a length left in it was typed. */
+/** A line with the site's lengths taken out, so a length left in it was typed; the one visit's is named by none. */
 const typedIn = (line: string): string =>
-  Object.values(visitLength).reduce(
-    (rest, length) => rest.replaceAll(length, "").replaceAll(capitalised(length), ""),
-    line,
-  );
+  Object.entries(visitLength)
+    .filter(([kind]) => kind !== "oneVisit")
+    .map(([, length]) => length)
+    .reduce((rest, length) => rest.replaceAll(length, "").replaceAll(capitalised(length), ""), line);
 
 describe("/book's lengths", () => {
-  it("are the site's: the phone's short intro and the plan's choices say visitLength", () => {
+  // The one visit's length is ops' to set, so its lines name none (docs/decisions/0346-the-sites-visit-lengths.md).
+  it("are the site's: the phone's short intro and the consultation's choice say visitLength; the one visit's, none", () => {
     expect(booking.introShort).toContain(capitalised(visitLength.consultation));
     expect(referral.consultation.plan.options.map((option) => option.label)).toEqual([
       expect.stringContaining(visitLength.consultation),
-      expect.stringContaining(visitLength.oneVisit),
+      "Consultation and fit",
     ]);
+    const oneVisit = [referral.booked.ready.oneVisit, referral.booked.ready.oneVisitInApp];
+    expect(oneVisit.filter((line) => LENGTH.test(line))).toEqual([]);
+  });
+
+  // A deploy's build lays the console's length over it (scripts/lib/site-words.ts), though no line reads it.
+  it("keep the one visit's length the console begins at, for a build to lay over", () => {
+    expect(visitLength.oneVisit).toBe(lengthWords(ONE_VISIT_MINUTES));
   });
 
   it("are never typed into a line of the page, its form or How it works", () => {

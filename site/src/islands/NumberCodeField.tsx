@@ -1,43 +1,46 @@
 // The WhatsApp code's field, beneath the number it went to (useNumberCode.ts): the shared field, on /book's paper or
-// /try's ink, with each page's own words beneath it.
+// /try's ink, with what is wrong and the way to a new code beneath it.
 
 import "./refs-as-props.ts";
 import { CodeField } from "@maneman/ui/CodeField";
 import { Label } from "@maneman/ui/Field";
+import { InlineMessage } from "@maneman/ui/InlineMessage";
 import { TextButton } from "@maneman/ui/TextLink";
 import { useEffect, useRef } from "preact/hooks";
 import { numberCode as words } from "../content/site.ts";
+import styles from "./NumberCodeField.module.css";
 
-/** A page's classes for the words beneath the field, and for where "Send again" stands. */
+/** A page's class for what is wrong beneath the boxes. */
 export interface CodeFieldClasses {
-  readonly hint: string | undefined;
-  /** The hint's second sentence, why the code is asked, where a form keeps it out of sight. */
-  readonly why?: string | undefined;
   readonly error: string | undefined;
-  readonly again: string | undefined;
 }
 
 export function NumberCodeField(props: {
   idPrefix: string;
-  /** The number as its field shows it, "98100 00000". */
-  mobile: string;
   code: string;
   failure: string | null;
   onInk: boolean;
   classes: CodeFieldClasses;
   onInput: (code: string) => void;
   onAgain: (event: Event) => void;
+  /** False where the page moves focus to the field itself, as each code is sent, rather than as the field appears. */
+  focusOnShow?: boolean;
+  /** Why this code was sent, read with the field as focus comes to it; none for most. */
+  note?: string | null;
 }) {
   const { idPrefix, onInk, classes, failure } = props;
   const field = useRef<HTMLInputElement>(null);
   const bad = failure !== null;
-  const hintId = `${idPrefix}-code-hint`;
   const errorId = `${idPrefix}-code-error`;
+  const noteId = `${idPrefix}-code-note`;
+  const note = props.note ?? null;
+  const describedBy = [note === null ? null : noteId, bad ? errorId : null].filter((id) => id !== null).join(" ");
 
   // The field appears once the code is on its way, and is where the visitor goes next.
+  const focusOnShow = props.focusOnShow ?? true;
   useEffect(() => {
-    field.current?.focus();
-  }, []);
+    if (focusOnShow) field.current?.focus();
+  }, [focusOnShow]);
 
   return (
     <div data-ground={onInk ? "ink" : undefined}>
@@ -47,16 +50,18 @@ export function NumberCodeField(props: {
       <CodeField
         id={`${idPrefix}-code`}
         ref={field}
+        className={styles.field}
         label={words.label}
         value={props.code}
         invalid={bad}
-        describedBy={bad ? `${hintId} ${errorId}` : hintId}
+        describedBy={describedBy === "" ? undefined : describedBy}
         onChange={props.onInput}
       />
-      <p id={hintId} class={classes.hint}>
-        {`${words.sentTo}${props.mobile}.`}
-        <span class={classes.why}>{` ${words.hint}`}</span>
-      </p>
+      {note !== null && (
+        <InlineMessage tone="note" ground={onInk ? "ink" : "paper"} id={noteId} className={classes.error}>
+          {note}
+        </InlineMessage>
+      )}
       <div aria-live="polite">
         {bad && (
           <div id={errorId} class={classes.error}>
@@ -66,7 +71,7 @@ export function NumberCodeField(props: {
       </div>
       <TextButton
         tone={onInk ? "ink" : "plain"}
-        className={classes.again}
+        className={styles.again}
         onClick={(event) => {
           props.onAgain(event);
         }}

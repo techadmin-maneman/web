@@ -59,6 +59,21 @@ const ClaimRequestSchema = z
           "(docs/decisions/0104-the-try-ons-look-on-whatsapp-only.md).",
       }),
     attribution: AttributionSchema,
+    ga_client_id: z
+      .string()
+      .regex(/^\d{1,12}\.\d{9,11}$/)
+      .optional()
+      .openapi({
+        example: "1234567890.1764750000",
+        description:
+          "GA4's ID for this browser, from its _ga cookie, so GA4 is told of the look shared under the visitor who " +
+          "made it (docs/decisions/0362-tryon-look-shared.md). Left out where the visitor declined the cookie bar.",
+      }),
+    ga_session_id: z
+      .string()
+      .regex(/^\d{9,11}$/)
+      .optional()
+      .openapi({ example: "1764750000", description: "GA4's ID for this visit's session, from its stream's cookie." }),
   })
   .strict()
   .openapi("ClaimRequest");
@@ -179,6 +194,7 @@ async function claim(c: Context<AppEnv>, request: z.infer<typeof ClaimRequestSch
 
   if (!(await reserveJob(db, job.id, now))) return { ok: false, code: "job_not_claimable" };
   const visitor = await visitorOf(c);
+  const visit = visitContextOf(c);
   const leadId = await recordClaim(db, {
     job,
     mobileE164,
@@ -186,6 +202,12 @@ async function claim(c: Context<AppEnv>, request: z.infer<typeof ClaimRequestSch
     testRecord: testRecordAtCreation(c.var.config.environment, request.name),
     gateNotice,
     attribution: request.attribution ?? {},
+    // GA4's IDs are kept only for a visitor who did not decline the cookie bar.
+    ga:
+      request.ga_client_id === undefined || request.attribution?.ad_consent === "denied"
+        ? null
+        : { clientId: request.ga_client_id, sessionId: request.ga_session_id ?? null },
+    visitorId: visit.visitorId,
     ipHash: visitor.ipHash,
     requestId,
     now,
@@ -193,11 +215,7 @@ async function claim(c: Context<AppEnv>, request: z.infer<typeof ClaimRequestSch
   log.info("tryon_claimed", { lead_id: leadId, job_id: job.id });
   const personId = await personWithMobile(db, mobileE164);
   if (personId !== null) {
-    await touchForLead(
-      db,
-      { leadId, personId, visit: visitContextOf(c), attribution: request.attribution ?? {}, now },
-      log,
-    );
+    await touchForLead(db, { leadId, personId, visit, attribution: request.attribution ?? {}, now }, log);
   }
 
   await enqueue(c.env.CRM_QUEUE, { lead_id: leadId, request_id: requestId }, { log, ifLost: "sweeper" });

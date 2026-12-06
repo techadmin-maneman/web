@@ -1,7 +1,10 @@
 // The readable copy's parts for how a client reached us and found us, and what Google and Meta were told
 // (./my-data.ts; docs/decisions/0288-attribution-and-conversions.md).
 
-import { day, money, text, time, words, type Part } from "./my-data-fields.ts";
+import { day, money, named, text, time, words, type Part } from "./my-data-fields.ts";
+
+/** The cookie bar's answer, as its buttons put it (site/src/content/site/contact.ts). */
+export const COOKIE_ANSWERS = { granted: "Accepted", denied: "Declined" };
 
 const LEADS_PART: Part = {
   title: "How you reached us",
@@ -51,7 +54,7 @@ const TOUCHES_PART: Part = {
     code_kind: words("Code"),
     declared_channel: words("Where you said you came from, on a call"),
     declared_by: words("Noted by"),
-    ad_consent: words("Your answer about cookies"),
+    ad_consent: named("Your answer about cookies", COOKIE_ANSWERS),
     ad_notice: text("What you were told of our ads"),
     user_agent: text("Your browser"),
     client_ip: text("Your network address"),
@@ -92,6 +95,19 @@ const AD_SENDS_PART: Part = {
   },
 };
 
+const RETARGETING_PART: Part = {
+  title: "What Google and Meta were told of your try-ons",
+  fields: {
+    signal: words("What happened"),
+    occurred_at: time("When"),
+    meta_state: words("Meta"),
+    meta_sent_at: time("Sent to Meta"),
+    ga4_state: words("Google Analytics"),
+    ga4_sent_at: time("Sent to Google Analytics"),
+    created_at: time("Recorded"),
+  },
+};
+
 const AUDIENCES_PART: Part = {
   title: "Google's and Meta's lists of our clients",
   fields: {
@@ -119,6 +135,7 @@ export const ATTRIBUTION_PARTS = {
   touches: TOUCHES_PART,
   attribution: ATTRIBUTION_PART,
   ad_sends: AD_SENDS_PART,
+  retargeting: RETARGETING_PART,
   audiences: AUDIENCES_PART,
   browsers: BROWSERS_PART,
 };

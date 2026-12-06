@@ -37,7 +37,7 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 | Hair profiles | `hair_profiles` | A profile recorded since is lost, and one an erasure blanked since is whole again | Adding the rows since `<T>`: they are only ever added. Erasing again blanks the rest |
 | Purchase orders | `purchase_orders`, `po_lines`, `receipts`, `receipt_lines`, `supplier_claims`, `custom_orders` | An order drafted since is gone, one approved, sent, received or cancelled since goes back to where it stood, a receipt since is lost with the stock it brought, and a claim or custom order since is gone or back at its earlier step | Adding the rows since `<T>`, and each order's, claim's and custom order's state from the audit log and Razorpay |
 | Stock | `stock_movements`, `stock_places`, `stock_lots`, `stock_lot_moves`, `stock_transfers`, `stock_units`, `stock_unit_events`, `piece_returns` | A delivery, transfer, count or loss recorded since, or a job's use, is lost, so what each place holds is wrong; a hub or stockroom added or changed since goes back, and each piece is where it was | Adding the rows since `<T>`, and setting each unit where its latest line of history puts it |
-| Where clients came from, and what Google and Meta were told | `visitors`, `touches`, `person_attribution`, `conversions`, `audience_members` | A visit, chat or call since is not put down to its channel, what a client told ops is gone, a conversion recorded since is never sent, and a client fitted since joins no list of our clients | Adding the touches, conversions and list members since `<T>` from the copy, then bringing each person's attribution up to date from their touches |
+| Where clients came from, and what Google and Meta were told | `visitors`, `touches`, `person_attribution`, `conversions`, `retarget_signals`, `audience_members` | A visit, chat or call since is not put down to its channel, what a client told ops is gone, a conversion or a look shared since is never sent, and a client fitted since joins no list of our clients | Adding the touches, conversions, looks shared and list members since `<T>` from the copy, then bringing each person's attribution up to date from their touches |
 | Referrals and credits | `referral_codes`, `referral_attributions`, `credit_ledger`, `waitlist_entries`, `referral_channels`, `channel_attributions`, `partner_payouts`, `spend_entries`, `campaign_links` | A credit, a grant, a partner, a partner's payment, an entry of spend, a campaign link or a place on a waitlist disappears | The rows since `<T>`. `credit_ledger` is only ever added to |
 | Ops' settings and what we sell | `ops_settings`, `price_book`, `po_letterhead`, `standard_costs`, `targets`, `services`, `packages`, `slot_times`, `serviceable_pincodes`, `technician_leave`, `leave_requests`, `technician_hours`, `visit_blackouts`, `city_blackouts`, `cities`, `city_prices`, `city_settings`, `gst_registrations`, `zones`, `consumables`, `hair_systems`, `consumable_usage`, `suppliers`, `supplier_items`, `qc_points`, `checklist_items`, `partial_reasons`, `lost_reasons`, `not_fitted_reasons`, `failure_reasons`, `pay_grades`, `visit_pay_rates`, `word_versions`, `site_word_publishes` | A price, package, service, rule, area, day's times, day off, consumable, supplier, job-sheet list, pay rate or wording set since goes back | Setting it again in the console, which audits it |
 | Staff and access | `staff`, `staff_service_tokens`, `staff_access_mode`, `roles`, `role_levels`, `staff_roles` | Someone taken off the Staff list since, or a role taken back, is let in again | Setting it again on the Staff page, before anything else |
@@ -189,6 +189,7 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 - [refunds](#refunds): The mirror of Razorpay's refunds, and where each stands in Books (ADR 0044).
 - [remedies](#remedies): Free service visits Customer Care gave a client, with why: given within the limit, or awaiting a manager (ADR 0143).
 - [reschedule_requests](#reschedule_requests): A technician's ask that ops move a visit, with why, open until ops settle it or the visit moves, closes or is called off (ADR 0249).
+- [retarget_signals](#retarget_signals): Each try-on whose look reached the person's WhatsApp, recorded once for Meta and GA4 to retarget, never as a lead, and each platform's send (ADR 0362).
 - [role_levels](#role_levels): Each of the business's own roles' level in each area it reaches (ADR 0335).
 - [roles](#roles): The business's own roles, each named, and who made and last changed it; the built-in ones are the release's (ADR 0335).
 - [serviceable_pincodes](#serviceable_pincodes): Every NCR pincode, its area and city, and whether and since when we serve it (ADR 0048, ADR 0061).
@@ -3227,6 +3228,38 @@ Indexes:
 
 - `reschedule_requests_open`: unique on (`appointment_id`), where `settled_at IS NULL`
 
+## retarget_signals
+
+Each try-on whose look reached the person's WhatsApp, recorded once for Meta and GA4 to retarget, never as a lead, and each platform's send (ADR 0362).
+
+Made by `0253_tryon_look_shared.sql`.
+
+| Column | Type | May be empty | Default | Key | What it holds |
+| --- | --- | --- | --- | --- | --- |
+| `event_id` | TEXT | no |  | primary key | The ID each platform is sent. |
+| `signal` | TEXT | no |  |  |  |
+| `subject_id` | TEXT | no |  |  | The try-on's first look: a second look of the same photograph is the same signal. |
+| `person_id` | TEXT | no |  | → `people.id` |  |
+| `occurred_at` | TEXT | no |  |  | When WhatsApp first reported the look delivered (or read). |
+| `meta_state` | TEXT | no |  |  | Each platform's send: waiting, sent, given up after its tries, or not for it (with why). |
+| `meta_tries` | INTEGER | no | `0` |  |  |
+| `meta_next_at` | TEXT | yes |  |  |  |
+| `meta_error` | TEXT | yes |  |  |  |
+| `meta_sent_at` | TEXT | yes |  |  |  |
+| `ga4_state` | TEXT | no |  |  |  |
+| `ga4_tries` | INTEGER | no | `0` |  |  |
+| `ga4_next_at` | TEXT | yes |  |  |  |
+| `ga4_error` | TEXT | yes |  |  |  |
+| `ga4_sent_at` | TEXT | yes |  |  |  |
+| `created_at` | TEXT | no |  |  |  |
+
+Indexes:
+
+- `retarget_signals_by_person`: on (`person_id`)
+- `retarget_signals_ga4_due`: on (`ga4_next_at`), where `ga4_state = 'pending'`
+- `retarget_signals_meta_due`: on (`meta_next_at`), where `meta_state = 'pending'`
+- A `UNIQUE` constraint: unique on (`signal`, `subject_id`)
+
 ## role_levels
 
 Each of the business's own roles' level in each area it reaches (ADR 0335).
@@ -4392,7 +4425,7 @@ Indexes:
 
 One try-on render: the photograph, the look, the provider's job and the result (ADR 0014, ADR 0015).
 
-Made by `0003_tryon.sql`; changed by `0037_cron_indexes.sql`, `0045_kept_try_ons.sql`, `0074_number_codes.sql`, `0171_tryon_on_youcam.sql`, `0221_refused_messages.sql`.
+Made by `0003_tryon.sql`; changed by `0037_cron_indexes.sql`, `0045_kept_try_ons.sql`, `0074_number_codes.sql`, `0171_tryon_on_youcam.sql`, `0221_refused_messages.sql`, `0253_tryon_look_shared.sql`, `0254_tryon_ad_consent.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -4438,6 +4471,10 @@ Made by `0003_tryon.sql`; changed by `0037_cron_indexes.sql`, `0045_kept_try_ons
 | `render_key` | TEXT | yes |  |  | A sha256 over the photograph's own bytes, the look and the references' version. |
 | `renders` | INTEGER | no | `0` |  | The renders YouCam took for the job: one more is made when its model fails or runs out of time. |
 | `look_shown_at` | TEXT | yes |  |  | When the client app showed a look WhatsApp refused, once, after sign-in; null until then, or for a look delivered. |
+| `ga_client_id` | TEXT | yes |  |  |  |
+| `ga_session_id` | TEXT | yes |  |  |  |
+| `gate_notice` | TEXT | yes |  |  | The gate's notice the claim agreed to (src/config/notices.ts); null for a job claimed before this release. |
+| `ad_consent` | TEXT | yes |  |  | The cookie bar's answer at the claim: what the page sent, or denied where its browser had declined already and the page did not say it has since accepted; null where neither, or for a job claimed before this release. |
 
 Indexes:
 

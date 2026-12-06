@@ -1,8 +1,12 @@
 // The words the Words page published for an environment, which the site's build lays over its copy
 // (docs/decisions/0127-publishing-the-words.md): read from that environment's own site, past Access on staging. A
 // build that cannot read them stops, so a deploy never puts the code's wording back over what was published. With
-// them come Customer Care's times, which the site gives as its opening hours, and the cities ops serve, which have the
-// site's city pages (docs/decisions/0325-search-pages-and-opening-hours.md).
+// them come Customer Care's times, which the site gives as its opening hours; the cities ops serve, which have the
+// site's city pages (docs/decisions/0325-search-pages-and-opening-hours.md); and how long ops book a consultation and
+// fit in one visit for, which the build lays over the site's own length for it, though no line names it now
+// (docs/decisions/0346-the-sites-visit-lengths.md, decision 4).
+
+import { lengthWords } from "../../packages/web-kit/visit-length.ts";
 
 /** Where each environment's site answers, mm-api behind it. A local build lays nothing over the copy. */
 export const SITE_ORIGINS: Readonly<Record<string, string>> = {
@@ -60,7 +64,7 @@ export async function fetchSiteBuild(
     Object.entries(body.words).filter((entry): entry is [string, string] => typeof entry[1] === "string"),
   );
   return {
-    words,
+    words: { ...words, ...oneVisitLine(body.one_visit_minutes) },
     careTimes: careTimesOf(body.care_times),
     cities: await servedCities(origin, env, fetcher),
   };
@@ -85,6 +89,13 @@ async function servedCities(
 
 const isMinuteOfDay = (value: unknown): value is number =>
   typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= 24 * 60;
+
+/** The one visit's length line, by its key in src/config/words.json, where the API gave a length; else none. */
+function oneVisitLine(minutes: unknown): Record<string, string> {
+  return typeof minutes === "number" && Number.isInteger(minutes) && minutes > 0
+    ? { "site:service/visitLength.oneVisit": lengthWords(minutes) }
+    : {};
+}
 
 /** Care's times, where the API gave two minutes of the day in order; else none, and the site keeps its own. */
 function careTimesOf(value: unknown): CareTimes | null {

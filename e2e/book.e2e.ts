@@ -1,21 +1,24 @@
 // The site's own booking page against a mocked API, so every answer the API can give is covered
 // (docs/decisions/0051-booking-from-the-site.md): the name and number first, the visit, the one visit and its
-// codes. Invites and the waitlist are ./book-invites.e2e.ts, the refusals and the date strip ./book-errors.e2e.ts,
-// the shared answers ./book-fixtures.ts; e2e/book-api.e2e.ts books against the real local API.
+// codes. The number's WhatsApp code and Book are ./book-number.e2e.ts, invites and the waitlist
+// ./book-invites.e2e.ts, the refusals and the date strip ./book-errors.e2e.ts, the shared answers ./book-fixtures.ts;
+// e2e/book-api.e2e.ts books against the real local API.
 
 import type { Page } from "@playwright/test";
 import { axeViolations } from "./a11y.ts";
 import { fillAddress } from "./address-form.ts";
 import * as siteCopy from "../site/src/content/site.ts";
 import * as referralCopy from "../site/src/content/referral.ts";
-import { bookWithCode, enterNumberCode, expect, NUMBER_CODE, NUMBER_CODE_ID, test, visit } from "./support.ts";
+import { enterNumberCode, expect, NUMBER_CODE_ID, test, visit } from "./support.ts";
 import {
   SERVED,
   BOOKED,
   mockApi,
   CONSULTATION_CONSENT,
   leaveDetails,
+  keepAndProve,
   checkPincode,
+  bookServed,
   openAtPincode,
   openForm,
   toAddress,
@@ -23,7 +26,10 @@ import {
   continueAndBook,
   bookHere,
   leadCalls,
+  servedCalls,
   AGREE_TERMS,
+  leadsCounted,
+  fillFirstStep,
   answerOpen,
   openDays,
 } from "./book-fixtures.ts";
@@ -58,28 +64,57 @@ test("asks Cloudflare for nothing until the visitor starts on the form", async (
 });
 
 // Twelve fields stood between the visitor and the button, the name and number last, so anyone who stopped halfway
-// left nothing behind (docs/decisions/0116-book-asks-for-the-name-and-number-first.md).
-test("keeps the name and number first, then asks for the area, the visit and the address, a step at a time", async ({
+// left nothing behind (docs/decisions/0116-book-asks-for-the-name-and-number-first.md). Then the ads counted every
+// number as a Lead, wherever it was: now the pincode opens once the WhatsApp code proves the number, and Book, for a
+// pincode we serve, is the Lead (docs/decisions/0363-the-number-proved-and-the-area-first.md).
+test("keeps the name and number at Continue, proves the number, then asks the area; the visit and the address follow", async ({
   page,
 }) => {
   const requests = await mockApi(page);
   const leads = await leadCalls(page);
+  const served = await servedCalls(page);
   await visit(page, "/book");
 
   await expect(page.getByText("Step 1 · About you")).toBeVisible();
   await expect(page.getByLabel(referralCopy.referral.pincode.label)).toHaveCount(0);
   expect(await axeViolations(page)).toEqual([]);
-  await leaveDetails(page);
+  await fillFirstStep(page);
+  await page.getByRole("button", { name: siteCopy.booking.next }).click();
 
+  // Continue keeps the lead before the code, and tells the ads nothing.
+  await expect(page.getByLabel(siteCopy.numberCode.label)).toBeFocused();
   expect(leads).toHaveLength(1);
   const lead = leads[0]?.postDataJSON() as Record<string, unknown>;
-  expect(lead).toMatchObject({ name: "Test Visitor", mobile: "9810000000", consent: true });
+  expect(lead).toMatchObject({ name: "Test Visitor", mobile: "9810000000", consent: true, terms: true });
+  expect(lead).not.toHaveProperty("event_id");
   expect(lead.turnstile_token).toBeTruthy();
-  await expect(page.getByText("For Test Visitor, +91 98100 00000")).toBeVisible();
-  await expect(page.getByText("Step 2 · Your area")).toBeVisible();
+  await expect(page.getByLabel(referralCopy.referral.pincode.label)).toHaveCount(0);
+  expect(await axeViolations(page)).toEqual([]);
+
+  await enterNumberCode(page, siteCopy.booking.confirmNumber);
+  await expect(page.getByLabel(referralCopy.referral.pincode.label)).toBeFocused();
+  // The name and number read as set, and the boxes they were given with go.
+  await expect(page.getByRole("textbox", { name: siteCopy.tryOn.gate.name })).toHaveCount(0);
+  await expect(page.getByText("+91 98100 00000")).toBeVisible();
+  await expect(page.getByRole("checkbox", { name: AGREE_TERMS })).toHaveCount(0);
+  expect(await axeViolations(page)).toEqual([]);
 
   await checkPincode(page, SERVED.pincode);
-  await expect(page.getByText("Step 3 · Your visit")).toBeVisible();
+  await expect(page.getByText("Step 1 · About you")).toBeVisible();
+  expect(served).toHaveLength(0);
+  expect(await leadsCounted(page)).toEqual([]);
+  expect(await axeViolations(page)).toEqual([]);
+  await bookServed(page);
+
+  const book = served[0]?.postDataJSON() as Record<string, unknown>;
+  expect(served).toHaveLength(1);
+  expect(book).toEqual({
+    mobile: "9810000000",
+    number_code_id: NUMBER_CODE_ID,
+    pincode: SERVED.pincode,
+    event_id: expect.any(String),
+  });
+  await expect.poll(() => leadsCounted(page)).toEqual([{ page: "book", event_id: book.event_id }]);
   await expect(page.getByLabel(siteCopy.tryOn.gate.name, { exact: true })).toHaveCount(0);
   await toAddress(page);
   await expect(page.getByLabel(siteCopy.tryOn.gate.name, { exact: true })).toHaveCount(0);
@@ -88,24 +123,28 @@ test("keeps the name and number first, then asks for the area, the visit and the
   await fillAndBook(page);
 
   await expect(page.getByText(referralCopy.referral.booked.label, { exact: true })).toBeVisible();
-  expect(requests[0]?.postDataJSON()).toMatchObject({ name: "Test Visitor", mobile: "9810000000", consent: true });
+  expect(requests[0]?.postDataJSON()).toMatchObject({
+    name: "Test Visitor",
+    mobile: "9810000000",
+    consent: true,
+    number_code_id: NUMBER_CODE_ID,
+  });
   // A laptop says where else the booking shows; a phone keeps it out of sight, Open the app saying it (ADR 0265).
   const wide = !narrow(page.viewportSize()?.width);
   await expect(page.getByText(referralCopy.referral.booked.appHint)).toBeVisible({ visible: wide });
 });
 
 // A resident came from their society's poster and had to type the pincode the poster was for.
-test("checks the pincode a society's link brings, once the name and number are kept", async ({ page }) => {
+test("checks the pincode a society's link brings, once the number is proved", async ({ page }) => {
   await mockApi(page);
   await visit(page, `/book?utm_source=society&utm_medium=offline&soc=GV2345&pincode=${SERVED.pincode}`);
   // The tags never read it: the address keeps only the campaign's.
   expect(new URL(page.url()).searchParams.has("pincode")).toBe(false);
-  await page.getByLabel(siteCopy.tryOn.gate.name).fill("Test Visitor");
-  await page.getByLabel(siteCopy.tryOn.gate.mobile).fill("9810000000");
-  await page.getByRole("checkbox", { name: AGREE_TERMS }).check();
-  await page.getByRole("button", { name: siteCopy.booking.start }).click();
-  await expect(page.getByText("Step 3 · Your visit")).toBeVisible();
+  await fillFirstStep(page);
+  await page.getByRole("button", { name: siteCopy.booking.next }).click();
+  await enterNumberCode(page, siteCopy.booking.confirmNumber);
   await expect(page.getByRole("heading", { level: 2, name: new RegExp(SERVED.area) })).toBeVisible();
+  await expect(page.getByRole("button", { name: siteCopy.booking.start })).toBeVisible();
 });
 
 // A visitor who knows their area by its name, not its pincode, could go no further (ADR 0347).
@@ -131,11 +170,11 @@ test("offers the served areas a typed name matches, and checks the pincode of th
   await expect(areas.getByRole("option")).toHaveCount(2);
   await expect(areas.getByRole("option").nth(1)).toContainText(SERVED.pincode);
   await areas.getByRole("option").nth(1).click();
-  await expect(page.getByText("Step 3 · Your visit")).toBeVisible();
+  await expect(page.getByRole("button", { name: siteCopy.booking.start })).toBeVisible();
 
   // Check on a name in several pincodes opens their list again, with nothing said over it; on a name too short to
   // search, more of it is asked for; on a name nothing matches, the pincode.
-  await page.goBack();
+  await page.getByRole("button", { name: referralCopy.referral.pincode.changeLabel }).click();
   await box.fill("golf");
   await expect(areas).toBeVisible();
   await page.getByRole("button", { name: referralCopy.referral.pincode.check }).click();
@@ -148,10 +187,10 @@ test("offers the served areas a typed name matches, and checks the pincode of th
   await page.getByRole("button", { name: referralCopy.referral.pincode.check }).click();
   await expect(page.getByText(referralCopy.referral.pincode.noArea)).toBeVisible();
 
-  // A name in one pincode alone is checked as that pincode, as if typed.
+  // A name in one pincode alone is checked as that pincode, as if typed, and Book goes on with it.
   await box.fill("sohna");
   await page.getByRole("button", { name: referralCopy.referral.pincode.check }).click();
-  await expect(page.getByText("Step 3 · Your visit")).toBeVisible();
+  await bookServed(page);
 });
 
 // Check judged a name by the eight areas its list shows: past them, a ninth in another pincode was never seen, and
@@ -178,7 +217,7 @@ test("opens the list for a name whose areas are in two pincodes, though only the
   await box.fill("dlf");
   await page.getByRole("button", { name: referralCopy.referral.pincode.check }).click();
   await expect(page.getByRole("listbox", { name: referralCopy.referral.pincode.places })).toBeVisible();
-  await expect(page.getByText("Step 3 · Your visit")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: siteCopy.booking.start })).toHaveCount(0);
 });
 
 // The areas could not be read at the first name typed: the next letters ask again, rather than finding none for good.
@@ -202,56 +241,27 @@ test("asks again for the served areas after a failure", async ({ page }) => {
   await expect(areas.getByRole("option")).toHaveCount(1);
 });
 
-test("Change returns to the name and number as typed, and the same again is not kept twice", async ({ page }) => {
-  await mockApi(page);
-  const leads = await leadCalls(page);
-  // A laptop's visit step names who it is for, two steps on from them; a phone's opens on its banner, so it changes
-  // them from the area step.
-  if (narrow(page.viewportSize()?.width)) await openAtPincode(page);
-  else await openForm(page);
-
-  await page.getByRole("button", { name: siteCopy.booking.changeYouLabel }).click();
-  await expect(page.getByText("Step 1 · About you")).toBeFocused();
-  await expect(page.getByLabel(siteCopy.tryOn.gate.name)).toHaveValue("Test Visitor");
-  await expect(page.getByLabel(siteCopy.tryOn.gate.mobile)).toHaveValue("98100 00000");
-  await page.getByRole("button", { name: siteCopy.booking.start }).click();
-  await expect(page.getByLabel(referralCopy.referral.pincode.label)).toBeFocused();
-  expect(leads).toHaveLength(1);
-
-  await page.getByRole("button", { name: siteCopy.booking.changeYouLabel }).click();
-  await page.getByLabel(siteCopy.tryOn.gate.mobile).fill("9810000001");
-  await page.getByRole("button", { name: siteCopy.booking.start }).click();
-  await expect(page.getByText("For Test Visitor, +91 98100 00001")).toBeVisible();
-  expect(leads).toHaveLength(2);
-});
-
 // A reload on any step after the first opened the name and number again, empty, with the history still past them.
 test("a reload resumes the step it was on, the name and number kept, and Back still steps back", async ({ page }) => {
   await mockApi(page);
   const leads = await leadCalls(page);
-  await openAtPincode(page);
+  const served = await servedCalls(page);
+  await openForm(page);
 
   await page.reload();
-  await expect(page.getByText("For Test Visitor, +91 98100 00000")).toBeVisible();
-  await expect(page.getByLabel(referralCopy.referral.pincode.label)).toBeFocused();
-  await checkPincode(page, SERVED.pincode);
-  await expect(page.getByText("Step 3 · Your visit")).toBeVisible();
-
-  await page.reload();
-  await expect(page.getByText("Step 3 · Your visit")).toBeVisible();
+  await expect(page.getByText("Step 2 · Your visit")).toBeVisible();
   // The visit step names who it is for on a laptop; a phone's opens on the area's banner (ADR 0265).
   if (!narrow(page.viewportSize()?.width)) {
     await expect(page.getByText("For Test Visitor, +91 98100 00000")).toBeVisible();
   }
   await page.goBack();
-  await expect(page.getByLabel(referralCopy.referral.pincode.label)).toBeFocused();
-  await page.goBack();
-  await expect(page.getByLabel(siteCopy.tryOn.gate.name)).toHaveValue("Test Visitor");
+  await expect(page.getByText("+91 98100 00000")).toBeVisible();
+  await expect(page.getByRole("button", { name: siteCopy.booking.start })).toBeVisible();
   expect(leads).toHaveLength(1);
 
   await page.goForward();
-  await page.goForward();
   await continueAndBook(page);
+  expect(served).toHaveLength(1);
   await expect(page.getByText(referralCopy.referral.booked.label, { exact: true })).toBeVisible();
   await page.reload();
   await expect(page.getByText("Step 1 · About you")).toBeVisible();
@@ -276,8 +286,9 @@ test("a number with +91, 91, 0 or 0091 in front books its own ten digits, pasted
   }
   await expect(page.getByRole("checkbox", { name: CONSULTATION_CONSENT })).toBeChecked();
   await page.getByRole("checkbox", { name: AGREE_TERMS }).check();
-  await page.getByRole("button", { name: siteCopy.booking.start }).click();
+  await keepAndProve(page);
   await checkPincode(page, SERVED.pincode);
+  await bookServed(page);
   await continueAndBook(page);
 
   await expect(
@@ -328,11 +339,11 @@ test("a served pincode books, and asks nothing of where the hair loss is", async
   await openAtPincode(page);
   await checkPincode(page, SERVED.pincode);
   await expect(page.getByText("We come to Sector 65")).toBeVisible();
+  await bookServed(page);
 
   await toAddress(page);
-  await fillAddress(page);
   await expect(page.getByRole("radio", { name: "Receding front", exact: true })).toHaveCount(0);
-  await bookWithCode(page);
+  await fillAndBook(page);
 
   await expect(page.getByText(referralCopy.referral.booked.label, { exact: true })).toBeVisible();
   const sent = requests[0]?.postDataJSON() as Record<string, unknown>;
@@ -362,8 +373,8 @@ test("offers the consultation and fit in one visit, and says what it holds", asy
 
   const plan = page.getByRole("group", { name: referralCopy.referral.consultation.plan.legend });
   await expect(plan.getByRole("radio")).toHaveCount(2);
-  await plan.getByRole("radio", { name: "Consultation and fit · 2.5 hours" }).check();
-  await expect(plan.getByRole("radio", { name: "Consultation and fit · 2.5 hours" })).toBeChecked();
+  await plan.getByRole("radio", { name: "Consultation and fit" }).check();
+  await expect(plan.getByRole("radio", { name: "Consultation and fit" })).toBeChecked();
   await expect(page.getByText(referralCopy.referral.consultation.plan.oneVisitNote)).toBeVisible();
   // When it starts, a laptop's alone; a phone's note says only how it is paid (ADR 0269).
   const when = page.getByText(/^Starts in the morning or the afternoon\./);
@@ -375,14 +386,9 @@ test("offers the consultation and fit in one visit, and says what it holds", asy
 
   await toAddress(page);
   await fillAddress(page);
-  await page.getByRole("button", { name: referralCopy.referral.consultation.submitOneVisit }).click();
-
-  // Nothing is booked for the number until the WhatsApp code sent to it is entered.
-  await expect(page.getByText("Sent on WhatsApp to +91 98100 00000.", { exact: false })).toBeVisible();
-  await expect(page.getByLabel(siteCopy.numberCode.label)).toBeFocused();
-  expect(requests).toHaveLength(0);
   expect(await axeViolations(page)).toEqual([]);
-  await enterNumberCode(page, "Confirm and book");
+  // The first step proved the number, so the booking goes with its code.
+  await page.getByRole("button", { name: referralCopy.referral.consultation.submitOneVisit }).click();
 
   await expect(page.getByText(referralCopy.referral.booked.label, { exact: true })).toBeVisible();
   const sent = requests[0]?.postDataJSON() as Record<string, unknown>;
@@ -398,7 +404,7 @@ test("says the one visit is paid in the app before the fit, where it is", async 
   const words = referralCopy.referral;
   await page
     .getByRole("group", { name: words.consultation.plan.legend })
-    .getByRole("radio", { name: "Consultation and fit · 2.5 hours" })
+    .getByRole("radio", { name: "Consultation and fit" })
     .check();
   await expect(page.getByText(words.consultation.plan.oneVisitInAppNote)).toBeVisible();
   await expect(page.getByText(words.consultation.plan.oneVisitNote)).toHaveCount(0);
@@ -406,54 +412,20 @@ test("says the one visit is paid in the app before the fit, where it is", async 
   await toAddress(page);
   await fillAddress(page);
   await page.getByRole("button", { name: words.consultation.submitOneVisit }).click();
-  await enterNumberCode(page, "Confirm and book");
   await expect(page.getByText(words.booked.ready.oneVisitInApp)).toBeVisible();
 });
 
-test("books the one visit only with the right WhatsApp code", async ({ page }) => {
-  const requests = await mockApi(page, { consultation: { status: 201, body: { ...BOOKED, one_visit: true } } });
-  const verified: unknown[] = [];
-  await page.route("**/api/number-code/verify", (route) => {
-    verified.push(route.request().postDataJSON());
-    const right = verified.length > 1;
-    return route.fulfill({ json: right ? { verified: true } : { verified: false, attempts_left: 4 } });
-  });
-  await openForm(page);
-  await page
-    .getByRole("group", { name: referralCopy.referral.consultation.plan.legend })
-    .getByRole("radio", { name: "Consultation and fit · 2.5 hours" })
-    .check();
-  await toAddress(page);
-  await fillAddress(page);
-  await page.getByRole("button", { name: referralCopy.referral.consultation.submitOneVisit }).click();
-
-  await page.getByLabel(siteCopy.numberCode.label).fill("111111");
-  await page.getByRole("button", { name: referralCopy.referral.consultation.confirm }).click();
-  await expect(page.getByText("That code didn’t match. 4 tries left.")).toBeVisible();
-  expect(requests).toHaveLength(0);
-
-  await page.getByLabel(siteCopy.numberCode.label).fill(NUMBER_CODE);
-  await page.getByRole("button", { name: referralCopy.referral.consultation.confirm }).click();
-  await expect(page.getByText(referralCopy.referral.booked.label, { exact: true })).toBeVisible();
-  expect(verified).toEqual([
-    { code_id: NUMBER_CODE_ID, code: "111111" },
-    { code_id: NUMBER_CODE_ID, code: NUMBER_CODE },
-  ]);
-  expect(requests).toHaveLength(1);
-});
-
-/** Books the one visit on /book with the code typed. */
+/** Books the one visit on /book with the discount code typed. */
 async function bookOneVisitWithCode(page: Page, code: string): Promise<void> {
   await openForm(page);
   await page
     .getByRole("group", { name: referralCopy.referral.consultation.plan.legend })
-    .getByRole("radio", { name: "Consultation and fit · 2.5 hours" })
+    .getByRole("radio", { name: "Consultation and fit" })
     .check();
   await toAddress(page);
   await page.getByLabel(referralCopy.referral.consultation.code.label).fill(code);
   await fillAddress(page);
   await page.getByRole("button", { name: referralCopy.referral.consultation.submitOneVisit }).click();
-  await enterNumberCode(page, "Confirm and book");
 }
 
 // A discount code for the one visit, on /book only (docs/decisions/0108-discount-codes.md), which no board draws.
@@ -519,7 +491,7 @@ test("offers the one visit the morning and the afternoon, never the evening, and
   const windows = page.getByRole("group", { name: referralCopy.referral.consultation.window });
   await windows.getByRole("radio", { name: /Evening/ }).check();
 
-  await plan.getByRole("radio", { name: "Consultation and fit · 2.5 hours" }).check();
+  await plan.getByRole("radio", { name: "Consultation and fit" }).check();
   await expect(windows.getByRole("radio")).toHaveCount(2);
   await expect(windows.getByText("Evening")).toHaveCount(0);
   await expect(windows.getByRole("radio", { name: /Morning/ })).toBeChecked();
@@ -531,38 +503,6 @@ test("offers the one visit the morning and the afternoon, never the evening, and
   await continueAndBook(page);
   await expect(page.getByText(referralCopy.referral.booked.label, { exact: true })).toBeVisible();
   expect(requests[0]?.postDataJSON() as Record<string, unknown>).not.toHaveProperty("one_visit");
-});
-
-// Someone who gave their name and number at the try-on was asked for them again, and a booking left them to sign in
-// to the app with another code (ADR 0214).
-test("starts from the try-on's name and number, and a booking for the number it proved goes on into the app signed in", async ({
-  page,
-}) => {
-  const challenge = "3f2b8c1e-9a4d-4e7b-8c2a-1d5e6f7a8b9c";
-  await page.addInitScript(() => {
-    const visitor = { name: "Test Visitor", mobile: "9810000000", proof: "5a1e0000-0000-4000-8000-00000000c0de" };
-    sessionStorage.setItem("mm_visitor", JSON.stringify(visitor));
-  });
-  await mockApi(page);
-  const handedOver: unknown[] = [];
-  await page.route("**/api/number-code/sign-in", (route) => {
-    handedOver.push(route.request().postDataJSON());
-    return route.fulfill({ status: 201, json: { challenge_id: challenge, code: "123456" } });
-  });
-  await visit(page, "/book");
-  await expect(page.getByLabel(siteCopy.tryOn.gate.name)).toHaveValue("Test Visitor");
-  await expect(page.getByLabel(siteCopy.tryOn.gate.mobile)).toHaveValue("98100 00000");
-  await page.getByRole("checkbox", { name: AGREE_TERMS }).check();
-
-  await page.getByRole("button", { name: siteCopy.booking.start }).click();
-  await checkPincode(page, SERVED.pincode);
-  const leaving = page.waitForRequest((request) => request.isNavigationRequest() && request.url().includes("app."));
-  await toAddress(page);
-  await fillAddress(page);
-  // The number the try-on proved is not asked for again.
-  await page.getByRole("button", { name: referralCopy.referral.consultation.submit }).click();
-  expect(new URL((await leaving).url()).origin).toMatch(/^http:\/\/app\.localhost:\d+$/);
-  expect(handedOver).toEqual([{ code_id: "5a1e0000-0000-4000-8000-00000000c0de", mobile: "9810000000" }]);
 });
 
 // A number we know that had nothing booked is told why: no "Booked", no calendar, no day but its own consultation's.
@@ -598,48 +538,6 @@ for (const [reason, consultation] of Object.entries(KNOWN)) {
   });
 }
 
-// A proof the tab kept that the API no longer takes is forgotten, so the next press asks a new code (ADR 0285).
-test("a kept proof that has run out is refused once, then a new code is asked and books", async ({ page }) => {
-  await page.addInitScript(() => {
-    if (sessionStorage.getItem("seeded") !== null) return;
-    sessionStorage.setItem("seeded", "1");
-    const visitor = { name: "Test Visitor", mobile: "9810000000", proof: "5a1e0000-0000-4000-8000-00000000c0de" };
-    sessionStorage.setItem("mm_visitor", JSON.stringify(visitor));
-  });
-  await mockApi(page);
-  const sent: { number_code_id?: string }[] = [];
-  await page.route("**/api/consultation", (route) => {
-    sent.push(route.request().postDataJSON() as { number_code_id?: string });
-    if (sent.length > 1) return route.fulfill({ status: 201, json: BOOKED });
-    return route.fulfill({ status: 403, json: { error: { code: "number_not_proved", request_id: "r" } } });
-  });
-  await visit(page, "/book");
-  await page.getByRole("checkbox", { name: AGREE_TERMS }).check();
-  await page.getByRole("button", { name: siteCopy.booking.start }).click();
-  await checkPincode(page, SERVED.pincode);
-  await toAddress(page);
-  await fillAddress(page);
-  await page.getByRole("button", { name: referralCopy.referral.consultation.submit }).click();
-  await expect(page.getByText(referralCopy.referral.errors.notProved)).toBeVisible();
-
-  await bookWithCode(page);
-  await expect(page.getByText(referralCopy.referral.booked.label, { exact: true })).toBeVisible();
-  expect(sent.map((body) => body.number_code_id)).toEqual(["5a1e0000-0000-4000-8000-00000000c0de", NUMBER_CODE_ID]);
-});
-
-// On staging the fields stayed empty: hydrating keeps the server's empty fields, and only the referral reward's answer
-// drawing the form again put the remembered name in them here. Held, it draws nothing.
-test("shows the try-on's name and number in its fields as soon as the page is drawn", async ({ page }) => {
-  await page.route("**/api/referral-reward", () => undefined);
-  await page.addInitScript(() => {
-    const visitor = { name: "Test Visitor", mobile: "9810000000", proof: "5a1e0000-0000-4000-8000-00000000c0de" };
-    sessionStorage.setItem("mm_visitor", JSON.stringify(visitor));
-  });
-  await visit(page, "/book");
-  await expect(page.getByLabel(siteCopy.tryOn.gate.name)).toHaveValue("Test Visitor");
-  await expect(page.getByLabel(siteCopy.tryOn.gate.mobile)).toHaveValue("98100 00000");
-});
-
 // A phone's /book is a flow of its own, as the client app's booking is (ADR 0265): its top bar in the site header's
 // place, one line of intro, How it works folded into the first step, and the steps after it keeping to what they ask,
 // the page's title kept for a screen reader and the step's button held at the screen's foot.
@@ -665,13 +563,18 @@ test("a phone's /book is the app's frame, How it works folded into the first ste
   await fold.click();
   await expect(firstStep).toBeHidden();
 
+  // The first step keeps its fold once the number is proved, and its button pinned for Book.
   await leaveDetails(page);
+  await expect(fold).toBeVisible();
+  await checkPincode(page, SERVED.pincode);
+  await expect(page.getByRole("button", { name: siteCopy.booking.start })).toBeInViewport();
+  expect(await axeViolations(page)).toEqual([]);
+
+  await bookServed(page);
   await expect(fold).toBeHidden();
   const title = page.getByRole("heading", { level: 1, name: siteCopy.booking.title });
   await expect(title).toHaveCount(1);
   expect(await title.evaluate((heading) => heading.getBoundingClientRect().width)).toBeLessThanOrEqual(1);
-
-  await checkPincode(page, SERVED.pincode);
   await expect(page.getByRole("button", { name: siteCopy.booking.next })).toBeInViewport();
   expect(await axeViolations(page)).toEqual([]);
 
@@ -679,9 +582,8 @@ test("a phone's /book is the app's frame, How it works folded into the first ste
   await page.getByRole("button", { name: siteCopy.tryOn.back, exact: true }).click();
   await expect(page.getByRole("button", { name: siteCopy.booking.next })).toBeVisible();
   await page.getByRole("button", { name: siteCopy.tryOn.back, exact: true }).click();
-  await expect(page.getByLabel(referralCopy.referral.pincode.label)).toBeFocused();
-  await page.getByRole("button", { name: siteCopy.tryOn.back, exact: true }).click();
-  await expect(page.getByLabel(siteCopy.tryOn.gate.name)).toHaveValue("Test Visitor");
+  await expect(page.getByRole("button", { name: siteCopy.booking.start })).toBeVisible();
+  await expect(page.getByRole("button", { name: siteCopy.tryOn.back, exact: true })).toHaveCount(0);
 });
 
 // A laptop keeps what a phone folds away: both paragraphs of the intro, the step's line and How it works beside the
@@ -700,15 +602,21 @@ test("a laptop's /book keeps the full intro, the step's line and How it works be
   await expect(page.getByRole("heading", { name: how.steps[0]?.title ?? "" })).toBeVisible();
 
   await leaveDetails(page);
+  await expect(page.getByText(siteCopy.booking.intro[0] ?? "")).toBeVisible();
+  await checkPincode(page, SERVED.pincode);
+  // The first step's banner names the pincode and carries its Change on a laptop too.
+  const banner = `We come to ${SERVED.area}, ${SERVED.pincode}`;
+  await expect(page.getByRole("heading", { level: 2, name: banner })).toBeVisible();
+  await expect(page.getByRole("button", { name: referralCopy.referral.pincode.changeLabel })).toBeVisible();
+  await bookServed(page);
   await expect(page.getByText(siteCopy.booking.intro[0] ?? "")).toBeHidden();
   await expect(page.getByRole("heading", { level: 1, name: siteCopy.booking.title })).toBeVisible();
 
   // Its Back link steps back as the browser's does, and the first step's intro is there again.
   await page.getByRole("button", { name: siteCopy.tryOn.back, exact: true }).click();
-  await expect(page.getByLabel(siteCopy.tryOn.gate.name)).toHaveValue("Test Visitor");
+  await expect(page.getByText("+91 98100 00000")).toBeVisible();
   await expect(page.getByText(siteCopy.booking.intro[0] ?? "")).toBeVisible();
-  await page.getByRole("button", { name: siteCopy.booking.start }).click();
-  await checkPincode(page, SERVED.pincode);
+  await bookServed(page);
   await toAddress(page);
   await page.getByRole("button", { name: siteCopy.tryOn.back, exact: true }).click();
   await expect(page.getByRole("button", { name: siteCopy.booking.next })).toBeVisible();
@@ -739,7 +647,7 @@ test("a phone's focused control is never under the pinned button", async ({ page
 // Back at the first step, by the browser or by Change, the page introduces itself again.
 test("the first step keeps its intro however it is reached again", async ({ page }) => {
   await mockApi(page);
-  await openAtPincode(page);
+  await openForm(page);
   await page.goBack();
   const intro = narrow(page.viewportSize()?.width) ? siteCopy.booking.introShort : (siteCopy.booking.intro[0] ?? "");
   await expect(page.getByText(intro)).toBeVisible();

@@ -34,15 +34,19 @@ interface BookedVisit {
   readonly service_minutes: number | null;
   readonly window_start: string;
   readonly window_end: string | null;
+  /** Where a visit booked as a consultation and fit in one visit stands; null for any other. */
+  readonly one_visit: string | null;
 }
 
 /**
  * How long a visit already booked takes (src/policy/visit-length.ts): the longer of its service's length, or its
- * kind's where no service is it, and its booked window, where it has one.
+ * kind's where no service is it, and its booked window, where it has one. A one visit takes its window alone, as long
+ * as ops book one for, whatever the fit it is held as is booked for.
  */
 export function bookedMinutes(visit: BookedVisit): number {
-  const service = visit.service_minutes ?? VISIT_BLOCKS[visit.type ?? "service"].minutes;
   const booked = visit.window_end === null ? 0 : minutesBetween(visit.window_start, visit.window_end);
+  if (visit.one_visit !== null && booked > 0) return booked;
+  const service = visit.service_minutes ?? VISIT_BLOCKS[visit.type ?? "service"].minutes;
   return bookedLength(service, booked > 0 ? booked : null);
 }
 

@@ -1,7 +1,14 @@
 // A pincode as the service area lists it, which GET /api/service-area answers and the routes that add pincodes give
-// back (src/routes/ops/service-area.ts, src/routes/ops/pincode-directory.ts).
+// back (src/routes/ops/service-area.ts, src/routes/ops/pincode-directory.ts); and a pincode as the site's booking
+// sends it (src/routes/public/consultations.ts, src/routes/public/lead-served.ts).
 
 import { z } from "@hono/zod-openapi";
+
+/** Six digits, and never starting with 0 or 9: India's pincodes. */
+export const PincodeSchema = z
+  .string()
+  .regex(/^[1-8]\d{5}$/)
+  .openapi({ description: "A six-digit Indian pincode." });
 
 export const AreaSchema = z
   .object({

@@ -1,5 +1,6 @@
 // The privacy policy, as counsel drafted it, with its blanks filled and its brackets settled (docs/open-points.md, item 188).
-// Version 1.01 adds "Measuring our advertising" (docs/decisions/0288-attribution-and-conversions.md).
+// Version 1.01 adds "Measuring our advertising" (docs/decisions/0288-attribution-and-conversions.md). Version 1.02 adds
+// how Customer Care may read a message's tone, and be told of new messages on their phones.
 
 import type { LegalPage } from "./legal.ts";
 
@@ -8,8 +9,8 @@ export const privacyPolicy: LegalPage = {
   approved: true,
   title: "Privacy Policy",
   version: {
-    number: "1.01",
-    date: "20 November 2026",
+    number: "1.02",
+    date: "6 December 2026",
   },
   intro: [
     "Welcome to Mane Man’s privacy policy (“Privacy Policy”).",
@@ -116,6 +117,9 @@ export const privacyPolicy: LegalPage = {
             },
             {
               text: "to improve customer service to effectively respond to your Service requests and support needs;",
+            },
+            {
+              text: "to help our Customer Care team respond to your messages, for which we may use automated tools, including artificial intelligence, to assess a message’s tone so that a concern reaches the right person sooner;",
             },
             {
               text: "to track transactions and process payments;",
@@ -265,6 +269,9 @@ export const privacyPolicy: LegalPage = {
       blocks: [
         {
           text: "We implement appropriate security measures and privacy-protective features on our Platform to protect your personal data from unauthorised access and disclosure, and follow standards prescribed by applicable law.",
+        },
+        {
+          text: "Members of our Customer Care team may be notified of the messages you send us, with a preview of their content, on the phones they use for their work, so that they can reply to you sooner.",
         },
         {
           text: "Where you have chosen a password that enables you to access certain parts of the Services, you are responsible for keeping this password secret and confidential. We will not be responsible for any unauthorised use of your information, or for any lost, stolen, or compromised passwords, or for any activity on your user account due to such unauthorised disclosure of your password. In the event your password has been compromised in any manner whatsoever, you should promptly notify us to enable us to initiate a change of password.",

@@ -46,11 +46,15 @@ export async function siteBooking(sim: Sim, wave: string, pincode: string, city:
       await page.getByLabel(siteCopy.tryOn.gate.mobile).fill(mobile);
       await page.getByRole("checkbox", { name: Object.values(referral.form.agree).join("") }).check();
       const kept = page.waitForResponse("**/api/lead");
-      await page.getByRole("button", { name: siteCopy.booking.start }).click();
+      await page.getByRole("button", { name: siteCopy.booking.next }).click();
       check((await kept).status() === 201, "the lead was not kept");
+      // The code proves the number on the first step, and the pincode opens (ADR 0363).
+      await page.getByLabel(siteCopy.numberCode.label).fill(LOGIN_CODE);
+      await page.getByRole("button", { name: siteCopy.booking.confirmNumber }).click();
       await page.getByLabel(referral.pincode.label).fill(pincode);
       await page.getByRole("button", { name: referral.pincode.check }).click();
       await expect(page.getByText(new RegExp(`^We come to `))).toBeVisible();
+      await page.getByRole("button", { name: siteCopy.booking.start }).click();
       await page.getByRole("button", { name: siteCopy.booking.next }).click();
       await page.getByLabel(referral.address.labels.flat).fill("Flat 402");
       await page.getByLabel(referral.address.labels.line1).fill("Palm Grove Society");
@@ -60,8 +64,6 @@ export async function siteBooking(sim: Sim, wave: string, pincode: string, city:
         (request) => request.isNavigationRequest() && new URL(request.url()).hostname === "app.localhost",
       );
       await page.getByRole("button", { name: referral.consultation.submit }).click();
-      await page.getByLabel(siteCopy.numberCode.label).fill(LOGIN_CODE);
-      await page.getByRole("button", { name: referral.consultation.confirm }).click();
       const answer = await answered;
       check(answer.status() === 201, `/api/consultation answered ${String(answer.status())}`);
       // The code proved the number, so the visitor goes on into the app signed in.

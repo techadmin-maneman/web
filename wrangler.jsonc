@@ -146,6 +146,8 @@
     // The ad platforms, stubbed: a send is logged and taken (docs/decisions/0288-attribution-and-conversions.md).
     "META_CAPI_PROVIDER": "stub",
     "GOOGLE_ADS_PROVIDER": "stub",
+    // GA4's Measurement Protocol, stubbed: a send is logged and taken (docs/decisions/0362-tryon-look-shared.md).
+    "GA4_MP_PROVIDER": "stub",
     // Frappe HR, stubbed: staff and leave kept in memory (docs/hr/frappe-hr-design.md).
     "HR_PROVIDER": "stub",
     "FRAPPE_TEST_EMPLOYEES_ONLY": "false",
@@ -313,6 +315,8 @@
         // Each platform sends once its secrets are set, and only in test mode here (ADR 0288).
         "META_CAPI_PROVIDER": "meta",
         "GOOGLE_ADS_PROVIDER": "google",
+        // GA4's Measurement Protocol, once GA4_MP_API_SECRET is set (ADR 0362).
+        "GA4_MP_PROVIDER": "ga4",
         // The company's one Frappe HR site, shared with production: staging reads and writes its Test employees alone.
         "HR_PROVIDER": "frappe",
         "FRAPPE_TEST_EMPLOYEES_ONLY": "true",
@@ -487,6 +491,8 @@
         // Each platform sends once its secrets are set (ADR 0288; docs/go-live.md).
         "META_CAPI_PROVIDER": "meta",
         "GOOGLE_ADS_PROVIDER": "google",
+        // GA4's Measurement Protocol, once GA4_MP_API_SECRET is set (ADR 0362).
+        "GA4_MP_PROVIDER": "ga4",
         // Frappe HR, every employee but the Test ones (ADR 0339): its secrets are set before the release that carries it.
         "HR_PROVIDER": "frappe",
         "FRAPPE_TEST_EMPLOYEES_ONLY": "false",

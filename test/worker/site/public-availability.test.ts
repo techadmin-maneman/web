@@ -186,7 +186,13 @@ describe("GET /api/availability/public", () => {
   });
 
   it("offers one visit the morning and the afternoon only, where its three hours fit", async () => {
-    // The technician's noon consultation leaves the morning too short for a fit, and the afternoon after it.
+    // Ops book a one visit for three hours. The technician's noon consultation leaves the morning too short for it, and
+    // the afternoon after it.
+    await env.DB.prepare(
+      "INSERT INTO ops_settings (name, value, set_by, set_at) VALUES ('one_visit_minutes', '180', 'ops@localhost', ?1)",
+    )
+      .bind(NOW.toISOString())
+      .run();
     expect((await book({ window: "afternoon" })).status).toBe(201);
 
     const days = await daysOf("pincode=122018&plan=one_visit");

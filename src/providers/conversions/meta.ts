@@ -13,6 +13,7 @@
 import type { MetaSettings } from "../../config/conversions.ts";
 import { vendorFetch, VendorUnreachable, type VendorFetchDependencies } from "../vendor-fetch.ts";
 import type { ConversionPlatform, ConversionToSend, SendOutcome } from "./index.ts";
+import type { SignalPlatform, SignalToSend } from "../retarget/index.ts";
 
 /** The Graph API version the calls name: v26.0, current since July 2026. */
 export const GRAPH_VERSION = "v26.0";
@@ -197,6 +198,50 @@ export function createMetaConversions(
       // Meta refuses our chats' credentials, so it took nothing: the conversion goes the main way now.
       const fallback = await main(conversion);
       return fallback.kind === "sent" ? { kind: "sent", chats: { held: posted.error } } : fallback;
+    },
+  };
+}
+
+/** Each retargeting signal as Meta names it: our own custom event, never a standard one Meta would optimise for. */
+const SIGNAL_NAME: Readonly<Record<SignalToSend["signal"], string>> = { tryon_look_shared: "TryOnLookShared" };
+
+/**
+ * A retargeting signal as Meta's /events takes it (docs/decisions/0362-tryon-look-shared.md): a custom event, so a
+ * website custom audience can be built on it and no ad set optimises for it. A website's event where the visitor's
+ * browser is known, else our system's; the visitor's cookies, address and browser only where they did not decline.
+ */
+export function metaSignalEvent(signal: SignalToSend): Record<string, unknown> {
+  const { browser } = signal;
+  const website = browser.userAgent !== null;
+  return {
+    event_name: SIGNAL_NAME[signal.signal],
+    event_time: Math.floor(signal.occurredAt.getTime() / 1000),
+    event_id: signal.eventId,
+    action_source: website ? "website" : "system_generated",
+    ...(website ? { event_source_url: signal.sourceUrl } : {}),
+    user_data: {
+      ph: [signal.phone],
+      external_id: [signal.externalId],
+      ...(browser.fbc === null ? {} : { fbc: browser.fbc }),
+      ...(browser.fbp === null ? {} : { fbp: browser.fbp }),
+      ...(browser.ip === null ? {} : { client_ip_address: browser.ip }),
+      ...(browser.userAgent === null ? {} : { client_user_agent: browser.userAgent }),
+    },
+  };
+}
+
+/** Retargeting signals to the main dataset, the Pixel's, so an audience built on the dataset holds them. */
+export function createMetaSignals(
+  settings: MetaSettings,
+  testMode: boolean,
+  deps: VendorFetchDependencies,
+): SignalPlatform {
+  const testEventCode = testMode ? settings.testEventCode : null;
+  return {
+    async send(signal): Promise<SendOutcome> {
+      const posted = await post(deps, { ...settings, step: "signals" }, metaSignalEvent(signal), testEventCode);
+      // Counted once by its event_id, so one that got no answer is tried again.
+      return posted.kind === "timed_out" ? { kind: "retry", error: posted.error } : posted;
     },
   };
 }
