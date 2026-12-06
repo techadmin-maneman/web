@@ -6,7 +6,7 @@
 export const POSTHOG_INGEST = "https://eu.i.posthog.com";
 
 /** Where the library asks for the project's settings. */
-export const POSTHOG_ASSETS = "https://eu-assets.i.posthog.com";
+const POSTHOG_ASSETS = "https://eu-assets.i.posthog.com";
 
 /** PostHog's own API, which a personal key calls: cohorts, queries, forgetting a person. */
 export const POSTHOG_API = "https://eu.posthog.com";

@@ -27,7 +27,7 @@ export interface UsageFacts {
 }
 
 /** What a milestone carries of its own, beside its name and time. */
-export interface UsageProperties {
+interface UsageProperties {
   /** A payment's: whether it came through a payment link. */
   readonly by_link?: boolean;
 }

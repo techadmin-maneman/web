@@ -17,7 +17,7 @@ const codeOf = (body: unknown): string | null => {
 };
 
 /** The request's body: each event as PostHog's batch takes it. */
-export function batchBody(token: string, events: readonly UsageEventToSend[]): Record<string, unknown> {
+function batchBody(token: string, events: readonly UsageEventToSend[]): Record<string, unknown> {
   return {
     api_key: token,
     historical_migration: false,

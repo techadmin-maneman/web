@@ -18,7 +18,7 @@ export function currentStep(): Step {
 export function pushStep(step: Exclude<Step, "start">, answer: PincodeAnswer): void {
   const entry: StepEntry = { step, answer };
   history.pushState(entry, "");
-  usage({ name: "booking_step", page: bookingPage(), step, served: answer?.served ?? null });
+  usage({ name: "booking_step", page: bookingPage(), step, served: answer.served });
 }
 
 /** A reloaded page with nothing to resume from opens where it always does, so the entry it reloaded says so too. */

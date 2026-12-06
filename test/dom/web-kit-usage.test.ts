@@ -1,11 +1,10 @@
 // The usage module (packages/web-kit/usage.ts): PostHog loads once the page has settled, as its own chunk, and what the
 // page asked of it before then is kept, in order, up to a limit. A chunk that never comes (an ad blocker, a dropped
 // connection) costs the page nothing: no error, no unhandled rejection. A Decline before the chunk arrives starts it
-// already stopped. The options (packages/web-kit/usage-library.ts) mask what each surface must not show.
+// already stopped. The options it starts with are ./web-kit-usage-options.test.ts's.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { LibraryStart, UsageLibrary } from "../../packages/web-kit/usage-library.ts";
-import { USAGE_PROJECTS } from "../../packages/web-kit/usage-ids.ts";
 import { USAGE_SETTLE_MS } from "../../packages/web-kit/usage.ts";
 
 const LIBRARY = "../../packages/web-kit/usage-library.ts";
@@ -211,75 +210,5 @@ describe("startUsage", () => {
     expect(library.resume).toHaveBeenCalledTimes(1);
     expect(library.forget).toHaveBeenCalledTimes(1);
     expect(library.capture).not.toHaveBeenCalledWith("while_stopped", undefined);
-  });
-});
-
-describe("libraryOptions", () => {
-  const actual = () => vi.importActual<typeof import("../../packages/web-kit/usage-library.ts")>(LIBRARY);
-  const start = (maskAllText: boolean): LibraryStart => ({
-    project: PROJECT,
-    maskAllText,
-    ownOrigin: "https://maneman.in",
-    record: true,
-    optedOut: false,
-  });
-
-  it("masks every word and blanks every picture in the app", async () => {
-    const { libraryOptions } = await actual();
-    const options = libraryOptions(start(true));
-    expect(options.session_recording).toMatchObject({
-      maskAllInputs: true,
-      maskTextSelector: "*",
-      maskAllElementAttributes: true,
-    });
-    for (const blocked of ["img", "video", "canvas", "picture", ".ph-no-capture"]) {
-      expect(options.session_recording?.blockSelector?.split(", ")).toContain(blocked);
-    }
-  });
-
-  it("masks what is typed and what the visitor gave on the site, and leaves our own copy", async () => {
-    const { libraryOptions } = await actual();
-    const options = libraryOptions(start(false));
-    expect(options.session_recording).toMatchObject({
-      maskAllInputs: true,
-      maskTextSelector: ".ph-no-capture",
-      maskAllElementAttributes: false,
-    });
-    expect(options.session_recording?.blockSelector?.split(", ")).toEqual([".ph-no-capture", "canvas"]);
-  });
-
-  it.each([true, false])("keeps to this origin, local storage and named people (app: %s)", async (maskAllText) => {
-    const { libraryOptions } = await actual();
-    const options = libraryOptions(start(maskAllText));
-    expect(options).toMatchObject({
-      api_host: "https://maneman.in/api/usage",
-      persistence: "localStorage",
-      person_profiles: "identified_only",
-      disable_external_dependency_loading: true,
-      enable_recording_console_log: false,
-      capture_performance: false,
-      capture_exceptions: false,
-      disable_surveys: true,
-      advanced_disable_feature_flags: true,
-      mask_all_text: true,
-      mask_all_element_attributes: true,
-      disable_session_recording: false,
-      opt_out_capturing_by_default: false,
-    });
-    expect(options.session_recording).toMatchObject({ recordHeaders: false, recordBody: false });
-    expect(typeof options.before_send).toBe("function");
-  });
-
-  it("cleans an event's addresses before it leaves", async () => {
-    const { libraryOptions } = await actual();
-    const send = libraryOptions(start(false)).before_send as (event: unknown) => unknown;
-    const sent = send({ event: "$pageview", uuid: "u", properties: { $current_url: "https://maneman.in/r/AB12CD" } });
-    expect(JSON.stringify(sent)).not.toContain("AB12CD");
-  });
-
-  it("keeps PostHog's filter of automated browsers in production alone", () => {
-    expect(USAGE_PROJECTS.production.keepBots).toBe(false);
-    expect(USAGE_PROJECTS.local).toMatchObject({ token: "phc_not_sent", keepBots: true });
-    expect(USAGE_PROJECTS.staging).toMatchObject({ token: "phc_not_sent", keepBots: true });
   });
 });
