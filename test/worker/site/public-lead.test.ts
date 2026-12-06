@@ -214,6 +214,20 @@ describe("POST /api/lead/served", () => {
     ]);
   });
 
+  // Staging's proof of the browser's Lead (e2e/site-staging/lead.e2e.ts) books as a test record: the page sends its
+  // Lead, and the server's copy is never sent.
+  it("counts a test record's Lead for the page, and sends the server's copy nowhere", async () => {
+    await leave();
+    await env.DB.prepare("UPDATE people SET test_record = 1").run();
+
+    const answer = await serve(await bookPressed());
+
+    expect(await answer.json()).toEqual({ counted: true });
+    expect(await rows("SELECT meta_state, meta_error FROM conversions")).toEqual([
+      { meta_state: "skipped", meta_error: "test_record" },
+    ]);
+  });
+
   it("refuses an eleventh Book in a day for one number", async () => {
     await leave();
     for (let press = 0; press < 10; press++) {

@@ -4,9 +4,9 @@
 // (./conversion-upkeep.ts).
 
 /**
- * Records the lead's conversion, once; a test record's is never sent. Whether the ads are to hear of it from this
- * record: not where it was recorded already, nor for a test record, nor for someone who asked that nothing more of
- * theirs go to Google or Meta.
+ * Records the lead's conversion, once; a test record's is never sent. Whether the page is to send its own Lead: not
+ * where it was recorded already, nor for someone who asked that nothing more of theirs go to Google or Meta. A test
+ * record's is sent, since staging proves the browser's Lead with one (e2e/site-staging/lead.e2e.ts).
  */
 export async function recordLeadConversion(
   db: D1Database,
@@ -31,9 +31,9 @@ export async function recordLeadConversion(
          ?4, 'skipped', 'browser_only', ?4
        FROM people p LEFT JOIN person_attribution pa ON pa.person_id = p.id WHERE p.id = ?3
        ON CONFLICT DO NOTHING
-       RETURNING meta_state`,
+       RETURNING meta_error`,
     )
     .bind(lead.eventId, lead.leadId, lead.personId, at, lead.sourceUrl)
-    .first<{ meta_state: string }>();
-  return written?.meta_state === "pending";
+    .first<{ meta_error: string | null }>();
+  return written !== null && written.meta_error !== "sharing_stopped";
 }

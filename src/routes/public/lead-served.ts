@@ -36,7 +36,7 @@ const LeadServedSchema = z
   .object({
     counted: z.boolean().openapi({
       description:
-        "Whether this Book was the lead's Lead for the ads, so the page sends its own with the same event_id. False for a lead counted already, for a client's number, where no lead was left in the last day, and for a test record or a number that stopped sharing with Google and Meta.",
+        "Whether this Book was the lead's Lead for the ads, so the page sends its own with the same event_id. False for a lead counted already, for a client's number, where no lead was left in the last day, and for a number that stopped sharing with Google and Meta.",
     }),
   })
   .strict()
