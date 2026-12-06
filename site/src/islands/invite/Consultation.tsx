@@ -60,7 +60,7 @@ interface ConsultationProps extends FormProps {
 const oneVisitStartsIn = (window: BookingWindow): boolean => isOneOf(ONE_VISIT_WINDOWS, window);
 
 /** The WhatsApp code's field, on this form's paper. */
-const CODE_FIELD: CodeFieldClasses = { field: undefined, error: styles.error, again: undefined };
+const CODE_FIELD: CodeFieldClasses = { error: styles.error };
 
 /** Counts what the API booked or asked of ops; a number we know that had nothing booked was a lead only. */
 function trackBooked(booked: ReferralConsultation | PublicConsultation | NotBooked, page: "invite" | "book"): void {

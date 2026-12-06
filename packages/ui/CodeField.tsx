@@ -67,7 +67,11 @@ export function CodeField(props: Props) {
       />
       <div className={styles.boxes} aria-hidden="true">
         {Array.from({ length: ONE_TIME_CODE.digits }, (_, index) => (
-          <div key={index} className={styles.box} data-next={index === value.length}>
+          <div
+            key={index}
+            className={styles.box}
+            data-next={index === Math.min(value.length, ONE_TIME_CODE.digits - 1)}
+          >
             {value[index] ?? (index === value.length ? <span className={styles.caret} /> : null)}
           </div>
         ))}

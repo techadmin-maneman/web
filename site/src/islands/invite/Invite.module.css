@@ -190,21 +190,9 @@
   align-items: flex-end;
 }
 
-/* /book's first step draws the code's boxes and the pincode's row no wider than its board does. */
+/* /book's first step draws the pincode's row no wider than its board does. */
 .panelFirst .pincodeForm {
   max-width: var(--flow-code-max);
-}
-
-/* The WhatsApp code on /book's first step, as its board draws it: white boxes, semibold digits, the next box in navy. */
-.codeField {
-  --code-box-height: var(--flow-code-box-h);
-  --code-box-ground: var(--ui-box);
-  --code-box-next: var(--site-navy);
-  --code-box-next-width: calc(var(--hairline) * 2);
-
-  max-width: var(--flow-code-max);
-  margin-top: calc(var(--sp-12) + var(--sp-2));
-  font-weight: var(--weight-semibold);
 }
 
 /* The field takes the row, with the button beside it, as the board draws them. */
