@@ -41,7 +41,7 @@ chat. Messaging a cohort is PR 3, under its own decision. The design is `docs/po
    never turned our WhatsApp off (a STOP reply that withdrew a consent, a stop link or the app's switch); otherwise
    not at all, as a number given up to its new holder is never. A STOP reply from a client who had given no WhatsApp
    consent writes nothing (`stopByReply`), so until PR 3's call list reads the reply itself (PLAN 3.4) the console
-   shows such a client as reached by a call; it sends and dials nothing. A client erased, made a test record or who
+   shows one otherwise reached by a call as reached by a call still; it sends and dials nothing. A client erased, made a test record or who
    turned measurement off is neither shown nor counted from that moment.
 6. **A client's use** is their open cohorts, their ten newest named actions (`usageActionNameOf`,
    `src/config/usage-actions.ts`: the match that asks most winning, and between equals the first listed, so a page's

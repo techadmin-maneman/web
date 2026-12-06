@@ -134,7 +134,7 @@ async function markedCohorts(platform: UsagePlatform, run: CohortRun): Promise<r
       run.log.warn("usage_cohorts_unread", { kind: page.kind, error: page.error });
       return null;
     }
-    // A cohort made or deleted between two pages moves the rest across them, so one may never be read.
+    // A cohort deleted between two pages pulls the rest up across them, so one may never be read.
     if (count !== undefined && page.value.count !== count) {
       run.log.warn("usage_cohorts_moved", { from, count: page.value.count });
       return null;
