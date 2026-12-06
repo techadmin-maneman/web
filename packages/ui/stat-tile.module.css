@@ -35,16 +35,30 @@
   /* A strip of tiles (StatTiles): one edge round them all, and a rule above and before each tile. Pulled out by a
      rule's width, the row leaves the outer rules under the strip's own edge. */
   .strip {
+    display: flex;
+    flex-direction: column;
     overflow: hidden;
     border: var(--hairline) solid var(--ui-line);
     border-radius: var(--ui-radius-box);
     background: var(--ui-raised);
   }
 
+  /* Stretched to a row taller than its tiles, as beside a panel, the tiles share the height and their rules reach the
+     strip's foot. */
   .stripRow {
     display: grid;
+    flex-grow: 1;
     grid-template-columns: repeat(auto-fit, minmax(var(--stat-min), 1fr));
     margin: calc(var(--hairline) * -1) 0 0 calc(var(--hairline) * -1);
+  }
+
+  /* Four tiles stand in one row where each has its least width, and two to a row where they do not, so no row leaves
+     one alone: the track's least width is the tile's own while four fit, half the row once they do not. */
+  .stripRow:not(.pairs, .stacked):has(> .tile:nth-child(4):last-child) {
+    grid-template-columns: repeat(
+      auto-fit,
+      minmax(clamp(var(--stat-min), calc((var(--stat-min) * 4 - 100%) * 999), calc(50% - var(--hairline))), 1fr)
+    );
   }
 
   /* StatTiles' `pairs`, two tiles to a row where the strip has the room, and `stacked`, one, at any width. */

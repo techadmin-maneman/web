@@ -184,6 +184,68 @@
     white-space: nowrap;
   }
 
+  /* A value in a column given a width stands on one line, a date with its time or a count with its unit: where it is
+     longer than its kind's width the column grows to it, and the name column gives up the room. A column of free words
+     is given no width and wraps. Of no weight, so a screen's own rule and a phone's card come first. */
+  :where(
+    .table:has(> thead > tr > :nth-child(1):is(.widthCount, .widthShort, .widthAmount, .widthState))
+      > tbody
+      > tr
+      > :nth-child(1):not([colspan]),
+    .table:has(> thead > tr > :nth-child(2):is(.widthCount, .widthShort, .widthAmount, .widthState))
+      > tbody
+      > tr
+      > :nth-child(2):not([colspan]),
+    .table:has(> thead > tr > :nth-child(3):is(.widthCount, .widthShort, .widthAmount, .widthState))
+      > tbody
+      > tr
+      > :nth-child(3):not([colspan]),
+    .table:has(> thead > tr > :nth-child(4):is(.widthCount, .widthShort, .widthAmount, .widthState))
+      > tbody
+      > tr
+      > :nth-child(4):not([colspan]),
+    .table:has(> thead > tr > :nth-child(5):is(.widthCount, .widthShort, .widthAmount, .widthState))
+      > tbody
+      > tr
+      > :nth-child(5):not([colspan]),
+    .table:has(> thead > tr > :nth-child(6):is(.widthCount, .widthShort, .widthAmount, .widthState))
+      > tbody
+      > tr
+      > :nth-child(6):not([colspan]),
+    .table:has(> thead > tr > :nth-child(7):is(.widthCount, .widthShort, .widthAmount, .widthState))
+      > tbody
+      > tr
+      > :nth-child(7):not([colspan]),
+    .table:has(> thead > tr > :nth-child(8):is(.widthCount, .widthShort, .widthAmount, .widthState))
+      > tbody
+      > tr
+      > :nth-child(8):not([colspan]),
+    .table:has(> thead > tr > :nth-child(9):is(.widthCount, .widthShort, .widthAmount, .widthState))
+      > tbody
+      > tr
+      > :nth-child(9):not([colspan]),
+    .table:has(> thead > tr > :nth-child(10):is(.widthCount, .widthShort, .widthAmount, .widthState))
+      > tbody
+      > tr
+      > :nth-child(10):not([colspan]),
+    .table:has(> thead > tr > :nth-child(11):is(.widthCount, .widthShort, .widthAmount, .widthState))
+      > tbody
+      > tr
+      > :nth-child(11):not([colspan]),
+    .table:has(> thead > tr > :nth-child(12):is(.widthCount, .widthShort, .widthAmount, .widthState))
+      > tbody
+      > tr
+      > :nth-child(12):not([colspan])
+  ) {
+    white-space: nowrap;
+  }
+
+  /* The row's name, given no width, takes what is left but never less than its least, so the columns given widths
+     cannot press it to a word a line; past that the table scrolls in its region. */
+  .table:not(.fixed) thead th:first-child:not(.widthCount, .widthShort, .widthAmount, .widthState, .widthFit) {
+    min-width: var(--table-column-name);
+  }
+
   /* On one line, so the column is as wide as its buttons; on a phone's card they run on where they must. */
   .rowActions {
     display: inline-flex;
@@ -316,6 +378,7 @@
 
   .table[data-cards] thead th {
     position: static;
+    min-width: 0;
     height: auto;
     padding: 0;
     border: 0;

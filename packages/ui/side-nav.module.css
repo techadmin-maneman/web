@@ -249,6 +249,12 @@
       padding: 0;
     }
 
+    /* The initials alone, on the icons' line down the middle. */
+    .nav[data-folded="true"] .account > button {
+      justify-content: center;
+      padding-inline: 0;
+    }
+
     .nav[data-folded="true"] .sub {
       display: none;
     }

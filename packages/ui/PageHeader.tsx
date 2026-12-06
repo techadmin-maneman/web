@@ -8,6 +8,7 @@ import { createContext, type ReactNode, type Ref } from "react";
 import { classes } from "./classes.ts";
 import styles from "./page-header.module.css";
 import { typeLook } from "./type.ts";
+import { WholeWords } from "./WholeWords.tsx";
 
 /** The page's title, as its head shows it, for a panel beneath to know it is titled the same (./Panel.tsx). */
 export const PageTitle = createContext<ReactNode>(null);
@@ -55,7 +56,7 @@ export function PageHeader({
           <div className={styles.heading}>
             {over !== undefined && over !== null && <span className={styles.over}>{over}</span>}
             <h1 className={typeLook("title-1", styles.title)} ref={titleRef} tabIndex={-1}>
-              {title}
+              {typeof title === "string" ? <WholeWords text={title} /> : title}
             </h1>
             {beside !== undefined && beside !== null && <span className={styles.beside}>{beside}</span>}
             {meta !== undefined && meta !== null && <span className={styles.meta}>{meta}</span>}

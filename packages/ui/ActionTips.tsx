@@ -1,6 +1,7 @@
 // The words of an action drawn as its icon (./icon-actions.ts), shown above it as the pointer rests on it, the keyboard
-// comes to it or a finger presses and holds it, and gone on leaving, on Escape, on a scroll or on the next touch. One
-// that cannot act yet says what it waits for beneath its name: the line its aria-describedby names (./Missing.tsx).
+// comes to it or a finger presses and holds it, and gone on leaving, on Escape, on a scroll, as the window changes size
+// or on the next touch. One that cannot act yet says what it waits for beneath its name: the line its aria-describedby
+// names (./Missing.tsx).
 // One label serves the whole app: it stands in the browser's top layer, so a drawer or a dialog never covers it. It
 // is drawn for the eye alone; the button's own words are its name for a screen reader.
 
@@ -30,6 +31,8 @@ function waitsFor(at: HTMLElement): string {
 
 /** Places the words above the action, or below it where the window has no room above, inside the window's edges. */
 function place(tip: HTMLElement, at: HTMLElement): void {
+  // Measured from the window's left edge, with the whole width to grow into, not where the last tip stood.
+  tip.style.setProperty("--tip-x", "0px");
   const box = at.getBoundingClientRect();
   const own = tip.getBoundingClientRect();
   const left = Math.min(Math.max(GAP, box.left + box.width / 2 - own.width / 2), window.innerWidth - own.width - GAP);
@@ -136,6 +139,7 @@ function otherHandlers(label: Label, hide: () => void): Handler[] {
     [document, "focusout", hide, false],
     [document, "keydown", key, false],
     [window, "scroll", hide, true],
+    [window, "resize", hide, false],
   ];
 }
 

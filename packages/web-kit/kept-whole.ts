@@ -1,0 +1,21 @@
+// A line as drawn, each value in it kept on one line: a figure with the word after it ("60 minutes", "11:05 am",
+// "22 Aug", "2 घंटे"), a month or a short weekday with the figure after it ("Aug 2027", "Sun 19"), "Rs." or "+91" with
+// its figure, and a phone number's groups. A narrow line then breaks between words, never inside a value; a weekday
+// written whole may stand on the line above its date ("Monday / 7 December"), as a heading at 130% text needs. Only for
+// what a screen draws: a message, a record or an export keeps its plain spaces, so the formatters themselves do not use
+// it.
+
+const NAMED =
+  "(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|" +
+  "Nov(?:ember)?|Dec(?:ember)?|Mon|Tue|Wed|Thu|Fri|Sat|Sun)";
+const NAMED_THEN_FIGURE = new RegExp(`\\b(${NAMED}) (?=\\d)`, "g");
+
+export const keptWhole = (line: string): string =>
+  line
+    .replace(/(\d) (?=[\p{L}%])/gu, "$1 ")
+    .replace(NAMED_THEN_FIGURE, "$1 ")
+    .replace(/(Rs\.|₹|\+91) (?=\d)/g, "$1 ")
+    .replace(/(\d) (?=\d)/g, "$1 ");
+
+/** An area's name as drawn, each word kept with the figure after it ("Sec 12", "DLF 3"), as a line of prose need not. */
+export const areaWhole = (area: string): string => area.replace(/(\p{L}\.?) (?=\d)/gu, "$1 ");

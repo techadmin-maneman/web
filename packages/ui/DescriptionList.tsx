@@ -41,8 +41,9 @@ export function DescriptionList({
       </span>
     );
   }
+  // Ruled rows, as a table's: a panel they end runs to the last (./panel.module.css), whose rule its edge then is.
   return (
-    <dl className={look}>
+    <dl className={look} data-table={layout === "row" ? undefined : ""}>
       {items.map((item) => (
         <Fact key={item.term} term={item.term} details={item.details} />
       ))}

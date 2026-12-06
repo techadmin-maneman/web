@@ -37,7 +37,8 @@ const SPLITS = { side: styles.splitSide, wide: styles.splitWide, even: styles.sp
 
 /**
  * Two parts side by side on a wide desk, one above the other short of it: the second a column of its own (`side`),
- * the first the wider (`wide`), or both alike (`even`). Until the second is drawn, the first takes the whole width.
+ * the first the wider (`wide`), or both alike (`even`); the last two each the row's height. Until the second is drawn,
+ * the first takes the whole width.
  */
 export function Split({
   look,

@@ -104,11 +104,13 @@ export function useTableView<Row>(
   const [chosen, setChosen] = useState<Readonly<Record<number, string>>>({});
   const [limit, setLimit] = useState(page);
 
-  const words = search.trim().toLowerCase();
+  // A value a line keeps whole (@maneman/web-kit/kept-whole) found by the words typed with a plain space, or pasted.
+  const plain = (text: string) => text.replaceAll(" ", " ").toLowerCase();
+  const words = plain(search.trim());
   const matching = rows.filter(
     (row) =>
       Object.entries(chosen).every(([column, value]) => columns[Number(column)]?.choice?.(row) === value) &&
-      (words === "" || options.search?.(row).toLowerCase().includes(words) !== false),
+      (words === "" || (options.search === undefined ? true : plain(options.search(row)).includes(words))),
   );
   const by = sorted === null ? undefined : columns[sorted.column]?.sort;
   const ordered =

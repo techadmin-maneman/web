@@ -24,6 +24,7 @@
 
   /* ---- One rule ------------------------------------------------------------ */
 
+  /* Ruled rows, as a table's: a list of them carries data-table, so a panel it ends runs to its last rule. */
   .rules {
     margin: 0;
     padding: 0;
@@ -33,6 +34,11 @@
   .rule {
     padding: var(--sp-16) var(--sp-20);
     border-bottom: var(--hairline) solid var(--ui-line);
+  }
+
+  /* Ending a panel, which runs to them: the panel's edge is the last rule's line. */
+  :where([data-panel]) > .rules:last-child > .rule:last-child {
+    border-bottom: 0;
   }
 
   /* A rule a link led to takes focus, its ring inside the rule so the panel's edge never cuts it. */
@@ -59,6 +65,12 @@
 
   .group > legend + * {
     clear: both;
+  }
+
+  /* A line first in a group stands under its rule as a field does, the group's own room its gap, not that and its
+     own margin besides. */
+  .group > p:first-child {
+    margin-top: 0;
   }
 
   /* A panel form's fields one under another, with the room a drawer's have between them. */
@@ -269,17 +281,20 @@
     border-top: var(--hairline) solid var(--ui-line);
   }
 
-  /* Straight under a panel's head, whose own rule stands above the first line. */
-  :where([data-panel-head]) + .record {
+  /* Straight under a panel's head, or first in a drawer's body under its head, whose own rule stands above the first
+     line. */
+  :where([data-panel-head]) + .record,
+  :where([data-drawer-body]) > .record:first-child {
     margin-top: 0;
     border-top: 0;
   }
 
-  /* Retiring, restoring and deleting, on one line beneath a record's values, each asking in place. */
+  /* Retiring, restoring and deleting, on one line beneath a record's values, each asking in place: their feet level,
+     as a button that keeps room above itself on a line of its own (./DeleteAction.tsx) would otherwise stand lower. */
   .recordFoot {
     display: flex;
     flex-wrap: wrap;
-    align-items: flex-start;
+    align-items: flex-end;
     gap: var(--sp-8);
     margin-top: var(--sp-16);
   }

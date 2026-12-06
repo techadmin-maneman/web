@@ -1,4 +1,7 @@
-/* The days to book on (./DateStrip.tsx): a week of squares, the chosen one in the ink, a full one shaded. */
+/*
+ * The days to book on (./DateStrip.tsx): a week of squares, the chosen one in the ink, a full one shaded. A look may
+ * set a day's ground and words, as the console's dark theme does (--pick-*); without, they are the paper's.
+ */
 
 @layer base, ui;
 
@@ -24,9 +27,9 @@
     align-self: stretch;
     padding: 0;
     border: var(--hairline) solid var(--pick-edge);
-    background: var(--white);
+    background: var(--pick-ground);
     font: inherit;
-    color: var(--text);
+    color: var(--pick-text);
     cursor: pointer;
   }
 
@@ -47,7 +50,7 @@
 
   .weekday {
     font-size: var(--fs-13);
-    color: var(--text-muted);
+    color: var(--pick-muted);
   }
 
   .number {
@@ -75,7 +78,7 @@
   }
 
   .day:has(.radio:checked) .weekday {
-    color: var(--ink-soft);
+    color: var(--pick-on-muted);
   }
 
   .day:has(.radio:checked) .mark {
@@ -127,10 +130,10 @@
   }
 
   .scrolls .note {
-    color: var(--text-muted);
+    color: var(--pick-muted);
   }
 
   .scrolls .day:has(.radio:checked) .note {
-    color: var(--ink-soft);
+    color: var(--pick-on-muted);
   }
 }

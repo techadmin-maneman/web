@@ -1,0 +1,9 @@
+/* A hyphenated word or a code (./WholeWords.tsx), on one line. */
+
+@layer base, ui;
+
+@layer ui {
+  .whole {
+    white-space: nowrap;
+  }
+}

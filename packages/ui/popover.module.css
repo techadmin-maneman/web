@@ -140,6 +140,11 @@
     border-bottom: var(--hairline) solid var(--ui-line);
   }
 
+  /* Rules between the groups; the panel's edge closes the last. */
+  .group:last-child {
+    border-bottom: 0;
+  }
+
   .groupLabel {
     font-size: var(--fs-13);
     color: var(--ui-text-muted);

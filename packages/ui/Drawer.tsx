@@ -31,16 +31,23 @@ function Body({
   readonly children: ReactNode;
 }) {
   if (foot === undefined) {
-    if (onSubmit === undefined) return <div className={styles.body}>{children}</div>;
+    if (onSubmit === undefined)
+      return (
+        <div className={styles.body} data-drawer-body="">
+          {children}
+        </div>
+      );
     return (
-      <form className={styles.body} onSubmit={onSubmit}>
+      <form className={styles.body} onSubmit={onSubmit} data-drawer-body="">
         {children}
       </form>
     );
   }
   const inside = (
     <>
-      <div className={styles.body}>{children}</div>
+      <div className={styles.body} data-drawer-body="">
+        {children}
+      </div>
       <div className={styles.foot}>{foot}</div>
     </>
   );

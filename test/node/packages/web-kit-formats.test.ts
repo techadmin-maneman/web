@@ -24,6 +24,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { fieldDigits, formatMobileField, mobileDigits, typedDigits } from "../../../packages/web-kit/mobile.ts";
 import { distance, quantity } from "../../../packages/web-kit/figures.ts";
+import { areaWhole, keptWhole } from "../../../packages/web-kit/kept-whole.ts";
 import { roundRupees, rupees } from "../../../packages/web-kit/money.ts";
 import {
   CALL_DISPLAY,
@@ -298,5 +299,38 @@ describe("a range of days", () => {
     expect(weekStart("2026-11-29")).toBe("2026-11-23");
     expect(weekStart("2026-11-23")).toBe("2026-11-23");
     expect(weekStart("2026-11-25")).toBe("2026-11-23");
+  });
+});
+
+// A line as a screen draws it breaks between words, never inside a value (packages/web-kit/kept-whole.ts).
+describe("a line's values kept whole", () => {
+  const NB = " ";
+
+  it("keeps each figure on one line with the word after it, in English and in Hindi", () => {
+    expect(keptWhole("25 min drive · leave 11:05 am")).toBe(`25${NB}min drive · leave 11:05${NB}am`);
+    expect(keptWhole("1 h 30 min")).toBe(`1${NB}h 30${NB}min`);
+    expect(keptWhole("2 घंटे 15 मिनट")).toBe(`2${NB}घंटे 15${NB}मिनट`);
+    expect(keptWhole("Up to 100 %")).toBe(`Up to 100${NB}%`);
+  });
+
+  it("keeps a date's parts, Rs. and a phone number's groups together", () => {
+    expect(keptWhole("Sun 19 Sep 2027")).toBe(`Sun${NB}19${NB}Sep${NB}2027`);
+    // A weekday written whole may stand above its date, as a heading at 130% text needs.
+    expect(keptWhole("Wednesday 23 September, 9 am")).toBe(`Wednesday 23${NB}September, 9${NB}am`);
+    expect(keptWhole("costs Rs. 4,720")).toBe(`costs Rs.${NB}4,720`);
+    expect(keptWhole("at +91 98100 04417.")).toBe(`at +91${NB}98100${NB}04417.`);
+  });
+
+  it("leaves a break where no value is parted: after a comma, before a figure, or a name that begins like a month", () => {
+    expect(keptWhole("Replacement · Sector 56 · prepaid")).toBe("Replacement · Sector 56 · prepaid");
+    expect(keptWhole("takes 60")).toBe("takes 60");
+    expect(keptWhole("Mayank 12")).toBe("Mayank 12");
+  });
+
+  it("keeps an area's word with its figure, and leaves its other words to break", () => {
+    expect(areaWhole("Sec 12")).toBe(`Sec${NB}12`);
+    expect(areaWhole("DLF Phase 3")).toBe(`DLF Phase${NB}3`);
+    expect(areaWhole("Sec 40–65")).toBe(`Sec${NB}40–65`);
+    expect(areaWhole("Sohna Rd")).toBe("Sohna Rd");
   });
 });

@@ -65,6 +65,18 @@
     background: var(--ui-raised);
   }
 
+  /* In a drawer's body, which stands what it holds in from its edges (./drawer.module.css), a row's name stands under
+     the title, as the redesign's drawers set theirs; opened, its fill runs out to the drawer's edges, its words where
+     they were. */
+  :where([data-drawer-body]) .row {
+    padding-inline: 0;
+  }
+
+  :where([data-drawer-body]) .editing {
+    margin-inline: calc(-1 * var(--sp-20));
+    padding-inline: var(--sp-20);
+  }
+
   .label {
     font-size: var(--fs-14);
     color: var(--ui-text-muted);
@@ -107,8 +119,15 @@
     overflow-wrap: anywhere;
   }
 
+  /* The value's line as high as its words, Change's finger square reaching past it into the row's own room: a name
+     with its note beside it, an item's words, a name above its value short of a desk, each stands midway between the
+     rules, not lowered to the middle of a square. */
   .change {
     flex: none;
+  }
+
+  .row:not(.editing) .change {
+    margin-block: calc((var(--sp-20) - var(--tap)) / 2);
   }
 
   /* At the value's middle, as its words are, so the two share a line. */
