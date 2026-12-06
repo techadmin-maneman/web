@@ -27,7 +27,7 @@ export async function recordLeadConversion(
        SELECT ?1, 'lead_submit', ?2, p.id, ?4, COALESCE(pa.attributed_channel, 'direct'),
          COALESCE(pa.last_touch_channel, 'direct'), ?5,
          CASE WHEN p.test_record = 1 OR pa.sharing_stopped_at IS NOT NULL THEN 'skipped' ELSE 'pending' END,
-         CASE WHEN p.test_record = 1 THEN 'test_record' WHEN pa.sharing_stopped_at IS NOT NULL THEN 'sharing_stopped' END,
+         CASE WHEN pa.sharing_stopped_at IS NOT NULL THEN 'sharing_stopped' WHEN p.test_record = 1 THEN 'test_record' END,
          ?4, 'skipped', 'browser_only', ?4
        FROM people p LEFT JOIN person_attribution pa ON pa.person_id = p.id WHERE p.id = ?3
        ON CONFLICT DO NOTHING

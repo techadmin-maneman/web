@@ -228,6 +228,25 @@ describe("POST /api/lead/served", () => {
     ]);
   });
 
+  it("counts no Lead for a test record that stopped sharing", async () => {
+    await leave();
+    await env.DB.prepare("UPDATE people SET test_record = 1").run();
+    await env.DB.prepare(
+      `INSERT INTO person_attribution (person_id, sharing_stopped_at, sharing_stopped_by, updated_at)
+       SELECT id, ?1, 'care@maneman.in', ?1 FROM people WHERE true
+       ON CONFLICT (person_id) DO UPDATE SET sharing_stopped_at = excluded.sharing_stopped_at`,
+    )
+      .bind(NOW.toISOString())
+      .run();
+
+    const answer = await serve(await bookPressed());
+
+    expect(await answer.json()).toEqual({ counted: false });
+    expect(await rows("SELECT meta_state, meta_error FROM conversions")).toEqual([
+      { meta_state: "skipped", meta_error: "sharing_stopped" },
+    ]);
+  });
+
   it("refuses an eleventh Book in a day for one number", async () => {
     await leave();
     for (let press = 0; press < 10; press++) {
