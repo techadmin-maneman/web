@@ -2,6 +2,7 @@
 // warning days (`stock_watch`), or has, soonest first, with where it is and how much is there. The morning alert says the same
 // in the chat; here ops act on it, moving the stock or writing it off by its lot.
 
+import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { Note } from "@maneman/ui/Note";
 import { Badge } from "@maneman/ui/Badge";
 import { Panel } from "@maneman/ui/Panel";
@@ -67,7 +68,7 @@ function ExpiringTable({ stock }: { stock: Stock }) {
               const expired = (lot.expires_on ?? "") < stock.today;
               return (
                 <tr key={`${lot.id}/${lot.place}`}>
-                  <RowHead>{consumable?.name ?? lot.code}</RowHead>
+                  <RowHead>{keptWhole(nameOf(lot))}</RowHead>
                   <td>{lot.lot_code}</td>
                   <td>{placeName(stock, lot.place)}</td>
                   <td className={FIGURE}>

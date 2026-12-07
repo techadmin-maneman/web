@@ -148,7 +148,7 @@ function SignOff({ task, onAnswer }: { task: Task; onAnswer: (answer: Answer, sa
         (line) =>
           (line.missing_labels.length > 0 || line.unknown_labels.length > 0) && (
             <Note key={line.consumable_code}>
-              {line.name}:{" "}
+              {keptWhole(line.name)}:{" "}
               {line.missing_labels.length > 0 && <WholeWords text={copy.notScanned(line.missing_labels)} />}{" "}
               {line.unknown_labels.length > 0 && <WholeWords text={copy.notHeld(line.unknown_labels)} />}
             </Note>
@@ -244,7 +244,7 @@ export function CountTaskPanel({
           (item) =>
             item.unknown_labels.length > 0 && (
               <Note key={item.consumable_code}>
-                {item.name}: <WholeWords text={copy.notHeld(item.unknown_labels)} />
+                {keptWhole(item.name)}: <WholeWords text={copy.notHeld(item.unknown_labels)} />
               </Note>
             ),
         )}

@@ -2,6 +2,7 @@
 // use, by city, beside what each city holds, a shortfall marked; and the fits whose hair system is not in their city,
 // each a link to its visit's day on the board. Nothing here blocks a booking.
 
+import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Badge } from "@maneman/ui/Badge";
 import { Panel } from "@maneman/ui/Panel";
@@ -85,7 +86,7 @@ function DemandTable(props: {
           <tbody>
             {view.shown.map((row) => (
               <tr key={`${row.consumable_code}/${row.city ?? ""}`}>
-                <RowHead>{named(row.consumable_code)}</RowHead>
+                <RowHead>{keptWhole(named(row.consumable_code))}</RowHead>
                 <td>{row.city ?? words.noCity}</td>
                 <td className={FIGURE}>{amountOf(row.expected, unit(row.consumable_code))}</td>
                 <td className={FIGURE}>{amountOf(row.held, unit(row.consumable_code))}</td>

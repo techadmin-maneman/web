@@ -3,6 +3,7 @@
 // sold before it was retired is still done. Each figure changes where it reads (docs/decisions/0212-editing-in-place.md),
 // and the service's list goes whole with it. An empty box is none.
 
+import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { ChoiceOptions, Field, Select } from "@maneman/ui/Field";
 import { EmptyState } from "@maneman/ui/EmptyState";
@@ -106,7 +107,7 @@ export function ServiceUsage({
                 <th scope="col">{words.visit}</th>
                 {items.map((item) => (
                   <th key={item.code} scope="col" className={classes(FIGURE, columnWidth("count"))}>
-                    {item.name}
+                    {keptWhole(item.name)}
                     {/* A word apart, where a phone's card reads the head as one line. */}
                     {!item.offered && (
                       <>
@@ -186,7 +187,7 @@ function UsageEditor({
             return (
               <FigureRow
                 key={`${chosen}/${each.code}`}
-                label={each.name}
+                label={keptWhole(each.name)}
                 value={quantity}
                 shown={quantity === null ? words.none : amountOf(quantity, each.unit)}
                 unit={each.unit}

@@ -1,6 +1,7 @@
 // Stock · totals by zone or city (docs/decisions/0159-stock-views-and-expiry.md): what every place within reach holds
 // of each consumable, added up for all of them and for each zone or city, a kit counted in its technician's city.
 
+import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { columnWidth, FIGURE, Table, TableScroll } from "@maneman/ui/Table";
 import type { Stock } from "../api.ts";
 import { stock as copy } from "../content/stock.ts";
@@ -45,7 +46,7 @@ export function Totals({ stock, by }: { stock: Stock; by: Grouping }) {
         <tbody>
           {stock.consumables.map((consumable) => (
             <tr key={consumable.code}>
-              <RowHead>{consumable.name}</RowHead>
+              <RowHead>{keptWhole(consumable.name)}</RowHead>
               <td className={FIGURE}>{copy.held(sum(consumable.code, null), consumable.unit)}</td>
               {groups.map((group) => (
                 <td className={FIGURE} key={group}>

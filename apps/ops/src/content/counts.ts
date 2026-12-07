@@ -31,7 +31,7 @@ export const counts = {
   /** A count not done by its day: "Mon 23 Aug 2026 · overdue". */
   overdue: (date: string) => keptWhole(`${date} · overdue`),
   recountNote: "These didn’t match: a figure differed or a label wasn’t scanned. Count them again.",
-  counted: (name: string) => `Count of ${name}`,
+  counted: (name: string) => keptWhole(`Count of ${name}`),
   /** A hair system held under labels: each one scanned, and any with no label counted beside them. */
   scanEach: (name: string) => keptWhole(`Scan every ${name} here.`),
   unlabelled: (name: string) => keptWhole(`${name} with no label`),

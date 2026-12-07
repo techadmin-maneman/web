@@ -2,6 +2,7 @@
 // price of one in their currency, the pack it comes in, the least they take, and the lead time they promise. A line
 // opens its values, each changed where it reads, and removing it takes it off their list once asked.
 
+import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
 import { Field, Select, TextInput } from "@maneman/ui/Field";
@@ -224,7 +225,7 @@ export function SupplierItems(props: Props) {
                   setOpen(isOpen ? null : item.consumable_code);
                 }}
               >
-                {itemLine(name, unit, item, supplier.currency)}
+                {keptWhole(itemLine(name, unit, item, supplier.currency))}
               </TextButton>
               {isOpen && <ItemRecord {...props} item={item} name={name} unit={unit} />}
             </li>

@@ -1,6 +1,7 @@
 // A label scanned on the Stock page (docs/decisions/0162-scanning-labels.md): the piece it names, its lot and expiry,
 // where it is now, and every change to it, oldest first.
 
+import { keptWhole } from "@maneman/web-kit/kept-whole";
 import type { Success } from "@maneman/web-kit/api";
 import { plainDate } from "@maneman/web-kit/plain-date";
 import { Note } from "@maneman/ui/Note";
@@ -37,7 +38,7 @@ function Found(props: {
   return (
     <div className={styles.found} role="status">
       <Note>
-        <strong>{unit.code}</strong> · {named(unit.consumable_code)}
+        <strong>{unit.code}</strong> · {keptWhole(named(unit.consumable_code))}
         {unit.lot_code !== null && ` · ${unit.lot_code}`}
         {unit.expires_on !== null && ` · ${copy.expires(plainDate(unit.expires_on))}`}
       </Note>

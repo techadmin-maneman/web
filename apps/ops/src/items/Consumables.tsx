@@ -242,7 +242,7 @@ export function Consumables() {
           >
             {said !== null && <Toast>{said}</Toast>}
             {opened !== undefined && (
-              <FormDrawer title={opened.name} onClose={close}>
+              <FormDrawer title={keptWhole(opened.name)} onClose={close}>
                 <ConsumableRecord
                   consumable={opened}
                   consumables={current}

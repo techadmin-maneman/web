@@ -2,6 +2,7 @@
 // were accepted, damaged or failed their check, its lot and expiry; and the receipt's supplier invoice, rupee rate for an
 // order in another currency, and its freight, duty and clearing, which the landed cost shares out.
 
+import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
 import { CancelButton } from "@maneman/ui/CancelButton";
@@ -128,7 +129,7 @@ function LineFields(props: {
     onDraft({ ...draft, [field]: text });
   };
   return (
-    <Fieldset className={styles.line} legend={props.name}>
+    <Fieldset className={styles.line} legend={keptWhole(props.name)}>
       <div className={form.fields}>
         <ReceiptEntry
           label={copy.receive.received}
