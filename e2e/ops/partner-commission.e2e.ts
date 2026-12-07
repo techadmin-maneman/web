@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import type { Page, Route } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { answer, json, type OpsReply } from "./answer.ts";
+import { expectTableFits } from "./table-fits.ts";
 import { deleting } from "../../apps/ops/src/content/common.ts";
 import { partnerCommission as copy } from "../../apps/ops/src/content/partner-commission.ts";
 
@@ -63,15 +64,19 @@ test("shows last month’s fits, what refunds took back, what is due and what is
   await expect(page.getByLabel(copy.month, { exact: true })).toHaveValue("2026-08");
   // The month beside the title, ahead of the month's own choice, which names it too.
   await expect(page.getByRole("main").getByText("August 2026", { exact: true }).first()).toBeVisible();
-  await expect(row(page).getByRole("cell")).toHaveText([
-    "2",
-    "Rs. 2,500",
-    "Rs. 1,500",
-    "Rs. 1,000",
-    "—None",
-    "Rs. 2,500",
-    `${copy.statement}${copy.record}`,
-  ]);
+  // As drawn: a cell also holds what stands beneath its value once another column has given way.
+  await expect(row(page).getByRole("cell")).toHaveText(
+    [
+      "2",
+      "Rs. 2,500",
+      "Rs. 1,500",
+      "Rs. 1,000",
+      /^—\s*None$/,
+      "Rs. 2,500",
+      new RegExp(`^${copy.statement}\\s*${copy.record}$`),
+    ],
+    { useInnerText: true },
+  );
 });
 
 test("records the month’s payment, saying beneath the boxes when it falls short", async ({ page }) => {
@@ -134,4 +139,12 @@ test("reads another month when one is chosen", async ({ page }) => {
   });
   await page.getByLabel(copy.month, { exact: true }).selectOption({ label: "July 2026" });
   await expect.poll(() => asked).toEqual(["", "2026-07"]);
+});
+
+test("keeps the statements to the page on a narrow screen, what has no column beneath what has", async ({ page }) => {
+  await open(page, { "GET /api/partner-statements": json(PAID) });
+  await expectTableFits(page, page.getByRole("table"));
+  await expect(row(page).getByText(`${copy.columns.takenBack}: Rs. 1,500`)).toBeVisible();
+  await expect(row(page).getByText(`${copy.columns.fitted}: 2`)).toBeVisible();
+  await expect(row(page).getByText("UTR0905").filter({ visible: true })).toHaveCount(1);
 });

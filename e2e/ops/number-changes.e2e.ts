@@ -27,6 +27,7 @@ const READ_ONLY = json({
 
 import * as opsCopy from "../../apps/ops/src/content.ts";
 import { rolesOf } from "./fixtures/whoami.ts";
+import { expectTableFits } from "./table-fits.ts";
 
 const CHANGE = NUMBER_CHANGES.changes[0]?.id ?? "";
 const DECISION = `/api/number-changes/${CHANGE}/decision` as const;
@@ -237,4 +238,11 @@ test("meets WCAG 2.2 AA with the list, and with a decline open", async ({ page }
 
   await declining(page);
   expect(await axeViolations(page)).toEqual([]);
+});
+
+test("keeps the changes to the page on a narrow screen, what has no column beneath what has", async ({ page }) => {
+  await open(page);
+  await expectTableFits(page, queue(page).getByRole("table"));
+  await expect(row(page).getByText(`${words.columns[1]}: +91 98100 04417`)).toBeVisible();
+  await expect(row(page).getByText(`${words.columns[3]}: Tue 21 Sep`)).toBeVisible();
 });

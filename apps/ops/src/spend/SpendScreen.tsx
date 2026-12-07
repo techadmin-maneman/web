@@ -6,6 +6,7 @@ import { SubmitButton } from "@maneman/ui/SubmitButton";
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { SelectField, TextField } from "@maneman/ui/FieldRows";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
+import { Address } from "../lib/Address.tsx";
 import { whoWords } from "../lib/who.ts";
 import { RowButton } from "@maneman/ui/Button";
 import { CancelButton } from "@maneman/ui/CancelButton";
@@ -13,7 +14,7 @@ import { FormActions } from "@maneman/ui/FormActions";
 import { DateInput, Field } from "@maneman/ui/Field";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Panel } from "@maneman/ui/Panel";
-import { ACTIONS, columnWidth, FIGURE, Table, TableScroll } from "@maneman/ui/Table";
+import { ACTIONS, CellDetail, columnWidth, FIGURE, givesWay, Table, TableScroll } from "@maneman/ui/Table";
 import { Narrowing, SortHeads, TableEnd } from "@maneman/ui/TableTools";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
@@ -33,6 +34,7 @@ import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import { spendApi, type SpendChannel, type SpendEntry, type SpendList } from "./spend-api.ts";
 import { SpendImport } from "./SpendImport.tsx";
 import form from "@maneman/ui/forms.module.css";
+import styles from "./spend.module.css";
 import { classes } from "@maneman/ui/classes";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
 import { PageActions } from "../frame/PageHead.tsx";
@@ -186,13 +188,13 @@ function SpendForm({
         }}
         refused={(box) => boxError(copy.errors, failure, box)}
       />
-      <Refused failed={failure} errors={copy.errors} boxes={SPEND_BOXES} />
       <FormActions>
         <SubmitButton icon={ACTION_ICONS.plus} busy={busy} disabled={!isRupees(draft.amount)}>
           {busy ? copy.adding : copy.add}
         </SubmitButton>
         <CancelButton disabled={busy} onClick={onCancel} />
       </FormActions>
+      <Refused failed={failure} errors={copy.errors} boxes={SPEND_BOXES} />
     </form>
   );
 }
@@ -207,6 +209,13 @@ const dayOf = (entry: SpendEntry) => entry.spent_date ?? `${entry.month}-01`;
 const dayWords = (entry: SpendEntry) =>
   entry.spent_date === null ? fullMonth(entry.month) : fullDate(entry.spent_date);
 
+/** As the table narrows: the campaign beneath its channel and who added it beneath its note, then the city beneath the
+ * day, then where it came from beneath the note. */
+const CAMPAIGN = "first";
+const ADDED_BY = "first";
+const CITY = "second";
+const FROM = "third";
+
 const COLUMNS: readonly Column<SpendEntry>[] = [
   {
     label: copy.columns.day,
@@ -220,6 +229,7 @@ const COLUMNS: readonly Column<SpendEntry>[] = [
     sort: (entry) => entry.city ?? "",
     choice: (entry) => entry.city ?? copy.national,
     width: "short",
+    className: givesWay(CITY),
   },
   {
     label: copy.columns.channel,
@@ -233,9 +243,10 @@ const COLUMNS: readonly Column<SpendEntry>[] = [
     sort: (entry) => copy.from[entry.source],
     choice: (entry) => copy.from[entry.source],
     width: "short",
+    className: givesWay(FROM),
   },
   { label: copy.columns.note, sort: (entry) => entry.note ?? "" },
-  { label: copy.columns.by, sort: (entry) => whoWords(entry.entered_by) },
+  { label: copy.columns.by, sort: (entry) => whoWords(entry.entered_by), className: givesWay(ADDED_BY) },
 ];
 
 function SpendTable(props: { entries: readonly SpendEntry[]; mayRemove: boolean; onRemove: (id: string) => void }) {
@@ -261,13 +272,34 @@ function SpendTable(props: { entries: readonly SpendEntry[]; mayRemove: boolean;
           <tbody>
             {view.shown.map((entry) => (
               <tr key={entry.id}>
-                <RowHead>{dayWords(entry)}</RowHead>
-                <td>{entry.city ?? copy.national}</td>
-                <td>{channelWords(entry)}</td>
+                <RowHead>
+                  {dayWords(entry)}
+                  <CellDetail once={CITY}>{entry.city ?? copy.national}</CellDetail>
+                </RowHead>
+                <td className={givesWay(CITY)}>{entry.city ?? copy.national}</td>
+                <td className={styles.channel}>
+                  {channelNamed(entry.channel)}
+                  {entry.campaign !== null && (
+                    <>
+                      <span className={givesWay(CAMPAIGN)}>{` · ${entry.campaign}`}</span>
+                      <CellDetail once={CAMPAIGN}>{entry.campaign}</CellDetail>
+                    </>
+                  )}
+                </td>
                 <td className={FIGURE}>{rupees(entry.amount)}</td>
-                <td>{copy.from[entry.source]}</td>
-                <td>{entry.note ?? <NoValue />}</td>
-                <td>{whoWords(entry.entered_by)}</td>
+                <td className={givesWay(FROM)}>{copy.from[entry.source]}</td>
+                <td>
+                  {entry.note ?? <NoValue />}
+                  <CellDetail once={FROM} name={copy.columns.from}>
+                    {copy.from[entry.source]}
+                  </CellDetail>
+                  <CellDetail once={ADDED_BY}>
+                    <Address of={whoWords(entry.entered_by)} />
+                  </CellDetail>
+                </td>
+                <td className={givesWay(ADDED_BY)}>
+                  <Address of={whoWords(entry.entered_by)} />
+                </td>
                 {props.mayRemove && (
                   <td className={ACTIONS}>
                     <RowButton

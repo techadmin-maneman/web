@@ -1,9 +1,5 @@
 /* Partner commission: a table of partners for the month chosen in the panel's head, each row's actions at its end. */
 
-.table {
-  min-width: var(--ops-table-min);
-}
-
 .name {
   font-weight: var(--weight-medium);
 }
@@ -14,13 +10,14 @@
   text-align: right;
 }
 
-/* A payment's reference, beneath its amount and day. */
+/* A payment's reference, beneath its amount and day: one long word, broken where the table is narrow. */
 .reference {
   display: block;
+  overflow-wrap: anywhere;
   font-size: var(--fs-13);
   color: var(--ui-text-muted);
 }
 
 .table .figure {
-  padding-block: var(--sp-4);
+  padding-block: var(--sp-8);
 }

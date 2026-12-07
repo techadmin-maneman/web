@@ -156,9 +156,44 @@ export function RowOpener({
   );
 }
 
+/**
+ * When a column gives way as its table narrows, the first of them or a later: its value then stands beneath another
+ * column's (CellDetail's `once`), so no row's buttons, kept at the table's edge, cover it.
+ */
+export type GivesWay = "first" | "second" | "third";
+
+const GIVES_WAY: Record<GivesWay, string | undefined> = {
+  first: styles.givesFirst,
+  second: styles.givesSecond,
+  third: styles.givesThird,
+};
+
+const BENEATH: Record<GivesWay, string | undefined> = {
+  first: styles.beneathFirst,
+  second: styles.beneathSecond,
+  third: styles.beneathThird,
+};
+
+/** The class of a column that gives way, on its head and on each of its cells: `givesWay("first")`. */
+export const givesWay = (when: GivesWay | undefined): string | undefined =>
+  when === undefined ? undefined : GIVES_WAY[when];
+
+interface CellDetailProps {
+  /** The value of a column that gives way, drawn here once it has. */
+  readonly once?: GivesWay;
+  /** That column's name, where the value alone would not say what it is: "Refunded: Rs. 200". */
+  readonly name?: string;
+  readonly children: ReactNode;
+}
+
 /** A line of detail beneath a cell's value, as a row opener's beneath its name: a step below, smaller and muted. */
-export function CellDetail({ children }: { readonly children: ReactNode }) {
-  return <span className={styles.openerMeta}>{children}</span>;
+export function CellDetail({ once, name, children }: CellDetailProps) {
+  return (
+    <span className={classes(styles.openerMeta, once !== undefined && BENEATH[once])}>
+      {name !== undefined && `${name}: `}
+      {children}
+    </span>
+  );
 }
 
 /** A column of figures, right aligned, as every board sets a count or an amount. */

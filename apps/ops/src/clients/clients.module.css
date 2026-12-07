@@ -350,25 +350,6 @@
   margin-top: 0;
 }
 
-/* In a narrow panel a visit's time stands beneath its date, not in a column, so its row's buttons cover nothing. */
-.visitPanel {
-  container: client-visits / inline-size;
-}
-
-.timeBeneath {
-  display: none;
-}
-
-@container client-visits (width < 48rem) {
-  .timeColumn {
-    display: none;
-  }
-
-  .timeBeneath {
-    display: block;
-  }
-}
-
 /* A visit's own action, beneath where it stands in its row. */
 .rowAction {
   display: flex;

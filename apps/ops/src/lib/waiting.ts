@@ -2,7 +2,8 @@
 // The navigation reads it again as a page opens or the window comes back into view, at most once a minute, and at
 // once when another city is chosen.
 
-import { useEffect, useSyncExternalStore } from "react";
+import type { Loaded } from "@maneman/ui/useLoad";
+import { useCallback, useEffect, useSyncExternalStore } from "react";
 import { api, type Answer, type Tasks } from "../api.ts";
 import { apiNow } from "@maneman/web-kit/clock";
 import { useCity } from "./city.ts";
@@ -12,22 +13,34 @@ const FRESH_MS = 60_000;
 /** The board as last read, and the city it was read for; null for every city. */
 let board: { readonly tasks: Tasks; readonly city: string | null } | null = null;
 let readAt = 0;
+/** The last read, where it did not come, and the city it was for; null once another is under way. */
+let missed: { readonly city: string | null; readonly requestId: string | null } | null = null;
 let reading: { readonly city: string | null; readonly answer: Promise<Answer<Tasks>> } | null = null;
 const listeners = new Set<() => void>();
+
+function tell(): void {
+  for (const listener of listeners) listener();
+}
 
 /** Reads the board afresh for the city, or joins the read for it already under way. */
 export function readTasks(city: string | null): Promise<Answer<Tasks>> {
   if (reading?.city === city) return reading.answer;
   const answer = api.tasks(city).then((answered) => {
-    if (reading?.answer === answer) reading = null;
+    // Another city has been chosen since: its own read is the one shown.
+    if (reading?.answer !== answer) return answered;
+    reading = null;
     if (answered.ok) {
       board = { tasks: answered.body, city };
       readAt = apiNow();
-      for (const listener of listeners) listener();
+    } else {
+      missed = { city, requestId: answered.requestId };
     }
+    tell();
     return answered;
   });
   reading = { city, answer };
+  missed = null;
+  tell();
   return answer;
 }
 
@@ -59,4 +72,17 @@ export function useTaskBoard(mayRead: boolean): Tasks | null {
   }, [mayRead, city]);
   const read = useSyncExternalStore(subscribe, () => board);
   return mayRead && read?.city === city ? read.tasks : null;
+}
+
+/** The board for a page that is nothing without it: read, on its way, or not come, and how to read it again. */
+export function useTaskRead(): readonly [Loaded<Tasks>, () => void] {
+  const { city } = useCity();
+  const tasks = useTaskBoard(true);
+  const last = useSyncExternalStore(subscribe, () => missed);
+  const again = useCallback(() => {
+    void readTasks(city);
+  }, [city]);
+  if (tasks !== null) return [{ state: "loaded", value: tasks }, again];
+  if (last?.city !== city) return [{ state: "loading" }, again];
+  return [{ state: "failed", notFound: false, requestId: last.requestId }, again];
 }

@@ -273,9 +273,10 @@
   gap: var(--sp-8) var(--sp-12);
 }
 
-/* Beneath the day's board, as the week's caption sits beneath its table. */
+/* Beneath the day's board, as the week's caption sits beneath its table, whose last row is ruled off from it. */
 .dayLegend {
   margin: 0;
+  border-top: var(--hairline) solid var(--ui-line);
 }
 
 /* The day's key draws a first fit in the fill the day's board does, which turns with the theme. */

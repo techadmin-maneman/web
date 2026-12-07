@@ -9,6 +9,7 @@ import { CancelButton } from "@maneman/ui/CancelButton";
 import { REASON_MAX_CHARS } from "@rules/policy/decision-reasons.ts";
 import { errorText } from "@maneman/web-kit/refusal";
 import { Button, RowButton } from "@maneman/ui/Button";
+import { classes } from "@maneman/ui/classes";
 import { useLoad } from "@maneman/ui/useLoad";
 import { indiaDate, longDate, shortDate } from "@maneman/web-kit/dates";
 import { useEffect, useRef, useState, type RefObject } from "react";
@@ -16,7 +17,17 @@ import { EmptyState } from "@maneman/ui/EmptyState";
 import { FormDrawer } from "@maneman/ui/FormDrawer";
 import { Panel } from "@maneman/ui/Panel";
 import { RowHead } from "@maneman/ui/RowHead";
-import { ACTIONS, columnWidth, type ColumnWidth, RowActions, Table, TableScroll } from "@maneman/ui/Table";
+import {
+  ACTIONS,
+  CellDetail,
+  columnWidth,
+  type ColumnWidth,
+  givesWay,
+  type GivesWay,
+  RowActions,
+  Table,
+  TableScroll,
+} from "@maneman/ui/Table";
 import { TextButton } from "@maneman/ui/TextLink";
 import { Toast } from "@maneman/ui/Toast";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
@@ -51,6 +62,13 @@ const copy = numberChanges.queue;
 /** The requests' columns by what each holds: the client, the old number and the new, the day asked, the check, and the
  * day to answer by. */
 const WIDTHS: readonly (ColumnWidth | undefined)[] = [undefined, "amount", "amount", "amount", undefined, "amount"];
+
+/** As the table narrows: when it was asked beneath the client, the number it leaves beneath the new one, and the days
+ * left beneath its check. */
+const ASKED = "first";
+const FROM = "second";
+const ANSWER_BY = "third";
+const GIVE_WAY: readonly (GivesWay | undefined)[] = [undefined, FROM, undefined, ASKED, undefined, ANSWER_BY];
 /** A row's kind in its id, as a task's link names it: "change-…". */
 const ROW = "change";
 /** A row's check cell, which says why its Approve is off. */
@@ -291,7 +309,7 @@ function ChangeRows({ changes, now, mayDecide, busy, refused, onOpen, onConfirm 
         <thead>
           <tr>
             {copy.columns.map((column, at) => (
-              <th key={column} scope="col" className={columnWidth(WIDTHS[at])}>
+              <th key={column} scope="col" className={classes(columnWidth(WIDTHS[at]), givesWay(GIVE_WAY[at]))}>
                 {column}
               </th>
             ))}
@@ -315,12 +333,25 @@ function ChangeRows({ changes, now, mayDecide, busy, refused, onOpen, onConfirm 
                 >
                   {change.name}
                 </TextButton>
+                <CellDetail once={ASKED} name={copy.columns[3]}>
+                  {shortDate(indiaDate(change.requested_at))}
+                </CellDetail>
               </RowHead>
-              <td className={styles.number}>{phoneWords(change.old_mobile)}</td>
-              <td className={styles.number}>{phoneWords(change.new_mobile)}</td>
-              <td>{shortDate(indiaDate(change.requested_at))}</td>
-              <td id={rowId(HELD, change.id)}>{checkOf(change)}</td>
+              <td className={classes(styles.number, givesWay(FROM))}>{phoneWords(change.old_mobile)}</td>
+              <td className={styles.number}>
+                {phoneWords(change.new_mobile)}
+                <CellDetail once={FROM} name={copy.columns[1]}>
+                  <span className={styles.number}>{phoneWords(change.old_mobile)}</span>
+                </CellDetail>
+              </td>
+              <td className={givesWay(ASKED)}>{shortDate(indiaDate(change.requested_at))}</td>
               <td>
+                <span id={rowId(HELD, change.id)}>{checkOf(change)}</span>
+                <CellDetail once={ANSWER_BY} name={copy.columns[5]}>
+                  <Left due={change.due} now={now} />
+                </CellDetail>
+              </td>
+              <td className={givesWay(ANSWER_BY)}>
                 <Left due={change.due} now={now} />
               </td>
               {mayDecide && (

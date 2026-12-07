@@ -12,10 +12,20 @@ import { EmptyState } from "@maneman/ui/EmptyState";
 import { Note } from "@maneman/ui/Note";
 import { Panel } from "@maneman/ui/Panel";
 import { classes } from "@maneman/ui/classes";
-import { ACTIONS, columnWidth, type ColumnWidth, Table, TableScroll } from "@maneman/ui/Table";
+import {
+  ACTIONS,
+  CellDetail,
+  columnWidth,
+  type ColumnWidth,
+  givesWay,
+  type GivesWay,
+  Table,
+  TableScroll,
+} from "@maneman/ui/Table";
 import { useLoad, type Loaded } from "@maneman/ui/useLoad";
 import { addDays, indiaDate, todayInIndia } from "@maneman/web-kit/dates";
 import { DateRange } from "@maneman/ui/DateRange";
+import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { rupees } from "@maneman/web-kit/money";
 import { type ReactNode, useCallback, useState } from "react";
 import { PageActions, useHeaderSub } from "../frame/PageHead.tsx";
@@ -80,6 +90,17 @@ const PAYMENT_WIDTHS: readonly (ColumnWidth | undefined)[] = [
   "state",
 ];
 
+/** The payments' columns that give way as the table narrows, each to the column before it. */
+const PAYMENTS_GIVE_WAY: Readonly<Partial<Record<number, GivesWay>>> = {
+  1: "first",
+  4: "second",
+  6: "second",
+  8: "third",
+};
+
+/** Of those, the columns named where they stand: their values alone would not say what they are. */
+const NAMED_BENEATH = new Set([6, 8]);
+
 /** The links' columns: when it was made, the reference, the client, the amount and its state. */
 const LINK_WIDTHS: readonly (ColumnWidth | undefined)[] = ["amount", "amount", undefined, "amount", "state"];
 
@@ -87,6 +108,7 @@ const COLUMNS: readonly Column<Payment>[] = copy.payments.columns.map((label, at
   label,
   figure: FIGURES.has(at),
   width: PAYMENT_WIDTHS[at],
+  className: givesWay(PAYMENTS_GIVE_WAY[at]),
   sort: sortOf(at),
   ...(at === 7 || at === 8 ? { choice: (row: Payment) => cellsOf(row)[at] ?? "" } : {}),
 }));
@@ -107,6 +129,18 @@ function shown(row: Payment, at: number, words: string): ReactNode {
   if (words === GAP) return <NoValue />;
   if (at === STATUS) return <Badge tone={STATUS_TONES[row.status] ?? "neutral"}>{words}</Badge>;
   return words;
+}
+
+/** The next column's value, beneath this one's once that column has given way. */
+function NextBeneath({ cells, at }: { readonly cells: readonly string[]; readonly at: number }) {
+  const words = cells[at + 1] ?? GAP;
+  const once = PAYMENTS_GIVE_WAY[at + 1];
+  if (once === undefined || words === GAP) return null;
+  return (
+    <CellDetail once={once} name={NAMED_BENEATH.has(at + 1) ? copy.payments.columns[at + 1] : undefined}>
+      {keptWhole(words)}
+    </CellDetail>
+  );
 }
 
 const NO_PAYMENTS: readonly Payment[] = [];
@@ -152,13 +186,21 @@ function PaymentsTable({ view }: { view: TableView<Payment> }) {
         </thead>
         <tbody>
           {view.shown.map((row) => {
-            const [date, ...rest] = cellsOf(row);
+            const cells = cellsOf(row);
+            const [date, ...rest] = cells;
             return (
               <tr key={row.id}>
-                <RowHead>{date}</RowHead>
+                <RowHead>
+                  {date}
+                  <NextBeneath cells={cells} at={0} />
+                </RowHead>
                 {rest.map((cell, at) => (
-                  <td key={copy.payments.columns[at + 1]} className={FIGURES.has(at + 1) ? styles.figure : undefined}>
+                  <td
+                    key={copy.payments.columns[at + 1]}
+                    className={classes(FIGURES.has(at + 1) && styles.figure, givesWay(PAYMENTS_GIVE_WAY[at + 1]))}
+                  >
                     {shown(row, at + 1, cell)}
+                    <NextBeneath cells={cells} at={at + 1} />
                   </td>
                 ))}
                 {/* Finance give back what is left of a payment here, without opening the client's page. */}

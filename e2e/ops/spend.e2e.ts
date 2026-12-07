@@ -7,6 +7,7 @@ import { answer, fails, json, type OpsReply } from "./answer.ts";
 import { UNCONFIRMED } from "../../apps/ops/src/content/common.ts";
 import { spend as copy } from "../../apps/ops/src/content/spend.ts";
 import { fullDate } from "../../packages/web-kit/dates.ts";
+import { expectTableFits } from "./table-fits.ts";
 import { pressTwice } from "./twice.ts";
 
 type List = OpsReply<"/api/spend">;
@@ -185,4 +186,12 @@ test("says a report holds a day too old to bring in", async ({ page }) => {
   const form = await chooseReport(page);
   await form.getByRole("button", { name: copy.import.submit }).click();
   await expect(form.getByText(copy.errors.rows)).toBeInViewport();
+});
+
+test("keeps the entries to the page on a narrow screen, what has no column beneath what has", async ({ page }) => {
+  await open(page);
+  await expectTableFits(page, page.getByRole("table"));
+  const row = page.getByRole("row").filter({ hasText: "Salon flyers" });
+  await expect(row.getByText(`${copy.columns.from}: ${copy.from.manual}`)).toBeVisible();
+  await expect(row.getByText("growth@maneman.test").filter({ visible: true })).toHaveCount(1);
 });
