@@ -1,5 +1,6 @@
 // Pieces as units (docs/decisions/0161-pieces-as-units.md): every hair system piece received at the warehouse is a
-// unit with its own label, the code its QR holds, and each movement of a hair system moves the units it takes. The
+// unit with its own label, the code its QR holds, and so is every tool (docs/decisions/0378-tools-and-kits.md); each
+// movement of either moves the units it takes. The
 // ledger still keeps the counts (src/domain/inventory/stock.ts); a unit says which piece is where, in which lot.
 //
 // A movement that names no units takes them soonest to expire first, as lots go (src/domain/inventory/stock-lots.ts), and
@@ -33,6 +34,9 @@ export function labelOf(segment: string, serial: number): string {
 export const labelSql = (segment: string, serial: string) =>
   `'MM-' || ${segment} || '-' || printf('%07d', ${serial}) || '-' || ` +
   `substr('${CHECK_LETTERS}', (${serial}) % ${String(CHECK_LETTERS.length)} + 1, 1)`;
+
+/** A tool's label, made in SQL from its number: T-0001. */
+const toolLabelSql = (number: string) => `'T-' || printf('%04d', ${number})`;
 
 /** A product's part of its pieces' labels: its first three letters or digits, in capitals; "standard" is STA. */
 export const productSegment = (product: string): string =>
@@ -143,14 +147,24 @@ export async function piecesAt(db: D1Database, code: string, place: Place): Prom
   return piecesOf(held ?? 0, lots.results, units.results);
 }
 
-/** The product a hair system is sold as; null for a stock code that is not a hair system. */
-export async function hairSystemProduct(db: D1Database, code: string): Promise<string | null> {
-  return db.prepare("SELECT product FROM hair_systems WHERE code = ?1").bind(code).first<string>("product");
+/** What a tool is labelled as: no product is in capitals. */
+const TOOL = "TOOL";
+
+/** What a stock code's pieces are labelled as: a hair system's product, or TOOL; null where they carry no labels. */
+export async function labelledAs(db: D1Database, code: string): Promise<string | null> {
+  return db
+    .prepare(
+      `SELECT product FROM hair_systems WHERE code = ?1
+       UNION ALL SELECT '${TOOL}' FROM consumables WHERE code = ?1 AND tool = 1`,
+    )
+    .bind(code)
+    .first<string>("product");
 }
 
 /**
  * What `quantity` of a stock code leaving a place takes: of a consumable, the lots that expire soonest, or the lot
- * named; of a hair system, its pieces, as the units named or in line. Null where a unit named is not held there.
+ * named; of a hair system or a tool, its pieces, as the units named or in line. Null where a unit named is not held
+ * there.
  */
 export async function takenFrom(
   db: D1Database,
@@ -163,7 +177,7 @@ export async function takenFrom(
     readonly prefer?: Prefer;
   },
 ): Promise<Taken | null> {
-  if ((await hairSystemProduct(db, leaving.code)) === null) {
+  if ((await labelledAs(db, leaving.code)) === null) {
     if ((leaving.named ?? null) !== null) return null;
     return { units: [], takes: await soonestFirst(db, leaving) };
   }
@@ -242,7 +256,8 @@ function stillThere(from: UnitChange["from"]): Condition {
 
 /**
  * The units moved into a state, with a line of each one's history, written only where `when` holds and of the units
- * still where the change found them. The history goes first, while each unit is still there to be tested.
+ * still where the change found them. The history goes first, while each unit is still there to be tested. A tool its
+ * technician could not find is no longer theirs to find.
  */
 export function unitChanges(db: D1Database, change: UnitChange, when?: Condition): D1PreparedStatement[] {
   if (change.units.length === 0) return [];
@@ -267,7 +282,7 @@ export function unitChanges(db: D1Database, change: UnitChange, when?: Condition
     db
       .prepare(
         `UPDATE stock_units AS u SET state = ?, place = ?, transfer_id = ?, appointment_id = COALESCE(?, appointment_id),
-           moved_at = ?
+           moved_at = ?, missed_at = NULL
          WHERE u.id IN (SELECT value FROM json_each(?)) AND ${condition.sql}${there.sql}`,
       )
       .bind(
@@ -284,8 +299,9 @@ export function unitChanges(db: D1Database, change: UnitChange, when?: Condition
 }
 
 /**
- * New units of a hair system, labelled now and held at a place: one for each ID given, each in the next free serial,
- * in the lot a delivery makes in the same batch (by its code) or the one given, only where the movement is written.
+ * New units of a hair system, or of a tool, labelled now and held at a place: one for each ID given, each in the next
+ * free serial, in the lot a delivery makes in the same batch (by its code) or the one given, only where the movement
+ * is written.
  */
 export function newUnits(
   db: D1Database,
@@ -307,12 +323,15 @@ export function newUnits(
       : ["?7", made.lot.lotId];
   const written = made.movementId === null ? "1" : "EXISTS (SELECT 1 FROM stock_movements WHERE id = ?6)";
   const ids = JSON.stringify(made.ids);
+  const label = made.product === TOOL ? toolLabelSql("s.tools + j.key + 1") : labelSql("?2", "s.top + j.key + 1");
   return [
     db
       .prepare(
         `INSERT INTO stock_units (id, code, serial, consumable_code, lot_id, state, place, labelled_at, moved_at)
-         SELECT j.value, ${labelSql("?2", "s.top + j.key + 1")}, s.top + j.key + 1, ?3, ${lotSql}, 'held', ?4, ?5, ?5
-         FROM json_each(?1) j, (SELECT COALESCE(MAX(serial), 0) AS top FROM stock_units) s
+         SELECT j.value, ${label}, s.top + j.key + 1, ?3, ${lotSql}, 'held', ?4, ?5, ?5
+         FROM json_each(?1) j, (SELECT COALESCE(MAX(serial), 0) AS top,
+           (SELECT COALESCE(MAX(CAST(substr(code, 3) AS INTEGER)), 0) FROM stock_units WHERE code GLOB 'T-[0-9]*') AS tools
+           FROM stock_units) s
          WHERE ${written}`,
       )
       .bind(ids, productSegment(made.product), made.code, made.place, made.at, made.movementId, lot),
@@ -402,6 +421,7 @@ export async function lotLabel(db: D1Database, lotId: string): Promise<string | 
 }
 /** A unit by its label, with its history, as a scan of the label finds it. */
 export interface UnitFound {
+  readonly id: string;
   readonly code: string;
   readonly consumableCode: string;
   readonly lotCode: string | null;
@@ -440,11 +460,13 @@ export async function unitFound(db: D1Database, label: string): Promise<UnitFoun
     .prepare(
       `SELECT e.at, e.state, e.place,
          COALESCE((SELECT label FROM staff_service_tokens WHERE client_id = e.actor), e.actor) AS actor
-       FROM stock_unit_events e WHERE e.unit_id = ?1 ORDER BY e.at, e.rowid`,
+       FROM stock_unit_events e
+       WHERE e.unit_id = ?1 AND e.state IN (SELECT value FROM json_each(?2)) ORDER BY e.at, e.rowid`,
     )
-    .bind(unit.id)
+    .bind(unit.id, JSON.stringify(UNIT_STATES))
     .all<{ at: string; state: UnitState; place: string | null; actor: string }>();
   return {
+    id: unit.id,
     code: unit.code,
     consumableCode: unit.consumable_code,
     lotCode: unit.lot_code,
@@ -454,45 +476,4 @@ export async function unitFound(db: D1Database, label: string): Promise<UnitFoun
     lastPlace: unit.place ?? results.findLast((line) => line.place !== null)?.place ?? null,
     history: results,
   };
-}
-
-/** A unit a technician's kit holds, as the piece step reads it: the stock code it is of, and its lot. */
-export interface KitUnit {
-  readonly code: string;
-  readonly consumableCode: string;
-  readonly lotCode: string | null;
-  readonly expiresOn: string | null;
-}
-
-interface KitUnitRow {
-  readonly code: string;
-  readonly consumable_code: string;
-  readonly lot_code: string | null;
-  readonly expires_on: string | null;
-}
-
-const KIT_UNITS = `SELECT u.code, u.consumable_code, l.lot_code, l.expires_on
-  FROM stock_units u INDEXED BY stock_units_held LEFT JOIN stock_lots l ON l.id = u.lot_id
-  WHERE u.place = ?1 AND u.state = 'held'`;
-
-const kitUnitOf = (row: KitUnitRow): KitUnit => ({
-  code: row.code,
-  consumableCode: row.consumable_code,
-  lotCode: row.lot_code,
-  expiresOn: row.expires_on,
-});
-
-/** Every unit a kit holds, soonest to expire first. */
-export async function kitUnits(db: D1Database, kit: Place): Promise<KitUnit[]> {
-  const { results } = await db
-    .prepare(`${KIT_UNITS} ORDER BY l.expires_on IS NULL, l.expires_on, u.serial`)
-    .bind(kit)
-    .all<KitUnitRow>();
-  return results.map(kitUnitOf);
-}
-
-/** The unit a kit holds under a label; null where it holds none. */
-export async function kitUnit(db: D1Database, kit: Place, label: string): Promise<KitUnit | null> {
-  const row = await db.prepare(`${KIT_UNITS} AND u.code = ?2`).bind(kit, label).first<KitUnitRow>();
-  return row === null ? null : kitUnitOf(row);
 }

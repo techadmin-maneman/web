@@ -303,6 +303,14 @@ function lineStatements(
               "UPDATE stock_lots SET landed_cost_paise = ?2 WHERE id IN (SELECT lot_id FROM stock_lot_moves WHERE movement_id = ?1)",
             )
             .bind(row.movementId, Math.round(row.landedUnitPaise / row.skuSize)),
+          // A tool's piece keeps what it cost.
+          db
+            .prepare(
+              `UPDATE stock_units SET cost_paise = ?2
+               WHERE id IN (SELECT unit_id FROM stock_unit_events WHERE movement_id = ?1)
+                 AND consumable_code IN (SELECT code FROM consumables WHERE tool = 1)`,
+            )
+            .bind(row.movementId, row.landedUnitPaise),
           // A custom order's piece is reserved to it as it is labelled (./custom-orders.ts).
           db
             .prepare(

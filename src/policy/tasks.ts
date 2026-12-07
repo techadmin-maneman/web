@@ -108,6 +108,8 @@ export const TASK_GROUPS = [
   "low_rating",
   "erasure_follow_up",
   "kit_request",
+  "items_missing",
+  "kit_to_issue",
   "referral_review",
   "no_show_decision",
   "no_show_dispute",
@@ -224,8 +226,12 @@ export const TASK_SLA_HOURS: Slas = {
   // What an erasure leaves in the CRM, finished the same day it was erased
   // (docs/decisions/0066-erasure-all-or-nothing.md).
   erasure_follow_up: 8,
-  // A kit short of what its week's visits need: in its next transfer, within the day.
+  // Items a technician asked for: sent within the day.
   kit_request: 24,
+  // Items a technician did not receive, or tools they cannot find; and a kit for one who joined: within the two days
+  // (docs/decisions/0378-tools-and-kits.md).
+  items_missing: 48,
+  kit_to_issue: 48,
   referral_review: 48,
   no_show_decision: 48,
   no_show_dispute: 48,
@@ -260,7 +266,7 @@ export const dueAt = (since: Date, group: TaskGroup, sla: Slas = TASK_SLA_HOURS)
  * The groups ops close with a reason: a visit left partly done, whose follow-up the client may never want; an at-risk
  * client, a fit closed without the client's sign-off, a fit guarantee claim and a low rating, each closed with what
  * came of the call; a City matter, closed with what was done; consumables short of what a job expects, closed once
- * checked against the kit; a technician's asks, for their kit and to move a visit, a client's ask for a hair system
+ * checked against the kit; a technician's ask to move a visit, a client's ask for a hair system
  * made to order, and a message WhatsApp refused, closed with what was done; and an erasure finished in the CRM, closed
  * with no words kept, since its person is erased. Every other group leaves the board only when its thing is done.
  */
@@ -273,7 +279,6 @@ export const CLOSABLE_TASK_GROUPS = [
   "low_rating",
   "at_risk_client",
   "city_matter",
-  "kit_request",
   "reschedule_request",
   "made_to_order_ask",
   "message_undelivered",

@@ -1,6 +1,12 @@
 /* What ./TechnicianKit.tsx alone draws; what it shares is in ./technicians.module.css. */
 
-/* The kit's columns, as Stock's one place sets them: the item room for a long hair system name, the rest even. */
+/* A tool's long name runs on between its words, rather than running the table past its panel. */
+.sent th[scope="row"] {
+  white-space: normal;
+}
+
+/* The kit's columns, as Stock's one place sets them: the item room for a long hair system name, the rest even, each
+   wider where what it holds is. */
 .kit th:nth-child(1) {
   width: 44%;
 }

@@ -8,7 +8,19 @@ import { DISMISS } from "../../packages/ui/words.ts";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { answer, fails, IMRAN, json, STOCK, type OpsReply } from "./fixtures.ts";
-import { NO_DEMAND, open, posted, recording, ROOM, showView, viewTabs, withLot, withRoom } from "./stock-fixtures.ts";
+import {
+  CLIPPER,
+  NO_DEMAND,
+  open,
+  posted,
+  recording,
+  ROOM,
+  showView,
+  viewTabs,
+  withLot,
+  withRoom,
+  withTool,
+} from "./stock-fixtures.ts";
 import { expectNoBoxInATable } from "./no-box-in-a-table.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
 import { stock } from "../../apps/ops/src/content/stock.ts";
@@ -64,6 +76,15 @@ test("shows what each place holds, a low kit in words, a store below nothing, an
   await expect(tape.getByRole("cell").nth(4)).toHaveText("20 Sep");
 });
 
+test("holds an amount in SKUs and its loose unit inside its column on a narrow screen", async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 768 });
+  const holdings = STOCK.holdings.map((each) => ({ ...each, quantity: 1450 }));
+  await open(page, { "GET /api/stock": json({ ...STOCK, holdings }) });
+  const cell = onHand(page).getByRole("row", { name: "Solvent" }).getByRole("cell").first();
+  await expect(cell).toHaveText("14 bottles + 50 ml");
+  expect(await cell.evaluate((each) => each.scrollWidth - each.clientWidth), "spills").toBe(0);
+});
+
 // A kit with none left read Low.
 test("says a place with none left of something it keeps is out, not low", async ({ page }) => {
   const empty = STOCK.holdings.map((each) =>
@@ -84,6 +105,7 @@ test("says how many of a place's hair systems are reserved for a client's custom
     code: "hs-natural-9x7",
     name: "Natural 9 x 7",
     unit: "piece",
+    tool: false,
     sku: "piece",
     sku_size: 1,
     retired: false,
@@ -460,6 +482,21 @@ test("receives a transfer short, saying what was lost on the way", async ({ page
   const received = posted(page, "/api/stock/transfers/tr-1/receive");
   await panel.getByRole("button", { name: stockTransit.confirm }).click();
   expect((await received).postDataJSON()).toEqual({ received: 100 });
+});
+
+// Tools are listed one by one in Inventory › Tools (docs/decisions/0378-tools-and-kits.md).
+test("counts no technicians’ tool in what is held or recorded, and lists one on its way", async ({ page }) => {
+  await open(page, { "GET /api/stock": json(withTool) });
+  await expect(onHand(page).getByRole("rowheader")).toHaveText(STOCK.consumables.map((each) => each.name));
+  await page.getByLabel(stock.totalsBy).selectOption("place:");
+  await expect(onHand(page).getByRole("rowheader")).toHaveText(STOCK.consumables.map((each) => each.name));
+  const onItsWay = page.getByRole("region", { name: stockTransit.title }).getByRole("row", { name: CLIPPER.name });
+  await expect(onItsWay).toContainText("1 piece");
+  await expect(onItsWay).toContainText("Imran Qureshi");
+
+  const form = await recording(page);
+  await expect(form.getByLabel(stock.record.consumable).getByRole("option", { name: "Solvent" })).toHaveCount(1);
+  await expect(form.getByLabel(stock.record.consumable).getByRole("option", { name: CLIPPER.name })).toHaveCount(0);
 });
 
 test("adds up every place, and each city, and lists the lots that expire soon", async ({ page }) => {

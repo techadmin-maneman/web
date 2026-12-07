@@ -130,6 +130,7 @@ describe("GET /api/tasks", () => {
       "consultation_request",
       "replacement_order",
       "partial_visit",
+      "kit_to_issue",
       "referral_review",
       "no_show_decision",
       "number_change",
@@ -137,7 +138,7 @@ describe("GET /api/tasks", () => {
       "grievance",
       "draft_invoice",
     ]);
-    expect(body.groups.map((each) => each.count)).toEqual([1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]);
+    expect(body.groups.map((each) => each.count)).toEqual([1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]);
   });
 
   it("leaves out a group with nothing waiting, as the board draws none", async () => {

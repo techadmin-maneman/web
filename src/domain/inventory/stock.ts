@@ -25,10 +25,10 @@
 // src/domain/inventory/stock-view.ts.
 
 import { countDifference } from "../../policy/stock.ts";
-import { auditStatement, auditStatementIfWritten, type Written, opsEntry } from "../platform/audit.ts";
+import { auditStatement, auditStatementIfWritten, type AuditEntry, type Written, opsEntry } from "../platform/audit.ts";
 import { lotMoves, receivedLotMoves, type ReceivedLot } from "./stock-lots.ts";
 import { placeById, WAREHOUSE, type Place, type PlaceKind } from "./stock-places.ts";
-import { hairSystemProduct, MAX_LABELLED, newUnits, takenFrom, unitChanges } from "./stock-units.ts";
+import { labelledAs, MAX_LABELLED, newUnits, takenFrom, unitChanges } from "./stock-units.ts";
 import { type Refusal, refusal } from "../../lib/refusal.ts";
 
 /** Why a row moved stock: a delivery, a transfer, a job's use, a count's difference, or a loss. */
@@ -189,8 +189,8 @@ interface Delivered {
 }
 
 /**
- * A delivery's statements, `id` its row: the row, its lot (src/domain/inventory/stock-lots.ts), and a hair system's pieces
- * each labelled as they arrive, so one delivery of them is at most MAX_LABELLED. Refused, naming the field, otherwise.
+ * A delivery's statements, `id` its row: the row, its lot (src/domain/inventory/stock-lots.ts), and a hair system's or
+ * a tool's pieces each labelled as they arrive, so one delivery of them is at most MAX_LABELLED. Refused, naming the field, otherwise.
  */
 export async function deliveryStatements(
   db: D1Database,
@@ -199,7 +199,7 @@ export async function deliveryStatements(
   id: string,
 ): Promise<{ readonly ok: true; readonly statements: D1PreparedStatement[] } | Refusal<"invalid_request">> {
   if (!(await consumableExists(db, input.code))) return refusal("invalid_request", ["consumable_code"]);
-  const product = await hairSystemProduct(db, input.code);
+  const product = await labelledAs(db, input.code);
   if (product !== null && input.quantity > MAX_LABELLED) return refusal("invalid_request", ["quantity"]);
   const lot = input.lot ?? { lotCode: null, expiresOn: null };
   const movement = { code: input.code, quantity: input.quantity, note: input.note };
@@ -302,6 +302,8 @@ export async function transferStock(db: D1Database, input: Moving, written: Writ
 }
 
 interface Counted {
+  /** The count's own ID, where its caller may make it again. */
+  readonly id?: string;
   readonly code: string;
   readonly place: Place;
   readonly counted: number;
@@ -365,7 +367,7 @@ async function writeCount(
   found: { readonly held: number; readonly difference: number },
   written: Written,
 ): Promise<boolean> {
-  const id = crypto.randomUUID();
+  const id = input.id ?? crypto.randomUUID();
   const movement: Movement = {
     code: input.code,
     place: input.place,
@@ -479,8 +481,9 @@ function entry(
   code: string,
   written: Written,
   detail: Record<string, string | number>,
-) {
-  return opsEntry(written, action, { kind: "consumable", id: code }, detail);
+): AuditEntry {
+  const surface = written.actor.kind === "technician" ? "tech" : "ops";
+  return { ...opsEntry(written, action, { kind: "consumable", id: code }, detail), surface };
 }
 
 export { tellOfLowStock } from "./low-stock.ts";

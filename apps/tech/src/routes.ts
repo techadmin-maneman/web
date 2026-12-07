@@ -39,6 +39,10 @@ export const ROUTES: readonly TechRoute[] = [
   { method: "GET", path: "/tech/kit" },
   { method: "POST", path: "/tech/kit/transfers/{id}/receive" },
   { method: "POST", path: "/tech/kit/hand-back" },
+  { method: "POST", path: "/tech/kit/deliveries/{id}/receive" },
+  { method: "POST", path: "/tech/kit/requests" },
+  { method: "POST", path: "/tech/kit/requests/{id}/cancel" },
+  { method: "POST", path: "/tech/kit/tools/check" },
 ];
 
 /** The header every write carries, which makes it idempotent however often it is replayed. */

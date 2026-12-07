@@ -12,10 +12,13 @@ export const ALERT_KINDS = [
   "job_cancelled",
   "job_reassigned",
   "running_over",
+  "kit_sent",
+  "items_sent",
+  "request_declined",
 ] as const;
 export type AlertKind = (typeof ALERT_KINDS)[number];
 
-/** What a technician turns on and off: the three job changes are one. */
+/** What a technician turns on and off: the three job changes are one. The kit's are always on. */
 export const ALERT_SETTINGS = ["time_to_leave", "day_ahead", "job_changes", "running_over"] as const;
 export type AlertSetting = (typeof ALERT_SETTINGS)[number];
 

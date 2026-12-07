@@ -276,10 +276,16 @@ const closeRoute = opsRoute({
   },
 });
 
+/** The task's facts; what the warehouse holds, for those who reach it: it is in no city. */
+function factsFor({ facts }: Task, everywhere: boolean): Task["facts"] {
+  if (facts.group !== "kit_request" || everywhere) return facts;
+  return { ...facts, items: facts.items.map((item) => ({ ...item, in_warehouse: null })) };
+}
+
 /** A task as the board answers it: the visit and the client's mobile only where its group carries them. */
-function taskBody(task: Task) {
-  const { id, facts, detail, since, due, owner, visit } = task;
-  const body = { id, person: personBody(task.person), facts, detail, since, due, owner };
+function taskBody(task: Task, everywhere: boolean) {
+  const { id, detail, since, due, owner, visit } = task;
+  const body = { id, person: personBody(task.person), facts: factsFor(task, everywhere), detail, since, due, owner };
   return visit === null ? body : { ...body, visit };
 }
 
@@ -314,10 +320,11 @@ export function registerOpsTasks(app: App): void {
   app.openapi(tasksRoute, async (c) => {
     const now = c.var.deps.now();
     const { person, city, lapsed: asked } = c.req.valid("query");
-    const [board, staff, seen, lowStock, inputs] = await Promise.all([
+    const [board, staff, seen, stockReach, lowStock, inputs] = await Promise.all([
       readTheBoard(c, "view", person, city),
       staffNow(c),
       groupsSeenBy(c),
+      reachOf(c, { level: "view", area: "supply_chain" }),
       lowStockInReach(c, indiaDate(now), city),
       opsInputs(c),
     ]);
@@ -338,7 +345,7 @@ export function registerOpsTasks(app: App): void {
           mine: me === null ? 0 : theirs.filter((task) => task.owner === me).length,
           closable: isClosable(group),
           snoozable: isSnoozable(group),
-          tasks: shown.map(taskBody),
+          tasks: shown.map((task) => taskBody(task, stockReach.kind === "everywhere")),
         };
       })
       .filter((each) => each.count > 0);

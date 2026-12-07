@@ -3,6 +3,7 @@
 
 import type { ShortReason } from "../../policy/consumable-shortfall.ts";
 import type { FinishAsk } from "../../policy/finish-the-work.ts";
+import type { RequestReason } from "../../config/kit-requests.ts";
 import { NOT_FITTED_REASONS, PARTIAL_REASONS } from "../../config/job-sheet.ts";
 import type { BookingWindow } from "../../config/scheduling.ts";
 import type { VisitType } from "../../config/visit-types.ts";
@@ -16,6 +17,15 @@ import type { HrLeaveType } from "../../providers/hr/index.ts";
 type Instant = string;
 /** A day, as YYYY-MM-DD. */
 type Day = string;
+
+/** So much of an item, in its unit, with the SKU it is bought and sent in. */
+interface CountedItem {
+  readonly name: string;
+  readonly quantity: number;
+  readonly unit: string;
+  readonly sku: string;
+  readonly sku_size: number;
+}
 
 export type TaskFacts =
   | { readonly group: "unanswered_chat"; readonly mobile: string }
@@ -92,10 +102,26 @@ export type TaskFacts =
     }
   | {
       readonly group: "kit_request";
+      readonly technician_id: string;
       readonly technician: string;
-      /** What the kit was short of when asked, by the job sheet's counts. */
-      readonly items: { name: string; unit: string; quantity: number }[];
+      /** Null for a request from before technicians said why. */
+      readonly reason: RequestReason | null;
+      readonly note: string | null;
+      /** What they asked for, what their kit has left of it, and what the warehouse holds, each in its unit. */
+      readonly items: (CountedItem & {
+        readonly code: string;
+        readonly held: number;
+        /** Null for a caller whose cities the warehouse is not in. */
+        readonly in_warehouse: number | null;
+      })[];
     }
+  | {
+      readonly group: "items_missing";
+      readonly technician: string;
+      /** A tool by its label. */
+      readonly items: (CountedItem & { readonly label: string | null })[];
+    }
+  | { readonly group: "kit_to_issue"; readonly technician: string }
   | {
       readonly group: "partial_visit";
       readonly kind: VisitType;

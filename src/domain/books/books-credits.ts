@@ -6,7 +6,7 @@
 
 import { MICRO_PER_RUPEE } from "../../config/currencies.ts";
 import { indiaDate } from "../../lib/india-time.ts";
-import { supplierGst, type BillAccounts } from "./books-bills.ts";
+import { accountFor, supplierGst, type BillAccounts, type LineKind } from "./books-bills.ts";
 import { closeFailures, tellFailure, type Pass } from "./books-pass.ts";
 
 /** How many claims one pass credits at most; the next pass takes the rest. */
@@ -29,7 +29,7 @@ export async function claimsToCredit(pass: Pass): Promise<string[]> {
   return results.map((row) => row.id);
 }
 
-type CreditRow = {
+type CreditRow = LineKind & {
   number: number;
   order_number: number;
   name: string;
@@ -41,7 +41,6 @@ type CreditRow = {
   gstin: string | null;
   country: string;
   gst_percent: number;
-  hair_system: number;
 };
 
 /** The claim made a vendor credit, its ID kept. Whether it went through. */
@@ -51,7 +50,7 @@ export async function creditClaim(pass: Pass, claimId: string, accounts: BillAcc
       `SELECT k.number, o.number AS order_number, c.name, k.credit_amount, k.decided_at,
          COALESCE(r.rate_micro, r.rupee_rate * 10000) AS rate_micro, o.currency,
          s.books_vendor_id AS vendor_id, s.gstin, s.country, p.gst_percent,
-         EXISTS (SELECT 1 FROM hair_systems h WHERE h.code = k.consumable_code) AS hair_system
+         EXISTS (SELECT 1 FROM hair_systems h WHERE h.code = k.consumable_code) AS hair_system, c.tool
        FROM supplier_claims k JOIN consumables c ON c.code = k.consumable_code
          JOIN receipt_lines l ON l.id = k.receipt_line_id JOIN receipts r ON r.id = l.receipt_id
          JOIN po_lines p ON p.id = l.po_line_id JOIN purchase_orders o ON o.id = r.po_id JOIN suppliers s ON s.id = k.supplier_id
@@ -85,7 +84,7 @@ export async function creditClaim(pass: Pass, claimId: string, accounts: BillAcc
         lines: [
           {
             description: `${pass.label}${claim.name} (${number}, ${order})`,
-            accountId: claim.hair_system === 1 ? accounts.hairSystems : accounts.consumables,
+            accountId: accountFor(claim, accounts),
             unitPrice: claim.credit_amount,
             quantity: 1,
             tax: gst === null ? null : { percent: claim.gst_percent, intraState: gst.intraState },

@@ -112,4 +112,39 @@ describe("a transfer long on its way", () => {
     await look(morning(9));
     expect((await open()).results).not.toContainEqual({ key: `transfer_overdue:${transfer}` });
   });
+
+  it("is told of once for a technician's kit, and closes once all of it is in", async () => {
+    await job.opsPost("/api/consumables", { name: "Gloves", unit: "box", sku_cost: 30_000 });
+    await job.opsPost("/api/stock/deliveries", { consumable_code: "gloves", quantity: 5 });
+    const id = crypto.randomUUID();
+    const sent = await job.opsPost(`/api/technicians/${IMRAN}/kit/deliveries`, {
+      id,
+      kind: "kit",
+      template_id: null,
+      request_id: null,
+      from: "central",
+      lines: [
+        { consumable_code: "solvent", quantity: 2 },
+        { consumable_code: "gloves", quantity: 1 },
+      ],
+    });
+    expect(sent.status).toBe(200);
+    const overdue = async () =>
+      (await open()).results.filter((alert) => String(alert.key).startsWith("transfer_overdue:"));
+
+    await look(morning(8));
+    expect(await overdue()).toEqual([{ key: `transfer_overdue:${id}` }]);
+    expect(job.deps.alerts.filter((alert) => alert.includes("still on the way"))).toEqual([
+      expect.stringContaining(`the 2 items sent from National warehouse to technician ${IMRAN}'s kit on 2026-09-21`),
+    ]);
+
+    const { results } = await env.DB.prepare("SELECT id FROM stock_transfers").all<{ id: string }>();
+    const [first, second] = results.map((transfer) => transfer.id);
+    await job.opsPost(`/api/stock/transfers/${first ?? ""}/send-back`);
+    await look(morning(9));
+    expect(await overdue()).toEqual([{ key: `transfer_overdue:${id}` }]);
+    await job.opsPost(`/api/stock/transfers/${second ?? ""}/send-back`);
+    await look(morning(10));
+    expect(await overdue()).toEqual([]);
+  });
 });

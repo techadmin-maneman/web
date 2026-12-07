@@ -3,7 +3,7 @@
 
 import { indiaClock, indiaDate, shortDate } from "@maneman/web-kit/dates";
 import { plainDate, plainRange, plainDay } from "@maneman/web-kit/plain-date";
-import { amountOf } from "@maneman/web-kit/figures";
+import { inSkus } from "@maneman/web-kit/figures";
 import { rupees } from "@maneman/web-kit/money";
 import type { Task } from "../api.ts";
 import { dispatch, referrals, tasks } from "../content.ts";
@@ -95,7 +95,11 @@ const SUBS: { readonly [G in Group]: Sub<G> } = {
   reschedule_request: (facts) =>
     copy.reschedule_request(dayAndTime(facts.starts_at), copy.rescheduleReasons[facts.reason], facts.technician),
   kit_request: (facts) =>
-    copy.kit_request(facts.items.map((item) => `${item.name} ${amountOf(item.quantity, item.unit)}`).join(", ")),
+    copy.items(facts.items.map((item) => ({ name: item.name, amount: inSkus(item.quantity, item) }))),
+  // A tool by its label.
+  items_missing: (facts) =>
+    copy.items(facts.items.map((item) => ({ name: item.name, amount: item.label ?? inSkus(item.quantity, item) }))),
+  kit_to_issue: () => copy.kit_to_issue,
   leave_request: (facts) =>
     copy.leave_request(
       facts.from === facts.to ? plainDay(facts.from) : tasks.leave.days(...plainRange(facts.from, facts.to)),

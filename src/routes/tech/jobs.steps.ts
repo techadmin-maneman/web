@@ -258,7 +258,7 @@ function registerSteps(app: App): void {
 
   // By code, or by name from a phone that queued the step before codes. A retired consumable is still taken:
   // it was used. What was used comes out of the technician's kit as the step lands, once however often it does. A
-  // hair system is the piece step's, never this one's.
+  // hair system is the piece step's, never this one's, and a tool is used up by none.
   app.openapi(consumablesRoute, async (c) => {
     const ignored = await stepNotTaken(c);
     if (ignored !== null) return c.json(ignored, 202);
@@ -269,7 +269,9 @@ function registerSteps(app: App): void {
       "consumables",
       async (job) => {
         const hairSystems = await hairSystemSpecs(c.env.DB);
-        const catalogue = (await allConsumables(c.env.DB)).filter((consumable) => !hairSystems.has(consumable.code));
+        const catalogue = (await allConsumables(c.env.DB)).filter(
+          (consumable) => !consumable.tool && !hairSystems.has(consumable.code),
+        );
         const codes = new Set(catalogue.map((consumable) => consumable.code));
         if (items.some((item) => "code" in item && !codes.has(item.code))) return { invalid: ["items"] };
         shortfall = await shortfallOfStep(c.env.DB, job, items, catalogue);

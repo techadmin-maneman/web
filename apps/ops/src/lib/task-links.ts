@@ -6,7 +6,7 @@ import { indiaDate, shortDate } from "@maneman/web-kit/dates";
 import type { Task, TaskGroup } from "../api.ts";
 import { tasks } from "../content.ts";
 import { rowPath } from "@maneman/ui/target";
-import { clientPath, dispatchPath, type ClientTab } from "../route.ts";
+import { clientPath, dispatchPath, technicianPath, type ClientTab } from "../route.ts";
 import { DECIDED_IN } from "../tasks/decided.ts";
 
 type Group = TaskGroup["group"];
@@ -45,15 +45,23 @@ export function decidedAt(group: Group, task: Task): string | null {
     const chat = task.facts.conversation_id;
     return chat === null ? null : rowPath("/messages", "chat", chat);
   }
+  // What a technician is missing, and a kit to issue, on their Kit tab: the task's ID is theirs.
+  if (group === "items_missing" || group === "kit_to_issue") return technicianPath(task.id, "kit");
   const where = DECIDED_IN[group];
   if (where === undefined) return null;
   if (where.page === "/dispatch") return onTheBoard(task);
   return where.row === null ? where.page : rowPath(where.page, where.row, task.id);
 }
 
-/** Whether a task is about a technician rather than a client: their leave, or their kit. */
-export const aboutATechnician = (task: Task): boolean =>
-  task.person === null && (task.facts.group === "leave_request" || task.facts.group === "kit_request");
+/** The technician a task is about, rather than a client: their leave, or their kit; null for any other. */
+export function technicianOf({ facts }: Task): string | null {
+  return facts.group === "leave_request" ||
+    facts.group === "kit_request" ||
+    facts.group === "items_missing" ||
+    facts.group === "kit_to_issue"
+    ? facts.technician
+    : null;
+}
 
 /**
  * A task's first line: the client's name, or, with no client to name, an erased client's visit, a disputed charge, or
@@ -61,8 +69,8 @@ export const aboutATechnician = (task: Task): boolean =>
  */
 export function subjectOf(group: Group, task: Task): string {
   if (task.person !== null) return task.person.name;
-  if (task.facts.group === "leave_request") return task.facts.technician;
-  if (task.facts.group === "kit_request") return task.facts.technician;
+  const technician = technicianOf(task);
+  if (technician !== null) return technician;
   if (group === "no_show_dispute") return tasks.disputeErased;
   if (task.facts.group === "unanswered_chat") return task.facts.mobile;
   if (isWrittenTask(group)) return tasks.write.noClient;

@@ -66,6 +66,7 @@ const ConsumableSchema = z
     code: z.string(),
     name: z.string(),
     unit: z.string(),
+    tool: z.boolean().openapi({ description: "A technicians' tool, each piece labelled; no job uses it up." }),
     sku: z.string().openapi({ description: "What it is bought and sent in: bottle, pack, roll." }),
     sku_size: z.number().int().openapi({ description: "How many of its units one SKU holds." }),
     sku_cost: z.number().int().openapi({ description: "In paise, for one SKU. Ours alone: no invoice carries it." }),
@@ -146,9 +147,10 @@ const addRoute = opsRoute({
         z
           .object({
             name: Name,
-            unit: Unit,
+            unit: Unit.optional().openapi({ description: "piece where none is given." }),
+            tool: z.boolean().optional().openapi({ description: "A tool is counted in pieces, and takes no levels." }),
             sku: Sku.optional().openapi({ description: "Its unit where none is given." }),
-            sku_size: SkuSize.default(1),
+            sku_size: SkuSize.optional().openapi({ description: "1 where none is given." }),
             sku_cost: UnitCost,
             reorder_kit: Level.optional(),
             reorder_central: Level.optional(),
@@ -288,6 +290,7 @@ function consumableBody(consumable: Consumable, today: string, spec: HairSystemS
     code: consumable.code,
     name: consumable.name,
     unit: consumable.unit,
+    tool: consumable.tool,
     sku: consumable.sku,
     sku_size: consumable.skuSize,
     sku_cost: consumable.skuCost,
@@ -300,6 +303,9 @@ function consumableBody(consumable: Consumable, today: string, spec: HairSystemS
     hair_system: spec === undefined ? null : specBody(spec),
   };
 }
+
+/** What a tool is counted and bought in. */
+const PIECE = { unit: "piece", sku: "piece", skuSize: 1 } as const;
 
 /** GET's answer, which every write answers too. */
 async function answer(c: Context<AppEnv>) {
@@ -334,21 +340,21 @@ export function registerOpsConsumables(app: App): void {
 
   app.openapi(addRoute, async (c) => {
     const body = c.req.valid("json");
-    const saved = await addConsumable(
-      c.env.DB,
-      {
-        name: body.name,
-        unit: body.unit,
-        sku: body.sku ?? body.unit,
-        skuSize: body.sku_size,
-        skuCost: body.sku_cost,
-        reorderKit: body.reorder_kit ?? null,
-        reorderCentral: body.reorder_central ?? null,
-        reorderStore: body.reorder_store ?? null,
-        shelfLifeDays: body.shelf_life_days ?? null,
-      },
-      written(c),
-    );
+    const cost = { name: body.name, skuCost: body.sku_cost };
+    const added =
+      body.tool === true
+        ? { ...cost, ...PIECE, tool: true, reorderKit: null, reorderCentral: null }
+        : {
+            ...cost,
+            unit: body.unit ?? PIECE.unit,
+            sku: body.sku ?? body.unit ?? PIECE.sku,
+            skuSize: body.sku_size ?? 1,
+            reorderKit: body.reorder_kit ?? null,
+            reorderCentral: body.reorder_central ?? null,
+            reorderStore: body.reorder_store ?? null,
+            shelfLifeDays: body.shelf_life_days ?? null,
+          };
+    const saved = await addConsumable(c.env.DB, added, written(c));
     if (!saved.ok) return refuse(c, "invalid_request", saved.fields);
     return c.json(await answer(c), 200);
   });

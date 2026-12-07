@@ -20,7 +20,7 @@ import { recordedBy } from "../lib/who.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import { Narrowing, SortHeads, TableEnd } from "@maneman/ui/TableTools";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
-import { skuOf } from "./holdings.ts";
+import { skuOf, withoutTools } from "./holdings.ts";
 import { placeName } from "./StockForm.tsx";
 import { RecordMovement } from "./RecordMovement.tsx";
 import { UploadMovements } from "./UploadMovements.tsx";
@@ -155,7 +155,8 @@ function OnHandTools(props: {
 }
 
 /** What each place holds, by place or in totals, and what is wanted and on its way. */
-function OnHandView({ stock, onChanged }: { stock: Stock; onChanged: (next: Stock) => void }) {
+function OnHandView(props: { stock: Stock; onChanged: (next: Stock) => void }) {
+  const stock = withoutTools(props.stock);
   const [showing, setShowing] = useState<Showing>(() => firstShowing(stock));
   const [narrowed, setNarrowed] = useState<Narrowed>({ narrowing: "all", found: "" });
   // One read of the weeks ahead, for the figures and the table both.
@@ -178,7 +179,7 @@ function OnHandView({ stock, onChanged }: { stock: Stock; onChanged: (next: Stoc
       </Suspense>
       {stock.in_transit.length > 0 && (
         <Suspense fallback={<PanelLoading />}>
-          <InTransit stock={stock} onChanged={onChanged} />
+          <InTransit stock={props.stock} onChanged={props.onChanged} />
         </Suspense>
       )}
     </>
@@ -187,19 +188,20 @@ function OnHandView({ stock, onChanged }: { stock: Stock; onChanged: (next: Stoc
 
 /**
  * Recording a movement, or a file of them, from the page's head: a hair system's delivery answers where its labels
- * are; a file holds no hair system.
+ * are; a file holds no hair system. Neither takes a tool, which is sent and moved from Tools.
  */
 function RecordFromHead(props: { stock: Stock; onRecorded: (after: Stock, labels: LabelsFor | null) => void }) {
+  const stock = withoutTools(props.stock);
   return (
     <PageActions>
       <UploadMovements
-        stock={props.stock}
+        stock={stock}
         onRecorded={(after) => {
           props.onRecorded(after, null);
         }}
       />
       <RecordMovement
-        stock={props.stock}
+        stock={stock}
         onRecorded={(after, recorded, close) => {
           const hairSystem = after.consumables.some((each) => each.code === recorded.code && each.hair_system);
           const labels = recorded.kind === "delivery" && hairSystem ? { code: recorded.code, place: "central" } : null;
@@ -243,7 +245,7 @@ export function StockScreen({ view }: { view: StockView }) {
           {shown === "labels" && (
             <Labels key={String(labelsFor?.time ?? 0)} stock={current} focus={labelsFor?.at ?? null} />
           )}
-          {shown === "places" && <PlacesPanel stock={current} onChanged={setStock} />}
+          {shown === "places" && <PlacesPanel stock={withoutTools(current)} onChanged={setStock} />}
         </Suspense>
       </div>
     </>

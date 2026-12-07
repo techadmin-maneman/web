@@ -146,7 +146,9 @@ describe("the week ahead", () => {
       });
     }
     const { forecast } = await (await job.get("/api/tech/kit")).json<{ forecast: unknown[] }>();
-    expect(forecast).toEqual([{ code: "solvent", name: "Solvent", unit: "ml", need: 20, have: 4 }]);
+    expect(forecast).toEqual([
+      { code: "solvent", name: "Solvent", unit: "ml", sku: "ml", sku_size: 1, need: 20, have: 4, coming: 0 },
+    ]);
   });
 
   it("counts the visits it is taken from, and each product's pieces as the evening's check reads them", async () => {
@@ -212,7 +214,9 @@ describe("the week ahead", () => {
       forecast: unknown[];
       held: { code: string; quantity: number; usable: number }[];
     }>();
-    expect(kit.forecast).toEqual([{ code: "solvent", name: "Solvent", unit: "ml", need: 10, have: 0 }]);
+    expect(kit.forecast).toEqual([
+      { code: "solvent", name: "Solvent", unit: "ml", sku: "ml", sku_size: 1, need: 10, have: 0, coming: 0 },
+    ]);
     // In kit says the same: held, and none of it fit to use.
     expect(kit.held.find((item) => item.code === "solvent")).toMatchObject({ quantity: 10, usable: 0 });
   });

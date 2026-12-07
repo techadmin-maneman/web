@@ -121,6 +121,7 @@ describe("a label scanned", () => {
       code: label,
       consumable_code: code,
       state: "held",
+      tool_status: null,
       place_id: IMRAN,
       history: [
         { state: "held", place_id: "central" },

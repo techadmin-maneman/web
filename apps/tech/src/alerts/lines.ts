@@ -83,12 +83,24 @@ function wordsOf(alert: Alert, now: Date): { title: string; body: string } {
         title: copy.dayAhead(alert.jobs ?? 0, alert.starts_at === null ? "" : clock(alert.starts_at)),
         body: copy.first(asGiven(alert.client_name), asGiven(alert.sector)),
       };
+    case "kit_sent":
+      return { title: copy.kitSent, body: "" };
+    case "items_sent":
+      return { title: copy.itemsSent, body: "" };
+    case "request_declined":
+      return { title: copy.declined, body: alert.note ?? "" };
   }
 }
 
-/** The page a row opens: the job while it is the technician's, the day ahead's day; none for a job gone from them. */
+const OF_THE_KIT: readonly Alert["kind"][] = ["kit_sent", "items_sent", "request_declined"];
+
+/**
+ * The page a row opens: the job while it is the technician's, the day ahead's day, the kit's own; none for a job gone
+ * from them.
+ */
 function pageOf(alert: Alert): string | null {
   if (alert.kind === "day_ahead") return `/week/${alert.date}`;
+  if (OF_THE_KIT.includes(alert.kind)) return "/kit";
   if (alert.kind === "job_cancelled" || alert.kind === "job_reassigned" || alert.job_id === null) return null;
   return `/jobs/${alert.job_id}`;
 }

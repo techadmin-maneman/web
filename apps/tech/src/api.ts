@@ -54,6 +54,7 @@ export type JobState = Schema["TechnicianJobState"];
 export type CheckIn = Schema["CheckIn"];
 export type PieceLookup = Schema["PieceLookup"];
 export type Kit = Schema["TechnicianKit"];
+export type ItemRequest = Schema["TechnicianItemRequest"];
 export type LeaveRequests = Schema["TechnicianLeaveRequests"];
 /** A kind of leave, as Frappe HR counts balances. */
 export type LeaveKind = NonNullable<Schema["TechnicianLeaveAsk"]["leave_type"]>;
@@ -254,8 +255,22 @@ export const api = {
   kit: () => client.get("/api/tech/kit", { patience: PATIENCE_MS.read }),
   /** This month's visits closed, by kind and city, at the technician's own rates. */
   month: () => client.get("/api/tech/month", { patience: PATIENCE_MS.read }),
-  /** Asks ops for what the kit is short of over the next seven days, as the API finds it. Asked straight, with signal. */
-  kitRequest: () => client.post("/api/tech/kit/requests", { patience: PATIENCE_MS.write }),
+  /** Asks ops for items, in place of the request open. Asked straight, with signal, as the rest of the kit's writes. */
+  requestItems: (asked: ItemRequest) =>
+    client.post("/api/tech/kit/requests", { body: asked, patience: PATIENCE_MS.write }),
+  /** Takes the technician's request back. */
+  cancelRequest: (id: string) =>
+    client.post("/api/tech/kit/requests/{id}/cancel", { path: { id }, patience: PATIENCE_MS.write }),
+  /** A kit or items received, all but what is named as not received. */
+  receiveDelivery: (id: string, notReceived: Schema["TechnicianDeliveryReceipt"]["not_received"]) =>
+    client.post("/api/tech/kit/deliveries/{id}/receive", {
+      path: { id },
+      body: { not_received: notReceived },
+      patience: PATIENCE_MS.write,
+    }),
+  /** The tools the technician has, and those they cannot find, by their labels. */
+  checkTools: (said: Schema["TechnicianToolCheck"]) =>
+    client.post("/api/tech/kit/tools/check", { body: said, patience: PATIENCE_MS.write }),
   /** Asks ops to move a visit, with why. Asked straight, with signal. */
   reschedule: (jobId: string, reason: "client_asked" | "running_late" | "kit_problem") =>
     client.post("/api/tech/jobs/{id}/reschedule-request", {

@@ -16,6 +16,8 @@ export interface Consumable {
   readonly code: string;
   readonly name: string;
   readonly unit: string;
+  /** A technicians' tool, each piece labelled (./tools.ts); otherwise what a job uses up. */
+  readonly tool: boolean;
   /** What it is bought and sent in, "bottle", and how many units one holds (docs/decisions/0372-skus-and-supplier-gst.md). */
   readonly sku: string;
   readonly skuSize: number;
@@ -37,6 +39,7 @@ interface ConsumableRow {
   code: string;
   name: string;
   unit: string;
+  tool: number;
   sku: string | null;
   sku_size: number;
   sku_cost_paise: number | null;
@@ -48,13 +51,14 @@ interface ConsumableRow {
   shelf_life_days: number | null;
 }
 
-const COLUMNS = `code, name, unit, sku, sku_size, sku_cost_paise, unit_cost, reorder_kit, reorder_central, reorder_store,
+const COLUMNS = `code, name, unit, tool, sku, sku_size, sku_cost_paise, unit_cost, reorder_kit, reorder_central, reorder_store,
   retired_date, shelf_life_days`;
 
 const consumableOf = (row: ConsumableRow): Consumable => ({
   code: row.code,
   name: row.name,
   unit: row.unit,
+  tool: row.tool === 1,
   sku: row.sku ?? row.unit,
   skuSize: row.sku_size,
   skuCost: row.sku_cost_paise ?? row.unit_cost * row.sku_size,
@@ -105,6 +109,7 @@ const unitCostOf = (item: { readonly skuCost: number; readonly skuSize: number }
 interface NewConsumable {
   readonly name: string;
   readonly unit: string;
+  readonly tool?: boolean;
   readonly sku: string;
   readonly skuSize: number;
   readonly skuCost: number;
@@ -137,6 +142,7 @@ export async function addConsumable(db: D1Database, added: NewConsumable, writte
       code,
       name: added.name,
       unit: added.unit,
+      tool: added.tool === true ? 1 : 0,
       sku: added.sku,
       sku_size: added.skuSize,
       sku_cost_paise: added.skuCost,

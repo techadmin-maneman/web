@@ -1,17 +1,17 @@
 // The kit's next seven days (docs/prompts/tech-redesign.md, "Kit"): each consumable the visits booked from today on
-// are expected to use, against what the kit holds, and how far short it falls, in red.
+// are expected to use, against what the kit holds, and how many more of it they take, in red until it is asked for or
+// on its way; and the way to ask ops for items (./RequestScreen.tsx).
 
-import { Button } from "@maneman/ui/Button";
+import { buttonLook } from "@maneman/ui/Button";
+import { Link } from "@maneman/ui/router";
 import { SectionHead } from "@maneman/ui/SectionHead";
 import { Table } from "@maneman/ui/Table";
-import { amountOf, isMeasure } from "@maneman/web-kit/figures";
-import { useOneAtATime } from "@maneman/ui/useOneAtATime";
-import { useState } from "react";
-import { api, type Kit } from "../api.ts";
+import { WholeWords } from "@maneman/ui/WholeWords";
+import { amountOf, isMeasure, quantity, skusFor, skusOf } from "@maneman/web-kit/figures";
+import { keptWhole } from "@maneman/web-kit/kept-whole";
+import type { Kit } from "../api.ts";
 import { kit as kitCopy } from "../content.ts";
-import { countOf, midSentence } from "../lib/amounts.ts";
-import { stamp } from "../lib/when.ts";
-import { NotDone, type Problem } from "./NotDone.tsx";
+import { isEnough, shortOf } from "./short.ts";
 import styles from "./kit.module.css";
 import { sayKnown, theirs } from "../lang/index.ts";
 
@@ -22,89 +22,48 @@ type Need = Kit["forecast"][number];
 /** A hair system by its tier, as the prototype names its pieces: "Essential", where the product is "Mane Man Essential". */
 const tierOf = (product: string): string => product.replace(/^Mane Man\s+/, "");
 
-/** How far short of an item the kit is. */
-const shortOf = (item: { readonly need: number; readonly have: number }): number => item.need - Math.max(item.have, 0);
-
 /** An item's name in the forecast: a measure after it, as "Solvent, ml"; a thing counted by its name alone. */
 const named = (item: Need): string =>
-  isMeasure(item.unit) ? `${sayKnown(item.name)}, ${item.unit}` : sayKnown(item.name);
+  isMeasure(item.unit) ? `${sayKnown(item.name)},\u00a0${item.unit}` : sayKnown(item.name);
 
-/**
- * The one thing short, as the ask names it: "6 shampoo sachets", "4 tape strips", "90 ml of solvent". Ops' name for
- * it is kept as they wrote it but for a common name's first capital, made plural where a count is.
- */
-function shortPhrase(item: Need): string {
-  const count = shortOf(item);
-  if (isMeasure(item.unit)) return `${amountOf(count, item.unit)} of ${midSentence(item.name)}`;
-  return countOf(count, item.unit, item.name);
+/** How an item stands; and how many more of it the week takes, where none is coming and it is not asked for. */
+function standingOf(item: Need, kit: Kit): { readonly words: string; readonly short: boolean } {
+  if (isEnough(item)) return { words: copy.enough, short: false };
+  const short = shortOf(item);
+  if (short === 0) return { words: copy.onItsWay, short: false };
+  if (kit.asked?.items.some((each) => each.code === item.code) === true) return { words: copy.requested, short: false };
+  return { words: copy.short(skusOf(skusFor(short, item), item)), short: true };
 }
 
-/** What the ask says: the one thing short, named; or what's short, where it is more than one. */
-function askLabel(forecast: readonly Need[]): string {
-  const short = forecast.filter((item) => shortOf(item) > 0);
-  const [only] = short;
-  return short.length === 1 && only !== undefined ? copy.requestOne(theirs(shortPhrase(only))) : copy.request;
-}
-
-/** The one tap that asks ops for what is short, straight with signal; or, once asked, when, until ops settle it. */
-function Request(props: { readonly kit: Kit; readonly offline: boolean; readonly onKit: (kit: Kit) => void }) {
-  const [problem, setProblem] = useState<Problem | null>(null);
-  const [busy, once] = useOneAtATime();
-  if (props.kit.asked !== null) {
-    return (
-      <p className={styles.note} role="status">
-        {copy.requested(stamp(props.kit.asked.asked_at))}
-      </p>
-    );
-  }
-  if (!props.kit.forecast.some((item) => shortOf(item) > 0)) {
-    return problem === null ? null : <NotDone problem={problem} />;
-  }
-  const ask = () =>
-    once(async () => {
-      const answer = await api.kitRequest();
-      if (answer.ok) {
-        setProblem(null);
-        props.onKit(answer.body);
-        return;
-      }
-      // Short of nothing now: the forecast is read again, and says so.
-      if (answer.status === 409) {
-        setProblem({ words: copy.nothingShort, requestId: null });
-        const fresh = await api.kit();
-        if (fresh.ok) props.onKit(fresh.body);
-        return;
-      }
-      setProblem({ words: copy.requestFailed, requestId: answer.requestId });
-    });
-  return (
-    <div className={styles.buttons}>
-      <NotDone problem={problem} />
-      <Button variant="primary" size="action" busy={busy} disabled={props.offline} onClick={() => void ask()}>
-        {props.offline ? kitCopy.needsSignal : askLabel(props.kit.forecast)}
-      </Button>
-    </div>
-  );
-}
+/** How a hair system's pieces stand: they come for their own fits, so none is asked for. */
+const piecesStand = (short: number) =>
+  short > 0 ? { words: copy.short(amountOf(short, "piece")), short: true } : { words: copy.enough, short: false };
 
 /** One line of the forecast: the item, what the week needs, what the kit has, and whether that is enough. */
-function Line(props: { readonly name: string; readonly need: number; readonly have: number }) {
-  const short = shortOf(props);
+function Line(props: {
+  readonly name: string;
+  readonly need: number;
+  readonly have: number;
+  readonly standing: ReturnType<typeof standingOf>;
+}) {
   return (
     <tr>
-      <th scope="row">{props.name}</th>
-      <td>{props.need}</td>
-      <td>{props.have}</td>
-      <td className={short > 0 ? styles.short : styles.enough}>{short > 0 ? copy.short(short) : copy.enough}</td>
+      <th scope="row">
+        <WholeWords text={keptWhole(props.name)} />
+      </th>
+      <td>{quantity(props.need)}</td>
+      <td>{quantity(props.have)}</td>
+      <td className={props.standing.short ? styles.short : styles.enough}>{props.standing.words}</td>
     </tr>
   );
 }
 
-export function Forecast(props: { readonly kit: Kit; readonly offline: boolean; readonly onKit: (kit: Kit) => void }) {
-  const { forecast, pieces } = props.kit;
+export function Forecast({ kit }: { readonly kit: Kit }) {
+  const { forecast, pieces } = kit;
+  const short = forecast.some((item) => standingOf(item, kit).short);
   return (
     <section className={styles.section} aria-labelledby="kit-forecast">
-      <SectionHead id="kit-forecast" size="list" title={copy.title} end={copy.bookings(props.kit.visits)} />
+      <SectionHead id="kit-forecast" size="list" title={copy.title} end={copy.bookings(kit.visits)} />
       {forecast.length === 0 && pieces.length === 0 ? (
         <p className={styles.note}>{copy.none}</p>
       ) : (
@@ -118,12 +77,20 @@ export function Forecast(props: { readonly kit: Kit; readonly offline: boolean; 
               <th scope="col" className={styles.figureHead}>
                 {copy.have}
               </th>
-              <th scope="col">{copy.status}</th>
+              <th scope="col" className={styles.statusHead}>
+                {copy.status}
+              </th>
             </tr>
           </thead>
           <tbody>
             {forecast.map((item) => (
-              <Line key={item.code} name={named(item)} need={item.need} have={item.have} />
+              <Line
+                key={item.code}
+                name={named(item)}
+                need={item.need}
+                have={item.have}
+                standing={standingOf(item, kit)}
+              />
             ))}
             {pieces.map((item) => (
               <Line
@@ -131,12 +98,17 @@ export function Forecast(props: { readonly kit: Kit; readonly offline: boolean; 
                 name={copy.pieces(theirs(sayKnown(tierOf(item.name))))}
                 need={item.need}
                 have={item.have}
+                standing={piecesStand(item.need - Math.max(item.have, 0))}
               />
             ))}
           </tbody>
         </Table>
       )}
-      <Request kit={props.kit} offline={props.offline} onKit={props.onKit} />
+      <div className={styles.buttons}>
+        <Link to="/kit/request" className={buttonLook({ variant: short ? "primary" : "outline", size: "action" })}>
+          {kitCopy.request.title}
+        </Link>
+      </div>
     </section>
   );
 }

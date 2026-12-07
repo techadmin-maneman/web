@@ -71,6 +71,7 @@ export function Retiring({ consumable, today, onSaved }: Props & { readonly toda
   const [from, setFrom] = useState(today);
   const [busy, once] = useOneAtATime();
   const [refused, setRefused] = useState<string | null>(null);
+  const question = consumable.tool ? words.toolQuestion : words.question;
   const retire = () =>
     once(async () => {
       setRefused(null);
@@ -121,7 +122,7 @@ export function Retiring({ consumable, today, onSaved }: Props & { readonly toda
           />
         )}
       </Field>
-      <p className={styles.question}>{words.question(consumable.name, from === "" ? "" : longDate(from))}</p>
+      <p className={styles.question}>{question(consumable.name, from === "" ? "" : longDate(from))}</p>
       <FormActions>
         <SubmitButton icon={ACTION_ICONS.archive} variant="danger" busy={busy}>
           {copy.retire}

@@ -24,6 +24,7 @@ const KEEPS_WORDS: Readonly<Record<string, number>> = {
   "discount-codes/DiscountCodes.tsx": 1,
   "grievances/GrievancesScreen.tsx": 1,
   "items/Consumables.tsx": 1,
+  "kit-templates/KitTemplatesScreen.tsx": 1,
   "number-changes/NumberChangesScreen.tsx": 1,
   "packages/HairSystems.tsx": 1,
   "packages/PackagesScreen.tsx": 1,
@@ -40,6 +41,8 @@ const KEEPS_WORDS: Readonly<Record<string, number>> = {
   "technician-pay/PayRates.tsx": 1,
   "technician-pay/PayStatement.tsx": 1,
   "technician-pay/TechnicianPay.tsx": 1,
+  "technicians/KitPanels.tsx": 1,
+  "tools/ToolsScreen.tsx": 1,
   "usage/UsageScreen.tsx": 1,
   "words/WordsScreen.tsx": 1,
   // The day the board shows, a visit's client or time, a day's routes.

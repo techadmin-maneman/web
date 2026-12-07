@@ -1,7 +1,7 @@
-// Stock · Labels (docs/decisions/0161-pieces-as-units.md): the labels of the hair system pieces a place holds, by each
-// batch labelled together, the latest ticked to print; the pieces a place held before labels, labelled here; and a
-// consumable lot's label, for its boxes, in as many copies as there are boxes. Any label scanned here finds its piece
-// (docs/decisions/0162-scanning-labels.md).
+// Stock · Labels (docs/decisions/0161-pieces-as-units.md): the labels of the pieces a place holds of a hair system or a
+// tool, by each batch labelled together, the latest ticked to print; the pieces a place held before labels, labelled
+// here; and a consumable lot's label, for its boxes, in as many copies as there are boxes. Any label scanned here finds
+// its piece (docs/decisions/0162-scanning-labels.md).
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Panel } from "@maneman/ui/Panel";
@@ -341,6 +341,7 @@ export function Labels({ stock, focus }: { stock: Stock; focus: LabelsFor | null
     if (focus !== null) panel.current?.scrollIntoView({ block: "start" });
   }, [focus]);
   const consumable = stock.consumables.find((each) => each.code === code);
+  const labelledEach = consumable !== undefined && (consumable.hair_system || consumable.tool);
   const at = { code, place };
   const access = useAccess();
   return (
@@ -361,7 +362,7 @@ export function Labels({ stock, focus }: { stock: Stock; focus: LabelsFor | null
       }
     >
       {access.mayCall("GET /api/stock/units/{code}") && <LabelFound stock={stock} />}
-      {consumable?.hair_system === true ? (
+      {labelledEach ? (
         <PieceLabels key={`${code}:${place}`} name={consumable.name} at={at} />
       ) : (
         <LotLabels key={`${code}:${place}`} stock={stock} name={consumable?.name ?? code} at={at} />

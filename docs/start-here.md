@@ -102,20 +102,20 @@ this map, or when the map names something that no longer exists.
 
 ### Inventory: what we hold, where, and what it is
 
-- **Database work** (`src/domain/inventory/`): `stock`, `kit-requests` (a technician's ask for what the kit is short of), `stock-places`, `stock-lots`, `stock-units`, `stock-transit`,
+- **Database work** (`src/domain/inventory/`): `stock`, `kit-requests` (a technician's ask for items), `kit-templates`, `kit-deliveries` (a kit or items sent), `kit-issued`, `kit-units`, `kit-tasks`, `not-received`, `tools`, `tool-changes`, `stock-places`, `stock-lots`, `stock-units`, `stock-transit`,
   `stock-view`, `stock-photos`, `stock-match`, `stock-risks`, `stock-usage`, `stock-quality`, `stock-watch`,
   `stock-gap`, `low-stock`, `pieces`, `piece-use`, `made-labels` (the label a piece fitted with none is recorded under), `piece-failures`, `piece-returns`, `returned-pieces`, `kit`, `kit-check`, `kit-week`,
   `cycle-counts`, `count-tasks`, `count-labels`, `recalls`, `recall-notice`, `consumables`, `expected-use`, `hair-systems`,
   `hair-system-names`
-- **Rules** (`src/policy/`): `stock`
-- **Data** (`src/config/`): `consumables`
+- **Rules** (`src/policy/`): `stock`, `tools`
+- **Data** (`src/config/`): `consumables`, `kit-requests`
 - **Routes** (`src/routes/`): `ops/stock`, `ops/stock.places`, `ops/stock.transit`, `ops/stock.read`, `ops/stock.units`,
   `ops/stock.schemas`, `ops/stock-match`, `ops/count-tasks`, `ops/stock-usage`, `ops/recalls`, `ops/stock-quality`,
-  `ops/consumables`, `ops/hair-systems`
-- **Screens:** `apps/ops/src/stock/`, `apps/ops/src/items/`, `apps/ops/src/kit/`, `apps/ops/src/counts/`,
+  `ops/consumables`, `ops/hair-systems`, `ops/tools`, `ops/kit-templates`, `ops/technician-kit`, `tech/kit`
+- **Screens:** `apps/ops/src/stock/`, `apps/ops/src/tools/`, `apps/ops/src/kit-templates/`, `apps/ops/src/items/`, `apps/ops/src/kit/`, `apps/ops/src/counts/`,
   `apps/ops/src/quality/`, `apps/ops/src/usage/`, and the technician app's kit, `apps/tech/src/kit/`
 - **Tests:** `test/worker/inventory/`, `e2e/ops/stock.e2e.ts`,
-  `e2e/ops/consumables.e2e.ts`, `e2e/ops/counts.e2e.ts`, `e2e/ops/quality.e2e.ts`, `e2e/ops/usage.e2e.ts`
+  `e2e/ops/consumables.e2e.ts`, `e2e/ops/tools.e2e.ts`, `e2e/ops/kit-templates.e2e.ts`, `e2e/ops/counts.e2e.ts`, `e2e/ops/quality.e2e.ts`, `e2e/ops/usage.e2e.ts`
 
 ### Purchasing: suppliers, orders and the supply plan
 

@@ -35,3 +35,20 @@ const UNNAMED: Sku = { unit: "", sku: "", sku_size: 1 };
 
 /** An item's unit and SKU; none for an item the answer does not name. */
 export const skuOf = (stock: Stock, code: string): Sku => indexOf(stock).items.get(code) ?? UNNAMED;
+
+/** Each answer but for its tools, made the first time it is asked and let go with the answer. */
+const counted = new WeakMap<Stock, Stock>();
+
+/** The stock but for technicians' tools, which Inventory › Tools lists each by its label. */
+export function withoutTools(stock: Stock): Stock {
+  const known = counted.get(stock);
+  if (known !== undefined) return known;
+  const tools = new Set(stock.consumables.filter((each) => each.tool).map((each) => each.code));
+  const rest = {
+    ...stock,
+    consumables: stock.consumables.filter((each) => !each.tool),
+    holdings: stock.holdings.filter((each) => !tools.has(each.consumable_code)),
+  };
+  counted.set(stock, rest);
+  return rest;
+}

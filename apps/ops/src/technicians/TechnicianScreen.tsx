@@ -1,7 +1,7 @@
 // One technician's page: their head with Call and their details behind Edit details, their figures, then their week,
 // hours, leave, phones and kit, a tab at a time, so covering a sick technician or a lost phone happens in one place. The roster is read once for the page; the Leave and Kit tabs read
 // what they show as they open. A technician switched off has no phone signed in and no leave to record, so their page
-// is their details alone.
+// is their details and what they still have of ours.
 
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Panel } from "@maneman/ui/Panel";
@@ -24,6 +24,7 @@ import { Hours } from "./TechnicianHours.tsx";
 import { Leave } from "./TechnicianLeave.tsx";
 import { Phones } from "./TechnicianPhones.tsx";
 import { TechnicianWeek } from "./TechnicianWeek.tsx";
+import { ToCollect } from "./ToCollect.tsx";
 import styles from "./technicians.module.css";
 import { techniciansApi } from "./technicians-api.ts";
 
@@ -154,6 +155,7 @@ function TechnicianPage({
       />
       {switched?.to === "off" && <Returned visits={switched.visits} />}
       {switched?.to === "on" && <Toast>{technicians.switchOn.done(summary.name)}</Toast>}
+      {active === null && <ToCollect technician={summary} />}
       {active !== null && <TechnicianFigures summary={summary} />}
       {active !== null && (
         <TechnicianTabs technician={active} tab={tab} belowZero={belowZero} everyone={everyone} onChange={onChange} />

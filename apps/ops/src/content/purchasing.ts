@@ -1,7 +1,7 @@
 // Operations · Purchasing (docs/decisions/0166-purchase-orders.md, 0169-supplier-claims.md). No design draws it;
 // every word here is ours. Only the Purchasing page reads it, loaded when it opens.
 
-import { amountOf, pluralOf } from "@maneman/web-kit/figures";
+import { amountOf, pluralOf, quantity } from "@maneman/web-kit/figures";
 import { changed, FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 
@@ -69,8 +69,8 @@ export const purchasing = {
     removeLine: (name: string) => keptWhole(`Remove ${name}`),
     /** "At least 24, in packs of 12. Rs. 650 a bottle." */
     minimum: (minimum: number, pack: number, sku: string, price: string) => {
-      const packs = pack > 1 ? `, in packs of ${String(pack)}` : "";
-      const least = minimum > 1 || pack > 1 ? `At least ${String(minimum)}${packs}. ` : "";
+      const packs = pack > 1 ? `, in packs of ${quantity(pack)}` : "";
+      const least = minimum > 1 || pack > 1 ? `At least ${quantity(minimum)}${packs}. ` : "";
       return keptWhole(`${least}${priceOfOne(price, sku)}.`);
     },
     /** A price far above what Items say one costs: most often a pack's price typed as one's. */

@@ -4,6 +4,7 @@
 //   /                        Today: the day's next job, the rest of the day, and tomorrow (a tab)
 //   /waiting                 what has not reached us: the photo sets and the queued writes
 //   /kit                     the technician's kit (docs/decisions/0164-the-kit-screen.md; a tab)
+//   /kit/request             their request of ops for items (docs/decisions/0378-tools-and-kits.md)
 //   /week                    Schedule: today and the six days after it, today down the hours (a tab)
 //   /week/:date              Schedule on another of those days, or a day of a past week (ADR 0298)
 //   /week/:date/:id          a later day's job, read-only
@@ -56,6 +57,7 @@ export type Route =
   | { readonly page: "today" }
   | { readonly page: "waiting" }
   | { readonly page: "kit" }
+  | { readonly page: "kitRequest" }
   | { readonly page: "week"; readonly date: string | null }
   | { readonly page: "preview"; readonly date: string; readonly id: string }
   | { readonly page: "alerts" }
@@ -92,6 +94,7 @@ export function routeOf(path: string): Route {
     if (first === "alerts") return { page: "alerts" };
     return first === "kit" ? { page: "kit" } : TODAY;
   }
+  if (first === "kit") return second === "request" && third === undefined ? { page: "kitRequest" } : TODAY;
   if (first === "guides") {
     if (!isVisitType(second)) return TODAY;
     return third === undefined ? { page: "guide", type: second } : { page: "guideTask", type: second, task: third };

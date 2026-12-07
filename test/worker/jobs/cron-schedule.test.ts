@@ -287,7 +287,7 @@ describe("the Books pass's options", () => {
     gateway: null,
     gst: { gstin: "06AAACM1234A1Z5", stateCode: "HR", sac: "999721" },
     itemPush: true,
-    billAccounts: { hairSystems: "acct-cogs", consumables: "acct-raw" },
+    billAccounts: { hairSystems: "acct-cogs", consumables: "acct-raw", tools: "acct-fixed" },
   };
 
   it("takes the refund account and GST from Books' own settings, and the bill accounts from the environment's", () => {
@@ -300,7 +300,7 @@ describe("the Books pass's options", () => {
     expect(booksSyncOptions(config)).toEqual({
       refundAccountId: "bank-7",
       settlementAccounts: null,
-      billAccounts: { hairSystems: "acct-cogs", consumables: "acct-raw" },
+      billAccounts: { hairSystems: "acct-cogs", consumables: "acct-raw", tools: "acct-fixed" },
       labelAsTest: true,
       gst: zohoBooks.gst,
     });

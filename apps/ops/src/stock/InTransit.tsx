@@ -41,6 +41,12 @@ interface ReceivingProps {
   readonly onDone: (stock: Stock | null) => void;
 }
 
+const receiptOf = (received: number, units: readonly string[], note: string) => ({
+  received,
+  ...(units.length === 0 ? {} : { units: [...units] }),
+  ...(note === "" ? {} : { note }),
+});
+
 /** What arrived of one transfer, and a word on it, before it is recorded. */
 function Receiving({ stock, transfer, onDone }: ReceivingProps) {
   const item = skuOf(stock, transfer.consumable_code);
@@ -53,15 +59,11 @@ function Receiving({ stock, transfer, onDone }: ReceivingProps) {
   const consumable = stock.consumables.find((each) => each.code === transfer.consumable_code);
   const arrived = units.length > 0 ? String(units.length) : typed;
   const figure = Number(arrived) * each;
-  const ready = /^\d{1,6}$/.test(arrived.trim()) && figure <= transfer.quantity;
+  const over = figure > transfer.quantity;
+  const ready = /^\d{1,6}$/.test(arrived.trim()) && !over;
   const refused = (box: string) => boxError(copy.errors, failure, box);
   const record = async () => {
-    const body = {
-      received: figure,
-      ...(units.length === 0 ? {} : { units: [...units] }),
-      ...(note.trim() === "" ? {} : { note: note.trim() }),
-    };
-    const answer = await stockApi.receiveTransfer(transfer.id, body);
+    const answer = await stockApi.receiveTransfer(transfer.id, receiptOf(figure, units, note.trim()));
     if (answer.ok) onDone(answer.body);
     else setFailure({ code: answer.code, fields: answer.fields });
   };
@@ -72,7 +74,7 @@ function Receiving({ stock, transfer, onDone }: ReceivingProps) {
         <Field
           label={words.record.inUnit(copy.arrived, pluralOf(each === item.sku_size ? item.sku : item.unit))}
           className={form.field}
-          error={refused("received") ?? notWhole(arrived)}
+          error={refused("received") ?? notWhole(arrived) ?? (over ? copy.errors.received : undefined)}
         >
           {(control) => (
             <NumberInput

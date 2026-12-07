@@ -38,7 +38,8 @@ import { errorResponse, refuse } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
 import { reachOf, routeReach } from "../../http/staff-access.ts";
 import { indiaDate } from "../../lib/india-time.ts";
-import { Code, Labels, LotCode, Note, PlaceId, Quantity, STOCK } from "./stock.schemas.ts";
+import { Code, Note, PlaceId } from "../schemas/stock.ts";
+import { Labels, LotCode, Quantity, STOCK } from "./stock.schemas.ts";
 
 const REFUSED = errorResponse(
   "invalid_request: fields names consumable_code for one nobody added, place_id for no place or one not in the caller's cities, lot_id for a lot the place holds none of, quantity for more pieces of a hair system than one delivery labels, quantity.held for more than the place holds, or units for a label the place does not hold or a count other than the quantity",
@@ -208,6 +209,7 @@ export async function stockAnswer(c: Context<AppEnv>) {
       sku: consumable.sku,
       sku_size: consumable.skuSize,
       retired: consumable.retiredDate !== null && consumable.retiredDate <= today,
+      tool: consumable.tool,
       hair_system: hairSystems.has(consumable.code),
       reorder_kit: consumable.reorderKit,
       reorder_central: consumable.reorderCentral,

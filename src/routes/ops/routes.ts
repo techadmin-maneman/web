@@ -42,6 +42,7 @@ import { registerOpsGrievances } from "./grievances.ts";
 import { registerOpsHairProfile } from "./hair-profile.ts";
 import { registerOpsStaffNotes } from "./staff-notes.ts";
 import { registerOpsClientAlerts } from "./client-alerts.ts";
+import { registerOpsKitTemplates } from "./kit-templates.ts";
 import { registerOpsLeaveRequests } from "./leave-requests.ts";
 import { registerPincodeDirectory } from "./pincode-directory.ts";
 import { registerPincodeLaunches } from "./pincode-launches.ts";
@@ -101,12 +102,14 @@ import { registerOpsTargets } from "./targets.ts";
 import { registerOpsTasks } from "./tasks.ts";
 import { registerOpsStaffTasks } from "./tasks.written.ts";
 import { registerOpsTaskSnooze } from "./tasks.snooze.ts";
+import { registerOpsTechnicianKit } from "./technician-kit.ts";
 import { registerOpsTechnicianLeave } from "./technician-leave.ts";
 import { registerOpsTechnicianPay } from "./technician-pay.ts";
 import { registerOpsTechnicianPayroll } from "./technician-payroll.ts";
 import { registerOpsTechnicianPhones } from "./technician-phones.ts";
 import { registerOpsTechnicianDays } from "./technician-days.ts";
 import { registerOpsTechnicians } from "./technicians.ts";
+import { registerOpsTools } from "./tools.ts";
 import { registerOpsVisitChanges } from "./visit-changes.ts";
 import { registerOpsUpiPayments } from "./upi-payments.ts";
 import { registerOpsVisitLostReason } from "./visit-lost-reason.ts";
@@ -255,6 +258,10 @@ export const OPS_ROUTES: readonly ((app: App) => void)[] = [
   registerOpsStockUnits,
   // Suppliers, and what each supplies (docs/decisions/0165-suppliers.md).
   registerOpsSuppliers,
+  // Technicians' tools, what fills their kits, and what they are sent (docs/decisions/0378-tools-and-kits.md).
+  registerOpsTools,
+  registerOpsKitTemplates,
+  registerOpsTechnicianKit,
   // Purchase orders (docs/decisions/0166-purchase-orders.md).
   registerOpsPurchasing,
   // Receipts against them, with landed cost (docs/decisions/0167-receipts-and-landed-cost.md).

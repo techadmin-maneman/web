@@ -46,6 +46,8 @@ const DECIDE: Readonly<Partial<Record<Group, string>>> = {
   grievance: "Answer in Concerns",
   fit_guarantee_claim: "Open the chat",
   custom_order_to_send: "Send in Purchasing",
+  items_missing: "Settle in Technicians",
+  kit_to_issue: "Issue in Technicians",
 };
 
 /**
@@ -81,7 +83,18 @@ export const tasks = {
   /** The table's columns, as the redesign heads them, and the task's details' terms. */
   columns: { what: "Task", who: "Who", due: "Due", owner: "Assigned" },
   /** In a task's detail, who it is about: a client, or a technician for their leave or kit. */
-  about: { client: "Client", technician: "Technician" },
+  about: { client: "Client", technician: "Technician", why: "Why" },
+  /** Why a technician asked for items: "Used extra: two long refits this week". */
+  itemsAsked: {
+    reasons: {
+      used_extra: "Used extra",
+      running_low: "Running low",
+      spilled_or_broken: "Spilled or broken",
+      other: "Other",
+    },
+    why: (reason: string | null, note: string | null): string | null =>
+      reason === null || note === null ? (reason ?? note) : `${reason}: ${note}`,
+  },
   /** Each group, lettered in small caps as the board letters its own two. */
   groups: {
     // A group the board does not draw (docs/decisions/0069-dispatch-under-concurrency.md).
@@ -128,8 +141,10 @@ export const tasks = {
     fit_guarantee_claim: "Fit guarantee claim",
     // A group the board does not draw (docs/decisions/0260-ratings.md).
     low_rating: "Low rating",
-    // A group the board does not draw.
-    kit_request: "Kit request",
+    // Three groups the board does not draw (docs/decisions/0378-tools-and-kits.md).
+    kit_request: "Item request",
+    items_missing: "Items missing",
+    kit_to_issue: "Kit to issue",
     referral_review: "Referral review",
     no_show_decision: "No-show decision",
     // A group the Tasks design does not draw; the Payments design letters the card "Disputed charge".
@@ -184,7 +199,9 @@ export const tasks = {
     fit_unsigned: "Closed without the client’s sign-off",
     fit_guarantee_claim: "A claim under the fit guarantee",
     low_rating: "A visit rated low",
-    kit_request: "A technician asked for kit",
+    kit_request: "A technician asked for items",
+    items_missing: "Not received, or not found",
+    kit_to_issue: "A technician with no kit yet",
     referral_review: "A referral held to look at",
     no_show_decision: "Charge or waive a no-show",
     no_show_dispute: "A client disputes a charge",
@@ -316,8 +333,10 @@ export const tasks = {
       running_late: "Running late",
       kit_problem: "Kit problem",
     },
-    /** "Shampoo sachet 6 sachets, Solvent 40 ml": what the kit is short of, for its next transfer; whose heads the row. */
-    kit_request: (items: string) => items,
+    /** "Bonding glue 1 bottle, Solvent 1 bottle": what they asked for, or are missing; whose heads the row. */
+    items: (items: readonly { readonly name: string; readonly amount: string }[]) =>
+      items.map(({ name, amount }) => `${name} ${keptWhole(amount)}`).join(", "),
+    kit_to_issue: "No kit yet",
     /** "Wed 23 Sep, 10:30 am, and Sameer is away": move it on the dispatch board, or take the leave back. */
     leave_conflict: (when: string, technician: string) => keptWhole(`${when} · ${technician} is away`),
     /** "Sat 26 Sep to Mon 28 Sep · Sister's wedding" */
@@ -575,8 +594,6 @@ export const tasks = {
     guaranteeClaim: { open: "Done", label: "What was done" },
     /** A low rating closes once Care have called, with what the client said. */
     lowRating: { open: "Called", label: "What the client said" },
-    /** A kit request closes once what it asked for is sent, or with why not. */
-    kitRequest: { open: "Sent", label: "What was sent" },
     /** A technician's ask to move a visit closes with what was agreed with the client. */
     reschedule: { open: "Close", label: "What was agreed" },
     /** A hair system made to order closes once it is ordered, paid for and the fitting booked with the client. */

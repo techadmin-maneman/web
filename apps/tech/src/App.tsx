@@ -52,6 +52,7 @@ const ClientHistoryScreen = lazyScreen(() => jobScreens().then((module) => modul
 const DoorScreen = lazyScreen(() => jobScreens().then((module) => module.DoorScreen));
 const PlanScreen = lazyScreen(() => jobScreens().then((module) => module.PlanScreen));
 const KitScreen = lazyScreen(() => tabScreens().then((module) => module.KitScreen));
+const RequestScreen = lazyScreen(() => tabScreens().then((module) => module.RequestScreen));
 const LeaveScreen = lazyScreen(() => tabScreens().then((module) => module.LeaveScreen));
 const PayslipsScreen = lazyScreen(() => tabScreens().then((module) => module.PayslipsScreen));
 const MeScreen = lazyScreen(() => tabScreens().then((module) => module.MeScreen));
@@ -77,6 +78,8 @@ function pageFor(route: Route) {
       return <WaitingScreen />;
     case "kit":
       return <KitScreen />;
+    case "kitRequest":
+      return <RequestScreen />;
     case "week":
       return <ScheduleScreen date={route.date} />;
     case "preview":

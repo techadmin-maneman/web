@@ -11,7 +11,7 @@ import { isLow } from "../../policy/stock.ts";
 import { usableOf } from "./kit-week.ts";
 import { placeById, WAREHOUSE, type Place } from "./stock-places.ts";
 import { sendStock } from "./stock-transit.ts";
-import { kitUnits } from "./stock-units.ts";
+import { kitUnits } from "./kit-units.ts";
 import type { Written } from "./stock.ts";
 import { type Refusal, refusal } from "../../lib/refusal.ts";
 
@@ -26,6 +26,8 @@ interface KitItem {
   readonly code: string;
   readonly name: string;
   readonly unit: string;
+  readonly sku: string;
+  readonly skuSize: number;
   readonly quantity: number;
   /** What it holds fit to use: its count less its expired and recalled lots, which go back to ops. */
   readonly usable: number;
@@ -51,6 +53,8 @@ interface Coming {
   readonly code: string;
   readonly name: string;
   readonly unit: string;
+  readonly sku: string;
+  readonly skuSize: number;
   readonly quantity: number;
   readonly from: string;
   readonly sentAt: string;
@@ -74,6 +78,8 @@ type HeldRow = {
   consumable_code: string;
   name: string;
   unit: string;
+  sku: string;
+  sku_size: number;
   quantity: number;
   reorder_kit: number | null;
   hair_system: number;
@@ -84,6 +90,8 @@ type ComingRow = {
   consumable_code: string;
   name: string;
   unit: string;
+  sku: string;
+  sku_size: number;
   quantity: number;
   from_name: string | null;
   from_place: string;
@@ -127,6 +135,8 @@ function heldItemOf(
     code: row.consumable_code,
     name: row.name,
     unit: row.unit,
+    sku: row.sku,
+    skuSize: row.sku_size,
     quantity: row.quantity,
     usable,
     // What runs low is what a technician uses up, fit to use; a hair system comes for its own fit.
@@ -145,10 +155,10 @@ export async function kitView(db: D1Database, kit: Place, today: string): Promis
   const [held, lots, units, coming, returned] = await Promise.all([
     db
       .prepare(
-        `SELECT b.consumable_code, c.name, c.unit, b.quantity, c.reorder_kit,
+        `SELECT b.consumable_code, c.name, c.unit, COALESCE(c.sku, c.unit) AS sku, c.sku_size, b.quantity, c.reorder_kit,
            EXISTS (SELECT 1 FROM hair_systems h WHERE h.code = b.consumable_code) AS hair_system
          FROM stock_balances b JOIN consumables c ON c.code = b.consumable_code
-         WHERE b.place = ?1 AND (b.quantity <> 0 OR (c.reorder_kit IS NOT NULL
+         WHERE b.place = ?1 AND c.tool = 0 AND (b.quantity <> 0 OR (c.reorder_kit IS NOT NULL
            AND NOT EXISTS (SELECT 1 FROM hair_systems h WHERE h.code = b.consumable_code)))
          ORDER BY c.name COLLATE NOCASE`,
       )
@@ -165,11 +175,11 @@ export async function kitView(db: D1Database, kit: Place, today: string): Promis
     kitUnits(db, kit),
     db
       .prepare(
-        `SELECT t.id, t.consumable_code, c.name, c.unit, t.quantity, t.from_place, t.sent_at,
-           COALESCE(p.name, f.name) AS from_name
+        `SELECT t.id, t.consumable_code, c.name, c.unit, COALESCE(c.sku, c.unit) AS sku, c.sku_size, t.quantity,
+           t.from_place, t.sent_at, COALESCE(p.name, f.name) AS from_name
          FROM stock_transfers t JOIN consumables c ON c.code = t.consumable_code
          LEFT JOIN stock_places p ON p.id = t.from_place LEFT JOIN technicians f ON f.id = t.from_place
-         WHERE t.state = 'in_transit' AND t.to_place = ?1 ORDER BY t.sent_at`,
+         WHERE t.state = 'in_transit' AND t.to_place = ?1 AND t.delivery_id IS NULL ORDER BY t.sent_at`,
       )
       .bind(kit)
       .all<ComingRow>(),
@@ -192,6 +202,8 @@ export async function kitView(db: D1Database, kit: Place, today: string): Promis
       code: row.consumable_code,
       name: row.name,
       unit: row.unit,
+      sku: row.sku,
+      skuSize: row.sku_size,
       quantity: row.quantity,
       from: row.from_name ?? row.from_place,
       sentAt: row.sent_at,

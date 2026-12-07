@@ -94,6 +94,8 @@ describe("tasks", () => {
       reschedule_request: 4,
       // A kit short of its week's need: in its next transfer, within the day (ADR 0249).
       kit_request: 24,
+      items_missing: 48,
+      kit_to_issue: 48,
     };
     for (const group of TASK_GROUPS) expect(TASK_SLA_HOURS[group], group).toBe(promised[group] ?? 48);
     expect(Object.keys(TASK_SLA_HOURS).sort()).toEqual([...TASK_GROUPS].sort());
@@ -123,7 +125,7 @@ describe("tasks", () => {
   });
 
   // Every other task leaves the board only when its thing is done.
-  it("lets ops close a partial visit's task, a City matter, an at-risk client, consumables short, a fit closed without sign-off, a fit guarantee claim, a technician's asks, a client's ask for a size made to order, a message not delivered and an erasure's CRM leftovers, and no other", () => {
+  it("lets ops close a partial visit's task, a City matter, an at-risk client, consumables short, a fit closed without sign-off, a fit guarantee claim, a technician's ask to move a visit, a client's ask for a size made to order, a message not delivered and an erasure's CRM leftovers, and no other", () => {
     expect(CLOSABLE_TASK_GROUPS).toEqual([
       "erasure_follow_up",
       "partial_visit",
@@ -133,7 +135,6 @@ describe("tasks", () => {
       "low_rating",
       "at_risk_client",
       "city_matter",
-      "kit_request",
       "reschedule_request",
       "made_to_order_ask",
       "message_undelivered",
@@ -145,7 +146,6 @@ describe("tasks", () => {
       "erasure_follow_up",
       "fit_guarantee_claim",
       "fit_unsigned",
-      "kit_request",
       "low_rating",
       "made_to_order_ask",
       "message_undelivered",

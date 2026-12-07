@@ -94,6 +94,9 @@ const ACTIVITY_SQL = `
       WHEN 'appointment' THEN (SELECT p.name FROM appointments v JOIN people p ON p.id = v.person_id
                                 WHERE v.id = a.subject_id AND p.erased_at IS NULL)
       WHEN 'consumable' THEN (SELECT name FROM consumables WHERE code = a.subject_id)
+      WHEN 'tool' THEN (SELECT code FROM stock_units WHERE id = a.subject_id)
+      WHEN 'kit_template' THEN COALESCE((SELECT name FROM kit_templates WHERE id = a.subject_id),
+                                        json_extract(a.detail, '$.name'))
       WHEN 'purchase_order' THEN (SELECT 'PO-' || printf('%04d', number) FROM purchase_orders WHERE id = a.subject_id)
       WHEN 'count_task' THEN (SELECT p.name FROM count_tasks t JOIN stock_places p ON p.id = t.place_id
                                WHERE t.id = a.subject_id)

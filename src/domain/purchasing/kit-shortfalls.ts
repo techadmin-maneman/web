@@ -1,7 +1,7 @@
 // The kits short for the visits already allotted to them (docs/decisions/0308-the-inventory-screens-to-the-22-november-redesign.md):
 // what each technician's visits booked ahead, allotted at the evening's lock and no longer a draft, are expected to
-// use, by each service's expected use and the hair system each fit is made to, beside what their kit holds now. A kit
-// short of anything is named with how much it needs sent. The rest of the weeks ahead stays the city's total
+// use, by each service's expected use and the hair system each fit is made to, beside what their kit holds now or has
+// on its way to it. A kit short of anything is named with how much it needs sent. The rest of the weeks ahead stays the city's total
 // (./stock-demand.ts): a visit not yet allotted has no kit.
 
 import { tierOf } from "../../config/visit-types.ts";
@@ -18,6 +18,7 @@ export interface KitShort {
   readonly city: string | null;
   readonly code: string;
   readonly expected: number;
+  /** What the kit holds, and what is on its way to it. */
   readonly held: number;
 }
 
@@ -51,7 +52,10 @@ export async function kitShortfalls(db: D1Database, today: string, days: number)
       db.prepare(
         `SELECT p.technician_id AS tech, b.consumable_code AS code, b.quantity AS held
          FROM stock_balances b JOIN stock_places p ON p.id = b.place
-         WHERE p.kind = 'kit' AND p.technician_id IS NOT NULL AND b.quantity > 0`,
+         WHERE p.kind = 'kit' AND p.technician_id IS NOT NULL AND b.quantity > 0
+         UNION ALL
+         SELECT to_place, consumable_code, quantity FROM stock_transfers INDEXED BY stock_transfers_in_transit
+         WHERE state = 'in_transit'`,
       ),
     ),
     technicians: read<Pick<Rows["technicians"], "id" | "name" | "city">>(
@@ -67,7 +71,11 @@ export async function kitShortfalls(db: D1Database, today: string, days: number)
   for (const { fit, code } of await codedFits(db, fits)) {
     if (code !== null) add(fit.tech, code, 1);
   }
-  const holds = new Map(held.map((row) => [`${row.tech}|${row.code}`, row.held]));
+  const holds = new Map<string, number>();
+  for (const row of held) {
+    const key = `${row.tech}|${row.code}`;
+    holds.set(key, (holds.get(key) ?? 0) + row.held);
+  }
   const byId = new Map(technicians.map((row) => [row.id, row]));
   return [...expected].flatMap(([key, quantity]): KitShort[] => {
     const [tech = "", code = ""] = key.split("|");

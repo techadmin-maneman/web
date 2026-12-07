@@ -3,7 +3,7 @@
 //
 // What these hold: what arrives of an order sent goes into the warehouse in its lot, the damaged and those that failed
 // their check never do; each line's landed cost is the supplier's price in rupees and its share of the extras, kept on
-// its lot; a hair system's pieces are labelled as they arrive; the order is part received, then received, or closed
+// its lot; a hair system's pieces are labelled as they arrive, and a tool's, each at what it cost; the order is part received, then received, or closed
 // short; and a receipt is refused against an order not sent, a line not of it, or another currency with no rate.
 
 import { env } from "cloudflare:workers";
@@ -155,6 +155,32 @@ describe("a receipt against an order in rupees", () => {
     expect(await held("solvent")).toBe(750);
     const lot = env.DB.prepare("SELECT landed_cost_paise FROM stock_lots WHERE lot_code = 'SV-9'");
     expect(await lot.first<number>("landed_cost_paise")).toBe(260);
+  });
+
+  it("labels each piece of a tool, at its landed cost", async () => {
+    await job.opsPost("/api/consumables", { name: "Clipper", tool: true, sku_cost: 600_000 });
+    const supplier = await supplierOf("INR", [
+      { code: "clipper", price: 650_000 },
+      { code: "solvent", price: 4500 },
+    ]);
+    const order = await sentOrder(supplier, [
+      { consumable_code: "clipper", quantity: 3 },
+      { consumable_code: "solvent", quantity: 10 },
+    ]);
+    const lineOf = (code: string) => order.lines.find((each) => each.consumable_code === code)?.id ?? "";
+    const answer = await job.opsPost(
+      `/api/purchase-orders/${order.id}/receipts`,
+      receipt([line(lineOf("clipper"), 2, { damaged: 1 }), line(lineOf("solvent"), 10)], { freight_paise: 134_500 }),
+    );
+    expect(answer.status).toBe(200);
+    // Rs. 13,000 of clippers and Rs. 450 of solvent share Rs. 1,345 of freight by value: Rs. 650 a clipper.
+    const { tools } = await (
+      await request(job.ops, "/api/tools")
+    ).json<{ tools: { label: string; status: string; cost: number; bought_on: string }[] }>();
+    expect(tools.map(({ label, status, cost, bought_on: on }) => [label.slice(0, 6), status, cost, on])).toEqual([
+      ["T-0001", "spare", 715_000, "2026-09-21"],
+      ["T-0002", "spare", 715_000, "2026-09-21"],
+    ]);
   });
 
   it("takes no more of a line than it still owes, and a supplier's invoice once", async () => {
