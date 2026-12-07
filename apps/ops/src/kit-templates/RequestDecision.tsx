@@ -7,7 +7,9 @@ import { FormActions } from "@maneman/ui/FormActions";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { RowHead } from "@maneman/ui/RowHead";
 import { Table } from "@maneman/ui/Table";
+import { WholeWords } from "@maneman/ui/WholeWords";
 import { inSkus } from "@maneman/web-kit/figures";
+import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { useState } from "react";
 import type { Task } from "../api.ts";
 import { kits } from "../content/kits.ts";
@@ -29,7 +31,7 @@ function Asked({ items }: { readonly items: Facts["items"] }) {
         {items.map((item) => (
           <ListRow
             key={item.code}
-            title={item.name}
+            title={keptWhole(item.name)}
             meta={copy.leftAndWarehouse(inSkus(item.held, item), inSkus(item.in_warehouse, item))}
             end={inSkus(item.quantity, item)}
             endTone="plain"
@@ -51,7 +53,9 @@ function Asked({ items }: { readonly items: Facts["items"] }) {
       <tbody>
         {items.map((item) => (
           <tr key={item.code}>
-            <RowHead>{item.name}</RowHead>
+            <RowHead>
+              <WholeWords text={keptWhole(item.name)} />
+            </RowHead>
             <td>{inSkus(item.quantity, item)}</td>
             <td>{inSkus(item.held, item)}</td>
             <td>{inSkus(item.in_warehouse, item)}</td>

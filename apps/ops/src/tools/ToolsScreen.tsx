@@ -13,10 +13,12 @@ import { FIGURE, Table } from "@maneman/ui/Table";
 import { Narrowing, SortHeads, TableEnd } from "@maneman/ui/TableTools";
 import { TextButton } from "@maneman/ui/TextLink";
 import { Toast } from "@maneman/ui/Toast";
+import { WholeWords } from "@maneman/ui/WholeWords";
 import form from "@maneman/ui/forms.module.css";
 import { useLoad } from "@maneman/ui/useLoad";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
 import { fullDate } from "@maneman/web-kit/dates";
+import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { rupees } from "@maneman/web-kit/money";
 import { useState } from "react";
 import { tools as copy } from "../content/tools.ts";
@@ -28,6 +30,7 @@ import { AddTools } from "./AddTools.tsx";
 import { ToolDrawer } from "./ToolDrawer.tsx";
 import { statusWords, ToolStatus } from "./ToolStatus.tsx";
 import { toolsApi, type Tool, type Tools } from "./tools-api.ts";
+import styles from "./tools.module.css";
 
 const withOf = (tool: Tool): string => tool.place?.name ?? "";
 
@@ -59,7 +62,7 @@ function ToolTable({ rows, onOpen }: { rows: readonly Tool[]; onOpen: (tool: Too
           label={copy.title}
           row={(tool) => ({
             key: tool.id,
-            title: tool.name,
+            title: keptWhole(tool.name),
             meta: copy.meta(tool.label, withOf(tool)),
             end: <ToolStatus status={tool.status} />,
             label: copy.open(tool.name, tool.label),
@@ -69,7 +72,7 @@ function ToolTable({ rows, onOpen }: { rows: readonly Tool[]; onOpen: (tool: Too
           })}
         />
       ) : (
-        <Table>
+        <Table className={styles.table}>
           <thead>
             <tr>
               <SortHeads view={view} />
@@ -86,7 +89,7 @@ function ToolTable({ rows, onOpen }: { rows: readonly Tool[]; onOpen: (tool: Too
                       onOpen(tool);
                     }}
                   >
-                    {tool.name}
+                    <WholeWords text={keptWhole(tool.name)} />
                   </TextButton>
                 </RowHead>
                 <td>{tool.label}</td>

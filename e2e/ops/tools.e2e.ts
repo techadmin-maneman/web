@@ -26,6 +26,15 @@ async function recordOf(page: Page, name: string, label: string) {
   return record;
 }
 
+test("keeps a tool's long name inside the page on a narrow screen", async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 768 });
+  const name = "Cordless clipper for a fade, black, with a spare battery";
+  await open(page, { "GET /api/tools": json({ ...TOOLS, tools: TOOLS.tools.map((tool) => ({ ...tool, name })) }) });
+  await expect(row(page, "T-0001")).toContainText(name);
+  const main = page.getByRole("main");
+  expect(await main.evaluate((each) => each.scrollWidth - each.clientWidth), "scrolls sideways").toBe(0);
+});
+
 test("lists every tool by its label, with whom, where it stands and what it cost, those lost or retired apart", async ({
   page,
 }) => {

@@ -14,11 +14,13 @@ import { ACTIONS, columnWidth, FIGURE, RowActions, Table } from "@maneman/ui/Tab
 import { SortHeads, TableEnd } from "@maneman/ui/TableTools";
 import { TextButton } from "@maneman/ui/TextLink";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
+import { WholeWords } from "@maneman/ui/WholeWords";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
 import { apiNow } from "@maneman/web-kit/clock";
 import { indiaClock, indiaDate, shortDate, todayInIndia } from "@maneman/web-kit/dates";
 import { inSkus } from "@maneman/web-kit/figures";
+import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { rupees } from "@maneman/web-kit/money";
 import { errorText, type Failure } from "@maneman/web-kit/refusal";
 import { useRef, useState, type ReactElement, type RefObject } from "react";
@@ -114,7 +116,7 @@ function RequestedTable({ request }: { readonly request: Request }) {
           {request.items.map((item) => (
             <ListRow
               key={item.code}
-              title={item.name}
+              title={keptWhole(item.name)}
               meta={copy.left(inSkus(item.held, item))}
               end={inSkus(item.quantity, item)}
               endTone="plain"
@@ -127,7 +129,7 @@ function RequestedTable({ request }: { readonly request: Request }) {
   }
   const amount = columnWidth("amount");
   return (
-    <Table>
+    <Table className={styles.sent}>
       <thead>
         <tr>
           <th scope="col">{columns.item}</th>
@@ -146,7 +148,9 @@ function RequestedTable({ request }: { readonly request: Request }) {
       <tbody>
         {request.items.map((item) => (
           <tr key={item.code}>
-            <RowHead>{item.name}</RowHead>
+            <RowHead>
+              <WholeWords text={keptWhole(item.name)} />
+            </RowHead>
             <td>{inSkus(item.quantity, item)}</td>
             <td>{inSkus(item.held, item)}</td>
             <td>{why ?? <NoValue />}</td>
@@ -254,7 +258,7 @@ function NotReceivedTable(props: {
         {items.map((item) => (
           <ListRow
             key={item.transfer_id}
-            title={nameOf(item)}
+            title={<WholeWords text={keptWhole(nameOf(item))} />}
             meta={copy.sentMeta(sentIn(item), sentOn(item))}
             end={amountOf(item)}
             endTone="plain"
@@ -265,7 +269,7 @@ function NotReceivedTable(props: {
     );
   }
   return (
-    <Table>
+    <Table className={styles.sent}>
       <thead>
         <tr>
           <th scope="col">{columns.item}</th>
@@ -286,7 +290,9 @@ function NotReceivedTable(props: {
       <tbody>
         {items.map((item) => (
           <tr key={item.transfer_id}>
-            <RowHead>{nameOf(item)}</RowHead>
+            <RowHead>
+              <WholeWords text={keptWhole(nameOf(item))} />
+            </RowHead>
             <td>{amountOf(item)}</td>
             <td>{sentIn(item)}</td>
             <td>{sentOn(item)}</td>
@@ -365,14 +371,14 @@ export function TheirTools(props: {
           label={title}
           row={(tool) => ({
             key: tool.id,
-            title: tool.name,
+            title: keptWhole(tool.name),
             meta: tool.label,
             end: <ToolStatus status={tool.status} />,
             ...open(tool),
           })}
         />
       ) : (
-        <Table>
+        <Table className={styles.sent}>
           <thead>
             <tr>
               <SortHeads view={view} />
@@ -383,7 +389,7 @@ export function TheirTools(props: {
               <tr key={tool.id}>
                 <RowHead>
                   <TextButton compact aria-label={open(tool).label} onClick={open(tool).onClick}>
-                    {tool.name}
+                    <WholeWords text={keptWhole(tool.name)} />
                   </TextButton>
                 </RowHead>
                 <td>{tool.label}</td>

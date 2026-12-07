@@ -1,3 +1,8 @@
+/* A long template's name runs on between its words, rather than running the table past its panel. */
+.templates th[scope="row"] {
+  white-space: normal;
+}
+
 /* What is sent to a technician (./SendItems.tsx): its lines one under another. */
 .lines {
   display: grid;

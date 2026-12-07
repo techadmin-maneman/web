@@ -65,6 +65,15 @@ test("shows what each place holds, a low kit in words, a store below nothing, an
 });
 
 // A kit with none left read Low.
+test("holds an amount in SKUs and its loose unit inside its column on a narrow screen", async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 768 });
+  const holdings = STOCK.holdings.map((each) => ({ ...each, quantity: 1450 }));
+  await open(page, { "GET /api/stock": json({ ...STOCK, holdings }) });
+  const cell = onHand(page).getByRole("row", { name: "Solvent" }).getByRole("cell").first();
+  await expect(cell).toHaveText("14 bottles + 50 ml");
+  expect(await cell.evaluate((each) => each.scrollWidth - each.clientWidth), "spills").toBe(0);
+});
+
 test("says a place with none left of something it keeps is out, not low", async ({ page }) => {
   const empty = STOCK.holdings.map((each) =>
     each.consumable_code === "tape_strips" && each.place_id === IMRAN ? { ...each, quantity: 0 } : each,

@@ -1,3 +1,8 @@
+/* A tool's long name runs on between its words, rather than running the table past its panel. */
+.table th[scope="row"] {
+  white-space: normal;
+}
+
 /* A tool's record (./ToolDrawer.tsx): beneath its values, what happened to it. */
 
 .history {

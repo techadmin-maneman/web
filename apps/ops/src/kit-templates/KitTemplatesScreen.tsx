@@ -18,10 +18,12 @@ import { Narrowing, SortHeads, TableEnd } from "@maneman/ui/TableTools";
 import { TextButton } from "@maneman/ui/TextLink";
 import { Toast } from "@maneman/ui/Toast";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
+import { WholeWords } from "@maneman/ui/WholeWords";
 import form from "@maneman/ui/forms.module.css";
 import { useLoad } from "@maneman/ui/useLoad";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
 import { amountOf } from "@maneman/web-kit/figures";
+import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { rupees } from "@maneman/web-kit/money";
 import { errorText } from "@maneman/web-kit/refusal";
 import { useState } from "react";
@@ -32,6 +34,7 @@ import { useIsPhone } from "../lib/media.ts";
 import { useLatest } from "../lib/useLatest.ts";
 import { IssueKit } from "./IssueKit.tsx";
 import { kitsApi, type Kits, type KitTemplate } from "./kits-api.ts";
+import styles from "./kits.module.css";
 import { costOf, countOf, itemOf } from "./stock-to-send.ts";
 import { TemplateForm } from "./TemplateForm.tsx";
 
@@ -98,7 +101,7 @@ function TemplateTable(props: TableProps) {
           label={words.title}
           row={(template) => ({
             key: template.id,
-            title: template.name,
+            title: keptWhole(template.name),
             meta: words.meta(countOf(kits, template, true), countOf(kits, template, false)),
             end: rupees(costOf(kits, template)),
             endTone: "plain",
@@ -114,7 +117,7 @@ function TemplateTable(props: TableProps) {
   }
   return (
     <>
-      <Table>
+      <Table className={styles.templates}>
         <thead>
           <tr>
             <SortHeads view={view} />
@@ -136,7 +139,7 @@ function TemplateTable(props: TableProps) {
                     onOpen({ what: "change", template });
                   }}
                 >
-                  {template.name}
+                  <WholeWords text={keptWhole(template.name)} />
                 </TextButton>
               </RowHead>
               <td className={FIGURE}>{countOf(kits, template, true)}</td>

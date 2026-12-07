@@ -15,6 +15,7 @@ import { Failed, PanelLoading, PanelFailed } from "@maneman/ui/States";
 import { ACTIONS, FIGURE, RowActions, Table } from "@maneman/ui/Table";
 import { SortHeads } from "@maneman/ui/TableTools";
 import { Toast } from "@maneman/ui/Toast";
+import { WholeWords } from "@maneman/ui/WholeWords";
 import form from "@maneman/ui/forms.module.css";
 import { useLoad } from "@maneman/ui/useLoad";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
@@ -22,6 +23,7 @@ import { useTableView } from "@maneman/ui/useTableView";
 import { states } from "@maneman/ui/words";
 import { indiaDate, shortDate } from "@maneman/web-kit/dates";
 import { amountOf, skusFor } from "@maneman/web-kit/figures";
+import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { errorText } from "@maneman/web-kit/refusal";
 import { firstNameOf } from "@rules/lib/names.ts";
 import { useCallback, useRef, useState, type RefObject } from "react";
@@ -96,7 +98,9 @@ function KitRow({
   const by = shortBy(kitStock, place, short);
   return (
     <tr>
-      <th scope="row">{name}</th>
+      <th scope="row">
+        <WholeWords text={keptWhole(name)} />
+      </th>
       <td className={FIGURE}>
         {consumable === undefined ? holding.quantity : stock.held(holding.quantity, consumable)}
       </td>
@@ -179,7 +183,7 @@ function KitTable({
   ]);
   return (
     <>
-      <Table fixed className={mayAsk ? styles.asking : styles.kit}>
+      <Table className={mayAsk ? styles.asking : styles.kit}>
         <thead>
           <tr>
             <SortHeads view={view} />
