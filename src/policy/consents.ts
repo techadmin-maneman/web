@@ -56,6 +56,7 @@ export const CONSENT_SOURCES = [
   "site_waitlist",
   "referral_landing",
   "whatsapp_booking",
+  "whatsapp_try_on",
   "try_on",
   "app_booking",
   "app_profile",
@@ -69,6 +70,8 @@ export type ConsentSource = (typeof CONSENT_SOURCES)[number];
 
 /** The replies that mean stop, as isStopReply reads them: in capitals, punctuation gone. */
 const STOP_REPLIES = new Set(["STOP", "STOP ALL", "UNSUBSCRIBE"]);
+/** The same in Hindi, the last in the words of the link that stops our messages (HINDI_BUTTONS, ../config/hindi-templates.ts). */
+const HINDI_STOP_REPLIES = new Set(["स्टॉप", "बंद करें", "बंद करो", "मैसेज बंद करें", "ये मैसेज बंद करें"]);
 
 /** Whether a WhatsApp reply asks us to stop: "stop", "Stop." or "STOP!" on its own, never a sentence with it in. */
 export function isStopReply(text: string): boolean {
@@ -76,7 +79,8 @@ export function isStopReply(text: string): boolean {
     .toUpperCase()
     .replace(/[^A-Z]+/g, " ")
     .trim();
-  return STOP_REPLIES.has(words);
+  const hindi = text.replace(/[^\p{Script=Devanagari}]+/gu, " ").trim();
+  return STOP_REPLIES.has(words) || HINDI_STOP_REPLIES.has(hindi);
 }
 
 /** The screens of the client app that switch a consent through the profile's own route. */

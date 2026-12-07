@@ -76,6 +76,7 @@
   margin: 0;
   font-size: var(--fs-15);
   white-space: pre-line;
+  overflow-wrap: anywhere;
 }
 
 .noteBy {
