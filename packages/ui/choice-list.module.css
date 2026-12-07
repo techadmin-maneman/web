@@ -16,7 +16,7 @@
     gap: var(--sp-16);
     min-height: var(--choice-row-height);
     padding: var(--sp-8) 0;
-    border-bottom: var(--hairline) solid var(--paper-line);
+    border-bottom: var(--hairline) solid var(--ui-line);
   }
 
   .ruled label {

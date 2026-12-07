@@ -15,6 +15,7 @@ import { EmptyState } from "@maneman/ui/EmptyState";
 import { FormDrawer } from "@maneman/ui/FormDrawer";
 import { useLoad } from "@maneman/ui/useLoad";
 import { quantity } from "@maneman/web-kit/figures";
+import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { roundRupees } from "@maneman/web-kit/money";
 import { useState } from "react";
 import type { paths } from "../api-schema.ts";
@@ -63,7 +64,7 @@ function Items({ technician }: { technician: Technician }) {
       <tbody>
         {view.shown.map((item) => (
           <tr key={item.consumable_code}>
-            <RowHead>{item.name}</RowHead>
+            <RowHead>{keptWhole(item.name)}</RowHead>
             <td className={FIGURE}>{quantity(item.expected)}</td>
             <td className={FIGURE}>{quantity(item.used)}</td>
             <td className={FIGURE}>{overOf(item.over_percent)}</td>

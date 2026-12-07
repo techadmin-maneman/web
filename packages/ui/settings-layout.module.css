@@ -207,11 +207,13 @@
   }
 
   @media (min-width: 1024px) {
-    /* Side by side, each keeps its own room, in a drawer too. */
     .pairs {
-      --row-inset: var(--sp-20);
-
       grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    /* A drawer's rows stand at its edge, with no room of their own between two side by side. */
+    :where([data-drawer-body]) .pairs {
+      column-gap: var(--sp-40);
     }
 
     .pairs > :last-child:nth-child(odd) {

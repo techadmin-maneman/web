@@ -21,12 +21,22 @@
   border-top: var(--hairline) solid var(--ui-line);
 }
 
+/* The first stands under the drawer's head, whose rule is its. */
+.section:first-child {
+  border-top: 0;
+}
+
 /* A hair system's own rows, in a box as wide as the table it opened from, set in from the box's edge. */
 .hairSystem {
   --row-inset: var(--sp-20);
 
   margin: var(--sp-8) 0 var(--sp-12);
   border: var(--hairline) solid var(--ui-line);
+}
+
+/* Its foot stands under its last row's rule. */
+.hairSystem > .foot {
+  border-top: 0;
 }
 
 /* A new hair system's boxes, two to a row, as the prototype draws them: the shared grid's cell set to half its row. */
@@ -48,9 +58,6 @@
 .addRow {
   display: flex;
   gap: var(--sp-8);
-}
-
-.addRow {
   padding: var(--sp-12) var(--row-inset);
 }
 
