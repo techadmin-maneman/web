@@ -145,7 +145,9 @@ export const packagesCopy = {
     upcoming: (price: string, from: string) => keptWhole(`${price} from ${from}`),
     takeBack: (from: string) => keptWhole(`Withdraw the price from ${from}`),
     withdraw: "Withdraw",
-    gstOf: (rupees: string, gst: number) => keptWhole(gst === 0 ? rupees : `${rupees} incl. ${String(gst)}% GST`),
+    /** A price and the GST in it, which may break before the GST. */
+    gstOf: (rupees: string, gst: number) =>
+      gst === 0 ? keptWhole(rupees) : `${keptWhole(rupees)} ${keptWhole(`incl.\u00a0${String(gst)}% GST`)}`,
   },
   errors: {
     name: "Use 2 to 46 letters, digits, spaces and . , ' ( ) & + / -, a letter or digit first.",

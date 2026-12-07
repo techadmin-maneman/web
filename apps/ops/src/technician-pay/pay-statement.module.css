@@ -7,11 +7,23 @@
   border-top: var(--hairline) solid var(--ui-line);
 }
 
+/* A technician's lines, five columns in a drawer: half the room between them, so a long city and a large sum stand whole. */
+@media (min-width: 601px) {
+  .lines :is(th, td):not(:first-child) {
+    padding-left: var(--sp-4);
+  }
+
+  .lines :is(th, td):not(:last-child) {
+    padding-right: var(--sp-4);
+  }
+}
+
 /* Beneath an amount a visit with no rate left short. */
 .unpriced {
   display: block;
   font-size: var(--fs-13);
   font-weight: var(--weight-regular);
+  line-height: var(--lh-145);
   color: var(--ui-attention);
   white-space: nowrap;
 }
@@ -27,5 +39,9 @@
 @media (max-width: 600px) {
   .month {
     flex-basis: 100%;
+  }
+
+  .statement > :first-child {
+    padding-block: var(--sp-16);
   }
 }

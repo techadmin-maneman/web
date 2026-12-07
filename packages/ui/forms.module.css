@@ -75,8 +75,20 @@
 
   /* A panel form's fields one under another, with the room a drawer's have between them. */
   .group > .field + .field,
-  .group > .field + .group {
+  .group > .field + .group,
+  .group > .group + .field {
     margin-top: var(--sp-16);
+  }
+
+  /* A group in a group stands at its edges; first in it, under the rule it has already. */
+  .group .group {
+    margin-inline: 0;
+  }
+
+  .group > .group:first-child {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
   }
 
   /* The first group in a panel stands under the panel's own rule: it draws none of its own. */
@@ -88,7 +100,7 @@
   /* As does a drawer's, under its head's. */
   :where([data-drawer-body], [data-drawer-body] > :first-child) > .group:first-child {
     margin-top: 0;
-    padding-top: var(--sp-8);
+    padding-top: 0;
     border-top: 0;
   }
 
@@ -99,6 +111,11 @@
     margin: 0;
     padding: 0;
     border: 0;
+  }
+
+  /* First in the drawer, its name read and not shown, so what follows it comes first. */
+  :where([data-drawer-body], [data-drawer-body] > :first-child) > .inDrawer:first-child > legend + * {
+    margin-top: 0;
   }
 
   .inDrawer .actions,
@@ -125,9 +142,16 @@
    * A form's fields as the redesign's forms stand them: the short ones, a line of words, a figure, a date or a choice,
    * two or three to a row where there is room (--field-cell, ./base.css), one to a line on a phone; a long one, a
    * note, a file to choose, ticks or choices, a group, and the form's actions and what it says, the whole row. A box
-   * the form knows is long, as a note on one line, says so with `wide`.
+   * the form knows is long, as a note on one line, says so with `wide`. Every box fills its cell, whatever it holds,
+   * so a column's boxes start and end together.
    */
   .fields {
+    --box-figure: 100%;
+    --box-amount: 100%;
+    --box-date: 100%;
+    --box-area: 100%;
+    --box-text-max: none;
+
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--field-cell)), 1fr));
     align-items: start;
@@ -136,9 +160,38 @@
     margin-top: var(--sp-16);
   }
 
+  .fields:empty {
+    display: none;
+  }
+
   .fields > :not(:has(input:not([type="checkbox"], [type="radio"], [type="file"]), select)),
   .fields > .wide {
     grid-column: 1 / -1;
+  }
+
+  /* A field is two rows of the grid, its label and its box, so a label that runs on to a second line lowers its
+     neighbour's box with its own. */
+  .fields > * {
+    grid-row: span 2;
+  }
+
+  .fields > div:has(> label) {
+    display: grid;
+    grid-template: subgrid / minmax(0, 1fr);
+    row-gap: 0;
+  }
+
+  .fields > div > label {
+    align-self: end;
+  }
+
+  .fields > div > label + div {
+    display: block;
+  }
+
+  /* The form's buttons as far beneath its boxes as anywhere. */
+  .fields > .actions {
+    margin-top: calc(var(--sp-12) - var(--sp-16));
   }
 
   /* A panel has no room at its sides of its own (a drawer has): straight inside one, a form's fields stand in from
@@ -156,6 +209,11 @@
   section > .ruleTitle,
   section > .recordFoot {
     margin: var(--sp-16) var(--form-inset) 0;
+  }
+
+  /* A sub-heading over a table, its words clear of the table's head. */
+  section > .ruleTitle:has(+ :is(table, [data-table])) {
+    margin-bottom: var(--sp-12);
   }
 
   /* A group is in from the panel's edges already: its own heading and fields sit at its edge, as its rows do. */

@@ -1,0 +1,231 @@
+// Things that should line up, do (docs/decisions/0374-the-consoles-phone-screens.md): a form's boxes with each other and
+// with the button beside one, a list's names, a panel's rows, and a button that stays put as a word comes beside it.
+
+import type { Locator, Page } from "@playwright/test";
+import { expect, test } from "../support.ts";
+import { answer, CLIENT, CONSUMABLES, json, RECORD, SETTINGS, STOCK, TASKS, type OpsReply } from "./fixtures.ts";
+import { openClient, READ_RECORD, visitRow } from "./clients-fixtures.ts";
+import { open as openSettings } from "./settings-fixtures.ts";
+import { open as openTasks } from "./tasks-fixtures.ts";
+import { clients, tasks } from "../../apps/ops/src/content.ts";
+import { EDITING } from "../../apps/ops/src/content/common.ts";
+import { settings } from "../../apps/ops/src/content/settings.ts";
+import { foundUs } from "../../apps/ops/src/content/found-us.ts";
+import { stockPlaces } from "../../apps/ops/src/content/stock-places.ts";
+
+const BOXES = "input:not([type=checkbox], [type=radio]), select, textarea";
+
+const placeOf = async (locator: Locator) => {
+  const box = await locator.boundingBox();
+  if (box === null) throw new Error("it is not drawn");
+  return { ...box, middle: box.y + box.height / 2, right: box.x + box.width, bottom: box.y + box.height };
+};
+
+/** Each box as it looks: where it starts and ends, how tall, its corners and its words' size. */
+const boxesIn = (form: Locator) =>
+  form.locator(BOXES).evaluateAll((all) =>
+    all.map((box) => {
+      // A mobile number's box is the edge drawn around its country and its figures.
+      const drawn = getComputedStyle(box).borderTopWidth === "0px" ? (box.parentElement ?? box) : box;
+      const { left, right, height } = drawn.getBoundingClientRect();
+      const look = getComputedStyle(drawn);
+      return {
+        left: Math.round(left),
+        right: Math.round(right),
+        look: [Math.round(height), look.borderTopLeftRadius, getComputedStyle(box).fontSize].join(" "),
+      };
+    }),
+  );
+
+const rowHeights = (rows: Locator) =>
+  rows.evaluateAll((all) => all.map((row) => Math.round(row.getBoundingClientRect().height)));
+
+test("a button beside a box is level with it, and a form's boxes end at its columns", async ({ page }) => {
+  await openTasks(page, TASKS);
+  await page.getByRole("button", { name: tasks.write.open }).click();
+  const form = page.getByRole("dialog", { name: tasks.write.title });
+  const box = await placeOf(form.getByLabel(tasks.write.client, { exact: true }));
+  const find = await placeOf(form.getByRole("button", { name: tasks.write.find }));
+  expect(find.middle).toBeCloseTo(box.middle, 0);
+  expect(find.height).toBeCloseTo(box.height, 0);
+
+  // Two columns: every box starts at one of them, and ends at one of them, or before the button beside it.
+  const boxes = (await boxesIn(form)).filter((each) => each.right !== Math.round(box.right));
+  expect(new Set(boxes.map((each) => each.left)).size).toBeLessThanOrEqual(2);
+  expect(new Set(boxes.map((each) => each.right)).size).toBeLessThanOrEqual(2);
+});
+
+test("a long table's heads stay at the top of the page as it scrolls, no row above them", async ({ page }) => {
+  const [group] = TASKS.groups;
+  const [task] = group?.tasks ?? [];
+  if (group === undefined || task === undefined) throw new Error("there is no task");
+  const many = Array.from({ length: 40 }, (_, at) => ({
+    ...task,
+    id: `91000000-0000-4000-8000-${String(at).padStart(12, "0")}`,
+  }));
+  await openTasks(page, { ...TASKS, groups: [{ ...group, count: many.length, tasks: many }] });
+  const head = page.getByRole("columnheader").last();
+  await expect(head).toBeVisible();
+  const main = page.getByRole("main");
+  await main.evaluate((each) => {
+    each.scrollTop = each.scrollHeight / 2;
+  });
+  expect((await placeOf(head)).y).toBeCloseTo((await placeOf(main)).y, 0);
+});
+
+test("a mobile number's box is the same as the boxes beside it", async ({ page }) => {
+  await page.goto("/clients");
+  await page.getByRole("button", { name: foundUs.call.open }).click();
+  const form = page.getByRole("dialog", { name: foundUs.call.open });
+  await expect(form.getByLabel(foundUs.call.name)).toBeVisible();
+  expect(new Set((await boxesIn(form)).map((each) => each.look)).size).toBe(1);
+  const name = await placeOf(form.getByLabel(foundUs.call.name));
+  const mobile = await placeOf(form.getByLabel(foundUs.call.mobile));
+  expect(mobile.middle).toBeCloseTo(name.middle, 0);
+});
+
+test("a label on two lines keeps its box level with its neighbour's", async ({ page }) => {
+  const words = settings.consumables.form;
+  await answer(page, { "GET /api/consumables": json(CONSUMABLES) });
+  await page.goto("/items");
+  await page.getByRole("button", { name: words.addTitle }).click();
+  const form = page.getByRole("dialog", { name: words.addTitle });
+  const [one, long, two] = await Promise.all(
+    [words.kit, words.store, words.central].map((label) => placeOf(form.getByLabel(label("")))),
+  );
+  // The long label's neighbour is whichever of the two shares its row.
+  const short = [one, two].find((each) => Math.abs((each?.y ?? 0) - (long?.y ?? 0)) < 40);
+  if (short === undefined || long === undefined) throw new Error("the long label has no neighbour");
+  expect(short.middle).toBeCloseTo(long.middle, 0);
+});
+
+test("a name longer than its column runs on beneath, clear of the figure beside it", async ({ page }) => {
+  const [item, ...items] = STOCK.consumables;
+  if (item === undefined) throw new Error("there is no item");
+  const name = "Mane Man Essential · 8 × 10 in · #1B · 20% grey · 100% density";
+  await answer(page, { "GET /api/stock": json({ ...STOCK, consumables: [{ ...item, name }, ...items] }) });
+  await page.goto("/stock");
+  const cell = page.getByRole("rowheader", { name });
+  await expect(cell).toBeVisible();
+  expect(await cell.evaluate((each) => each.scrollWidth - each.clientWidth)).toBeLessThanOrEqual(0);
+});
+
+test("a place's name sits in its row as every other does", async ({ page }) => {
+  await answer(page, { "GET /api/stock": json(STOCK) });
+  await page.goto("/stock/places");
+  const rows = page.getByRole("region", { name: stockPlaces.title }).locator("tbody tr");
+  await expect(rows.first()).toBeVisible();
+  expect(new Set(await rowHeights(rows)).size).toBe(1);
+});
+
+async function openReward(page: Page, setBy: string | null) {
+  const reward = SETTINGS.settings.find((rule) => rule.name === "referral_reward");
+  if (reward === undefined) throw new Error("the settings have no referral reward");
+  await openSettings(page, "/settings/referrals", {
+    "GET /api/settings": json({ ...SETTINGS, settings: [{ ...reward, set_by: setBy }] }),
+    "POST /api/settings/referral_reward": json({ ...reward, set_by: "ops@maneman.in" }),
+  });
+  return page.getByRole("region", { name: reward.title });
+}
+
+test("a panel's last row is as tall as the others, and ends the panel", async ({ page }) => {
+  const panel = await openReward(page, null);
+  const rows = panel.getByRole("group").first().locator("[data-roomed]");
+  await expect(rows).toHaveCount(3);
+  const heights = await rowHeights(rows);
+  // Each but the last has the rule beneath it.
+  for (const height of heights) expect(Math.abs(height - (heights[0] ?? 0))).toBeLessThanOrEqual(1);
+  const last = await placeOf(rows.last());
+  expect((await placeOf(panel)).bottom - last.bottom).toBeLessThanOrEqual(1);
+});
+
+test("a rule set by hand says so on a line of its own, ruled off from its last row", async ({ page }) => {
+  const panel = await openReward(page, "ops@maneman.in");
+  const standard = panel.locator("[data-roomed]").last();
+  await expect(standard.getByRole("button")).toBeVisible();
+  await expect(standard).toHaveCSS("border-top-width", "1px");
+});
+
+for (const width of [1440, 390]) {
+  test(`every Change stands at its row's end at ${String(width)} px, and stays as Saved comes beside it`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 844 });
+    const panel = await openReward(page, "ops@maneman.in");
+    const changes = panel.getByRole("button", { name: new RegExp(`^${EDITING.change} `) });
+    await expect(changes).toHaveCount(3);
+    const ends = await changes.evaluateAll((all) => all.map((each) => each.getBoundingClientRect().right));
+    expect(Math.max(...ends) - Math.min(...ends)).toBeLessThanOrEqual(1);
+    expect((await placeOf(panel)).right - Math.max(...ends)).toBeLessThanOrEqual(24);
+
+    const before = await placeOf(changes.first());
+    await changes.first().click();
+    await page.getByRole("dialog").getByRole("button", { name: EDITING.save }).click();
+    await expect(panel.getByRole("status")).toHaveText(EDITING.saved);
+    expect(await placeOf(changes.first())).toEqual(before);
+  });
+}
+
+test("the way to take a code off stands on the code's line, and the tab's note is ruled off", async ({ page }) => {
+  const [coming] = RECORD.visits.upcoming;
+  if (coming === undefined) throw new Error("the record has no visit to come");
+  const code = { code: "WEDDNG25", amount_off: 50_000, given_by: "ops" as const };
+  await openClient(page, `/clients/${CLIENT.id}/visits`, {
+    [READ_RECORD]: json({
+      ...RECORD,
+      visits: {
+        ...RECORD.visits,
+        upcoming: [{ ...coming, type: "service" as const, prepaid: false, price_open: true, discount_code: code }],
+      },
+    } satisfies OpsReply<"/api/clients/{id}">),
+  });
+  const row = visitRow(page, "25 Sep");
+  const words = await placeOf(row.getByText(/WEDDNG25/));
+  const remove = await placeOf(row.getByRole("button", { name: clients.visits.code.removeLabel("25 Sep 2027") }));
+  expect(remove.middle).toBeCloseTo(words.middle, 0);
+  expect(remove.x).toBeGreaterThanOrEqual(words.right);
+  await expect(page.getByText(clients.visits.codes)).toHaveCSS("border-top-width", "1px");
+});
+
+// Its longest status ran on beneath the row's buttons, which stay at the table's right edge.
+for (const width of [844, 1024, 1280, 1366, 1440]) {
+  test(`a visit's row shows its whole status at ${String(width)} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    const [coming] = RECORD.visits.upcoming;
+    if (!coming?.technician) throw new Error("the record has no visit to come");
+    const missed = {
+      ...coming,
+      date: "2026-09-25",
+      starts_at: "2026-09-25T05:00:00.000Z",
+      ends_at: "2026-09-25T07:00:00.000Z",
+      type: "first_fit" as const,
+      service: "Mane Man Essential",
+      stage: "missed" as const,
+      prepaid: true,
+      price_open: true,
+      technician: { ...coming.technician, name: "Venkatesh Krishnamurthy" },
+    };
+    await openClient(page, `/clients/${CLIENT.id}/visits`, {
+      [READ_RECORD]: json({
+        ...RECORD,
+        visits: { ...RECORD.visits, upcoming: [missed] },
+      } satisfies OpsReply<"/api/clients/{id}">),
+    });
+    const row = visitRow(page, "25 Sep");
+    const status = await placeOf(row.getByText(clients.visits.stages.missed, { exact: true }));
+    const paid = await placeOf(row.getByText(clients.visits.prepaid, { exact: true }));
+    const buttons = await placeOf(row.getByRole("cell").last());
+    await expect(row.getByRole("cell").last().getByRole("button")).toHaveCount(3);
+    expect(Math.max(status.right, paid.right)).toBeLessThanOrEqual(buttons.x);
+    await expect(row.getByText(clients.visits.time("10:30 am", "12:30 pm")).filter({ visible: true })).toHaveCount(1);
+  });
+}
+
+test("a client's hair profile ends with its last row", async ({ page }) => {
+  await openClient(page, `/clients/${CLIENT.id}/pieces`);
+  const profile = page.getByRole("region", { name: clients.profile.title });
+  const rows = profile.locator("[data-roomed]");
+  await expect(rows.first()).toBeVisible();
+  const ends = await rows.evaluateAll((all) => all.map((row) => row.getBoundingClientRect().bottom));
+  expect((await placeOf(profile)).bottom - Math.max(...ends)).toBeLessThanOrEqual(1);
+});

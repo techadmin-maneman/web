@@ -78,6 +78,12 @@
   margin-inline: calc(-1 * var(--sp-20));
 }
 
+/* Ending the panel, its rows or its versions run to its edge: the last is as tall as the rest. */
+.rows:last-child,
+.versions:last-child {
+  margin-bottom: calc(-1 * var(--sp-20));
+}
+
 .group {
   min-width: 0;
 }

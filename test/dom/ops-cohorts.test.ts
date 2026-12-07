@@ -190,7 +190,7 @@ async function type(input: HTMLInputElement | null | undefined, value: string) {
 }
 
 const namesIn = (where: ParentNode | null) =>
-  [...(where?.querySelectorAll("tbody th") ?? [])].map((name) => name.textContent);
+  [...(where?.querySelectorAll("tbody th") ?? [])].map((name) => (name.querySelector("a") ?? name).textContent);
 
 describe("the Cohorts page", () => {
   it("lists each cohort with its clients, and opens one to its members and how each is reached", async () => {
@@ -208,13 +208,14 @@ describe("the Cohorts page", () => {
     });
 
     const reached = [...(document.querySelector("dialog")?.querySelectorAll("tbody tr") ?? [])].map((row) => [
-      row.querySelector("th")?.textContent,
+      row.querySelector("th a")?.textContent,
+      row.querySelector("th a + span")?.textContent,
       row.lastElementChild?.textContent,
     ]);
     expect(reached).toEqual([
-      ["Asha Rao", copy.members.reach.whatsapp],
-      ["Ravi Kumar", copy.members.reach.call],
-      ["Meera Shah", copy.members.reach.none],
+      ["Asha Rao", "Gurgaon", copy.members.reach.whatsapp],
+      ["Ravi Kumar", undefined, copy.members.reach.call],
+      ["Meera Shah", "Pune", copy.members.reach.none],
     ]);
   });
 

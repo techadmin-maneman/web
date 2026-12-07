@@ -126,36 +126,38 @@ function RefundForm(props: {
         void refund();
       }}
     >
-      <Field label={copy.refundReason} className={form.field}>
-        {(control) => (
-          <TextInput
-            {...control}
-            width="area"
-            maxLength={200}
-            value={reason}
-            disabled={busy}
-            onChange={(event) => {
-              setReason(event.target.value);
-            }}
-          />
-        )}
-      </Field>
-      <Field label={copy.refundAmount} className={form.field} error={amountWrong}>
-        {(control) => (
-          <NumberInput
-            {...control}
-            width="amount"
-            min={1}
-            step="any"
-            inputMode="decimal"
-            value={amountText}
-            disabled={busy}
-            onChange={(event) => {
-              setAmountText(event.target.value);
-            }}
-          />
-        )}
-      </Field>
+      <div className={form.fields}>
+        <Field label={copy.refundReason} className={form.wide}>
+          {(control) => (
+            <TextInput
+              {...control}
+              width="area"
+              maxLength={200}
+              value={reason}
+              disabled={busy}
+              onChange={(event) => {
+                setReason(event.target.value);
+              }}
+            />
+          )}
+        </Field>
+        <Field label={copy.refundAmount} className={form.field} error={amountWrong}>
+          {(control) => (
+            <NumberInput
+              {...control}
+              width="amount"
+              min={1}
+              step="any"
+              inputMode="decimal"
+              value={amountText}
+              disabled={busy}
+              onChange={(event) => {
+                setAmountText(event.target.value);
+              }}
+            />
+          )}
+        </Field>
+      </div>
       {failed !== null && <Refusal said={failed} />}
       <FormActions>
         <SubmitButton

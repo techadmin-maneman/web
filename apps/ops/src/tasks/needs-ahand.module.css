@@ -8,11 +8,12 @@
 
 /* A kind's alerts together, under its name and count. */
 .group + .group {
-  margin-top: var(--sp-16);
+  border-top: var(--hairline) solid var(--ui-line);
 }
 
 .groupTitle {
-  margin: 0 var(--sp-20) var(--sp-8);
+  margin: 0;
+  padding: var(--sp-12) var(--sp-20);
   font-size: var(--fs-14);
   font-weight: var(--weight-medium);
 }

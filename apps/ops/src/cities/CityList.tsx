@@ -19,6 +19,7 @@ import { quantity } from "@maneman/web-kit/figures";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
 import { FormDrawer } from "@maneman/ui/FormDrawer";
 import { RowHead } from "@maneman/ui/RowHead";
+import { dotted } from "@maneman/web-kit/kept-whole";
 import { cities as words } from "../content/cities.ts";
 import { useAccess } from "../lib/access.ts";
 import { AddCity } from "./CityForm.tsx";
@@ -74,7 +75,7 @@ function CityTable({ cities, onOpen }: { cities: Cities; onOpen: (name: string) 
           row={(city) => ({
             key: city.name,
             title: city.name,
-            meta: [city.state ?? copy.noState, city.zone ?? copy.noZone].join(" · "),
+            meta: dotted(city.state ?? copy.noState, city.zone ?? copy.noZone),
             end: standingOf(city),
             endTone: city.served && city.active && city.technicians === 0 ? "warning" : "muted",
             label: copy.open(city.name),

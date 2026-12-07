@@ -28,7 +28,7 @@ export function SettingRow({
   readonly children: (control: FieldControl) => ReactNode;
 }) {
   return (
-    <div className={classes(styles.row, className)} id={id} tabIndex={id === undefined ? undefined : -1}>
+    <div className={classes(styles.row, className)} id={id} tabIndex={id === undefined ? undefined : -1} data-roomed="">
       <Field label={label} error={error} className={styles.field} look={{ label: styles.label, error: styles.error }}>
         {(control) => (
           <div className={styles.control}>
@@ -54,7 +54,7 @@ export function SettingValue({
   readonly className?: string | undefined;
 }) {
   return (
-    <div className={classes(styles.row, className)} id={id} tabIndex={id === undefined ? undefined : -1}>
+    <div className={classes(styles.row, className)} id={id} tabIndex={id === undefined ? undefined : -1} data-roomed="">
       <div className={styles.field}>
         <span className={styles.label}>{label}</span>
         <span className={styles.value}>{value}</span>

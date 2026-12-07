@@ -7,3 +7,14 @@
   align-items: end;
   gap: var(--sp-8);
 }
+
+/* On a phone the search fills its line, as every list's does, or what Show latest leaves of it. */
+@media (max-width: 600px) {
+  .find {
+    width: 100%;
+  }
+
+  .find > :first-child {
+    flex: 1 1 calc(var(--sp-64) * 3);
+  }
+}

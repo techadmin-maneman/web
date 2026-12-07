@@ -229,6 +229,7 @@ interface PeriodRowProps {
 
 function PeriodRow({ period, mayRemove, mayShow, onRemoved }: PeriodRowProps) {
   const words = periodWords(period);
+  const shows = period.booked > 0 && mayShow;
   return (
     <li className={form.rule}>
       <p className={form.period}>
@@ -236,30 +237,33 @@ function PeriodRow({ period, mayRemove, mayShow, onRemoved }: PeriodRowProps) {
       </p>
       <p className={form.set}>{setLine(period)}</p>
       {period.booked > 0 && <CheckWarning>{copy.booked(period.booked)}</CheckWarning>}
-      {period.booked > 0 && mayShow && (
+      {(shows || mayRemove) && (
         <FormActions>
-          <OpsLink
-            className={buttonLook({ variant: "outline", size: "small", iconOnly: true })}
-            icon={ACTION_ICONS.arrowUpRight}
-            to={dispatchPath({ from: period.from })}
-            label={copy.showLabel(words)}
-          >
-            {copy.show}
-          </OpsLink>
+          {shows && (
+            <OpsLink
+              className={buttonLook({ variant: "outline", size: "small", iconOnly: true })}
+              icon={ACTION_ICONS.arrowUpRight}
+              to={dispatchPath({ from: period.from })}
+              label={copy.showLabel(words)}
+            >
+              {copy.show}
+            </OpsLink>
+          )}
+          {mayRemove && (
+            <DeleteAction
+              beside
+              icon={ACTION_ICONS.calendarCheck}
+              name={words}
+              tone="danger"
+              words={copy.reopening}
+              send={() => settingsApi.removeBlackouts(periodOf(period))}
+              refusal={(code) => errorText(copy.errors, { code })}
+              onDeleted={(body) => {
+                onRemoved(body.blackouts);
+              }}
+            />
+          )}
         </FormActions>
-      )}
-      {mayRemove && (
-        <DeleteAction
-          icon={ACTION_ICONS.calendarCheck}
-          name={words}
-          tone="danger"
-          words={copy.reopening}
-          send={() => settingsApi.removeBlackouts(periodOf(period))}
-          refusal={(code) => errorText(copy.errors, { code })}
-          onDeleted={(body) => {
-            onRemoved(body.blackouts);
-          }}
-        />
       )}
     </li>
   );

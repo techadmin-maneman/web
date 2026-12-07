@@ -2,7 +2,7 @@
 
 Every decision this repository was built on, oldest first. A record says what was decided and why, and is not rewritten to say something else: a later record changes it, and says so in its own header (ADR 0001). **Changed by** gathers those later records, from either side, so an old record's reader knows to read on. How each part of the business works today, with the few records that still govern it, is on its page in [how it works](../how-it-works/README.md).
 
-This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0374. 0090 and 0091 and 0356 were taken for records never written, and stay unused.
+This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0375. 0090 and 0091 and 0356 were taken for records never written, and stay unused.
 
 ## By topic
 
@@ -405,6 +405,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 - [0347](0347-a-pincodes-neighbourhoods.md) A pincode's neighbourhoods
 - [0350](0350-the-consoles-speed.md) The console's speed
 - [0368](0368-console-columns-by-what-they-hold.md) The console's table columns, as wide as what they hold
+- [0374](0374-the-consoles-phone-screens.md) The console's phone screens
 
 ## Every decision, oldest first
 
@@ -642,7 +643,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0232](0232-technicians-stock-and-money-redesigned.md) | A technician's page, Stock and Money, to the November redesign | 2026-11-02 | accepted | [0238](0238-third-design-pass.md) |
 | [0233](0233-settings-redesigned.md) | Settings, to the November redesign | 2026-11-02 | accepted | [0234](0234-every-settings-page-aligned.md) |
 | [0234](0234-every-settings-page-aligned.md) | Every Settings page in the redesign's look | 2026-11-02 | accepted |  |
-| [0235](0235-full-size-check-fixes.md) | The redesign checked at full size, and what it changed | 2026-11-02 | accepted |  |
+| [0235](0235-full-size-check-fixes.md) | The redesign checked at full size, and what it changed | 2026-11-02 | accepted | [0374](0374-the-consoles-phone-screens.md) |
 | [0236](0236-second-design-pass.md) | The second design pass: heads, folded lists, items, and each thing where it is used | 2026-11-02 | accepted | [0237](0237-every-list-sorts.md), [0238](0238-third-design-pass.md) |
 | [0237](0237-every-list-sorts.md) | Every list sorts, a long one narrows, and its heads stand over their figures | 2026-11-02 | accepted |  |
 | [0238](0238-third-design-pass.md) | Third design pass: one home, the chat's column, a record's facts beside its head, Inventory's one row of tabs | 2026-11-02 | accepted |  |
@@ -720,8 +721,8 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0310](0310-the-growth-and-reports-screens-to-the-22-november-redesign.md) | The Growth and Reports screens, to the 22 November redesign | 2026-11-24 | accepted |  |
 | [0311](0311-dated-technician-grades.md) | Dated technician grades | 2026-11-24 | accepted |  |
 | [0312](0312-the-consoles-favicon-everywhere.md) | The console's favicon, everywhere | 2026-11-24 | accepted, on the owner's ruling of 24 November 2026 |  |
-| [0313](0313-the-settings-screens-to-the-22-november-redesign.md) | The Settings screens, to the 22 November redesign | 2026-11-24 | accepted |  |
-| [0314](0314-change-everywhere-and-forms-in-a-grid.md) | Change everywhere, and forms in a grid | 2026-11-24 | accepted | [0316](0316-every-console-action-an-icon.md) |
+| [0313](0313-the-settings-screens-to-the-22-november-redesign.md) | The Settings screens, to the 22 November redesign | 2026-11-24 | accepted | [0374](0374-the-consoles-phone-screens.md) |
+| [0314](0314-change-everywhere-and-forms-in-a-grid.md) | Change everywhere, and forms in a grid | 2026-11-24 | accepted | [0316](0316-every-console-action-an-icon.md), [0374](0374-the-consoles-phone-screens.md) |
 | [0315](0315-a-remedy-past-the-limit-given-by-one-who-may-approve-it.md) | A remedy past the limit, given by one who may approve it | 2026-11-24 | accepted |  |
 | [0316](0316-every-console-action-an-icon.md) | Every console action an icon | 2026-11-25 | accepted, on the owner's ruling of 24 November 2026 |  |
 | [0317](0317-targets-progress.md) | Targets progress | 2026-11-25 | accepted |  |
@@ -780,3 +781,4 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0371](0371-the-try-on-opens-on-one-screen.md) | The try-on opens on one screen | 2026-12-07 | accepted, on the owner's approval of 7 December 2026 |  |
 | [0372](0372-skus-and-supplier-gst.md) | Consumables are bought and sent in SKUs, and supplier bills carry GST | 2026-12-07 | accepted, on the owner's approval of 7 December 2026 |  |
 | [0373](0373-the-hair-system-pages.md) | The hair systems' own pages | 2026-12-07 | accepted, on the owner's approval of 7 December 2026 |  |
+| [0374](0374-the-consoles-phone-screens.md) | The console's phone screens | 2026-12-07 | accepted, on the owner's rulings of 7 December 2026 |  |

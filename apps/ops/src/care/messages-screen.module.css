@@ -6,6 +6,9 @@
   --local-client: 16rem; /* the column of who the chat is with */
   --local-room-above: 11rem; /* the frame's head and the page's above the box, which it leaves in view */
 
+  /* The chats loading or failed, in line with their views and search. */
+  --state-inset: var(--sp-16);
+
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   border: var(--hairline) solid var(--ui-line);
@@ -67,6 +70,9 @@
 
 /* The chat open, between the chats and who it is with. */
 .pane {
+  /* A chat loading or failed, in line with its head. */
+  --state-inset: var(--sp-20);
+
   display: flex;
   flex-direction: column;
   min-width: 0;

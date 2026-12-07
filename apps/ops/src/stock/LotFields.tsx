@@ -66,7 +66,7 @@ export function LotFields({
   if (draft.kind !== "write_off" || lots.length === 0) return null;
   return (
     <div className={form.fields}>
-      <Field label={copy.record.lostLot} className={form.field} error={refused("lot_id")}>
+      <Field label={copy.record.lostLot} className={form.wide} error={refused("lot_id")}>
         {(control) => (
           <Select
             {...control}

@@ -28,7 +28,7 @@ function Chosen(props: { client: Found; busy: boolean; failure: Failure | null; 
     <Field label={copy.client} error={boxError(copy.errors, props.failure, "client")}>
       {() => (
         <p className={styles.chosen}>
-          {copy.chosen(props.client.name, props.client.mobile)}{" "}
+          {copy.chosen(props.client.name, props.client.mobile)}
           <Button
             icon={ACTION_ICONS.pencil}
             id={CHANGE_ID}
@@ -58,8 +58,8 @@ function Results(props: { found: Search; onChoose: (client: Found) => void }) {
   return (
     <ul className={styles.found}>
       {found.map((client) => (
-        <li key={client.id}>
-          {copy.chosen(client.name, client.mobile)}{" "}
+        <li key={client.id} className={styles.foundLine}>
+          {copy.chosen(client.name, client.mobile)}
           <Button
             icon={ACTION_ICONS.check}
             variant="outline"
@@ -113,36 +113,34 @@ export function ClientChoice(props: {
     setFound(answer.ok ? answer.body.clients : "failed");
   };
   return (
-    <>
-      <div id={BOX_ID} className={form.wide}>
-        <Field label={copy.client} error={boxError(copy.errors, props.failure, "client")}>
-          {(control) => (
-            // Find beside the box it searches, level with it whatever is said beneath.
-            <div className={styles.find}>
-              <TextInput
-                {...control}
-                maxLength={60}
-                placeholder={copy.findPlaceholder}
-                value={text}
-                disabled={props.busy}
-                onChange={(event) => {
-                  setText(event.target.value);
-                }}
-                onKeyDown={(event) => {
-                  // Enter searches, rather than adding the task without its client.
-                  if (event.key !== "Enter") return;
-                  event.preventDefault();
-                  void find();
-                }}
-              />
-              <Button icon={ACTION_ICONS.search} variant="outline" size="control" onClick={() => void find()}>
-                {copy.find}
-              </Button>
-            </div>
-          )}
-        </Field>
-      </div>
+    <div id={BOX_ID} className={form.wide}>
+      <Field label={copy.client} error={boxError(copy.errors, props.failure, "client")}>
+        {(control) => (
+          // Find beside the box it searches, level with it whatever is said beneath.
+          <div className={styles.find}>
+            <TextInput
+              {...control}
+              maxLength={60}
+              placeholder={copy.findPlaceholder}
+              value={text}
+              disabled={props.busy}
+              onChange={(event) => {
+                setText(event.target.value);
+              }}
+              onKeyDown={(event) => {
+                // Enter searches, rather than adding the task without its client.
+                if (event.key !== "Enter") return;
+                event.preventDefault();
+                void find();
+              }}
+            />
+            <Button icon={ACTION_ICONS.search} variant="outline" size="control" onClick={() => void find()}>
+              {copy.find}
+            </Button>
+          </div>
+        )}
+      </Field>
       <Results found={found} onChoose={props.onChoose} />
-    </>
+    </div>
   );
 }

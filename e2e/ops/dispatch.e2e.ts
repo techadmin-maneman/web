@@ -13,6 +13,7 @@ import {
   sentTo,
 } from "./dispatch-fixtures.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
+import { DISMISS } from "../../packages/ui/words.ts";
 
 test("draws the week, every technician and the jobs on their days", async ({ page }) => {
   await open(page);
@@ -409,6 +410,9 @@ test("sends a landed step back to the technician with what to fix, and says so b
   await story.getByRole("button", { name: words.action }).click();
   const confirm = story.getByRole("button", { name: words.confirm });
   await expect(confirm).toBeDisabled();
+  // Beside its Cancel, not over it.
+  const cancel = await story.getByRole("button", { name: DISMISS.cancel }).boundingBox();
+  expect(cancel?.y).toBe((await confirm.boundingBox())?.y);
   await story.getByRole("textbox", { name: words.reason }).fill("Front is blurred");
   await confirm.click();
 

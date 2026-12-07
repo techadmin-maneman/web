@@ -1,8 +1,8 @@
 /*
  * Growth · Cohorts (./CohortsScreen.tsx), drawn from what the console's tables and drawers already draw. These are the
- * few things those lack: a long name wrapping within its column, a member's day kept on one line, the members' five
- * columns in a drawer's width, a member's name a finger's tap tall in the drawer, and the room around the templates
- * and over the call list.
+ * few things those lack: a long name wrapping within its column, a member's day kept on one line, a member's city under
+ * their name on a phone's card, a name a finger's tap tall in the drawer, and the room around the templates and over
+ * the call list.
  */
 
 /* A cohort's or a member's long name wraps within its column, rather than pushing the columns after it out of view. */
@@ -14,7 +14,7 @@
 }
 
 /* The day a member joined, "18 Sep", and a number to call, on one line however narrow the drawer leaves its column. */
-.members td:nth-child(4),
+.members td:nth-child(3),
 .calls td:nth-child(2) {
   white-space: nowrap;
 }
@@ -29,9 +29,8 @@
   margin: var(--sp-16) 0 var(--sp-12);
 }
 
-/* Where the members are a table, not a phone's cards (packages/ui/table.module.css, to 600 px), five columns share a
-   drawer's width: half the room between columns, and a city wider than "Bengaluru" wrapping in its column, leave a
-   member's name the room for its words whole. */
+/* Where the members are a table, not a phone's cards (packages/ui/table.module.css, to 600 px), half the room between
+   the columns leaves a member's name the room for its words whole. */
 @media (min-width: 601px) {
   .members :is(th, td):not(:first-child) {
     padding-left: var(--sp-4);
@@ -40,11 +39,11 @@
   .members :is(th, td):not(:last-child) {
     padding-right: var(--sp-4);
   }
+}
 
-  .members td:nth-child(2) {
-    min-width: calc(var(--sp-8) * 10);
-    overflow-wrap: anywhere;
-  }
+/* On a phone's card, a line of wrapped boxes, the city takes the line under the name. */
+.members th[scope="row"] > span {
+  flex-basis: 100%;
 }
 
 /* On a phone, or under a finger, a member's name is a finger's tap tall: in a drawer the row does not open through it
@@ -54,5 +53,14 @@
   .calls th[scope="row"] a,
   .calls td a {
     min-height: var(--tap);
+  }
+}
+
+/* On a phone's card that tap reaches into the card's room and over the line beneath, so the city stands under the name
+   as close as a card's lines do. */
+@media (max-width: 600px) {
+  .members th[scope="row"] a {
+    position: relative;
+    margin-block: calc(var(--sp-12) * -1);
   }
 }

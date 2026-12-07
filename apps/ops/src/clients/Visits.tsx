@@ -1,43 +1,54 @@
 // The client's Visits tab: every visit in one table, past its day first, then to come, then done, from the record the
 // page holds; where nothing is to come, what falls due next and a way to book it (./BookOne.tsx). From here ops set a
 // visit's discount code (VisitCode.tsx) and cancel one (CancelVisit.tsx) or close one by hand (CloseVisit.tsx).
-// Beneath, any booking that refunded itself, and why.
+// Beneath, any booking that refunded itself, and why (./AutoRefunds.tsx).
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
-import { typeLook } from "@maneman/ui/type";
+import { classes } from "@maneman/ui/classes";
 import { Panel } from "@maneman/ui/Panel";
 import { NoValue } from "@maneman/ui/NoValue";
 import { Note } from "@maneman/ui/Note";
 import { Badge } from "@maneman/ui/Badge";
+import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { plainDate, plainDay } from "@maneman/web-kit/plain-date";
 import { Button, buttonLook, RowButton } from "@maneman/ui/Button";
-import { ACTIONS, CellDetail, RowActions, rowRule, Table, TableScroll } from "@maneman/ui/Table";
+import {
+  ACTIONS,
+  CellDetail,
+  columnWidth,
+  RowActions,
+  rowRule,
+  Table,
+  TableScroll,
+  type ColumnWidth,
+} from "@maneman/ui/Table";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { indiaClock, longDate, shortDate, todayInIndia } from "@maneman/web-kit/dates";
-import { rupees } from "@maneman/web-kit/money";
-import { type ReactNode, useRef, useState } from "react";
-import type { AutoRefund, ClientRecord, ClientVisit } from "../api.ts";
+import { useRef, useState } from "react";
+import type { ClientRecord, ClientVisit, VisitDiscountCode } from "../api.ts";
 import { OpsLink } from "../frame/Shell.tsx";
 import { clients } from "../content.ts";
 import { useAccess } from "../lib/access.ts";
+import { useIsPhone } from "../lib/media.ts";
 import { whoWords } from "../lib/who.ts";
 import { dispatchPath } from "../route.ts";
 import styles from "./clients.module.css";
+import { AutoRefunds } from "./AutoRefunds.tsx";
 import type { Booking } from "./BookOne.tsx";
 import { CancelVisit } from "./CancelVisit.tsx";
 import { CloseVisit } from "./CloseVisit.tsx";
-import { LostReason, LostReasonLine } from "./LostReason.tsx";
-import { takesACode, VisitCode } from "./VisitCode.tsx";
+import { LostReason, LostReasonButton, LostReasonLine } from "./LostReason.tsx";
+import { CodeLines, codeOf, EnterCode, EnterCodeButton, takesACode, type CodesSince } from "./VisitCode.tsx";
 import { isFittedStage } from "./client-states.ts";
 import { apiNow } from "@maneman/web-kit/clock";
+import { dotted } from "@maneman/web-kit/kept-whole";
 
 const copy = clients.visits;
 
 /** Where a visit stands: to come, by its stage; done, by how it was closed; else its status. */
 function stateOf(visit: ClientVisit): string {
-  const paid = visit.prepaid ? ` · ${copy.prepaid}` : "";
-  if (visit.stage !== null) return `${copy.stages[visit.stage]}${paid}`;
+  if (visit.stage !== null) return copy.stages[visit.stage];
   if (visit.outcome !== null) return copy.outcomes[visit.outcome];
   // Closed with no outcome kept, as a consultation is: done all the same.
   if (visit.status === "completed") return copy.outcomes.done;
@@ -45,19 +56,22 @@ function stateOf(visit: ClientVisit): string {
   return clients.unknown;
 }
 
+const paidAhead = (visit: ClientVisit): boolean => visit.stage !== null && visit.prepaid;
+
 /** Booked or under way is still to happen; done is done; cancelled is quiet; a visit with no standing, a gap. */
-function StateBadge({ visit }: { visit: ClientVisit }) {
+function StateBadge({ visit, paid = false }: { visit: ClientVisit; /** Says it is paid ahead too. */ paid?: boolean }) {
   const words = stateOf(visit);
   if (words === clients.unknown) return <NoValue />;
-  if (visit.stage !== null) return <Badge tone="attention">{words}</Badge>;
+  if (visit.stage !== null) {
+    return <Badge tone="attention">{paid && paidAhead(visit) ? `${words} · ${copy.prepaid}` : words}</Badge>;
+  }
   const done = visit.outcome !== null || visit.status === "completed";
   return <Badge tone={done ? "done" : "neutral"}>{words}</Badge>;
 }
 
-/** The visit's type and service; the service alone where it records no type, and NoValue where it records neither. */
-function whatOf(visit: ClientVisit): ReactNode {
-  if (visit.type === null) return visit.service ?? <NoValue />;
-  return copy.what(copy.types[visit.type], visit.service);
+/** The visit's type and service; the service alone where it records no type, and null where it records neither. */
+function whatOf(visit: ClientVisit): string | null {
+  return visit.type === null ? visit.service : copy.what(copy.types[visit.type], visit.service);
 }
 
 /** Ops closing a visit left partly done without a follow-up: who, when and why (docs/decisions/0092-task-owners.md). */
@@ -79,6 +93,9 @@ function NotFittedLine({ visit }: { visit: ClientVisit }) {
 }
 
 type Change = "cancel" | "close";
+/** What a visit's row opens a panel for. */
+type Step = Change | "code" | "reason";
+type OnOpen = (visit: ClientVisit, step: Step, from: HTMLElement) => void;
 
 /**
  * What ops may change of a visit to come: cancel it while it is ahead, or close it by hand once its time has come; one
@@ -95,39 +112,23 @@ function changesOf(
 
 const CALLS = { cancel: "POST /api/visits/{id}/cancel", close: "POST /api/visits/{id}/close" } as const;
 
-/** A visit's own action in its row, and the panel it opens; a visit changed has the page read the record again. */
-function ChangeVisit({ visit, name, onChanged }: { visit: ClientVisit; name: string; onChanged: () => void }) {
-  const [open, setOpen] = useState<Change | null>(null);
-  const opener = useRef<HTMLButtonElement>(null);
+/** A visit's own actions in its row, each opening its panel. */
+function ChangeButtons({ visit, onOpen }: { visit: ClientVisit; onOpen: OnOpen }) {
   const access = useAccess();
   const changes = changesOf(visit, apiNow()).filter((change) => access.mayCall(CALLS[change]));
-  if (changes.length === 0) return null;
-
   const when = plainDate(visit.date);
-  const closed = (changed: boolean) => {
-    setOpen(null);
-    if (changed) onChanged();
-    else requestAnimationFrame(() => opener.current?.focus());
-  };
-  return (
-    <>
-      {changes.map((change) => (
-        <RowButton
-          key={change}
-          ref={change === open ? opener : undefined}
-          icon={change === "cancel" ? ACTION_ICONS.calendarX : ACTION_ICONS.circleCheck}
-          aria-label={change === "cancel" ? copy.cancel.openLabel(when) : copy.handClose.openLabel(when)}
-          onClick={() => {
-            setOpen(change);
-          }}
-        >
-          {change === "cancel" ? copy.cancel.open : copy.handClose.open}
-        </RowButton>
-      ))}
-      {open === "cancel" && <CancelVisit visitId={visit.id} name={name} onClose={closed} />}
-      {open === "close" && <CloseVisit visitId={visit.id} name={name} date={visit.date} onClose={closed} />}
-    </>
-  );
+  return changes.map((change) => (
+    <RowButton
+      key={change}
+      icon={change === "cancel" ? ACTION_ICONS.calendarX : ACTION_ICONS.circleCheck}
+      aria-label={change === "cancel" ? copy.cancel.openLabel(when) : copy.handClose.openLabel(when)}
+      onClick={(event) => {
+        onOpen(visit, change, event.currentTarget);
+      }}
+    >
+      {change === "cancel" ? copy.cancel.open : copy.handClose.open}
+    </RowButton>
+  ));
 }
 
 /** Move, for a visit to come: its week on the dispatch board, with its drawer open on the move. */
@@ -146,12 +147,6 @@ function ShowOnBoard({ visit }: { visit: ClientVisit }) {
   );
 }
 
-/** The client whose visits the table lists, as the panels that change one name them, and what to do once one is. */
-interface Changing {
-  readonly name: string;
-  readonly onChanged: () => void;
-}
-
 /** Where a row stands in the one table: past its day and not closed, to come, or done. */
 type When = "overdue" | "upcoming" | "past";
 
@@ -160,72 +155,115 @@ interface Listed {
   readonly when: When;
 }
 
-function VisitRow({
-  listed,
-  changing,
-  lost,
-}: {
-  listed: Listed;
-  changing: Changing;
+interface RowProps {
+  readonly listed: Listed;
+  readonly codes: CodesSince;
+  readonly onCode: (visitId: string, code: VisitDiscountCode | null) => void;
   /** The reasons a closed consultation may be given; null where they are only shown. */
-  lost: ClientRecord["lost_reasons"] | null;
-}) {
+  readonly lost: ClientRecord["lost_reasons"] | null;
+  readonly onOpen: OnOpen;
+}
+
+/** A visit's parts that act, as a desk's row and a phone's both draw them: its code, and its steps. */
+function partsOf({ listed, codes, onCode, lost, onOpen }: RowProps) {
   const { visit, when } = listed;
   const ahead = when !== "past";
+  const code = codeOf(visit, codes);
+  const opens = (step: Step) => (from: HTMLElement) => {
+    onOpen(visit, step, from);
+  };
+  return {
+    reason: <LostReasonButton visit={visit} reasons={ahead ? null : lost} onOpen={opens("reason")} />,
+    board: ahead && <ShowOnBoard visit={visit} />,
+    enterCode: <EnterCodeButton visit={visit} code={code} onOpen={opens("code")} />,
+    changes: ahead && <ChangeButtons visit={visit} onOpen={onOpen} />,
+    code: (
+      <CodeLines
+        visit={visit}
+        code={code}
+        onCode={(next) => {
+          onCode(visit.id, next);
+        }}
+      />
+    ),
+  };
+}
+
+function VisitRow(props: RowProps) {
+  const { visit, when } = props.listed;
+  const parts = partsOf(props);
+  const time = copy.time(indiaClock(visit.starts_at), indiaClock(visit.ends_at));
   return (
     <tr className={rowRule(when === "overdue" ? "error" : undefined)}>
-      <td className={styles.visitDate}>{plainDay(visit.date)}</td>
       <td>
-        {whatOf(visit)}
+        {plainDay(visit.date)}
+        <span className={styles.timeBeneath}>
+          <CellDetail>{time}</CellDetail>
+        </span>
+      </td>
+      <td>
+        {whatOf(visit) ?? <NoValue />}
         {visit.client_note !== null && <p className={styles.note}>{copy.clientNote(visit.client_note)}</p>}
-        <VisitCode visit={visit} />
+        {parts.code}
       </td>
       <td>
         {visit.technician?.name ?? <NoValue />}
         {visit.technician !== null && visit.technician_pending && <CellDetail>{copy.draft}</CellDetail>}
       </td>
-      <td className={styles.visitTime}>{copy.time(indiaClock(visit.starts_at), indiaClock(visit.ends_at))}</td>
+      <td className={styles.timeColumn}>{time}</td>
       <td>
-        <StateBadge visit={visit} />
+        <div className={styles.visitState}>
+          <StateBadge visit={visit} />
+          {paidAhead(visit) && <CellDetail>{copy.prepaid}</CellDetail>}
+        </div>
         <ClosedWithoutFollowUp visit={visit} />
         <NotFittedLine visit={visit} />
         <LostReasonLine visit={visit} />
       </td>
       <td className={ACTIONS}>
         <RowActions>
-          <LostReason visit={visit} reasons={ahead ? null : lost} onChanged={changing.onChanged} />
-          {ahead && <ShowOnBoard visit={visit} />}
-          {ahead && <ChangeVisit visit={visit} name={changing.name} onChanged={changing.onChanged} />}
+          {parts.reason}
+          {parts.board}
+          {parts.enterCode}
+          {parts.changes}
         </RowActions>
       </td>
     </tr>
   );
 }
 
-/** Bookings that refunded their payment by themselves, and why, so ops can answer a client who asks. */
-function AutoRefunds({ refunds }: { refunds: readonly AutoRefund[] }) {
-  if (refunds.length === 0) return null;
-  const words = copy.autoRefunds;
+/** On a phone, a visit's row: when it is over what it is and who comes, how it stands at its end, its steps beneath. */
+function VisitLine(props: RowProps) {
+  const { visit, when } = props.listed;
+  const parts = partsOf(props);
+  const pending = visit.technician !== null && visit.technician_pending;
+  const what = dotted(whatOf(visit), visit.technician?.name, pending ? copy.draft : null);
   return (
-    <section className={styles.visitList} aria-labelledby="auto-refunds">
-      <h3 className={typeLook("title-4", styles.sectionTitle)} id="auto-refunds">
-        {words.title}
-      </h3>
-      <ul className={styles.refundList}>
-        {refunds.map((refund) => (
-          <li key={refund.hold_id} className={styles.refundItem}>
-            <p className={styles.refundWhat}>
-              {words.what(
-                copy.types[refund.type],
-                plainDate(refund.date),
-                refund.amount === null ? null : rupees(refund.amount),
-              )}
-            </p>
-            <p className={styles.refundLine}>{words.why(longDate(refund.refunded_at), words.reasons[refund.reason])}</p>
-          </li>
-        ))}
-      </ul>
-    </section>
+    <ListRow
+      title={dotted(plainDay(visit.date), indiaClock(visit.starts_at))}
+      meta={
+        <>
+          {what === "" ? <NoValue /> : what}
+          {visit.client_note !== null && (
+            <span className={styles.closedLine}>{copy.clientNote(visit.client_note)}</span>
+          )}
+          <ClosedWithoutFollowUp visit={visit} />
+          <NotFittedLine visit={visit} />
+          <LostReasonLine visit={visit} />
+        </>
+      }
+      end={<StateBadge visit={visit} paid />}
+      rule={when === "overdue" ? "error" : undefined}
+      action={
+        <>
+          {parts.reason}
+          {parts.board}
+          {parts.enterCode}
+          {parts.changes}
+          {parts.code}
+        </>
+      }
+    />
   );
 }
 
@@ -278,7 +316,65 @@ export function Visits({
   );
 }
 
-/** Every visit in one table: those past their day and not closed, which ops close by hand; those to come; then done. */
+/**
+ * The panel a visit's row opened, outside the rows, which are drawn anew as a phone is turned; what was typed in it
+ * stays. A visit changed has the page read the record again.
+ */
+function useVisitPanel(name: string, lost: ClientRecord["lost_reasons"] | null, onChanged: () => void) {
+  const [opened, setOpened] = useState<{ visit: ClientVisit; step: Step } | null>(null);
+  const [codes, setCodes] = useState<CodesSince>({});
+  const opener = useRef<HTMLElement>(null);
+  const onCode: RowProps["onCode"] = (visitId, code) => {
+    setCodes((before) => ({ ...before, [visitId]: code }));
+  };
+  const onOpen: OnOpen = (visit, step, from) => {
+    opener.current = from;
+    setOpened({ visit, step });
+  };
+  const closed = (changed: boolean) => {
+    setOpened(null);
+    if (changed) onChanged();
+    else requestAnimationFrame(() => opener.current?.focus());
+  };
+  const panelOf = ({ visit, step }: NonNullable<typeof opened>) => {
+    if (step === "cancel") return <CancelVisit visitId={visit.id} name={name} onClose={closed} />;
+    if (step === "close") return <CloseVisit visitId={visit.id} name={name} date={visit.date} onClose={closed} />;
+    const shut = () => {
+      closed(false);
+    };
+    if (step === "code") {
+      return (
+        <EnterCode
+          visit={visit}
+          onCode={(code) => {
+            onCode(visit.id, code);
+          }}
+          onClose={shut}
+        />
+      );
+    }
+    return lost === null ? null : (
+      <LostReason
+        visit={visit}
+        reasons={lost}
+        onChanged={() => {
+          closed(true);
+        }}
+        onClose={shut}
+      />
+    );
+  };
+  return { rows: { codes, onCode, lost, onOpen }, panel: opened === null ? null : panelOf(opened) };
+}
+
+/**
+ * The table's columns by what each holds (docs/decisions/0368-console-columns-by-what-they-hold.md): the visit, its
+ * technician and its status, free words, share what is left.
+ */
+const COLUMN_WIDTHS: readonly (ColumnWidth | undefined)[] = ["amount", undefined, undefined, "amount", undefined];
+const TIME_COLUMN = 3;
+
+/** Every visit in one table, or a phone's list: those past their day and not closed, which ops close by hand; those to come; then done. */
 export function VisitRecords({
   visits,
   name,
@@ -293,6 +389,8 @@ export function VisitRecords({
   lostReasons?: ClientRecord["lost_reasons"] | null;
 }) {
   const today = todayInIndia(apiNow());
+  const phone = useIsPhone();
+  const { rows: opening, panel } = useVisitPanel(name, lostReasons, onChanged);
   const mayEnterCodes = useAccess().mayCall("POST /api/visits/{id}/discount-code");
   const rows: Listed[] = [
     ...visits.upcoming.map((visit) => ({
@@ -303,29 +401,44 @@ export function VisitRecords({
   ].sort((a, b) => Number(b.when === "overdue") - Number(a.when === "overdue"));
   if (rows.length === 0) return null;
   return (
-    <Panel titleId="client-visits" title={clients.tabs[0].label}>
-      <TableScroll labelledBy="client-visits">
-        <Table className={styles.visitTable}>
-          <thead>
-            <tr>
-              {copy.columns.map((column) => (
-                <th key={column} scope="col">
-                  {column}
-                </th>
-              ))}
-              <th scope="col">
-                <VisuallyHidden>{copy.actionsColumn}</VisuallyHidden>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
+    <>
+      <Panel titleId="client-visits" title={clients.tabs[0].label} className={styles.visitPanel}>
+        {phone ? (
+          <ListRows inPanel>
             {rows.map((listed) => (
-              <VisitRow key={listed.visit.id} listed={listed} changing={{ name, onChanged }} lost={lostReasons} />
+              <VisitLine key={listed.visit.id} listed={listed} {...opening} />
             ))}
-          </tbody>
-        </Table>
-      </TableScroll>
-      {mayEnterCodes && rows.some(({ visit }) => takesACode(visit)) && <Note>{copy.codes}</Note>}
-    </Panel>
+          </ListRows>
+        ) : (
+          <TableScroll labelledBy="client-visits">
+            <Table>
+              <thead>
+                <tr>
+                  {copy.columns.map((column, at) => (
+                    <th
+                      key={column}
+                      scope="col"
+                      className={classes(columnWidth(COLUMN_WIDTHS[at]), at === TIME_COLUMN && styles.timeColumn)}
+                    >
+                      {column}
+                    </th>
+                  ))}
+                  <th scope="col" className={columnWidth("fit")}>
+                    <VisuallyHidden>{copy.actionsColumn}</VisuallyHidden>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((listed) => (
+                  <VisitRow key={listed.visit.id} listed={listed} {...opening} />
+                ))}
+              </tbody>
+            </Table>
+          </TableScroll>
+        )}
+        {mayEnterCodes && rows.some(({ visit }) => takesACode(visit)) && <Note>{copy.codes}</Note>}
+      </Panel>
+      {panel}
+    </>
   );
 }

@@ -1,13 +1,23 @@
-/* A day along the hours (./DayTimeline.tsx): the names a column at the start, then a step of the day a column each,
-   wide enough for a start's time; a visit shaded over the steps it holds, by how it stands. */
+/* A day along the hours (./DayTimeline.tsx): the names a column at the start, then a step of the day a column each, all
+   of one width; a visit shaded over the steps it holds, by how it stands. */
 
 @layer base, ui;
 
 @layer ui {
   .timeline {
-    min-width: 100%;
+    width: 100%;
     border-collapse: collapse;
+    table-layout: fixed;
     font-size: var(--fs-13);
+  }
+
+  /* Room for their initials beside their name and its line, as the redesign's lane draws them. */
+  .names {
+    width: calc(var(--sp-64) * 3.25);
+  }
+
+  .hours {
+    width: var(--sp-48);
   }
 
   .corner,
@@ -15,8 +25,6 @@
     position: sticky;
     left: 0;
     z-index: var(--z-sticky);
-    /* Room for their initials beside their name and its line, as the redesign's lane draws them. */
-    min-width: calc(var(--sp-64) * 3.25);
     padding: var(--sp-8) var(--sp-12);
     background: var(--ui-raised);
     text-align: start;
@@ -86,7 +94,6 @@
   }
 
   .step {
-    min-width: var(--sp-48);
     padding: var(--sp-4) 0;
     color: var(--ui-text-muted);
     font-weight: var(--weight-regular);
@@ -95,11 +102,13 @@
   }
 
   .cell {
+    position: relative;
     height: var(--sp-48);
     padding: var(--sp-2);
     border-top: var(--hairline) solid var(--ui-line);
     border-left: var(--hairline) dashed var(--ui-line);
     vertical-align: middle;
+    overflow-wrap: anywhere;
   }
 
   .busy,
@@ -210,15 +219,23 @@
     text-align: center;
   }
 
-  /* The step it is now: a rule down the day in the warning's tone. */
+  /* The minute it is now: a line down the day in the warning's tone, over each row's rule so it runs unbroken. */
   .now {
-    box-shadow: inset var(--rule-strong) 0 0 0 var(--status-warning);
+    position: absolute;
+    top: calc(var(--hairline) * -1);
+    left: 0;
+    width: 100%;
+    height: calc(100% + var(--hairline));
+    overflow: visible;
+    stroke: var(--status-warning);
+    stroke-width: var(--rule-strong);
+    pointer-events: none;
   }
 
   /* On the strong fill, in the warning that reads on it. */
-  .now.fit:not(.done),
-  .now.oneVisit:not(.done) {
-    box-shadow: inset var(--rule-strong) 0 0 0 var(--ui-on-strong-warning);
+  .fit:not(.done) > .now,
+  .oneVisit:not(.done) > .now {
+    stroke: var(--ui-on-strong-warning);
   }
 
   .free,

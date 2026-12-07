@@ -19,6 +19,18 @@ test.describe("the discount codes", () => {
     await asked;
     await expect(page.getByRole("button", { name: copy.findButton, exact: true })).toHaveCount(0);
   });
+  test("fills the line with the search on a phone", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await open(page, "/settings/discount-codes");
+    const search = page.getByRole("search", { name: copy.find }).getByLabel(copy.find);
+    await expect(search).toBeVisible();
+    const [box, panel] = await Promise.all([
+      search.boundingBox(),
+      page.locator("[data-panel]").filter({ has: search }).boundingBox(),
+    ]);
+    if (box === null || panel === null) throw new Error("the search is not drawn");
+    expect(panel.x + panel.width - box.x - box.width).toBeCloseTo(box.x - panel.x, 0);
+  });
   // The chips count the codes listed, so a search counts what it found; a chip with none says so.
   test("counts the codes a search finds on its chips, and says when the one chosen has none", async ({ page }) => {
     const typo = DISCOUNT_CODES.codes.filter((code) => code.code === "TYPO10");

@@ -49,7 +49,8 @@ export function BookAVisit({ onBooked }: { onBooked: () => void }) {
       <Button
         icon={ACTION_ICONS.calendarPlus}
         variant="primary"
-        size="small"
+        // As tall as the day and Day or Week beside it.
+        size="control"
         onClick={() => {
           setOpen(true);
         }}

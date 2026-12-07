@@ -33,7 +33,7 @@ export function History({ clientId, history }: { clientId: string; history: Clie
     <section aria-label={copy.title}>
       <Split look="even">
         <Panel titleId="client-summary" title={copy.summary}>
-          <dl className={styles.historyList}>
+          <dl className={styles.historyList} data-roomed="">
             <HistoryRow
               label={copy.rows.firstFit}
               value={history.first_fit_on === null ? copy.noFirstFit : plainDate(history.first_fit_on)}

@@ -108,6 +108,9 @@
     /* A field's box: the tap's height, which the technician app raises on its body. */
     --field-height: var(--tap);
     --field-text: var(--fs-15);
+    /* A mobile number's box: its figures, and the room at their sides. */
+    --mobile-text: var(--fs-16);
+    --mobile-pad: var(--sp-16);
     /* The shared parts' room, which the console and the technician app set for themselves: a drawer's width, a
        table row's height, a checklist row's and its box's. */
     --drawer-width: var(--app-column);
@@ -206,6 +209,8 @@
     --row-inset: var(--sp-20);
     /* How far in a panel's loading shape or failure stands (./states.module.css). */
     --state-inset: var(--sp-24);
+    /* Where a long table's heads stay as it scrolls: over the room above, where what scrolls has some (./Table.tsx). */
+    --heads-top: 0;
     /* A setting's label beside its box (./SettingRow.tsx), and a fact's name beside its value (./DescriptionList.tsx). */
     --setting-label-width: 40%;
     /* Settings' own menu (./SettingsLayout.tsx). */
@@ -251,6 +256,8 @@
     --segmented-track: var(--ui-tint);
     --segmented-weight: inherit;
     --segmented-pad: var(--sp-12);
+    /* What of a control's height its edge takes: none, so it stands a hairline past a button, unless the app levels them. */
+    --segmented-edge-room: calc(0 * var(--hairline));
     --segmented-on: var(--ui-raised);
     --segmented-on-edge: var(--ui-line);
     --segmented-on-text: var(--ui-text);
@@ -268,6 +275,8 @@
     /* Its rules above the first row and below the last, where a look draws them apart from its box: unset here, so
        each list falls back to its own edge (./list-row.module.css). */
     --list-edge-block: initial;
+    /* On a phone, the room a page's head keeps at the right of its title for what the frame stands there. */
+    --page-head-right: calc(0 * var(--sp-16));
     /* How far a row's words sit from the list's sides: none where the list runs the column's width, as the client's;
        and from its rules above and below. */
     --row-pad-x: var(--sp-16);

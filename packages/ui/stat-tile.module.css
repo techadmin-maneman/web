@@ -102,8 +102,8 @@
     white-space: nowrap;
   }
 
-  /* Two tiles to a phone's row: the figure smaller, and the tile closer about it, so an amount stays whole. An odd
-     tile left at the end takes the row, so the strip has no empty room. */
+  /* Two tiles to a phone's row: the figure smaller, and the tile closer about it, so an amount stays whole, its words
+     still as far in as a panel's beneath. An odd tile left at the end takes the row, so the strip has no empty room. */
   @media (max-width: 600px) {
     .stripRow {
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -114,7 +114,7 @@
     }
 
     .tile {
-      padding: var(--sp-12) var(--sp-16);
+      padding: var(--sp-12) var(--sp-12) var(--sp-12) var(--sp-20);
     }
 
     .value {

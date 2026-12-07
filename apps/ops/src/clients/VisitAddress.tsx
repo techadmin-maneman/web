@@ -39,7 +39,7 @@ function AddressRows({ address }: { address: SavedAddress }) {
         ]),
   ];
   return (
-    <dl className={classes(styles.address, styles.asideRows)}>
+    <dl className={classes(styles.address, styles.asideRows)} data-roomed="">
       {rows.map((row) => (
         <div className={styles.addressRow} key={row.key}>
           {"unnamed" in row ? (

@@ -192,6 +192,15 @@
     }
   }
 
+  /* One to a line, a line beneath each but the last, whatever stands in it. */
+  .lines > * {
+    border-bottom: var(--hairline) solid var(--ui-line);
+  }
+
+  .lines > :last-child {
+    border-bottom: 0;
+  }
+
   /* Rows two to a row (./SettingsLayout.tsx's SettingPairs), a line beneath each but the last. */
   .pairs {
     display: grid;

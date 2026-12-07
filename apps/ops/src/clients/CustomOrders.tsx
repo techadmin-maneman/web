@@ -236,29 +236,32 @@ function OrdersTable({
             <td>{copy.spec(order)}</td>
             <td className={FIGURE}>{rupees(order.amount)}</td>
             <td>
-              {copy.statuses[order.status]}
-              {order.status === "awaiting_payment" && order.short_url !== null && (
-                <>
-                  {" · "}
-                  <TextLink href={order.short_url} newTab>
-                    {copy.link}
-                  </TextLink>
-                </>
-              )}
-              {(order.status === "paid" || order.status === "ordered") &&
-                order.po_id !== null &&
-                order.po_number !== null && (
+              {/* One run of words, so a card keeps the point and what follows it together. */}
+              <span>
+                {copy.statuses[order.status]}
+                {order.status === "awaiting_payment" && order.short_url !== null && (
                   <>
                     {" · "}
-                    <OpsLink
-                      className={textLinkLook({ compact: true })}
-                      to={rowPath("/purchasing", "order", order.po_id)}
-                    >
-                      {copy.purchaseOrder(order.po_number)}
-                    </OpsLink>
+                    <TextLink href={order.short_url} newTab>
+                      {copy.link}
+                    </TextLink>
                   </>
                 )}
-              {order.status === "arrived" && order.piece_at !== null && ` · ${copy.pieceAt(order.piece_at)}`}
+                {(order.status === "paid" || order.status === "ordered") &&
+                  order.po_id !== null &&
+                  order.po_number !== null && (
+                    <>
+                      {" · "}
+                      <OpsLink
+                        className={textLinkLook({ compact: true })}
+                        to={rowPath("/purchasing", "order", order.po_id)}
+                      >
+                        {copy.purchaseOrder(order.po_number)}
+                      </OpsLink>
+                    </>
+                  )}
+                {order.status === "arrived" && order.piece_at !== null && ` · ${copy.pieceAt(order.piece_at)}`}
+              </span>
             </td>
             <td className={ACTIONS}>
               <Steps order={order} onAnswer={onAnswer} />

@@ -3,8 +3,8 @@
 .form {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-8);
-  margin-top: var(--sp-8);
+  gap: var(--sp-12);
+  margin-top: var(--sp-4);
 }
 
 .reason {
@@ -19,21 +19,29 @@
 
 /* A task written by hand (./NewTask.tsx): its boxes one under another, the client found and chosen, the search beside
    its button, and the day and time it is due side by side. */
+.chosen,
+.foundLine {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-12);
+}
+
 .chosen {
-  margin: 0;
+  margin: var(--sp-8) 0 0;
 }
 
 .find {
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   gap: var(--sp-8);
 }
 
 .found {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-4);
-  margin: 0;
+  gap: var(--sp-8);
+  margin: var(--sp-12) 0 0;
   padding: 0;
   list-style: none;
 }

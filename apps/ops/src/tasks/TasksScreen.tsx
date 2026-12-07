@@ -13,8 +13,10 @@ import { TabButton, Tabs } from "@maneman/ui/Tabs";
 import { TextButton } from "@maneman/ui/TextLink";
 import { Toast } from "@maneman/ui/Toast";
 import { useLoad } from "@maneman/ui/useLoad";
+import { WholeWords } from "@maneman/ui/WholeWords";
 import { apiNow } from "@maneman/web-kit/clock";
 import { indiaClock, indiaDate, shortDate } from "@maneman/web-kit/dates";
+import { dotted } from "@maneman/web-kit/kept-whole";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, type Tasks } from "../api.ts";
 import { needsAHand, tasks } from "../content.ts";
@@ -91,7 +93,7 @@ function TaskList({ rows, now, onOpen }: Listed) {
           <ListRow
             key={keyOf(row)}
             title={tasks.groups[row.group]}
-            meta={sub === "" ? subject : `${subject} · ${sub}`}
+            meta={<WholeWords text={dotted(subject, sub)} />}
             end={<Left due={row.task.due} now={now} />}
             endTone="plain"
             rule={dueRule(row.task.due, now)}

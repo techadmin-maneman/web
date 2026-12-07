@@ -45,26 +45,28 @@ function WhatIsMade({ draft, most, edit }: { draft: Draft; most: number; edit: E
           edit({ how: "typed" });
         }}
       >
-        <Field
-          label={copy.code}
-          box="code"
+        <div className={form.fields}>
+          <Field
+            label={copy.code}
+            box="code"
 
-          error={codeError(draft)}
-          className={form.field}
-        >
-          {(control) => (
-            <TextInput
-              {...control}
-              width="area"
-              autoCapitalize="characters"
-              maxLength={CODE_LENGTH.max}
-              value={draft.code}
-              onChange={(event) => {
-                edit({ code: event.target.value, how: "typed" });
-              }}
-            />
-          )}
-        </Field>
+            error={codeError(draft)}
+            className={form.field}
+          >
+            {(control) => (
+              <TextInput
+                {...control}
+                width="area"
+                autoCapitalize="characters"
+                maxLength={CODE_LENGTH.max}
+                value={draft.code}
+                onChange={(event) => {
+                  edit({ code: event.target.value, how: "typed" });
+                }}
+              />
+            )}
+          </Field>
+        </div>
       </RadioWithFields>
       <RadioWithFields
         name={name}
@@ -74,20 +76,22 @@ function WhatIsMade({ draft, most, edit }: { draft: Draft; most: number; edit: E
           edit({ how: "generated" });
         }}
       >
-        <Field label={copy.count} className={form.field} box="count">
-          {(control) => (
-            <NumberInput
-              {...control}
-              width="figure"
-              min={1}
-              max={most}
-              value={draft.count}
-              onChange={(event) => {
-                edit({ count: event.target.value, how: "generated" });
-              }}
-            />
-          )}
-        </Field>
+        <div className={form.fields}>
+          <Field label={copy.count} className={form.field} box="count">
+            {(control) => (
+              <NumberInput
+                {...control}
+                width="figure"
+                min={1}
+                max={most}
+                value={draft.count}
+                onChange={(event) => {
+                  edit({ count: event.target.value, how: "generated" });
+                }}
+              />
+            )}
+          </Field>
+        </div>
       </RadioWithFields>
     </ChoiceGroup>
   );

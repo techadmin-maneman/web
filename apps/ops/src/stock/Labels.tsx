@@ -201,21 +201,19 @@ function PieceLabels({ name, at }: { name: string; at: LabelsFor }) {
 
   return (
     <>
-      {units.unlabelled > 0 && (
-        <Note>
-          {copy.unlabelled(units.unlabelled)}{" "}
-          {access.mayCall("POST /api/stock/units") && (
-            <Button
-              icon={ACTION_ICONS.printer}
-              variant="outline"
-              size="small"
-              disabled={labelling === "busy"}
-              onClick={() => void label()}
-            >
-              {labelling === "busy" ? copy.labelling : copy.labelThem(toLabel)}
-            </Button>
-          )}
-        </Note>
+      {units.unlabelled > 0 && <Note>{copy.unlabelled(units.unlabelled)}</Note>}
+      {units.unlabelled > 0 && access.mayCall("POST /api/stock/units") && (
+        <FormActions>
+          <Button
+            icon={ACTION_ICONS.printer}
+            variant="outline"
+            size="small"
+            disabled={labelling === "busy"}
+            onClick={() => void label()}
+          >
+            {labelling === "busy" ? copy.labelling : copy.labelThem(toLabel)}
+          </Button>
+        </FormActions>
       )}
       {labelling === "failed" && <Refusal className={form.error} said={copy.notLabelled} />}
       <Batches key={String(after?.times ?? 0)} units={units.units} name={name} />
@@ -317,7 +315,7 @@ function LabelChoice(props: {
   onChange: (value: string) => void;
 }) {
   return (
-    <Field label={props.label} labelHidden>
+    <Field label={props.label} labelHidden className={styles.choice}>
       {(control) => (
         <Select
           {...control}

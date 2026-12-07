@@ -36,6 +36,7 @@ import { RowHead } from "@maneman/ui/RowHead";
 import { clientsApi } from "./clients-api.ts";
 import { STAGE_TONES } from "./client-states.ts";
 import { apiNow } from "@maneman/web-kit/clock";
+import { dotted } from "@maneman/web-kit/kept-whole";
 
 const copy = clients.list;
 
@@ -127,8 +128,7 @@ function needsOf(board: Tasks | null): Needs {
 }
 
 /** Their stage, and the package they are on beside it: "Active · Natural hair system". */
-const stageOf = (client: Listed["clients"][number]): string =>
-  client.package === null ? clients.stages[client.stage] : `${clients.stages[client.stage]} · ${client.package}`;
+const stageOf = (client: Listed["clients"][number]): string => dotted(clients.stages[client.stage], client.package);
 
 /** Their stage as a pill, and the package they are on beneath it. */
 function Stage({ client }: { client: Listed["clients"][number] }) {
@@ -160,7 +160,7 @@ function endToneOf(rule: RuleTone | undefined, need: Need | undefined): EndTone 
 function PhoneRows({ listed, needs }: { listed: Listed; needs: Needs }) {
   const now = new Date(apiNow());
   return (
-    <ListRows label={clients.title}>
+    <ListRows label={clients.title} inPanel>
       {listed.clients.map((client) => {
         const need = needs.get(client.id);
         const rule = ruleOf(client, need, now);
@@ -169,8 +169,12 @@ function PhoneRows({ listed, needs }: { listed: Listed; needs: Needs }) {
             key={client.id}
             mark={<Initials name={client.name} small />}
             title={client.name}
-            meta={[stageOf(client), ...(client.city === null ? [] : [client.city])].join(" · ")}
-            end={need === undefined ? nextVisitOf(client, todayInIndia(now.getTime())) : tasks.groups[need.group]}
+            meta={dotted(stageOf(client), client.city)}
+            end={
+              <span className={styles.listEnd}>
+                {need === undefined ? nextVisitOf(client, todayInIndia(now.getTime())) : tasks.groups[need.group]}
+              </span>
+            }
             endTone={endToneOf(rule, need)}
             rule={rule}
             to={clientPath(client.id, "visits")}

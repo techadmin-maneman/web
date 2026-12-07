@@ -13,7 +13,7 @@ import { shell } from "../content.ts";
 import { useMayCall, whoami } from "../lib/access.ts";
 import { forgetClients } from "../lib/client-search.ts";
 import { staffName, whoWords } from "../lib/who.ts";
-import { firstSetting, NAV_GROUP_NAMES, NAV_GROUPS, settingsPath, TAB_ENTRIES, type NavKey } from "../route.ts";
+import { firstSetting, NAV_GROUP_NAMES, NAV_GROUPS, SETTINGS_GROUPS_PATH, TAB_ENTRIES, type NavKey } from "../route.ts";
 import { ThemeButtons } from "./Account.tsx";
 import { CityChips } from "./City.tsx";
 import { NAV_ICONS, useNavLines, waitingLabel } from "./Navigation.tsx";
@@ -66,7 +66,7 @@ function You() {
 
 export function MoreScreen() {
   const lines = useNavLines(MORE);
-  const setting = firstSetting(useMayCall());
+  const mayOpenSettings = firstSetting(useMayCall()) !== null;
   return (
     <Stack gap="24">
       <CityChips />
@@ -74,7 +74,7 @@ export function MoreScreen() {
         const shown = lines.filter(
           (line) => (entries as readonly NavKey[]).includes(line.entry) && !TAB_ENTRIES.includes(line.entry),
         );
-        const settings = group === "admin" && setting !== null;
+        const settings = group === "admin" && mayOpenSettings;
         if (shown.length === 0 && !settings) return null;
         return (
           <Group key={group} name={NAV_GROUP_NAMES[group]}>
@@ -91,12 +91,7 @@ export function MoreScreen() {
               />
             ))}
             {settings && (
-              <ListRow
-                to={settingsPath(setting)}
-                icon={ACTION_ICONS.slidersHorizontal}
-                title={shell.settings}
-                chevron
-              />
+              <ListRow to={SETTINGS_GROUPS_PATH} icon={ACTION_ICONS.slidersHorizontal} title={shell.settings} chevron />
             )}
           </Group>
         );

@@ -9,7 +9,7 @@
 .version {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   gap: var(--sp-4) var(--sp-16);
   padding: var(--sp-8) 0;
   border-top: var(--hairline) solid var(--ui-line);

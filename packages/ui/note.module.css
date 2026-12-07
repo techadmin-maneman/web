@@ -10,8 +10,25 @@
     color: var(--ui-text-muted);
   }
 
+  /* Notes alone in a panel stand as far beneath its head as from its foot. */
+  :where([data-panel-head]) + .note:not(:has(~ :not(.note))) {
+    margin-top: var(--sp-16);
+  }
+
   /* Over a table, as far from its head as from what stands over it. */
-  .note:has(+ [data-table]) {
+  .note:has(+ :is(table, [data-table])) {
     margin-bottom: var(--sp-8);
+  }
+
+  /* Under a panel's table, ruled off from its last row, the same room above its words as the panel has beneath. */
+  [data-panel] > :is(table, [data-table]) + .note {
+    margin: 0;
+    padding: var(--sp-16) var(--note-inset) 0;
+    border-top: var(--hairline) solid var(--ui-line);
+  }
+
+  /* A phone's list, not the last in its panel, has drawn that rule (./list-row.module.css). */
+  [data-panel] > ul[data-table] + .note {
+    border-top: 0;
   }
 }

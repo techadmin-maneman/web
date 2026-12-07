@@ -8,7 +8,16 @@
     margin: 0 var(--note-inset);
   }
 
+  /* Straight under a panel's head, as far from its rule as the last bar is from the panel's foot. */
+  :where([data-panel-head]) + .chart {
+    margin-top: var(--sp-16);
+  }
+
+  /* The columns are the chart's, so every bar starts and ends where the others do, however long a figure. */
   .bars {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) auto;
+    column-gap: var(--sp-12);
     margin: 0;
     padding: 0;
     list-style: none;
@@ -16,8 +25,8 @@
 
   .row {
     display: grid;
-    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) auto;
-    gap: var(--sp-12);
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
     align-items: center;
     padding: var(--sp-4) 0;
     font-size: var(--fs-14);

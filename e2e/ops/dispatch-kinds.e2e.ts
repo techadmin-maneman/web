@@ -1,6 +1,6 @@
-// Dispatch's visits by kind (docs/decisions/0304-the-work-screens-to-the-22-november-redesign.md): the chips
-// narrow the tray and a phone's day as they do the week, and a consultation and fit in one visit is a kind of its
-// own. Every name here is made up.
+// Dispatch's visits by kind (docs/decisions/0304-the-work-screens-to-the-22-november-redesign.md): the chips narrow the
+// tray as they do the week, and a consultation and fit in one visit is a kind of its own; a phone's kinds are in
+// ./dispatch-phone.e2e.ts. Every name here is made up.
 
 import type { Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
@@ -45,22 +45,4 @@ test("draws a consultation and fit in one visit as its own kind, apart from a fi
   await choose(page, kinds.one_visit);
   await expect(sanjay).toBeVisible();
   await expect(page.getByRole("button", { name: ROHIT_BLOCK })).toHaveCount(0);
-});
-
-// A phone's day lists one technician's visits at a time: the chips narrow that list, and say when the day has none.
-test("narrows a phone's day to the kind chosen, and says when the day has none of it", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await open(page);
-  await page.goto("/dispatch?view=day");
-  const rohit = page.getByRole("button", { name: /^9 am Rohit M\./ });
-  await expect(rohit).toBeVisible();
-
-  // Friday has service visits alone.
-  await choose(page, kinds.first_fit);
-  await expect(rohit).toHaveCount(0);
-  await expect(page.getByText(kinds.none).first()).toBeVisible();
-
-  await choose(page, kinds.service);
-  await expect(rohit).toBeVisible();
-  await expect(page.getByText(kinds.none)).toHaveCount(0);
 });

@@ -97,7 +97,7 @@ function LineBoxes(props: {
       ? undefined
       : copy.draft.minimum(item.minimum_order, item.pack_size, sku, inCurrency(item.unit_price, currency));
   return (
-    <div className={styles.line}>
+    <div className={classes(form.fields, styles.line)}>
       <Field label={copy.draft.item} className={form.field}>
         {(control) => (
           <Select
@@ -152,7 +152,7 @@ function SupplierPick(props: {
 }) {
   const { stocked, supplierId, onPick } = props;
   return (
-    <>
+    <div className={form.fields}>
       <Field label={copy.draft.supplier} className={form.field} error={props.error}>
         {(control) => (
           <Select
@@ -171,7 +171,7 @@ function SupplierPick(props: {
           </Select>
         )}
       </Field>
-    </>
+    </div>
   );
 }
 
@@ -318,7 +318,7 @@ export function DraftOrder({
   };
   const sendDraft = () => void draft();
   return (
-    <div className={styles.draft}>
+    <div>
       <SupplierPick
         stocked={stocked}
         supplierId={supplierId}

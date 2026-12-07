@@ -185,18 +185,20 @@ function ScheduleForm(props: {
     <Fieldset className={form.group} legend={copy.scheduleTitle(props.pincodes.length, props.city)} legendLook="title">
       <Readiness city={props.city} pincodes={props.pincodes} />
       {off && <CheckWarning>{copy.switchesOn(props.city)}</CheckWarning>}
-      <Field label={copy.day} className={shared.field}>
-        {(control) => (
-          <DateInput
-            {...control}
-            min={tomorrow()}
-            value={day}
-            onChange={(event) => {
-              setDay(event.target.value);
-            }}
-          />
-        )}
-      </Field>
+      <div className={form.fields}>
+        <Field label={copy.day}>
+          {(control) => (
+            <DateInput
+              {...control}
+              min={tomorrow()}
+              value={day}
+              onChange={(event) => {
+                setDay(event.target.value);
+              }}
+            />
+          )}
+        </Field>
+      </div>
       <FormActions>
         <Button
           icon={ACTION_ICONS.calendarPlus}
@@ -238,18 +240,20 @@ function PauseForm(props: {
     });
   return (
     <Fieldset className={form.group} legend={words.title(props.pincodes.length)} legendLook="title">
-      <Field label={words.until} hint={words.hint} className={shared.field}>
-        {(control) => (
-          <DateInput
-            {...control}
-            min={tomorrow()}
-            value={day}
-            onChange={(event) => {
-              setDay(event.target.value);
-            }}
-          />
-        )}
-      </Field>
+      <div className={form.fields}>
+        <Field label={words.until} hint={words.hint}>
+          {(control) => (
+            <DateInput
+              {...control}
+              min={tomorrow()}
+              value={day}
+              onChange={(event) => {
+                setDay(event.target.value);
+              }}
+            />
+          )}
+        </Field>
+      </div>
       <FormActions>
         <Button
           icon={ACTION_ICONS.pause}

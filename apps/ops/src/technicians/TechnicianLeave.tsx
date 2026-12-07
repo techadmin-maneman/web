@@ -7,6 +7,7 @@ import { SubmitButton } from "@maneman/ui/SubmitButton";
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { plainDate, plainRange } from "@maneman/web-kit/plain-date";
+import { classes } from "@maneman/ui/classes";
 import { Toast } from "@maneman/ui/Toast";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { EmptyState } from "@maneman/ui/EmptyState";
@@ -165,7 +166,7 @@ function LeaveWhen({ entry, onChange: setEntry }: { entry: Entry; onChange: (ent
   return (
     <>
       <div className={form.fields}>
-        <Field className={styles.field} label={copy.from}>
+        <Field className={form.field} label={copy.from}>
           {(control) => (
             <DateInput
               {...control}
@@ -190,7 +191,7 @@ function LeaveWhen({ entry, onChange: setEntry }: { entry: Entry; onChange: (ent
           }}
         >
           <div className={form.fields}>
-            <Field className={styles.field} label={copy.to}>
+            <Field className={form.field} label={copy.to}>
               {(control) => (
                 <DateInput
                   {...control}
@@ -215,7 +216,7 @@ function LeaveWhen({ entry, onChange: setEntry }: { entry: Entry; onChange: (ent
         >
           <div className={form.fields}>
             <TimeField
-              className={styles.field}
+              className={form.field}
               label={copy.fromTime}
               value={entry.fromTime}
               onChange={(fromTime) => {
@@ -223,7 +224,7 @@ function LeaveWhen({ entry, onChange: setEntry }: { entry: Entry; onChange: (ent
               }}
             />
             <TimeField
-              className={styles.field}
+              className={form.field}
               label={copy.toTime}
               value={entry.toTime}
               onChange={(toTime) => {
@@ -287,25 +288,25 @@ function LeaveForm({
       <LeaveWhen entry={entry} onChange={setEntry} />
       <div className={form.fields}>
         <LeaveKindField
-          className={styles.field}
+          className={form.field}
           value={entry.kind}
           onChange={(kind) => {
             setEntry({ ...entry, kind });
           }}
         />
+        <Field className={classes(form.field, form.wide)} label={copy.note}>
+          {(control) => (
+            <TextInput
+              {...control}
+              maxLength={200}
+              value={entry.note}
+              onChange={(event) => {
+                setEntry({ ...entry, note: event.target.value });
+              }}
+            />
+          )}
+        </Field>
       </div>
-      <Field className={styles.field} label={copy.note}>
-        {(control) => (
-          <TextInput
-            {...control}
-            maxLength={200}
-            value={entry.note}
-            onChange={(event) => {
-              setEntry({ ...entry, note: event.target.value });
-            }}
-          />
-        )}
-      </Field>
       <div className={shared.actions}>
         <SubmitButton className={shared.save} disabled={sending}>
           {sending ? copy.saving : copy.save}

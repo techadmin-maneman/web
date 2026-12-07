@@ -132,9 +132,11 @@ export function TaskDrawer({ group, task, subject, now, acting, onDismiss }: Pro
     >
       <div className={shared.detail}>
         <Facts group={group} task={task} subject={subject} owner={acting.owner} />
-        {group === "payment_owed" && <PaymentLinkActions task={task} subject={subject} />}
         {(group === "upi_due" || group === "payment_owed") && (
-          <UpiPaymentAction task={task} subject={subject} onRecorded={done} />
+          <div className={shared.acts}>
+            {group === "payment_owed" && <PaymentLinkActions task={task} subject={subject} />}
+            <UpiPaymentAction task={task} subject={subject} onRecorded={done} />
+          </div>
         )}
         <CallAboutMove group={group} task={task} subject={subject} onTold={done} />
         <LeaveDecision group={group} task={task} onDecided={done} />

@@ -41,7 +41,7 @@ const listedFor = (consumable: Consumables["consumables"][number], expected: Rea
 function ServiceChoice(props: { consumables: Consumables; chosen: string; onChoose: (key: string) => void }) {
   const { services } = props.consumables;
   return (
-    <Field label={words.service}>
+    <Field label={words.service} className={styles.service}>
       {(control) => (
         <Select
           {...control}

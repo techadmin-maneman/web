@@ -56,8 +56,16 @@
   }
 
   .action {
+    display: flex;
     flex-shrink: 0;
+    flex-wrap: wrap;
+    gap: var(--sp-8);
     padding-right: var(--row-pad-x);
+  }
+
+  /* Steps that show only to who may take them leave no room where there are none. */
+  .action:empty {
+    display: none;
   }
 
   /* On a phone the action takes a line of its own beneath the row, so the row's words keep the width. */
@@ -71,6 +79,8 @@
     }
 
     .action {
+      flex: 1 1 100%;
+      min-width: 0;
       padding: 0 var(--row-pad-x) var(--sp-12);
     }
   }

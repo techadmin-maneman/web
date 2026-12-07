@@ -259,9 +259,10 @@ function PlaceRows({ stock, onOpen }: { stock: Stock; onOpen: (id: string) => vo
       <tbody>
         {treeOf(stock.places).map(({ place, depth }) => (
           <tr key={place.id}>
-            <th scope="row" className={`${form.rowHead} ${INDENT[Math.min(depth, 3)] ?? ""}`}>
+            <th scope="row" className={form.rowHead}>
               <TextButton
                 compact
+                className={INDENT[Math.min(depth, 3)]}
                 aria-label={copy.open(placeName(stock, place.id))}
                 onClick={() => {
                   onOpen(place.id);

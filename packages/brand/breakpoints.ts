@@ -30,6 +30,8 @@ export const CONTAINER = {
   timeNote: "(width < 18.5rem)",
   /** Under it two figures to a row leave an amount in the lakhs too narrow for its tile: one to a row, then. */
   statPairs: "(width < 27rem)",
+  /** Under it a client's visits have no room for a column of times: a time stands beneath its date, then. */
+  visitTimes: "(width < 48rem)",
   /** Under it the site's header no longer holds the lockup, Sign in and the free consultation side by side. */
   siteHeader: "(max-width: 328px)",
   /** Under it the site's header no longer holds the lockup and the free consultation, where there is no Sign in. */

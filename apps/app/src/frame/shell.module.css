@@ -114,9 +114,9 @@
   background: var(--white-000);
 }
 
-/* A page with no tabs: a toast, drawn outside the page (@maneman/ui/Toast), a little higher, over the page's action. */
+/* A page with no tabs: a toast, drawn outside the page (@maneman/ui/Toast), over the page's action and its price. */
 :root:has(.noTabs) {
-  --toast-lift: calc(2 * var(--sp-48) + env(safe-area-inset-bottom));
+  --toast-lift: calc(2 * var(--sp-72) + var(--sp-24) + env(safe-area-inset-bottom));
 }
 
 .noTabs .footer {
@@ -173,6 +173,11 @@
 
   .withTabs .footer {
     grid-area: footer;
+  }
+
+  /* With the tabs at the left, a page's action stands at the window's foot: a toast over it, as on a page with none. */
+  :root:has(.withTabs .footer) {
+    --toast-lift: calc(2 * var(--sp-72) + var(--sp-24) + env(safe-area-inset-bottom));
   }
 
   /* The shared bar stood on end: its tabs one under another, each icon with its name beside it, the mark at the left. */

@@ -12,7 +12,7 @@ import { NoValue } from "@maneman/ui/NoValue";
 import { Panel } from "@maneman/ui/Panel";
 import { RowHead } from "@maneman/ui/RowHead";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
-import { FIGURE, Table, TableScroll } from "@maneman/ui/Table";
+import { CellDetail, FIGURE, Table, TableScroll } from "@maneman/ui/Table";
 import { Narrowing, SortHeads, TableEnd } from "@maneman/ui/TableTools";
 import { TextButton, textLinkLook } from "@maneman/ui/TextLink";
 import { Toast } from "@maneman/ui/Toast";
@@ -51,7 +51,12 @@ const COLUMNS: readonly Column<Cohort>[] = [
 
 const MEMBER_COLUMNS: readonly Column<CohortMember>[] = [
   { label: copy.members.columns.name, sort: (member) => member.name },
-  { label: copy.members.columns.city, sort: (member) => member.city ?? "", choice: (member) => member.city ?? "" },
+  {
+    label: copy.members.columns.city,
+    sort: (member) => member.city ?? "",
+    choice: (member) => member.city ?? "",
+    beneath: true,
+  },
   { label: copy.members.columns.stage, choice: (member) => clients.stages[member.stage] },
   { label: copy.members.columns.joined, sort: (member) => member.joined_at },
   { label: copy.members.columns.reach, choice: (member) => copy.members.reach[member.reach] },
@@ -98,7 +103,7 @@ function CohortsTable(props: { cohorts: readonly Cohort[]; onOpen: (id: number) 
   );
 }
 
-/** A cohort's members, scrolled sideways where the drawer is narrower than its five columns. */
+/** A cohort's members, each by their name over their city. */
 function MembersTable({ view, titleId }: { view: TableView<CohortMember>; titleId: string }) {
   if (view.total === 0) return <EmptyState look="panel" line={copy.members.none} />;
   return (
@@ -118,8 +123,8 @@ function MembersTable({ view, titleId }: { view: TableView<CohortMember>; titleI
                   <OpsLink className={textLinkLook({ compact: true })} to={clientPath(member.id, "visits")}>
                     {member.name}
                   </OpsLink>
+                  {member.city !== null && <CellDetail>{member.city}</CellDetail>}
                 </RowHead>
-                <td>{member.city ?? <NoValue />}</td>
                 <td>{clients.stages[member.stage]}</td>
                 <td>{dayOf(member.joined_at)}</td>
                 <td>{copy.members.reach[member.reach]}</td>

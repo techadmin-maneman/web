@@ -21,7 +21,7 @@
     align-items: center;
     justify-content: center;
     gap: var(--sp-8);
-    min-height: calc(var(--control-height) - 2 * var(--sp-2));
+    min-height: calc(var(--control-height) - 2 * var(--sp-2) - var(--segmented-edge-room));
     padding: 0 var(--segmented-pad);
     border: var(--hairline) solid transparent;
     background: none;

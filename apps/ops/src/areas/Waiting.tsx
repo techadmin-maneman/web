@@ -11,13 +11,15 @@ import { useFocusOnMount } from "@maneman/ui/useFocusOnMount";
 import { errorText } from "@maneman/web-kit/refusal";
 import { capsLook } from "@maneman/ui/Caps";
 import { Table } from "@maneman/ui/Table";
+import { Note } from "@maneman/ui/Note";
+import { Panel } from "@maneman/ui/Panel";
 import { Split } from "@maneman/ui/Layout";
 import { failedRequestId, useLoad, whenLoaded } from "@maneman/ui/useLoad";
 import { indiaDate, listDate, todayInIndia, yearInIndia } from "@maneman/web-kit/dates";
 import { useCallback, useState } from "react";
 import { type Area, type Launch, type ServedPincode } from "../api.ts";
 import { OpsLink } from "../frame/Shell.tsx";
-import { areas, waitlist } from "../content.ts";
+import { areas, shell, waitlist } from "../content.ts";
 import { useAccess } from "../lib/access.ts";
 import { settingsPath } from "../route.ts";
 import { useHeaderSub } from "../frame/PageHead.tsx";
@@ -26,7 +28,6 @@ import { Narrowing, SortHeads, TableEnd } from "@maneman/ui/TableTools";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
 import { AddPincode } from "./AddPincode.tsx";
 import shared from "./areas.module.css";
-import styles from "./waiting.module.css";
 import { CheckWarning } from "@maneman/ui/CheckPanel";
 import { LaunchPanel } from "./LaunchPanel.tsx";
 import { Refusal } from "@maneman/ui/Refusal";
@@ -215,8 +216,8 @@ function Pincodes({
   const view = useTableView(listed, columns, { search: (row) => `${row.pincode} ${areaName(row)}` });
   if (listed.length === 0) return <EmptyState look="panel" line={waitlist.empty} />;
   return (
-    <section className={shared.panel}>
-      <Narrowing view={view} label={waitlist.narrow} className={styles.narrow} />
+    <>
+      <Narrowing view={view} label={waitlist.narrow} />
       <Table className={shared.table}>
         <thead>
           <tr>
@@ -230,8 +231,8 @@ function Pincodes({
         </tbody>
       </Table>
       <TableEnd view={view} />
-      {more && <p className={shared.more}>{waitlist.more}</p>}
-    </section>
+      {more && <Note>{waitlist.more}</Note>}
+    </>
   );
 }
 
@@ -312,28 +313,28 @@ export function Waiting() {
   return (
     <div className={shared.column}>
       {refused !== null && <Refusal className={shared.error} said={errorText(copy.errors, { code: refused })} />}
-      {whenLoaded(loaded, {
-        loading: <PanelLoading />,
-        failed: <PanelFailed onRetry={retry} requestId={failedRequestId(loaded)} />,
-        loaded: (list) => (
-          <>
+      <Panel titleId="waitlist" title={shell.sections.waitlist}>
+        {whenLoaded(loaded, {
+          loading: <PanelLoading />,
+          failed: <PanelFailed onRetry={retry} requestId={failedRequestId(loaded)} />,
+          loaded: (list) => (
             <Pincodes areas={list.areas} more={list.more} thisYear={thisYear} chooserFor={chooserFor} />
-            {adding !== null && (
-              <AddPanel
-                key={adding.pincode}
-                area={adding}
-                cities={list.cities}
-                onAdded={(held) => {
-                  added(adding, held);
-                }}
-                onCancel={() => {
-                  setAdding(null);
-                }}
-              />
-            )}
-          </>
-        ),
-      })}
+          ),
+        })}
+      </Panel>
+      {adding !== null && loaded.state === "loaded" && (
+        <AddPanel
+          key={adding.pincode}
+          area={adding}
+          cities={loaded.value.cities}
+          onAdded={(held) => {
+            added(adding, held);
+          }}
+          onCancel={() => {
+            setAdding(null);
+          }}
+        />
+      )}
       {launching !== null && (
         <LaunchOne
           key={launching.area.pincode}
