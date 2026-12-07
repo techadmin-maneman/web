@@ -6,7 +6,7 @@ import { MINUTE_MS } from "../../lib/durations.ts";
 import { firstNameOf } from "../../lib/names.ts";
 import type { TemplateName } from "../../config/message-templates.ts";
 import { unnamedTechnician } from "../../policy/hindi-messages.ts";
-import type { Composed } from "./visit-message-text.ts";
+import { underVisitsConsent, type Composed } from "./visit-message-text.ts";
 
 export const PRESETS = ["on_the_way", "at_gate", "running_late"] as const;
 export type Preset = (typeof PRESETS)[number];
@@ -112,7 +112,7 @@ export async function recordTechnicianUpdate(
   return (recorded?.meta.changes ?? 0) === 1 && !skipped ? messageId : null;
 }
 
-/** The message a word sends, as the visit stands now; why not, once it no longer helps or the visit has closed. */
+/** The message a word sends, or why none goes, as the visit and the client's consent stand now. */
 export async function composeTechnicianUpdate(
   db: D1Database,
   updateId: string,
@@ -139,10 +139,10 @@ export async function composeTechnicianUpdate(
   if (["completed", "cancelled", "terminated"].includes(update.status)) return { skip: "the visit has closed" };
   if (tooLate(update.preset, new Date(update.written_at), now)) return { skip: "too late to help the client" };
   const technician = update.technician === null ? "our technician" : firstNameOf(update.technician);
-  return {
+  return underVisitsConsent(db, personId, {
     template: TEMPLATES[update.preset],
     // A visit's params, as the visit messages number them: {{1}} the first name, {{5}} the technician, {{9}} minutes.
     params: [firstNameOf(update.name), "", "", "", technician, "", "", "", String(update.minutes ?? "")],
     hindi: unnamedTechnician(5, update.technician),
-  };
+  });
 }
