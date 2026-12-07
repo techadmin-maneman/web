@@ -37,13 +37,15 @@ describe("a campaign link", () => {
     expect(asked.map((request) => new URL(request.url).pathname)).toEqual(["/api/links/o/diwali"]);
   });
 
-  it("lands on the page it was made for, a city's Areas page or the try-on, with its tags", async () => {
+  it("lands on the page it was made for, a city's Areas page, the try-on or the range, with its tags", async () => {
     const areas = await open("/o/diwali?gclid=Cj0_test", "/areas/gurgaon?utm_source=meta&offer=DW7K3P");
     expect(areas.response.headers.get("Location")).toBe(
       "https://maneman.in/areas/gurgaon?utm_source=meta&offer=DW7K3P&gclid=Cj0_test",
     );
-    const tryOn = await open("/o/diwali", "/try?utm_source=meta&offer=DW7K3P");
-    expect(tryOn.response.headers.get("Location")).toBe("https://maneman.in/try?utm_source=meta&offer=DW7K3P");
+    for (const page of ["/try", "/hair-systems", "/hair-systems/natural"]) {
+      const { response } = await open("/o/diwali", `${page}?utm_source=meta&offer=DW7K3P`);
+      expect(response.headers.get("Location")).toBe(`https://maneman.in${page}?utm_source=meta&offer=DW7K3P`);
+    }
   });
 
   it("that is retired lands on its page alone, the click IDs still kept", async () => {
@@ -52,7 +54,14 @@ describe("a campaign link", () => {
   });
 
   it("never sends the visitor off the site, whatever the answer names", async () => {
-    for (const landing of ["//evil.example/book?x=1", "https://evil.example/", "/pay/abc?x=1", "/book.evil"]) {
+    for (const landing of [
+      "//evil.example/book?x=1",
+      "https://evil.example/",
+      "/pay/abc?x=1",
+      "/book.evil",
+      "/hair-systems.evil",
+      "/hair-systems//evil.example",
+    ]) {
       const { response } = await open("/o/diwali", landing);
       expect(response.headers.get("Location")).toBe("https://maneman.in/book");
     }

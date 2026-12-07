@@ -1,0 +1,89 @@
+---
+// The four hair systems, each a photograph and its name that open its own page: on /hair-systems and the home page.
+import { textLinkLook } from "@maneman/ui/TextLink";
+import { hairSystems } from "../../content/hair-systems.ts";
+import { hairSystemPath } from "../../lib/hair-systems.ts";
+import { closeUpQuality } from "../../lib/images.ts";
+import DesignPicture from "../DesignPicture.astro";
+
+interface Props {
+  /** Above the fold, so the photographs load first. */
+  priority?: boolean;
+}
+
+const { priority = false } = Astro.props;
+---
+
+<ul class="cards">
+  {hairSystems.map((system) => (
+    <li>
+      <a class={textLinkLook({ quiet: true, className: "card" })} href={hairSystemPath(system.slug)}>
+        <span class="frame photo">
+          <DesignPicture
+            file={system.picture.file}
+            alt=""
+            sizes="(min-width: 761px) 280px, calc(50vw - 28px)"
+            widths={[280, 320, 390, 588]}
+            quality={closeUpQuality(system.picture.file)}
+            priority={priority}
+          />
+        </span>
+        <span class="name">{system.name}</span>
+        <span class="made-for">{system.madeFor}</span>
+      </a>
+    </li>
+  ))}
+</ul>
+
+<style>
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--sp-24) var(--sp-16);
+    margin: var(--site-gap-list) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .card {
+    display: block;
+  }
+  .photo {
+    display: block;
+    aspect-ratio: 4 / 3;
+    background: var(--site-band);
+  }
+  /* Most of the photographs have the cool ground's own colour behind them, so on it a line shows their edges. */
+  :global(.ground-cool) .photo {
+    border: var(--hairline) solid var(--site-line);
+  }
+  .name,
+  .made-for {
+    display: block;
+  }
+  .name {
+    margin-top: var(--sp-8);
+    font-size: var(--site-fs-body);
+    font-weight: var(--weight-semibold);
+    color: var(--site-navy);
+  }
+  .made-for {
+    margin-top: var(--sp-2);
+    font-size: var(--site-fs-label);
+    color: var(--site-text-muted);
+  }
+  /* Pointed at, a card underlines its name alone. */
+  @media (hover: hover) {
+    .card:hover {
+      text-decoration-line: none;
+    }
+    .card:hover .name {
+      text-decoration-line: underline;
+      text-underline-offset: var(--sp-4);
+    }
+  }
+  @media (min-width: 761px) {
+    .cards {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+</style>

@@ -228,7 +228,7 @@ describe("An offer link's landing", () => {
 
     await click(linksCopy.newOffer);
     const choices = () => [...(box(linksCopy.landing) as HTMLSelectElement).options].map((each) => each.value);
-    expect(choices()).not.toContain("areas");
+    expect(choices()).toEqual(["book", "home", "try", "range", "essential", "active", "natural", "celebrity"]);
     fill(linksCopy.offer.name, "Diwali");
     fill(linksCopy.offer.campaign, "gurgaon-diwali");
     fill(linksCopy.offer.city, "Gurgaon");

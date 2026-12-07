@@ -247,14 +247,8 @@ const rangeCells = (fact: keyof RangeFacts): [string, string, string, string] =>
 export const range = {
   title: "The range",
   intro: "Four hair systems, every one 100% real human hair. Your technician helps you choose.",
-  /** To the range's own page, /hair-systems. */
-  more: "See each one",
-  products: [
-    { name: "Mane Man Essential", short: "Essential" },
-    { name: "Mane Man Active", short: "Active" },
-    { name: "Mane Man Natural", short: "Natural" },
-    { name: "Mane Man Celebrity", short: "Celebrity" },
-  ],
+  /** To the range's own page, /hair-systems, where these rows are the table. */
+  more: "See them side by side",
   rows: [
     { label: "Made for", cells: rangeCells("madeFor") },
     { label: "Base", cells: rangeCells("base") },

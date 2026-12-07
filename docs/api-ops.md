@@ -56182,9 +56182,14 @@ Request body:
         "book",
         "home",
         "try",
+        "range",
+        "essential",
+        "active",
+        "natural",
+        "celebrity",
         "areas"
       ],
-      "description": "The page the link sends its visitor to: /book, the home page, the try-on, or its city's Areas page."
+      "description": "The page the link sends its visitor to: /book, the home page, the try-on, the range, one of the four hair systems, or its city's Areas page."
     },
     "city": {
       "anyOf": [
@@ -56363,10 +56368,15 @@ Request body:
             "book",
             "home",
             "try",
+            "range",
+            "essential",
+            "active",
+            "natural",
+            "celebrity",
             "areas"
           ],
           "default": "book",
-          "description": "The page the link sends its visitor to: /book, the home page, the try-on, or its city's Areas page."
+          "description": "The page the link sends its visitor to: /book, the home page, the try-on, the range, one of the four hair systems, or its city's Areas page."
         }
       },
       "required": [
@@ -56433,10 +56443,15 @@ Request body:
             "book",
             "home",
             "try",
+            "range",
+            "essential",
+            "active",
+            "natural",
+            "celebrity",
             "areas"
           ],
           "default": "book",
-          "description": "The page the link sends its visitor to: /book, the home page, the try-on, or its city's Areas page."
+          "description": "The page the link sends its visitor to: /book, the home page, the try-on, the range, one of the four hair systems, or its city's Areas page."
         }
       },
       "required": [

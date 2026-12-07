@@ -7100,7 +7100,7 @@ Frappe HR's webhook: employees and leave
   "properties": {
     "landing": {
       "type": "string",
-      "pattern": "^\\/(?:book|try|areas\\/[a-z0-9-]+)?(?:\\?|$)"
+      "pattern": "^\\/(?:book|try|hair-systems(?:\\/[a-z]+)?|areas\\/[a-z0-9-]+)?(?:\\?|$)"
     }
   },
   "required": [

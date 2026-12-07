@@ -126,7 +126,8 @@ the client tells ops at the consultation is kept beside it, never in place of it
    collateral, and anything else with what it was. Each cost goes on the figures as spend on that day.
 3. Pick a discount code if the society has an offer. It is taken off the first fit by itself, and only for an address
    in the society's pincode.
-4. Pick where it lands (Lands on): /book, the home page, the try-on or the city's Areas page, set once (ADR 0351).
+4. Pick where it lands (Lands on): /book, the home page, the try-on, the range, one of the four hair systems or the
+   city's Areas page, set once (ADRs 0351 and 0380).
 5. Make link. The link is `maneman.in/s/<slug>`; it opens its page with `utm_source=society`, `utm_medium=offline`,
    `utm_campaign=<slug>-<yyyymmdd>` and the society's code in `soc`; on /book its pincode too, in `pincode`, which /book
    fills in and checks once the resident has given their name and number. The page keeps the pincode before the
