@@ -17,11 +17,6 @@
   min-width: 0;
 }
 
-.wrong {
-  display: grid;
-  gap: var(--sp-8);
-}
-
 /* Its history not read: in line with the values above. */
 .unread {
   padding-inline: var(--state-inset);

@@ -1,7 +1,7 @@
 // Inventory › Tools (docs/decisions/0376-tools-and-kits.md): only what shows a tool reads it, loaded when it opens.
 
 import { quantity } from "@maneman/web-kit/figures";
-import { keptWhole } from "@maneman/web-kit/kept-whole";
+import { dotted, keptWhole } from "@maneman/web-kit/kept-whole";
 import { changed, FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
 
 export const tools = {
@@ -10,10 +10,10 @@ export const tools = {
   none: "No tools yet.",
   /** Beside the title: "6 tools · Rs. 27,000 at cost". */
   sub: (count: number, cost: string | null) =>
-    keptWhole(`${quantity(count)} ${count === 1 ? "tool" : "tools"}${cost === null ? "" : ` · ${cost} at cost`}`),
+    keptWhole(dotted(`${quantity(count)} ${count === 1 ? "tool" : "tools"}`, cost === null ? null : `${cost} at cost`)),
   columns: { tool: "Tool", label: "Label", with: "With", status: "Status", bought: "Bought", cost: "Cost" },
   /** A phone row's line beneath the name: "T-0007 · Sandeep Yadav". */
-  meta: (label: string, place: string) => (place === "" ? label : keptWhole(`${label} · ${place}`)),
+  meta: (label: string, place: string) => keptWhole(dotted(label, place)),
   /** Those no longer ours to use, folded beneath the rest. */
   gone: "Lost and retired",
   /** A row's name, read as what pressing it does. */

@@ -56,7 +56,7 @@ export function StatusRow(props: {
               ))}
             </Select>
             {asksWrong && (
-              <Field label={copy.repair} className={styles.wrong}>
+              <Field label={copy.repair}>
                 {(box) => (
                   <TextInput
                     {...box}

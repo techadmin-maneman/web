@@ -128,7 +128,7 @@ export function DeliverySection(props: {
         <Button
           variant="primary"
           size="action"
-          className={styles.grow}
+          className={styles.pair}
           busy={busy}
           disabled={offline}
           onClick={() => void receive()}

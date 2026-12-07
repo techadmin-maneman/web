@@ -954,7 +954,7 @@ Made by `0049_consumables_and_stock.sql`.
 
 The consumables ops keep: name, unit, SKU, what one costs, the reorder levels, the day it is retired from, and FSM's part for it (ADR 0087).
 
-Made by `0049_consumables_and_stock.sql`; changed by `0135_stock_lots.sql`, `0154_cycle_counts.sql`, `0166_store_reorder_levels.sql`, `0263_skus_and_supplier_gst.sql`, `0264_tools_and_kits.sql`.
+Made by `0049_consumables_and_stock.sql`; changed by `0135_stock_lots.sql`, `0154_cycle_counts.sql`, `0166_store_reorder_levels.sql`, `0263_skus_and_supplier_gst.sql`, `0265_tools_and_kits.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -1932,7 +1932,7 @@ Indexes:
 
 Each sending to a technician: their kit, once, when they join, and items after; its items are stock_transfers rows (ADR 0376).
 
-Made by `0264_tools_and_kits.sql`.
+Made by `0265_tools_and_kits.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -1954,7 +1954,7 @@ Indexes:
 
 A technician's request of ops for items, with why, open until ops send or decline it or they take it back (ADR 0249, ADR 0376).
 
-Made by `0208_kit_and_reschedule_requests.sql`; changed by `0264_tools_and_kits.sql`.
+Made by `0208_kit_and_reschedule_requests.sql`; changed by `0265_tools_and_kits.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -1977,7 +1977,7 @@ Indexes:
 
 Each tool and consumable a kit template holds, in SKUs (ADR 0376).
 
-Made by `0264_tools_and_kits.sql`.
+Made by `0265_tools_and_kits.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -1993,7 +1993,7 @@ Indexes:
 
 What fills a technician's kit in one go, by name, such as one for each clipper (ADR 0376).
 
-Made by `0264_tools_and_kits.sql`.
+Made by `0265_tools_and_kits.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -3968,7 +3968,7 @@ Indexes:
 
 Each transfer sent to a warehouse, a hub or a stockroom: what left, from where, to where, and whether it arrived, in full or short, or was sent back (ADR 0158).
 
-Made by `0136_stock_transfers.sql`; changed by `0264_tools_and_kits.sql`.
+Made by `0136_stock_transfers.sql`; changed by `0265_tools_and_kits.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -3998,7 +3998,7 @@ Indexes:
 
 Each unit's history, only ever added to: the state it moved into, where, and by which movement (ADR 0161).
 
-Made by `0138_stock_units.sql`; changed by `0148_custom_reservations.sql`, `0264_tools_and_kits.sql`.
+Made by `0138_stock_units.sql`; changed by `0148_custom_reservations.sql`, `0265_tools_and_kits.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -4021,7 +4021,7 @@ Indexes:
 
 Each hair system piece labelled: its label, stock code and lot, and where it is now, held at a place, in transit, fitted or gone (ADR 0161).
 
-Made by `0138_stock_units.sql`; changed by `0148_custom_reservations.sql`, `0155_recalls.sql`, `0232_made_to_order_task_indexes.sql`, `0264_tools_and_kits.sql`.
+Made by `0138_stock_units.sql`; changed by `0148_custom_reservations.sql`, `0155_recalls.sql`, `0232_made_to_order_task_indexes.sql`, `0265_tools_and_kits.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -4282,7 +4282,7 @@ Made by `0209_tech_alerts.sql`.
 
 A technician's alerts, the inbox the phone reads over the last seven days: time to leave, the day ahead, a job moved, called off or given to another, running over, and a kit or items sent or a request declined; when each was pushed and read (ADR 0250, ADR 0376).
 
-Made by `0209_tech_alerts.sql`; changed by `0265_kit_alerts.sql`.
+Made by `0209_tech_alerts.sql`; changed by `0266_kit_alerts.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |

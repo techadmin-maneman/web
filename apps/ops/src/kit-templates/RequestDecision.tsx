@@ -9,7 +9,7 @@ import { RowHead } from "@maneman/ui/RowHead";
 import { Table } from "@maneman/ui/Table";
 import { WholeWords } from "@maneman/ui/WholeWords";
 import { inSkus } from "@maneman/web-kit/figures";
-import { keptWhole } from "@maneman/web-kit/kept-whole";
+import { dotted, keptWhole } from "@maneman/web-kit/kept-whole";
 import { useState } from "react";
 import type { Task } from "../api.ts";
 import { kits } from "../content/kits.ts";
@@ -33,7 +33,7 @@ const inWarehouse = (item: Item): string | null =>
 function metaOf(item: Item): string {
   const left = copy.left(inSkus(item.held, item));
   const there = inWarehouse(item);
-  return there === null ? left : `${left} · ${copy.inWarehouse(there)}`;
+  return dotted(left, there === null ? null : copy.inWarehouse(there));
 }
 
 function Asked({ items }: { readonly items: readonly Item[] }) {

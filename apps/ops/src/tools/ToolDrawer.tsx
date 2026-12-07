@@ -14,7 +14,7 @@ import { states } from "@maneman/ui/words";
 import { fullDate } from "@maneman/web-kit/dates";
 import { paiseFromRupees, rupees } from "@maneman/web-kit/money";
 import { errorText } from "@maneman/web-kit/refusal";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useRef, useState, type RefObject } from "react";
 import { flushSync } from "react-dom";
 import { purchasing } from "../content/purchasing.ts";
 import { tools as copy } from "../content/tools.ts";
@@ -37,7 +37,13 @@ const HELD: readonly Status[] = ["spare", "in_use", "in_repair", "missing"];
 const RUPEES = /^\d{1,7}(?:\.\d{1,2})?$/;
 
 /** A tool's values: its cost changes in place, for those who see it, and whether it is in repair, where we hold it. */
-function Rows(props: { tool: Tool; tools: Tools; bought: string; onSaved: (tools: Tools) => void }) {
+function Rows(props: {
+  tool: Tool;
+  tools: Tools;
+  bought: string;
+  box: RefObject<HTMLDivElement | null>;
+  onSaved: (tools: Tools) => void;
+}) {
   const { tool, onSaved } = props;
   const mayChange = useAccess().mayCall("PATCH /api/tools/{id}");
   const save = async (change: { cost?: number; in_repair?: boolean; note?: string }) => {
@@ -54,7 +60,7 @@ function Rows(props: { tool: Tool; tools: Tools; bought: string; onSaved: (tools
       : Promise.resolve(copy.costUpTo(rupees(most)));
   };
   return (
-    <div className={form.record}>
+    <div ref={props.box} className={form.record} tabIndex={-1} role="group" aria-label={tool.name}>
       <ReadRow label={copy.columns.label} value={tool.label} />
       <ReadRow label={copy.columns.with} value={tool.place?.name ?? ""} />
       {["spare", "in_use", "in_repair"].includes(tool.status) ? (
@@ -162,8 +168,13 @@ function Foot(props: { tool: Tool; tools: Tools; onSaved: (tools: Tools, said: s
   );
 }
 
-/** The record once every tool is read: its rows, and its history read beneath them. */
-function Record(props: { tool: Tool; tools: Tools; onSaved: (tools: Tools) => void }) {
+/** The record once every tool is read: its rows, in their box, and its history read beneath them. */
+function Record(props: {
+  tool: Tool;
+  tools: Tools;
+  box: RefObject<HTMLDivElement | null>;
+  onSaved: (tools: Tools) => void;
+}) {
   const { id, status, moved_at: movedAt } = props.tool;
   // Read again as the tool changes.
   const [loaded, retry] = useLoad(
@@ -178,7 +189,7 @@ function Record(props: { tool: Tool; tools: Tools; onSaved: (tools: Tools) => vo
   );
   return (
     <>
-      <Rows tool={props.tool} tools={props.tools} bought={bought} onSaved={props.onSaved} />
+      <Rows tool={props.tool} tools={props.tools} bought={bought} box={props.box} onSaved={props.onSaved} />
       {loaded.state === "loading" && <PanelLoading />}
       {loaded.state === "failed" && (
         <Failed
@@ -231,11 +242,7 @@ export function ToolDrawer(props: {
     >
       {tools === null && loaded.state === "loading" && <PanelLoading />}
       {tools === null && loaded.state === "failed" && <PanelFailed onRetry={retry} requestId={loaded.requestId} />}
-      {tools !== null && (
-        <div ref={record} tabIndex={-1} role="group" aria-label={tool.name}>
-          <Record tool={tool} tools={tools} onSaved={saved} />
-        </div>
-      )}
+      {tools !== null && <Record tool={tool} tools={tools} box={record} onSaved={saved} />}
       {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
     </FormDrawer>
   );

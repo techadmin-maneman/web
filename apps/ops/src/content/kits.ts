@@ -2,7 +2,7 @@
 // technician's Kit tab and an item request's task, each loaded when it opens.
 
 import { pluralOf, quantity } from "@maneman/web-kit/figures";
-import { keptWhole } from "@maneman/web-kit/kept-whole";
+import { dotted, keptWhole } from "@maneman/web-kit/kept-whole";
 import { changed, FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
 
 const skus = (count: number) => keptWhole(`${quantity(count)} ${count === 1 ? "SKU" : "SKUs"}`);
@@ -32,9 +32,7 @@ export const kits = {
     skus,
     /** A phone row's line beneath the name: "6 tools · 10 SKUs · Imran Qureshi". */
     meta: (tools: number, consumables: number, technicians: string) =>
-      [keptWhole(`${quantity(tools)} ${tools === 1 ? "tool" : "tools"} · ${skus(consumables)}`), technicians]
-        .filter((part) => part !== "")
-        .join(" · "),
+      dotted(keptWhole(`${quantity(tools)} ${tools === 1 ? "tool" : "tools"}`), skus(consumables), technicians),
     /** Whose kit it filled: up to two by name, then how many more. */
     technicians: (names: readonly string[]) => {
       const shown = names.slice(0, 2).map((name) => name.replaceAll(" ", "\u00a0"));
@@ -138,7 +136,7 @@ export const kits = {
     },
     toolColumns: { tool: "Tool", label: "Label", status: "Status", received: "Received", cost: "Cost" },
     /** On a phone, beneath what they asked for. */
-    whyWhen: (why: string | null, when: string) => (why === null ? when : `${why} · ${keptWhole(when)}`),
+    whyWhen: (why: string | null, when: string) => dotted(why, keptWhole(when)),
     today: "Today",
     when: (day: string, clock: string) => keptWhole(`${day}, ${clock}`),
     /** On a phone, under an item asked for: "40 ml left". */
@@ -148,7 +146,7 @@ export const kits = {
     kit: "Kit",
     items: "Items",
     /** On a phone, under an item not received: "Starter kit · Sat 5 Dec". */
-    sentMeta: (sentIn: string, day: string) => `${sentIn} · ${keptWhole(day)}`,
+    sentMeta: (sentIn: string, day: string) => dotted(sentIn, keptWhole(day)),
     /** A tool by its label: "Hair dryer, T-0004". */
     labelled: (name: string, label: string) => keptWhole(`${name}, ${label}`),
     send: "Send",
