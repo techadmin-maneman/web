@@ -20,6 +20,11 @@
     display: contents;
   }
 
+  /* A refused box brought into view comes with its name above it and what is wrong beneath. */
+  .answer [aria-invalid] {
+    scroll-margin-block: var(--sp-40);
+  }
+
   .box {
     display: block;
     width: 100%;

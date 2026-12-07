@@ -257,7 +257,9 @@ test("finds the piece a label names, where it is and its history", async ({ page
 /** A tool as it stands, its states up to then, and each as its history says it. */
 const TOOLS_FOUND = [
   ["not_received", ["in_transit", "missing"], [toolsCopy.statuses.on_its_way, toolsCopy.statuses.not_received]],
-  ["missing", ["in_transit", "held"], [toolsCopy.statuses.on_its_way, stockLabels.states.held]],
+  ["missing", ["held", "not_found"], [stockLabels.states.held, toolsCopy.history.not_found]],
+  ["in_repair", ["checked", "in_repair"], [toolsCopy.history.checked, toolsCopy.history.in_repair]],
+  ["in_use", ["in_transit", "repaired"], [toolsCopy.statuses.on_its_way, toolsCopy.history.repaired]],
   ["lost", ["held", "missing"], [stockLabels.states.held, toolsCopy.statuses.lost]],
   ["retired", ["held", "written_off"], [stockLabels.states.held, toolsCopy.statuses.retired]],
 ] as const;
@@ -269,7 +271,7 @@ for (const [status, states, said] of TOOLS_FOUND) {
       consumable_code: CLIPPER.code,
       lot_code: null,
       expires_on: null,
-      state: states[1],
+      state: status === "retired" ? "written_off" : "held",
       tool_status: status,
       place_id: null,
       history: states.map((state) => ({ at: "2026-09-14T06:30:00.000Z", state, place_id: IMRAN, by: IMRAN })),

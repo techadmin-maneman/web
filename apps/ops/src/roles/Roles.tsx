@@ -22,6 +22,7 @@ import { roles } from "../content/roles.ts";
 import { PageActions } from "../frame/PageHead.tsx";
 import { useRunsAccess } from "../lib/access.ts";
 import { useIsPhone } from "../lib/media.ts";
+import { useSaid } from "../lib/said.ts";
 import { RoleForm } from "./RoleForm.tsx";
 import { holdersOf, RoleRecord, type RoleRow } from "./RoleRecord.tsx";
 import { rolesApi } from "./roles-api.ts";
@@ -145,13 +146,13 @@ function RolesPanel(props: { readonly book: RolesBook; readonly onChanged: (book
   const { book, onChanged } = props;
   /** The role open, and whether it is being copied. */
   const [open, setOpen] = useState<{ id: string; copying: boolean } | null>(null);
-  const [said, setSaid] = useState<string | null>(null);
+  const [said, say] = useSaid();
   const mayShape = useRunsAccess();
   const rows = rowsOf(book);
   const role = rows.find((each) => each.id === open?.id) ?? null;
   const added = (next: RolesBook) => {
     onChanged(next);
-    setSaid(copy.saved);
+    say(copy.saved);
   };
   return (
     <>
@@ -160,11 +161,11 @@ function RolesPanel(props: { readonly book: RolesBook; readonly onChanged: (book
         <RolesTable
           rows={rows}
           onOpen={(id) => {
-            setSaid(null);
+            say(null);
             setOpen({ id, copying: false });
           }}
         />
-        {said !== null && <Toast>{said}</Toast>}
+        {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
         {role !== null && open !== null && (
           <FormDrawer
             title={open.copying ? copy.addTitle : role.name}
@@ -195,7 +196,7 @@ function RolesPanel(props: { readonly book: RolesBook; readonly onChanged: (book
                 onDeleted={() => {
                   onChanged(without(book, role.id));
                   setOpen(null);
-                  setSaid(copy.deleted);
+                  say(copy.deleted);
                 }}
               />
             )}

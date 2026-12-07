@@ -176,7 +176,7 @@ export const technicians = {
      * Above the kit, what it is short of, in SKUs: "17 tape strips" (or "1 tape strip", "6 shampoo sachets") where the
      * name ends in its SKU, "2 cutting combs" where one is a piece ("3 pieces of cotton pads" where the name is of
      * several), else "1 bottle of bonding glue". A name with a capital past its first letter is a brand's, and keeps
-     * its case: "1 bottle of Walker Ultra hold". Only visits allotted at the evening's lock count, so it is for the
+     * its case: "1 bottle of Kesh Ultra hold". Only visits allotted at the evening's lock count, so it is for the
      * days just ahead.
      */
     shortItem: (name: string, by: number, sku: string) => {

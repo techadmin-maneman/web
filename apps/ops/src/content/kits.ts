@@ -54,10 +54,10 @@ export const kits = {
     /** Before any tool or consumable is on the list of items. */
     noItems: "Add items first.",
     upTo: (most: number) => keptWhole(`A whole number up to ${quantity(most)}.`),
+    /** What Save waits for. */
+    waits: { name: "Name the template." },
     errors: {
       name: "Another template has that name.",
-      unnamed: "Name the template.",
-      lines: "Add at least one item.",
       not_found: changed("That template is gone."),
       ...refusals,
     },

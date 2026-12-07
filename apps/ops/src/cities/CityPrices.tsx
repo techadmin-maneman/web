@@ -19,6 +19,7 @@ import { AddForm } from "@maneman/ui/AddForm";
 import { DeleteAction } from "@maneman/ui/DeleteAction";
 import { cities } from "../content/cities.ts";
 import { useAccess } from "../lib/access.ts";
+import { useSaid } from "../lib/said.ts";
 import form from "@maneman/ui/forms.module.css";
 import type { Cities, CityPrice } from "./types.ts";
 import { RowHead } from "@maneman/ui/RowHead";
@@ -247,9 +248,9 @@ function PriceForm(props: { cities: Cities; onAdded: () => Promise<void>; onCanc
 
 export function CityPrices({ cities, reread }: { cities: Cities; reread: () => Promise<void> }) {
   const mayAdd = useAccess().mayCall("POST /api/cities/{name}/prices");
-  const [said, setSaid] = useState<string | null>(null);
+  const [said, say] = useSaid();
   const saved = (words: string) => async () => {
-    setSaid(words);
+    say(words);
     await reread();
   };
   return (
@@ -275,7 +276,7 @@ export function CityPrices({ cities, reread }: { cities: Cities; reread: () => P
       }
     >
       <PriceTable cities={cities} onDone={saved(copy.withdrawn)} />
-      {said !== null && <Toast>{said}</Toast>}
+      {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
     </Panel>
   );
 }

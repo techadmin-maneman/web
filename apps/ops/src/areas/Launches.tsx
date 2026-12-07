@@ -22,6 +22,7 @@ import { FormActions } from "@maneman/ui/FormActions";
 import { Refusal } from "@maneman/ui/Refusal";
 import { OpsLink } from "../frame/Shell.tsx";
 import { useAccess } from "../lib/access.ts";
+import { useSaid } from "../lib/said.ts";
 import { OffCities } from "./off-cities.tsx";
 import shared from "./areas.module.css";
 import { areasApi } from "./areas-api.ts";
@@ -80,7 +81,7 @@ export function LaunchList() {
   const mayCancel = useAccess().mayCall("POST /api/pincode-launches/{id}/cancel");
   const [asking, setAsking] = useState<PincodeLaunch | null>(null);
   const [busy, once] = useOneAtATime();
-  const [said, setSaid] = useState<string | null>(null);
+  const [said, say] = useSaid();
   const [code, setCode] = useState<string | null>(null);
   const launches = loaded.state === "loaded" ? loaded.value.launches : [];
 
@@ -89,7 +90,7 @@ export function LaunchList() {
       setCode(null);
       const answer = await areasApi.cancelLaunch(launch.id);
       setAsking(null);
-      if (answer.ok) setSaid(copy.cancelled);
+      if (answer.ok) say(copy.cancelled);
       else setCode(answer.code);
     });
 
@@ -121,7 +122,7 @@ export function LaunchList() {
           />
         ))}
       </ul>
-      {said !== null && <Toast>{said}</Toast>}
+      {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
       {code !== null && <Refusal className={shared.error} said={errorText(copy.errors, { code })} />}
     </AreaSection>
   );

@@ -23,6 +23,7 @@ import { useTargetRow } from "@maneman/ui/target";
 import { purchasing as copy } from "../content/purchasing.ts";
 import form from "@maneman/ui/forms.module.css";
 import { useAccess } from "../lib/access.ts";
+import { useSaid } from "../lib/said.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import { Claims } from "./Claims.tsx";
 import { DraftOrder } from "./DraftOrder.tsx";
@@ -121,14 +122,14 @@ export function PurchasingScreen() {
   const [loaded, retry] = useLoad(loadOrders);
   const [orders, setOrders] = useState<Orders | null>(null);
   const { open, setOpen, panelId, opener } = useRowPanel();
-  const [said, setSaid] = useState<string | null>(null);
+  const [said, say] = useSaid();
   const access = useAccess();
   const current = orders ?? (loaded.state === "loaded" ? loaded.value : null);
   const drafted = current?.orders.filter((each) => each.state === "drafted").length ?? 0;
   useHeaderSub(drafted === 0 ? undefined : copy.toApprove(drafted));
   const changed = (next: Orders, words: string) => {
     setOrders(next);
-    setSaid(words);
+    say(words);
   };
   const opened = current?.orders.find((each) => each.id === open) ?? null;
   // A link to one order (a paid custom order's task, say: rowPath("/purchasing", "order", id)) opens it once loaded.
@@ -147,7 +148,7 @@ export function PurchasingScreen() {
           {access.mayCall("POST /api/purchase-orders/letterhead") && <Letterhead orders={current} onSaved={changed} />}
           <Panel titleId="orders" title={copy.orders}>
             <OrdersTable orders={current} opener={opener} />
-            {said !== null && <Toast>{said}</Toast>}
+            {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
           </Panel>
           {opened !== null && (
             <OrderPanel key={opened.id} id={panelId} orders={current} order={opened} onChanged={changed} />

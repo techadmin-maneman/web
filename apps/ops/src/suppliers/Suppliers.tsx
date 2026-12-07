@@ -23,6 +23,7 @@ import { NoValue } from "@maneman/ui/NoValue";
 import { purchasingApi } from "../purchasing/index.ts";
 import { settings } from "../content/settings.ts";
 import { useAccess } from "../lib/access.ts";
+import { useSaid } from "../lib/said.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import { AddSupplier } from "./SupplierForm.tsx";
 import { SupplierRecord } from "./SupplierRecord.tsx";
@@ -162,7 +163,7 @@ export function Suppliers() {
   const onTime = useOnTime();
   const [suppliers, setSuppliers] = useState<SupplierList | null>(null);
   const [open, setOpen] = useState<string | null>(null);
-  const [said, setSaid] = useState<string | null>(null);
+  const [said, say] = useSaid();
   const mayAdd = useAccess().mayCall("POST /api/suppliers");
 
   if (loaded.state === "loading") return <PanelLoading />;
@@ -171,7 +172,7 @@ export function Suppliers() {
   const opened = current.suppliers.find((each) => each.id === open);
   const opening = (id: string) => {
     setOpen(id);
-    setSaid(null);
+    say(null);
   };
 
   return (
@@ -183,7 +184,7 @@ export function Suppliers() {
               <AddSupplier
                 onAdded={(next) => {
                   setSuppliers(next);
-                  setSaid(copy.added);
+                  say(copy.added);
                   close();
                 }}
                 onCancel={close}
@@ -201,7 +202,7 @@ export function Suppliers() {
             onOpen={opening}
           />
         )}
-        {said !== null && <Toast>{said}</Toast>}
+        {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
         {opened !== undefined && (
           <FormDrawer
             title={opened.name}

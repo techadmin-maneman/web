@@ -56,16 +56,16 @@ test("adds a template of tools and consumables, a box each, saying what it still
   await open(page, { "POST /api/kit-templates": json(KITS, 201) });
   await page.getByRole("button", { name: copy.add }).click();
   const form = page.getByRole("dialog", { name: copy.add });
-  await form.getByRole("button", { name: copy.save }).click();
-  await expect(form).toContainText(copy.errors.unnamed);
+  const save = form.getByRole("button", { name: copy.save });
+  await expect(save).toBeDisabled();
+  await expect(save).toHaveAccessibleDescription(copy.waits.name);
   await form.getByLabel(copy.name, { exact: true }).fill("Barber kit");
-  await expect(form).not.toContainText(copy.errors.unnamed);
-  await form.getByRole("button", { name: copy.save }).click();
-  await expect(form).toContainText(copy.errors.lines);
+  await expect(save).toHaveAccessibleDescription(kits.send.waits.item);
   await form.getByLabel("Cordless clipper").fill("1");
-  await expect(form).not.toContainText(copy.errors.lines);
+  await expect(save).toBeEnabled();
   await form.getByLabel(copy.box("Bonding glue", "bottle")).fill("1.5");
   await expect(form).toContainText(copy.upTo(999));
+  await expect(save).toHaveAccessibleDescription(kits.send.waits.check);
   await form.getByLabel(copy.box("Bonding glue", "bottle")).fill("3");
   expect(await axeViolations(page)).toEqual([]);
   const sent = posted(page, "/api/kit-templates");
@@ -90,8 +90,11 @@ test("copies a template, changes one, and says where another has the name", asyn
     .click();
   const copying = page.getByRole("dialog", { name: copy.add });
   await expect(copying.getByLabel(copy.box("Bonding glue", "bottle"))).toHaveValue("2");
+  // On a window too short for the form, what Save came to is at the name's box, far above it.
+  await page.setViewportSize({ width: 1440, height: 400 });
   await copying.getByRole("button", { name: copy.save }).click();
-  await expect(copying).toContainText(copy.errors.name);
+  await expect(copying.getByRole("paragraph").filter({ hasText: copy.errors.name })).toBeInViewport();
+  await expect(copying.getByText(copy.name, { exact: true })).toBeInViewport();
   await page.keyboard.press("Escape");
 
   await page.getByRole("button", { name: copy.open("Senior kit"), exact: true }).click();

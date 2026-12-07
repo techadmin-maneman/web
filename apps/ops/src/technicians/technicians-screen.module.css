@@ -65,6 +65,41 @@
   width: 11%;
 }
 
+/* On a narrow laptop a long city takes a second line, and Status keeps its badge clear of the edge. */
+@media (max-width: 1279px) {
+  .graded th:nth-child(1) {
+    width: 20%;
+  }
+
+  .graded th:nth-child(2) {
+    width: 13%;
+  }
+
+  .graded th:nth-child(3) {
+    width: 10%;
+  }
+
+  .graded th:nth-child(4) {
+    width: 7%;
+  }
+
+  .graded th:nth-child(5) {
+    width: 13%;
+  }
+
+  .graded th:nth-child(6) {
+    width: 8%;
+  }
+
+  .graded th:nth-child(7) {
+    width: 15%;
+  }
+
+  .graded th:nth-child(8) {
+    width: 14%;
+  }
+}
+
 /* Leave sits in from the last figure, and Grade from a long city. */
 .table:not(.graded) :is(th, td):nth-child(6),
 .graded :is(th, td):nth-child(7) {

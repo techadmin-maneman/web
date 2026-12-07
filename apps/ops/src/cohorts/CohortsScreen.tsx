@@ -30,6 +30,7 @@ import { cohorts as copy } from "../content/cohorts.ts";
 import { useHeaderSub } from "../frame/PageHead.tsx";
 import { OpsLink } from "../frame/Shell.tsx";
 import { useAccess } from "../lib/access.ts";
+import { useSaid } from "../lib/said.ts";
 import { clientPath } from "../route.ts";
 import { CohortCalls } from "./CohortCalls.tsx";
 import { CohortSend } from "./CohortSend.tsx";
@@ -182,7 +183,7 @@ function OpenCohort(props: { cohort: Cohort; onClose: () => void }) {
   const titleId = useId();
   const [opened, setOpened] = useState<Opened | null>(null);
   const [from, setFrom] = useState<Opened | null>(null);
-  const [said, setSaid] = useState<string | null>(null);
+  const [said, say] = useSaid();
   const sending = useOneAtATime();
   // Kept here, so the members come back from the message or the call list as they were searched and narrowed.
   const members = loaded.state === "loaded" ? loaded.value.members : NO_MEMBERS;
@@ -194,7 +195,7 @@ function OpenCohort(props: { cohort: Cohort; onClose: () => void }) {
   };
   const open = (next: Opened) => {
     setFrom(next);
-    setSaid(null);
+    say(null);
     setOpened(next);
   };
   let foot: ReactNode;
@@ -209,7 +210,7 @@ function OpenCohort(props: { cohort: Cohort; onClose: () => void }) {
           cohortId={props.cohort.id}
           sending={sending}
           onSent={(words) => {
-            setSaid(words);
+            say(words);
             back();
           }}
           onBack={back}
@@ -221,7 +222,7 @@ function OpenCohort(props: { cohort: Cohort; onClose: () => void }) {
           {loaded.state === "loading" && <PanelLoading />}
           {loaded.state === "failed" && <PanelFailed onRetry={retry} requestId={loaded.requestId} />}
           {loaded.state === "loaded" && <MembersTable view={table} titleId={titleId} />}
-          {said !== null && <Toast>{said}</Toast>}
+          {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
         </>
       )}
     </FormDrawer>

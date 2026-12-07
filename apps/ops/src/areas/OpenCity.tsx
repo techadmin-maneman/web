@@ -3,6 +3,7 @@
 // table's above; a pincode the directory does not list is still added by hand beneath.
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { useSaid } from "../lib/said.ts";
 import { AreaSection } from "./AreaSection.tsx";
 import { Button } from "@maneman/ui/Button";
 import { describedBy, Missing } from "@maneman/ui/Missing";
@@ -219,12 +220,12 @@ export function OpenCity(props: { cities: readonly string[]; onAdded: (added: re
   const [city, setCity] = useState("");
   const [busy, once] = useOneAtATime();
   const [code, setCode] = useState<string | null>(null);
-  const [said, setSaid] = useState<string | null>(null);
+  const [said, say] = useSaid();
 
   const shown = (next: readonly DirectoryPincode[]) => {
     setPincodes(next);
     setTicked(new Set(next.filter((each) => each.held === null).map((each) => each.pincode)));
-    setSaid(null);
+    say(null);
   };
 
   const add = () =>
@@ -238,7 +239,7 @@ export function OpenCity(props: { cities: readonly string[]; onAdded: (added: re
       if (result.added.length > 0) props.onAdded(result.added);
       if (result.code !== null) setCode(result.code);
       else setPincodes(null);
-      setSaid(copy.added(result.added.length, city, result.held));
+      say(copy.added(result.added.length, city, result.held));
     });
 
   const waitsForCity = pincodes !== null && city === "" && ticked.size > 0;
@@ -281,7 +282,7 @@ export function OpenCity(props: { cities: readonly string[]; onAdded: (added: re
         </div>
       )}
       <Missing id="open-city-waits" what={waitsForCity ? copy.cityFirst : null} />
-      {said !== null && <Toast>{said}</Toast>}
+      {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
       {code !== null && <Refusal className={shared.error} said={errorText(copy.errors, { code })} />}
       {pincodes !== null && <PincodeTicks pincodes={pincodes} ticked={ticked} onTicked={setTicked} />}
     </AreaSection>

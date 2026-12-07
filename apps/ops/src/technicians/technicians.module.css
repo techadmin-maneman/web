@@ -17,7 +17,6 @@
 /* A technician with no city takes no bookings until ops set one: said in words, in oxblood, in its column. */
 .city.noCity {
   color: var(--status-warning);
-  white-space: nowrap;
 }
 
 /* A technician who runs over the length their visits were planned for, in the oxblood the board letters it in. */

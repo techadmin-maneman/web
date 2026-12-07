@@ -22,6 +22,7 @@ import { useState } from "react";
 import form from "@maneman/ui/forms.module.css";
 import { quality as copy } from "../content/quality.ts";
 import { useAccess } from "../lib/access.ts";
+import { useSaid } from "../lib/said.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import { ExpiryRiskPanel } from "./ExpiryRisk.tsx";
 import { FailuresPanel } from "./Failures.tsx";
@@ -125,7 +126,7 @@ export function QualityScreen() {
   const [quality, setQuality] = useState<Quality | null>(null);
   const [opened, setOpened] = useState<Detail | null>(null);
   const { open: openId, setOpen, panelId, opener } = useRowPanel();
-  const [said, setSaid] = useState<string | null>(null);
+  const [said, say] = useSaid();
   const [failure, setFailure] = useState<Failure | null>(null);
   const access = useAccess();
   const current = quality ?? (loaded.state === "loaded" ? loaded.value : null);
@@ -141,7 +142,7 @@ export function QualityScreen() {
     }
     setOpened(answer.body);
     setOpen(answer.body.id);
-    setSaid(words);
+    say(words);
     setFailure(null);
     reload();
   };
@@ -184,7 +185,7 @@ export function QualityScreen() {
             <FailuresPanel />
             {access.mayCall("GET /api/stock/expiry-risk") && <ExpiryRiskPanel className={styles.wide} />}
           </div>
-          {said !== null && <Toast>{said}</Toast>}
+          {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
           {opened !== null && opened.id === openId && (
             <RecallDetail key={opened.id} id={panelId} recall={opened} onAnswer={answered} />
           )}

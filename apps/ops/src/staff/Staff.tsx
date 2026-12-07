@@ -27,6 +27,7 @@ import { useAccess, whoami } from "../lib/access.ts";
 import { AddForm } from "@maneman/ui/AddForm";
 import { DeleteAction } from "@maneman/ui/DeleteAction";
 import { whoWords } from "../lib/who.ts";
+import { useSaid } from "../lib/said.ts";
 import { Failed, Loading, PanelLoading, PanelFailed } from "@maneman/ui/States";
 import { AddPerson } from "./StaffForm.tsx";
 import { StaffRecord } from "./StaffRecord.tsx";
@@ -221,13 +222,13 @@ function useRolesReread(book: RolesBook | null, onRoles: (book: RolesBook) => vo
 function People({ staff, onChanged, book, rolesFailed, onRoles }: PanelProps & RolesProps) {
   /** The e-mail of the person open, or null. */
   const [open, setOpen] = useState<string | null>(null);
-  const [said, setSaid] = useState<string | null>(null);
+  const [said, say] = useSaid();
   const mayAdd = useAccess().mayCall("POST /api/staff");
   const { shown, failed, readRoles } = useRolesReread(book, onRoles);
   const person = staff.people.find((each) => each.email === open) ?? null;
   const listed = staff.people.map((each) => ({ ...each, roles: shown === null ? null : rolesLine(shown, each.email) }));
   const opening = (email: string) => {
-    setSaid(null);
+    say(null);
     setOpen(email);
   };
 
@@ -243,7 +244,7 @@ function People({ staff, onChanged, book, rolesFailed, onRoles }: PanelProps & R
                 onAdded={(next) => {
                   onChanged(next);
                   readRoles();
-                  setSaid(copy.saved);
+                  say(copy.saved);
                   close();
                 }}
                 onCancel={close}
@@ -260,7 +261,7 @@ function People({ staff, onChanged, book, rolesFailed, onRoles }: PanelProps & R
         ) : (
           <EmptyState look="panel" line={copy.none} />
         )}
-        {said !== null && <Toast>{said}</Toast>}
+        {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
         {person !== null && (
           <PersonDrawer
             staff={staff}
@@ -274,7 +275,7 @@ function People({ staff, onChanged, book, rolesFailed, onRoles }: PanelProps & R
             }}
             onRemoved={() => {
               setOpen(null);
-              setSaid(copy.removed);
+              say(copy.removed);
             }}
           />
         )}

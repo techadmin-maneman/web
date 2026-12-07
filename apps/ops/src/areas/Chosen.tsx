@@ -13,6 +13,7 @@ import type { ServedPincode } from "../api.ts";
 import { areas } from "../content.ts";
 import { CheckPanel } from "@maneman/ui/CheckPanel";
 import { useAccess } from "../lib/access.ts";
+import { useSaid } from "../lib/said.ts";
 import { LaunchCheck } from "./ServedParts.tsx";
 import { ChosenForms, type ChosenForm } from "./Launches.tsx";
 import type { Asking } from "./useAreaSaves.ts";
@@ -92,7 +93,7 @@ export function ChosenBar(props: {
   readonly onClear: () => void;
 }) {
   const [open, setOpen] = useState<ChosenForm>(null);
-  const [said, setSaid] = useState<string | null>(null);
+  const [said, say] = useSaid();
   const [busy, once] = useOneAtATime();
   const count = props.chosen.length;
 
@@ -111,7 +112,7 @@ export function ChosenBar(props: {
         onPaused={props.onPaused}
         onClose={(done) => {
           setOpen(null);
-          setSaid(done);
+          say(done);
         }}
       />
     );
@@ -133,7 +134,7 @@ export function ChosenBar(props: {
         onStop={() => void stop()}
         onOpen={setOpen}
       />
-      {said !== null && <Toast>{said}</Toast>}
+      {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
     </Toolbar>
   );
 }

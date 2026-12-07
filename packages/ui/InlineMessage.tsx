@@ -25,7 +25,7 @@ export function InlineMessage({
   readonly ground?: "paper" | "ink";
   /** Where the screen sets it: its margins, never its colour or size. */
   readonly className?: string | undefined;
-  /** For a box whose error it is, by aria-describedby. */
+  /** For a box whose error it is, by aria-describedby, or to find it by. */
   readonly id?: string;
   /** Inside a row, beside its actions: a span, with no margin of its own. */
   readonly inline?: boolean;

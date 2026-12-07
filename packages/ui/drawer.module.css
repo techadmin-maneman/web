@@ -21,6 +21,8 @@
     margin: 0;
     padding: 0;
     overflow-y: auto;
+    /* What is brought into view stops clear of the head and the foot, which stay over it. */
+    scroll-padding-block: var(--sp-72);
     border: var(--hairline) solid var(--border-subtle);
     background: var(--surface);
     color: var(--on-surface);

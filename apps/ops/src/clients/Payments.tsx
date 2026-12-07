@@ -31,6 +31,7 @@ import {
 } from "../api.ts";
 import { clients } from "../content.ts";
 import { useAccess } from "../lib/access.ts";
+import { useSaid } from "../lib/said.ts";
 import styles from "./clients.module.css";
 import { RefundPayment } from "./RefundPayment.tsx";
 import { LinkStateCell, StateCell } from "./PaymentState.tsx";
@@ -285,7 +286,7 @@ function CreditSection({
 }) {
   const mayAdjust = useAccess().mayCall("POST /api/clients/{id}/credits");
   // What the last change left them with, said beside the balance once its drawer closes.
-  const [saved, setSaved] = useState<number | null>(null);
+  const [said, say] = useSaid();
   return (
     <Panel
       titleId="credits"
@@ -299,7 +300,7 @@ function CreditSection({
                 credits={credits}
                 onCredits={(changed) => {
                   onCredits(changed);
-                  setSaved(changed?.visits ?? 0);
+                  say(creditCopy.saved(changed?.visits ?? 0));
                   close();
                 }}
               />
@@ -311,7 +312,7 @@ function CreditSection({
       <div className={form.group}>
         <Balance credits={credits} />
       </div>
-      {saved !== null && <Toast>{creditCopy.saved(saved)}</Toast>}
+      {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
     </Panel>
   );
 }

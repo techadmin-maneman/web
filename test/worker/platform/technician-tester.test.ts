@@ -175,6 +175,29 @@ describe("clearing the technician tester", () => {
     expect(held).toEqual([{ place: "central", quantity: 5 }]);
   });
 
+  it("leaves a tool they sent on where it has since gone", async () => {
+    await env.DB.prepare(
+      `INSERT INTO consumables (code, name, unit, unit_cost, created_at, updated_at, tool)
+       VALUES ('clipper', 'Clipper', 'piece', 450000, ?1, ?1, 1)`,
+    )
+      .bind(NOW.toISOString())
+      .run();
+    await aTechnician({ id: OTHER, name: "Other Technician", initials: "OT" });
+    const written = { actor: { kind: "staff", id: "ops@maneman.in" }, requestId: "r-1", now: NOW } as const;
+    await addTools(env.DB, { code: "clipper", quantity: 1, cost: 450_000, boughtOn: "2026-09-01" }, written);
+    const [tool] = await allTools(env.DB);
+    for (const to of [TECHNICIAN, OTHER]) {
+      await moveTool(env.DB, tool?.id ?? "", { to, deliveryId: crypto.randomUUID() }, written);
+      const [sent] = await deliveriesTo(env.DB, to);
+      await receiveDelivery(env.DB, { kit: to, id: sent?.id ?? "", notReceived: [] }, written);
+    }
+    await loseTool(env.DB, tool?.id ?? "", { as: "retired", note: "Motor gone" }, written);
+
+    await clear();
+
+    expect(await allTools(env.DB)).toMatchObject([{ status: "retired", place: { id: OTHER } }]);
+  });
+
   // A hair profile is never deleted (docs/decisions/0106-a-clients-hair-profile.md), so what it points at stays.
   it("leaves a job a profile was taken at, its client and the technician, them inactive, and clears the rest", async () => {
     const at = NOW.toISOString();

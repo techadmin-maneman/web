@@ -253,6 +253,26 @@ describe("a tool found by its label", () => {
     await change("/lost", { note: "Left in an auto" });
     expect(await status()).toBe("lost");
   });
+
+  it("comes with everything that happened to it", async () => {
+    const { label } = await first();
+    await change("", REPAIR);
+    await change("", { in_repair: false });
+    await inImransKit();
+    await check({ have: [label], missing: [] });
+    await check({ have: [], missing: [label] });
+    const found = await job.opsGet(`/api/stock/units/${label}`);
+    const { history } = await found.json<{ history: { state: string; place_id: string }[] }>();
+    expect(history.map(({ state, place_id }) => [state, place_id])).toEqual([
+      ["held", "central"],
+      ["in_repair", "central"],
+      ["repaired", "central"],
+      ["in_transit", IMRAN],
+      ["held", IMRAN],
+      ["checked", IMRAN],
+      ["not_found", IMRAN],
+    ]);
+  });
 });
 
 describe("a technician's check of their tools", () => {
