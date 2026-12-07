@@ -6,6 +6,9 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { clearTester } from "../../../scripts/lib/technician-tester.ts";
 import { reportProblem } from "../../../src/domain/care/app-reports.ts";
+import { deliveriesTo, receiveDelivery, sendDelivery } from "../../../src/domain/inventory/kit-deliveries.ts";
+import { addTools, loseTool } from "../../../src/domain/inventory/tool-changes.ts";
+import { allTools, toolsWith } from "../../../src/domain/inventory/tools.ts";
 import { markDatabase, NOW } from "../helpers.ts";
 
 const TECHNICIAN = "44444444-4444-4444-8444-444444444444";
@@ -102,6 +105,58 @@ describe("clearing the technician tester", () => {
     await clear();
 
     expect([await left("no_show_disputes"), await left("no_show_cases"), await left("people")]).toEqual([0, 0, 0]);
+  });
+
+  it("clears what they asked for and were sent, a tool going back where it came from", async () => {
+    const at = NOW.toISOString();
+    await env.DB.batch([
+      env.DB.prepare(
+        `INSERT INTO consumables (code, name, unit, unit_cost, created_at, updated_at, tool)
+         VALUES ('clipper', 'Clipper', 'piece', 450000, ?1, ?1, 1)`,
+      ).bind(at),
+      env.DB.prepare(
+        "INSERT INTO kit_requests (id, technician_id, items, requested_at) VALUES ('request-1', ?1, '[]', ?2)",
+      ).bind(TECHNICIAN, at),
+    ]);
+    const written = { actor: { kind: "staff", id: "ops@maneman.in" }, requestId: "r-1", now: NOW } as const;
+    const bought = { code: "clipper", quantity: 3, cost: 450_000, boughtOn: "2026-09-01" };
+    expect(await addTools(env.DB, bought, written)).toEqual({ ok: true });
+    for (const kind of ["kit", "items"] as const) {
+      const sent = await sendDelivery(
+        env.DB,
+        {
+          id: crypto.randomUUID(),
+          technicianId: TECHNICIAN,
+          kind,
+          templateId: null,
+          requestId: null,
+          from: "central",
+          lines: [{ code: "clipper", quantity: kind === "kit" ? 2 : 1 }],
+        },
+        written,
+      );
+      expect(sent).toMatchObject({ ok: true });
+      const [first] = await deliveriesTo(env.DB, TECHNICIAN);
+      // The kit is received, and the items are still on their way.
+      if (kind === "kit")
+        await receiveDelivery(env.DB, { kit: TECHNICIAN, id: first?.id ?? "", notReceived: [] }, written);
+    }
+    const [lost] = await toolsWith(env.DB, TECHNICIAN);
+    await loseTool(env.DB, lost?.id ?? "", { as: "lost", note: "Left in an auto" }, written);
+    expect((await allTools(env.DB)).map((tool) => tool.status).sort()).toEqual(["in_use", "lost", "on_its_way"]);
+
+    await clear();
+
+    for (const table of ["kit_requests", "kit_deliveries", "stock_transfers", "technicians"])
+      expect(await left(table), table).toBe(0);
+    expect((await allTools(env.DB)).map(({ status, place }) => [status, place?.id])).toEqual([
+      ["spare", "central"],
+      ["spare", "central"],
+      ["spare", "central"],
+    ]);
+    expect(await env.DB.prepare("SELECT quantity FROM stock_balances WHERE place = 'central'").first()).toEqual({
+      quantity: 3,
+    });
   });
 
   // A hair profile is never deleted (docs/decisions/0106-a-clients-hair-profile.md), so what it points at stays.

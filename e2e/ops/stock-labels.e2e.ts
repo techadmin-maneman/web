@@ -5,7 +5,7 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { IMRAN, json, STOCK, type OpsReply } from "./fixtures.ts";
-import { open, posted, recording, ROOM, showView, withLot, withRoom } from "./stock-fixtures.ts";
+import { CLIPPER, open, posted, recording, ROOM, showView, withLot, withRoom, withTool } from "./stock-fixtures.ts";
 import { expectFingerLines } from "./finger-lines.ts";
 import { stock } from "../../apps/ops/src/content/stock.ts";
 import { stockTransit } from "../../apps/ops/src/content/stock-transit.ts";
@@ -128,6 +128,26 @@ test("prints a lot’s label for each of its boxes", async ({ page }) => {
   await expect
     .poll(printed)
     .toEqual(Array.from({ length: 3 }, () => "MM-LT-0000001-BTape stripsTS-0901 · Exp 31 Oct 2027"));
+});
+
+test("prints each tool’s own label", async ({ page }) => {
+  const piece = { lot_code: null, expires_on: null, labelled_at: "2026-09-21T06:30:00.000Z" };
+  const tools = {
+    ...UNITS,
+    consumable_code: CLIPPER.code,
+    units: [
+      { ...piece, code: "T-0002" },
+      { ...piece, code: "T-0001" },
+    ],
+  } satisfies OpsReply<"/api/stock/units">;
+  await open(page, { "GET /api/stock": json(withTool), "GET /api/stock/units": json(tools) });
+  const printed = await catchPrints(page);
+  await showView(page, stock.views.names.labels);
+  const labels = page.getByRole("region", { name: stockLabels.title });
+  await labels.getByLabel(stockLabels.item).selectOption({ label: CLIPPER.name });
+  await expect(labels.getByRole("rowheader")).toHaveText(["T-0002", "T-0001"]);
+  await labels.getByRole("button", { name: stockLabels.print(2) }).click();
+  await expect.poll(printed).toEqual([`T-0002${CLIPPER.name}`, `T-0001${CLIPPER.name}`]);
 });
 
 test("prints the labels alone on the page", async ({ page }) => {

@@ -4,18 +4,36 @@
 
 import { sqlLiteral } from "./sql-literal.ts";
 
+/** Their kit's stock and what they were sent, each place holding what it held before. */
+function clearStock(ids: string): string[] {
+  const transfers = `SELECT id FROM stock_transfers WHERE from_place IN (${ids}) OR to_place IN (${ids})`;
+  const movements = `SELECT id FROM stock_movements WHERE technician_id IN (${ids})
+       OR appointment_id IN (SELECT id FROM appointments WHERE technician_id IN (${ids}))
+       OR transfer_id IN (SELECT transfer_id FROM stock_movements WHERE technician_id IN (${ids}))
+       OR transfer_id IN (${transfers})`;
+  return [
+    // A job's use and what was used point at its events, and the kit's stock at the technician. A
+    // transfer goes with both its rows, so the central store holds what it held before it.
+    `DELETE FROM stock_lot_moves WHERE movement_id IN (${movements});`,
+    `DELETE FROM stock_movements WHERE id IN (${movements});`,
+    // The pieces they have, lost or have on their way, a tool among them, are back where they were sent from.
+    `UPDATE stock_units SET state = 'held', transfer_id = NULL, missed_at = NULL, place = COALESCE(
+       (SELECT t.from_place FROM stock_unit_events e JOIN stock_transfers t ON t.id = e.transfer_id
+        WHERE e.unit_id = stock_units.id AND t.to_place IN (${ids}) ORDER BY e.at, e.rowid LIMIT 1), 'central')
+     WHERE transfer_id IN (${transfers}) OR state IN ('held', 'missing', 'written_off') AND COALESCE(place,
+       (SELECT e.place FROM stock_unit_events e WHERE e.unit_id = stock_units.id AND e.place IS NOT NULL
+        ORDER BY e.at DESC, e.rowid DESC LIMIT 1)) IN (${ids});`,
+    `DELETE FROM stock_unit_events WHERE place IN (${ids});`,
+    `DELETE FROM stock_transfers WHERE id IN (${transfers});`,
+  ];
+}
+
 /** The statements that clear these test technicians and their clients, in the order they must run. */
 export function clearTester(technicianIds: readonly string[], personIds: readonly string[]): string[] {
   const ids = technicianIds.map(sqlLiteral).join(", ");
   const persons = personIds.map(sqlLiteral).join(", ") || "NULL";
   return [
-    // A job's use and what was used point at its events, and the kit's stock at the technician. A
-    // transfer goes with both its rows, so the central store holds what it held before it.
-    `DELETE FROM stock_lot_moves WHERE movement_id IN (SELECT id FROM stock_movements WHERE technician_id IN (${ids})
-       OR appointment_id IN (SELECT id FROM appointments WHERE technician_id IN (${ids})));`,
-    `DELETE FROM stock_movements WHERE technician_id IN (${ids})
-       OR appointment_id IN (SELECT id FROM appointments WHERE technician_id IN (${ids}))
-       OR transfer_id IN (SELECT transfer_id FROM stock_movements WHERE technician_id IN (${ids}));`,
+    ...clearStock(ids),
     `DELETE FROM consumables_used WHERE appointment_id IN (SELECT id FROM appointments WHERE technician_id IN (${ids}));`,
     // The client's dispute of a no-show's charge points at the case and at the client.
     `DELETE FROM no_show_disputes WHERE case_id IN (SELECT id FROM no_show_cases WHERE appointment_id IN
@@ -41,9 +59,6 @@ export function clearTester(technicianIds: readonly string[], personIds: readonl
     `DELETE FROM visit_positions WHERE technician_id IN (${ids});`,
     `DELETE FROM sos_alerts WHERE technician_id IN (${ids});`,
     `DELETE FROM kit_requests WHERE technician_id IN (${ids});`,
-    // What they were sent (docs/decisions/0376-tools-and-kits.md), which the stock's own transfers name.
-    `UPDATE stock_transfers SET delivery_id = NULL WHERE delivery_id IN
-       (SELECT id FROM kit_deliveries WHERE technician_id IN (${ids}));`,
     `DELETE FROM kit_deliveries WHERE technician_id IN (${ids});`,
     `DELETE FROM reschedule_requests WHERE technician_id IN (${ids});`,
     // Their alerts, written by the cron and by ops' changes to the jobs (docs/decisions/0250-guides-and-alerts.md).

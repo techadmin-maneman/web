@@ -808,6 +808,8 @@ export const settings = {
       from: "Retire from",
       question: (name: string, from: string) =>
         keptWhole(`Technicians can’t log ${name} from ${from}. Past jobs keep it.`),
+      toolQuestion: (name: string, from: string) =>
+        keptWhole(`${name} can’t be added or requested from ${from}. The ones you have stay.`),
     },
     usage: {
       title: "Expected use per visit",

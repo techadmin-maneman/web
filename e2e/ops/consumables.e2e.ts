@@ -240,6 +240,59 @@ test.describe("a consumable's record", () => {
   });
 });
 
+test.describe("a tool", () => {
+  const CLIPPER = {
+    ...CONSUMABLES.consumables[0],
+    code: "clipper",
+    name: "Cordless clipper",
+    unit: "piece",
+    tool: true,
+    sku: "piece",
+    sku_size: 1,
+    sku_cost: 450_000,
+    reorder_kit: null,
+    reorder_central: null,
+  };
+  const withTool = { ...CONSUMABLES, consumables: [...CONSUMABLES.consumables, CLIPPER] };
+  const tools = (page: Page) => page.getByRole("region", { name: copy.tools, exact: true });
+
+  test("is listed apart, its record its name and cost alone, and is no service’s to use", async ({ page }) => {
+    await open(page, { "GET /api/consumables": json(withTool) });
+    await expect(tools(page).getByRole("row").filter({ hasText: CLIPPER.name })).toContainText("Rs. 4,500");
+    await expect(page.getByRole("region", { name: copy.title, exact: true })).not.toContainText(CLIPPER.name);
+    await expect(tools(page)).not.toContainText("Tape strips");
+    await expect(page.getByRole("region", { name: copy.usage.title })).not.toContainText(CLIPPER.name);
+
+    const record = await recordOf(page, CLIPPER.name);
+    await expect(change(record, copy.rows.name)).toBeVisible();
+    await expect(change(record, copy.rows.cost)).toBeVisible();
+    await expect(record.getByRole("button", { name: EDITING.change })).toHaveCount(2);
+  });
+
+  test("is added by its name and cost", async ({ page }) => {
+    await open(page, { "POST /api/consumables": json(withTool) });
+    await expect(tools(page)).toContainText(copy.noTools);
+    await tools(page).getByRole("button", { name: copy.form.addTool }).click();
+    const add = page.getByRole("group", { name: copy.form.addTool });
+    await add.getByLabel(copy.form.name).fill(CLIPPER.name);
+    await add.getByLabel(copy.form.cost).fill("4500");
+    const sent = posted(page, "/api/consumables");
+    await add.getByRole("button", { name: copy.form.add, exact: true }).click();
+    expect((await sent).postDataJSON()).toEqual({ name: CLIPPER.name, tool: true, sku_cost: 450_000 });
+    await expect(page.getByRole("status").filter({ hasText: copy.form.added })).toBeVisible();
+    await expect(tools(page)).toContainText(CLIPPER.name);
+  });
+
+  test("is retired in words of its own: no visit logs it", async ({ page }) => {
+    await open(page, { "GET /api/consumables": json(withTool) });
+    const record = await recordOf(page, CLIPPER.name);
+    await record.getByRole("button", { name: copy.retireLabel(CLIPPER.name) }).click();
+    await expect(record.getByRole("form", { name: copy.retireLabel(CLIPPER.name) })).toContainText(
+      copy.retiring.toolQuestion(CLIPPER.name, "21 Sep 2027"),
+    );
+  });
+});
+
 test.describe("what each service uses", () => {
   test("reads each service's figures in a grid, and changes them a service at a time in a drawer", async ({ page }) => {
     await open(page, { "POST /api/service-usage": json(CONSUMABLES) });
