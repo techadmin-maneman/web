@@ -159,7 +159,7 @@ function useEarlyPress(within: { readonly current: HTMLElement | null }, ready: 
   }, [within, ready]);
 }
 
-/** The blocked camera's message, which Take a photo reads out as the focus comes back to it. */
+/** The blocked camera's message, read out as it shows, and with Take a photo. */
 const BLOCKED_ID = "try-camera-blocked";
 
 /** The ways to a photograph, and what becomes of it. */
@@ -169,11 +169,13 @@ function Ways(props: { hasCamera: boolean | null; blocked: boolean; onCamera: ()
   const offersCamera = props.hasCamera !== false;
   return (
     <div ref={ways} class={styles.ways}>
-      {props.blocked && (
-        <InlineMessage tone="note" id={BLOCKED_ID} className={styles.blocked}>
-          {tryOn.upload.blocked}
-        </InlineMessage>
-      )}
+      <div role="status">
+        {props.blocked && (
+          <InlineMessage tone="note" id={BLOCKED_ID} className={styles.blocked}>
+            {tryOn.upload.blocked}
+          </InlineMessage>
+        )}
+      </div>
       <div class={styles.actions}>
         {offersCamera && (
           <Button

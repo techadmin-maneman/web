@@ -39,9 +39,10 @@
 }
 
 /* Higher than the home page frames it: a short screen still shows the hair, whole. Its ground shows until it loads, so
-   the after photograph is never seen under "Before". */
+   the after photograph is never seen under "Before", and its description is left to a screen reader. */
 .photo {
   object-position: 50% 16%;
+  color: transparent;
   background: var(--compare-ground);
 }
 
