@@ -12,7 +12,7 @@ export const header = {
   navLabel: "Sections",
   nav: [
     { label: "What it is", href: "/#what" },
-    { label: "The range", href: "/#range" },
+    { label: "The range", href: "/hair-systems" },
     { label: "Questions", href: "/#faq" },
   ],
   /** The client app's sign-in, where the app answers (site/src/lib/app-link.ts). */
@@ -37,7 +37,7 @@ export const footer = {
       title: "Service",
       links: [
         { label: "What it is", href: "/#what" },
-        { label: "The range", href: "/#range" },
+        { label: "The range", href: "/hair-systems" },
         { label: "Try-on", href: "/try" },
         { label: "Questions", href: "/#faq" },
       ],
@@ -247,6 +247,8 @@ const rangeCells = (fact: keyof RangeFacts): [string, string, string, string] =>
 export const range = {
   title: "The range",
   intro: "Four hair systems, every one 100% real human hair. Your technician helps you choose.",
+  /** To the range's own page, /hair-systems. */
+  more: "See each one",
   products: [
     { name: "Mane Man Essential", short: "Essential" },
     { name: "Mane Man Active", short: "Active" },

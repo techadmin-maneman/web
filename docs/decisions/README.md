@@ -2,7 +2,7 @@
 
 Every decision this repository was built on, oldest first. A record says what was decided and why, and is not rewritten to say something else: a later record changes it, and says so in its own header (ADR 0001). **Changed by** gathers those later records, from either side, so an old record's reader knows to read on. How each part of the business works today, with the few records that still govern it, is on its page in [how it works](../how-it-works/README.md).
 
-This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0373. 0090 and 0091 and 0356 were taken for records never written, and stay unused.
+This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0374. 0090 and 0091 and 0356 were taken for records never written, and stay unused.
 
 ## By topic
 
@@ -329,6 +329,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 - [0360](0360-the-gurgaon-hero-shows-transformations.md) The Gurgaon hero shows transformations
 - [0364](0364-the-form-in-the-city-hero.md) The booking form in a city page's hero
 - [0371](0371-the-try-on-opens-on-one-screen.md) The try-on opens on one screen
+- [0373](0373-the-hair-system-pages.md) The hair systems' own pages
 
 ### The ops console
 
@@ -621,7 +622,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0212](0212-editing-in-place.md) | Editing in place | 2026-10-18 | accepted | [0313](0313-the-settings-screens-to-the-22-november-redesign.md), [0314](0314-change-everywhere-and-forms-in-a-grid.md) |
 | [0213](0213-the-sites-second-copy-round.md) | The site's second copy round | 2026-10-19 | accepted | [0263](0263-the-home-pages-order-and-bands.md), [0279](0279-one-rule-for-paying-and-the-tagline-as-written.md), [0346](0346-the-sites-visit-lengths.md) |
 | [0214](0214-from-the-site-into-the-app.md) | From the site into the app, and the look on the page | 2026-10-19 | accepted | [0217](0217-the-try-ons-photo-taken-and-looked-at.md), [0285](0285-every-site-booking-is-a-sign-in.md) |
-| [0215](0215-the-range-as-a-table.md) | The range as a table | 2026-10-19 | accepted |  |
+| [0215](0215-the-range-as-a-table.md) | The range as a table | 2026-10-19 | accepted | [0373](0373-the-hair-system-pages.md) |
 | [0216](0216-the-sites-polish-pass.md) | The site's polish pass | 2026-10-19 | accepted | [0262](0262-the-sites-typeface-and-palette.md), [0263](0263-the-home-pages-order-and-bands.md) |
 | [0217](0217-the-try-ons-photo-taken-and-looked-at.md) | The try-on's photo, taken and looked at; no question of where the hair loss is | 2026-10-19 | accepted | [0219](0219-one-line-consents.md) |
 | [0218](0218-refer-opens-at-the-first-consultation.md) | Refer opens at the first consultation | 2026-10-19 | accepted |  |
@@ -669,7 +670,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0260](0260-ratings.md) | Ratings | 2026-11-16 | accepted |  |
 | [0261](0261-razorpay-money-in-books.md) | Razorpay's money in Books, from payment to the bank | 2026-11-17 | accepted | [0274](0274-gst-on.md) |
 | [0262](0262-the-sites-typeface-and-palette.md) | The site's typeface and palette | 2026-11-17 | accepted | [0266](0266-the-sites-header-book-and-focus-ring.md) |
-| [0263](0263-the-home-pages-order-and-bands.md) | The home page's order and bands | 2026-11-17 | accepted | [0344](0344-call-beside-whatsapp-and-careers.md) |
+| [0263](0263-the-home-pages-order-and-bands.md) | The home page's order and bands | 2026-11-17 | accepted | [0344](0344-call-beside-whatsapp-and-careers.md), [0373](0373-the-hair-system-pages.md) |
 | [0264](0264-the-hero-restyled.md) | The hero, restyled | 2026-11-17 | accepted | [0353](0353-the-gurgaon-heros-wide-cut.md) |
 | [0265](0265-book-and-try-on-the-client-apps-look.md) | `/book` and `/try` on the client app's look | 2026-11-17 | accepted | [0269](0269-the-one-visits-note-on-book.md), [0371](0371-the-try-on-opens-on-one-screen.md) |
 | [0266](0266-the-sites-header-book-and-focus-ring.md) | The site's header Book and focus ring | 2026-11-17 | accepted |  |
@@ -778,3 +779,4 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0370](0370-the-site-books-only-a-start-time.md) | The site books only a start time | 2026-12-07 | accepted, on the owner's approval of 6 December 2026 |  |
 | [0371](0371-the-try-on-opens-on-one-screen.md) | The try-on opens on one screen | 2026-12-07 | accepted, on the owner's approval of 7 December 2026 |  |
 | [0372](0372-skus-and-supplier-gst.md) | Consumables are bought and sent in SKUs, and supplier bills carry GST | 2026-12-07 | accepted, on the owner's approval of 7 December 2026 |  |
+| [0373](0373-the-hair-system-pages.md) | The hair systems' own pages | 2026-12-07 | accepted, on the owner's approval of 7 December 2026 |  |

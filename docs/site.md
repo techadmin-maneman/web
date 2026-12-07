@@ -19,6 +19,7 @@ npm run check:site                                # type-checks the .astro templ
 | What                                      | Where                                                    |
 | ----------------------------------------- | -------------------------------------------------------- |
 | Every string and image name               | `site/src/content/site.ts`                               |
+| The hair systems' pages' words and images | `site/src/content/hair-systems.ts`                       |
 | Prices                                    | None: the site gives none (see "Prices")                 |
 | The design's placeholder material, frozen | `site/src/content/design-placeholders.ts`                |
 | Colours, sizes, spaces, fonts, icons      | `packages/brand` (shared with the Phase 2 apps)          |
@@ -102,7 +103,8 @@ The IDs go in `site/src/lib/analytics-ids.ts`, one set for each environment: a G
 ## Headers, budgets and fonts
 
 - **Headers.** The build writes `_headers`: the content security policy, HSTS, the referrer policy, and the camera allowed on `/try` only. Inline scripts and styles are allowed by hash, computed from the built pages, so nothing needs listing by hand. Never add a `style` attribute or a `data:` URL: the policy refuses both, and the browser tests fail.
-- **Lighthouse.** `npm run lighthouse` audits the local build's `/`, `/try`, `/book`, an invite (`/r/PREVIEW1`), a guide, `/areas`, `/privacy` and the 404, three times each, and the client and technician apps' first screens, against their budgets (`scripts/ci/lighthouse.ts`), and CI runs it after the browser tests. Reports go to `lighthouse/`.
+- **Lighthouse.** `npm run lighthouse` audits the local build's `/`, `/try`, `/book`, an invite (`/r/PREVIEW1`), `/areas/gurgaon`, `/hair-systems`, `/hair-systems/natural`, a guide, `/areas`, `/privacy` and the 404, three times each, and the client and technician apps' first screens, against their budgets (`scripts/ci/lighthouse.ts`), and CI runs it after the browser tests. Reports go to `lighthouse/`.
+- **A page's first paint.** The build joins each page's stylesheets into one file (`site/astro.config.ts`), since a page shows nothing until it has them all. An island a phone needs at once wakes after that paint (`client:drawn`, `site/src/lib/client-drawn.ts`), so its scripts never hold up the hero's picture.
 - **Fonts.** IBM Plex Sans alone, 400, 500 and 600, from `packages/brand/fonts-plex.css` (ADR 0262); the head preloads the three latin files. The site writes "Rs.", so it draws no ₹ and loads no latin-ext or Devanagari file.
 
 ## Going live in production

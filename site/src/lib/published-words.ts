@@ -16,6 +16,7 @@ const MODULES: Readonly<Record<string, string>> = {
   "src/content/site/tryon.ts": "tryon",
   "src/content/site/contact.ts": "contact",
   "src/content/guides.ts": "guides",
+  "src/content/hair-systems.ts": "hairSystems",
   "src/content/referral.ts": "referral",
   "src/content/service.ts": "service",
 };

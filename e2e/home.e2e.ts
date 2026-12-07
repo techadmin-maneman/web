@@ -68,9 +68,9 @@ test.describe("header", () => {
   test("scrolls a section link to its section, 72 px below the top", async ({ page }) => {
     test.skip(narrow(page.viewportSize()?.width), "the links are hidden below 760 px");
     await page.goto("/");
-    await page.locator("header").getByRole("link", { name: siteCopy.range.title }).click();
+    await page.locator("header").getByRole("link", { name: siteCopy.whatItIs.title }).click();
     await expect
-      .poll(() => page.evaluate(() => Math.round(document.getElementById("range")?.getBoundingClientRect().top ?? 0)))
+      .poll(() => page.evaluate(() => Math.round(document.getElementById("what")?.getBoundingClientRect().top ?? 0)))
       .toBe(72);
   });
 

@@ -5,8 +5,17 @@ import type { Page } from "@playwright/test";
 import * as siteCopy from "../site/src/content/site.ts";
 import { visit } from "./support.ts";
 
-/** The pages whose islands wait to be scrolled to, the try-on teaser's slider among them. */
-const SCROLLED_TO = ["/", "/areas/gurgaon", "/areas/noida"];
+/** The pages whose islands wait to be scrolled to, as the teaser's slider does, or for a phone, as the toggles do. */
+const SCROLLED_TO = [
+  "/",
+  "/areas/gurgaon",
+  "/areas/noida",
+  "/hair-systems",
+  "/hair-systems/essential",
+  "/hair-systems/active",
+  "/hair-systems/natural",
+  "/hair-systems/celebrity",
+];
 
 /** Opens a page, and waits for its islands unless they wait to be scrolled to: a ?state= screen shows as one wakes. */
 export async function openScreen(page: Page, path: string): Promise<void> {
@@ -18,6 +27,11 @@ export const PAGES = [
   "/",
   "/areas/gurgaon",
   "/areas/noida",
+  "/hair-systems",
+  "/hair-systems/essential",
+  "/hair-systems/active",
+  "/hair-systems/natural",
+  "/hair-systems/celebrity",
   "/try",
   "/book",
   "/privacy",

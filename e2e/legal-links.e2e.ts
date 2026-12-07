@@ -20,6 +20,8 @@ for (const path of [
   "/try?state=error",
   "/guides",
   "/guides/what-is-a-hair-system",
+  "/hair-systems",
+  "/hair-systems/active",
   "/areas",
   "/r/ROHIT123",
   "/stop",

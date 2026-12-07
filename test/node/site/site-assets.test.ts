@@ -1,6 +1,7 @@
 // The redesign reuses every asset the site has (docs/prompts/site-redesign.md, the brief's ruling 2), and the Gurgaon
-// page adds its clients' films (docs/decisions/0321-the-gurgaon-page.md): a picture or film added to site/src/assets,
-// or taken from it, fails here until the list changes with the material.
+// page adds its clients' films (docs/decisions/0321-the-gurgaon-page.md), the hair systems' pages their photographs
+// (docs/decisions/0373-the-hair-system-pages.md): a picture or film added to site/src/assets, or taken from it, fails
+// here until the list changes with the material.
 
 import { readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
@@ -24,6 +25,22 @@ const ASSETS = [
   "gurgaon-story-nitin.mp4",
   "gurgaon-transformation-poster.jpg",
   "gurgaon-transformation.mp4",
+  "hair-system-active-base.jpg",
+  "hair-system-active-hairline.jpg",
+  "hair-system-active-knots.jpg",
+  "hair-system-active.jpg",
+  "hair-system-celebrity-base.jpg",
+  "hair-system-celebrity-hairline.jpg",
+  "hair-system-celebrity-knots.jpg",
+  "hair-system-celebrity.jpg",
+  "hair-system-essential-base.jpg",
+  "hair-system-essential-hairline.jpg",
+  "hair-system-essential-knots.jpg",
+  "hair-system-essential.jpg",
+  "hair-system-natural-base.jpg",
+  "hair-system-natural-hairline.jpg",
+  "hair-system-natural-parting.jpg",
+  "hair-system-natural.jpg",
   "look-crew-cut.jpg",
   "look-french-crop.jpg",
   "look-quiff.jpg",
@@ -52,7 +69,7 @@ const ASSETS = [
 ];
 
 describe("the site's assets", () => {
-  it("are the redesign's and the Gurgaon films', no more and no fewer", () => {
+  it("are the redesign's, the Gurgaon films' and the hair systems', no more and no fewer", () => {
     expect(readdirSync("site/src/assets").sort()).toEqual(ASSETS);
   });
 });
