@@ -60,7 +60,6 @@ function MatterFields(props: { conversationId: string; onSent: (city: string) =>
           )}
         </Field>
       </div>
-      <Refused failed={failure} errors={copy.errors} boxes={["note"]} />
       <FormActions>
         <SubmitButton
           icon={ACTION_ICONS.send}
@@ -73,6 +72,7 @@ function MatterFields(props: { conversationId: string; onSent: (city: string) =>
         <CancelButton disabled={busy} onClick={props.onCancel} />
       </FormActions>
       <Missing id="city-matter-waits" what={note.trim() === "" ? WAITING_FOR.note : null} />
+      <Refused failed={failure} errors={copy.errors} boxes={["note"]} />
     </form>
   );
 }

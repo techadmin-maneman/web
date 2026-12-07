@@ -221,7 +221,6 @@ export function RaiseRecall({
           />
         )}
       </Field>
-      {failure !== null && <Refusal className={form.error} said={errorText(copy.errors, failure)} />}
       <FormActions>
         <Button
           icon={ACTION_ICONS.check}
@@ -242,6 +241,7 @@ export function RaiseRecall({
           {copy.confirmRaise}
         </Button>
       </FormActions>
+      {failure !== null && <Refusal className={form.error} said={errorText(copy.errors, failure)} />}
     </div>
   );
 }

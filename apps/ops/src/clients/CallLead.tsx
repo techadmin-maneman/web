@@ -116,7 +116,6 @@ function CallForm(props: { onTaken: (taken: { personId: string; known: boolean }
         />
         <ChannelPick value={channel} onChange={setChannel} />
       </div>
-      <Refused failed={failure} errors={foundUs.errors} boxes={["name", "mobile", "pincode"]} />
       <FormActions>
         <SubmitButton
           busy={busy}
@@ -128,6 +127,7 @@ function CallForm(props: { onTaken: (taken: { personId: string; known: boolean }
         <CancelButton disabled={busy} onClick={props.onCancel} />
       </FormActions>
       <Missing id="call-lead-missing" what={missing} />
+      <Refused failed={failure} errors={foundUs.errors} boxes={["name", "mobile", "pincode"]} />
     </form>
   );
 }

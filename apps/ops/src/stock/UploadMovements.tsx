@@ -224,7 +224,6 @@ function MovementsForm(props: {
           </Notice>
         )}
       </div>
-      <Refused failed={failure} errors={copy.errors} />
       <FormActions>
         <SubmitButton
           icon={ACTION_ICONS.upload}
@@ -237,6 +236,7 @@ function MovementsForm(props: {
         <CancelButton disabled={busy} onClick={props.onCancel} />
       </FormActions>
       <Missing id="movements-missing" what={waitsFor(read)} />
+      <Refused failed={failure} errors={copy.errors} />
     </form>
   );
 }

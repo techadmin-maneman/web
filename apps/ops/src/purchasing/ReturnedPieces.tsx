@@ -64,7 +64,6 @@ function WriteOffForm({
         </Field>
         <StockPhoto label={copy.photo.writeOff} photoId={photoId} onPhoto={setPhotoId} />
       </div>
-      {failure !== null && <Refusal className={form.error} said={errorText(copy.errors, failure)} />}
       <FormActions>
         <Button
           icon={ACTION_ICONS.trash}
@@ -84,6 +83,7 @@ function WriteOffForm({
         </Button>
         <CancelButton onClick={onCancel} />
       </FormActions>
+      {failure !== null && <Refusal className={form.error} said={errorText(copy.errors, failure)} />}
     </>
   );
 }

@@ -18,11 +18,12 @@ import {
   type OpsReply,
 } from "./fixtures.ts";
 import { IMRAN, READ_ROSTER, READ_WORK, pageOf } from "./technicians-fixtures.ts";
+import { expectTableFits } from "./table-fits.ts";
 import { EDITING } from "../../apps/ops/src/content/common.ts";
 import { states } from "../../packages/ui/words.ts";
 import { ROUTE_NEEDS } from "../../src/policy/console-routes.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
-import { rolesOf } from "./fixtures/whoami.ts";
+import { rolesOf, signedInLocally } from "./fixtures/whoami.ts";
 
 const words = opsCopy.technicians.payGrade;
 const add = opsCopy.technicians.add;
@@ -77,6 +78,27 @@ async function addNaveen(page: Page) {
   await form.getByRole("textbox", { name: opsCopy.technicians.fields.mobile }).fill("9810000007");
   return form;
 }
+
+// With Grade drawn, the roster's words ran past their columns on a tablet.
+test("keeps the roster's words to their columns on a tablet, a grade beneath the city and leave beneath the state", async ({
+  page,
+}) => {
+  const everyone = TECHNICIANS.technicians.map(({ id, name, city }, at) => ({
+    id,
+    name,
+    city,
+    grade_id: at === 0 ? SENIOR : null,
+  }));
+  await openWith(page, {
+    "GET /api/whoami": signedInLocally(["Gurgaon"]),
+    "GET /api/technician-pay": json({ ...PAY, technicians: everyone }),
+  });
+  await expect(page.getByRole("columnheader", { name: opsCopy.technicians.gradeColumn })).toBeVisible();
+  await expectTableFits(page, page.getByRole("table").first());
+  const row = (name: string) => page.getByRole("row").filter({ hasText: name });
+  await expect(row("Imran Qureshi").getByText(`${opsCopy.technicians.gradeColumn}: Senior`)).toBeVisible();
+  await expect(row("Sandeep Yadav").getByText(opsCopy.technicians.phone.leaveFrom("2 Oct"))).toBeVisible();
+});
 
 test("gives a new technician the grade chosen, once they are added", async ({ page }) => {
   await openWith(page, { [ADD]: json(TECHNICIAN_ADDED, 201), [gradeOf(TECHNICIAN_ADDED.id)]: json(PAY) });

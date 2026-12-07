@@ -228,11 +228,13 @@ export function OrderPanel({
   orders,
   order,
   onChanged,
+  onRead,
 }: {
   id: string;
   orders: Orders;
   order: Order;
   onChanged: (orders: Orders, said: string) => void;
+  onRead: (orders: Orders) => void;
 }) {
   const [printing, setPrinting] = useState(false);
   const [receiving, setReceiving] = useState(false);
@@ -281,6 +283,7 @@ export function OrderPanel({
         order={order}
         receiving={receiving}
         onChanged={onChanged}
+        onRead={onRead}
         onDone={() => {
           setReceiving(false);
         }}

@@ -2,7 +2,7 @@
 // every word here is ours. Only the Purchasing page reads it, loaded when it opens.
 
 import { amountOf, pluralOf, quantity } from "@maneman/web-kit/figures";
-import { changed, FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
+import { changed, FAILED, LATEST, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 
 /** "Rs. 650 a bottle"; a piece's, "Rs. 8,900 each". */
@@ -182,6 +182,14 @@ export const purchasing = {
     done: "Received. Print the labels on the Stock page.",
     close: "Close short",
     closed: "Closed short.",
+    /** What a receipt alone is refused for, or in words of its own. */
+    errors: {
+      lines: "At least one, and no more than was ordered.",
+      lot_code: "Up to 40 characters.",
+      expires_on: "Give a date.",
+      /** What its pieces failed, refused as every check had been switched off since. */
+      checks_off: `The checks have changed. ${LATEST}`,
+    },
   },
   receipts: {
     title: "Receipts",

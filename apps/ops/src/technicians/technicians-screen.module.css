@@ -1,5 +1,12 @@
 /* What ./TechniciansScreen.tsx alone draws; what it shares is in ./technicians.module.css. */
 
+/* The room the roster has, which Grade gives way by. Nothing here scrolls, so the heads stay in view down the page. */
+@media (min-width: 601px) {
+  .room {
+    container: table / inline-size;
+  }
+}
+
 /* Both lists' columns, the one switched off beneath at the same widths: the name and the city room for a long one, the
    three figures room for their heads, Leave room for "Away to 12 Nov", Status room for "In training". */
 /* Seven columns: Technician, City, Jobs, Average visit, On time, Leave, Status. */

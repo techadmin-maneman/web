@@ -154,12 +154,12 @@ function AddEvent({ cities, onAnswer }: { cities: readonly string[]; onAnswer: (
           error={refused("uplift_percent")}
         />
       </div>
-      <FormRefusal className={form.error} errors={copy.errors} failure={failure} boxes={EVENT_BOXES} />
       <FormActions>
         <Button icon={ACTION_ICONS.check} variant="primary" size="small" disabled={!ready} onClick={() => void add()}>
           {copy.save}
         </Button>
       </FormActions>
+      <FormRefusal className={form.error} errors={copy.errors} failure={failure} boxes={EVENT_BOXES} />
     </div>
   );
 }

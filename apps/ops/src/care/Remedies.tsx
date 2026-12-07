@@ -133,7 +133,6 @@ function RemedyFields(props: { personId: string; onGiven: (said: string) => void
           )}
         </Field>
       </div>
-      <Refused failed={failure} errors={copy.errors} boxes={["visits", "reason", "note"]} />
       <FormActions>
         <SubmitButton
           icon={ACTION_ICONS.gift}
@@ -146,6 +145,7 @@ function RemedyFields(props: { personId: string; onGiven: (said: string) => void
         <CancelButton disabled={busy} onClick={props.onCancel} />
       </FormActions>
       <Missing id="remedy-waits" what={note.trim() === "" ? WAITING_FOR.note : null} />
+      <Refused failed={failure} errors={copy.errors} boxes={["visits", "reason", "note"]} />
     </form>
   );
 }

@@ -86,6 +86,8 @@ export function Receiving(props: {
   receiving: boolean;
   onDone: () => void;
   onChanged: OnChanged;
+  /** The orders read again while the form is open. */
+  onRead: (orders: Orders) => void;
 }) {
   const { orders, order, onDone } = props;
   return (
@@ -99,6 +101,7 @@ export function Receiving(props: {
             onDone();
             props.onChanged(next, said);
           }}
+          onRead={props.onRead}
           onCancel={onDone}
         />
       )}

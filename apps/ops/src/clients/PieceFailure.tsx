@@ -31,6 +31,22 @@ type Reason = ClientPieces["failure_reasons"][number];
 
 const BOXES = ["failure_reason", "failed_on"];
 
+/** Why a piece failed, from the job sheet's list; none is picked to begin with. */
+function Reasons({ offered }: { offered: readonly Reason[] }) {
+  return (
+    <>
+      <option value="" disabled>
+        {copy.pickReason}
+      </option>
+      {offered.map((each) => (
+        <option key={each.code} value={each.code}>
+          {each.label}
+        </option>
+      ))}
+    </>
+  );
+}
+
 /** Mark failed's form, in its drawer beside the page. */
 function MarkForm(props: {
   readonly clientId: string;
@@ -60,7 +76,6 @@ function MarkForm(props: {
   return (
     <FormDrawer title={copy.title(props.piece.piece_code)} onClose={props.onCancel}>
       <form
-        className={form.fields}
         // The picker keeps to the fit and today; a day typed outside them is the API's to refuse, in our words.
         noValidate
         onSubmit={(event) => {
@@ -68,47 +83,42 @@ function MarkForm(props: {
           void mark();
         }}
       >
-        <Field label={copy.reason} error={boxError(copy.errors, failure, "failure_reason")}>
-          {(control) => (
-            <Select
-              {...control}
-              width="choice"
-              value={reason}
-              onChange={(event) => {
-                setReason(event.target.value);
-              }}
-            >
-              <option value="" disabled>
-                {copy.pickReason}
-              </option>
-              {props.reasons.map((each) => (
-                <option key={each.code} value={each.code}>
-                  {each.label}
-                </option>
-              ))}
-            </Select>
-          )}
-        </Field>
-        <Field label={copy.failedOn} error={boxError(copy.errors, failure, "failed_on")}>
-          {(control) => (
-            <DateInput
-              {...control}
-              value={on}
-              min={props.piece.fitted_at ?? undefined}
-              max={today}
-              onChange={(event) => {
-                setOn(event.target.value);
-              }}
-            />
-          )}
-        </Field>
-        <Refused failed={failure} errors={copy.errors} boxes={BOXES} />
+        <div className={form.fields}>
+          <Field label={copy.reason} error={boxError(copy.errors, failure, "failure_reason")}>
+            {(control) => (
+              <Select
+                {...control}
+                width="choice"
+                value={reason}
+                onChange={(event) => {
+                  setReason(event.target.value);
+                }}
+              >
+                <Reasons offered={props.reasons} />
+              </Select>
+            )}
+          </Field>
+          <Field label={copy.failedOn} error={boxError(copy.errors, failure, "failed_on")}>
+            {(control) => (
+              <DateInput
+                {...control}
+                value={on}
+                min={props.piece.fitted_at ?? undefined}
+                max={today}
+                onChange={(event) => {
+                  setOn(event.target.value);
+                }}
+              />
+            )}
+          </Field>
+        </div>
         <FormActions>
           <SubmitButton icon={ACTION_ICONS.triangleExclamationPoint} disabled={busy || reason === "" || on === ""}>
             {busy ? copy.marking : copy.mark}
           </SubmitButton>
           <CancelButton disabled={busy} onClick={props.onCancel} />
         </FormActions>
+        <Refused failed={failure} errors={copy.errors} boxes={BOXES} />
       </form>
     </FormDrawer>
   );
