@@ -26,12 +26,14 @@ const searchable = (text: string): boolean => /\p{L}.*\p{L}/u.test(text) || text
 function Chosen(props: { client: Found; busy: boolean; failure: Failure | null; onChange: () => void }) {
   return (
     <Field label={copy.client} error={boxError(copy.errors, props.failure, "client")}>
-      {() => (
+      {(control) => (
         <p className={styles.chosen}>
           {copy.chosen(props.client.name, props.client.mobile)}
           <Button
             icon={ACTION_ICONS.pencil}
             id={CHANGE_ID}
+            aria-describedby={control["aria-describedby"]}
+            aria-invalid={control["aria-invalid"]}
             variant="outline"
             size="small"
             disabled={props.busy}

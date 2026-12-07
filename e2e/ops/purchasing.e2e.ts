@@ -441,6 +441,15 @@ for (const [box, words] of [
   });
 }
 
+// Where the page was read with every check off and one is on since, no group of them is drawn to say it.
+test("says beneath the form that a receipt lacks what its pieces failed, with nothing to tick", async ({ page }) => {
+  const form = await receivingHair(page, [], {
+    "POST /api/purchase-orders/{id}/receipts": fails(400, "invalid_request", ["lines.0.qc_failed_points"]),
+  });
+  await form.getByRole("button", { name: copy.receive.send }).click();
+  await expect(form.getByText(copy.errors.qc_failed_points)).toBeInViewport();
+});
+
 // With every check switched off, the form asked for a point there was none to tick, and held the receipt for good.
 test("asks nothing of a hair system's failed pieces while ops check none of the points", async ({ page }) => {
   const form = await receivingHair(page, []);

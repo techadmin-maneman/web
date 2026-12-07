@@ -78,9 +78,13 @@ const EXTRA_BOXES = {
   duty: "duty_paise",
   clearing: "clearing_paise",
 };
-/** Every box the form draws, each line's by its place in the list: lines.2.lot_code. */
-const boxesOf = (order: Order): string[] => [
-  ...order.lines.flatMap((_, index) => Object.values(LINE_BOXES).map((box) => `lines.${String(index)}.${box}`)),
+/** Every box the form draws, each line's by its place in the list: lines.2.lot_code. `checking` as in receiptBody. */
+const boxesOf = (order: Order, checking: boolean): string[] => [
+  ...order.lines.flatMap((line, index) =>
+    Object.values(LINE_BOXES)
+      .filter((box) => box !== LINE_BOXES.points || (line.hair_system && checking))
+      .map((box) => `lines.${String(index)}.${box}`),
+  ),
   ...Object.values(EXTRA_BOXES).filter((box) => box !== EXTRA_BOXES.rate || order.currency !== "INR"),
 ];
 
@@ -338,7 +342,7 @@ export function ReceiveForm(props: {
         </Button>
         <CancelButton onClick={props.onCancel} />
       </FormActions>
-      <FormRefusal className={form.error} errors={copy.errors} failure={failure} boxes={boxesOf(order)} />
+      <FormRefusal className={form.error} errors={copy.errors} failure={failure} boxes={boxesOf(order, checking)} />
     </div>
   );
 }
