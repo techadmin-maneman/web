@@ -54,9 +54,16 @@
   .titleLine {
     display: flex;
     flex: 1;
+    flex-wrap: wrap;
     align-items: baseline;
+    align-content: center;
     gap: var(--sp-16);
     min-width: 0;
+  }
+
+  /* Over controls that take lines of their own, as far under the panel's edge as a title alone. */
+  .titleLine:has(> .title) {
+    min-height: calc(var(--sp-48) + var(--sp-4) - 2 * var(--sp-8) - var(--hairline));
   }
 
   .title {

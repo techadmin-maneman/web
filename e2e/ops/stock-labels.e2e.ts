@@ -87,6 +87,13 @@ test("opens a hair system’s labels after its delivery, the latest batch ticked
   await labels.getByRole("button", { name: stockLabels.printOneLabel("MM-ESS-0000002-C") }).click();
   await expect.poll(printed).toContain(`MM-ESS-0000002-C${HAIR.name}HS-1 · Exp 31 Mar 2028`);
   expect(await axeViolations(page)).toEqual([]);
+
+  // On a phone its two choices take lines of their own, and the title stands where a head of 52 px with no more would have it.
+  await page.setViewportSize({ width: 360, height: 740 });
+  const title = labels.getByRole("heading", { name: stockLabels.title });
+  const [head, words] = await Promise.all([labels.boundingBox(), title.boundingBox()]);
+  if (head === null || words === null) throw new Error("the labels are not drawn");
+  expect(words.y + words.height / 2 - head.y).toBeCloseTo(26.5, 0);
 });
 
 test("labels the pieces a place held before labels", async ({ page }) => {
