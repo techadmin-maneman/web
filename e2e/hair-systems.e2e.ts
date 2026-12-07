@@ -18,7 +18,10 @@ test("the home page, the header and the footer lead to the range, and the range 
   page,
 }) => {
   await page.goto("/");
-  await expect(page.locator('[data-section="range"] .lead a')).toHaveAttribute("href", "/hair-systems");
+  await page.locator('[data-section="range"] .lead a').click();
+  await expect(page).toHaveURL(/\/hair-systems#side-by-side$/);
+  await expect(page.getByRole("heading", { name: rangePage.sideBySide })).toBeInViewport();
+  await page.goto("/");
   await expect(page.locator("footer").getByRole("link", { name: siteCopy.range.title })).toHaveAttribute(
     "href",
     "/hair-systems",

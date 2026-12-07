@@ -31,7 +31,7 @@ const picks = [celebrity, active, natural, essential].filter((system) => system 
       <Cards priority />
     </div>
   </section>
-  <section class="band ground-cool" data-section="side-by-side">
+  <section id="side-by-side" class="band ground-cool" data-section="side-by-side">
     <div class="container">
       <h2 class="section-title">{rangePage.sideBySide}</h2>
       <Compare label={rangePage.sideBySide} columns={hairSystems.map((system) => system.name)} rows={rangeRows()} />
