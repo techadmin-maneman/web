@@ -43,10 +43,11 @@
 
 /*
  * The board draws no control on a tray job; the job is the control that places it. It fills its cell, so the jobs on
- * a row end on one rule however many lines each has.
+ * a row end on one rule however many lines each has, and start on one line.
  */
 .trayJob {
-  display: block;
+  display: flex;
+  flex-direction: column;
   width: 100%;
   height: 100%;
   padding: var(--sp-12) var(--sp-16);

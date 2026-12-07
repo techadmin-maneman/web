@@ -124,13 +124,23 @@ test("draws no tray with nothing unassigned, and a full one beneath the board, a
   await expect(page.getByRole("complementary", { name: opsCopy.dispatch.tray.title })).toHaveCount(0);
 
   await open(page);
-  const tray = await page.getByRole("complementary", { name: opsCopy.dispatch.tray.title }).boundingBox();
+  const unassigned = page.getByRole("complementary", { name: opsCopy.dispatch.tray.title });
+  const tray = await unassigned.boundingBox();
   const board = await page.getByRole("table").first().boundingBox();
   const main = await page.getByRole("main").boundingBox();
   if (tray === null || board === null || main === null) throw new Error("the tray or the board is not drawn");
   expect(tray.y).toBeGreaterThan(board.y);
   expect(tray.x).toBeLessThan(board.x + board.width / 2);
   expect(tray.width).toBeGreaterThan(main.width * 0.9);
+  // Every job's words start as high in its cell, however many lines each has.
+  const starts = await unassigned.getByRole("listitem").evaluateAll((jobs) =>
+    jobs.map((job) => {
+      const words = job.querySelector("button > *")?.getBoundingClientRect().top ?? 0;
+      return Math.round(words - job.getBoundingClientRect().top);
+    }),
+  );
+  expect(starts.length).toBeGreaterThan(1);
+  expect(new Set(starts).size).toBe(1);
 });
 
 // At 1280 wide and 200% zoom the days shrank to 15 px and the navigation ran off the page.
