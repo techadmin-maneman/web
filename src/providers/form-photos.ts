@@ -3,6 +3,7 @@
 // as the browser makes one sent on the site.
 
 import { MAX_FORM_PHOTO_BYTES } from "../config/look-form.ts";
+import { cappedBody } from "../lib/capped-body.ts";
 import type { Logger } from "../log.ts";
 import { streamOf } from "./cards.ts";
 import { vendorFetch, VendorUnreachable } from "./vendor-fetch.ts";
@@ -41,14 +42,8 @@ export function createFormPhotos(
       const response = await vendorFetch(deps, call, url, { redirect: "manual" });
       if (response instanceof VendorUnreachable) return unfetched(response.reason);
       if (!response.ok) return unfetched(`HTTP ${String(response.status)}`);
-      const most = MAX_FORM_PHOTO_BYTES + LOCK_BYTES;
-      if (Number(response.headers.get("Content-Length") ?? "0") > most) {
-        await response.body?.cancel();
-        return unfetched("too large");
-      }
       try {
-        const bytes = new Uint8Array(await response.arrayBuffer());
-        return bytes.byteLength > most ? unfetched("too large") : bytes;
+        return (await cappedBody(response, MAX_FORM_PHOTO_BYTES + LOCK_BYTES)) ?? unfetched("too large");
       } catch (error) {
         return unfetched(error instanceof Error ? error.name : "error");
       }

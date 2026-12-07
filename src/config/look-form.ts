@@ -55,9 +55,9 @@ interface LookWords {
     readonly unread: string;
   };
   readonly way: { readonly title: string; readonly heading: string; readonly body: string; readonly done: string };
-  /** The number has had its look: "{days}" is how often it gets one. */
+  /** The number has had its look, and how often it gets one: "{days}" is how many days apart, where that is more than one. */
   readonly sent: string;
-  readonly oncePer: string;
+  readonly oncePer: { readonly day: string; readonly days: string };
   readonly tooMany: string;
   /** In the chat, with the look: "{look}" is its name. */
   readonly result: string;
@@ -110,7 +110,7 @@ export const LOOK_WORDS: Readonly<Record<ChatLanguage, LookWords>> = {
       done: "Done",
     },
     sent: "Your look has already been sent.",
-    oncePer: "One look every {days} days.",
+    oncePer: { day: "One look a day.", days: "One look every {days} days." },
     tooMany: "This number is out of tries for today. Try again tomorrow.",
     result: "Here’s your new look: {look}.\nAn illustration, not a photo of a result.",
     failed: {
@@ -164,22 +164,22 @@ export const LOOK_WORDS: Readonly<Record<ChatLanguage, LookWords>> = {
       done: "ठीक है",
     },
     sent: "आपका लुक भेजा जा चुका है।",
-    oncePer: "{days} दिन में एक ही लुक मिलता है।",
+    oncePer: { day: "दिन में एक ही लुक मिलता है।", days: "{days} दिन में एक ही लुक मिलता है।" },
     tooMany: "इस नंबर से आज की कोशिशें पूरी हो चुकी हैं। कल फिर कोशिश करें।",
     result: "यह रहा आपका नया लुक: {look}।\nयह एक चित्रण है, नतीजे की फ़ोटो नहीं।",
     failed: {
       photo_unreadable: UNUSABLE.hi,
       photo_invalid_file: UNUSABLE.hi,
-      no_face: ["आपका चेहरा साफ़ नहीं दिखा।", "अच्छी रोशनी में, सामने से ली गई फ़ोटो भेजें।"],
-      no_shoulders: ["हमें आपके कंधे भी दिखने चाहिए।", "ऐसी फ़ोटो भेजें जिसमें सिर और कंधे दोनों दिखें।"],
+      no_face: ["आपका चेहरा साफ़ नहीं दिखा।", "अच्छी रोशनी में, सामने से फ़ोटो लें।"],
+      no_shoulders: ["हमें आपके कंधे भी दिखने चाहिए।", "ऐसी फ़ोटो चुनें जिसमें सिर और कंधे दोनों दिखें।"],
       face_angle: ["कैमरे की ओर सीधा देखें।", "फिर दोबारा फ़ोटो लें।"],
-      several_people: ["फ़ोटो में सिर्फ़ आप हों।", "ऐसी फ़ोटो भेजें जिसमें कोई और न हो।"],
-      not_styleable: ["इस फ़ोटो पर लुक नहीं बन पाया।", "कोई दूसरी फ़ोटो भेजें।"],
-      refused: ["कोई दूसरी फ़ोटो भेजें।", "यह फ़ोटो काम नहीं आएगी।"],
+      several_people: ["फ़ोटो में सिर्फ़ आप हों।", "ऐसी फ़ोटो चुनें जिसमें कोई और न हो।"],
+      not_styleable: ["इस फ़ोटो पर लुक नहीं बन पाया।", "कोई दूसरी फ़ोटो चुनें।"],
+      refused: ["कोई दूसरी फ़ोटो चुनें।", "यह फ़ोटो काम नहीं आएगी।"],
       render_failed: ["इस बार लुक नहीं बन पाया।", "फिर कोशिश करें, या मुफ़्त कंसल्टेशन बुक करके खुद देखें।"],
       busy: ["ट्राई-ऑन अभी व्यस्त है।", "कुछ मिनट बाद फिर कोशिश करें, या कंसल्टेशन बुक करके खुद देखें।"],
       unavailable: ["ट्राई-ऑन अभी बंद है।", "मुफ़्त कंसल्टेशन बुक करें और असली लुक देखें।"],
     },
-    another: "दूसरी फ़ोटो भेजें",
+    another: "दूसरी फ़ोटो चुनें",
   },
 };

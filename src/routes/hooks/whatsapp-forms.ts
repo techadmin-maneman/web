@@ -13,7 +13,7 @@ import { webhookRefused, webhookTaken } from "../../domain/platform/hook-alerts.
 import { answerBookingForm, bookingFormOpens } from "../../domain/whatsapp/booking-form.ts";
 import { holderOf } from "../../domain/whatsapp/form-token.ts";
 import { answerLookForm, lookFormOpens } from "../../domain/whatsapp/look-form.ts";
-import { cappedBody } from "../../http/capped-body.ts";
+import { cappedBody } from "../../lib/capped-body.ts";
 import type { App, AppEnv } from "../../http/context.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
 import { bookingFormContext, lookFormContext } from "../../http/whatsapp-form.ts";

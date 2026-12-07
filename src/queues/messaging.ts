@@ -449,7 +449,8 @@ async function sendInChat(
 ): Promise<SendResult | null> {
   if (inChat === undefined || deps.messaging.buttons === undefined) return null;
   const result = await deps.messaging.buttons(to, { ...inChat, ...(picture === undefined ? {} : { picture }) });
-  return result.ok || result.transient || result.bridgeDown === true ? result : null;
+  const refused = !result.ok && !result.transient && result.bridgeDown !== true && result.unconfirmed !== true;
+  return refused ? null : result;
 }
 
 /** The provider's answer. A throw, minting the image's link or sending, is a failure worth trying again. */

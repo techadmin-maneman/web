@@ -23,7 +23,7 @@ import { tryOnStopped } from "../platform/alerts.ts";
 import { withinCeiling } from "../platform/ceilings.ts";
 import { enqueue } from "../platform/enqueue.ts";
 import { putCounted } from "../platform/storage-meter.ts";
-import { isSpent, takeOne } from "../sign-in/rate-limit.ts";
+import { isSpent, takeOne, type CountedAt } from "../sign-in/rate-limit.ts";
 import { copyKey } from "./kept-try-ons.ts";
 import { checkCopy, checkPhoto } from "./photo.ts";
 import { startLook } from "./start-look.ts";
@@ -70,26 +70,39 @@ const COPY = { longSide: MAX_SIDE_PX, quality: 75 } as const;
 const windowStart = ({ now, lookDays }: Pick<WhatsappLookContext, "now" | "lookDays">): Date =>
   new Date(now.getTime() - lookDays * DAY_MS);
 
-/** Why a number gets no look now; null where it does. */
-export async function whyNoLook(
-  context: Pick<WhatsappLookContext, "now" | "lookDays"> & { readonly db: D1Database; readonly settings: Settings },
-  mobileE164: string,
-): Promise<"unavailable" | "sent" | "on_its_way" | null> {
-  const { db, settings } = context;
-  if (!tryOnRuns(settings.messaging, await tryOnStopped(db))) return "unavailable";
-  const state = await lookSince(db, mobileE164, windowStart(context));
-  if (state === null) return null;
-  return state === "ready" || state === "expired" ? "sent" : "on_its_way";
+/** What a number may have of the try-on in a day: photographs looked at, looks asked for, and looks sent. */
+const DAILY = ["tryon:form_photo:mobile", "tryon:claim:mobile", "message:result:mobile"] as const;
+
+/** Whether the number is out of tries for the day. Counts nothing. */
+export async function isOutOfTries(db: D1Database, mobileE164: string, at: CountedAt): Promise<boolean> {
+  const number = await mobileHashOf(at.settings.ipHashSalt, mobileE164);
+  const spent = await Promise.all(DAILY.map((scope) => isSpent(db, scope, number, at)));
+  return spent.includes(true);
 }
 
-/** Whether the number is out of tries for the day, or everyone is; a try of its own counted where neither is. */
-async function outOfTries(context: WhatsappLookContext, mobileE164: string): Promise<LookStopped | null> {
-  const { env, settings, alert, now } = context;
-  const at = { now, settings };
-  const number = await mobileHashOf(settings.ipHashSalt, mobileE164);
-  if (await isSpent(env.DB, "message:result:mobile", number, at)) return "too_many";
-  if (!(await takeOne(env.DB, "tryon:claim:mobile", number, at))) return "too_many";
-  return (await withinCeiling(env.DB, alert, "upload", at)) ? null : "busy";
+/** Why a number gets no look now; null where it does. */
+export async function whyNoLook(
+  context: Pick<WhatsappLookContext, "now" | "lookDays" | "settings"> & { readonly db: D1Database },
+  mobileE164: string,
+): Promise<"unavailable" | "sent" | "on_its_way" | "too_many" | null> {
+  const { db, settings } = context;
+  if (!tryOnRuns(settings.messaging, await tryOnStopped(db))) return "unavailable";
+  const look = await lookSince(db, mobileE164, windowStart(context));
+  if (look === null) return (await isOutOfTries(db, mobileE164, context)) ? "too_many" : null;
+  return look.state === "ready" || look.state === "expired" ? "sent" : "on_its_way";
+}
+
+/** One of the number's photographs for the day counted, and one of everyone's; why not, where either is spent. */
+async function countPhoto(context: WhatsappLookContext, number: string): Promise<LookStopped | null> {
+  const { env, alert } = context;
+  if (!(await takeOne(env.DB, "tryon:form_photo:mobile", number, context))) return "too_many";
+  return (await withinCeiling(env.DB, alert, "upload", context)) ? null : "busy";
+}
+
+/** What asking for a look comes to while the number's is being made: null where it is the same look. */
+async function whileMaking(context: WhatsappLookContext, look: WhatsappLook): Promise<LookStopped | null> {
+  const made = await lookSince(context.env.DB, look.mobileE164, windowStart(context));
+  return made?.preset === look.preset ? null : "on_its_way";
 }
 
 /** The photograph, as the try-on takes one; why not, where it did not reach us or is none we can use. */
@@ -181,18 +194,22 @@ async function claim(context: WhatsappLookContext, look: WhatsappLook, job: JobR
 
 /** Makes the look; why not, where it cannot. */
 export async function makeWhatsappLook(context: WhatsappLookContext, look: WhatsappLook): Promise<LookStopped | null> {
-  const { env } = context;
+  const { env, settings } = context;
   const stopped = await whyNoLook({ ...context, db: env.DB }, look.mobileE164);
+  if (stopped === "on_its_way") return whileMaking(context, look);
   if (stopped !== null) return stopped;
-  const limited = await outOfTries(context, look.mobileE164);
+  const number = await mobileHashOf(settings.ipHashSalt, look.mobileE164);
+  const limited = await countPhoto(context, number);
   if (limited !== null) return limited;
   const photo = await photoOf(context, look.photo);
   if (typeof photo === "string") return photo;
+  // A try is a photograph we can use: one that does not reach us, or that we cannot read, costs none.
+  if (!(await takeOne(env.DB, "tryon:claim:mobile", number, context))) return "too_many";
   const job = await jobOf(context, look, photo);
   await claim(context, look, job);
   const start = { ...context, db: env.DB, renderQueue: env.RENDER_QUEUE };
   const started = await startLook(start, job.id, { preset: look.preset }, windowStart(context));
   await context.later(keepCopy(context, job.id, photo));
   if (started === "busy") return "busy";
-  return started === "queued" ? null : "on_its_way";
+  return started === "queued" ? null : whileMaking(context, look);
 }

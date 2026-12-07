@@ -71,7 +71,15 @@ export type ConsentSource = (typeof CONSENT_SOURCES)[number];
 /** The replies that mean stop, as isStopReply reads them: in capitals, punctuation gone. */
 const STOP_REPLIES = new Set(["STOP", "STOP ALL", "UNSUBSCRIBE"]);
 /** The same in Hindi, the last in the words of the link that stops our messages (HINDI_BUTTONS, ../config/hindi-templates.ts). */
-const HINDI_STOP_REPLIES = new Set(["स्टॉप", "बंद करें", "बंद करो", "मैसेज बंद करें", "ये मैसेज बंद करें"]);
+const HINDI_STOP_REPLIES = new Set([
+  "स्टॉप",
+  "बंद करें",
+  "बन्द करें",
+  "बंद करो",
+  "बन्द करो",
+  "मैसेज बंद करें",
+  "ये मैसेज बंद करें",
+]);
 
 /** Whether a WhatsApp reply asks us to stop: "stop", "Stop." or "STOP!" on its own, never a sentence with it in. */
 export function isStopReply(text: string): boolean {
@@ -79,7 +87,8 @@ export function isStopReply(text: string): boolean {
     .toUpperCase()
     .replace(/[^A-Z]+/g, " ")
     .trim();
-  const hindi = text.replace(/[^\p{Script=Devanagari}]+/gu, " ").trim();
+  // The words of every script are kept: "booking बंद करें" asks to cancel a booking.
+  const hindi = text.match(/[\p{L}\p{N}][\p{L}\p{M}\p{N}]*/gu)?.join(" ") ?? "";
   return STOP_REPLIES.has(words) || HINDI_STOP_REPLIES.has(hindi);
 }
 

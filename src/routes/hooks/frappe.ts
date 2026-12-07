@@ -13,7 +13,7 @@ import { applyFrappeLeave } from "../../domain/hr/leave-pull.ts";
 import { postHeardPayroll, postPayout } from "../../domain/hr/payroll-post.ts";
 import { webhookRefused, webhookTaken } from "../../domain/platform/hook-alerts.ts";
 import { afterResponse } from "../../http/after-response.ts";
-import { cappedBody } from "../../http/capped-body.ts";
+import { cappedBody } from "../../lib/capped-body.ts";
 import type { App, AppEnv } from "../../http/context.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
 import { hrContext } from "../../http/hr-push.ts";

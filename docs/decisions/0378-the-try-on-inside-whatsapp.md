@@ -23,12 +23,16 @@ to the same chat. The owner approved the try-on without leaving WhatsApp, in Eng
    We fetch it from WhatsApp's servers alone, open it, and have Cloudflare Images make it the size the try-on takes and
    a small copy, as the browser does on the site. One we cannot use leaves nothing behind.
 3. **It is the site's try-on from there:** the same job, lead, limits and 14 days, and one look per number in the days ops
-   set. There is no visitor and no address to count, so the number's own daily tries hold it.
+   set. There is no visitor and no address to count, so the number is: ten photographs a day, and of those we can use, the
+   tries the site gives it. A number out of them is told so when it asks for the form, at its photograph, and where its
+   last look fails, with Book and Talk to us.
 4. **What it agrees to.** The photo's line is the form's only one, so it is the agreement to the look being sent as well, under
    notices of its own: `whatsapp-look-v1`, and the two lines' Hindi. They link to the section `gate-v8` does, so a
-   look sent here is shared with Meta and Google as one from the site is ([0362](0362-tryon-look-shared.md)).
-5. **The look comes back in the chat,** its picture with Book consultation and Talk to us beneath it. Where they last wrote more than a day
-   ago, or WhatsApp refuses that, the approved template goes in its place.
+   look sent here is shared with Meta as one from the site is ([0362](0362-tryon-look-shared.md)). Google is told of none,
+   since there is no visitor of the site's to tell it of.
+5. **The look comes back in the chat,** its picture with Book consultation and Talk to us beneath it. Where they last wrote
+   more than a day ago, or MSG91 refuses that as it is sent, the approved template goes in its place. Where MSG91 does not
+   answer in time, nothing does, as the look may have gone.
 6. **A look that fails is told in the chat:** what was wrong and Try another photo, or that it was our fault, with the way to
    try again or book. From the site the page says it, as before.
 7. **A second look.** Someone who has had theirs, or whose look is being made, is told so, with Book and Talk to us, in
@@ -42,4 +46,6 @@ to the same chat. The owner approved the try-on without leaving WhatsApp, in Eng
 - WhatsApp keeps its locked copy of the photograph for up to 20 days, which we cannot shorten (`docs/open-points.md`,
   item 194).
 - A press whose answer is lost is answered the same when it is pressed again: one look is made.
+- A picture sent in the chat itself is not read, as before: the form is where the try-on's notice is agreed to. Its words
+  say to take or choose a photo, and its button opens the form.
 - The form is drawn by WhatsApp, in its own type and colours, so it is not our design system's.

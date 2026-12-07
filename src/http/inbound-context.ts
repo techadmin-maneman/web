@@ -46,7 +46,7 @@ export function inboundContext(c: Context<AppEnv>): InboundContext {
       const days = (await opsInputs(c)).tryonLookDays;
       const why = await whyNoLook({ db: c.env.DB, settings, now: c.var.deps.now(), lookDays: days }, mobileE164);
       if (why === "unavailable") return null;
-      return why === null ? sentForm(c, id, { form: "look", mobileE164, language }) : { had: why, days };
+      return why === null ? sentForm(c, id, { form: "look", mobileE164, language }) : { noLook: why, days };
     },
     queue: (messageId) => queueMessage(c, messageId),
     log: c.var.log,

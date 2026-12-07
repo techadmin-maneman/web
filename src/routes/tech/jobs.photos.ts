@@ -17,7 +17,7 @@ import {
   type PhotoSlot,
 } from "../../domain/field/tech-photos.ts";
 import { type Phase } from "../../domain/field/visit-photos.ts";
-import { cappedBody } from "../../http/capped-body.ts";
+import { cappedBody } from "../../lib/capped-body.ts";
 import { refuse } from "../../http/errors.ts";
 import { technicianOf } from "../../http/technician-session.ts";
 import { takesStep } from "../../policy/in-job-steps.ts";

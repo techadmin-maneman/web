@@ -102,7 +102,7 @@ async function takeLook(context: LookFormContext, asked: Of<"look">): Promise<Lo
       photo: { url: photo.cdn_url, lock: photo.encryption_metadata },
     });
     if (why === null) return { ok: true, body: {} };
-    return { ok: false, answer: why === "on_its_way" ? ON_ITS_WAY : stays(stoppedWords(context, why)) };
+    return { ok: false, answer: stays(stoppedWords(context, why)) };
   });
   if (run === null) return stays(FORM_WORDS[context.holder.language].failed);
   return run.outcome.ok ? ON_ITS_WAY : run.outcome.answer;

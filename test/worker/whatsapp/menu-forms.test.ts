@@ -105,7 +105,7 @@ const LOOK_LINK = { kind: "link", title: "See your new look", url: "http://local
 async function hadLook(state: string): Promise<void> {
   await insertPerson("p1", MOBILE);
   const claimed = new Date(NOW.getTime() - 3 * 24 * 60 * 60_000).toISOString();
-  await insertJob({ id: crypto.randomUUID(), person_id: "p1", state, claimed_at: claimed });
+  await insertJob({ id: crypto.randomUUID(), person_id: "p1", state, claimed_at: claimed, preset: "quiff" });
 }
 
 beforeEach(async () => {
@@ -240,7 +240,7 @@ describe("the WhatsApp menu's See your new look, with a form to see it in", () =
     },
   );
 
-  it.each([["Try another photo"], ["दूसरी फ़ोटो भेजें"]])("sends it for %s, reported as words", async (text) => {
+  it.each([["Try another photo"], ["दूसरी फ़ोटो चुनें"]])("sends it for %s, reported as words", async (text) => {
     await choosesHindi();
     await arrives({ text });
     expect(sent.at(-1)?.buttons).toMatchObject({ kind: "form", formId: "look-hi" });
@@ -274,6 +274,33 @@ describe("the WhatsApp menu's See your new look, with a form to see it in", () =
     await pressesLook();
     expect(sent.at(-1)).toEqual({ text, buttons: { kind: "replies", replies: IN_HINDI } });
   });
+
+  it.each([
+    [1, "Your look has already been sent.\nOne look a day."],
+    [2, "Your look has already been sent.\nOne look every 2 days."],
+  ])("says how often they get one, where that is every %i", async (days, text) => {
+    await env.DB.prepare(
+      "INSERT INTO ops_settings (name, value, set_by, set_at) VALUES ('tryon_look_days', ?1, 'ops', '2026-09-01T00:00:00.000Z')",
+    )
+      .bind(String(days))
+      .run();
+    await hadLook("ready");
+    await env.DB.prepare("UPDATE tryon_jobs SET claimed_at = ?1").bind(NOW.toISOString()).run();
+    await pressesLook();
+    expect(sent[0]?.text).toBe(text);
+  });
+
+  it.each([
+    ["en", "This number is out of tries for today. Try again tomorrow.", BOOK_AND_TALK],
+    ["hi", "इस नंबर से आज की कोशिशें पूरी हो चुकी हैं। कल फिर कोशिश करें।", IN_HINDI],
+  ])(
+    "says so where they are out of tries for the day, with Book and Talk to us (%s)",
+    async (language, text, replies) => {
+      if (language === "hi") await choosesHindi();
+      await pressesLook({}, { tryon: { ...LOCAL_SETTINGS.tryon, claimMobileDailyLimit: 0 } });
+      expect(sent.at(-1)).toEqual({ text, buttons: { kind: "replies", replies } });
+    },
+  );
 
   it("sends the form again after a look that failed", async () => {
     await hadLook("failed");

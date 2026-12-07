@@ -18,7 +18,7 @@ import {
   type MenuPress,
 } from "../../config/whatsapp-menu.ts";
 import type { CareHours } from "../../policy/care-hours.ts";
-import { lookHadWords } from "../../policy/look-words.ts";
+import { noLookWords } from "../../policy/look-words.ts";
 import { isMessageHeldBack } from "../../policy/staging-test-records.ts";
 import {
   cameFor,
@@ -47,8 +47,8 @@ export interface MenuContext {
   readonly menuOn: () => Promise<boolean>;
   /** The booking form inside WhatsApp; null where there is none for them. */
   readonly bookingForm: (mobileE164: string, language: ChatLanguage) => Promise<MenuForm | null>;
-  /** The try-on form inside WhatsApp, or the look they have had already; null where there is neither. */
-  readonly lookForm: (mobileE164: string, language: ChatLanguage) => Promise<MenuForm | LookHad | null>;
+  /** The try-on form inside WhatsApp, or why they get no look now; null where there is neither. */
+  readonly lookForm: (mobileE164: string, language: ChatLanguage) => Promise<MenuForm | NoLook | null>;
 }
 
 /** A form inside WhatsApp, by its ID, and the token to send it with. */
@@ -57,9 +57,9 @@ interface MenuForm {
   readonly token: string;
 }
 
-/** A number's look, sent or on its way, and the days between one and the next. */
-interface LookHad {
-  readonly had: "sent" | "on_its_way";
+/** Why a number gets no look now, and the days between one look and the next. */
+interface NoLook {
+  readonly noLook: "sent" | "on_its_way" | "too_many";
   readonly days: number;
 }
 
@@ -154,8 +154,8 @@ async function messageOf(
 }
 
 /**
- * Book's or See your new look's answer inside WhatsApp: its form, with their name filled in; or the look they have had
- * already. Null where there is neither, and the answer is the site's page.
+ * Book's or See your new look's answer inside WhatsApp: its form, with their name filled in; or why they get no look now.
+ * Null where there is neither, and the answer is the site's page.
  */
 async function insideMessage(
   context: MenuContext,
@@ -165,8 +165,8 @@ async function insideMessage(
 ): Promise<ButtonsMessage | null> {
   const form = await (answer === "book" ? context.bookingForm : context.lookForm)(mobileE164, language);
   if (form === null) return null;
-  if ("had" in form) {
-    const { text, replies } = lookHadWords(form.had, form.days, language);
+  if ("noLook" in form) {
+    const { text, replies } = noLookWords(form.noLook, form.days, language);
     return { text, buttons: { kind: "replies", replies } };
   }
   const words = MENU_WORDS[language];

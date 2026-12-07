@@ -19,7 +19,7 @@ import { createRoute, z } from "@hono/zod-openapi";
 import type { Context } from "hono";
 import { USAGE_MOST_BYTES, USAGE_PATHS, USAGE_STUB_CONFIG, type UsagePath } from "../../config/usage.ts";
 import { keyStillMeasured, USAGE_KEY_PATTERN } from "../../domain/analytics/usage-key.ts";
-import { cappedBody } from "../../http/capped-body.ts";
+import { cappedBody } from "../../lib/capped-body.ts";
 import type { App, AppEnv } from "../../http/context.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
 import { visitorOf } from "../../http/visitor.ts";

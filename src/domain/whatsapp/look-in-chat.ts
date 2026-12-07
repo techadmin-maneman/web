@@ -3,7 +3,7 @@
 
 import type { LookFault } from "../../config/look-form.ts";
 import type { PresetId } from "../../config/presets.ts";
-import type { MessagingSettings } from "../../config/settings.ts";
+import type { Settings } from "../../config/settings.ts";
 import type { ChatLanguage } from "../../config/whatsapp-menu.ts";
 import { DAY_MS } from "../../lib/durations.ts";
 import type { Logger } from "../../log.ts";
@@ -12,6 +12,7 @@ import { isMessageHeldBack } from "../../policy/staging-test-records.ts";
 import type { ButtonsMessage, MessagingProvider } from "../../providers/messaging/index.ts";
 import { keepAutoReply } from "../care/after-hours.ts";
 import { FROM_APP } from "../care/chat-opened.ts";
+import { isOutOfTries } from "../try-on/whatsapp-look.ts";
 
 /**
  * What the chat is sent with the look. Null for a look asked for on the site, or where they last wrote more than a day
@@ -42,14 +43,14 @@ export async function tellLookFailed(
   context: {
     readonly db: D1Database;
     readonly messaging: MessagingProvider;
-    readonly messagingSettings: MessagingSettings;
+    readonly settings: Settings;
     readonly log: Logger;
     readonly now: Date;
   },
   jobId: string,
 ): Promise<void> {
-  const { db, messaging, messagingSettings, log, now } = context;
-  if (messaging.buttons === undefined || !messagingSettings.enabled) return;
+  const { db, messaging, settings, log, now } = context;
+  if (messaging.buttons === undefined || !settings.messaging.enabled) return;
   const failed = await db
     .prepare(
       `SELECT j.whatsapp_language AS language, COALESCE(j.failure_reason, j.failure_code) AS fault, p.mobile_e164,
@@ -67,8 +68,9 @@ export async function tellLookFailed(
     }>();
   if (failed === null) return;
   const to = { testRecord: failed.test_record === 1, mobileE164: failed.mobile_e164 };
-  if (isMessageHeldBack(messagingSettings, { automatic: false, ...to })) return;
-  const { text, replies } = failedWords(failed.fault, failed.language);
+  if (isMessageHeldBack(settings.messaging, { automatic: false, ...to })) return;
+  const outOfTries = await isOutOfTries(db, failed.mobile_e164, { now, settings });
+  const { text, replies } = failedWords(failed.fault, failed.language, outOfTries);
   const result = await messaging.buttons(failed.mobile_e164, { text, buttons: { kind: "replies", replies } });
   if (!result.ok) log.warn("look_failure_untold", { job_id: jobId, detail: result.detail });
   await keepAutoReply(db, { conversationId: failed.conversation_id, text, result, at: now, menu: "look" });

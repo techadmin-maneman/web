@@ -17,7 +17,7 @@ import { fakeBatch } from "../batches.ts";
 import { LOCAL_SETTINGS, NOW, captureLogs, fakeDependencies, fakeQueue, markDatabase } from "../helpers.ts";
 import { insertJob, insertPerson, syntheticJpeg } from "../tryon-fixtures.ts";
 
-const OPTIONS = { resultRetentionDays: 30, messagingSettings: LOCAL_SETTINGS.messaging };
+const OPTIONS = { resultRetentionDays: 30, settings: LOCAL_SETTINGS };
 const log = createLogger();
 
 /** A clock the test moves by hand, shared by the job code and the stub provider. */

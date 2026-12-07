@@ -21,7 +21,7 @@ import {
   SUBMIT_ATTEMPTS,
 } from "../config/pipeline.ts";
 import { findPreset, type Preset } from "../config/presets.ts";
-import type { MessagingSettings } from "../config/settings.ts";
+import type { Settings } from "../config/settings.ts";
 import type { Dependencies } from "../dependencies.ts";
 import { checkPhoto } from "../domain/try-on/photo.ts";
 import { failJob, loadJob, type JobRow } from "../domain/try-on/tryon.ts";
@@ -47,7 +47,7 @@ interface RenderOptions {
   /** Days a result is kept once ready (RESULT_RETENTION_DAYS). */
   readonly resultRetentionDays: number;
   /** For a look that fails, told in the chat it was asked for in. */
-  readonly messagingSettings: MessagingSettings;
+  readonly settings: Settings;
 }
 
 type Next = Settle;
@@ -370,8 +370,7 @@ async function fail(step: Step, failure: RenderFailure): Promise<Next> {
     if (failure.urgentKey !== undefined) await deps.alertOnce({ key: failure.urgentKey, message });
     else if (failure.alert) await deps.alert(message);
     const { messaging, now } = deps;
-    const { messagingSettings } = options;
-    await tellLookFailed({ db: env.DB, messaging, messagingSettings, log, now: now() }, job.id);
+    await tellLookFailed({ db: env.DB, messaging, settings: options.settings, log, now: now() }, job.id);
   }
   return DONE;
 }

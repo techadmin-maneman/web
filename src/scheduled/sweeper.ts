@@ -97,9 +97,9 @@ interface SweepContext {
   readonly budget: CallBudget;
 }
 
-/** What the try-ons' step is given besides: how a message goes, for a look that fails. */
+/** What the try-ons' step is given besides: the settings, for a look that fails and is told. */
 interface TryonSweepContext extends SweepContext {
-  readonly config: { readonly settings: Pick<Settings, "messaging"> };
+  readonly config: { readonly settings: Settings };
 }
 
 /** One step's run: where it writes, what it calls, and the moment it counts from. */
@@ -280,7 +280,7 @@ export async function requeueTryons(
       .prepare("SELECT id FROM tryon_jobs WHERE state = 'downloading' AND provider_result_expires_at <= ?1 LIMIT ?2")
       .bind(now.toISOString(), BATCH_LIMIT),
   ]);
-  const told = { db, messaging: deps.messaging, messagingSettings: context.config.settings.messaging, log, now };
+  const told = { db, messaging: deps.messaging, settings: context.config.settings, log, now };
   for (const id of abandoned) {
     if (await failJob({ db, jobId: id, code: "render_failed", detail: "submit did not finish", now })) {
       await tellLookFailed(told, id);

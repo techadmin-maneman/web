@@ -35,7 +35,8 @@ export async function startLook(
       `UPDATE tryon_jobs SET preset = ?2, state = 'queued'
        WHERE id = ?1 AND state = 'awaiting_upload' AND uploaded_at IS NOT NULL
          AND NOT EXISTS (SELECT 1 FROM tryon_jobs other WHERE other.person_id = tryon_jobs.person_id
-           AND other.id <> ?1 AND other.claimed_at >= ?3 AND other.state NOT IN ('awaiting_upload', 'failed'))
+           AND other.id <> ?1 AND other.claimed_at >= ?3 AND other.preset IS NOT NULL
+           AND other.state NOT IN ('awaiting_upload', 'failed'))
        RETURNING id`,
     )
     .bind(jobId, preset, since.toISOString())

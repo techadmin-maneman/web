@@ -196,6 +196,14 @@ describe("the look, made", () => {
     expect([inChat.length, templates.length]).toEqual([1, 1]);
   });
 
+  it("is sent no other way where MSG91 does not answer in time, as it may have gone", async () => {
+    answer = { ok: false, transient: false, unconfirmed: true, detail: "no reply in time" };
+    await wrote();
+    await ready();
+    expect((await goes()).message).toEqual({ state: "failed", provider_message_id: null });
+    expect([inChat.length, templates.length]).toEqual([1, 0]);
+  });
+
   it("goes as a template through a provider that sends no buttons", async () => {
     await wrote();
     await ready();
@@ -204,7 +212,7 @@ describe("the look, made", () => {
   });
 
   it.each([
-    ["no answer came", { ok: false, transient: true, detail: "HTTP 503" }, "queued"],
+    ["MSG91 is down", { ok: false, transient: true, detail: "HTTP 503" }, "queued"],
     ["our key is refused", { ok: false, transient: false, bridgeDown: true, detail: "key refused" }, "queued"],
   ] as const)("is sent again later, in the chat, where %s", async (_why, refused, state) => {
     answer = refused;
@@ -229,7 +237,7 @@ describe("a look that was not made", () => {
   /** The render fails, as YouCam says. */
   async function fails(
     failure: Pick<RenderFailure, "code"> & Partial<RenderFailure>,
-    messagingSettings = LOCAL_SETTINGS.messaging,
+    settings: Settings = LOCAL_SETTINGS,
   ): Promise<void> {
     await env.UPLOADS.put("uploads/job", syntheticJpeg(800, 800));
     const image: ImageProvider = {
@@ -238,8 +246,13 @@ describe("a look that was not made", () => {
     };
     const deps = fakeDependencies({ messaging: provider, image });
     const renderEnv = { DB: env.DB, UPLOADS: env.UPLOADS, RESULTS: env.RESULTS, MESSAGE_QUEUE: fakeQueue() };
-    const options = { resultRetentionDays: 30, messagingSettings };
-    await advanceJob({ env: renderEnv, deps, log, jobId: "job", options });
+    await advanceJob({
+      env: renderEnv,
+      deps,
+      log,
+      jobId: "job",
+      options: { resultRetentionDays: 30, settings },
+    });
     expect(await env.DB.prepare("SELECT state FROM tryon_jobs").first()).toEqual({ state: "failed" });
   }
   const queued = (job: object = {}) => asked({ state: "queued", uploaded_at: NOW.toISOString(), ...job });
@@ -265,6 +278,19 @@ describe("a look that was not made", () => {
     expect(await filed()).toEqual([{ text, menu: "look", delivery: "sent" }]);
   });
 
+  it.each([
+    ["no_face", "We couldn’t see your face clearly."],
+    [undefined, "The look didn’t work this time."],
+  ] as const)("offers no other try to a number out of them for the day: %s", async (reason, why) => {
+    await wrote();
+    await queued();
+    const spent = { ...LOCAL_SETTINGS, tryon: { ...LOCAL_SETTINGS.tryon, claimMobileDailyLimit: 0 } };
+    await fails({ code: "render_failed", ...(reason === undefined ? {} : { reason }) }, spent);
+    const text = `${why}\nThis number is out of tries for today. Try again tomorrow.`;
+    const replies = [...BOOK, { id: "menu_talk", title: "Talk to us" }];
+    expect(inChat).toEqual([{ text, buttons: { kind: "replies", replies } }]);
+  });
+
   it("says a photograph we cannot read is one", async () => {
     await wrote();
     await queued();
@@ -280,8 +306,8 @@ describe("a look that was not made", () => {
     await fails({ code: "render_failed", reason: "no_face" });
     expect(inChat).toMatchObject([
       {
-        text: "आपका चेहरा साफ़ नहीं दिखा।\nअच्छी रोशनी में, सामने से ली गई फ़ोटो भेजें।",
-        buttons: { replies: [{ id: "menu_look", title: "दूसरी फ़ोटो भेजें" }] },
+        text: "आपका चेहरा साफ़ नहीं दिखा।\nअच्छी रोशनी में, सामने से फ़ोटो लें।",
+        buttons: { replies: [{ id: "menu_look", title: "दूसरी फ़ोटो चुनें" }] },
       },
     ]);
   });
@@ -306,13 +332,14 @@ describe("a look that was not made", () => {
     await queued();
     await fails({ code: "render_failed" });
     await wrote();
-    for (const [change, messaging] of [
-      ["UPDATE people SET erased_at = NULL", { ...LOCAL_SETTINGS.messaging, enabled: false }],
-      ["UPDATE people SET erased_at = '2026-09-21T00:00:00.000Z'", LOCAL_SETTINGS.messaging],
+    const off = { ...LOCAL_SETTINGS, messaging: { ...LOCAL_SETTINGS.messaging, enabled: false } };
+    for (const [change, settings] of [
+      ["UPDATE people SET erased_at = NULL", off],
+      ["UPDATE people SET erased_at = '2026-09-21T00:00:00.000Z'", LOCAL_SETTINGS],
     ] as const) {
       await env.DB.prepare(change).run();
       await env.DB.prepare("UPDATE tryon_jobs SET state = 'queued', submit_started_at = NULL").run();
-      await fails({ code: "render_failed" }, messaging);
+      await fails({ code: "render_failed" }, settings);
     }
     expect(inChat).toEqual([]);
   });

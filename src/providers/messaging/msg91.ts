@@ -164,7 +164,7 @@ export function createMsg91Messaging(settings: Msg91Settings, deps: VendorFetchD
 async function resultOf(response: Response | VendorUnreachable): Promise<SendResult> {
   // No answer in time: MSG91 may have taken it, and sending again would send it twice.
   if (response instanceof VendorUnreachable && response.timedOut) {
-    return { ok: false, transient: false, detail: "no reply in time: delivery unconfirmed" };
+    return { ok: false, transient: false, unconfirmed: true, detail: "no reply in time: delivery unconfirmed" };
   }
   if (response instanceof VendorUnreachable) {
     return { ok: false, transient: true, detail: `unreachable: ${response.reason}` };

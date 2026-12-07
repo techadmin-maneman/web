@@ -315,13 +315,16 @@ describe("POST /api/tryon/claim, before the look is made", () => {
 
   // "One per number, every 30 days" (LOOK_PER_NUMBER_DAYS).
   it("refuses a number that had a look in the last thirty days, but not for a look never made or failed", async () => {
-    const browser = visitor({ tryon: { claimMobileDailyLimit: 10 } });
+    const browser = visitor({ tryon: { claimMobileDailyLimit: 10, uploadIpHourlyLimit: 10 } });
     const made = await browser.uploaded();
     expect((await browser.claim(made)).status).toBe(201);
     // Claimed, but its render never asked for: no look yet.
     expect((await browser.claim(await browser.uploaded())).status).toBe(201);
+    // Nor once the hour it had is up.
+    await setState(made, "expired");
+    expect((await browser.claim(await browser.uploaded())).status).toBe(201);
 
-    await setState(made, "queued");
+    await env.DB.prepare("UPDATE tryon_jobs SET state = 'queued', preset = 'quiff' WHERE id = ?").bind(made).run();
     const refused = await browser.claim(await browser.uploaded());
     expect(refused.status).toBe(403);
     expect(await refused.json()).toMatchObject({ error: { code: "look_limit_reached" } });

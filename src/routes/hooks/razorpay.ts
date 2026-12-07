@@ -14,7 +14,7 @@ import { RazorpayEventMessageSchema, type RazorpayEventMessage } from "../../con
 import { claimEvent, RazorpayEventSchema, releaseEvent } from "../../domain/money/razorpay-events.ts";
 import { enqueue } from "../../domain/platform/enqueue.ts";
 import type { App } from "../../http/context.ts";
-import { cappedBody } from "../../http/capped-body.ts";
+import { cappedBody } from "../../lib/capped-body.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
 import { sha256Hex } from "../../lib/hash.ts";
 import { signedByRazorpay } from "../../providers/payments/razorpay.ts";

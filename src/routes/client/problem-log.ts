@@ -7,7 +7,7 @@ import { addToReport, markReportSorted, reportOf } from "../../domain/care/app-r
 import { issueLogOf } from "../../domain/care/issue-log.ts";
 import { addReportPhoto } from "../../domain/care/report-photos.ts";
 import { MAX_PHOTO_BYTES } from "../../domain/field/tech-photos.ts";
-import { cappedBody } from "../../http/capped-body.ts";
+import { cappedBody } from "../../lib/capped-body.ts";
 import { takeOne } from "../../domain/sign-in/rate-limit.ts";
 import { clientOf } from "../../http/client-session.ts";
 import type { App } from "../../http/context.ts";

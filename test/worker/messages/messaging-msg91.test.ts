@@ -251,6 +251,17 @@ describe("MSG91", () => {
     });
   });
 
+  it("says a message may have gone where no answer comes in time", async () => {
+    const fetch = () => Promise.reject(new DOMException("The operation was aborted due to timeout", "TimeoutError"));
+    const msg91 = createMsg91Messaging(settings, { fetch, log });
+    const buttons = { kind: "replies", replies: [{ id: "menu_book", title: "Book consultation" }] } as const;
+    expect(await msg91.buttons?.("+919810000001", { text: "Here’s your new look", buttons })).toMatchObject({
+      ok: false,
+      transient: false,
+      unconfirmed: true,
+    });
+  });
+
   it("has nothing to keep open, so it is always reachable", async () => {
     const http = fakeFetch({});
     expect(await createMsg91Messaging(settings, { fetch: http.fetch, log }).connection()).toEqual({ open: true });

@@ -9,6 +9,7 @@
 // A try-on lead does not make the person contactable: the gate's consent
 // permits sending this result and nothing else (docs/decisions/0012-zoho-sync.md).
 
+import type { PresetId } from "../../config/presets.ts";
 import type { JobState } from "../../config/tryon.ts";
 import type { ConsentSource } from "../../policy/consents.ts";
 import { recordConsent } from "../privacy/consents.ts";
@@ -29,20 +30,24 @@ export async function reserveJob(db: D1Database, jobId: string, now: Date): Prom
 }
 
 /**
- * Where the look this number had made, or being made, since `since` stands: a render asked for that did not fail; null
- * for none. A job claimed but never asked for does not count, and the render's start checks again (./start-look.ts), so
- * several jobs claimed at once still make one look.
+ * The look this number had made, or being made, since `since`, and where it stands: a render asked for that did not fail;
+ * null for none. A job claimed but never asked for has no look chosen and does not count, and the render's start checks
+ * again (./start-look.ts), so several jobs claimed at once still make one look.
  */
-export async function lookSince(db: D1Database, mobileE164: string, since: Date): Promise<JobState | null> {
-  const row = await db
+export function lookSince(
+  db: D1Database,
+  mobileE164: string,
+  since: Date,
+): Promise<{ readonly state: JobState; readonly preset: PresetId } | null> {
+  return db
     .prepare(
-      `SELECT j.state FROM tryon_jobs j JOIN people p ON p.id = j.person_id
-       WHERE p.mobile_e164 = ? AND j.claimed_at >= ? AND j.state NOT IN ('awaiting_upload', 'failed')
+      `SELECT j.state, j.preset FROM tryon_jobs j JOIN people p ON p.id = j.person_id
+       WHERE p.mobile_e164 = ? AND j.claimed_at >= ? AND j.preset IS NOT NULL
+         AND j.state NOT IN ('awaiting_upload', 'failed')
        LIMIT 1`,
     )
     .bind(mobileE164, since.toISOString())
-    .first<{ state: JobState }>();
-  return row?.state ?? null;
+    .first<{ state: JobState; preset: PresetId }>();
 }
 
 interface NewClaim {

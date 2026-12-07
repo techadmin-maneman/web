@@ -77,10 +77,10 @@ const expectNothingKept = async () => {
 const stays = (error: string) => ({ screen: "LOOKS", data: { name: NAME, error_message: error } });
 
 /** A look this number asked for on an earlier day. */
-async function hadLook(state: string, daysAgo = 3): Promise<void> {
+async function hadLook(state: string, daysAgo = 3, preset: PresetId | null = "quiff"): Promise<void> {
   await insertPerson("p1", MOBILE);
   const claimed = new Date(NOW.getTime() - daysAgo * 24 * 60 * 60_000).toISOString();
-  await insertJob({ id: crypto.randomUUID(), person_id: "p1", state, claimed_at: claimed, preset: "quiff" });
+  await insertJob({ id: crypto.randomUUID(), person_id: "p1", state, claimed_at: claimed, preset });
 }
 const stopped = () =>
   env.DB.prepare(
@@ -139,12 +139,33 @@ describe("the form's photograph", () => {
   });
 
   it.each([
-    ["one that failed", "failed", 3],
-    ["one never asked for", "awaiting_upload", 3],
-    ["one from before the last 30 days", "ready", 31],
-  ])("lets a number on after %s", async (_look, state, daysAgo) => {
-    await hadLook(state, daysAgo);
+    ["one that failed", "failed", 3, "quiff"],
+    ["one not yet asked for", "awaiting_upload", 0, null],
+    ["one never asked for", "expired", 3, null],
+    ["one from before the last 30 days", "ready", 31, "quiff"],
+  ] as const)("lets a number on after %s", async (_look, state, daysAgo, preset) => {
+    await hadLook(state, daysAgo, preset);
     expect((await chooses()).screen).toBe("LOOKS");
+    expect(await sends()).toEqual(WAY);
+  });
+
+  it.each([
+    ["looks", { claimMobileDailyLimit: 0 }],
+    ["messages", { resultMessageMobileDailyLimit: 0 }],
+  ])("says where the number is out of %s for the day", async (_what, limit) => {
+    expect((await chooses({}, tryonLimit(limit))).data.error_message).toBe(TOO_MANY);
+  });
+
+  it("says one look a day where that is what ops set", async () => {
+    await env.DB.prepare(
+      "INSERT INTO ops_settings (name, value, set_by, set_at) VALUES ('tryon_look_days', '1', 'ops', ?1)",
+    )
+      .bind(NOW.toISOString())
+      .run();
+    await hadLook("ready", 0);
+    const said = async (language: "en" | "hi") => (await chooses({}, { language })).data.error_message;
+    expect(await said("en")).toBe("Your look has already been sent. One look a day.");
+    expect(await said("hi")).toBe("आपका लुक भेजा जा चुका है। दिन में एक ही लुक मिलता है।");
   });
 
   it("counts the days between looks that ops set", async () => {
@@ -271,12 +292,20 @@ describe("Send my look", () => {
 
   it("makes one look of two pressed one after the other", async () => {
     await sends();
-    expect(await sends({ look: "side-part" })).toEqual(WAY);
+    expect(await sends({ look: "side-part" })).toEqual(stays(HAD.way));
+    expect(await jobs()).toEqual([{ state: "queued", preset: "quiff" }]);
+  });
+
+  it("is on its way where the same look is asked for again, its photograph sent afresh", async () => {
+    await sends();
+    expect(await sends({ photo: [{ ...photo.sent, file_name: "again.jpg" }] })).toEqual(WAY);
     expect(await jobs()).toEqual([{ state: "queued", preset: "quiff" }]);
   });
 
   it("makes one look of two pressed at once", async () => {
-    expect(await Promise.all([sends(), sends({ look: "side-part" })])).toEqual([WAY, WAY]);
+    const answers = await Promise.all([sends(), sends({ look: "side-part" })]);
+    expect(answers).toHaveLength(2);
+    expect(answers).toEqual(expect.arrayContaining([WAY, stays(HAD.way)]));
     expect(await rows("SELECT 1 FROM tryon_jobs WHERE state = 'queued'")).toHaveLength(1);
     expect(queues.RENDER_QUEUE.sent).toHaveLength(1);
   });
@@ -296,11 +325,20 @@ describe("Send my look", () => {
   });
 
   it("says where the number is out of tries for the day", async () => {
-    const unfetched = { fetch: () => Promise.resolve(null) };
-    for (let tries = 0; tries < 3; tries += 1) expect(await sends({}, {}, unfetched)).toEqual(stays(AGAIN));
+    const full = tryonLimit({ renderDailyCeiling: 0 });
+    for (let tries = 0; tries < 3; tries += 1) expect(await sends({}, full)).toEqual(stays(BUSY));
     expect(await sends()).toEqual(stays(TOO_MANY));
-    await expectNothingKept();
     expect(await sends({}, { mobile: "+919810000003" })).toEqual(WAY);
+  });
+
+  it("takes no try for a photograph that does not reach us, up to ten in a day", async () => {
+    const unfetched = { fetch: () => Promise.resolve(null) };
+    for (let photos = 0; photos < 9; photos += 1) expect(await sends({}, {}, unfetched)).toEqual(stays(AGAIN));
+    await expectNothingKept();
+    expect(await sends()).toEqual(WAY);
+    await env.DB.prepare("UPDATE tryon_jobs SET state = 'failed'").run();
+    expect(await sends({ look: "side-part" })).toEqual(stays(TOO_MANY));
+    expect((await chooses()).data.error_message).toBe(TOO_MANY);
   });
 
   it("says so where it has had its messages for the day", async () => {

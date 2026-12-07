@@ -26,6 +26,9 @@ const SUGGESTIONS_PER_DAY = 120;
 /** The times one proved number may press /book's Book in a day: Back and Book again, and another pincode, many times over. */
 const BOOK_PRESSES_PER_DAY = 10;
 
+/** The photographs one number may send in the try-on form inside WhatsApp in a day, those we cannot use among them. */
+const FORM_PHOTOS_PER_DAY = 10;
+
 /** The times one client may hold in an hour. */
 export const HOLDS_PER_HOUR = 30;
 
@@ -55,6 +58,9 @@ export const RATE_LIMITS = {
   "tryon:generate:ip": { per: "hour", limit: (settings) => settings.tryon.generateIpHourlyLimit },
   "tryon:claim:mobile": { per: "day", limit: (settings) => settings.tryon.claimMobileDailyLimit },
   "message:result:mobile": { per: "day", limit: (settings) => settings.tryon.resultMessageMobileDailyLimit },
+  // A photograph sent inside WhatsApp comes from no visitor's address, so its number is counted
+  // (docs/decisions/0378-the-try-on-inside-whatsapp.md).
+  "tryon:form_photo:mobile": { per: "day", limit: FORM_PHOTOS_PER_DAY },
 
   // What one client may ask of us in a day.
   "grievance:person": { per: "day", limit: GRIEVANCES_PER_DAY },

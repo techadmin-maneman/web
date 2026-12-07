@@ -112,7 +112,7 @@ const QUEUE_CONSUMERS: readonly {
         log,
         options: {
           resultRetentionDays: config.settings.tryon.resultRetentionDays,
-          messagingSettings: config.settings.messaging,
+          settings: config.settings,
         },
       }),
   },

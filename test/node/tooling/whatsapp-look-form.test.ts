@@ -51,10 +51,14 @@ describe.each(LANGUAGES)("the try-on form WhatsApp is given (%s)", (language) =>
 
   it("says why no look was made, whatever the fault, with buttons WhatsApp has room for", () => {
     for (const fault of [...FAILURE_CODES, ...FAILURE_REASONS] satisfies LookFault[]) {
-      const { text, replies } = failedWords(fault, language);
-      expect(text.split("\n")).toHaveLength(2);
-      for (const { title } of replies) expect(title.length).toBeLessThanOrEqual(20);
-      expect(replies.map(({ id }) => id)).toContain(fault === "unavailable" ? "menu_book" : "menu_look");
+      for (const outOfTries of [false, true]) {
+        const { text, replies } = failedWords(fault, language, outOfTries);
+        expect(text.split("\n")).toHaveLength(2);
+        for (const { title } of replies) expect(title.length).toBeLessThanOrEqual(20);
+        const another = replies.some(({ id }) => id === "menu_look");
+        expect(another, fault).toBe(!outOfTries && fault !== "unavailable");
+        if (!another) expect(replies.map(({ id }) => id)).toContain("menu_book");
+      }
     }
   });
 
@@ -86,7 +90,7 @@ describe("its English", () => {
     expect(choose.names).toEqual(Object.fromEntries(looks.map(({ id, name }) => [id, name])));
     expect(way.heading).toBe(tryOn.sent.title);
     expect(sent).toBe(tryOn.sent.returning.title);
-    expect(plain(tryOn.sent.returning.body)).toContain(oncePer.replace("{days}", "30"));
+    expect(plain(tryOn.sent.returning.body)).toContain(oncePer.days.replace("{days}", "30"));
     expect(tooMany).toBe(gate.errors.rateLimited);
     expect(tryOn.sent.disclaimer).toContain(result.split("\n")[1]);
   });

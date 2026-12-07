@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cappedBody } from "../../../src/http/capped-body.ts";
+import { cappedBody } from "../../../src/lib/capped-body.ts";
 
 /** A body sent in chunks of `size` bytes, `count` of them, with no length declared; counts the chunks read. */
 function streamed(count: number, size: number) {
