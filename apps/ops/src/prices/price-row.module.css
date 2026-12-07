@@ -9,17 +9,10 @@
   color: var(--ui-text-muted);
 }
 
-/* A new price's three boxes, each its words over it, side by side where they fit and wrapping where they don't. */
+/* A new price's three boxes on a form's grid (@maneman/ui/forms.module.css), each its words over it. */
 .fields {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: var(--sp-12) var(--sp-16);
-}
-
-.field {
-  display: grid;
-  gap: var(--sp-4);
+  width: 100%;
+  margin-top: 0;
 }
 
 /* A price with prices to come draws no rule of its own: the rule stands under the last of them. */

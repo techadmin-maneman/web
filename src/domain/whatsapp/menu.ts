@@ -1,4 +1,4 @@
-// The WhatsApp menu (docs/decisions/0374-the-whatsapp-menu.md): someone new who writes to our number chooses English or
+// The WhatsApp menu (docs/decisions/0375-the-whatsapp-menu.md): someone new who writes to our number chooses English or
 // Hindi, then a button: book a consultation, see their new look, or talk to us. What they write is in the Care inbox
 // all the same, and once Care have the chat the menu leaves it to them. Someone with a visit or a payment, or one of our
 // technicians, never sees it.

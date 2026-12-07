@@ -48,10 +48,25 @@
     color: var(--ui-text);
   }
 
-  /* A phone's title a step smaller, beside the search and the account. */
+  /* A phone's title a step smaller, its first line level with the search and the account at its right, and with a
+     record's initials or a way back at its left. */
   @media (max-width: 600px) {
     .title {
+      min-height: var(--tap);
+      padding-top: calc((var(--tap) - 1lh) / 2);
       font-size: var(--fs-28);
+    }
+
+    /* Beneath a line of its own, it starts under that line, which is level with them. */
+    .over + .title {
+      min-height: 0;
+      padding-top: 0;
+    }
+
+    .lead {
+      --initials-size: var(--tap);
+
+      align-items: flex-start;
     }
   }
 
@@ -86,5 +101,29 @@
     flex-wrap: wrap;
     align-items: center;
     gap: var(--sp-8);
+  }
+
+  /* On a phone a page's one action stands on the title's line, before the search; two or more take a line of theirs. */
+  @media (max-width: 600px) {
+    .row {
+      align-items: flex-start;
+      column-gap: var(--sp-8);
+    }
+
+    .row:not(:has(> .actions > * > :is(a, button) ~ :is(a, button))) {
+      flex-wrap: nowrap;
+    }
+
+    /* The title takes what the action leaves of its line; its figures and facts, beneath, run on under what stands at
+       the line's right. */
+    .heading {
+      flex: 1;
+    }
+
+    .meta,
+    .under {
+      flex: 0 0 calc(100% + var(--page-head-right));
+      margin-right: calc(var(--page-head-right) * -1);
+    }
   }
 }

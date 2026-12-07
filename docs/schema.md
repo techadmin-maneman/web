@@ -1026,7 +1026,7 @@ Made by `0114_conversations.sql`; changed by `0115_chat_replies.sql`, `0124_care
 | `archive_key` | TEXT | yes |  |  | A client's Care thread, closed and quiet for a year, has its messages moved out of D1 into the backups bucket, one file for the thread (docs/decisions/0207-closed-chats-archived.md). Where that file is, how many messages it holds, and the thread's last message when it was written: a thread written to again since is archived again once it is quiet a year more. |
 | `archived_messages` | INTEGER | no | `0` |  |  |
 | `archived_through` | TEXT | yes |  |  |  |
-| `language` | TEXT | yes |  |  | The WhatsApp menu new people get (docs/decisions/0374-the-whatsapp-menu.md): a chat's language, when its person last asked for one of us, and the menu message last sent in it. A chat message's menu is which of the menu's messages ours was, or which button theirs pressed; NULL for words anyone wrote. Expand only: the Worker already deployed reads none of them. |
+| `language` | TEXT | yes |  |  | The WhatsApp menu new people get (docs/decisions/0375-the-whatsapp-menu.md): a chat's language, when its person last asked for one of us, and the menu message last sent in it. A chat message's menu is which of the menu's messages ours was, or which button theirs pressed; NULL for words anyone wrote. Expand only: the Worker already deployed reads none of them. |
 | `asked_for_person_at` | TEXT | yes |  |  |  |
 | `menu_sent` | TEXT | yes |  |  |  |
 | `menu_sent_at` | TEXT | yes |  |  |  |

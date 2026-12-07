@@ -1,6 +1,6 @@
 // The chat a client's words open (docs/decisions/0129-the-care-inbox.md): a message from them on WhatsApp, and a
 // report, an update or a photograph from the app. A button of the WhatsApp menu pressed moves it without opening it
-// (docs/decisions/0374-the-whatsapp-menu.md).
+// (docs/decisions/0375-the-whatsapp-menu.md).
 
 import { languageChosen } from "../../policy/whatsapp-menu.ts";
 import type { MenuPress } from "../../config/whatsapp-menu.ts";

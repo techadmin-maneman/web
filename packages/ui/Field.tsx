@@ -95,6 +95,7 @@ export function Field({
   const error = given ?? (box === undefined ? null : refusedOf(box));
   const hintId = hint === undefined ? null : `${id}-hint`;
   const errorId = error === null ? null : `${id}-error`;
+  const invalid = errorId === null ? undefined : true;
   const words = (
     <label className={classes(styles.label, look?.label)} htmlFor={id}>
       {label}
@@ -103,21 +104,20 @@ export function Field({
   return (
     <div className={classes(onInk && styles.inkWords, labelHidden && styles.holdsHidden, className)}>
       {labelHidden ? <VisuallyHidden>{words}</VisuallyHidden> : words}
-      {children({
-        id,
-        "aria-describedby": describedBy(hintId, errorId),
-        "aria-invalid": errorId === null ? undefined : true,
-      })}
-      {hintId !== null && (
-        <p className={classes(styles.hint, look?.hint)} id={hintId}>
-          {hint}
-        </p>
-      )}
-      {errorId !== null && (
-        <p className={classes(styles.error, look?.error)} id={errorId} role={announce ? "alert" : undefined}>
-          {error}
-        </p>
-      )}
+      {/* One part in a form's grid (./forms.module.css), where a row's boxes stand level; elsewhere no box of its own. */}
+      <div className={styles.answer}>
+        {children({ id, "aria-describedby": describedBy(hintId, errorId), "aria-invalid": invalid })}
+        {hintId !== null && (
+          <p className={classes(styles.hint, look?.hint)} id={hintId}>
+            {hint}
+          </p>
+        )}
+        {errorId !== null && (
+          <p className={classes(styles.error, look?.error)} id={errorId} role={announce ? "alert" : undefined}>
+            {error}
+          </p>
+        )}
+      </div>
     </div>
   );
 }

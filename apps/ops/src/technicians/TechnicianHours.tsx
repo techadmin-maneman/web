@@ -272,7 +272,7 @@ function HomeForm(props: { technician: Technician; onDone: () => void; onCancel:
   const [typed, setTyped] = useState("");
   const { busy, failure, send } = useWrite<unknown>(props.onDone);
   return (
-    <div className={styles.form}>
+    <div>
       <AddressSearch
         value={typed}
         search={async (query) => {

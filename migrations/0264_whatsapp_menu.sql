@@ -1,4 +1,4 @@
--- The WhatsApp menu new people get (docs/decisions/0374-the-whatsapp-menu.md): a chat's language, when its person last
+-- The WhatsApp menu new people get (docs/decisions/0375-the-whatsapp-menu.md): a chat's language, when its person last
 -- asked for one of us, and the menu message last sent in it. A chat message's menu is which of the menu's messages ours
 -- was, or which button theirs pressed; NULL for words anyone wrote.
 -- Expand only: the Worker already deployed reads none of them.

@@ -56,7 +56,7 @@
   gap: var(--sp-12);
   width: 100%;
   margin: 0;
-  padding: var(--sp-16) var(--note-inset);
+  padding: var(--sp-16) var(--note-inset) 0;
   list-style: none;
 }
 
@@ -67,7 +67,7 @@
 .noteItem {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   gap: var(--sp-4) var(--sp-16);
 }
 
@@ -88,13 +88,12 @@
   flex-direction: column;
   gap: var(--sp-8);
   width: 100%;
-  max-width: var(--skeleton-card);
 }
 
 /* A take-off refused, beneath the alerts, as far in as they are. */
 .addNote {
   box-sizing: border-box;
-  padding: 0 var(--note-inset) var(--sp-16);
+  padding: var(--sp-12) var(--note-inset) 0;
   max-width: none;
 }
 
@@ -109,15 +108,9 @@
 
 /* ---- Finding a client: the matches -------------------------------------- */
 
-.found {
-  max-width: var(--measure-form);
-  margin-top: var(--sp-20);
-}
-
 .foundList {
   margin: 0;
   padding: 0;
-  border-top: var(--hairline) solid var(--ui-text);
   list-style: none;
 }
 
@@ -127,9 +120,21 @@
   justify-content: space-between;
   gap: var(--sp-16);
   min-height: var(--ops-row);
-  padding: var(--sp-8) 0;
-  border-bottom: var(--hairline) solid var(--ui-line);
+  padding: var(--sp-8) var(--row-inset);
   font-size: var(--fs-14);
+}
+
+.foundRow + .foundRow {
+  border-top: var(--hairline) solid var(--ui-line);
+}
+
+/* More clients match than are listed: ruled off under the last. */
+.foundMore {
+  margin: 0;
+  padding: var(--sp-16) var(--row-inset) 0;
+  border-top: var(--hairline) solid var(--ui-line);
+  font-size: var(--fs-14);
+  color: var(--ui-text-muted);
 }
 
 .foundName {
@@ -253,6 +258,16 @@
   margin: 0;
 }
 
+/* In a group, which has the room above its first row already, and its panel beneath its last. */
+.address:not(.asideRows) {
+  margin-block: calc(-1 * var(--sp-8));
+}
+
+/* A mobile number's box as far beneath its label as every other box. */
+.mobile {
+  margin-top: var(--sp-8);
+}
+
 /* A name and its value on one baseline, a link's words at its tap height included. */
 .addressRow {
   display: flex;
@@ -271,9 +286,14 @@
   margin: 0;
 }
 
+/* A link's finger square reaches into the row's own room, so its row is as high as the others. */
+.addressValue > a {
+  margin-block: calc((var(--sp-20) - var(--tap)) / 2);
+}
+
 /* In the page's narrow right column: each name over its value, in from the panel's edges as its title is. */
 .asideRows {
-  padding: var(--sp-8) var(--sp-20) var(--sp-12);
+  padding: var(--sp-8) var(--sp-20);
 }
 
 .asideRows .addressRow {
@@ -317,24 +337,35 @@
   color: var(--ui-text-muted);
 }
 
-/* A visit's discount code, beneath the visit's name; on a phone's card, on a line of its own at the card's right. */
-.visitCode {
+/* A visit's status and, where there is room beside it, that it is paid ahead. */
+.visitState {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-4) var(--sp-8);
 }
 
-@media (max-width: 600px) {
-  .visitCode {
-    flex-basis: 100%;
-    align-items: flex-end;
+.visitState > * {
+  margin-top: 0;
+}
+
+/* In a narrow panel a visit's time stands beneath its date, not in a column, so its row's buttons cover nothing. */
+.visitPanel {
+  container: client-visits / inline-size;
+}
+
+.timeBeneath {
+  display: none;
+}
+
+@container client-visits (width < 48rem) {
+  .timeColumn {
+    display: none;
   }
-}
 
-/* A visit's day, and its time from and to, each on one line. */
-.visitDate,
-.visitTime {
-  white-space: nowrap;
+  .timeBeneath {
+    display: block;
+  }
 }
 
 /* A visit's own action, beneath where it stands in its row. */
@@ -347,6 +378,13 @@
 /* Alone in its cell, it sits on the row's middle line as the cells beside it do. */
 .rowAction:first-child {
   margin-top: 0;
+}
+
+/* On a card it stands on its cell's line, level with the words beside it. */
+@media (max-width: 600px) {
+  .rowAction {
+    margin-block: var(--sp-4);
+  }
 }
 
 .closedLine {
@@ -370,9 +408,9 @@
   overflow-wrap: anywhere;
 }
 
-.copyLink {
-  display: inline-flex;
-  padding: 0 var(--sp-16);
+/* A link's day and amount no wider than they need, so its address keeps the button beside it. */
+.links th:nth-child(odd) {
+  width: var(--table-column-amount);
 }
 
 .figureCell {
@@ -413,11 +451,6 @@
 }
 
 /* ---- Credits, put right by hand ------------------------------------------ */
-
-/* The reason an invite is attached for, as tall as the reason for a held grant. */
-.creditForm {
-  margin-top: var(--sp-16);
-}
 
 .numberField {
   display: block;
@@ -552,31 +585,4 @@
   display: inline-flex;
   align-self: flex-start;
   margin-top: var(--sp-16);
-}
-
-/* A client's visits, one table, each column as wide as its words need: the day, the time and the state keep one line,
-   and on a narrow window a visit's name, its technician and its buttons take a second rather than any being cut. A
-   visit's discount code sits beneath it. The widths below are what each column takes where there is room. */
-.visitTable th:nth-child(1) {
-  width: 13%;
-}
-
-.visitTable th:nth-child(2) {
-  width: 20%;
-}
-
-.visitTable th:nth-child(3) {
-  width: 15%;
-}
-
-.visitTable th:nth-child(4) {
-  width: 17%;
-}
-
-.visitTable th:nth-child(5) {
-  width: 17%;
-}
-
-.visitTable th:nth-child(6) {
-  width: 18%;
 }

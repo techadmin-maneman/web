@@ -5,9 +5,9 @@
 // phone's back gesture says no; a tap beside it says nothing. It opens on the
 // safe answer, so a stray Enter or a tap already on its way keeps the work.
 //
-// Neither answer is gold: the screen's one primary action is behind it. It is drawn on the ink-night ground, as the
-// technician app's older screens draw their questions, or on paper (`onPaper`), as its new look does, where the safe
-// answer is the filled one: first, or last where the design puts it nearest the thumb (`safeLast`).
+// Neither answer is gold: the screen's one primary action is behind it. It is drawn on the ink-night ground, or on paper
+// (`onPaper`), as the technician app asks every question, where the safe answer is the filled one: first, or last where
+// the design puts it nearest the thumb (`safeLast`).
 
 import { useId, useLayoutEffect, useRef } from "react";
 import { Button } from "./Button.tsx";

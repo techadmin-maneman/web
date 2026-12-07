@@ -195,6 +195,7 @@ function AddKey({ rule, onSaved }: { readonly rule: NumberRule; readonly onSaved
     <form
       noValidate
       className={styles.addKey}
+      data-roomed=""
       onSubmit={(event) => {
         event.preventDefault();
         void add();

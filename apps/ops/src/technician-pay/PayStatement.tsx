@@ -107,7 +107,7 @@ const amountOf = (paise: number | null): string => (paise === null ? copy.noRate
 function TechnicianLines({ lines }: { lines: readonly Line[] }) {
   const [city, kind, visits, rate, amount] = copy.lineColumns;
   return (
-    <Table>
+    <Table className={styles.lines}>
       <thead>
         <tr>
           <th scope="col" className={columnWidth("short")}>
@@ -330,6 +330,8 @@ export function PayStatement({ pay }: { pay: Pay }) {
   const [loaded, retry] = useLoad(load);
   useHeaderSub(copy.monthHead(month, month === months[0]));
   const lines = loaded.state === "loaded" ? loaded.value.lines : [];
+  // Kept in its place while a month loads, so the page's head does not move beneath a finger.
+  const downloads = loaded.state === "loading" || lines.length > 0;
   // A month goes to payroll once it has ended, by Finance who may send everyone's.
   const maySend = useAccess().mayCall("POST /api/technician-pay/send-to-payroll") && month !== months[0];
   const { sending, send, problem, sent, refusedSaid, clear } = usePayrollSend(month, retry);
@@ -339,7 +341,7 @@ export function PayStatement({ pay }: { pay: Pay }) {
   };
   return (
     <>
-      {(lines.length > 0 || maySend) && (
+      {(downloads || maySend) && (
         <PageActions>
           {maySend && (
             <Button
@@ -352,11 +354,12 @@ export function PayStatement({ pay }: { pay: Pay }) {
               {copy.payroll.send}
             </Button>
           )}
-          {lines.length > 0 && (
+          {downloads && (
             <Button
               icon={ACTION_ICONS.download}
               variant="outline"
               size="control"
+              disabled={lines.length === 0}
               onClick={() => {
                 saveFile(copy.fileName(month), statementCsv(lines), "text/csv");
               }}
@@ -372,6 +375,7 @@ export function PayStatement({ pay }: { pay: Pay }) {
       <PayrollState payroll={loaded.state === "loaded" ? loaded.value.payroll : null} said={refusedSaid} />
       <Panel
         titleId="pay-statement"
+        className={styles.statement}
         title={copy.title}
         actions={<MonthPick months={months} month={month} onMonth={pick} />}
       >

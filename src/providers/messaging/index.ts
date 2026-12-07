@@ -46,7 +46,7 @@ export interface OutboundMessage {
 }
 
 /**
- * A message with buttons, to someone who wrote to us (docs/decisions/0374-the-whatsapp-menu.md): up to three they press
+ * A message with buttons, to someone who wrote to us (docs/decisions/0375-the-whatsapp-menu.md): up to three they press
  * to answer, with a picture above the words where it has one; or one that opens a page.
  */
 export interface ButtonsMessage {

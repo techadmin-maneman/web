@@ -15,14 +15,14 @@
   min-width: 0;
 }
 
-/* The bar: where the page sits, the search and the city. */
+/* The bar: where the page sits, the search and the city, as far in as the page beneath. */
 .bar {
   display: flex;
   flex-shrink: 0;
   align-items: center;
   gap: var(--sp-12);
   min-height: var(--header-h);
-  padding: 0 var(--sp-24);
+  padding: 0 var(--sp-32);
   border-bottom: var(--hairline) solid var(--ui-line);
 }
 
@@ -78,7 +78,7 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--sp-16);
-  padding: var(--sp-8) var(--sp-24);
+  padding: var(--sp-8) var(--sp-32) var(--sp-8) calc(var(--sp-32) - var(--rule-strong));
   border-bottom: var(--hairline) solid var(--ui-line);
   border-left: var(--rule-strong) solid var(--status-warning);
   background: var(--ui-raised);
@@ -112,6 +112,11 @@
 }
 
 .page {
+  /* A part of the page loading or failed, on no panel, in line with the page's title. */
+  --state-inset: 0;
+  /* A long table's heads stay at the page's very top, over its room above, so no row shows above them. */
+  --heads-top: calc(-1 * var(--sp-24));
+
   gap: var(--sp-20);
   padding: var(--sp-24) var(--sp-32) var(--sp-48);
 }
@@ -124,6 +129,11 @@
 .page > *,
 .lead > * {
   flex-shrink: 0;
+}
+
+/* The page with no room of its own holds its parts as far in as its title. */
+.flushPage {
+  --state-inset: var(--sp-32);
 }
 
 /*
@@ -193,17 +203,17 @@
   }
 
   /* The title's line keeps clear of them; the tabs and lines beneath it take the head's whole width. */
+  .head,
+  .flushHead {
+    --page-head-right: calc(var(--tap) * 2 + var(--sp-8) * 2);
+  }
+
   :is(.head, .flushHead) > :first-child {
-    padding-right: calc(var(--tap) * 2 + var(--sp-8) * 2);
+    padding-right: var(--page-head-right);
   }
 
   .chips {
     display: block;
-  }
-
-  /* On a page drawn to the frame's edges, the chips stand in from them as its head does. */
-  .flushPage .chips {
-    padding: 0 var(--sp-16);
   }
 
   /* The tab bar stands at the foot of the frame's column, beneath the page that scrolls. */
@@ -214,7 +224,41 @@
   }
 
   .page {
+    --heads-top: calc(-1 * var(--sp-16));
+
+    gap: var(--sp-12);
     padding: var(--sp-16) var(--sp-16) var(--sp-32);
+  }
+
+  .flushPage {
+    --state-inset: var(--sp-16);
+  }
+
+  /* As far beneath the page as a record's panels are from one another. */
+  .aside {
+    margin-top: var(--sp-8);
+  }
+
+  /* Why the page was read again has no room of its own until it says so. */
+  .live:empty {
+    position: absolute;
+  }
+
+  .lapsed {
+    padding-right: var(--sp-16);
+    padding-left: calc(var(--sp-16) - var(--rule-strong));
+  }
+
+  /* The way back before Settings' title: its arrow drawn at the page's edge, answering a tap beside it too. */
+  .back {
+    width: var(--sp-24);
+    margin-left: calc(var(--sp-8) * -1);
+  }
+
+  .back::after {
+    position: absolute;
+    inset: 0 calc((var(--sp-24) - var(--tap)) / 2);
+    content: "";
   }
 
   .flushHead {

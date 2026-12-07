@@ -1,4 +1,5 @@
-/* Add to your calendar: its label over Google and the .ics file, side by side. */
+/* Add to your calendar: its label over Google and the .ics file, side by side, or one above the other where a label
+   would break. */
 
 .calendar {
   display: grid;
@@ -18,9 +19,11 @@
 
 .links {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--sp-8);
 }
 
 .link {
-  flex: 1;
+  flex: 1 0 calc((100% - var(--sp-8)) / 2);
+  min-width: max-content;
 }

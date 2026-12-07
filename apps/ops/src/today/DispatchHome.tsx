@@ -5,6 +5,7 @@
 import type { BadgeTone } from "@maneman/ui/Badge";
 import { apiNow } from "@maneman/web-kit/clock";
 import { indiaClock, minutesBetween } from "@maneman/web-kit/dates";
+import { dotted } from "@maneman/web-kit/kept-whole";
 import type { ReactNode } from "react";
 import type { Tasks } from "../api.ts";
 import { dispatch, tasks as taskWords } from "../content.ts";
@@ -81,7 +82,7 @@ function comingUp(road: Road): AsideRow[] {
         key: block.appointment_id,
         lead: indiaClock(block.starts_at),
         title: block.person?.name ?? block.client ?? dispatch.unnamed,
-        meta: [kindOf(block), technician].filter((part) => part !== null).join(" · "),
+        meta: dotted(kindOf(block), technician),
         state: stateOf(block, now),
         to: open(block.appointment_id),
       },

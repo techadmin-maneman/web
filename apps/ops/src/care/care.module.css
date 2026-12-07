@@ -11,6 +11,13 @@
   margin: var(--sp-16) var(--sp-20) var(--sp-8);
 }
 
+/* Its notes level with the buttons beside them. */
+.tools > p,
+.alerts > p {
+  align-self: center;
+  margin: 0;
+}
+
 /* The lead alerts beside the shift switch (./PhoneAlerts.tsx): what was answered, where the button was. */
 .alerts {
   display: flex;
@@ -54,17 +61,15 @@
 }
 
 .teamForm {
-  padding: var(--sp-12) var(--sp-16) 0;
+  flex-basis: 100%;
 }
 
+/* The days in columns, a tick and its short name each. */
 .days {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  flex: 1 1 100%;
+  grid-template-columns: repeat(auto-fill, minmax(var(--ops-column-narrow), 1fr));
   gap: var(--sp-8) var(--sp-16);
-}
-
-.addLeave {
-  margin-top: var(--sp-12);
 }
 
 /* Who a chat is with, beside it: their facts, a label and its value a row, the values in one column at one place in
@@ -168,8 +173,25 @@
   border-top: var(--hairline) solid var(--ui-line);
 }
 
-.stranger {
-  margin-bottom: var(--sp-12);
+/* A number we don't know, in the column beside its chat: no rule of its own over it, then finding the client and saving
+   someone new, each as far from the next as the column's other parts. */
+.strangers {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-20);
+  padding-top: 0;
+  border-top: 0;
+}
+
+/* A form in that column: its boxes, its button and what it says, one under another. */
+.sideForm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-12);
+}
+
+.sideForm > * {
+  margin: 0;
 }
 
 /* Writing in the chat: the reply box across, its buttons, then closing it with a reason. */
@@ -204,14 +226,6 @@
   border: 0;
   background: transparent;
   resize: vertical;
-}
-
-.closing {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: end;
-  gap: var(--sp-8) var(--sp-16);
-  margin-top: var(--sp-16);
 }
 
 /* A chat's foot (./Composer.tsx): quick replies, a chip each, running on to a second line rather than out of sight,

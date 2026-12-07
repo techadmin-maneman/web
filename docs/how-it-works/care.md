@@ -33,5 +33,5 @@ What ops still have to do is read from the queues themselves, never kept as a ta
 - [0129, the Care inbox](../decisions/0129-the-care-inbox.md) and [0130, replies](../decisions/0130-replies-from-the-care-inbox.md).
 - [0132, the reply clock](../decisions/0132-the-reply-clock.md) and [0135, city matters](../decisions/0135-city-matters.md).
 - [0143, remedies](../decisions/0143-remedies.md).
-- [0374, the WhatsApp menu](../decisions/0374-the-whatsapp-menu.md).
+- [0375, the WhatsApp menu](../decisions/0375-the-whatsapp-menu.md).
 - [0092, task owners](../decisions/0092-task-owners.md), for whose each task is and which close.

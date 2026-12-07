@@ -39,7 +39,7 @@ test("draws no empty panel above a group of rules that each hold several figures
   await expect(page.getByRole("region", { name: settings.rules.groups.care, exact: true })).toHaveCount(0);
 });
 
-// docs/decisions/0374-the-whatsapp-menu.md.
+// docs/decisions/0375-the-whatsapp-menu.md.
 test("has the WhatsApp menu's switch among the Care hours", async ({ page }) => {
   await page.goto("/settings/care-hours");
   const menu = page.getByRole("region", { name: "WhatsApp menu", exact: true });

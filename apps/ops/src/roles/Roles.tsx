@@ -15,6 +15,7 @@ import { TextButton } from "@maneman/ui/TextLink";
 import { Toast } from "@maneman/ui/Toast";
 import { useLoad } from "@maneman/ui/useLoad";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
+import { dotted } from "@maneman/web-kit/kept-whole";
 import { useState } from "react";
 import type { RolesBook } from "../api.ts";
 import { roles } from "../content/roles.ts";
@@ -69,7 +70,7 @@ function RolesTable({ rows, onOpen }: { rows: readonly Listed[]; onOpen: (id: st
           row={(role) => ({
             key: role.id,
             title: role.name,
-            meta: `${kindOf(role)} · ${heldBy(role)}`,
+            meta: dotted(kindOf(role), heldBy(role)),
             label: copy.open(role.name),
             onClick: () => {
               onOpen(role.id);

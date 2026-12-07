@@ -15,10 +15,10 @@ import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { useNearView } from "@maneman/ui/useNearView";
 import { indiaClock, shortDate } from "@maneman/web-kit/dates";
 import { areaWhole } from "@maneman/web-kit/kept-whole";
-import { timeRange, UNBROKEN } from "@rules/lib/time-range.ts";
 import { memo, useMemo } from "react";
 import type { Block, Board, BoardRow } from "../api.ts";
 import { dispatch } from "../content.ts";
+import { dayKey, daysOf, NO_BLOCKS, NO_GHOSTS, waitingOn, type Days, type Ghost } from "./days.ts";
 import label from "@maneman/ui/label.module.css";
 import styles from "./grid.module.css";
 import { begunWord, isMovable, nameOf, windowWord, type Job } from "./job.ts";
@@ -58,60 +58,6 @@ function sizeOf(block: Block): string | undefined {
   if (block.slots >= 2) return styles.slots2;
   if (block.slots > 1) return styles.slots15;
   return styles.slots1;
-}
-
-/** The technician's leave on a day: whole days, both ends included, clipped to this week; or part of one day. */
-const leaveOn = (leave: Board["leave"], technicianId: string, date: string) =>
-  leave.find((period) => period.technician_id === technicianId && period.from <= date && date <= period.to);
-
-/** A technician's day, as the board's days are looked up. */
-const dayKey = (technicianId: string, date: string) => `${technicianId} ${date}`;
-
-const NO_BLOCKS: readonly Block[] = [];
-
-/** A visit where a proposed move would take it, on that technician's day, until the client answers. */
-interface Ghost {
-  readonly block: Block;
-  /** Whose the visit is now, and its day: the drawer the ghost opens is the visit's own. */
-  readonly technician: BoardRow;
-  readonly date: string;
-}
-
-const NO_GHOSTS: readonly Ghost[] = [];
-
-/** Each technician's blocks by day, and the days they are away, read once from each answer of the board. */
-interface Days {
-  readonly blocks: ReadonlyMap<string, readonly Block[]>;
-  /** The visits proposed onto each day, by the technician and day they would go to. */
-  readonly ghosts: ReadonlyMap<string, readonly Ghost[]>;
-  readonly away: ReadonlySet<string>;
-  /** The hours of leave over part of a day, "2–5 pm". */
-  readonly awayHours: ReadonlyMap<string, string>;
-}
-
-function daysOf(board: Board): Days {
-  const blocks = new Map<string, readonly Block[]>();
-  const ghosts = new Map<string, Ghost[]>();
-  const away = new Set<string>();
-  const awayHours = new Map<string, string>();
-  for (const row of board.technicians) {
-    for (const day of row.days) {
-      blocks.set(dayKey(row.technician_id, day.date), day.blocks);
-      for (const block of day.blocks) {
-        if (block.proposal === null) continue;
-        const key = dayKey(block.proposal.technician_id, block.proposal.date);
-        ghosts.set(key, [...(ghosts.get(key) ?? []), { block, technician: row, date: day.date }]);
-      }
-    }
-    for (const date of board.dates) {
-      const leave = leaveOn(board.leave, row.technician_id, date);
-      const key = dayKey(row.technician_id, date);
-      if (leave === undefined) continue;
-      if (leave.from_time === null || leave.to_time === null) away.add(key);
-      else awayHours.set(key, timeRange(leave.from_time, leave.to_time, UNBROKEN));
-    }
-  }
-  return { blocks, ghosts, away, awayHours };
 }
 
 /** Whether a block is one the search found; null when the search names no block. */
@@ -217,7 +163,7 @@ interface CellProps {
 /** The day's leave, and the jobs still booked on it, which the leave moved nowhere. */
 function AwayMark({ technician, date, blocks }: { technician: BoardRow; date: string; blocks: readonly Block[] }) {
   const copy = dispatch.board;
-  const stranded = blocks.filter((block) => block.status === "scheduled" || block.status === "dispatched").length;
+  const stranded = waitingOn(blocks);
   const day = shortDate(date);
   const marked = stranded === 0 ? styles.awayMark : `${styles.awayMark ?? ""} ${styles.stranded ?? ""}`;
   return (
@@ -352,14 +298,16 @@ export function Legend({ as: Tag = "caption" }: { as?: "caption" | "p" }) {
   const words = dispatch.legend;
   return (
     <Tag className={classes(styles.legend, Tag === "p" && styles.dayLegend)}>
-      {KEYS.map((kind) => (
-        <span key={kind} className={classes(styles.key, INKS[kind])}>
-          {dispatch.kinds[kind]}
-        </span>
-      ))}
-      <span className={classes(styles.key, styles.ghost)}>{words.ghost}</span>
-      <Badge tone="done">{dispatch.chips.completed}</Badge>
-      <Badge tone="warning">{dispatch.chips.terminated}</Badge>
+      <span className={styles.keys}>
+        {KEYS.map((kind) => (
+          <span key={kind} className={classes(styles.key, INKS[kind])}>
+            {dispatch.kinds[kind]}
+          </span>
+        ))}
+        <span className={classes(styles.key, styles.ghost)}>{words.ghost}</span>
+        <Badge tone="done">{dispatch.chips.completed}</Badge>
+        <Badge tone="warning">{dispatch.chips.terminated}</Badge>
+      </span>
     </Tag>
   );
 }

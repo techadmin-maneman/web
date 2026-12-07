@@ -3,7 +3,9 @@
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Button, RowButton } from "@maneman/ui/Button";
+import { classes } from "@maneman/ui/classes";
 import { Field, Select, TextInput } from "@maneman/ui/Field";
+import { FormActions } from "@maneman/ui/FormActions";
 import { Note } from "@maneman/ui/Note";
 import { boxError, type Failure } from "@maneman/web-kit/refusal";
 import { useState } from "react";
@@ -40,8 +42,8 @@ function FindAndLink(props: { conversationId: string; onDone: () => void }) {
     else failed(answer);
   };
   return (
-    <div className={styles.stranger}>
-      <div className={styles.closing}>
+    <div className={styles.sideForm}>
+      <div className={form.fields}>
         <Field label={copy.find} error={boxError(copy.errors, failure, "person_id")}>
           {(control) => (
             <TextInput
@@ -54,6 +56,8 @@ function FindAndLink(props: { conversationId: string; onDone: () => void }) {
             />
           )}
         </Field>
+      </div>
+      <FormActions>
         <Button
           icon={ACTION_ICONS.search}
           variant="outline"
@@ -63,7 +67,7 @@ function FindAndLink(props: { conversationId: string; onDone: () => void }) {
         >
           {copy.search}
         </Button>
-      </div>
+      </FormActions>
       {found !== null && found.length === 0 && <Note>{copy.noneFound}</Note>}
       {found !== null && found.length > 0 && (
         <ul className={styles.leave}>
@@ -102,8 +106,8 @@ function SaveAsNew(props: { conversationId: string; onDone: () => void }) {
     else setFailure({ code: answer.code, fields: answer.fields });
   };
   return (
-    <div className={styles.stranger}>
-      <div className={styles.closing}>
+    <div className={styles.sideForm}>
+      <div className={form.fields}>
         <Field label={copy.name} error={boxError(copy.errors, failure, "name")}>
           {(control) => (
             <TextInput
@@ -120,7 +124,6 @@ function SaveAsNew(props: { conversationId: string; onDone: () => void }) {
           {(control) => (
             <Select
               {...control}
-              width="choice"
               value={heardFrom}
               onChange={(event) => {
                 setHeardFrom(HEARD_FROM.find((each) => each.code === event.target.value)?.code ?? "");
@@ -135,6 +138,8 @@ function SaveAsNew(props: { conversationId: string; onDone: () => void }) {
             </Select>
           )}
         </Field>
+      </div>
+      <FormActions>
         <Button
           icon={ACTION_ICONS.check}
           variant="outline"
@@ -144,7 +149,7 @@ function SaveAsNew(props: { conversationId: string; onDone: () => void }) {
         >
           {copy.save}
         </Button>
-      </div>
+      </FormActions>
       <Refused failed={failure} errors={copy.errors} boxes={["name", "heard_from"]} />
     </div>
   );
@@ -152,7 +157,7 @@ function SaveAsNew(props: { conversationId: string; onDone: () => void }) {
 
 export function Stranger(props: { readonly conversationId: string; readonly onDone: () => void }) {
   return (
-    <section className={form.group} aria-label={copy.title}>
+    <section className={classes(form.group, styles.strangers)} aria-label={copy.title}>
       <Note>{copy.title}</Note>
       <FindAndLink conversationId={props.conversationId} onDone={props.onDone} />
       <SaveAsNew conversationId={props.conversationId} onDone={props.onDone} />

@@ -1,6 +1,6 @@
 // The board's day along the hours (./DispatchScreen.tsx), which it opens on: the visits nobody is on, pinned at the top;
 // then each technician's visits that day in their kind's look, done, under way or late marked, beneath their name the
-// visits and hours booked and how full the day is, a day off as a band; the hour it is now marked down the day. A visit
+// visits and hours booked and how full the day is, a day off as a band; a line down it at the minute it is now. A visit
 // opens its drawer. While a job is in hand, each start it could take is a button that places it (../lib/day-cells.ts).
 
 import { inTraining } from "@rules/policy/training.ts";
@@ -196,13 +196,12 @@ function nobodyRow(props: Props, steps: readonly number[], jobs: readonly Unassi
   };
 }
 
-/** The step it is now, on today's day; null on any other. */
-function nowStep(steps: readonly number[], date: string, now: number): string | null {
+/** How many steps into today's day it is now, to the minute; null on another day, and before or after its hours. */
+function stepsSoFar(steps: readonly number[], date: string, now: number): number | null {
   const iso = new Date(now).toISOString();
   if (indiaDate(iso) !== date) return null;
-  const minute = minuteOfDay(iso);
-  const step = [...steps].reverse().find((each) => each <= minute);
-  return step === undefined || minute >= (steps.at(-1) ?? 0) + STEP_MINUTES ? null : String(step);
+  const soFar = (minuteOfDay(iso) - (steps[0] ?? 0)) / STEP_MINUTES;
+  return soFar < 0 || soFar >= steps.length ? null : soFar;
 }
 
 export function DayBoard(props: Props) {
@@ -272,7 +271,7 @@ export function DayBoard(props: Props) {
         labelledBy="day-board"
         steps={steps.map((minute) => ({ key: String(minute), label: hourLabel(minute) }))}
         rows={nobodyShown.length === 0 ? rows : [nobodyRow(props, steps, nobodyShown), ...rows]}
-        now={nowStep(steps, props.date, props.now)}
+        now={stepsSoFar(steps, props.date, props.now)}
       />
       <Legend as="p" />
     </>

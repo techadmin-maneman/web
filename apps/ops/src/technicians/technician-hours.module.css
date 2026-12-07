@@ -23,8 +23,9 @@
   gap: var(--sp-12);
 }
 
+/* The days in columns, each as wide as the longest name with its tick. */
 .days {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(var(--ops-column-wide), 1fr));
   gap: var(--sp-4) var(--sp-12);
 }

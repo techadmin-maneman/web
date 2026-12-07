@@ -1,4 +1,4 @@
-// The WhatsApp menu's words, in English and Hindi (docs/decisions/0374-the-whatsapp-menu.md): two language buttons, then
+// The WhatsApp menu's words, in English and Hindi (docs/decisions/0375-the-whatsapp-menu.md): two language buttons, then
 // a picture with three buttons, and what each of those three answers. WhatsApp takes at most three buttons a message,
 // and 20 characters a button.
 

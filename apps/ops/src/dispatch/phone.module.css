@@ -1,0 +1,76 @@
+/* What the board places on a phone (./PhoneTools.tsx, ./PhoneDay.tsx, ./PhoneWeek.tsx): the day or week and the lists
+   over the visits, then each section's name over its rows. */
+
+.tools {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-8);
+  padding: 0 var(--sp-16) var(--sp-16);
+}
+
+/* The day or week and Day or Week on one row, whose room is held until the week is known. */
+.when {
+  min-height: calc(var(--control-height) + var(--hairline) * 2);
+}
+
+/* The city beside the kind of visit, whose longest choice is whole, or the kind alone where there is no city to choose;
+   and the technician's name across both. */
+.choices {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 8fr);
+}
+
+.choice {
+  width: 100%;
+  max-width: none;
+}
+
+.technician,
+.kind:first-child {
+  grid-column: 1 / -1;
+}
+
+.visits {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-16);
+  padding: 0 var(--sp-16) var(--sp-24);
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-8);
+}
+
+/* A day with none, or leave, said 8 px under the day's name as its visits are. */
+.section > p,
+.section > div > p:only-child {
+  padding: 0;
+}
+
+/* The day's visits being none, in the box they would be in. */
+.none {
+  border: var(--hairline) solid var(--ui-line);
+  background: var(--ui-raised);
+}
+
+.label {
+  margin: 0;
+  font-size: var(--fs-15);
+  color: var(--ui-text-muted);
+}
+
+/* A day of the week's list, its routes at its right. */
+.dayHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-16);
+}
+
+.dayName {
+  margin: 0;
+  font-size: var(--fs-15);
+  font-weight: var(--weight-medium);
+}

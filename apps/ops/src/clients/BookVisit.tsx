@@ -9,6 +9,7 @@ import { Button } from "@maneman/ui/Button";
 import { TextButton } from "@maneman/ui/TextLink";
 import { Drawer } from "@maneman/ui/Drawer";
 import { Field, TextInput } from "@maneman/ui/Field";
+import { FormActions } from "@maneman/ui/FormActions";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { indiaClock, indiaDate, shortDate } from "@maneman/web-kit/dates";
 import { rupees } from "@maneman/web-kit/money";
@@ -149,9 +150,11 @@ function Unreadable({ onRetry }: { onRetry: () => void }) {
   return (
     <div>
       <Refusal className={shared.error} said={copy.unreadable} />
-      <Button icon={ACTION_ICONS.refreshCw} variant="outline" size="small" className={shared.quiet} onClick={onRetry}>
-        {copy.retry}
-      </Button>
+      <FormActions>
+        <Button icon={ACTION_ICONS.refreshCw} variant="outline" size="small" onClick={onRetry}>
+          {copy.retry}
+        </Button>
+      </FormActions>
     </div>
   );
 }
@@ -252,6 +255,7 @@ function CodeOrAdd(props: { code: string; given: boolean; busy: boolean; onCode:
   if (open) return <CodeBox code={props.code} busy={props.busy} onCode={props.onCode} />;
   return (
     <TextButton
+      className={styles.addCode}
       icon={ACTION_ICONS.ticketPercent}
       compact
       onClick={() => {

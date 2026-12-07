@@ -26,6 +26,11 @@
   border-top: 0;
 }
 
+/* A price's GST goes under it, rather than scroll the drawer's table sideways. */
+.price {
+  white-space: normal;
+}
+
 /* A hair system's own rows, in a box as wide as the table it opened from, set in from the box's edge. */
 .hairSystem {
   --row-inset: var(--sp-20);
@@ -44,12 +49,6 @@
   --field-cell: calc(50% - var(--sp-16));
 }
 
-/* A select's width is a choice's, at least an area's, wider than half a phone's row: in a pair it fills its cell. */
-.pairs select {
-  width: 100%;
-  min-width: 0;
-}
-
 /* Why a hair system just added has no price, beneath the list, set in as its rows are. */
 .unpricedSaid {
   margin: var(--sp-8) var(--row-inset) 0;
@@ -65,7 +64,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--sp-12);
+  gap: var(--sp-8);
   padding: var(--sp-16) var(--row-inset);
   border-top: var(--hairline) solid var(--ui-line);
 }

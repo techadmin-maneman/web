@@ -4,7 +4,7 @@
 
 import { EditableRow } from "@maneman/ui/EditableRow";
 import { DateInput, Select } from "@maneman/ui/Field";
-import { columnWidth, Table, TableScroll } from "@maneman/ui/Table";
+import { CellDetail, columnWidth, Table, TableScroll } from "@maneman/ui/Table";
 import { fullDate, indiaDate } from "@maneman/web-kit/dates";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { rupees } from "@maneman/web-kit/money";
@@ -106,6 +106,19 @@ export function GradeFromRow(props: {
   );
 }
 
+/** Who set it, their address broken after its "@" where it breaks, and the day beneath. */
+function SetCell({ by, at }: { readonly by: string; readonly at: string }) {
+  const domain = by.indexOf("@") + 1;
+  return (
+    <td className={styles.setBy}>
+      {by.slice(0, domain)}
+      <wbr />
+      {by.slice(domain)}
+      <CellDetail>{keptWhole(fullDate(indiaDate(at)))}</CellDetail>
+    </td>
+  );
+}
+
 /** Every grade the technician was given, by the day each starts, the latest first, with who set it and when. */
 export function GradeHistory({ pay, technicianId }: { readonly pay: TechnicianPay; readonly technicianId: string }) {
   const rows = pay.grade_history.filter((each) => each.technician_id === technicianId);
@@ -132,7 +145,7 @@ export function GradeHistory({ pay, technicianId }: { readonly pay: TechnicianPa
               <tr key={each.effective_from}>
                 <td>{fromWords(each.effective_from)}</td>
                 <td>{nameOf(pay, each.grade_id) ?? copy.none}</td>
-                <td className={styles.setBy}>{words.setOn(each.set_by, fullDate(indiaDate(each.set_at)))}</td>
+                <SetCell by={each.set_by} at={each.set_at} />
               </tr>
             ))}
           </tbody>
@@ -158,9 +171,6 @@ export function RateHistory({ pay, gradeId }: { readonly pay: TechnicianPay; rea
             <tr>
               <th scope="col">{words.from}</th>
               <th scope="col">{words.kind}</th>
-              <th scope="col" className={columnWidth("short")}>
-                {words.city}
-              </th>
               <th scope="col" className={columnWidth("amount")}>
                 {words.amount}
               </th>
@@ -170,11 +180,13 @@ export function RateHistory({ pay, gradeId }: { readonly pay: TechnicianPay; rea
           <tbody>
             {rows.map((each) => (
               <tr key={`${each.kind}-${each.city ?? ""}-${each.effective_from}`}>
-                <td>{fullDate(each.effective_from)}</td>
-                <td>{technicianPay.kinds[each.kind]}</td>
-                <td>{each.city ?? words.everyCity}</td>
+                <td>{keptWhole(fullDate(each.effective_from))}</td>
+                <td>
+                  {technicianPay.kinds[each.kind]}
+                  <CellDetail>{each.city ?? words.everyCity}</CellDetail>
+                </td>
                 <td>{each.amount === null ? words.none : keptWhole(rupees(each.amount))}</td>
-                <td className={styles.setBy}>{copy.history.setOn(each.set_by, fullDate(indiaDate(each.set_at)))}</td>
+                <SetCell by={each.set_by} at={each.set_at} />
               </tr>
             ))}
           </tbody>

@@ -177,7 +177,7 @@ function ReadingRow(props: {
   const onPage = useContext(ChangeInDialog);
   const valueId = useId();
   return (
-    <div className={classes(styles.row, onPage && styles.setting, props.className)} id={props.id}>
+    <div className={classes(styles.row, onPage && styles.setting, props.className)} id={props.id} data-roomed="">
       {props.note === undefined ? (
         <span className={styles.label}>{props.label}</span>
       ) : (
@@ -190,6 +190,11 @@ function ReadingRow(props: {
         <span id={valueId} className={styles.shown}>
           {props.value}
         </span>
+        {props.saved && (
+          <InlineMessage tone="saved" className={styles.saved}>
+            {props.words.saved}
+          </InlineMessage>
+        )}
         {props.action !== undefined && <span className={styles.change}>{props.action}</span>}
         {props.onOpen !== null && (
           <TextButton
@@ -202,11 +207,6 @@ function ReadingRow(props: {
           >
             {props.words.change}
           </TextButton>
-        )}
-        {props.saved && (
-          <InlineMessage tone="saved" className={styles.saved}>
-            {props.words.saved}
-          </InlineMessage>
         )}
       </span>
       {props.children}
@@ -248,6 +248,7 @@ function InlineEditing<Draft>(props: OpenProps<Draft> & { readonly id?: string; 
     <form
       ref={row.form}
       className={classes(styles.row, styles.editing, props.className)}
+      data-roomed=""
       id={props.id}
       // The row says what will not hold in its own words, under the box, rather than the browser in a bubble.
       noValidate

@@ -57,3 +57,10 @@
     max-height: var(--ops-scroll-max-h);
   }
 }
+
+/* On a phone, what the board says when it has nothing to list stands in line with the lists above it. */
+@media (max-width: 600px) {
+  .scroll {
+    margin-inline: var(--sp-16);
+  }
+}

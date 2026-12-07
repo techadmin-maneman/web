@@ -3,6 +3,7 @@
 
 import { plainRange } from "@maneman/web-kit/plain-date";
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { classes } from "@maneman/ui/classes";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
 import { Toast } from "@maneman/ui/Toast";
 import type { Success } from "@maneman/web-kit/api";
@@ -42,11 +43,12 @@ function DemandEntry(props: {
   label: string;
   value: string;
   type?: string;
+  wide?: boolean;
   onChange: (text: string) => void;
   error: string | null;
 }) {
   return (
-    <Field label={props.label} className={form.field} error={props.error}>
+    <Field label={props.label} className={classes(form.field, props.wide && form.wide)} error={props.error}>
       {(control) => (
         <TextInput
           {...control}
@@ -126,29 +128,31 @@ function AddEvent({ cities, onAnswer }: { cities: readonly string[]; onAnswer: (
   };
   return (
     <div className={form.group}>
-      <DemandEntry label={copy.name} value={draft.name} onChange={edit("name")} error={refused("name")} />
-      <CityPick cities={cities} city={draft.city} onCity={edit("city")} error={refused("city")} />
-      <DemandEntry
-        label={copy.startsOn}
-        type="date"
-        value={draft.startsOn}
-        onChange={edit("startsOn")}
-        error={refused("starts_on")}
-      />
-      <DemandEntry
-        label={copy.endsOn}
-        type="date"
-        value={draft.endsOn}
-        onChange={edit("endsOn")}
-        error={refused("ends_on")}
-      />
-      <DemandEntry
-        label={copy.percent}
-        type="number"
-        value={draft.percent}
-        onChange={edit("percent")}
-        error={refused("uplift_percent")}
-      />
+      <div className={form.fields}>
+        <DemandEntry wide label={copy.name} value={draft.name} onChange={edit("name")} error={refused("name")} />
+        <DemandEntry
+          label={copy.startsOn}
+          type="date"
+          value={draft.startsOn}
+          onChange={edit("startsOn")}
+          error={refused("starts_on")}
+        />
+        <DemandEntry
+          label={copy.endsOn}
+          type="date"
+          value={draft.endsOn}
+          onChange={edit("endsOn")}
+          error={refused("ends_on")}
+        />
+        <CityPick cities={cities} city={draft.city} onCity={edit("city")} error={refused("city")} />
+        <DemandEntry
+          label={copy.percent}
+          type="number"
+          value={draft.percent}
+          onChange={edit("percent")}
+          error={refused("uplift_percent")}
+        />
+      </div>
       <FormRefusal className={form.error} errors={copy.errors} failure={failure} boxes={EVENT_BOXES} />
       <FormActions>
         <Button icon={ACTION_ICONS.check} variant="primary" size="small" disabled={!ready} onClick={() => void add()}>

@@ -24,3 +24,10 @@ export const plainSpaces = (line: string): string => line.replaceAll(" ", " ");
 
 /** An area's name as drawn, each word kept with the figure after it ("Sec 12", "DLF 3"), as a line of prose need not. */
 export const areaWhole = (area: string): string => area.replace(/(\p{L}\.?) (?=\d)/gu, "$1 ");
+
+/** A line of parts as drawn, "Lead · Gurgaon", each dot kept with the part before it: a wrapped line starts with a word. */
+export const dotsKept = (line: string): string => line.replaceAll(" · ", " · ");
+
+/** Parts drawn on a line with dots between, those given. */
+export const dotted = (...parts: readonly (string | null | undefined)[]): string =>
+  dotsKept(parts.filter((part) => part !== null && part !== undefined && part !== "").join(" · "));

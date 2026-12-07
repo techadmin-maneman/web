@@ -41,6 +41,11 @@
     border-bottom: var(--hairline) solid var(--ui-line);
   }
 
+  /* A link's finger square reaches into the row's own room, so its row is as high as the others. */
+  .list .details > :is(a, button) {
+    margin-block: calc((var(--sp-20) - var(--tap)) / 2);
+  }
+
   /* Each name at the start of a ruled row and its value at the end, one size for both: the technician app's facts. */
   .ends .item {
     display: flex;

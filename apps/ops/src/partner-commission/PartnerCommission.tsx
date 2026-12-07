@@ -10,7 +10,7 @@ import { Button, RowButton } from "@maneman/ui/Button";
 import { Field, Select } from "@maneman/ui/Field";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Panel } from "@maneman/ui/Panel";
-import { columnWidth, Table, TableScroll } from "@maneman/ui/Table";
+import { ACTIONS, columnWidth, RowActions, Table, TableScroll } from "@maneman/ui/Table";
 import { Narrowing, SortHeads, TableEnd } from "@maneman/ui/TableTools";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
@@ -78,7 +78,6 @@ function StatementActions({
   };
   const offer = (kind: NonNullable<Acting>["kind"], icon: string, words: string, label: string) => (
     <RowButton
-      beside
       icon={icon}
       aria-label={label}
       disabled={acting !== null}
@@ -90,28 +89,29 @@ function StatementActions({
     </RowButton>
   );
   return (
-    <td className={styles.actions}>
-      <RowButton
-        icon={ACTION_ICONS.download}
-        beside
-        aria-label={copy.statementLabel(statement.name)}
-        onClick={() => {
-          saveFile(
-            copy.statementName(statement.code, statements.month),
-            statementCsv(statement, fullMonth(statements.month)),
-            "text/csv",
-          );
-        }}
-      >
-        {copy.statement}
-      </RowButton>
-      {mayPay &&
-        statements.month < statements.this_month &&
-        statement.payout === null &&
-        offer("pay", ACTION_ICONS.wallet, copy.record, copy.recordLabel(statement.name))}
-      {mayPay &&
-        statement.payout !== null &&
-        offer("delete", ACTION_ICONS.trash, copy.deletePayment, copy.deletePaymentLabel(statement.name))}
+    <td className={ACTIONS}>
+      <RowActions>
+        <RowButton
+          icon={ACTION_ICONS.download}
+          aria-label={copy.statementLabel(statement.name)}
+          onClick={() => {
+            saveFile(
+              copy.statementName(statement.code, statements.month),
+              statementCsv(statement, fullMonth(statements.month)),
+              "text/csv",
+            );
+          }}
+        >
+          {copy.statement}
+        </RowButton>
+        {mayPay &&
+          statements.month < statements.this_month &&
+          statement.payout === null &&
+          offer("pay", ACTION_ICONS.wallet, copy.record, copy.recordLabel(statement.name))}
+        {mayPay &&
+          statement.payout !== null &&
+          offer("delete", ACTION_ICONS.trash, copy.deletePayment, copy.deletePaymentLabel(statement.name))}
+      </RowActions>
     </td>
   );
 }
@@ -143,17 +143,15 @@ function StatementActingRow({
           onCancel={cancel}
         />
       ) : (
-        <div className={styles.ask}>
-          <DeleteAction
-            name={copy.paymentTo(statement.name, fullMonth(statements.month))}
-            send={() => partnerCommissionApi.deletePartnerPayout(statement.channel_id, statements.month)}
-            refusal={(refused) => errorText(copy.errors, { code: refused, fields: [] })}
-            onDeleted={(next) => {
-              onDone(next, copy.done.deleted);
-            }}
-            onCancel={cancel}
-          />
-        </div>
+        <DeleteAction
+          name={copy.paymentTo(statement.name, fullMonth(statements.month))}
+          send={() => partnerCommissionApi.deletePartnerPayout(statement.channel_id, statements.month)}
+          refusal={(refused) => errorText(copy.errors, { code: refused, fields: [] })}
+          onDeleted={(next) => {
+            onDone(next, copy.done.deleted);
+          }}
+          onCancel={cancel}
+        />
       )}
     </FormDrawer>
   );

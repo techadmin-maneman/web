@@ -64,7 +64,7 @@ function Standard({ rule, onSaved }: { readonly rule: OpsSetting; readonly onSav
     });
   if (rule.set_by === null && undo === null) return null;
   return (
-    <div className={styles.standard}>
+    <div className={styles.standard} data-roomed="">
       {rule.set_by === null ? (
         <>
           <span className={styles.wasReset}>{copy.wasReset}</span>
@@ -191,7 +191,7 @@ function Storage() {
   if (loaded.state !== "loaded") return null;
   const storage = loaded.value;
   return (
-    <div className={styles.storage}>
+    <div className={styles.storage} data-roomed="">
       <Meter name={settings.stores.photos} held={storage.held_bytes} most={storage.share_bytes} />
       <Meter name={settings.stores.database} held={storage.database_bytes} most={storage.database_limit_bytes} />
     </div>

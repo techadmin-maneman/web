@@ -1,4 +1,4 @@
-// Staging has no WhatsApp number of its own (docs/decisions/0374-the-whatsapp-menu.md): production hands its hook what
+// Staging has no WhatsApp number of its own (docs/decisions/0375-the-whatsapp-menu.md): production hands its hook what
 // the test phones send, over the binding to staging's Worker, since a request to our own zone would never reach it.
 
 import type { Context } from "hono";

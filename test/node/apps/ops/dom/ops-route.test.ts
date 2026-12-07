@@ -17,6 +17,7 @@ import {
   NAV_NAMES,
   redirectOf,
   routeOf,
+  shownRoute,
   rulePath,
   SECTION_NAMES,
   SECTIONS,
@@ -240,6 +241,23 @@ describe("what the console shows the person signed in", () => {
     expect(firstSetting(new Set(["GET /api/whoami"]))).toBeNull();
     expect(redirectOf("/settings", careViewer)).toBe("/settings/care-team");
     expect(redirectOf("/settings", new Set(["GET /api/whoami", "GET /api/no-shows"]))).toBe("/payments");
+  });
+
+  // On a phone Settings is a page of its own, a list of its groups (docs/decisions/0374-the-consoles-phone-screens.md).
+  it("stays on Settings on a phone, but for an old link to a rule, or a person who may open none of it", () => {
+    expect(routeOf("/settings")).toEqual({ page: "settings", tab: null });
+    expect(titleOf(routeOf("/settings"))).toBe("Settings · Mane Man Ops");
+    expect(redirectOf("/settings", careViewer, "", true)).toBeNull();
+    expect(redirectOf("/settings", null, "#no_show_wait_min", true)).toBe("/settings/field#no_show_wait_min");
+    expect(redirectOf("/settings", new Set(["GET /api/whoami", "GET /api/no-shows"]), "", true)).toBe("/payments");
+    expect(shownRoute("/settings", careViewer, true)).toEqual({ page: "settings", tab: null });
+  });
+
+  // While who is signed in was read, and where it could not be, a desk at Settings drew nothing.
+  it("draws Settings' first page at a desk before its path is its own", () => {
+    expect(shownRoute("/settings", null, false)).toEqual({ page: "settings", tab: "cities" });
+    expect(shownRoute("/settings", careViewer, false)).toEqual({ page: "settings", tab: "care-team" });
+    expect(shownRoute("/settings/words", careViewer, false)).toEqual({ page: "settings", tab: "words" });
   });
 
   it("opens on Today, or for one who may not open it, the first page they may", () => {

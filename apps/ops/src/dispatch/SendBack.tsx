@@ -8,6 +8,7 @@ import { SubmitButton } from "@maneman/ui/SubmitButton";
 import { REASON_MAX_CHARS } from "@rules/policy/decision-reasons.ts";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { Field, TextArea } from "@maneman/ui/Field";
+import { FormActions } from "@maneman/ui/FormActions";
 import { Refusal } from "@maneman/ui/Refusal";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { errorText } from "@maneman/web-kit/refusal";
@@ -64,9 +65,8 @@ export function SendBackForm({
           />
         )}
       </Field>
-      <div className={styles.actions}>
+      <FormActions>
         <SubmitButton
-          className={styles.primary}
           busy={busy}
           disabled={reason.trim() === ""}
           aria-describedby={describedBy("send-back-waits", reason.trim() === "")}
@@ -74,7 +74,7 @@ export function SendBackForm({
           {busy ? copy.sending : copy.confirm}
         </SubmitButton>
         <CancelButton onClick={onCancel} />
-      </div>
+      </FormActions>
       <Missing id="send-back-waits" what={reason.trim() === "" ? WAITING_FOR.reason : null} />
       {failed !== null && <Refusal className={styles.error} said={failed} />}
     </form>

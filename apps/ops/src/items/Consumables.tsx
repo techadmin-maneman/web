@@ -15,7 +15,7 @@ import { useIsPhone } from "../lib/media.ts";
 import { TextButton } from "@maneman/ui/TextLink";
 import { useLoad } from "@maneman/ui/useLoad";
 import { skuName } from "@maneman/web-kit/figures";
-import { keptWhole } from "@maneman/web-kit/kept-whole";
+import { dotsKept, dotted, keptWhole } from "@maneman/web-kit/kept-whole";
 import { rupees } from "@maneman/web-kit/money";
 import { useState, type ReactNode } from "react";
 import { type Consumable, type Consumables as ConsumableList } from "../api.ts";
@@ -48,12 +48,15 @@ const COLUMNS = (first: string): readonly Column<Consumable>[] => [
   { label: copy.costColumn, sort: cost, figure: true, width: "short" },
 ];
 
+/** An item's name as drawn, its sizes whole and no line of it starting with a dot. */
+const nameOf = (consumable: Consumable): string => dotsKept(keptWhole(consumable.name));
+
 /** A phone row's line beneath the name: the SKU, and a retirement, still to come or past. */
 const metaOf = (consumable: Consumable): string =>
-  [
-    ...(isHairSystem(consumable) ? [] : [skuName(consumable)]),
-    ...(consumable.retired_from === null ? [] : [stateWords(consumable)]),
-  ].join(" · ");
+  dotted(
+    isHairSystem(consumable) ? null : skuName(consumable),
+    consumable.retired_from === null ? null : stateWords(consumable),
+  );
 
 /** A row, with a retirement, still to come or past, beneath its name: in use says nothing. */
 function ConsumableRow({ consumable, onOpen }: { consumable: Consumable; onOpen: () => void }) {
@@ -61,7 +64,7 @@ function ConsumableRow({ consumable, onOpen }: { consumable: Consumable; onOpen:
     <tr>
       <RowHead meta={consumable.retired_from === null ? undefined : stateWords(consumable)}>
         <TextButton compact aria-label={copy.open(consumable.name)} onClick={onOpen}>
-          <WholeWords text={keptWhole(consumable.name)} />
+          <WholeWords text={nameOf(consumable)} />
         </TextButton>
       </RowHead>
       {!isHairSystem(consumable) && <td>{skuName(consumable)}</td>}
@@ -89,7 +92,7 @@ function ConsumableTable(props: {
           label={props.first}
           row={(consumable) => ({
             key: consumable.code,
-            title: keptWhole(consumable.name),
+            title: nameOf(consumable),
             meta: metaOf(consumable),
             end: consumable.sku_cost === 0 ? copy.noCost : rupees(consumable.sku_cost),
             endTone: "plain",
@@ -227,7 +230,7 @@ export function Consumables() {
           >
             {said !== null && <Toast>{said}</Toast>}
             {opened !== undefined && (
-              <FormDrawer title={keptWhole(opened.name)} onClose={close}>
+              <FormDrawer title={nameOf(opened)} onClose={close}>
                 <ConsumableRecord
                   consumable={opened}
                   consumables={current}

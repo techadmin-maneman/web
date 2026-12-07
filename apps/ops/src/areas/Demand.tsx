@@ -20,17 +20,20 @@ export function NextToOpen() {
   const { pincodes } = loaded.value;
   return (
     <Panel titleId="next-to-open" title={copy.nextTitle}>
-      {pincodes.length === 0 && <EmptyState look="panel" line={copy.nextNone} />}
-      <ul className={shared.panelList}>
-        {pincodes.map((each) => (
-          <li key={each.pincode} className={shared.launchItem}>
-            <p className={shared.launchLine}>
-              {each.pincode} {copy.place(each.city, each.area, each.district, each.state)}
-            </p>
-            <p className={shared.note}>{copy.figures(each.waiting, each.looked)}</p>
-          </li>
-        ))}
-      </ul>
+      {pincodes.length === 0 ? (
+        <EmptyState look="panel" line={copy.nextNone} />
+      ) : (
+        <ul className={shared.panelList}>
+          {pincodes.map((each) => (
+            <li key={each.pincode} className={shared.launchItem}>
+              <p className={shared.launchLine}>
+                {each.pincode} {copy.place(each.city, each.area, each.district, each.state)}
+              </p>
+              <p className={shared.note}>{copy.figures(each.waiting, each.looked)}</p>
+            </li>
+          ))}
+        </ul>
+      )}
     </Panel>
   );
 }

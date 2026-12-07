@@ -9,7 +9,7 @@
 //          client's last message (docs/decisions/0130-replies-from-the-care-inbox.md). The same fields in the address
 //          instead, as one of MSG91's pages shows them, come back HTTP 400.
 //   buttons  the same address, with { content_type: "interactive", interactive }: WhatsApp's own message with buttons
-//          (docs/decisions/0374-the-whatsapp-menu.md), in the same 24 hours.
+//          (docs/decisions/0375-the-whatsapp-menu.md), in the same 24 hours.
 //
 // A template's variables go as body_1, body_2, …; the try-on's look as header_1; its buttons as button_1, button_2,
 // each value added to the address the template was approved with.

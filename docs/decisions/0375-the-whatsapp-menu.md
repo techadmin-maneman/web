@@ -1,4 +1,4 @@
-# 0374. The WhatsApp menu
+# 0375. The WhatsApp menu
 
 - Status: accepted, on the owner's approval of 7 December 2026
 - Date: 2026-12-07

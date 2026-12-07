@@ -257,6 +257,8 @@ test("drafts an order from a supplier’s list, no box in a table, its total sho
   await expectNoBoxInATable(page, copy.draft.title);
   const quantity = draft.getByLabel(copy.draft.quantity("bottle"));
   await expect(quantity).toHaveValue("24");
+  // The line's removal is drawn whole, beside its box.
+  expect(await draft.evaluate((drawer) => drawer.scrollWidth - drawer.clientWidth)).toBe(0);
   await expect(draft).toContainText(copy.draft.minimum(24, 12, "bottle", "Rs. 45"));
   // A quantity that is not a figure is said so, and left out of the total.
   await quantity.fill("1,000");

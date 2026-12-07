@@ -1,5 +1,5 @@
 // The day along the hours (packages/ui/DayTimeline.tsx): a row's name with its line and booked bar, a row that warns,
-// a visit in its kind's look, leave as a band, and the step it is now marked down the day.
+// a visit in its kind's look, leave as a band, and a line down the day at the minute it is now.
 
 import { readFileSync } from "node:fs";
 import { createElement } from "react";
@@ -9,7 +9,7 @@ import { DayTimeline, type TimelineRow } from "../../packages/ui/DayTimeline.tsx
 
 const STEPS = ["540", "570", "600", "630"].map((key) => ({ key, label: key }));
 
-const draw = (rows: TimelineRow[], now: string | null = null) =>
+const draw = (rows: TimelineRow[], now: number | null = null) =>
   renderToStaticMarkup(createElement(DayTimeline, { label: "Monday", labelledBy: "day", steps: STEPS, rows, now }));
 
 const IMRAN: TimelineRow = {
@@ -41,12 +41,19 @@ describe("a day along the hours", () => {
     expect(nobody).toMatch(/<th scope="row" class="[^" ]+ [^"]+">/);
   });
 
-  it("marks the step it is now, cutting an empty stretch there, and nothing on another day", () => {
-    const today = draw([IMRAN], "600");
-    expect([...today.matchAll(/<td /g)]).toHaveLength(3);
-    expect(draw([IMRAN])).not.toMatch(/<td colSpan="1"/);
+  it("draws a line at the minute it is now, across a visit or an empty stretch, and none on another day", () => {
+    const at = (now: number | null) => [...draw([IMRAN], now).matchAll(/<line x1="([^"]+)"/g)].map(([, x]) => x);
+    expect(at(0.5)).toEqual(["25%"]);
+    expect(at(2)).toEqual(["0%"]);
+    expect(at(3.9)).toEqual(["95%"]);
+    expect(at(null)).toEqual([]);
+    expect(draw([IMRAN], 0.5)).toMatch(/Arjun Sethi<svg[^>]* aria-hidden="true"/);
+  });
+
+  it("makes every step as wide as the next, so the line falls at its time in each row", () => {
     const css = readFileSync("packages/ui/day-timeline.module.css", "utf8");
-    expect(css).toMatch(/\.now \{\s+box-shadow: inset var\(--rule-strong\) 0 0 0 var\(--status-warning\);/);
+    expect(css).toMatch(/\.timeline \{[^}]*table-layout: fixed;/);
+    expect(draw([IMRAN])).toMatch(/<colgroup><col class="[^"]+"\/><col class="[^"]+" span="4"\/><\/colgroup>/);
   });
 });
 

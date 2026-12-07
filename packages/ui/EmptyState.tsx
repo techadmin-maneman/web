@@ -33,10 +33,16 @@ export function EmptyState(
     | { readonly look: "line"; readonly line: ReactNode },
 ) {
   const tick = useGlyph(ICONS.tick, ACTION_ICONS.check);
-  if (props.look === "line") return <p className={styles.quiet}>{props.line}</p>;
+  if (props.look === "line") {
+    return (
+      <p className={styles.quiet} data-roomed="">
+        {props.line}
+      </p>
+    );
+  }
   if (props.look === "panel" || props.look === "next") {
     return (
-      <div className={styles.empty}>
+      <div className={styles.empty} data-roomed="">
         <span className={styles.ring}>
           <Icon d={props.icon ?? tick} size="sm" />
         </span>

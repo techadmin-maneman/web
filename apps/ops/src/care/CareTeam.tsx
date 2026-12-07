@@ -33,6 +33,7 @@ import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import { careApi, type CareMember } from "./care-api.ts";
 import form from "@maneman/ui/forms.module.css";
 import styles from "./care.module.css";
+import { FormActions } from "@maneman/ui/FormActions";
 import { FormDrawer } from "@maneman/ui/FormDrawer";
 import { PhoneAlerts } from "./PhoneAlerts.tsx";
 
@@ -221,8 +222,8 @@ function MoveAll(props: { member: CareMember; team: readonly CareMember[]; onDon
   }
   return (
     <div className={styles.teamForm}>
-      <div className={styles.closing}>
-        <Field label={copy.moveAllTo}>
+      <div className={form.fields}>
+        <Field label={copy.moveAllTo} className={form.wide}>
           {(control) => (
             <Select
               {...control}
@@ -240,6 +241,8 @@ function MoveAll(props: { member: CareMember; team: readonly CareMember[]; onDon
             </Select>
           )}
         </Field>
+      </div>
+      <FormActions>
         <Button
           icon={ACTION_ICONS.arrowRightLeft}
           variant="primary"
@@ -254,7 +257,7 @@ function MoveAll(props: { member: CareMember; team: readonly CareMember[]; onDon
             setAsking(false);
           }}
         />
-      </div>
+      </FormActions>
       <Refused failed={failure} errors={copy.errors} />
     </div>
   );
@@ -350,36 +353,32 @@ function MemberRecord(props: {
         />
         <ReadRow label={copy.columns.today} value={todayOf(member)} />
       </div>
-      {mayChange &&
-        (adding ? (
-          <AddLeave
-            member={member}
-            onDone={async (added) => {
-              setAdding(false);
-              if (added) await reread();
-            }}
-          />
-        ) : (
-          <div className={styles.addLeave}>
-            <Button
-              icon={ACTION_ICONS.calendarOff}
-              variant="outline"
-              size="small"
-              narrow
-              aria-label={copy.addLeaveLabel(member.email)}
-              onClick={() => {
-                setAdding(true);
-              }}
-            >
-              {copy.addLeave}
-            </Button>
-          </div>
-        ))}
-      {mayManage && member.clients > 0 && (
-        <div className={form.recordFoot}>
-          <MoveAll member={member} team={props.team} onDone={reread} />
-        </div>
+      {mayChange && adding && (
+        <AddLeave
+          member={member}
+          onDone={async (added) => {
+            setAdding(false);
+            if (added) await reread();
+          }}
+        />
       )}
+      <div className={form.recordFoot}>
+        {mayChange && !adding && (
+          <Button
+            icon={ACTION_ICONS.calendarOff}
+            variant="outline"
+            size="small"
+            narrow
+            aria-label={copy.addLeaveLabel(member.email)}
+            onClick={() => {
+              setAdding(true);
+            }}
+          >
+            {copy.addLeave}
+          </Button>
+        )}
+        {mayManage && member.clients > 0 && <MoveAll member={member} team={props.team} onDone={reread} />}
+      </div>
     </>
   );
 }

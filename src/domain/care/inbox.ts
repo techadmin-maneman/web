@@ -24,7 +24,7 @@ export interface Inbound {
   readonly at: Date;
   /** Written in the app, not on WhatsApp: Care's reply clock runs from it, WhatsApp's reply window does not. */
   readonly fromApp?: true;
-  /** The button of the WhatsApp menu they pressed (docs/decisions/0374-the-whatsapp-menu.md); left out for words. */
+  /** The button of the WhatsApp menu they pressed (docs/decisions/0375-the-whatsapp-menu.md); left out for words. */
   readonly press?: MenuPress | null;
 }
 

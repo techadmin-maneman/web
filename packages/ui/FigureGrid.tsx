@@ -21,7 +21,7 @@ export interface Figure {
 
 export function FigureGrid({ figures }: { readonly figures: readonly Figure[] }) {
   return (
-    <dl className={styles.grid}>
+    <dl className={styles.grid} data-roomed="">
       {figures.map((figure) => (
         <div key={figure.label} className={styles.figure}>
           <dt className={styles.label}>{figure.label}</dt>

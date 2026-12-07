@@ -7,6 +7,7 @@ import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { Drawer } from "@maneman/ui/Drawer";
 import { Field, TextInput } from "@maneman/ui/Field";
+import { FormActions } from "@maneman/ui/FormActions";
 import { TextButton } from "@maneman/ui/TextLink";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
@@ -66,12 +67,12 @@ function UpiDrawer(props: {
             />
           )}
         </Field>
-        <span className={shared.acts}>
+        <FormActions>
           <SubmitButton icon={ACTION_ICONS.wallet} disabled={props.busy || props.utr.trim() === ""}>
             {props.busy ? copy.recording : copy.record}
           </SubmitButton>
           <CancelButton disabled={props.busy} onClick={props.onClose} />
-        </span>
+        </FormActions>
       </form>
     </Drawer>
   );

@@ -146,7 +146,7 @@ export const CLIENT_SETTINGS = [
     fallback: COHORT_MESSAGE_DAYS,
   },
   {
-    // docs/decisions/0374-the-whatsapp-menu.md.
+    // docs/decisions/0375-the-whatsapp-menu.md.
     name: "whatsapp_menu",
     title: "WhatsApp menu",
     note: "Whether someone new who writes to us on WhatsApp gets the menu, in English or Hindi. Someone with a visit booked or done never does.",

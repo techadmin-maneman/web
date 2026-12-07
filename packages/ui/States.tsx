@@ -25,7 +25,7 @@ export function Loading({
 }) {
   const shade = ground === "ink" ? styles.onInk : styles.onPaper;
   return (
-    <div className={classes(styles.loading, className)} role="status">
+    <div className={classes(styles.loading, className)} role="status" data-roomed="">
       <VisuallyHidden>{label}</VisuallyHidden>
       <div className={classes(styles.line, shade)} />
       <div className={classes(styles.card, shade)} />
@@ -72,7 +72,7 @@ export function Failed({
     </Button>
   );
   return (
-    <div className={classes(styles.failed, className)} role={polite ? "status" : "alert"}>
+    <div className={classes(styles.failed, className)} role={polite ? "status" : "alert"} data-roomed="">
       <p className={classes(styles.message, messageClassName)}>{message}</p>
       {reference}
       {also === null ? (

@@ -241,6 +241,8 @@ export function WaitingScreen() {
 
       {forgetting !== null && (
         <ConfirmSheet
+          onPaper
+          safeLast
           title={copy.forget.title}
           body={`${copy.forget.what(photosOf(forgetting), actionsOf(forgetting))} ${copy.forget.body}`}
           yes={copy.forget.delete}

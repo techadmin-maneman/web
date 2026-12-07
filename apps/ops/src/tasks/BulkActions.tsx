@@ -5,7 +5,7 @@
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
-import { Field, Select, TextArea } from "@maneman/ui/Field";
+import { Field, Select, TextInput } from "@maneman/ui/Field";
 import { InlineMessage } from "@maneman/ui/InlineMessage";
 import { describedBy, Missing } from "@maneman/ui/Missing";
 import { useRefreshPage } from "@maneman/ui/refresh";
@@ -102,9 +102,8 @@ function CloseAll({
     <>
       <Field label={closeWords(group).label}>
         {(control) => (
-          <TextArea
+          <TextInput
             {...control}
-            rows={1}
             maxLength={REASON_MAX_CHARS}
             value={reason}
             disabled={busy}
@@ -117,7 +116,7 @@ function CloseAll({
       <Button
         icon={ACTION_ICONS.circleCheck}
         variant="outline"
-        size="small"
+        size="control"
         busy={busy}
         disabled={waiting}
         aria-describedby={describedBy("close-chosen-why", waiting)}
@@ -148,7 +147,6 @@ function AssignAll(props: {
         {(control) => (
           <Select
             {...control}
-            compact
             value={assignee}
             disabled={busy}
             onChange={(event) => {
@@ -166,7 +164,7 @@ function AssignAll(props: {
       <Button
         icon={ACTION_ICONS.userCheck}
         variant="outline"
-        size="small"
+        size="control"
         busy={busy}
         disabled={assignee === ""}
         onClick={() => {
@@ -239,7 +237,7 @@ export function BulkActions({
             <Button
               icon={ACTION_ICONS.handGrab}
               variant="outline"
-              size="small"
+              size="control"
               busy={busy}
               onClick={() => void run(takeable, ownedBy(me))}
             >

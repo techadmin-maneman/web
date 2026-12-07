@@ -11,6 +11,7 @@ import { ClosedScreen } from "./frame/ClosedScreen.tsx";
 import { MoreScreen } from "./frame/More.tsx";
 import { Shell } from "./frame/Shell.tsx";
 import { useAccessSettled, useMayCall } from "./lib/access.ts";
+import { useIsPhone } from "./lib/media.ts";
 import { PageRefresh } from "@maneman/ui/refresh";
 import { loadAfreshOnNextMove } from "@maneman/ui/router";
 import { watchBuild } from "@maneman/web-kit/new-build";
@@ -19,7 +20,7 @@ import {
   mayOpenRoute,
   redirect,
   redirectOf,
-  routeOf,
+  shownRoute,
   titleOf,
   usePath,
   type PlainPage,
@@ -155,8 +156,9 @@ function Page({ route }: { route: Route }) {
 
 export function App() {
   const path = usePath();
-  const route = routeOf(path);
   const mayCall = useMayCall();
+  const phone = useIsPhone();
+  const route = shownRoute(path, mayCall, phone);
   useScreenTitle(titleOf(route));
   // A page read again in place is drawn anew under its key, and the frame says why until ops move on.
   const [read, setRead] = useState({ path, round: 0, note: null as string | null });
@@ -181,9 +183,9 @@ export function App() {
   useEffect(() => watchBuild(loadAfreshOnNextMove), []);
   useEffect(() => {
     // The hash names a row to land on, as "/no-shows#case-…" from an older task, or a rule, as "/settings/moves#…".
-    const to = redirectOf(path, mayCall, window.location.hash);
+    const to = redirectOf(path, mayCall, window.location.hash, phone);
     if (to !== null) redirect(to.includes("#") ? to : `${to}${window.location.hash}`);
-  }, [path, mayCall]);
+  }, [path, mayCall, phone]);
   // The frame stays as ops move between pages; the page inside it is keyed, so each opens at its top with its own
   // data, and a page that failed to draw is left behind with it.
   return (

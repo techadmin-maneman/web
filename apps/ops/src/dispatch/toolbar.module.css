@@ -4,11 +4,9 @@
   padding: var(--sp-12) var(--sp-32);
 }
 
-/* On a phone, in line with the city's chips above and the technicians' below. */
-@media (max-width: 600px) {
-  .tools {
-    padding-inline: var(--sp-16);
-  }
+/* The search narrows to its words before it leaves the line, so the board stands as high by the day as by the week. */
+.tools > :has(> div input[type="search"]) {
+  min-width: calc(var(--sp-48) * 5);
 }
 
 /* The visits by kind, a chip each, its swatch before its name. */

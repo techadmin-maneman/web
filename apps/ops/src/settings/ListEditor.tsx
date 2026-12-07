@@ -363,7 +363,7 @@ export function ListEditor(props: Props) {
       <div className={styles.body}>
         <p className={form.set}>{setLineOf(list)}</p>
         {withClient && <p className={form.set}>{copy.clientNote}</p>}
-        <ol className={styles.items}>
+        <ol className={styles.items} data-roomed="">
           {list.items.map((item, index) => {
             const name = item.label;
             return (

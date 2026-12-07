@@ -18,10 +18,6 @@
   font-weight: var(--weight-medium);
 }
 
-.refused {
-  margin-left: var(--sp-8);
-}
-
 /* A call's method and path, and the IDs the log kept, which can run long. */
 .call {
   font-size: var(--fs-13);
@@ -46,6 +42,11 @@
 /* A record's thread of entries, in from its panel's edges as the record's own lines are. */
 .thread {
   padding: var(--sp-16) var(--sp-20) 0;
+}
+
+/* The panel's own room beneath the last. */
+.thread > :last-child {
+  padding-bottom: 0;
 }
 
 /* Under what was done, when, smaller, as the thread's own times are. */

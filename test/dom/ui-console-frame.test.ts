@@ -361,6 +361,6 @@ describe("a rule's figures, two to a row in a drawer", () => {
   });
 
   it("stands one to a line on a page, where each changes in its own dialog", () => {
-    expect(pairs(false)).toMatch(/^<div class="" role="group" aria-label="No-show charge">/);
+    expect(pairs(false)).toMatch(/^<div class="[^"]*lines[^"]*" role="group" aria-label="No-show charge">/);
   });
 });
