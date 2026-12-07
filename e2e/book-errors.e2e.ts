@@ -6,6 +6,7 @@ import * as siteCopy from "../site/src/content/site.ts";
 import * as referralCopy from "../site/src/content/referral.ts";
 import { expect, test, visit } from "./support.ts";
 import {
+  ALL_OPEN,
   SERVED,
   NOON_2_OCTOBER,
   FULL,
@@ -22,6 +23,7 @@ import {
   continueAndBook,
   bookHere,
   leadCalls,
+  startTimes,
   AGREE_TERMS,
 } from "./book-fixtures.ts";
 
@@ -159,9 +161,9 @@ test("an empty waitlist submit marks the agreement, and sends nothing", async ({
   expect(requests).toHaveLength(0);
 });
 
-// Every day and window was drawn open, so a full one failed only after the whole form was filled in. The
+// Every day and time was drawn open, so a taken one failed only after the whole form was filled in. The
 // strip's first two days are Saturday 3 and Sunday 4 October.
-test("draws full days and windows closed, and starts on the first open one", async ({ page }) => {
+test("draws full days and taken times closed, and starts on the first open one", async ({ page }) => {
   await page.clock.setFixedTime(NOON_2_OCTOBER);
   const requests = await mockApi(page);
   const asked = await answerOpen(page, () =>
@@ -172,16 +174,20 @@ test("draws full days and windows closed, and starts on the first open one", asy
   const days = page.getByRole("group", { name: referralCopy.referral.consultation.date }).getByRole("radio");
   await expect(days.nth(0)).toBeDisabled();
   await expect(days.nth(1)).toBeChecked();
-  const windows = page.getByRole("group", { name: referralCopy.referral.consultation.window });
-  await expect(windows.getByRole("radio", { name: /^Morning/ })).toBeDisabled();
-  await expect(windows.getByText(referralCopy.referral.consultation.full, { exact: true })).toBeVisible();
-  await expect(windows.getByRole("radio", { name: /^Afternoon/ })).toBeChecked();
+  const times = startTimes(page);
+  await expect(times.getByRole("radio", { name: "9 am" })).toBeDisabled();
+  await expect(times.getByText(referralCopy.referral.consultation.fullyBooked, { exact: true })).toBeVisible();
+  await expect(times.getByRole("radio", { name: "12:30 pm" })).toBeChecked();
   expect(asked[0]?.searchParams.toString()).toBe("pincode=122018&plan=consultation");
   expect(await axeViolations(page)).toEqual([]);
 
   await continueAndBook(page);
   await expect(page.getByText(referralCopy.referral.booked.label, { exact: true })).toBeVisible();
-  expect(requests[0]?.postDataJSON()).toMatchObject({ date: "2026-10-04", window: "afternoon" });
+  expect(requests[0]?.postDataJSON()).toMatchObject({
+    date: "2026-10-04",
+    window: "afternoon",
+    starts_at: "2026-10-04T07:00:00.000Z",
+  });
 });
 
 test("asks again for one visit, whose longer block may not fit where a consultation does", async ({ page }) => {
@@ -204,8 +210,8 @@ test("asks again for one visit, whose longer block may not fit where a consultat
   expect(asked.map((url) => url.searchParams.get("plan"))).toEqual(["consultation", "one_visit"]);
 });
 
-// The window goes between the visit and the address; the visitor is taken back to pick another.
-test("a window found full on booking says so back at the visit, and the strip is drawn afresh", async ({ page }) => {
+// The time goes between the visit and the address; the visitor is taken back to pick another.
+test("a time found taken on booking says so back at the visit, and the strip is drawn afresh", async ({ page }) => {
   await page.clock.setFixedTime(NOON_2_OCTOBER);
   await mockApi(page, { consultation: { status: 409, body: { error: { code: "taken", request_id: "r" } } } });
   let calls = 0;
@@ -214,17 +220,17 @@ test("a window found full on booking says so back at the visit, and the strip is
     return calls === 1 ? openDays() : openDays({ "2026-10-03": { morning: false, afternoon: true, evening: true } });
   });
   await openForm(page);
-  const windows = page.getByRole("group", { name: referralCopy.referral.consultation.window });
-  await expect(windows.getByRole("radio", { name: /^Morning/ })).toBeChecked();
+  const times = startTimes(page);
+  await expect(times.getByRole("radio", { name: "9 am" })).toBeChecked();
 
   await continueAndBook(page);
 
   await expect(page.getByText(referralCopy.referral.errors.taken)).toBeVisible();
-  await expect(windows.getByRole("radio", { name: /^Morning/ })).toBeDisabled();
-  await expect(windows.getByRole("radio", { name: /^Afternoon/ })).toBeChecked();
+  await expect(times.getByRole("radio", { name: "9 am" })).toBeDisabled();
+  await expect(times.getByRole("radio", { name: "12:30 pm" })).toBeChecked();
   expect(calls).toBe(2);
 
-  // On again, the address typed is still there, and what was said of the window is not.
+  // On again, the address typed is still there, and what was said of the time is not.
   await page.getByRole("button", { name: siteCopy.booking.next }).click();
   await expect(page.getByLabel(referralCopy.referral.address.labels.flat)).toHaveValue("Flat 402");
   await expect(page.getByText(referralCopy.referral.errors.taken)).toHaveCount(0);
@@ -282,17 +288,10 @@ test("Back steps back through the page, and Forward returns to the confirmation"
   await page.goForward();
   await expect(page.getByRole("heading", { name: "We come to Sector 65" })).toBeFocused();
 
-  await page
-    .getByRole("group", { name: referralCopy.referral.consultation.window })
-    .getByRole("radio", { name: /Afternoon/ })
-    .check();
+  await startTimes(page).getByRole("radio", { name: "12:30 pm" }).check();
   await toAddress(page);
   await page.goBack();
-  await expect(
-    page
-      .getByRole("group", { name: referralCopy.referral.consultation.window })
-      .getByRole("radio", { name: /^Afternoon/ }),
-  ).toBeChecked();
+  await expect(startTimes(page).getByRole("radio", { name: "12:30 pm" })).toBeChecked();
   await page.goForward();
   await fillAndBook(page);
   await expect(page.getByText(referralCopy.referral.booked.label, { exact: true })).toBeVisible();
@@ -308,8 +307,8 @@ test("Back steps back through the page, and Forward returns to the confirmation"
 
 // Fourteen tiles read "Sat 31 … Fri 6" with no month, and a screen reader heard "Sat 31".
 test("the date strip names its months, and each day in full to a screen reader", async ({ page }) => {
-  await page.clock.setFixedTime(new Date("2026-10-23T06:00:00Z"));
   await mockApi(page);
+  await answerOpen(page, () => openDays({}, ALL_OPEN, "2026-10-24"));
   await openForm(page);
 
   const dates = page.getByRole("group", { name: referralCopy.referral.consultation.date });

@@ -63,7 +63,10 @@ export type Answer<T> =
   | { readonly ok: true; readonly body: T }
   | { readonly ok: false; readonly code: Code; readonly fields: readonly string[] };
 
-/** How long a write waits before it counts as no connection; pressing again sends it again, under its key. */
+/**
+ * How long a write, or the booking form's times, waits before it counts as no connection; pressing again sends a write
+ * again, under its key, and asks for the times again.
+ */
 const POST_TIMEOUT_MS = 20_000;
 
 /** How long a photograph's upload waits: up to 5 MB on a phone's signal. */
@@ -216,7 +219,10 @@ export function fetchOpenWindows(
   fresh: boolean,
 ): Promise<Answer<OpenWindows>> {
   const query = new URLSearchParams({ pincode, plan });
-  return call<OpenWindows>(`/api/availability/public?${query.toString()}`, fresh ? { cache: "no-cache" } : undefined);
+  return call<OpenWindows>(`/api/availability/public?${query.toString()}`, {
+    signal: within(POST_TIMEOUT_MS),
+    ...(fresh ? { cache: "no-cache" } : {}),
+  });
 }
 
 export function bookConsultation(

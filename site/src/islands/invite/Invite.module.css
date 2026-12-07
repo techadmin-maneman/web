@@ -448,7 +448,13 @@
   color: var(--site-text-muted);
 }
 
-.turnstile:not(:empty) {
+/* Cloudflare's box holds a hidden token from the form's first focus, and takes room only while its widget shows, so the
+   button beneath it keeps its place (packages/web-kit/turnstile.ts). */
+.form > .turnstile {
+  margin-top: 0;
+}
+
+.form > .turnstile[data-challenge] {
   margin-block: var(--sp-8);
 }
 

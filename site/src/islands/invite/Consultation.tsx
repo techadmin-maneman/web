@@ -28,14 +28,14 @@ import { provedVisitor } from "../../lib/usage.ts";
 import { NumberCodeField, type CodeFieldClasses } from "../NumberCodeField.tsx";
 import { useNumberCode } from "../useNumberCode.ts";
 import { AddressFieldset } from "./AddressFieldset.tsx";
-import { DayStrip, DayWindows, DiscountCode, PlanChoice } from "./ConsultationFields.tsx";
+import { DayStarts, DayStrip, DiscountCode, PlanChoice } from "./ConsultationFields.tsx";
 import type { Booking } from "./outcomes.ts";
 import { ForPincode, PersonFieldset, RememberedInvite, Send, StepLine, type FormProps } from "./fields.tsx";
 import styles from "./Invite.module.css";
 import { codeInPath } from "./page.ts";
 import { PERSON_START } from "./person.ts";
 import { byDoor, leadSent } from "./submit.ts";
-import { useOpenWindows } from "./useOpenWindows.ts";
+import { useOpenWindows, useTimesFirst } from "./useOpenWindows.ts";
 import { mobileToSend, PERSON_FIELDS, useTurnstileForm, type PersonFields } from "./useTurnstileForm.ts";
 import { isOneOf } from "@rules/lib/one-of.ts";
 import { BOOKING_DAYS } from "@rules/config/scheduling.ts";
@@ -54,8 +54,11 @@ interface ConsultationProps extends FormProps {
   stage: "all" | "visit" | "address";
   /** On /book, on from the visit to the address. */
   onNext: () => void;
-  /** On /book, back from the address to the visit, as the browser's Back is: a window gone needs another. */
-  onBackToVisit: () => void;
+  /**
+   * On /book, back from the address to the visit, as the browser's Back is: a start gone, or none chosen, needs one. For
+   * the "time", this form moves the focus there; for the "step", the page moves it to what the visit opens with.
+   */
+  onBackToVisit: (focus: "step" | "time") => void;
 }
 
 /** Whether a consultation and fit in one visit can start in a window: the morning or the afternoon. */
@@ -95,10 +98,35 @@ function formFor(person: PersonFields | null): [readonly string[], PersonFields,
 /** What a form sent only once both are ticked agrees to: WhatsApp about the visit, and the terms. */
 const AGREED = { consent: true, terms: true } as const;
 
-/** Whether a refusal means the strip is out of date: a window filled, or a day closed, since it was drawn. */
+/** What the button says as it works: waiting for the times, confirming the WhatsApp code, or booking. */
+function workingLabel(waiting: boolean, checking: boolean): string {
+  if (waiting) return booking.saving;
+  return checking ? numberCodeWords.checking : referral.consultation.sending;
+}
+
+/** Whether a refusal means the strip is out of date: a start taken, or a day closed, since it was drawn. */
 const outOfDate = (code: Code): boolean => code === "taken" || code === "not_bookable";
 
-/** The visit's part of the form: what it books, the day and the window. On /book, its second step. */
+/** The days and starts open for the plan chosen, and the start the form shows chosen. */
+function useVisitTime(pincode: string, plan: Plan) {
+  const [picked, pick] = useState<Slot>(() => ({ date: indiaTomorrow(), window: "morning", start: null }));
+  const open = useOpenWindows(pincode, plan);
+  const windows = referral.consultation.windows.filter(
+    (option) => plan === "consultation" || oneVisitStartsIn(option.id),
+  );
+  const windowIds = windows.map((option) => option.id);
+  return {
+    open,
+    windows,
+    // The visitor's pick while it is open; else the nearest open start.
+    slot: chosenSlot(open.days, windowIds, picked),
+    pick,
+    days: dayStrip(open.days?.[0]?.date ?? indiaTomorrow(), open.days?.length ?? BOOKING_DAYS),
+    nothingOpen: !anyOpen(open.days, windowIds),
+  };
+}
+
+/** The visit's part of the form: what it books, the day and the start. On /book, its second step. */
 function VisitPart(
   props: ConsultationProps & {
     days: readonly StripDay[];
@@ -144,13 +172,10 @@ function VisitPart(
         }}
       />
 
-      <DayWindows
+      <DayStarts
         windows={props.windows}
         slot={slot}
         open={props.open.days}
-        onWindow={(window) => {
-          props.onPick({ date: slot.date, window, start: null });
-        }}
         onStart={(window, start) => {
           props.onPick({ date: slot.date, window, start });
         }}
@@ -231,25 +256,22 @@ function AddressPart(
  * afternoon, paid for once the client is fitted (ADR 0105), and, on the site's own page, with a discount code that
  * comes off the hair system's price when they pay. Either is booked only once the WhatsApp code sent to the number
  * has been entered, which then signs the client into the app (docs/decisions/0285-every-site-booking-is-a-sign-in.md).
+ * Nothing is booked without a start: until the times load, the button waits for them, and says why where they cannot
+ * be had (docs/decisions/0370-the-site-books-only-a-start-time.md).
  */
 export function Consultation(props: ConsultationProps) {
   const { person, stage, plan } = props;
   const form = useTurnstileForm(props.turnstileSiteKey, ...formFor(person));
   const numberCode = useNumberCode();
-  const [picked, setPicked] = useState<Slot>(() => ({ date: indiaTomorrow(), window: "morning", start: null }));
   const [address, setAddress] = useState<AddressFields>(() => emptyAddress(props.answer.city));
   const [code, setCode] = useState("");
   // On /book, the invite this browser remembers: the form says who is told of the fit before it sends it.
   const [remembered, setRemembered] = useState(() => (props.invited ? null : rememberedInvite()));
   const { pincode } = props.answer;
-  const open = useOpenWindows(pincode, plan);
   const { consultation } = referral;
-  const windows = consultation.windows.filter((option) => plan === "consultation" || oneVisitStartsIn(option.id));
-  const windowIds = windows.map((option) => option.id);
-  // The visitor's pick while it is open; else the nearest open window.
-  const slot = chosenSlot(open.days, windowIds, picked);
-  const days = dayStrip(open.days?.[0]?.date ?? indiaTomorrow(), open.days?.length ?? BOOKING_DAYS);
-  const nothingOpen = !anyOpen(open.days, windowIds);
+  const visit = useVisitTime(pincode, plan);
+  const { open, slot, nothingOpen } = visit;
+  const times = useTimesFirst(visit, plan, form.element, stage === "address" ? props.onBackToVisit : null);
   // The site's own page takes a discount code for the one visit; an invite's page is the invite's offer.
   const takesCode = plan === "one_visit" && !props.invited;
   const sentCode = takesCode && code.trim() !== "" ? code.trim() : null;
@@ -263,20 +285,21 @@ export function Consultation(props: ConsultationProps) {
   const codeWaiting = numberCode.waitingFor(digits);
 
   function submit(event: Event) {
-    if (stage === "visit") {
-      event.preventDefault();
-      form.clearFailure();
-      props.onNext();
+    if (times.start !== null && stage !== "visit") {
+      void bookProved(event, times.start);
       return;
     }
-    void bookProved(event);
+    event.preventDefault();
+    form.clearFailure();
+    if (times.start === null) times.wait();
+    else props.onNext();
   }
 
   /** A code to the number first, then the booking once the code is entered. */
-  async function bookProved(event: Event) {
+  async function bookProved(event: Event, start: string) {
     const proved = numberCode.proofFor(digits);
     if (proved !== null) {
-      book(event, proved);
+      book(event, start, proved);
       return;
     }
     if (!numberCode.waitingFor(digits)) {
@@ -285,7 +308,7 @@ export function Consultation(props: ConsultationProps) {
     }
     event.preventDefault();
     const entered = await numberCode.confirm();
-    if (entered !== null) book(event, entered);
+    if (entered !== null) book(event, start, entered);
   }
 
   function askForCode(event: Event) {
@@ -298,7 +321,7 @@ export function Consultation(props: ConsultationProps) {
     );
   }
 
-  function book(event: Event, numberCodeId: string) {
+  function book(event: Event, start: string, numberCodeId: string) {
     const { fields } = form;
     const request = {
       name: fields.name.trim(),
@@ -306,7 +329,7 @@ export function Consultation(props: ConsultationProps) {
       pincode,
       date: slot.date,
       window: slot.window,
-      ...(slot.start === null ? {} : { starts_at: slot.start }),
+      starts_at: start,
       address: addressToSend(address, pincode),
       ...(plan === "one_visit" ? { one_visit: true } : {}),
       number_code_id: numberCodeId,
@@ -326,8 +349,8 @@ export function Consultation(props: ConsultationProps) {
         // A code entered more than 30 minutes ago no longer proves the number: the next press sends a new one.
         if (!answer.ok && answer.code === "number_not_proved") numberCode.forget();
         if (!answer.ok && outOfDate(answer.code)) {
-          void open.refresh(answer.code === "taken" ? slot.start : null);
-          if (stage === "address") props.onBackToVisit();
+          void open.refresh(answer.code === "taken" ? start : null);
+          if (stage === "address") props.onBackToVisit("step");
         }
         return answer;
       },
@@ -350,12 +373,12 @@ export function Consultation(props: ConsultationProps) {
       {stage !== "address" && (
         <VisitPart
           {...props}
-          days={days}
+          days={visit.days}
           slot={slot}
           open={open}
-          windows={windows}
+          windows={visit.windows}
           nothingOpen={nothingOpen}
-          onPick={setPicked}
+          onPick={visit.pick}
         />
       )}
 
@@ -378,11 +401,11 @@ export function Consultation(props: ConsultationProps) {
       {/* With nothing open in the fortnight, there is no visit to go on from: WhatsApp is offered instead. */}
       {!(stage === "visit" && nothingOpen) && (
         <Send
-          failure={form.failure}
-          marked={marked}
-          sending={form.sending || numberCode.checking}
+          failure={form.failure ?? (open.failed ? referral.errors.network : null)}
+          marked={open.failed ? 0 : marked}
+          sending={form.sending || numberCode.checking || times.waiting}
           label={stage === "visit" ? booking.next : submitLabel(plan, codeWaiting)}
-          sendingLabel={numberCode.checking ? numberCodeWords.checking : consultation.sending}
+          sendingLabel={workingLabel(times.waiting, numberCode.checking)}
         />
       )}
       {props.credits && <p class={styles.told}>{keptWhole(consultation.told(props.name, props.reward))}</p>}
