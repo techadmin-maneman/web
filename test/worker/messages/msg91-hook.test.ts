@@ -116,6 +116,14 @@ describe("POST /api/hooks/msg91", () => {
     expect(queue.sent).toHaveLength(1);
   });
 
+  it("logs a message it cannot read, as a picture, by its fields' names alone", async () => {
+    await post(inbound({ contentType: "image", content: JSON.stringify({ url: "https://example.test/private" }) }));
+    const unread = logs.lines().find(({ event }) => event === "msg91_message_unread");
+    expect(unread?.fields).toEqual(expect.arrayContaining(["contentType", "customerNumber", "content"]));
+    expect(JSON.stringify(logs.lines())).not.toMatch(/9810000001|private/);
+    expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM chat_messages").first("n")).toBe(0);
+  });
+
   it("refuses a wrong token, and answers 404 until a token is set", async () => {
     expect((await post(report("delivered"), "a-wrong-token-of-thirty-two-characters")).status).toBe(401);
     expect((await post(report("delivered"), TOKEN, { ...MSG91, webhookToken: null })).status).toBe(404);
