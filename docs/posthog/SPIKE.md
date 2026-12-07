@@ -60,13 +60,16 @@ and external loading off, the library made only these requests:
 | POST   | `/s/`                     | gzip bytes, `Content-Type: text/plain` | `https://eu.i.posthog.com`        |
 
 No query string was sent; the forwarder passes any it gets. `/array/{token}/config.js` (a script) and `/static/*` are
-never forwarded: nothing is loaded at run time. `USAGE_PATHS` is those three.
+never forwarded: nothing is loaded at run time. `USAGE_PATHS` is those three and, found on the first production
+visits (7 December 2026), `/i/v0/e/`: PostHog's own settings name it in `analytics.endpoint`, and the library sends
+events there once it has read them. The spike's settings, below, did not.
 
 **The remote config the stub answers** (the shape `RemoteConfig` in `@posthog/browser-common` gives), which starts
 recording:
 
 ```json
 {
+  "analytics": { "endpoint": "/i/v0/e/" },
   "supportedCompression": ["gzip-js", "base64"],
   "sessionRecording": { "endpoint": "/s/" },
   "autocapture_opt_out": false,

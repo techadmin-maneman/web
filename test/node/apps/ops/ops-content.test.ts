@@ -76,7 +76,7 @@ describe("the dispatch board’s words", () => {
     // Made before anyone is signed in, or never logged: a photograph's bytes, an address as it is typed, PostHog's
     // batches, which the forwarder relays with no session (src/routes/public/usage-forward.ts).
     const unlogged =
-      /\/auth\/(otp|verify)|\/client-errors$|\/address\/suggestions$|\/upload-url$|photos\/\{token\}|\/position$|\/usage\/[es]\/$/;
+      /\/auth\/(otp|verify)|\/client-errors$|\/address\/suggestions$|\/upload-url$|photos\/\{token\}|\/position$|\/usage\/(e|s|i\/v0\/e)\/$/;
     for (const document of ["docs/openapi-client.json", "docs/openapi-tech.json"]) {
       const { paths } = JSON.parse(readFileSync(document, "utf8")) as { paths: Record<string, object> };
       for (const [path, methods] of Object.entries(paths)) {

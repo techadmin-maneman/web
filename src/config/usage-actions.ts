@@ -148,8 +148,7 @@ export function usageActionNameOf(recorded: RecordedEvent): string | null {
 }
 
 /**
- * The project's own capture settings (docs/posthog/DESIGN.md, 5.2 and 5.5): recordings on our pages alone, over two
- * seconds; clicks and dead clicks; no console, network, errors, web vitals, heatmaps or surveys; no IP address kept.
+ * The project's own capture settings (docs/posthog/DESIGN.md, 5.2 and 5.5): recordings over two seconds; clicks and dead clicks; no console, network, errors, web vitals, heatmaps or surveys; no IP address kept.
  * PostHog records every tab the site or the app chose to: the share each chooses, `recordingRate` in
  * packages/web-kit/usage-ids.ts, is the lever on the free plan's 5,000 recordings a month.
  */
@@ -157,11 +156,8 @@ export const USAGE_PROJECT_SETTINGS = {
   session_recording_opt_in: true,
   session_recording_sample_rate: "1.00",
   session_recording_minimum_duration_milliseconds: 2000,
-  recording_domains: [
-    `https://${SURFACE_HOSTS.production.public}`,
-    `https://www.${SURFACE_HOSTS.production.public}`,
-    `https://${SURFACE_HOSTS.production.client}`,
-  ],
+  // PostHog reads a page's domain from its Origin, which the forwarder leaves behind: with a list, it records nobody.
+  recording_domains: null,
   capture_console_log_opt_in: false,
   capture_performance_opt_in: false,
   autocapture_opt_out: false,

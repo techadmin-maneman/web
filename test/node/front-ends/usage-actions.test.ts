@@ -147,4 +147,9 @@ describe("the project's settings", () => {
     expect(USAGE_PROJECT_SETTINGS.session_recording_sample_rate).toBe("1.00");
     expect(USAGE_PROJECTS.production.recordingRate).toBe(0.5);
   });
+
+  // PostHog reads a page's domain from headers the forwarder leaves behind, so a list of domains records nobody.
+  it("hold recording to no list of domains", () => {
+    expect(USAGE_PROJECT_SETTINGS.recording_domains).toBeNull();
+  });
 });
