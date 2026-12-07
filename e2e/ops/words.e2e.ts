@@ -6,7 +6,7 @@ import { expect, test } from "../support.ts";
 import { answer, json, type OpsReply } from "./answer.ts";
 import { CLOSE, EDITING, review } from "../../apps/ops/src/content/common.ts";
 import { words as copy } from "../../apps/ops/src/content/words.ts";
-import { hairSystems } from "../../site/src/content/hair-systems.ts";
+import { givesAway, hairSystems } from "../../site/src/content/hair-systems.ts";
 
 type Word = OpsReply<"/api/words">["words"][number];
 
@@ -182,18 +182,25 @@ test("names each hair system's lines by it, and opens the page that shows each",
     line(`site:hairSystems/hairSystems.${String(index)}.pick`, system.pick),
     line(`site:hairSystems/hairSystems.${String(index)}.short.knots`, system.short.knots),
   ]);
+  // A row of what gives a poor one away that the range's page leaves out, and one it has.
+  lines.push(
+    line("site:hairSystems/givesAway.edge.label", givesAway.edge.label),
+    line("site:hairSystems/givesAway.fit.label", givesAway.fit.label),
+  );
   await open(page, { "GET /api/words": json({ words: lines, published: null, messages: "at_once" }) });
-  for (const system of hairSystems) {
-    for (const [place, shownOn] of [
-      ["parts 2, title", `/hair-systems/${system.slug}`],
-      ["pick", "/hair-systems"],
-      ["short, knots", "/hair-systems"],
-    ] as const) {
-      const record = await recordOf(page, `${system.name}, ${place}`);
-      const link = record.getByRole("link", { name: copy.seePage });
-      await expect(link).toHaveAttribute("href", new RegExp(`${shownOn}$`));
-      await record.getByRole("button", { name: CLOSE }).click();
-    }
+  const shownOn = [
+    ...hairSystems.flatMap(({ name, slug }) => [
+      [`${name}, parts 2, title`, `/hair-systems/${slug}`],
+      [`${name}, pick`, "/hair-systems"],
+      [`${name}, short, knots`, "/hair-systems"],
+    ]),
+    ["Gives away, edge", "/hair-systems/essential"],
+    ["Gives away, fit", "/hair-systems"],
+  ] as const;
+  for (const [place = "", path = ""] of shownOn) {
+    const record = await recordOf(page, place);
+    await expect(record.getByRole("link", { name: copy.seePage })).toHaveAttribute("href", new RegExp(`${path}$`));
+    await record.getByRole("button", { name: CLOSE }).click();
   }
 });
 
