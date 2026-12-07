@@ -415,7 +415,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0002](0002-repository-layout-and-tooling.md) | Repository layout and tooling | 2026-09-21 | accepted |  |
 | [0003](0003-environment-identity-guard.md) | Environment identity guard | 2026-09-21 | accepted |  |
 | [0004](0004-routing-and-hostnames.md) | Routing and hostnames | 2026-09-21 | accepted |  |
-| [0005](0005-environment-isolation-in-wrangler-config.md) | Environment isolation in the wrangler config | 2026-09-21 | accepted |  |
+| [0005](0005-environment-isolation-in-wrangler-config.md) | Environment isolation in the wrangler config | 2026-09-21 | accepted | [0374](0374-the-whatsapp-menu.md) |
 | [0006](0006-deployment-pipeline.md) | Deployment pipeline | 2026-09-21 | superseded by 0205 on 15 October 2026, which says how the pipeline runs now | [0010](0010-applying-triggers.md), [0075](0075-tests-held-to-the-contract-and-the-local-stack.md), [0205](0205-the-pipeline-as-it-runs.md) |
 | [0007](0007-platform-constraints.md) | Platform facts that block M1's definition of done | 2026-09-21 | resolved by 0008 | [0008](0008-owner-decisions-on-platform-constraints.md) |
 | [0008](0008-owner-decisions-on-platform-constraints.md) | Owner decisions on the platform constraints | 2026-09-21 | accepted |  |
@@ -608,7 +608,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0197](0197-one-inbound-port.md) | One inbound port | 2026-10-13 | accepted, on the owner's ruling of 13 October 2026 | [0276](0276-a-message-whatsapp-refuses.md) |
 | [0198](0198-cities-as-data.md) | Cities as data | 2026-10-14 | accepted | [0283](0283-changed-and-deleted-while-unused.md) |
 | [0199](0199-derived-state-in-the-domain.md) | Derived state in the domain | 2026-10-14 | accepted |  |
-| [0200](0200-staging-tenants-of-its-own.md) | Staging's tenants of its own | 2026-10-14 | accepted | [0261](0261-razorpay-money-in-books.md) |
+| [0200](0200-staging-tenants-of-its-own.md) | Staging's tenants of its own | 2026-10-14 | accepted | [0261](0261-razorpay-money-in-books.md), [0374](0374-the-whatsapp-menu.md) |
 | [0201](0201-the-try-on-on-youcam.md) | The try-on on YouCam | 2026-10-14 | accepted |  |
 | [0202](0202-razorpay-events-queued.md) | Razorpay's events are queued, and every queue has its dead letters | 2026-10-14 | accepted |  |
 | [0203](0203-a-vendor-down-is-held-off.md) | A vendor that is down is held off, and a contact change waits in D1 | 2026-10-14 | accepted |  |

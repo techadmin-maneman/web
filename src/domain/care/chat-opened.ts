@@ -22,8 +22,7 @@ export const careHaveIt = (c: string): string =>
 
 /**
  * The chat on a number opened by the client's words at `at`, or open again: Care's reply clock runs from them.
- * WhatsApp's reply window is read from their WhatsApp messages alone (./replies.ts). One the menu alone has answered,
- * waiting on the client with nothing from Care, begins again as a closed one does.
+ * WhatsApp's reply window is read from their WhatsApp messages alone (./replies.ts).
  */
 export const chatOpened = (db: D1Database, mobileE164: string, at: string): D1PreparedStatement =>
   db
@@ -34,9 +33,7 @@ export const chatOpened = (db: D1Database, mobileE164: string, at: string): D1Pr
        ON CONFLICT (mobile_e164) DO UPDATE SET
          person_id = COALESCE(conversations.person_id, excluded.person_id),
          state = 'open',
-         opened_at = CASE WHEN conversations.state = 'closed'
-             OR (conversations.state = 'waiting' AND NOT ${careWroteIn("conversations")})
-           THEN excluded.opened_at ELSE conversations.opened_at END,
+         opened_at = CASE WHEN conversations.state = 'closed' THEN excluded.opened_at ELSE conversations.opened_at END,
          closed_at = NULL,
          closed_by = NULL,
          last_message_at = MAX(conversations.last_message_at, excluded.last_message_at),
@@ -46,14 +43,14 @@ export const chatOpened = (db: D1Database, mobileE164: string, at: string): D1Pr
     .bind(crypto.randomUUID(), mobileE164, at);
 
 /**
- * The chat on a number where a button of the menu was pressed at `at`: it moves up the list, and stays as it stood, with
- * nothing in it for Care to answer.
+ * The chat on a number where a button of the menu was pressed at `at`: it moves up the list, and stays as it stood. One
+ * it begins is closed until they write, with nothing in it for Care to answer.
  */
 const chatMoved = (db: D1Database, mobileE164: string, at: string): D1PreparedStatement =>
   db
     .prepare(
       `INSERT INTO conversations (id, person_id, mobile_e164, state, opened_at, last_message_at, created_at, updated_at)
-       VALUES (?1, (SELECT id FROM people WHERE mobile_e164 = ?2 AND erased_at IS NULL), ?2, 'waiting', ?3, ?3, ?3, ?3)
+       VALUES (?1, (SELECT id FROM people WHERE mobile_e164 = ?2 AND erased_at IS NULL), ?2, 'closed', ?3, ?3, ?3, ?3)
        ON CONFLICT (mobile_e164) DO UPDATE SET
          person_id = COALESCE(conversations.person_id, excluded.person_id),
          last_message_at = MAX(conversations.last_message_at, excluded.last_message_at),
@@ -71,8 +68,8 @@ export const chatTakes = (
   press === null || press === "talk" ? chatOpened(db, mobileE164, at) : chatMoved(db, mobileE164, at);
 
 /**
- * What a button pressed leaves on the chat, once its message `messageId` is filed: the language it chose, that they
- * asked for a person, or, for Book or See your new look, a chat waiting on them rather than us, unless it is Care's.
+ * What a button pressed leaves on the chat, once its message `messageId` is filed: the language it chose, or that they
+ * asked for a person.
  */
 export const pressLeaves = (
   db: D1Database,
@@ -82,9 +79,7 @@ export const pressLeaves = (
     .prepare(
       `UPDATE conversations AS c SET
          language = COALESCE(?3, c.language),
-         asked_for_person_at = CASE WHEN ?4 = 'talk' THEN ?5 ELSE c.asked_for_person_at END,
-         state = CASE WHEN ?4 IN ('book', 'look') AND c.state = 'open' AND NOT ${careHaveIt("c")}
-           THEN 'waiting' ELSE c.state END
+         asked_for_person_at = CASE WHEN ?4 = 'talk' THEN ?5 ELSE c.asked_for_person_at END
        WHERE c.mobile_e164 = ?1 AND EXISTS (SELECT 1 FROM chat_messages filed WHERE filed.id = ?2)`,
     )
     .bind(pressed.mobileE164, pressed.messageId, languageChosen(pressed.press), pressed.press, pressed.at);

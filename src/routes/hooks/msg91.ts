@@ -92,13 +92,15 @@ function wordsOf(event: Msg91Event): string | undefined {
   const content = Words.safeParse(parsedJson(event.content)).data;
   const button = Words.safeParse(parsedJson(event.button)).data;
   const first = firstSent(event);
+  const pressed = pressedIn(event);
   return (
     content?.text ??
     button?.payload ??
     button?.text ??
     first?.text?.body ??
     first?.button?.payload ??
-    pressedIn(event)?.title
+    pressed?.title ??
+    pressed?.id
   );
 }
 
@@ -108,18 +110,26 @@ function numberOf(customerNumber: string | undefined): string | null {
   return /^\d{8,15}$/.test(digits) ? `+${digits}` : null;
 }
 
+/** Whether an event reports on a message we sent. */
+const isReport = (event: Msg91Event): boolean => String(event.direction ?? "") === "1";
+
+/** A report without the words of the message it is on, which may be a login code. */
+const reportAlone = ({ direction, eventName, customerNumber, requestId, uuid, reason }: Msg91Event) => ({
+  ...{ direction, eventName, customerNumber },
+  ...{ requestId, uuid, reason },
+});
+
 /** One event of MSG91's, for the inbound port: a receipt, a refusal, a message, or nothing we use. */
 function inboundOf(event: Msg91Event): Inbound[] {
-  const direction = String(event.direction ?? "");
   const status = event.eventName?.toLowerCase() ?? "";
-  if (direction === "1") {
+  if (isReport(event)) {
     const providerMessageId = event.requestId ?? event.uuid;
     if (providerMessageId === undefined) return [];
     if (status === "failed") return [{ kind: "refusal", providerMessageId, code: refusalCodeOf(event.reason) }];
     if (status !== "delivered" && status !== "read") return [];
     return [{ kind: "receipt", providerMessageId, read: status === "read" }];
   }
-  if (direction !== "0") return [];
+  if (String(event.direction ?? "") !== "0") return [];
   const text = wordsOf(event);
   const mobileE164 = numberOf(event.customerNumber);
   if (text === undefined || mobileE164 === null) return [];
@@ -167,7 +177,8 @@ export function registerMsg91Hook(app: App): void {
     }
     const kept = await handToStaging(c, [parsed.data].flat(), (event) => ({
       mobileE164: numberOf(event.customerNumber),
-      report: String(event.direction ?? "") === "1",
+      report: isReport(event),
+      handed: isReport(event) ? reportAlone(event) : event,
     }));
     for (const event of kept.filter(isUnread)) log.info("msg91_message_unread", { fields: Object.keys(event) });
     log.info("msg91_inbound", { ...(await takeInbound(inboundContext(c), kept.flatMap(inboundOf))) });

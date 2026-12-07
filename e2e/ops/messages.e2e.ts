@@ -432,6 +432,53 @@ test("holds the first chat it opened when a later read puts another chat first",
   await expect(chatRow(page, "Arjun Mehta")).toHaveAttribute("aria-current", "true");
 });
 
+// The head went on saying the chat waited on us, from the list it was opened in, once a reply or the WhatsApp menu had
+// moved it out of that list.
+test("says in the open chat's head whether it waits on us now, whatever list it is in", async ({ page }) => {
+  await page.clock.install();
+  const waits: Conversation = { ...ARJUN, person: null, care_person: null, asked_for_person: true };
+  const answered: Conversation = {
+    ...waits,
+    state: "waiting",
+    waiting_since: null,
+    reply_by: null,
+    asked_for_person: false,
+  };
+  let chat = waits;
+  const thread = () => ({ conversation: chat, items: [], close_reason: null, piece_report: null });
+  await answer(page, {
+    "GET /api/conversations": (route) =>
+      json({
+        conversations: chat.state === "open" ? [chat] : [],
+        next_cursor: null,
+        counts: { open: 1, mine: 0, waiting: 0 },
+      })(route),
+    "GET /api/care-team": json({ team: [], me: null }),
+    "GET /api/conversations/{id}": (route) => json(thread())(route),
+    "POST /api/conversations/{id}/replies": (route) => {
+      chat = answered;
+      return json(thread())(route);
+    },
+  });
+  await page.goto("/messages");
+  await page.getByRole("list", { name: copy.chats }).getByRole("button").click();
+  const opened = page.getByRole("region", { name: copy.thread.title("+91 98100 00001") });
+  const asked = `${copy.thread.askedForPerson} · Waiting on us`;
+  await expect(opened).toContainText(asked);
+
+  await opened.getByRole("textbox").fill("Yes, we do.");
+  await opened.getByRole("button", { name: copy.compose.send, exact: true }).click();
+  await expect(opened).not.toContainText("Waiting on us");
+
+  // Talk to us pressed, then Book consultation.
+  for (const pressed of [waits, answered]) {
+    chat = pressed;
+    await page.clock.runFor(11_000);
+    if (pressed === waits) await expect(opened).toContainText(asked);
+    else await expect(opened).not.toContainText("Waiting on us");
+  }
+});
+
 // A reply left the chat waiting on the client, so the list of those waiting on us, read again, no longer held it:
 // the chat closed under Care's hands.
 test("keeps a chat open when, read again, the list it was opened from no longer holds it", async ({ page }) => {

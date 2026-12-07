@@ -5,11 +5,15 @@ import type { Context } from "hono";
 import { PUBLIC_ORIGIN } from "../config/environments.ts";
 import type { AppEnv } from "./context.ts";
 
-/** Where an event came from, and whether it is a report on a message we sent. */
+/** Where an event came from, whether it is a report on a message we sent, and what of it staging is handed. */
 interface About {
   readonly mobileE164: string | null;
   readonly report: boolean;
+  readonly handed: object;
 }
+
+/** How long production waits on staging, which may be down, before it takes the rest of what was posted. */
+const LONGEST_MS = 10_000;
 
 /**
  * Hands staging the events of the test phones, and answers those left for this environment: every one but the messages
@@ -30,7 +34,8 @@ export async function handToStaging<Event>(
     .fetch(`${PUBLIC_ORIGIN.staging}/api/hooks/msg91`, {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${staging.token}` },
-      body: JSON.stringify(handed),
+      body: JSON.stringify(handed.map((event) => about(event).handed)),
+      signal: AbortSignal.timeout(LONGEST_MS),
     })
     .then(
       (response) => response.status,

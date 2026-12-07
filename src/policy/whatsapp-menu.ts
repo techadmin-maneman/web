@@ -22,6 +22,9 @@ export const WHATSAPP_MENU: Readonly<Record<(typeof WHATSAPP_MENU_KEYS)[number],
 /** How long one message of the menu's answers for: several messages sent at once get one answer. */
 export const MENU_ONCE_MS = 20_000;
 
+/** The most of the menu's messages a chat gets in a day, so nothing that answers every message of ours goes on for ever. */
+export const MENU_MOST_A_DAY = 30;
+
 const spoken = (text: string): string => text.trim().toLowerCase();
 
 /** Every button's words, in both languages, and the words typed for the language buttons. */
@@ -36,11 +39,17 @@ const PRESS_BY_WORDS: ReadonlyMap<string, MenuPress> = new Map<string, MenuPress
 
 /**
  * The button a message pressed: by its ID, or by its words alone, as a press may be reported; null for anything else
- * they wrote.
+ * they wrote. In a chat Care have, a button's words may be an answer to Care, so only its ID counts; "Language" still
+ * asks for the language buttons.
  */
-export function pressOf(message: { readonly text: string; readonly button?: string | null }): MenuPress | null {
+export function pressOf(
+  message: { readonly text: string; readonly button?: string | null },
+  withCare = false,
+): MenuPress | null {
   const byId = MENU_PRESSES.find((press) => buttonId(press) === message.button);
-  return byId ?? PRESS_BY_WORDS.get(spoken(message.text)) ?? null;
+  if (byId !== undefined) return byId;
+  const byWords = PRESS_BY_WORDS.get(spoken(message.text)) ?? null;
+  return withCare && byWords !== "language" ? null : byWords;
 }
 
 /** The language a press chooses; null for any other. */

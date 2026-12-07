@@ -18,7 +18,15 @@ import {
 } from "../../config/whatsapp-menu.ts";
 import type { CareHours } from "../../policy/care-hours.ts";
 import { isMessageHeldBack } from "../../policy/staging-test-records.ts";
-import { careHoursWords, languageChosen, MENU_ONCE_MS, menuAnswer, pressOf } from "../../policy/whatsapp-menu.ts";
+import {
+  careHoursWords,
+  languageChosen,
+  MENU_MOST_A_DAY,
+  MENU_ONCE_MS,
+  menuAnswer,
+  pressOf,
+} from "../../policy/whatsapp-menu.ts";
+import { DAY_MS } from "../../lib/durations.ts";
 import type { ButtonsMessage, MessagingProvider, SendResult } from "../../providers/messaging/index.ts";
 import { keepAutoReply } from "../care/after-hours.ts";
 import { careHaveIt } from "../care/chat-opened.ts";
@@ -79,10 +87,11 @@ export async function menuTurn(
   if (sender === null || sender.known === 1) return null;
   const { mobileE164 } = written;
   if (isMessageHeldBack(settings, { automatic: true, testRecord: sender.test_record === 1, mobileE164 })) return null;
-  const press = pressOf(written);
+  const withCare = sender.with_care === 1;
+  const press = pressOf(written, withCare);
   return {
     press,
-    answer: menuAnswer({ press, language: sender.language, withCare: sender.with_care === 1 }),
+    answer: menuAnswer({ press, language: sender.language, withCare }),
     language: languageChosen(press) ?? sender.language,
   };
 }
@@ -119,7 +128,7 @@ async function messageOf(
 
 /**
  * Sends one of the menu's messages and keeps it in the chat. Once in a while, so several messages written at once get
- * one answer.
+ * one answer, and only so many a day.
  */
 export async function sendMenu(
   context: MenuContext,
@@ -132,6 +141,8 @@ export async function sendMenu(
     .prepare(
       `UPDATE conversations SET menu_sent = ?2, menu_sent_at = ?3
        WHERE mobile_e164 = ?1 AND (menu_sent IS NOT ?2 OR menu_sent_at <= ?4)
+         AND (SELECT COUNT(*) FROM chat_messages m WHERE m.conversation_id = conversations.id AND m.sent_at > ?5
+                AND m.direction = 'out' AND m.menu IS NOT NULL) < ?6
        RETURNING id`,
     )
     .bind(
@@ -139,6 +150,8 @@ export async function sendMenu(
       `${answer}:${language ?? ""}`,
       now.toISOString(),
       new Date(now.getTime() - MENU_ONCE_MS).toISOString(),
+      new Date(now.getTime() - DAY_MS).toISOString(),
+      MENU_MOST_A_DAY,
     )
     .first<{ id: string }>();
   if (chat === null) return;

@@ -8,6 +8,7 @@ import type { Settings } from "../../../src/config/settings.ts";
 import { MENU_PICTURE } from "../../../src/config/whatsapp-menu.ts";
 import type { App } from "../../../src/http/context.ts";
 import { indiaInstant } from "../../../src/lib/india-time.ts";
+import { MENU_MOST_A_DAY } from "../../../src/policy/whatsapp-menu.ts";
 import type { ButtonsMessage, MessagingProvider, SendResult } from "../../../src/providers/messaging/index.ts";
 import { aTechnician } from "../fixtures/index.ts";
 import { appFor, captureLogs, fakeDependencies, fakeQueue, LOCAL_SETTINGS, markDatabase, request } from "../helpers.ts";
@@ -181,8 +182,8 @@ describe("the WhatsApp menu", () => {
     expect(await chat()).toMatchObject({ language: "en" });
   });
 
-  it("opens the booking page and the try-on, and leaves the chat waiting on them", async () => {
-    await writes("11:00", "Hi");
+  it("opens the booking page and the try-on, and leaves what they wrote waiting on Care", async () => {
+    await writes("11:00", "What does it cost?");
     await presses("11:01", "menu_english", "English");
     await presses("11:02", "menu_book", "Book consultation");
     expect(sent.at(-1)).toEqual({
@@ -190,14 +191,21 @@ describe("the WhatsApp menu", () => {
       text: "60 minutes at your home, completely free.",
       buttons: { kind: "link", title: "Book consultation", url: "http://localhost:4321/book" },
     });
-    expect(await chat()).toMatchObject({ state: "waiting" });
     await presses("11:03", "menu_look", "See your new look");
     expect(sent.at(-1)?.buttons).toEqual({
       kind: "link",
       title: "See your new look",
       url: "http://localhost:4321/try",
     });
-    // Their next words wait on Care from when they are written, not from the first hello.
+    const written = indiaInstant(DAY, "11:00").toISOString();
+    expect(await chat()).toMatchObject({ state: "open", opened_at: written, last_inbound_at: written });
+  });
+
+  it("answers a button that begins a chat, as an old one pressed may, and leaves it closed until they write", async () => {
+    await presses("11:00", "menu_book", "Book consultation");
+    expect(texts()).toEqual(["60 minutes at your home, completely free."]);
+    expect(await chat()).toMatchObject({ state: "closed", language: null, last_inbound_at: null });
+    // Their first words wait on Care from when they are written.
     await writes("15:00", "Which areas do you cover?");
     const written = indiaInstant(DAY, "15:00").toISOString();
     expect(await chat()).toMatchObject({ state: "open", opened_at: written, last_inbound_at: written });
@@ -234,7 +242,11 @@ describe("the WhatsApp menu", () => {
     await presses("11:01", "menu_english", "English");
     await careReplies("11:05");
     await writes("11:10", "Thanks. How long does it last?");
+    // Care may ask what a button happens to say.
+    await writes("11:11", "English");
+    await writes("11:12", "Book consultation");
     expect(sent).toHaveLength(2);
+    expect(await chat()).toMatchObject({ state: "open", last_inbound_at: indiaInstant(DAY, "11:12").toISOString() });
     await closes();
     await writes("12:00", "Hi again");
     expect(texts().slice(2)).toEqual([MENU]);
@@ -260,14 +272,27 @@ describe("the WhatsApp menu", () => {
     expect(texts()).toEqual([WELCOME, MENU, MENU]);
   });
 
+  it("answers a chat only so often a day, and files all it is sent", async () => {
+    for (let minute = 0; minute <= MENU_MOST_A_DAY; minute += 1)
+      await writes(`11:${String(minute).padStart(2, "0")}`, "Hello");
+    expect(sent).toHaveLength(MENU_MOST_A_DAY);
+    const filed = await env.DB.prepare("SELECT COUNT(*) AS n FROM chat_messages WHERE direction = 'in'").first("n");
+    expect(filed).toBe(MENU_MOST_A_DAY + 1);
+    expect(await chat()).toMatchObject({ state: "open" });
+    await env.DB.prepare("UPDATE chat_messages SET sent_at = '2026-12-06T06:00:00.000Z'").run();
+    await writes("11:45", "Hello");
+    expect(sent).toHaveLength(MENU_MOST_A_DAY + 1);
+  });
+
   it("does nothing twice for a press reported twice", async () => {
     await writes("11:00", "Hi");
     const press = { uuid: "wamid.TALK", interactive: { button_reply: { id: "menu_talk", title: "Talk to us" } } };
     await arrives("11:01", press);
+    await closes();
     const first = await chat();
     await arrives("11:30", press);
     expect(sent).toHaveLength(2);
-    expect((await chat())?.asked_for_person_at).toBe(first?.asked_for_person_at);
+    expect(await chat()).toEqual(first);
   });
 
   it.each([
@@ -292,6 +317,12 @@ describe("the WhatsApp menu", () => {
     expect(texts()).toEqual([WELCOME, MENU]);
     const press = await env.DB.prepare("SELECT text, menu FROM chat_messages WHERE menu = 'english'").first();
     expect(press).toEqual({ text: "English", menu: "english" });
+  });
+
+  it("reads a press reported by its ID alone", async () => {
+    await writes("11:00", "Hi");
+    await arrives("11:01", { interactive: { button_reply: { id: "menu_english" } } });
+    expect(texts()).toEqual([WELCOME, MENU]);
   });
 
   it("keeps a message that did not go in the chat, as failed", async () => {
@@ -403,21 +434,27 @@ describe("the WhatsApp menu in the Care inbox", () => {
     expect(await listed()).toMatchObject([{ asked_for_person: false, last_line: "Hello" }]);
   });
 
-  it("shows their words, never a button, as the chat's last line", async () => {
+  it("shows their words before any button as the chat's last line", async () => {
     await writes("11:00", "Hi");
     await presses("11:01", "menu_english", "English");
     await presses("11:02", "menu_book", "Book consultation");
     expect(await listed()).toMatchObject([{ last_line: "Hi", asked_for_person: false }]);
   });
 
-  it("counts a chat the menu answered by itself in none of Care's figures", async () => {
-    await writes("11:00", "Hi");
-    await presses("11:01", "menu_english", "English");
-    await presses("11:02", "menu_book", "Book consultation");
-    const chats = async () =>
-      (await (await request(ops, "/api/care-numbers?days=7")).json<{ replies: { chats: number } }>()).replies.chats;
-    expect(await chats()).toBe(0);
+  it("shows the button pressed as the last line of a chat with no words in it", async () => {
+    await writes("11:00", "Talk to us");
+    expect(await listed()).toMatchObject([{ last_line: "Talk to us", asked_for_person: true }]);
+  });
+
+  it("counts a chat of buttons alone in none of Care's figures", async () => {
+    const figures = async () => {
+      type Figures = { replies: { chats: number }; same_day: number | null; backlog: { waiting_on_client: number } };
+      const { replies, same_day, backlog } = await (await request(ops, "/api/care-numbers?days=7")).json<Figures>();
+      return [replies.chats, same_day, backlog.waiting_on_client];
+    };
+    await presses("11:00", "menu_book", "Book consultation");
+    expect(await figures()).toEqual([0, null, 0]);
     await writes("11:03", "Which areas do you cover?");
-    expect(await chats()).toBe(1);
+    expect((await figures())[0]).toBe(1);
   });
 });

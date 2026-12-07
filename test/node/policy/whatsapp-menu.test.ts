@@ -23,6 +23,12 @@ describe("the WhatsApp menu's buttons", () => {
     expect(pressOf({ text: "I want to book a consultation", button: null })).toBeNull();
     expect(pressOf({ text: "Confirm", button: "someone-elses" })).toBeNull();
   });
+
+  it("are read by their ID alone in a chat Care have, where their words may answer Care", () => {
+    expect(pressOf({ text: "English", button: buttonId("english") }, true)).toBe("english");
+    for (const title of titles) expect(pressOf({ text: title }, true)).toBeNull();
+    expect(pressOf({ text: "भाषा" }, true)).toBe("language");
+  });
 });
 
 describe("what the WhatsApp menu answers", () => {

@@ -192,9 +192,9 @@ function StateLine({ conversation }: { conversation: Conversation }) {
   if (waiting === null && due === null) return null;
   return (
     <p className={styles.state}>
-      {conversation.asked_for_person && `${thread.askedForPerson} · `}
+      {conversation.asked_for_person && `${thread.askedForPerson}\u00a0· `}
       {waiting}
-      {waiting !== null && due !== null && " · "}
+      {waiting !== null && due !== null && "\u00a0· "}
       {due !== null && <span className={late ? styles.late : undefined}>{thread.replyBy(whenOf(due))}</span>}
     </p>
   );
@@ -219,7 +219,12 @@ export function Thread({
   const mayAct = useAccess().mayCall("POST /api/conversations/{id}/replies");
   if (loaded.state === "loading") return <PanelLoading />;
   if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
-  const { items, close_reason: closeReason, piece_report: pieceReport } = changed ?? loaded.value;
+  const {
+    conversation: asItStands,
+    items,
+    close_reason: closeReason,
+    piece_report: pieceReport,
+  } = changed ?? loaded.value;
   const who = whoOf(conversation);
   const applied = (next: ChatThread, words: string) => {
     setChanged(next);
@@ -240,7 +245,7 @@ export function Thread({
               who
             )}
           </h3>
-          <StateLine conversation={conversation} />
+          <StateLine conversation={asItStands} />
         </div>
         {mayAct && (
           <CloseChat

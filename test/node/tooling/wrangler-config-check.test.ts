@@ -212,6 +212,16 @@ describe("mm-api wrangler config", () => {
     ],
     ["an environment is missing", ["env.production", DELETE], "env.production is missing"],
     [
+      "staging may call production's Worker",
+      ["env.staging.services", [{ binding: "PRODUCTION_API", service: "mm-api-production" }]],
+      'env.staging: Worker "mm-api-production" is not named for staging',
+    ],
+    [
+      "production may call a Worker other than staging's",
+      ["env.production.services", [{ binding: "STAGING_API", service: "mm-site-staging" }]],
+      'env.production: Worker "mm-site-staging" is not named for production',
+    ],
+    [
       "local names a staging resource",
       ["queues.producers.0.queue", "mm-render-staging"],
       'top level (local): queue "mm-render-staging"',

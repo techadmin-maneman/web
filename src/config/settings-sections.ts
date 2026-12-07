@@ -20,6 +20,7 @@ import { type GstRegistration, GSTIN_FORMAT, STATE_CODE_FORMAT, SAC_FORMAT } fro
 import type { EvolutionSettings } from "./evolution.ts";
 import { parseDsn } from "../lib/sentry-dsn.ts";
 import { fromBase64Url } from "../lib/base64url.ts";
+import { toE164 } from "../lib/mobile.ts";
 import type { VapidKeys } from "./web-push.ts";
 import type { Msg91Settings, Msg91SmsSettings } from "./msg91.ts";
 
@@ -369,17 +370,16 @@ function readSms(read: Reader, providers: ProvidersRead): Msg91SmsSettings | nul
   return { authKey: read.text("MSG91_AUTH_KEY"), templateId: read.text("MSG91_SMS_TEMPLATE_ID") };
 }
 
-/** The test phones production hands to staging, with staging's webhook token: set together, and in production alone. */
+/**
+ * The test phones production hands to staging, with staging's webhook token; null, so their messages stay here, while
+ * either is missing. Nothing wrong with them is a problem, which would stop production: they are set one at a time.
+ */
 function readStagingPhones(read: Reader, environment: EnvironmentName | undefined) {
   if (environment !== "production") return null;
-  const numbers = read.mobiles("WHATSAPP_STAGING_NUMBERS");
+  const entries = (read.optionalText("WHATSAPP_STAGING_NUMBERS") ?? "").split(",");
+  const numbers = entries.map((entry) => toE164(entry.trim())).filter((number) => number !== null);
   const token = read.optionalText("WHATSAPP_STAGING_TOKEN");
-  if (numbers.length === 0 && token === null) return null;
-  if (numbers.length === 0 || token === null) {
-    read.problems.push("WHATSAPP_STAGING_NUMBERS and WHATSAPP_STAGING_TOKEN are set together");
-    return null;
-  }
-  return { numbers, token };
+  return numbers.length === 0 || token === null ? null : { numbers, token };
 }
 
 /** MSG91's WhatsApp Business Platform, when MESSAGING_PROVIDER is msg91. */

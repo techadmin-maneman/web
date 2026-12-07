@@ -214,9 +214,10 @@ describe("a test phone's messages, in production", () => {
     expect(handed).toHaveLength(1);
   });
 
-  it("share a report on a message sent to one, which either may have sent", async () => {
-    await deliver(report("delivered"));
+  it("share a report on a message sent to one, which either may have sent, without the message's words", async () => {
+    await deliver({ ...report("delivered"), content: JSON.stringify({ text: "482913 is your Mane Man code" }) });
     expect(handed.map(({ events }) => events[0]?.eventName)).toEqual(["delivered"]);
+    expect(JSON.stringify(handed)).not.toContain("482913");
     expect((await delivery())?.delivered_at).not.toBeNull();
   });
 
