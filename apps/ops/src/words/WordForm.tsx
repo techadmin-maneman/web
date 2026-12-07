@@ -49,6 +49,7 @@ const PAGES: Readonly<Record<string, string | undefined>> = {
   contact: "/",
   tryon: "/try",
   guides: "/guides",
+  hairSystems: "/hair-systems",
   booking: "/book",
   stopMessages: "/stop",
   areasPage: "/areas",

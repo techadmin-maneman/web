@@ -65,6 +65,7 @@ test("a guide tells search engines it is an article, dated, by the company, with
 
   const related = page.getByRole("navigation", { name: guideCopy.guidesPage.related });
   await expect(related.getByRole("link", { name: second.title })).toHaveAttribute("href", `/guides/${second.slug}`);
+  await expect(related.getByRole("link", { name: siteCopy.range.title })).toHaveAttribute("href", "/hair-systems");
   await expect(related.getByRole("link", { name: guideCopy.guidesPage.tryOn })).toHaveAttribute("href", "/try");
   await expect(related.getByRole("link", { name: guideCopy.guidesPage.questions })).toHaveAttribute("href", "/#faq");
 });

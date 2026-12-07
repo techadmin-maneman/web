@@ -8,6 +8,7 @@
 import REVIEWED from "../../src/config/words-reviewed.json" with { type: "json" };
 import { TEMPLATES } from "../../src/config/message-templates.ts";
 import * as guides from "../../site/src/content/guides.ts";
+import * as hairSystems from "../../site/src/content/hair-systems.ts";
 import * as referral from "../../site/src/content/referral.ts";
 import * as service from "../../site/src/content/service.ts";
 import * as contact from "../../site/src/content/site/contact.ts";
@@ -45,6 +46,7 @@ const MODULES: readonly (readonly [string, string, Readonly<Record<string, unkno
   ["tryon", "Try-on", tryon],
   ["contact", "Contact", contact],
   ["guides", "Guides", guides],
+  ["hairSystems", "Hair systems", hairSystems],
   ["referral", "Invite page", referral],
   ["service", "Every page", service],
 ];

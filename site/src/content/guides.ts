@@ -127,7 +127,7 @@ export const guides: readonly Guide[] = [
     picture: { file: "guide-materials.jpg", alt: "A mono base with a lace border, seen from the inside" },
     publish: true,
     published: "2026-10-19",
-    updated: "2026-10-19",
+    updated: "2026-12-07",
     title: "Materials and construction",
     description: "Lace, mono, skin and silk; knots, loops and density. What each hair system is made of, and why.",
     lead: "What each hair system is made of, and what that means for how it looks, breathes and lasts.",
@@ -176,7 +176,6 @@ export const guides: readonly Guide[] = [
         heading: "The hair",
         paragraphs: [
           "100% real human hair: cut, washed and styled like your own. It does not grow, so the hair system is renewed when it wears.",
-          "Indian remy hair, on Mane Man Celebrity: every hair runs the same way, root to tip, so it tangles less and holds its shine longer.",
           "Matched to you: colour, grey and wave matched to your own hair in daylight, at the consultation.",
         ],
       },

@@ -112,6 +112,8 @@ test("the sitemap lists the pages, a folder down too, and robots.txt keeps this 
     "/guides/what-is-a-hair-system",
     "/areas",
     "/areas/gurgaon",
+    "/hair-systems",
+    "/hair-systems/active",
   ]) {
     expect(sitemap).toContain(`<loc>https://maneman.in${path}</loc>`);
   }

@@ -1,0 +1,37 @@
+---
+// Options compared a row at a time: a table on a laptop, and on a phone toggles above the rows (ADR 0263). With `ours`
+// the last column is our hair system, which every other is set against; with only one to set against it, there is
+// nothing to choose, so a phone draws the rows alone and no script loads.
+import CompareTable from "./CompareTable.astro";
+import CompareToggle from "../islands/home/CompareToggle.tsx";
+import { comparison, type ComparisonCell } from "../content/site.ts";
+
+interface Props {
+  /** What a screen reader calls the table, or the toggles. */
+  label: string;
+  columns: readonly string[];
+  rows: readonly { readonly label: string; readonly cells: readonly ComparisonCell[] }[];
+  ours?: boolean;
+}
+
+const { ours = false, ...compared } = Astro.props;
+const props = { ...compared, yes: comparison.yes, no: comparison.no };
+const choice = !ours || props.columns.length > 2;
+---
+
+<CompareTable {...props} ours={ours} />
+<div class="phone">
+  {choice ? (
+    <CompareToggle client:media="(max-width: 760px)" {...props} versus={ours} />
+  ) : (
+    <CompareToggle {...props} versus={ours} />
+  )}
+</div>
+
+<style>
+  @media (min-width: 761px) {
+    .phone {
+      display: none;
+    }
+  }
+</style>

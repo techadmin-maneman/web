@@ -2,10 +2,11 @@
 // A guide (src/content/guides.ts), at /guides/<slug>. One whose wording is not yet approved is built for staging under
 // the design's "Placeholder" tag, and production builds no page for it. Search engines are told it is an article,
 // when it was written and changed and by whom, and the way back to the home page; beneath it are the other guides,
-// the try-on and the home page's questions.
+// the range, the try-on and the home page's questions.
 import { buttonLook } from "@maneman/ui/Button";
 import { textLinkLook } from "@maneman/ui/TextLink";
 import { guides, guidesPage, type Guide } from "../../content/guides.ts";
+import { range } from "../../content/site.ts";
 import TextPage from "../../layouts/TextPage.astro";
 import { isShown } from "../../lib/build.ts";
 import { breadcrumbs, guideArticle } from "../../lib/structured-data.ts";
@@ -112,6 +113,7 @@ const trail = [
       <LinkRows
         rows={[
           ...related.map((each) => ({ href: `/guides/${each.slug}`, title: each.title })),
+          { href: "/hair-systems", title: range.title },
           { href: "/try", title: guidesPage.tryOn },
           { href: "/#faq", title: guidesPage.questions },
         ]}

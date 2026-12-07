@@ -1,0 +1,97 @@
+---
+// How a hair system is made, on white: its base, its hairline and its knots, each with a photograph, set out as How it
+// works sets out its steps (../home/HowItWorks.astro). A phone shows each picture first.
+import { hairSystemPage, type HairSystem } from "../../content/hair-systems.ts";
+import { closeUpQuality } from "../../lib/images.ts";
+import DesignPicture from "../DesignPicture.astro";
+
+interface Props {
+  system: HairSystem;
+}
+
+const { system } = Astro.props;
+---
+
+<section class="band ground-white" data-section="made">
+  <div class="container">
+    <h2 class="section-title">{hairSystemPage.made}</h2>
+    <ul class="parts">
+      {system.parts.map((part) => (
+        <li class="part">
+          <div class="text">
+            <h3 class="title">{part.title}</h3>
+            <p class="body-text body">{part.body}</p>
+            <p class="meta">{part.meta}</p>
+          </div>
+          <div class="frame photo">
+            <DesignPicture
+              file={part.file}
+              alt={part.alt}
+              sizes="(min-width: 761px) 380px, calc(100vw - 40px)"
+              widths={[390, 680, 780]}
+              quality={closeUpQuality(part.file)}
+            />
+          </div>
+        </li>
+      ))}
+    </ul>
+  </div>
+</section>
+
+<style>
+  .parts {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .part {
+    display: flex;
+    flex-direction: column;
+    margin-top: var(--sp-24);
+    padding-top: var(--sp-24);
+    border-top: var(--hairline) solid var(--site-line);
+  }
+  .photo {
+    order: -1;
+    aspect-ratio: 4 / 3;
+    background: var(--site-band);
+  }
+  .text {
+    margin-top: var(--sp-16);
+  }
+  .title {
+    margin: 0;
+    font-size: var(--site-fs-caption);
+    font-weight: var(--weight-semibold);
+    color: var(--site-navy);
+  }
+  .body {
+    margin-top: var(--sp-8);
+  }
+  .meta {
+    margin: var(--sp-8) 0 0;
+    font-size: var(--site-fs-label);
+    color: var(--site-text-muted);
+  }
+  /* The words fill each part, so the three pictures stand level at the foot however long the words run. */
+  @media (min-width: 761px) {
+    .parts {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--sp-32);
+      margin-top: var(--sp-40);
+    }
+    .part {
+      margin-top: 0;
+      padding-top: var(--sp-20);
+      border-top: var(--rule-strong) solid var(--site-navy);
+    }
+    .photo {
+      order: 0;
+    }
+    .text {
+      flex: 1 0 auto;
+      margin: 0 0 var(--sp-16);
+    }
+  }
+</style>

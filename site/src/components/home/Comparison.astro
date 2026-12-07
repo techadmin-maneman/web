@@ -1,8 +1,7 @@
 ---
 // Why choose a hair system, on the cool ground: against a transplant and medication, as a table on a laptop and as
 // toggles on a phone (ADR 0263).
-import CompareTable from "../CompareTable.astro";
-import CompareToggle from "../../islands/home/CompareToggle.tsx";
+import Compare from "../Compare.astro";
 import { comparison } from "../../content/site.ts";
 ---
 
@@ -10,32 +9,6 @@ import { comparison } from "../../content/site.ts";
   <div class="container">
     <h2 class="section-title">{comparison.title}</h2>
     <p class="lead">{comparison.intro}</p>
-    <CompareTable
-      label={comparison.title}
-      columns={comparison.columns}
-      rows={comparison.rows}
-      yes={comparison.yes}
-      no={comparison.no}
-      ours
-    />
-    <div class="phone">
-      <CompareToggle
-        client:media="(max-width: 760px)"
-        label={comparison.title}
-        columns={comparison.columns}
-        rows={comparison.rows}
-        yes={comparison.yes}
-        no={comparison.no}
-        versus
-      />
-    </div>
+    <Compare label={comparison.title} columns={comparison.columns} rows={comparison.rows} ours />
   </div>
 </section>
-
-<style>
-  @media (min-width: 761px) {
-    .phone {
-      display: none;
-    }
-  }
-</style>

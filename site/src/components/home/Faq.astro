@@ -1,12 +1,18 @@
 ---
-// Questions, on the cool ground (ADR 0263): ten disclosures, the first open, one open at a time. <details> sharing a
-// `name` behave as one group, so this needs no script.
+// Questions, on the cool ground (ADR 0263): the home page's ten disclosures, or a page's own, the first open, one open
+// at a time. <details> sharing a `name` behave as one group, so this needs no script.
 import { textLinkLook } from "@maneman/ui/TextLink";
 import { call, faq, whatsapp } from "../../content/site.ts";
 import { isShown } from "../../lib/build.ts";
 import { whatsappChat } from "@maneman/web-kit/whatsapp";
+import type { Question } from "../../content/hair-systems.ts";
 import Disclosure from "../Disclosure.astro";
 
+interface Props {
+  items?: readonly (Question | (typeof faq.items)[number])[];
+}
+
+const { items = faq.items } = Astro.props;
 // One expression, so no line break can put a space before the full stop.
 const link = isShown(whatsapp) ? whatsappChat(whatsapp.number) : null;
 const callLink = isShown(call) ? call.href : null;
@@ -39,7 +45,7 @@ const callLink = isShown(call) ? call.href : null;
       </p>
     </div>
     <div class="list">
-      {faq.items.map((item, index) => (
+      {items.map((item, index) => (
         <Disclosure summary={item.q} look="question" name="faq" open={index === 0}>
           {"cities" in item ? (
             <p class="answer" data-cities={item.cities}>

@@ -1,13 +1,16 @@
 // Schema.org data for search engines, from content: the company and the site, the business, its hours and its
-// WhatsApp, and its FAQ on the home page, each guide as an article, and the way back to the home page from each page a
-// level down. None gives a price: the site gives none (docs/decisions/0103-the-home-pages-first-copy-round.md). The
-// hours are Customer Care's, every day (docs/decisions/0325-search-pages-and-opening-hours.md).
+// WhatsApp, and its FAQ on the home page, each guide as an article, each hair system as a product with its own FAQ, and
+// the way back to the home page from each page a level down. None gives a price: the site gives none
+// (docs/decisions/0103-the-home-pages-first-copy-round.md). The hours are Customer Care's, every day
+// (docs/decisions/0325-search-pages-and-opening-hours.md).
 
 import type { Guide } from "../content/guides.ts";
+import type { HairSystem, Question } from "../content/hair-systems.ts";
 import { business, call, faq, socialLinks, whatsapp } from "../content/site.ts";
 import { plainSpaces } from "@maneman/web-kit/kept-whole";
 import { whatsappChat } from "@maneman/web-kit/whatsapp";
 import { CARE_CLOSES, CARE_OPENS } from "./care-times.ts";
+import { fullName, hairSystemPath } from "./hair-systems.ts";
 import { SERVED_CITIES } from "./served-cities.ts";
 import { SITE_ORIGIN } from "./site-origin.ts";
 
@@ -97,11 +100,12 @@ export function localBusiness(): object {
   };
 }
 
-export function faqPage(): object {
+/** A page's questions: the home page's unless it has its own. */
+export function faqPage(items: readonly Question[] = faq.items): object {
   return {
     "@context": CONTEXT,
     "@type": "FAQPage",
-    mainEntity: faq.items.map((item) => ({
+    mainEntity: items.map((item) => ({
       "@type": "Question",
       name: item.q,
       acceptedAnswer: { "@type": "Answer", text: item.a },
@@ -124,6 +128,21 @@ export function guideArticle(guide: Guide): object {
     image: `${SITE_ORIGIN}/og.png`,
     mainEntityOfPage: url,
     url,
+  };
+}
+
+/** A hair system as a product of the company's, by what its base is made of: no price, and no ratings. */
+export function hairSystemProduct(system: HairSystem, image: string): object {
+  return {
+    "@context": CONTEXT,
+    "@type": "Product",
+    name: fullName(system),
+    description: system.description,
+    category: "Hair system",
+    material: system.parts[0]?.title,
+    brand: { "@type": "Brand", name: business.name },
+    image: new URL(image, SITE_ORIGIN).href,
+    url: `${SITE_ORIGIN}${hairSystemPath(system.slug)}`,
   };
 }
 

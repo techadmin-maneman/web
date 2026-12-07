@@ -1,0 +1,78 @@
+---
+// Who a hair system is for, on white: three reasons to choose it, beside the reasons to look at another, each a link to
+// that one's page.
+import { hairSystemPage, hairSystems, type HairSystem } from "../../content/hair-systems.ts";
+import { hairSystemPath } from "../../lib/hair-systems.ts";
+import LinkRows from "../LinkRows.astro";
+
+interface Props {
+  system: HairSystem;
+}
+
+const { system } = Astro.props;
+const others = system.lookAt.map(({ slug, reason }) => ({
+  href: hairSystemPath(slug),
+  title: reason,
+  summary: hairSystems.find((each) => each.slug === slug)?.name ?? "",
+}));
+---
+
+<section class="band ground-white" data-section="who-for">
+  <div class="container halves">
+    <div class="choose">
+      <h2 class="section-title">{hairSystemPage.chooseIf}</h2>
+      <ul class="reasons">
+        {system.chooseIf.map((reason) => (
+          <li>{reason}</li>
+        ))}
+      </ul>
+    </div>
+    <div>
+      <h2 class="section-title">{hairSystemPage.lookAt}</h2>
+      <div class="others">
+        <LinkRows rows={others} ruled />
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .halves {
+    display: grid;
+    gap: var(--sp-40);
+  }
+  .reasons {
+    margin: var(--site-gap-list) 0 0;
+    padding: 0;
+    list-style: none;
+    border-top: var(--hairline) solid var(--site-line);
+  }
+  .reasons li {
+    padding: var(--sp-12) 0;
+    border-bottom: var(--hairline) solid var(--site-line);
+    font-size: var(--site-fs-body);
+    line-height: var(--lh-155);
+  }
+  .others {
+    margin-top: var(--site-gap-list);
+  }
+  /* On a laptop the reasons share out the height of the rows beside them, so both lists end on one line. */
+  @media (min-width: 761px) {
+    .halves {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--site-columns-gap);
+    }
+    .choose {
+      display: flex;
+      flex-direction: column;
+    }
+    .reasons {
+      display: grid;
+      flex: 1;
+      align-items: stretch;
+    }
+    .reasons li {
+      align-content: center;
+    }
+  }
+</style>
