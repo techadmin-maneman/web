@@ -182,7 +182,7 @@ export const technicians = {
      */
     shortItem: (name: string, by: number, sku: string) => {
       const named = /[A-Z]/.test(name.slice(1)) ? name : name.charAt(0).toLowerCase() + name.slice(1);
-      if (sku === "piece" && !named.endsWith("s")) return amountOf(by, named);
+      if (sku === "piece" && /[a-rt-z]$/i.test(named)) return amountOf(by, named);
       const words = named.split(" ");
       const last = (words.pop() ?? "").toLowerCase();
       const skus = pluralOf(sku);

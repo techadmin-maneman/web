@@ -14,7 +14,7 @@ import { RowHead } from "@maneman/ui/RowHead";
 import { classes } from "@maneman/ui/classes";
 import { columnWidth, FIGURE, Table, TableScroll } from "@maneman/ui/Table";
 import { SettingPairs } from "@maneman/ui/SettingsLayout";
-import { amountOf } from "@maneman/web-kit/figures";
+import { amountOf, pluralOf } from "@maneman/web-kit/figures";
 import { errorText } from "@maneman/web-kit/refusal";
 import { useState } from "react";
 import { type Consumables, type ServiceUse } from "../api.ts";
@@ -190,7 +190,7 @@ function UsageEditor({
                 label={keptWhole(each.name)}
                 value={quantity}
                 shown={quantity === null ? words.none : amountOf(quantity, each.unit)}
-                unit={each.unit}
+                unit={pluralOf(each.unit)}
                 mayChange={mayChange}
                 save={save(each.code)}
               />

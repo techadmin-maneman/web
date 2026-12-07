@@ -13,6 +13,7 @@ import type { paths } from "../api-schema.ts";
 import form from "@maneman/ui/forms.module.css";
 import { supplyPlan as copy } from "../content/supply-plan.ts";
 import { useAccess } from "../lib/access.ts";
+import { notWhole } from "../lib/whole.ts";
 import { FormActions } from "@maneman/ui/FormActions";
 
 export type Plan = Success<paths["/api/supply-plan"]["get"]>;
@@ -101,7 +102,7 @@ export function PlanLineSteps({ line, onAnswer }: { line: Line; onAnswer: (answe
   }
   return (
     <div className={form.group}>
-      <Field label={copy.quantity(line.name, line.sku)} className={form.field}>
+      <Field label={copy.quantity(line.name, line.sku)} className={form.field} error={notWhole(quantity)}>
         {(control) => (
           <TextInput
             {...control}

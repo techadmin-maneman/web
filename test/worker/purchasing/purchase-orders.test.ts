@@ -92,12 +92,12 @@ describe("an order in SKUs, with GST", () => {
   const ITEM = { consumable_code: "solvent", their_code: null, unit_price: 65_000, lead_time_days: 7 };
   const listed = () =>
     job.opsPost(`/api/suppliers/${supplier}/items`, { ...ITEM, pack_size: 1, minimum_order: 1, gst_percent: 18 });
-  const registered = (gstin: string | null) =>
+  const registered = (gstin: string | null, currency = "INR") =>
     job.opsPost(`/api/suppliers/${supplier}`, {
       name: "Kesh Supplies",
       gstin,
       country: "IN",
-      currency: "INR",
+      currency,
       contact_name: null,
       contact_phone: null,
       contact_email: null,
@@ -122,6 +122,13 @@ describe("an order in SKUs, with GST", () => {
     await listed();
     const drafted = await firstOrder(await draft([{ consumable_code: "solvent", quantity: 3 }]));
     expect(drafted).toMatchObject({ gst: 0, total: 195_000, lines: [{ gst_percent: 0 }] });
+  });
+
+  it("carries no GST from a supplier invoicing in another currency", async () => {
+    await registered("07AABCK1234M1Z5", "USD");
+    await listed();
+    const drafted = await firstOrder(await draft([{ consumable_code: "solvent", quantity: 3 }]));
+    expect(drafted).toMatchObject({ gst: 0, lines: [{ gst_percent: 0 }] });
   });
 
   it("needs a second approver where the GST takes it over the amount ops set", async () => {
