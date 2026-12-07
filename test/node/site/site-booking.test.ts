@@ -14,7 +14,7 @@ import { ENABLED_SURFACES } from "../../../src/config/environments.ts";
 import { attributionFrom, carriesCampaign } from "../../../site/src/lib/attribution.ts";
 import { dayStrip, stripMonths } from "../../../site/src/lib/dates.ts";
 import { keyPerRequest } from "../../../site/src/lib/idempotency.ts";
-import { anyOpen, chosenSlot, dayOpen, isOpen, type OpenDays } from "../../../site/src/lib/open-windows.ts";
+import { anyOpen, chosenSlot, dayOpen, type OpenDays } from "../../../site/src/lib/open-windows.ts";
 
 // A key that changed on every press protected nothing.
 describe("idempotency keys", () => {
@@ -205,8 +205,8 @@ describe("the page’s steps in the browser’s history", () => {
   });
 });
 
-// Every day and window was drawn open, so a full one failed only after the whole form was filled in.
-describe("the days and windows open", () => {
+// Every day and time was drawn open, so a taken one failed only after the whole form was filled in.
+describe("the days and starts open", () => {
   const OPEN = { morning: true, afternoon: true, evening: true };
   const SHUT = { morning: false, afternoon: false, evening: false };
   const HOURS = {
@@ -234,12 +234,24 @@ describe("the days and windows open", () => {
   const ALL = ["morning", "afternoon", "evening"] as const;
   const ONE_VISIT = ["morning", "afternoon"] as const;
 
-  it("draws everything open until the answer comes, and nothing on a day it does not list", () => {
-    expect(isOpen(null, "2026-10-03", "morning")).toBe(true);
+  it("lets any day be picked until the answer comes, and none it does not list", () => {
+    expect(dayOpen(null, "2026-10-03", ALL)).toBe(true);
     expect(anyOpen(null, ALL)).toBe(true);
-    expect(isOpen(days, "2026-10-04", "morning")).toBe(false);
-    expect(isOpen(days, "2026-10-04", "evening")).toBe(true);
-    expect(isOpen(days, "2026-10-20", "evening")).toBe(false);
+    expect(dayOpen(days, "2026-10-04", ["morning"])).toBe(false);
+    expect(dayOpen(days, "2026-10-04", ["evening"])).toBe(true);
+    expect(dayOpen(days, "2026-10-20", ALL)).toBe(false);
+  });
+
+  // A window the API calls open has no start left once booking has refused its last one on this page.
+  it("opens a window only where a start in it is open", () => {
+    const shut = dayOf("2026-10-06", OPEN);
+    const refused: OpenDays = [{ ...shut, starts: startsOf("2026-10-06", { ...OPEN, morning: false }) }];
+    expect(dayOpen(refused, "2026-10-06", ["morning"])).toBe(false);
+    expect(chosenSlot(refused, ALL, { date: "2026-10-06", window: "morning", start: null })).toEqual({
+      date: "2026-10-06",
+      window: "afternoon",
+      start: "2026-10-06T07:00:00.000Z",
+    });
   });
 
   it("closes a day with none of the plan’s windows open", () => {
@@ -284,9 +296,10 @@ describe("the days and windows open", () => {
     });
   });
 
-  it("leaves the pick where nothing is open at all", () => {
+  it("leaves the pick's day, with no start, where nothing is open at all", () => {
     const full: OpenDays = [dayOf("2026-10-03", SHUT)];
-    expect(chosenSlot(full, ALL, { date: "2026-10-03", window: "morning", start: null })).toEqual({
+    const picked = { date: "2026-10-03", window: "morning", start: "2026-10-03T03:30:00.000Z" } as const;
+    expect(chosenSlot(full, ALL, picked)).toEqual({
       date: "2026-10-03",
       window: "morning",
       start: null,

@@ -1,21 +1,21 @@
 // The consultation form's own fieldsets (./Consultation.tsx): what to book, the discount code on the site's own page,
-// the day strip, and the windows on the day picked. Each window and day the API says is full is drawn, and disabled.
+// the day strip, and the start times on the day picked. Each day and start the API says is taken is drawn, and disabled.
 
 import { messageLook } from "@maneman/ui/InlineMessage";
 import { ChoiceCard } from "@maneman/ui/ChoiceCard";
 import { DateStrip } from "@maneman/ui/DateStrip";
 import { Fieldset, Label, TextInput } from "@maneman/ui/Field";
 import { TextLink } from "@maneman/ui/TextLink";
-import { WindowChoice } from "@maneman/ui/WindowChoice";
 import { whatsappChat } from "@maneman/web-kit/whatsapp";
 import { referral } from "../../content/referral.ts";
 import { call, whatsapp } from "../../content/site.ts";
 import type { OpenWindows } from "../../lib/api.ts";
 import { stripMonths, type StripDay } from "../../lib/dates.ts";
-import { dayOpen, hoursOn, isOpen, startsIn, type OpenDays, type Slot } from "../../lib/open-windows.ts";
+import { dayOpen, startsIn, type OpenDays, type Slot } from "../../lib/open-windows.ts";
 import { TimeChoice } from "@maneman/ui/TimeChoice";
 import { hiddenOnPhoneLook } from "@maneman/ui/VisuallyHidden";
 import { dayClock } from "@maneman/web-kit/dates";
+import { NONE_OPEN } from "./useOpenWindows.ts";
 import shared from "./Invite.module.css";
 import styles from "./consultation-fields.module.css";
 
@@ -98,7 +98,7 @@ export function DiscountCode({
   );
 }
 
-/** The days to pick from, a day with no window open disabled; and, with none open at all, WhatsApp for the next. */
+/** The days to pick from, a day with no start open disabled; and, with none open at all, WhatsApp for the next. */
 export function DayStrip({
   days,
   slot,
@@ -117,7 +117,7 @@ export function DayStrip({
   return (
     <Fieldset legend={consultation.date} legendLook="caps">
       {nothingOpen && (
-        <p class={shared.noneOpen}>
+        <p id={NONE_OPEN} tabIndex={-1} data-says-where class={shared.noneOpen}>
           {consultation.noneOpen}{" "}
           <TextLink href={whatsappChat(whatsapp.number)} newTab inline>
             {consultation.noneOpenAction}
@@ -142,20 +142,18 @@ export function DayStrip({
 
 /**
  * The starts on the day picked, under the windows the plan may start in, open or taken
- * (docs/decisions/0210-booking-by-start-time.md); or, before the day's starts are known, the windows themselves, a full
- * one saying so in place of its hours.
+ * (docs/decisions/0210-booking-by-start-time.md). Until they load, Time has only their room beneath it; a day with none
+ * has no Time.
  */
-export function DayWindows({
+export function DayStarts({
   windows,
   slot,
   open,
-  onWindow,
   onStart,
 }: {
   windows: readonly WindowOption[];
   slot: Slot;
   open: OpenDays | null;
-  onWindow: (window: Slot["window"]) => void;
   onStart: (window: Slot["window"], start: string) => void;
 }) {
   const periods = windows.map(({ id, label }) => ({
@@ -166,9 +164,12 @@ export function DayWindows({
       open: start.open,
     })),
   }));
-  if (periods.some((period) => period.times.length > 0)) {
-    return (
-      <Fieldset legend={consultation.window} legendLook="caps">
+  const any = periods.some((period) => period.times.length > 0);
+  if (open !== null && !any) return null;
+  const roomToCome = windows.length < consultation.windows.length ? styles.oneVisitToCome : styles.timesToCome;
+  return (
+    <Fieldset legend={consultation.window} legendLook="caps" className={any ? undefined : roomToCome}>
+      {any && (
         <TimeChoice
           name="start"
           periods={periods}
@@ -182,22 +183,7 @@ export function DayWindows({
             if (window !== undefined) onStart(window.id, start);
           }}
         />
-      </Fieldset>
-    );
-  }
-  return (
-    <WindowChoice
-      name="window"
-      legend={consultation.window}
-      options={windows.map(({ id, label }) => ({
-        id,
-        name: label,
-        hours: hoursOn(open, slot.date, id),
-        open: isOpen(open, slot.date, id),
-      }))}
-      chosen={slot.window}
-      fullWord={consultation.full}
-      onChoose={onWindow}
-    />
+      )}
+    </Fieldset>
   );
 }

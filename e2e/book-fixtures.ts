@@ -40,7 +40,7 @@ export const INVITE = {
 
 export type Answer = { status: number; body: unknown };
 
-/** The form's question: which days and windows can be booked. */
+/** The form's question: which days and starts can be booked. */
 export const OPEN_WINDOWS = /\/api\/availability\/public\?/;
 /** The page's clock for the tests that answer it: the strip opens on Saturday 3 October, as the answers do. */
 export const NOON_2_OCTOBER = new Date("2026-10-02T06:30:00Z");
@@ -54,12 +54,27 @@ export const HOURS = {
 export const FULL = { morning: false, afternoon: false, evening: false };
 export type Windows = typeof ALL_OPEN;
 
-/** Fourteen days from Saturday 3 October 2026: the windows given for a day, else `otherwise`, and no starts. */
-export function openDays(given: Record<string, Windows> = {}, otherwise: Windows = ALL_OPEN) {
+/** Two starts in each window, as the form names them: the day's first is 9 am. */
+const STARTS = [
+  { time: "09:00", utc: "03:30", window: "morning" },
+  { time: "10:30", utc: "05:00", window: "morning" },
+  { time: "12:30", utc: "07:00", window: "afternoon" },
+  { time: "14:00", utc: "08:30", window: "afternoon" },
+  { time: "16:30", utc: "11:00", window: "evening" },
+  { time: "18:00", utc: "12:30", window: "evening" },
+] as const;
+
+/** Fourteen days from Saturday 3 October 2026: the windows given for a day, else `otherwise`, each with its starts. */
+export function openDays(given: Record<string, Windows> = {}, otherwise: Windows = ALL_OPEN, from = "2026-10-03") {
   return Array.from({ length: 14 }, (_, index) => {
-    const date = new Date(Date.UTC(2026, 9, 3 + index)).toISOString().slice(0, 10);
-    // No starts: the form books by window, as it does before the day's starts are known.
-    return { date, windows: given[date] ?? otherwise, hours: HOURS, starts: [] };
+    const date = new Date(Date.parse(from) + index * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+    const windows = given[date] ?? otherwise;
+    const starts = STARTS.map(({ time, utc, window }) => ({
+      time,
+      starts_at: `${date}T${utc}:00.000Z`,
+      open: windows[window],
+    }));
+    return { date, windows, hours: HOURS, starts };
   });
 }
 
@@ -90,10 +105,8 @@ export async function mockApi(
   const requests: Request[] = [];
   await fakeTurnstile(page);
   await mockNumberCode(page);
-  // Unless a test gives the days open, the API cannot say, and the form draws every window open.
-  await page.route(OPEN_WINDOWS, (route) =>
-    route.fulfill({ status: 503, json: { error: { code: "unavailable", request_id: "r" } } }),
-  );
+  // Unless a test gives the days, every start of every day is open.
+  await answerOpen(page, () => openDays());
   await page.route("**/api/pincodes/*", (route) => {
     const pincode = route.request().url().split("/").pop();
     return route.fulfill({ json: pincode === SERVED.pincode ? SERVED : UNSERVED });
@@ -195,8 +208,17 @@ export async function openWaitlist(page: Page): Promise<void> {
   await checkPincode(page, UNSERVED.pincode);
 }
 
+/** The form's start times. */
+export const startTimes = (page: Page) => page.getByRole("group", { name: referralCopy.referral.consultation.window });
+
+/** The times are in, one of them chosen: the form's button goes on from here. */
+export async function timesShown(page: Page): Promise<void> {
+  await expect(startTimes(page).getByRole("radio", { checked: true })).toHaveCount(1);
+}
+
 /** On from the visit to the address. */
 export async function toAddress(page: Page): Promise<void> {
+  await timesShown(page);
   await page.getByRole("button", { name: siteCopy.booking.next }).click();
   await expect(page.getByText("Step 3 · Your address")).toBeFocused();
 }

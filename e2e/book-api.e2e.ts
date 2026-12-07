@@ -5,7 +5,7 @@
 
 import type { Page } from "@playwright/test";
 import { enterNumberCode, expect, fakeTurnstile, randomMobile, test, visit } from "./support.ts";
-import { AGREE_TERMS } from "./book-fixtures.ts";
+import { AGREE_TERMS, timesShown } from "./book-fixtures.ts";
 import { SERVED, UNSERVED } from "./booking-area.ts";
 import { fillAddress } from "./address-form.ts";
 import * as siteCopy from "../site/src/content/site.ts";
@@ -38,7 +38,7 @@ async function leaveDetails(page: Page, consent: string): Promise<void> {
   await expect(page.getByLabel(referralCopy.referral.pincode.label)).toBeFocused();
 }
 
-test("a served pincode books a real date and window at the address given, the number proved first, and goes on into the app signed in", async ({
+test("a served pincode books a real date and time at the address given, the number proved first, and goes on into the app signed in", async ({
   page,
 }) => {
   await visit(page, "/book");
@@ -50,6 +50,7 @@ test("a served pincode books a real date and window at the address given, the nu
   await page.getByRole("button", { name: siteCopy.booking.start }).click();
   expect((await counted).status()).toBe(201);
 
+  await timesShown(page);
   await page.getByRole("button", { name: siteCopy.booking.next }).click();
   await fillAddress(page);
   const answered = page.waitForResponse("**/api/consultation");

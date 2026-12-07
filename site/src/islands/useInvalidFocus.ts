@@ -20,14 +20,18 @@ function inSight(field: HTMLElement): boolean {
 }
 
 /**
- * Brings the form's first field marked invalid into view, and focuses it. A field in sight already stays where it is,
- * so the page does not move under the visitor: a city page's hero form, at the screen's foot, among them.
+ * Brings a field into view, and focuses it. A field in sight already stays where it is, so the page does not move under
+ * the visitor: a city page's hero form, at the screen's foot, among them.
  */
+export function focusInSight(field: HTMLElement): void {
+  if (!inSight(field)) field.scrollIntoView({ block: "center" });
+  field.focus({ preventScroll: true });
+}
+
+/** Brings the form's first field marked invalid into view, and focuses it. */
 function focusFirstInvalid(form: HTMLFormElement): void {
   const first = form.querySelector<HTMLElement>('[aria-invalid="true"]');
-  if (first === null) return;
-  if (!inSight(first)) first.scrollIntoView({ block: "center" });
-  first.focus({ preventScroll: true });
+  if (first !== null) focusInSight(first);
 }
 
 /** Returns what to call once fields are marked: the first is focused when the marks have been drawn. */

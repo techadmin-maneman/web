@@ -22,6 +22,8 @@ export function usePageFlow(invited: boolean, allowStateSwitch: boolean) {
   const [state, dispatch] = useReducer(flow, OPENED);
   const pincode = usePincode();
   const heading = useRef<HTMLHeadingElement>(null);
+  // While the form goes back to the visit, where the focus goes there: to its "time", it moves it itself.
+  const goingBack = useRef<"step" | "time" | null>(null);
 
   usePreview(allowStateSwitch, (preview) => {
     if (preview.kind === "answer") {
@@ -40,7 +42,9 @@ export function usePageFlow(invited: boolean, allowStateSwitch: boolean) {
     moved: (entry) => {
       const confirmation = holdsConfirmation(state, entry.step);
       dispatch({ type: "historyMoved", step: entry.step });
-      if (confirmation) return;
+      const focus = goingBack.current;
+      goingBack.current = null;
+      if (confirmation || focus === "time") return;
       // Back to /book's first page keeps a served pincode's answer, so Book is there again, unless its Change asked
       // for the field (ADR 0363).
       const forField = pincode.backForField();
@@ -83,6 +87,13 @@ export function usePageFlow(invited: boolean, allowStateSwitch: boolean) {
       if (answer === null) return;
       pushStep("address", answer);
       dispatch({ type: "stepped", step: "address" });
+    },
+    /** On /book, back from the address to the visit, as the browser's Back would go. */
+    backToVisit: (focus: "step" | "time") => {
+      // A second before the first lands would go back past the visit.
+      if (goingBack.current !== null) return;
+      goingBack.current = focus;
+      history.back();
     },
     // Every booking's number was proved by its code, so it goes on into the app signed in (ADR 0285).
     booked: (booking: Booking) => {

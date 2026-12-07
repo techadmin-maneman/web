@@ -243,17 +243,16 @@ export const referral = {
     forPincode: "For {pincode}",
     date: "Pick a date",
     window: "Time",
-    /** The windows by name. Their hours are the day's, as the API gives them (site/src/lib/open-windows.ts). */
+    /** The windows by name, each above its starts. */
     windows: [
       { id: "morning", label: "Morning" },
       { id: "afternoon", label: "Afternoon" },
       { id: "evening", label: "Evening" },
     ] satisfies readonly { id: ReferralConsultation["window"]; label: string }[],
-    // A window nobody is free in, and a fortnight with none open.
-    full: "Full",
     /** Under a part of the day with no start left, and read after a start that is taken. */
     fullyBooked: "Fully booked",
     taken: "taken",
+    // A fortnight with no start open.
     noneOpen: "Fully booked for the next two weeks.",
     noneOpenAction: "Message us on WhatsApp for the next opening",
     noneOpenOr: ", or ",

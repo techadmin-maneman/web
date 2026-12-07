@@ -94,9 +94,7 @@ export function PincodeAndForm(props: {
           onPlanChange={page.choosePlan}
           stage={props.stage}
           onNext={page.toAddress}
-          onBackToVisit={() => {
-            history.back();
-          }}
+          onBackToVisit={page.backToVisit}
           onBooked={page.booked}
         />
       )}

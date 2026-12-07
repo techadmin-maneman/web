@@ -27,6 +27,8 @@ import {
   bookHere,
   leadCalls,
   servedCalls,
+  startTimes,
+  timesShown,
   AGREE_TERMS,
   leadsCounted,
   fillFirstStep,
@@ -496,16 +498,16 @@ test("offers the one visit the morning and the afternoon, never the evening, and
   const requests = await mockApi(page);
   await openForm(page);
   const plan = page.getByRole("group", { name: referralCopy.referral.consultation.plan.legend });
-  const windows = page.getByRole("group", { name: referralCopy.referral.consultation.window });
-  await windows.getByRole("radio", { name: /Evening/ }).check();
+  const times = startTimes(page);
+  await times.getByRole("radio", { name: "4:30 pm" }).check();
 
   await plan.getByRole("radio", { name: "Consultation and fit" }).check();
-  await expect(windows.getByRole("radio")).toHaveCount(2);
-  await expect(windows.getByText("Evening")).toHaveCount(0);
-  await expect(windows.getByRole("radio", { name: /Morning/ })).toBeChecked();
+  await expect(times.getByRole("radio")).toHaveCount(4);
+  await expect(times.getByText("Evening")).toHaveCount(0);
+  await expect(times.getByRole("radio", { name: "9 am" })).toBeChecked();
 
   await plan.getByRole("radio", { name: "Consultation · 60 minutes", exact: true }).check();
-  await expect(windows.getByRole("radio")).toHaveCount(3);
+  await expect(times.getByRole("radio")).toHaveCount(6);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(siteCopy.booking.title);
 
   await continueAndBook(page);
@@ -635,6 +637,7 @@ test("a phone's focused control is never under the pinned button", async ({ page
   test.skip(!narrow(page.viewportSize()?.width), "a phone's pinned button");
   await mockApi(page);
   await openForm(page);
+  await timesShown(page);
   const next = page.getByRole("button", { name: siteCopy.booking.next });
   const clear = async (control: ReturnType<typeof page.locator>) => {
     const box = await control.boundingBox();
