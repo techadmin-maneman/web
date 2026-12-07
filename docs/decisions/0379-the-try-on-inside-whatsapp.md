@@ -45,7 +45,7 @@ to the same chat. The owner approved the try-on without leaving WhatsApp, in Eng
 - Each photograph takes two of the month's Cloudflare Images transformations; past them, the form says to try again.
 - WhatsApp keeps its locked copy of the photograph for up to 20 days, which we cannot shorten (`docs/open-points.md`,
   item 194).
-- A press whose answer is lost is answered the same when it is pressed again: one look is made.
+- A press whose answer is lost may be pressed again: one look is made, unless it has failed since.
 - A picture sent in the chat itself is not read, as before: the form is where the try-on's notice is agreed to. Its words
   say to take or choose a photo, and its button opens the form.
 - The form is drawn by WhatsApp, in its own type and colours, so it is not our design system's.

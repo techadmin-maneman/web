@@ -290,6 +290,21 @@ describe("Send my look", () => {
     expect(queues.RENDER_QUEUE.sent).toHaveLength(1);
   });
 
+  it("makes it again where the same press comes once it has failed", async () => {
+    await sends();
+    await env.DB.prepare("UPDATE tryon_jobs SET state = 'failed'").run();
+    expect(await sends()).toEqual(WAY);
+    expect((await jobs()).map(({ state }) => state)).toEqual(["failed", "queued"]);
+    expect(queues.RENDER_QUEUE.sent).toHaveLength(2);
+  });
+
+  it("says it has been sent where the same press comes after that", async () => {
+    await sends();
+    await env.DB.prepare("UPDATE tryon_jobs SET state = 'ready'").run();
+    expect(await sends()).toEqual(stays(HAD.sent));
+    expect(queues.RENDER_QUEUE.sent).toHaveLength(1);
+  });
+
   it("makes one look of two pressed one after the other", async () => {
     await sends();
     expect(await sends({ look: "side-part" })).toEqual(stays(HAD.way));

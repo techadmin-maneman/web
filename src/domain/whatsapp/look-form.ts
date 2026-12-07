@@ -95,7 +95,7 @@ async function takeLook(context: LookFormContext, asked: Of<"look">): Promise<Lo
   const stays = (error: string): LookAnswer => withError({ screen: "LOOKS", data: { name: asked.name } }, error);
   const [photo] = asked.photo;
   if (photo === undefined || !isPersonName(asked.name)) return stays(FORM_WORDS[context.holder.language].failed);
-  const run = await context.once(asked, async () => {
+  const make = async (): Promise<LookOutcome> => {
     const why = await context.makeLook({
       name: asked.name,
       preset: asked.look,
@@ -103,9 +103,12 @@ async function takeLook(context: LookFormContext, asked: Of<"look">): Promise<Lo
     });
     if (why === null) return { ok: true, body: {} };
     return { ok: false, answer: stays(stoppedWords(context, why)) };
-  });
+  };
+  const run = await context.once(asked, make);
   if (run === null) return stays(FORM_WORDS[context.holder.language].failed);
-  return run.outcome.ok ? ON_ITS_WAY : run.outcome.answer;
+  // Pressed again: the look may have failed since, or been sent.
+  const outcome = run.again ? await make() : run.outcome;
+  return outcome.ok ? ON_ITS_WAY : outcome.answer;
 }
 
 /** Answers a press in the form; null for one that cannot be read. */
