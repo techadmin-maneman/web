@@ -7,14 +7,16 @@ are the one exception to working without agents.
 1. Commit the change. Reviewers are never the first to look at anything, so before any review, the first and every
    fix round:
    - List what the change adds or changes, read from its diff and never from an earlier round: each new state, step,
-     error and timing window (before a page or island wakes, sending, refused, retried, a second tap), each path it
-     opens (consent, decline, erasure, number change, concurrency), and each ruling, ADR or rule it falls under; after
-     main is merged in, main's new cross-cutting rules (masking, consent, tokens, words) as they apply to the branch's
-     own code.
+     error and timing window (before a page or island wakes, one that never loads, sending, refused, retried, a second
+     tap), each path it opens (consent, decline, erasure, number change, concurrency), and each ruling, ADR or rule it
+     falls under; after main is merged in, main's new cross-cutting rules (masking, consent, tokens, words) as they apply
+     to the branch's own code.
    - Give each line its evidence, made after the last edit: a screenshot, a measurement or a test. On screen, every
      state at 360 and 390 px, and 1440 where the screen has a laptop design, in Chromium and WebKit, measured from
      before the first interaction, with third-party widgets real; the technician app's also with text at 130%. A sweep
-     or test from an earlier round counts only for the states it reaches, so extend it to each new one first.
+     or test from an earlier round counts only for the states it reaches, so extend it to each new one first. No check
+     is switched off for a state, and a measurement that changes between states (a size, a place, a gap) is a finding
+     until the design says it should change.
    - Run by name only the CI checks the change can trip, and nothing broader: Lighthouse only on the pages whose
      scripts, images or markup change, and the guard test for each route, word, setting, secret pattern or coverage
      floor it touches. Never a folder, a project or a whole suite; CI runs the rest. A check green since the last edit
