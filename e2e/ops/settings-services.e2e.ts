@@ -91,10 +91,14 @@ test.describe("the consultation and the late fees", () => {
 });
 
 test.describe("the packages", () => {
+  /** A package's row in the list, and its record in the drawer, by the name the API gives it. */
+  const rowOf = (list: Locator, name: string) => list.getByRole("row").filter({ hasText: name });
+  const recordOf = (page: Page, name: string) => page.getByRole("dialog", { name });
+
   // A package's record opens in the drawer beside the list, as every other record's does; it was a panel beneath it.
   const opened = async (page: Page, name: string) => {
     await page.getByRole("button", { name: packagesCopy.open(name), exact: true }).click();
-    const record = page.getByRole("dialog", { name });
+    const record = recordOf(page, name);
     await expect(record).toBeVisible();
     return record;
   };
@@ -106,7 +110,7 @@ test.describe("the packages", () => {
   }) => {
     await open(page, "/settings/packages");
     const list = panel(page, packagesCopy.title);
-    const essential = list.getByRole("row").filter({ hasText: "Mane Man Essential" });
+    const essential = rowOf(list, "Mane Man Essential");
     await expect(essential.getByRole("cell")).toHaveText([
       "1,240",
       "Rs. 29,800",
@@ -118,9 +122,7 @@ test.describe("the packages", () => {
       packagesCopy.status.sold,
     ]);
     await expect(essential).toContainText(packagesCopy.status.sold);
-    await expect(list.getByRole("row").filter({ hasText: "Mane Man Natural" })).toContainText(
-      packagesCopy.status.unpriced,
-    );
+    await expect(rowOf(list, "Mane Man Natural")).toContainText(packagesCopy.status.unpriced);
     expect(await axeViolations(page)).toEqual([]);
   });
 
@@ -141,13 +143,13 @@ test.describe("the packages", () => {
     await expect(view(packagesCopy.views.current)).toContainText("2");
     await expect(view(packagesCopy.views.retired)).toContainText("1");
     await expect(view(packagesCopy.views.all)).toContainText("3");
-    await expect(list.getByRole("row").filter({ hasText: classic.name })).toHaveCount(0);
-    const natural = list.getByRole("row").filter({ hasText: "Mane Man Natural" });
+    await expect(rowOf(list, classic.name)).toHaveCount(0);
+    const natural = rowOf(list, "Mane Man Natural");
     await expect(natural.getByRole("cell").nth(1)).toHaveText(packagesCopy.unpriced);
     await expect(page.getByText(packagesCopy.unsellable(["Mane Man Natural"]))).toBeVisible();
 
     await view(packagesCopy.views.retired).click();
-    await expect(list.getByRole("row").filter({ hasText: classic.name })).toContainText(packagesCopy.status.retired);
+    await expect(rowOf(list, classic.name)).toContainText(packagesCopy.status.retired);
     await expect(natural).toHaveCount(0);
     await expect(page.getByText(packagesCopy.unsellable(["Mane Man Natural"]))).toHaveCount(0);
     expect(await axeViolations(page)).toEqual([]);
@@ -232,7 +234,7 @@ test.describe("the packages", () => {
       gst_percent: 18,
       valid_from: "2027-09-21",
     });
-    await expect(page.getByRole("dialog", { name: "Mane Man Active" })).toBeVisible();
+    await expect(recordOf(page, "Mane Man Active")).toBeVisible();
   });
 
   test("deletes a package never sold, once asked, and keeps one sold to retire", async ({ page }) => {
@@ -317,7 +319,7 @@ test.describe("the packages", () => {
     await form.getByRole("button", { name: packagesCopy.hairSystems.create }).click();
     // Back in the package's drawer, which says why the hair system has no price.
     await expect(form).toHaveCount(0);
-    const back = page.getByRole("dialog", { name: "Mane Man Natural" });
+    const back = recordOf(page, "Mane Man Natural");
     await expect(back.getByRole("alert")).toContainText(packagesCopy.hairSystems.unpriced("").trim().slice(0, 20));
   });
 

@@ -316,6 +316,17 @@ describe("the WhatsApp menu", () => {
     expect(await chat()).toMatchObject({ state: "closed", language: "en" });
   });
 
+  it("answers someone new's photos once, as it does their words, each left waiting on Care", async () => {
+    await arrives("11:00", { contentType: "image", caption: "Can you fit this?" });
+    await arrives("11:00", { contentType: "image" });
+    expect(texts()).toEqual([WELCOME]);
+    const { results } = await env.DB.prepare(
+      "SELECT text FROM chat_messages WHERE direction = 'in' ORDER BY rowid",
+    ).all();
+    expect(results.map((row) => row.text)).toEqual(["Sent a photo: Can you fit this?", "Sent a photo"]);
+    expect(await chat()).toMatchObject({ state: "open" });
+  });
+
   it("answers several messages sent at once, or a button pressed twice, once", async () => {
     await writes("11:00", "Hi");
     await writes("11:00", "Anyone there?");

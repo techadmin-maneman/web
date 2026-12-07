@@ -200,7 +200,10 @@ async function send(context: MenuContext, menu: MenuSend): Promise<{ text: strin
   const opensForm = answer === "book" || answer === "look";
   const inside = opensForm ? await insideMessage(context, menu, answer, language ?? "en") : null;
   const sent = inside === null ? undefined : await messaging.buttons?.(mobileE164, inside);
-  if (inside !== null && sent?.ok === true) return { text: inside.text, result: sent };
+  // One that may have gone is not followed by the page.
+  if (inside !== null && sent !== undefined && (sent.ok || sent.unconfirmed === true)) {
+    return { text: inside.text, result: sent };
+  }
   const { text, picture, buttons } = await messageOf(context, answer, language);
   const result =
     buttons === undefined

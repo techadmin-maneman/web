@@ -34,7 +34,8 @@ const MSG91: NonNullable<Settings["messaging"]["msg91"]> = {
 const MOBILE = "+919810000001";
 
 let sent: ButtonsMessage[];
-let refusesForms: boolean;
+/** What MSG91 says of a form, or of what is said in its place; null where it takes it. */
+let insideRefused: Extract<SendResult, { ok: false }> | null;
 let logs: ReturnType<typeof captureLogs>;
 
 const messaging = (): MessagingProvider => ({
@@ -43,11 +44,8 @@ const messaging = (): MessagingProvider => ({
   reply: () => Promise.resolve({ ok: true, providerMessageId: "wa-reply" }),
   buttons: (_to, message): Promise<SendResult> => {
     sent.push(message);
-    return Promise.resolve(
-      refusesForms && message.buttons.kind === "form"
-        ? { ok: false, transient: false, detail: "no such form" }
-        : { ok: true, providerMessageId: `wa-${String(sent.length)}` },
-    );
+    const refused = message.buttons.kind === "link" ? null : insideRefused;
+    return Promise.resolve(refused ?? { ok: true, providerMessageId: `wa-${String(sent.length)}` });
   },
 });
 
@@ -96,6 +94,9 @@ async function choosesHindi(): Promise<void> {
   await arrives({ interactive: { button_reply: { id: "menu_hindi", title: "हिंदी" } } });
 }
 
+const REFUSED = { ok: false, transient: false, detail: "no such form" } as const;
+const UNCONFIRMED = { ok: false, transient: false, unconfirmed: true, detail: "no reply in time" } as const;
+
 const filed = async () =>
   (await env.DB.prepare("SELECT direction, text, menu, delivery FROM chat_messages").all()).results;
 const LINK = { kind: "link", title: "Book consultation", url: "http://localhost:4321/book" };
@@ -112,7 +113,7 @@ beforeEach(async () => {
   logs = captureLogs();
   await markDatabase();
   sent = [];
-  refusesForms = false;
+  insideRefused = null;
   await env.DB.prepare(
     "INSERT INTO ops_settings (name, value, set_by, set_at) VALUES ('whatsapp_menu', ?1, 'ops', '2026-09-01T00:00:00.000Z')",
   )
@@ -174,11 +175,21 @@ describe("the WhatsApp menu's Book, with a form to book in", () => {
   );
 
   it("opens the booking page instead where WhatsApp refuses the form", async () => {
-    refusesForms = true;
+    insideRefused = REFUSED;
     await pressesBook();
     expect(sent.map(({ buttons }) => buttons.kind)).toEqual(["form", "link"]);
     expect(sent[1]).toEqual({ text: "60 minutes at your home, completely free.", buttons: LINK });
     expect(await filed()).toMatchObject([{ direction: "in" }, { direction: "out", delivery: "sent" }]);
+  });
+
+  it.each([
+    ["Book", pressesBook],
+    ["See your new look", pressesLook],
+  ])("sends nothing after a form that may have gone (%s)", async (_button, presses) => {
+    insideRefused = UNCONFIRMED;
+    await presses();
+    expect(sent.map(({ buttons }) => buttons.kind)).toEqual(["form"]);
+    expect(await filed()).toMatchObject([{ direction: "in" }, { direction: "out", delivery: "failed" }]);
   });
 
   it.each([
@@ -302,6 +313,13 @@ describe("the WhatsApp menu's See your new look, with a form to see it in", () =
     },
   );
 
+  it("sends no link after it where that may have gone", async () => {
+    await hadLook("ready");
+    insideRefused = UNCONFIRMED;
+    await pressesLook();
+    expect(sent.map(({ buttons }) => buttons.kind)).toEqual(["replies"]);
+  });
+
   it("sends the form again after a look that failed", async () => {
     await hadLook("failed");
     await pressesLook();
@@ -309,7 +327,7 @@ describe("the WhatsApp menu's See your new look, with a form to see it in", () =
   });
 
   it("opens the try-on's page instead where WhatsApp refuses the form", async () => {
-    refusesForms = true;
+    insideRefused = REFUSED;
     await pressesLook();
     expect(sent.map(({ buttons }) => buttons.kind)).toEqual(["form", "link"]);
     expect(sent[1]).toEqual({ text: TEXT, buttons: LOOK_LINK });

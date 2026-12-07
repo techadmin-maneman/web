@@ -1004,71 +1004,7 @@
     "surface": "site",
     "group": "Home",
     "where": "range",
-    "text": "See each one",
-    "reviewed": false
-  },
-  {
-    "key": "site:home/range.products.0.name",
-    "surface": "site",
-    "group": "Home",
-    "where": "range",
-    "text": "Mane Man Essential",
-    "reviewed": true
-  },
-  {
-    "key": "site:home/range.products.0.short",
-    "surface": "site",
-    "group": "Home",
-    "where": "range",
-    "text": "Essential",
-    "reviewed": false
-  },
-  {
-    "key": "site:home/range.products.1.name",
-    "surface": "site",
-    "group": "Home",
-    "where": "range",
-    "text": "Mane Man Active",
-    "reviewed": true
-  },
-  {
-    "key": "site:home/range.products.1.short",
-    "surface": "site",
-    "group": "Home",
-    "where": "range",
-    "text": "Active",
-    "reviewed": false
-  },
-  {
-    "key": "site:home/range.products.2.name",
-    "surface": "site",
-    "group": "Home",
-    "where": "range",
-    "text": "Mane Man Natural",
-    "reviewed": true
-  },
-  {
-    "key": "site:home/range.products.2.short",
-    "surface": "site",
-    "group": "Home",
-    "where": "range",
-    "text": "Natural",
-    "reviewed": false
-  },
-  {
-    "key": "site:home/range.products.3.name",
-    "surface": "site",
-    "group": "Home",
-    "where": "range",
-    "text": "Mane Man Celebrity",
-    "reviewed": false
-  },
-  {
-    "key": "site:home/range.products.3.short",
-    "surface": "site",
-    "group": "Home",
-    "where": "range",
-    "text": "Celebrity",
+    "text": "See them side by side",
     "reviewed": false
   },
   {

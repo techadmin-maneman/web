@@ -8,7 +8,17 @@ import type { CampaignLink } from "./campaign-links-api.ts";
 
 export type Landing = CampaignLink["landing"];
 
-const LANDINGS: readonly Landing[] = ["book", "home", "try", "areas"];
+const LANDINGS: readonly Landing[] = [
+  "book",
+  "home",
+  "try",
+  "range",
+  "essential",
+  "active",
+  "natural",
+  "celebrity",
+  "areas",
+];
 
 /** Lands on: chosen once, as the link is made; an Areas page only for a link with a city. */
 export function LandingField(props: {

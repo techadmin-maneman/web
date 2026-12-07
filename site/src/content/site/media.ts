@@ -107,8 +107,8 @@ export const cityMedia: Readonly<Partial<Record<string, { readonly hero: HeroFoo
 
 /**
  * The founder's own fit, step by step, beside his note on each city's page: the launch films' upright cut
- * (MM_Founder_Rishabh_Film_4x5.mp4), smaller:
- * ffmpeg -i <cut> -vf scale=720:900 -c:v libx264 -preset slow -crf 27 -c:a copy -t 23.833 -movflags +faststart <film>
+ * (MM_Founder_Rishabh_Film_4x5.mp4), smaller, and without its last card, whose button is only drawn:
+ * ffmpeg -i <cut> -vf scale=720:900 -c:v libx264 -preset slow -crf 27 -c:a copy -t 20.767 -movflags +faststart <film>
  */
 export const founderFilm = {
   publish: true,

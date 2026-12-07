@@ -47,8 +47,8 @@ export function failedWords(fault: LookFault, language: ChatLanguage, outOfTries
   const { failed, another, tooMany } = LOOK_WORDS[language];
   if (outOfTries && fault !== "unavailable") {
     const replies = [menuReply("book", language), menuReply("talk", language)];
-    // A photograph refused is told of in its second line; its first asks for another.
-    const why = failed[fault][fault === "refused" ? 1 : 0];
+    // A refused photograph's own first line asks for another.
+    const [why] = failed[fault === "refused" ? "photo_unreadable" : fault];
     return { text: `${why}\n${tooMany}`, replies };
   }
   const text = failed[fault].join("\n");

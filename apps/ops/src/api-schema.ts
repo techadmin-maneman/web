@@ -34638,10 +34638,10 @@ export interface components {
             utm_medium: string;
             utm_campaign: string;
             /**
-             * @description The page the link sends its visitor to: /book, the home page, the try-on, or its city's Areas page.
+             * @description The page the link sends its visitor to: /book, the home page, the try-on, the range, one of the four hair systems, or its city's Areas page.
              * @enum {string}
              */
-            landing: "book" | "home" | "try" | "areas";
+            landing: "book" | "home" | "try" | "range" | "essential" | "active" | "natural" | "celebrity" | "areas";
             city: string | null;
             pincode: string | null;
             held_date: string | null;
@@ -34677,11 +34677,11 @@ export interface components {
             /** Format: uuid */
             discount_code_id?: string;
             /**
-             * @description The page the link sends its visitor to: /book, the home page, the try-on, or its city's Areas page.
+             * @description The page the link sends its visitor to: /book, the home page, the try-on, the range, one of the four hair systems, or its city's Areas page.
              * @default book
              * @enum {string}
              */
-            landing: "book" | "home" | "try" | "areas";
+            landing: "book" | "home" | "try" | "range" | "essential" | "active" | "natural" | "celebrity" | "areas";
         } | {
             /** @enum {string} */
             kind: "offer";
@@ -34695,11 +34695,11 @@ export interface components {
             /** Format: uuid */
             discount_code_id?: string;
             /**
-             * @description The page the link sends its visitor to: /book, the home page, the try-on, or its city's Areas page.
+             * @description The page the link sends its visitor to: /book, the home page, the try-on, the range, one of the four hair systems, or its city's Areas page.
              * @default book
              * @enum {string}
              */
-            landing: "book" | "home" | "try" | "areas";
+            landing: "book" | "home" | "try" | "range" | "essential" | "active" | "natural" | "celebrity" | "areas";
         };
         ProductCosts: {
             products: {

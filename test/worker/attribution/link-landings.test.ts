@@ -1,6 +1,7 @@
 // The page a campaign link sends its visitor to, chosen as it is made (docs/decisions/0351-a-campaign-links-landing.md):
-// /book, the home page, the try-on or its city's Areas page, each with the link's tags and code; a retired link's page
-// alone; and an Areas page only for a city the site shows. Every name and number here is made up.
+// /book, the home page, the try-on, the range, a hair system's or its city's Areas page, each with the link's tags and
+// code; a retired link's page alone; and an Areas page only for a city the site shows. Every name and number here is
+// made up.
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -51,6 +52,17 @@ describe("a campaign link's landing", () => {
     expect(areas.landing).toBe("areas");
   });
 
+  it("sends the visitor to the range, or to the hair system it is for", async () => {
+    const tags = "utm_source=meta&utm_medium=paid_social&utm_campaign=gurgaon-diwali";
+    const range = await made(offer("range", null));
+    expect(await landingOf("o", range.slug)).toBe(`/hair-systems?${tags}&offer=${range.code}`);
+    for (const system of ["essential", "active", "natural", "celebrity"] as const) {
+      const link = await made(offer(system, null));
+      expect(link.landing).toBe(system);
+      expect(await landingOf("o", link.slug)).toBe(`/hair-systems/${system}?${tags}&offer=${link.code}`);
+    }
+  });
+
   it("gives a society's pincode to /book alone, which fills it in", async () => {
     const society = (landing: NewLink["landing"]): NewLink => ({
       kind: "society",
@@ -63,9 +75,11 @@ describe("a campaign link's landing", () => {
     });
     const book = await made(society("book"));
     const home = await made(society("home"));
+    const active = await made(society("active"));
 
     expect(await landingOf("s", book.slug)).toContain("&pincode=122002");
     expect(await landingOf("s", home.slug)).not.toContain("pincode");
+    expect(await landingOf("s", active.slug)).toMatch(/^\/hair-systems\/active\?(?!.*pincode)/);
   });
 
   it("sends a retired link's visitor to its page alone", async () => {

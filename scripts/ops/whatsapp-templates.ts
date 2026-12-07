@@ -57,8 +57,11 @@ function buttonOf(button: ApprovedButton, samples: readonly string[]) {
   return { type: "URL", text: button.label, url: `${origin}/{{1}}`, example: [sample] };
 }
 
-/** The template as MSG91's API takes it: WhatsApp's own words for a login code, else our body and its samples. */
-function payloadOf(template: ApprovedTemplate, integratedNumber: string) {
+/**
+ * The template as MSG91's API takes it: WhatsApp's own words for a login code, else our body and its samples. Its
+ * category is the one WhatsApp files it under already, for its other language, since the two must match.
+ */
+function payloadOf(template: ApprovedTemplate, integratedNumber: string, filedUnder = template.category.toUpperCase()) {
   const head = { integrated_number: integratedNumber, template_name: template.name, language: template.language };
   if (template.category === "authentication") {
     return {
@@ -84,7 +87,7 @@ function payloadOf(template: ApprovedTemplate, integratedNumber: string) {
   if (template.buttons.length > 0) {
     components.push({ type: "BUTTONS", buttons: template.buttons.map((button) => buttonOf(button, samples)) });
   }
-  return { ...head, category: template.category.toUpperCase(), button_url: false, components };
+  return { ...head, category: filedUnder, button_url: false, components };
 }
 
 function msg91Settings(): { authKey: string; integratedNumber: string } {
@@ -97,27 +100,34 @@ function msg91Settings(): { authKey: string; integratedNumber: string } {
   return { authKey, integratedNumber };
 }
 
-/** Each template MSG91 holds for the number in the language, by name, with its state: APPROVED, PENDING or REJECTED. */
-async function heldTemplates(authKey: string, integratedNumber: string): Promise<Map<string, string>> {
+/**
+ * The templates MSG91 holds for the number, by name: the state of each it holds in the language (APPROVED, PENDING or
+ * REJECTED), and the category WhatsApp files each under, which may not be the one we asked for.
+ */
+async function heldTemplates(authKey: string, integratedNumber: string) {
   const answer = await fetch(`${MSG91}/get-template-client/${integratedNumber}`, {
     headers: { authkey: authKey, accept: "application/json" },
   });
   const body = await answer.json<{ hasError?: boolean; errors?: unknown; data?: unknown }>();
   if (!answer.ok || body.hasError === true) throw new Error(`MSG91 refused the list: ${JSON.stringify(body.errors)}`);
   const held = new Map<string, string>();
+  const categories = new Map<string, string>();
   const list = Array.isArray(body.data)
-    ? (body.data as { name?: string; languages?: { language?: string; status?: string }[] }[])
+    ? (body.data as { name?: string; category?: string; languages?: { language?: string; status?: string }[] }[])
     : [];
   for (const template of list) {
     const inIt = template.languages?.find((each) => each.language === language);
     if (template.name !== undefined && inIt !== undefined) held.set(template.name, inIt.status ?? "UNKNOWN");
+    if (template.name !== undefined && template.category !== undefined) {
+      categories.set(template.name, template.category.toUpperCase());
+    }
   }
-  return held;
+  return { held, categories };
 }
 
 async function submit(): Promise<void> {
   const { authKey, integratedNumber } = msg91Settings();
-  const held = await heldTemplates(authKey, integratedNumber);
+  const { held, categories } = await heldTemplates(authKey, integratedNumber);
   for (const template of templates) {
     if (held.has(template.name)) {
       console.log(`${template.name}: held, ${held.get(template.name) ?? ""}`);
@@ -131,7 +141,7 @@ async function submit(): Promise<void> {
     const answer = await fetch(`${MSG91}/client-panel-template/`, {
       method: "POST",
       headers: { authkey: authKey, accept: "application/json", "content-type": "application/json" },
-      body: JSON.stringify(payloadOf(template, integratedNumber)),
+      body: JSON.stringify(payloadOf(template, integratedNumber, categories.get(template.name))),
     });
     const body = await answer.json<{ hasError?: boolean; errors?: unknown; data?: { message?: string } }>();
     const refused = !answer.ok || body.hasError === true;
@@ -143,7 +153,7 @@ async function submit(): Promise<void> {
 
 async function status(): Promise<void> {
   const { authKey, integratedNumber } = msg91Settings();
-  const held = await heldTemplates(authKey, integratedNumber);
+  const { held } = await heldTemplates(authKey, integratedNumber);
   for (const template of templates) console.log(`${template.name}: ${held.get(template.name) ?? "not submitted"}`);
 }
 

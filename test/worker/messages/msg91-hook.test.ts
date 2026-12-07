@@ -116,8 +116,59 @@ describe("POST /api/hooks/msg91", () => {
     expect(queue.sent).toHaveLength(1);
   });
 
-  it("logs a message it cannot read, as a picture, by its fields' names alone", async () => {
-    await post(inbound({ contentType: "image", content: JSON.stringify({ url: "https://example.test/private" }) }));
+  it("files a photo, a voice note or another file as a line that says it came, with its caption", async () => {
+    const whatsapps = (type: string, file: object) => JSON.stringify([{ id: `wamid.${type}`, type, [type]: file }]);
+    const file = { url: "https://example.test/private", caption: "" };
+    await post([
+      inbound({ ...file, uuid: "1", contentType: "image", text: "" }),
+      inbound({ ...file, uuid: "2", contentType: "image", caption: "It lifts here" }),
+      inbound({ uuid: "3", contentType: "image", content: JSON.stringify({ caption: "And here" }) }),
+      inbound({ uuid: "4", contentType: undefined, messages: whatsapps("image", { caption: "And at the back" }) }),
+      inbound({ uuid: "5", contentType: "image", text: "Its words in text" }),
+      inbound({ uuid: "11", contentType: "image", content: JSON.stringify({ text: "", caption: "No words in text" }) }),
+      inbound({ uuid: "6", messages: whatsapps("audio", {}) }),
+      inbound({ uuid: "7", contentType: "video" }),
+      inbound({ uuid: "8", contentType: "document", filename: "private.pdf" }),
+      inbound({ uuid: "9", contentType: "location", latitude: "28.4", longitude: "77.0" }),
+      inbound({ uuid: "10", contentType: "contacts" }),
+    ]);
+    const { results } = await env.DB.prepare("SELECT text FROM chat_messages ORDER BY rowid").all();
+    expect(results.map((row) => row.text)).toEqual([
+      "Sent a photo",
+      "Sent a photo: It lifts here",
+      "Sent a photo: And here",
+      "Sent a photo: And at the back",
+      "Sent a photo: Its words in text",
+      "Sent a photo: No words in text",
+      "Sent a voice note",
+      "Sent a video",
+      "Sent a document",
+      "Sent a location",
+      "Sent a contact",
+    ]);
+    expect(await env.DB.prepare("SELECT state FROM conversations").first("state")).toBe("open");
+    expect(JSON.stringify(logs.lines())).not.toContain("private");
+  });
+
+  it.each([
+    { caption: "STOP" },
+    { content: JSON.stringify({ text: "", caption: "STOP" }) },
+    { text: "IMG_0001.jpg", caption: "STOP" },
+  ])("stops our messages on a photo whose caption is STOP: %j", async (fields) => {
+    await env.DB.prepare(
+      `INSERT INTO consents (id, person_id, purpose, notice_version, granted, created_at, source)
+       VALUES ('c1', 'p1', 'whatsapp_visits', 'v1', 1, '2026-09-01T00:00:00Z', 'app_profile')`,
+    ).run();
+    await post(inbound({ contentType: "image", ...fields }));
+    expect(
+      await env.DB.prepare(
+        "SELECT granted FROM consents WHERE purpose = 'whatsapp_visits' ORDER BY created_at DESC LIMIT 1",
+      ).first("granted"),
+    ).toBe(0);
+  });
+
+  it("files nothing for a reaction to a message of ours, and logs it by its fields' names alone", async () => {
+    await post(inbound({ contentType: "reaction", reaction: "👍", content: JSON.stringify({ url: "private" }) }));
     const unread = logs.lines().find(({ event }) => event === "msg91_message_unread");
     expect(unread?.fields).toEqual(expect.arrayContaining(["contentType", "customerNumber", "content"]));
     expect(JSON.stringify(logs.lines())).not.toMatch(/9810000001|private/);

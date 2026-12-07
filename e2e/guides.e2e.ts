@@ -27,6 +27,27 @@ test("lists every guide, and each opens with its title, the way back and a way t
   );
 });
 
+test("a long guide's contents: each link a finger's height, between two rules, opening its section", async ({
+  page,
+}) => {
+  const guide = guideCopy.guides.find((each) => each.sections.length >= 4);
+  if (guide === undefined) throw new Error("no guide is long enough to open with its contents");
+  await page.goto(`/guides/${guide.slug}`);
+  const contents = page.getByRole("navigation", { name: guideCopy.guidesPage.contents });
+  const links = contents.getByRole("link");
+  await expect(links).toHaveText(guide.sections.map((section) => section.heading));
+  const boxes = await links.evaluateAll((all) =>
+    all.map((link) => ({ top: link.getBoundingClientRect().top, height: link.getBoundingClientRect().height })),
+  );
+  for (const [at, box] of boxes.entries()) {
+    expect(box.height).toBeGreaterThanOrEqual(44);
+    const next = boxes[at + 1];
+    if (next !== undefined) expect(next.top).toBeGreaterThanOrEqual(box.top + box.height - 0.5);
+  }
+  await links.last().click();
+  await expect(page.getByRole("heading", { level: 2, name: guide.sections.at(-1)?.heading })).toBeInViewport();
+});
+
 // As built it names no city; the site's Worker writes in those ops serve (test/worker/site/site-worker-cities.test.ts).
 test("says where we come, ready for the cities served, and sends a visitor to check their pincode", async ({
   page,

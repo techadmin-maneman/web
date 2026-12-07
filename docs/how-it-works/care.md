@@ -4,7 +4,7 @@ How a client's word reaches us and is answered. One central Care team answers ev
 
 ## The inbox
 
-Every number that writes to our WhatsApp number has one thread, matched to its client where we know the number (`src/domain/care/inbox.ts`). A client who writes again reopens their thread. A number we do not know is a stranger until Care link it to the client writing from another phone, or save them by the name they gave (`src/domain/care/strangers.ts`). A client's word from the app that something is wrong with their hair system or a visit lands in the same thread (`src/domain/care/app-reports.ts`).
+Every number that writes to our WhatsApp number has one thread, matched to its client where we know the number (`src/domain/care/inbox.ts`). A client who writes again reopens their thread. A photo, a voice note or another file they send shows as a line saying it came, with its caption, and not the file itself (ADR 0381). A number we do not know is a stranger until Care link it to the client writing from another phone, or save them by the name they gave (`src/domain/care/strangers.ts`). A client's word from the app that something is wrong with their hair system or a visit lands in the same thread (`src/domain/care/app-reports.ts`).
 
 Care answer in their own words, from our number, and every reply is kept in the thread whether it went or not; a note only staff see; a thread closed when it is done (`src/domain/care/replies.ts`). Saved answers fill in the client's name and next visit (`src/domain/care/quick-replies.ts`). A Care reply goes to whoever wrote; only one to a test record off the allowlist is kept unsent. The after-hours answer, being automatic, goes only where every automatic message may (`src/policy/staging-test-records.ts`).
 

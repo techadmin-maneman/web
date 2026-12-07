@@ -22,8 +22,21 @@ export const TAG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const SLUG_MAX = 40;
 export const CAMPAIGN_MAX = 80;
 
-/** The pages a link may send its visitor to: /book, the home page, the try-on, or its city's Areas page. */
-export const LANDINGS = ["book", "home", "try", "areas"] as const;
+/**
+ * The pages a link may send its visitor to: /book, the home page, the try-on, the range, one of the four hair systems,
+ * or its city's Areas page.
+ */
+export const LANDINGS = [
+  "book",
+  "home",
+  "try",
+  "range",
+  "essential",
+  "active",
+  "natural",
+  "celebrity",
+  "areas",
+] as const;
 export type Landing = (typeof LANDINGS)[number];
 
 /** A city's address under /areas/, as the site names its pages (site/src/lib/cities.ts): "gurgaon", "navi-mumbai". */
@@ -37,14 +50,24 @@ export const areasSlug = (city: string): string =>
  * A landing as mm-api answers it and the site's Worker redirects to: one of these pages of our own, with or without a
  * query, and never another host's, so a link can send no visitor off the site.
  */
-export const LANDING_PAGE = /^\/(?:book|try|areas\/[a-z0-9-]+)?(?:\?|$)/;
+export const LANDING_PAGE = /^\/(?:book|try|hair-systems(?:\/[a-z]+)?|areas\/[a-z0-9-]+)?(?:\?|$)/;
+
+/** Each page's path, but an Areas page's, which is its city's. */
+const PATHS: Readonly<Record<Exclude<Landing, "areas">, string>> = {
+  book: "/book",
+  home: "/",
+  try: "/try",
+  range: "/hair-systems",
+  essential: "/hair-systems/essential",
+  active: "/hair-systems/active",
+  natural: "/hair-systems/natural",
+  celebrity: "/hair-systems/celebrity",
+};
 
 /** The page itself, with nothing on it: an Areas page needs the link's city, which a link that names none lacks. */
 export function landingPath(landing: Landing, city: string | null): string {
-  if (landing === "home") return "/";
-  if (landing === "try") return "/try";
-  if (landing === "areas" && city !== null) return `/areas/${areasSlug(city)}`;
-  return "/book";
+  if (landing !== "areas") return PATHS[landing];
+  return city === null ? PATHS.book : `/areas/${areasSlug(city)}`;
 }
 
 /** Each link's path prefix on the site. */

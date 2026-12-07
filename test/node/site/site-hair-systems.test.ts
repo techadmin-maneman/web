@@ -5,7 +5,14 @@
 import { describe, expect, it } from "vitest";
 import * as copy from "../../../site/src/content/hair-systems.ts";
 import { range } from "../../../site/src/content/site.ts";
-import { againstOthers, detailsOf, givesAwayRows, rangeRows } from "../../../site/src/lib/hair-systems.ts";
+import {
+  againstOthers,
+  detailsOf,
+  givesAwayRows,
+  hairSystemPath,
+  rangeRows,
+} from "../../../site/src/lib/hair-systems.ts";
+import { LANDINGS, landingPath } from "../../../src/policy/campaign-links.ts";
 import { publishProblems } from "../../../site/src/lib/publish-gate.ts";
 
 const { hairSystems, rangePage } = copy;
@@ -16,9 +23,14 @@ const detail = (system: copy.HairSystem, label: string) =>
   detailsOf(system).find((each) => each.label === label)?.value;
 
 describe("the hair systems' pages", () => {
-  it("are the range's four, by its names and in its order", () => {
-    expect(hairSystems.map((system) => system.name)).toEqual(range.products.map((product) => product.short));
+  it("are the range's four, by the product guide's names and in its order", () => {
+    expect(hairSystems.map((system) => system.name)).toEqual(["Essential", "Active", "Natural", "Celebrity"]);
     expect(slugs).toEqual(["essential", "active", "natural", "celebrity"]);
+  });
+
+  it("can each be where a campaign link lands", () => {
+    for (const slug of slugs) expect(landingPath(slug, null)).toBe(hairSystemPath(slug));
+    expect([...LANDINGS]).toEqual(expect.arrayContaining(slugs));
   });
 
   it("are titled and described for a search engine, each within what it shows", () => {

@@ -22,7 +22,7 @@ import { touchForLead } from "../attribution/lead-touch.ts";
 import { personWithMobile } from "../booking/form-person.ts";
 import { mobileHashOf } from "../clients/number-codes.ts";
 import { tryOnStopped, type AlertOnce, type ResolveAlert } from "../platform/alerts.ts";
-import { withinCeiling } from "../platform/ceilings.ts";
+import { alertCeilingReached, ceilingReached, withinCeiling } from "../platform/ceilings.ts";
 import { enqueue } from "../platform/enqueue.ts";
 import { putCounted } from "../platform/storage-meter.ts";
 import { takeOne } from "../sign-in/rate-limit.ts";
@@ -93,9 +93,17 @@ async function whileMaking(context: WhatsappLookContext, look: WhatsappLook): Pr
   return made?.preset === look.preset ? null : "on_its_way";
 }
 
+/** Whether the day's uploads are spent, so no photograph need be fetched; told once a day. Counts nothing. */
+async function uploadsSpent(context: WhatsappLookContext): Promise<boolean> {
+  const { env, alert } = context;
+  if (!(await ceilingReached(env.DB, "upload", context))) return false;
+  await alertCeilingReached(env.DB, alert, "upload", context);
+  return true;
+}
+
 /** The photograph made a JPEG by Cloudflare Images; why not, with an alert where it keeps failing on real pictures. */
 async function jpegOf(context: WhatsappLookContext, opened: Uint8Array): Promise<Uint8Array | "failed" | "photo"> {
-  const { photos, alertOnce, resolveAlert } = context;
+  const { photos, alertOnce, resolveAlert, later } = context;
   const photo = await photos.jpeg(opened, PHOTO);
   if (photo !== null) {
     await resolveAlert(LOOK_PHOTOS_FAILING_KEY);
@@ -104,7 +112,7 @@ async function jpegOf(context: WhatsappLookContext, opened: Uint8Array): Promise
   // A picture not made a JPEG is Images' fault, not the picture's.
   if (inspectImage(opened) === null) return "photo";
   const message = ALERT_WORDS.look_photos_failing({ times: LOOK_PHOTOS_FAILING_AFTER });
-  await alertOnce({ key: LOOK_PHOTOS_FAILING_KEY, message, after: LOOK_PHOTOS_FAILING_AFTER });
+  await later(alertOnce({ key: LOOK_PHOTOS_FAILING_KEY, message, after: LOOK_PHOTOS_FAILING_AFTER }));
   return "failed";
 }
 
@@ -200,6 +208,7 @@ export async function makeWhatsappLook(context: WhatsappLookContext, look: Whats
   const stopped = await whyNoLook({ ...context, db: env.DB }, look.mobileE164);
   if (stopped === "on_its_way") return whileMaking(context, look);
   if (stopped !== null) return stopped;
+  if (await uploadsSpent(context)) return "busy";
   const number = await mobileHashOf(settings.ipHashSalt, look.mobileE164);
   if (!(await takeOne(env.DB, "tryon:form_photo:mobile", number, context))) return "too_many";
   const photo = await photoOf(context, look.photo);

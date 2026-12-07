@@ -56,6 +56,11 @@ export const campaignLinks = {
     book: "Book a consultation",
     home: "Home page",
     try: "Try-on",
+    range: "The range",
+    essential: "Mane Man Essential",
+    active: "Mane Man Active",
+    natural: "Mane Man Natural",
+    celebrity: "Mane Man Celebrity",
     areas: "Areas page",
   },
   /** "3 h × Rs. 1,500", what staff on the day cost, the rate as the money formatter writes it. */

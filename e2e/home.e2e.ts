@@ -2,6 +2,7 @@
 
 import type { Page } from "@playwright/test";
 import { expect, test, visit } from "./support.ts";
+import { hairSystems } from "../site/src/content/hair-systems.ts";
 import * as siteCopy from "../site/src/content/site.ts";
 
 const narrow = (width: number | undefined) => (width ?? 0) <= 760;
@@ -482,19 +483,13 @@ test.describe("home sections", () => {
     ]);
   });
 
-  // The cards to swipe became toggles above their rows on a phone (ADR 0263); a laptop keeps the tables.
-  test("comparison and range: toggles above their rows on a phone, a table on a laptop", async ({ page }) => {
+  // The cards to swipe became toggles above their rows on a phone (ADR 0263); a laptop keeps the table.
+  test("comparison: toggles above their rows on a phone, a table on a laptop", async ({ page }) => {
     await page.goto("/");
     const phone = narrow(page.viewportSize()?.width);
-    for (const title of [siteCopy.comparison.title, siteCopy.range.title]) {
-      if (phone) {
-        await expect(page.getByRole("group", { name: title })).toBeVisible();
-        await expect(page.getByRole("table", { name: title })).toBeHidden();
-      } else {
-        await expect(page.getByRole("group", { name: title })).toBeHidden();
-        await expect(page.getByRole("table", { name: title })).toBeVisible();
-      }
-    }
+    const { title } = siteCopy.comparison;
+    await expect(page.getByRole("group", { name: title })).toBeVisible({ visible: phone });
+    await expect(page.getByRole("table", { name: title })).toBeVisible({ visible: !phone });
     if (!phone) return;
     const comparison = page.locator('[data-section="comparison"]');
     await comparison.scrollIntoViewIfNeeded();
@@ -508,14 +503,6 @@ test.describe("home sections", () => {
     await expect(against.getByRole("button", { name: medication })).toHaveAttribute("aria-pressed", "true");
     await expect(comparison.getByText("Long-term side effects").filter({ visible: true })).toBeVisible();
     await expect(comparison.getByText(ours ?? "", { exact: true }).filter({ visible: true })).toBeVisible();
-
-    const range = page.locator('[data-section="range"]');
-    await range.scrollIntoViewIfNeeded();
-    await expect(range.locator("astro-island")).not.toHaveAttribute("ssr", "");
-    const products = range.getByRole("group", { name: siteCopy.range.title });
-    await expect(products.getByRole("button")).toHaveCount(4);
-    await products.getByRole("button", { name: siteCopy.range.products[3]?.short }).click();
-    await expect(range.getByText("Twice a month").filter({ visible: true })).toBeVisible();
   });
 
   // A finger's 44 px for every choice, inside the track's own edge (the brief, "Accessibility").
@@ -525,7 +512,6 @@ test.describe("home sections", () => {
     for (const [section, label] of [
       ["norwood", siteCopy.norwood.picker],
       ["comparison", siteCopy.comparison.title],
-      ["range", siteCopy.range.title],
     ] as const) {
       const block = page.locator(`[data-section="${section}"]`);
       await block.scrollIntoViewIfNeeded();
@@ -572,17 +558,22 @@ test.describe("home sections", () => {
     await expect(steps.locator("h3")).toHaveText(["Consultation at home", "The first fit", "Regular service visits"]);
   });
 
-  test("the range: the four side by side in a table, each row naming all four", async ({ page }) => {
-    test.skip(narrow(page.viewportSize()?.width), "a phone has the cards");
+  // The table is on /hair-systems alone (ADR 0380).
+  test("the range: a photo card for each of the four, opening its page, two across on a phone", async ({ page }) => {
     await page.goto("/");
-    const table = page.getByRole("table", { name: siteCopy.range.title });
-    // The corner's own header is the table's name.
-    await expect(
-      table.getByRole("columnheader").filter({ hasText: /^(?:Essential|Active|Natural|Celebrity)$/ }),
-    ).toHaveText(["Essential", "Active", "Natural", "Celebrity"]);
-    await expect(table.getByRole("row")).toHaveCount(siteCopy.range.rows.length + 1);
-    const service = table.getByRole("row").filter({ has: page.getByRole("rowheader", { name: "Service visit" }) });
-    await expect(service.getByRole("cell")).toHaveText(["Monthly", "Monthly", "Monthly", "Twice a month"]);
+    const range = page.locator('[data-section="range"]');
+    await range.scrollIntoViewIfNeeded();
+    await expect(page.getByRole("table", { name: siteCopy.range.title })).toHaveCount(0);
+    const cards = range.locator(".cards a");
+    await expect(cards.locator(".name")).toHaveText(hairSystems.map((system) => system.name));
+    await expect(cards.locator(".made-for")).toHaveText(hairSystems.map((system) => system.madeFor));
+    for (const photo of await cards.locator("img").all()) {
+      await expect.poll(() => photo.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+    }
+    const tops = await cards.evaluateAll((all) => all.map((card) => Math.round(card.getBoundingClientRect().top)));
+    expect(new Set(tops).size).toBe(narrow(page.viewportSize()?.width) ? 2 : 1);
+    await cards.filter({ hasText: "Natural" }).click();
+    await expect(page).toHaveURL(/\/hair-systems\/natural$/);
   });
 
   // The site gives no prices (ADR 0103).
@@ -680,8 +671,6 @@ test.describe("the home page's choices without scripts", () => {
     const comparison = page.locator('[data-section="comparison"]');
     await expect(comparison.getByText("Surgical risks").filter({ visible: true })).toBeVisible();
     await expect(comparison.getByText("Long-term side effects").filter({ visible: true })).toBeVisible();
-    const range = page.locator('[data-section="range"]');
-    await expect(range.getByText("Twice a month").filter({ visible: true })).toBeVisible();
   });
 });
 

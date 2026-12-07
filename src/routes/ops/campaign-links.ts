@@ -22,7 +22,9 @@ import { json } from "../../http/openapi.ts";
 import { CAMPAIGN_MAX, LANDINGS, OFFER_MEDIUMS, OFFER_SOURCES, TAG_PATTERN } from "../../policy/campaign-links.ts";
 
 const LandingSchema = z.enum(LANDINGS).openapi({
-  description: "The page the link sends its visitor to: /book, the home page, the try-on, or its city's Areas page.",
+  description:
+    "The page the link sends its visitor to: /book, the home page, the try-on, the range, one of the four hair " +
+    "systems, or its city's Areas page.",
 });
 
 const PaiseSchema = z.number().int().min(100).max(10_000_000_000).openapi({ description: "Paise, before GST." });

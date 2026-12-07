@@ -108,7 +108,7 @@
   --site-gap-page-lede: 10px; /* a page's title to its lede, one short paragraph to the next, an area's row */
   --site-gap-near: 18px; /* a guide's way back to its title; a policy's title to its version */
   --site-gap-paragraph: 14px; /* a paragraph to the next */
-  --site-space-6: 6px; /* a list's heading to the navy rule beneath it; a guide's contents, one line to the next */
+  --site-space-6: 6px; /* a list's heading to the navy rule beneath it; a guide's last contents link to its rule */
   --site-clause-number: var(--tap); /* a policy's clause numbers, in a column of their own: 44 px */
   --site-version-label: 180px; /* a policy's version table: its names' column */
   --site-foot-gap: clamp(56px, calc(35.2px + 5.333vw), 112px); /* a page's last words to its footer */
