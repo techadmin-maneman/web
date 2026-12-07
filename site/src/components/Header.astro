@@ -5,7 +5,7 @@
 //
 // On a laptop, /book, the referral landing and /try draw the flow's bar instead (ADR 0265): the lockup, the way back to
 // the site, and on /try the free consultation. On a phone, each flow draws its own top bar in its place
-// (islands/invite/FlowFrame.tsx).
+// (islands/invite/FlowFrame.tsx). The try-on's first step, which ads land on, keeps the site's header (ADR 0371).
 import { buttonLook } from "@maneman/ui/Button";
 import { textLinkLook } from "@maneman/ui/TextLink";
 import { header, tryOn } from "../content/site.ts";
@@ -117,6 +117,9 @@ const appOrigin = clientAppOrigin(ENVIRONMENT);
     .framed {
       display: none;
     }
+    :global(body:has([data-first-screen])) .framed {
+      display: flex;
+    }
   }
 
   /* Where the lockup, Sign in and the free consultation no longer fit side by side, as on a screen under 357 px or
@@ -198,12 +201,29 @@ const appOrigin = clientAppOrigin(ENVIRONMENT);
       font-weight: var(--weight-medium);
       color: var(--site-navy);
     }
+
+    /* The try-on's first step: the site's header. */
+    :global(body:has([data-first-screen])) .flow {
+      gap: var(--sp-32);
+    }
+    :global(body:has([data-first-screen])) .flow .sections,
+    :global(body:has([data-first-screen])) .flow .signin {
+      display: flex;
+    }
+    :global(body:has([data-first-screen])) .flow .book {
+      min-height: var(--site-header-button-wide);
+      font-size: var(--fs-16);
+    }
+    :global(body:has([data-first-screen])) .flow .back {
+      display: none;
+    }
   }
 
   /* Short of a laptop the sections no longer fit beside the lockup, Sign in and the free consultation on one line:
      the bar is the phone's, without them. */
   @media (max-width: 1023px) {
-    .sections {
+    .sections,
+    :global(body:has([data-first-screen])) .flow .sections {
       display: none;
     }
   }

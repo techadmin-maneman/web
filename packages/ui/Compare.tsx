@@ -85,6 +85,13 @@ export function Compare(props: {
   useLayoutEffect(() => {
     if (stage.current !== null) place(stage.current, at);
   }, [at]);
+  // Moved before the page ran, as only the range then is: the divider goes to where it was left.
+  useLayoutEffect(() => {
+    const left = Number(stage.current?.querySelector("input")?.value ?? start);
+    if (left === start) return;
+    moved.current = true;
+    setAt(left);
+  }, [start]);
   useLean(stage, start, moved, props.lean ?? true);
 
   const move = (value: number) => {

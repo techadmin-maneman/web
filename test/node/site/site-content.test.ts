@@ -258,6 +258,7 @@ describe("content", () => {
   it("keeps the try-on’s result for as long as the terms say", () => {
     expect(textOf(site.legalPages.terms)).toContain("The simulation itself will be kept for 14 (fourteen) days.");
     expect(plain(site.tryOn.sent.privacy)).toBe("We delete it after 14 days.");
+    expect(plain(site.tryOn.upload.trust)).toContain("Deleted after 14 days.");
   });
 
   it("publishes only blocks whose material is real: the business number, the privacy notice and the terms", () => {

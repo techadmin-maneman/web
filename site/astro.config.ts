@@ -101,6 +101,14 @@ export default defineConfig({
       },
     },
     {
+      name: "mm-client-drawn",
+      hooks: {
+        "astro:config:setup": ({ addClientDirective }) => {
+          addClientDirective({ name: "drawn", entrypoint: "./src/lib/client-drawn.ts" });
+        },
+      },
+    },
+    {
       name: "mm-environment-files",
       hooks: {
         "astro:build:done": async ({ dir }) => {

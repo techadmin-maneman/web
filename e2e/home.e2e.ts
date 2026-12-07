@@ -86,11 +86,11 @@ test.describe("header", () => {
 });
 
 // A laptop's /book and /try are a flow of their own: the lockup and the way back, no footer (ADR 0265). A phone's
-// /book and /try draw their own top bar and no footer at all.
+// /book and /try draw their own top bar and no footer at all. The try-on's first step keeps the site's header (ADR 0371).
 test.describe("the flow's bar", () => {
-  for (const path of ["/book", "/try"]) {
+  for (const path of ["/book", "/try?state=looks"]) {
     test(`on ${path} leads back to the site, with no footer on a laptop`, async ({ page }) => {
-      await page.goto(path);
+      await visit(page, path);
       const header = page.locator("header");
       const back = header.getByRole("link", { name: siteCopy.tryOn.backToSite });
       if (narrow(page.viewportSize()?.width)) {
@@ -108,7 +108,7 @@ test.describe("the flow's bar", () => {
 
   test("on /try offers the free consultation as an outline", async ({ page }) => {
     test.skip(narrow(page.viewportSize()?.width), "a phone's /try draws its own top bar");
-    await page.goto("/try");
+    await visit(page, "/try?state=looks");
     const book = page.locator("header").getByRole("link", { name: siteCopy.header.bookShort });
     await expect(book).toHaveAttribute("href", "/book");
     expect(await book.evaluate((link) => getComputedStyle(link).backgroundColor)).toBe("rgba(0, 0, 0, 0)");

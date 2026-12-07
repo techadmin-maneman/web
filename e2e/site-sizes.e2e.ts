@@ -4,7 +4,7 @@
 
 import { holds, named, type Size } from "./holds.ts";
 import { fakeTurnstile, test } from "./support.ts";
-import { SCREENS } from "./site-screens.ts";
+import { openScreen, SCREENS } from "./site-screens.ts";
 
 const SIZES: readonly Size[] = [
   { width: 360, zoom: 1 },
@@ -20,7 +20,7 @@ test.beforeEach(async ({ page }) => {
 for (const path of SCREENS) {
   test(`${path} holds at 360, 768 and 1024 px and at 130% text`, async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== "390", "the width is set here, so one project is enough");
-    await page.goto(path);
+    await openScreen(page, path);
     await page.evaluate(() => document.fonts.ready);
     for (const size of SIZES) await holds(page, size, `${path} at ${named(size)}`);
   });

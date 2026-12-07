@@ -1,7 +1,8 @@
 ---
 // The bar that asks for consent to the ad and measurement tags (site/src/lib/analytics.ts), at the foot of every page
-// until the visitor answers (on a city page, once its hero has gone), and again when they pick Cookie choices. Switched on and off by
-// CONSENT_BAR_SHOWN; hidden until the page's script finds no answer kept, so a visitor who answered never sees it flash.
+// until the visitor answers (on a city page, once its hero has gone; on the try-on, from its second step), and again
+// when they pick Cookie choices. Switched on and off by CONSENT_BAR_SHOWN; hidden until the page's script finds no
+// answer kept, so a visitor who answered never sees it flash.
 // Brought back, it says the answer in force, and takes the focus itself, so neither answer is the one a key presses.
 import { buttonLook } from "@maneman/ui/Button";
 import { textLinkLook } from "@maneman/ui/TextLink";
@@ -52,10 +53,12 @@ import { consentBar as words } from "../content/site.ts";
 
   // While it asks, the page keeps the bar's height clear at its foot, so a page that ends in a form or a footer can
   // still bring its last line above it (--consent-reserve, site/src/styles/tokens-site.css): the bar, its gap beneath,
-  // and as much again above it; a foot bar beneath it keeps its own room.
+  // and as much again above it; a foot bar beneath it keeps its own room. Nothing where the bar is not drawn, on the
+  // try-on's first step.
   function keepRoom(): void {
     if (bar === null) return;
-    root.style.setProperty("--consent-reserve", `${String(bar.offsetHeight + 2 * gapOf(bar))}px`);
+    const room = bar.offsetHeight === 0 ? 0 : bar.offsetHeight + 2 * gapOf(bar);
+    root.style.setProperty("--consent-reserve", `${String(room)}px`);
   }
   const keepClear = new ResizeObserver(keepRoom);
 
@@ -151,6 +154,10 @@ import { consentBar as words } from "../content/site.ts";
     border: var(--hairline) solid var(--ink-rule);
   }
   .bar[hidden] {
+    display: none;
+  }
+  /* The try-on's first step fills the screen, so there the bar would cover its buttons (ADR 0371). */
+  :global(body:has([data-first-screen])) .bar {
     display: none;
   }
   .text {

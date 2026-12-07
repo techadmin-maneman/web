@@ -18,6 +18,11 @@
   min-width: 0;
 }
 
+/* The first step fills the screen itself (./upload.module.css). */
+.flow[data-screen="upload"] {
+  padding-bottom: 0;
+}
+
 /* "Step 2 of 3", or what the sent and error screens are, over the step's title. */
 .stepLabel {
   margin: 0 0 calc(var(--sp-4) + var(--sp-2));
@@ -29,7 +34,6 @@
 /* ---- The step's words -------------------------------------------------------------- */
 
 .title,
-.titleLarge,
 .noticeTitle {
   margin: 0 0 calc(var(--sp-4) + var(--sp-2));
   font-size: var(--try-title);
@@ -37,12 +41,11 @@
   line-height: var(--lh-115);
   letter-spacing: var(--tracking-heading);
   color: var(--site-navy);
-  /* Lines of even length, as the hero's: "One photo, taken straight on." never leaves "on." alone. */
+  /* Lines of even length, as the hero's. */
   text-wrap: balance;
 }
 
 .title:focus,
-.titleLarge:focus,
 .noticeTitle:focus {
   outline: none;
 }
@@ -88,19 +91,20 @@
   position: static;
 }
 
-/* Turnstile shows only if Cloudflare needs the visitor to act. */
-.turnstile {
+/* Cloudflare's box takes room only while its widget shows (packages/web-kit/turnstile.ts), and none on the first step,
+   which needs no answer from it. */
+.turnstile[data-challenge] {
   margin-bottom: var(--sp-16);
 }
 
-.turnstile:empty {
+.flow[data-screen="upload"] .turnstile {
   display: none;
 }
 
 /* ---- A laptop: the picture, and the step beside it --------------------------------- */
 
 @media (min-width: 761px) {
-  .stage {
+  .flow:not([data-screen="upload"]) .stage {
     padding-block: var(--sp-48) var(--sp-64);
   }
 
@@ -114,7 +118,7 @@
 }
 
 @media (min-width: 1024px) {
-  .stage {
+  .flow:not([data-screen="upload"]) .stage {
     display: grid;
     grid-template-columns: minmax(0, var(--try-picture-w)) minmax(0, var(--try-column-w));
     justify-content: space-between;
