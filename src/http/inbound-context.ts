@@ -18,7 +18,9 @@ export function inboundContext(c: Context<AppEnv>): InboundContext {
     requestId: c.var.requestId,
     messaging: c.var.deps.messaging,
     messagingSettings: c.var.config.settings.messaging,
+    environment: c.var.config.environment,
     careHours: async () => (await opsInputs(c)).careHours,
+    menuOn: async () => (await opsInputs(c)).whatsappMenu === "on",
     queue: (messageId) => queueMessage(c, messageId),
     log: c.var.log,
   };

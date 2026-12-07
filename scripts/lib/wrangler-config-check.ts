@@ -62,8 +62,11 @@ const NON_INHERITABLE_KEYS: readonly BindingKey[] = [
   { key: "images", shape: "one", nameField: "binding" },
 ];
 
-/** Bindings only an environment that uses them declares: locally the copy runs on its stub, and staging keeps none. */
-const WHERE_USED_ONLY: ReadonlySet<string> = new Set(["hyperdrive"]);
+/**
+ * Bindings only an environment that uses them declares: the reporting copy's, which runs on its stub locally and which
+ * staging has none of, and production's to staging's Worker.
+ */
+const WHERE_USED_ONLY: ReadonlySet<string> = new Set(["hyperdrive", "services"]);
 
 /**
  * Config keys that wrangler DOES copy into every environment. For a remote
@@ -172,13 +175,14 @@ interface Resource {
   readonly name: string;
 }
 
-/** Every named resource a block points at: databases, buckets, queues. */
+/** Every named resource a block points at: databases, buckets, queues, other Workers. */
 function resourcesOf(block: JsonObject): Resource[] {
   const resources: Resource[] = [];
   const add = (kind: string, name: string | undefined): void => {
     if (name !== undefined) resources.push({ kind, name });
   };
   for (const db of objectsIn(block.d1_databases)) add("D1 database", stringField(db, "database_name"));
+  for (const service of objectsIn(block.services)) add("Worker", stringField(service, "service"));
   for (const bucket of objectsIn(block.r2_buckets)) add("R2 bucket", stringField(bucket, "bucket_name"));
   for (const producer of objectsIn(read(block, "queues.producers"))) add("queue", stringField(producer, "queue"));
   for (const consumer of objectsIn(read(block, "queues.consumers"))) {
@@ -227,6 +231,8 @@ function checkOwnResources(block: JsonObject, environment: EnvironmentName, labe
   const token = RESOURCE_TOKEN[environment];
 
   for (const { kind, name } of resourcesOf(block)) {
+    // Production hands staging's Worker the test phones' messages (docs/decisions/0375-the-whatsapp-menu.md).
+    if (environment === "production" && kind === "Worker" && name === "mm-api-staging") continue;
     const parts = name.split("-");
     if (!parts.includes(token)) {
       problems.push(`${label}: ${kind} "${name}" is not named for ${environment} (expected "${token}")`);
@@ -236,10 +242,7 @@ function checkOwnResources(block: JsonObject, environment: EnvironmentName, labe
         problems.push(`${label}: ${kind} "${name}" is named for another environment ("${other}")`);
       }
     }
-  }
-
-  const expectedDatabase = EXPECTED_DATABASE_NAME[environment];
-  for (const { kind, name } of resourcesOf(block)) {
+    const expectedDatabase = EXPECTED_DATABASE_NAME[environment];
     if (kind === "D1 database" && name !== expectedDatabase) {
       problems.push(`${label}: D1 database "${name}" must be "${expectedDatabase}"`);
     }

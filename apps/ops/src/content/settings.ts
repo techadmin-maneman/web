@@ -278,6 +278,7 @@ export const settings = {
       late_change_charge: dispatch.typeNames,
       same_day_booking: dispatch.typeNames,
       po_own_approval: { drafter: "On its drafter’s approval" },
+      whatsapp_menu: { new_people: "For new people" },
       booking_rules: {
         step: "Starts every",
         arrival: "Arrives within",
@@ -433,6 +434,7 @@ export const settings = {
       same_day_booking: { yes: "Yes", no: "No" },
       drive_times: { learned: "Learned, where enough drives", estimate: "The estimate only" },
       po_own_approval: { alone: "Approved", second: "Waits for a second manager" },
+      whatsapp_menu: { on: "On", off: "Off" },
     } as Readonly<Record<string, Readonly<Record<string, string>>>>,
     /** The check before a rule is sent: each figure that moves, the old beside the new. */
     confirm: {

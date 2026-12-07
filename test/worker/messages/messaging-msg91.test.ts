@@ -163,6 +163,39 @@ describe("MSG91", () => {
     });
   });
 
+  it("sends a message with buttons, or a link, in the chat", async () => {
+    const http = fakeFetch({ [REPLY_URL]: () => json({ status: "success", data: { message_uuid: "b1" } }) });
+    const msg91 = createMsg91Messaging(settings, { fetch: http.fetch, log });
+    const replies = [{ id: "menu_book", title: "Book consultation" }];
+    const buttons = { kind: "replies", replies } as const;
+    expect(await msg91.buttons?.("+919810000001", { text: "Choose.", buttons })).toEqual({
+      ok: true,
+      providerMessageId: "b1",
+    });
+    await msg91.buttons?.("+919810000001", { text: "Choose.", picture: "https://maneman.in/a.jpg", buttons });
+    const link = { kind: "link", title: "Book", url: "https://maneman.in/book" } as const;
+    await msg91.buttons?.("+919810000001", { text: "Free.", buttons: link });
+    const sentBodies = http.calls.map((call) => JSON.parse(call.body) as { interactive: unknown });
+    expect(sentBodies[0]).toEqual({
+      integrated_number: "919800000000",
+      recipient_number: "919810000001",
+      content_type: "interactive",
+      interactive: {
+        type: "button",
+        body: { text: "Choose." },
+        action: { buttons: [{ type: "reply", reply: { id: "menu_book", title: "Book consultation" } }] },
+      },
+    });
+    expect(sentBodies[1]?.interactive).toMatchObject({
+      header: { type: "image", image: { link: "https://maneman.in/a.jpg" } },
+    });
+    expect(sentBodies[2]?.interactive).toEqual({
+      type: "cta_url",
+      body: { text: "Free." },
+      action: { name: "cta_url", parameters: { display_text: "Book", url: "https://maneman.in/book" } },
+    });
+  });
+
   it("says why a reply did not go, as a send does", async () => {
     const reply = (answer: () => Response) =>
       createMsg91Messaging(settings, { fetch: fakeFetch({ [REPLY_URL]: answer }).fetch, log }).reply?.(

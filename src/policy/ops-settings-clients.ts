@@ -1,5 +1,5 @@
-// The settings of payment links, a visit's messages and moves, free visits, referrals and the try-on, in the Rules
-// table of ./ops-settings.ts.
+// The settings of payment links, a visit's messages and moves, free visits, referrals, the try-on and the WhatsApp menu,
+// in the Rules table of ./ops-settings.ts.
 
 import { ARRIVAL_NOTICE_MIN } from "./check-in.ts";
 import { CREDIT_REMINDER_DAYS, CREDIT_REMINDER_KEYS, creditReminderConflicts } from "./credit-reminders.ts";
@@ -12,6 +12,7 @@ import { REFERRAL_MONTHLY_CAP } from "./fraud-holds.ts";
 import type { OpsSetting } from "./ops-settings.ts";
 import { PAYMENT_LINK_KEYS, PAYMENT_LINKS } from "./pay-by-link.ts";
 import { LOOK_PER_NUMBER_DAYS } from "./tryon-delivery.ts";
+import { WHATSAPP_MENU, WHATSAPP_MENU_CHOICES, WHATSAPP_MENU_KEYS } from "./whatsapp-menu.ts";
 
 export const CLIENT_SETTINGS = [
   {
@@ -143,5 +144,14 @@ export const CLIENT_SETTINGS = [
     max: 365,
     keys: null,
     fallback: COHORT_MESSAGE_DAYS,
+  },
+  {
+    // docs/decisions/0375-the-whatsapp-menu.md.
+    name: "whatsapp_menu",
+    title: "WhatsApp menu",
+    note: "Whether someone new who writes to us on WhatsApp gets the menu, in English or Hindi. Someone with a visit booked or done never does.",
+    keys: WHATSAPP_MENU_KEYS,
+    choices: { new_people: WHATSAPP_MENU_CHOICES },
+    fallback: WHATSAPP_MENU,
   },
 ] as const satisfies readonly OpsSetting[];

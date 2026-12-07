@@ -10,7 +10,6 @@
 
 .head {
   display: flex;
-  flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--sp-12);
@@ -20,6 +19,7 @@
 
 .headWords {
   display: flex;
+  flex: 1;
   flex-direction: column;
   gap: var(--sp-4);
   min-width: 0;
@@ -143,6 +143,12 @@
   align-self: center;
   font-size: var(--fs-13);
   color: var(--ui-text-muted);
+  text-align: center;
+}
+
+/* Where both do not fit one line, what it was goes whole beneath when. */
+.autoWords {
+  display: inline-block;
 }
 
 .when {

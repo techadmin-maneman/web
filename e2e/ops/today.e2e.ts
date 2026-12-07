@@ -37,6 +37,7 @@ const WAITING = {
       technician: null,
       covered_by: null,
       last_message_at: "2025-09-19T05:30:00.000Z",
+      asked_for_person: false,
       last_line: "The front is lifting",
       waiting_since: "2025-09-19T05:30:00.000Z",
       reply_by: "2025-09-19T06:00:00.000Z",

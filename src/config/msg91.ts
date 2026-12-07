@@ -8,6 +8,11 @@ export interface Msg91Settings {
   readonly integratedNumber: string;
   /** The secret MSG91's webhook sends as its Authorization header (src/routes/hooks/msg91.ts); null, it is off. */
   readonly webhookToken: string | null;
+  /**
+   * The test phones whose messages production's webhook hands to staging, and staging's webhook token; null anywhere
+   * else (src/http/staging-hand-off.ts).
+   */
+  readonly staging?: { readonly numbers: readonly string[]; readonly token: string } | null;
 }
 
 export interface Msg91SmsSettings {

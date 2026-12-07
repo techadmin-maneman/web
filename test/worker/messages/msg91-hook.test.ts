@@ -116,6 +116,14 @@ describe("POST /api/hooks/msg91", () => {
     expect(queue.sent).toHaveLength(1);
   });
 
+  it("logs a message it cannot read, as a picture, by its fields' names alone", async () => {
+    await post(inbound({ contentType: "image", content: JSON.stringify({ url: "https://example.test/private" }) }));
+    const unread = logs.lines().find(({ event }) => event === "msg91_message_unread");
+    expect(unread?.fields).toEqual(expect.arrayContaining(["contentType", "customerNumber", "content"]));
+    expect(JSON.stringify(logs.lines())).not.toMatch(/9810000001|private/);
+    expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM chat_messages").first("n")).toBe(0);
+  });
+
   it("refuses a wrong token, and answers 404 until a token is set", async () => {
     expect((await post(report("delivered"), "a-wrong-token-of-thirty-two-characters")).status).toBe(401);
     expect((await post(report("delivered"), TOKEN, { ...MSG91, webhookToken: null })).status).toBe(404);
@@ -143,5 +151,82 @@ describe("POST /api/hooks/msg91", () => {
     const written = JSON.stringify(logs.lines());
     expect(written).toContain("msg91_inbound");
     for (const secret of ["9810000001", "My number", TOKEN]) expect(written).not.toContain(secret);
+  });
+});
+
+// Staging has no number of its own (src/http/staging-hand-off.ts).
+describe("a test phone's messages, in production", () => {
+  const STAGING_TOKEN = "staging's-webhook-token-of-thirty-two-chars";
+  const handing = { ...MSG91, staging: { numbers: [MOBILE], token: STAGING_TOKEN } };
+  let handed: { url: string; token: string | null; events: { eventName?: string; text?: string }[] }[];
+  let staging: () => Promise<Response>;
+
+  beforeEach(() => {
+    handed = [];
+    staging = () => Promise.resolve(new Response(null, { status: 204 }));
+  });
+
+  const deliver = (body: unknown, msg91: Settings["messaging"]["msg91"] = handing) =>
+    request(
+      appFor("local", fakeDependencies(), { messaging: { ...LOCAL_SETTINGS.messaging, msg91 } }),
+      "/api/hooks/msg91",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${TOKEN}` },
+        body: JSON.stringify(body),
+      },
+      {
+        MESSAGE_QUEUE: queue,
+        STAGING_API: {
+          fetch: async (...asked: ConstructorParameters<typeof Request>) => {
+            const sent = new Request(...asked);
+            handed.push({ url: sent.url, token: sent.headers.get("Authorization"), events: await sent.json() });
+            return staging();
+          },
+          connect: () => {
+            throw new Error("the hook only fetches");
+          },
+        },
+      },
+    );
+  const chats = () => env.DB.prepare("SELECT text FROM chat_messages").all();
+
+  it("go to staging's hook, with staging's token, and are kept nowhere here", async () => {
+    expect((await deliver(inbound({ text: "Hi" }))).status).toBe(204);
+    expect(handed).toEqual([
+      {
+        url: "https://staging.maneman.in/api/hooks/msg91",
+        token: `Bearer ${STAGING_TOKEN}`,
+        events: [expect.objectContaining({ text: "Hi", customerNumber: "919810000001" })],
+      },
+    ]);
+    expect((await chats()).results).toEqual([]);
+  });
+
+  it("leave everyone else's here, posted with them or not", async () => {
+    await deliver([
+      inbound({ text: "Hi" }),
+      inbound({ customerNumber: "919810000002", uuid: "wamid.OTHER", text: "Hello" }),
+    ]);
+    expect(handed.map(({ events }) => events.map(({ text }) => text))).toEqual([["Hi"]]);
+    expect((await chats()).results).toEqual([{ text: "Hello" }]);
+    await deliver(inbound({ customerNumber: "919810000002", uuid: "wamid.THREE", text: "Anyone?" }));
+    expect(handed).toHaveLength(1);
+  });
+
+  it("share a report on a message sent to one, which either may have sent, without the message's words", async () => {
+    await deliver({ ...report("delivered"), content: JSON.stringify({ text: "482913 is your Mane Man code" }) });
+    expect(handed.map(({ events }) => events[0]?.eventName)).toEqual(["delivered"]);
+    expect(JSON.stringify(handed)).not.toContain("482913");
+    expect((await delivery())?.delivered_at).not.toBeNull();
+  });
+
+  it("are answered as taken though staging is down, and stay here where no phones are named", async () => {
+    staging = () => Promise.reject(new Error("down"));
+    expect((await deliver(inbound({ text: "Hi" }))).status).toBe(204);
+    await deliver(inbound({ text: "Hi", uuid: "wamid.HERE" }), MSG91);
+    expect(handed).toHaveLength(1);
+    expect((await chats()).results).toEqual([{ text: "Hi" }]);
+    expect(JSON.stringify(logs.lines())).not.toContain(STAGING_TOKEN);
   });
 });

@@ -8,6 +8,8 @@
 //          Started)", a Care reply in the team's own words, which WhatsApp lets through within 24 hours of the
 //          client's last message (docs/decisions/0130-replies-from-the-care-inbox.md). The same fields in the address
 //          instead, as one of MSG91's pages shows them, come back HTTP 400.
+//   buttons  the same address, with { content_type: "interactive", interactive }: WhatsApp's own message with buttons
+//          (docs/decisions/0375-the-whatsapp-menu.md), in the same 24 hours.
 //
 // A template's variables go as body_1, body_2, …; the try-on's look as header_1; its buttons as button_1, button_2,
 // each value added to the address the template was approved with.
@@ -20,7 +22,7 @@ import {
   type ApprovedTemplate,
 } from "../../config/approved-templates.ts";
 import { MSG91_TEMPLATE_LANGUAGE, type Msg91Settings } from "../../config/msg91.ts";
-import type { Connection, MessagingProvider, OutboundMessage, SendResult } from "./index.ts";
+import type { ButtonsMessage, Connection, MessagingProvider, OutboundMessage, SendResult } from "./index.ts";
 import { vendorFetch, VendorUnreachable, type VendorFetchDependencies } from "../vendor-fetch.ts";
 
 export const SEND_URL = "https://api.msg91.com/api/v5/whatsapp/whatsapp-outbound-message/bulk/";
@@ -64,7 +66,41 @@ function componentsOf(
   return components;
 }
 
+/** A message with buttons, as WhatsApp's API writes one. */
+function interactiveOf({ text, picture, buttons }: ButtonsMessage): object {
+  const body = { text };
+  if (buttons.kind === "link") {
+    const parameters = { display_text: buttons.title, url: buttons.url };
+    return { type: "cta_url", body, action: { name: "cta_url", parameters } };
+  }
+  return {
+    type: "button",
+    ...(picture === undefined ? {} : { header: { type: "image", image: { link: picture } } }),
+    body,
+    action: { buttons: buttons.replies.map((reply) => ({ type: "reply", reply })) },
+  };
+}
+
 export function createMsg91Messaging(settings: Msg91Settings, deps: VendorFetchDependencies): MessagingProvider {
+  /** A message in the chat, within WhatsApp's 24 hours. */
+  const inChat = async (step: string, to: string, content: object): Promise<SendResult> => {
+    const body = {
+      integrated_number: settings.integratedNumber,
+      recipient_number: to.replace(/\D/g, ""),
+      ...content,
+    };
+    const response = await vendorFetch(
+      deps,
+      { vendor: "msg91", step, timeoutMs: SEND_TIMEOUT_MS, codeOf: errorCodeIn },
+      REPLY_URL,
+      {
+        method: "POST",
+        headers: { authkey: settings.authKey, accept: "application/json", "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      },
+    );
+    return resultOf(response);
+  };
   return {
     async send(message): Promise<SendResult> {
       const template = approvedTemplate(message.template);
@@ -100,25 +136,10 @@ export function createMsg91Messaging(settings: Msg91Settings, deps: VendorFetchD
       return resultOf(response);
     },
 
-    async reply(to, text): Promise<SendResult> {
-      const body = {
-        integrated_number: settings.integratedNumber,
-        recipient_number: to.replace(/\D/g, ""),
-        content_type: "text",
-        text,
-      };
-      const response = await vendorFetch(
-        deps,
-        { vendor: "msg91", step: "send_reply", timeoutMs: SEND_TIMEOUT_MS, codeOf: errorCodeIn },
-        REPLY_URL,
-        {
-          method: "POST",
-          headers: { authkey: settings.authKey, accept: "application/json", "Content-Type": "application/json" },
-          body: JSON.stringify(body),
-        },
-      );
-      return resultOf(response);
-    },
+    reply: (to, text) => inChat("send_reply", to, { content_type: "text", text }),
+
+    buttons: (to, message) =>
+      inChat("send_buttons", to, { content_type: "interactive", interactive: interactiveOf(message) }),
 
     // WhatsApp lets a reply in the team's own words through only within 24 hours of the client's last message.
     replyWindowHours: 24,

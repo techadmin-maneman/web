@@ -21,6 +21,7 @@ import {
   type InboxContext,
   countConversations,
 } from "../../domain/care/inbox.ts";
+import { MENU_PRESSES } from "../../config/whatsapp-menu.ts";
 import { coverOn } from "../../domain/care/cover.ts";
 import { failWornPiece } from "../../domain/inventory/piece-failures.ts";
 import { indiaDate } from "../../lib/india-time.ts";
@@ -49,6 +50,9 @@ const ConversationSchema = z
       description: "Who covers the Care person today, while they are off; null while they are on.",
     }),
     last_message_at: z.iso.datetime(),
+    asked_for_person: z.boolean().openapi({
+      description: "They pressed Talk to us on the WhatsApp menu, and wait on a person still.",
+    }),
     last_line: z.union([z.string(), z.null()]),
     waiting_since: z.union([z.iso.datetime(), z.null()]).openapi({
       description: "When the client last wrote, unanswered since; null when nothing waits on us.",
@@ -84,9 +88,19 @@ const ItemSchema = z
       .strict(),
     z
       .object({
+        kind: z.literal("press"),
+        at: z.iso.datetime(),
+        button: z.enum(MENU_PRESSES).openapi({ description: "The button of the WhatsApp menu they pressed." }),
+      })
+      .strict(),
+    z
+      .object({
         kind: z.literal("auto"),
         at: z.iso.datetime(),
-        message: z.string().openapi({ description: "The automatic message's kind, as outbound_messages names it." }),
+        message: z.string().openapi({
+          description:
+            "The automatic message's kind, as outbound_messages names it, or which of the WhatsApp menu's it was.",
+        }),
         state: z.string(),
         delivered_at: z.union([z.iso.datetime(), z.null()]),
         read_at: z.union([z.iso.datetime(), z.null()]),

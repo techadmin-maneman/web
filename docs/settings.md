@@ -111,6 +111,8 @@ Set with `wrangler secret put` in each environment (docs/provisioning.md); never
 - `URGENT_WEBHOOK_URL`
 - `VAPID_PRIVATE_KEY`
 - `VAPID_PUBLIC_KEY`
+- `WHATSAPP_STAGING_NUMBERS`
+- `WHATSAPP_STAGING_TOKEN`
 - `YOUCAM_API_KEY`
 - `ZOHO_ACCOUNTS_HOST`
 - `ZOHO_API_HOST`
@@ -209,6 +211,7 @@ In the console, Settings · Rules: kept in D1 (`ops_settings`), in force from th
 | `referral_monthly_cap` | Hold referral rewards above | fits a month | `5` |
 | `tryon_look_days` | One try-on look per number every | days | `30` |
 | `cohort_message_days` | Same cohort message again after | days | `30` |
+| `whatsapp_menu` | WhatsApp menu | a choice | `{"new_people":"off"}` |
 | `leave_notice_min` | Time to leave | minutes | `10` |
 | `day_ahead_hour` | Day ahead | hour of the day, in India | `20` |
 | `refused_messages` | WhatsApp refused | per cent | `{"share":20,"least":5}` |
