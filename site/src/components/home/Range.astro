@@ -20,3 +20,10 @@ const columns = range.products.map((product) => product.short);
     <Compare label={range.title} columns={columns} rows={range.rows} />
   </div>
 </section>
+
+<style>
+  /* Its words never part, leaving one alone on a line. */
+  .lead a {
+    white-space: nowrap;
+  }
+</style>

@@ -62,9 +62,12 @@ const PAGES: Readonly<Record<string, string | undefined>> = {
   cityPage: "/areas",
 };
 
+/** A hair system's lines that only the range's page shows: its answer to which one is for you, and its table's. */
+const ON_THE_RANGE = /^site:hairSystems\/hairSystems\.\d+\.(?:pick$|short\.)/;
+
 function pageOf(word: Word): string | null {
   const [, page = "", part = "", one = ""] = /^site:([^/]+)\/([^.]+)(?:\.(\d+))?/.exec(word.key) ?? [];
-  const path = PAGES[`${part}.${one}`] ?? PAGES[part] ?? PAGES[page];
+  const path = ON_THE_RANGE.test(word.key) ? PAGES[page] : (PAGES[`${part}.${one}`] ?? PAGES[part] ?? PAGES[page]);
   return path === undefined ? null : `${SITE}${path}`;
 }
 
