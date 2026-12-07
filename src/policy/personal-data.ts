@@ -256,8 +256,8 @@ export const PERSONAL_COLUMNS: Readonly<Record<string, PersonalTable>> = {
     whyLeftOut:
       "Our keys and their own number; how the thread stands for the team and who closed it; where a quiet thread's messages are kept; how the WhatsApp menu stands with them. What was said is in their chats, the archived messages with the rest.",
     erasure: {
-      blanks: ["mobile_e164"],
-      why: "The words of every message go, and the thread's number becomes nobody's; that a thread was kept stays.",
+      blanks: ["mobile_e164", "language", "menu_sent"],
+      why: "The words of every message go, with the buttons pressed and the language chosen, and the thread's number becomes nobody's; that a thread was kept stays.",
     },
   },
   credit_ledger: {

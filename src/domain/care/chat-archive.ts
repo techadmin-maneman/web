@@ -107,7 +107,7 @@ async function archiveThread(db: D1Database, bucket: R2Bucket, thread: QuietThre
       bucket,
       key,
       thread.id,
-      messages.map((message) => ({ ...message, text: null })),
+      messages.map((message) => ({ ...message, text: null, menu: null })),
     );
   }
   return marked?.meta.changes === 1;

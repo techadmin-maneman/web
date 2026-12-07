@@ -5,7 +5,7 @@
 // send answered, and one that is failed is WhatsApp refusing it, with its code at the head of `reason`
 // (docs/decisions/0276-a-message-whatsapp-refuses.md); an inbound message (`direction` "0") from `customerNumber` carries its words in `text`, or in the
 // stringified JSON of `content`, `button` (a quick reply, STOP among them) or `messages`; a button of the WhatsApp menu
-// comes as WhatsApp's `interactive` reply (docs/decisions/0374-the-whatsapp-menu.md). Both go to the inbound port every
+// comes as WhatsApp's `interactive` reply (docs/decisions/0375-the-whatsapp-menu.md). Both go to the inbound port every
 // provider feeds (src/domain/messages/inbound.ts).
 //
 // Staging has no number of its own, so production hands what the test phones send to staging's hook
@@ -110,6 +110,9 @@ function numberOf(customerNumber: string | undefined): string | null {
   return /^\d{8,15}$/.test(digits) ? `+${digits}` : null;
 }
 
+/** Whether an event is a message someone sent us. */
+const isMessage = (event: Msg91Event): boolean => String(event.direction ?? "") === "0";
+
 /** Whether an event reports on a message we sent. */
 const isReport = (event: Msg91Event): boolean => String(event.direction ?? "") === "1";
 
@@ -129,7 +132,7 @@ function inboundOf(event: Msg91Event): Inbound[] {
     if (status !== "delivered" && status !== "read") return [];
     return [{ kind: "receipt", providerMessageId, read: status === "read" }];
   }
-  if (String(event.direction ?? "") !== "0") return [];
+  if (!isMessage(event)) return [];
   const text = wordsOf(event);
   const mobileE164 = numberOf(event.customerNumber);
   if (text === undefined || mobileE164 === null) return [];
@@ -178,7 +181,7 @@ export function registerMsg91Hook(app: App): void {
     const kept = await handToStaging(c, [parsed.data].flat(), (event) => ({
       mobileE164: numberOf(event.customerNumber),
       report: isReport(event),
-      handed: isReport(event) ? reportAlone(event) : event,
+      handed: isMessage(event) ? event : reportAlone(event),
     }));
     for (const event of kept.filter(isUnread)) log.info("msg91_message_unread", { fields: Object.keys(event) });
     log.info("msg91_inbound", { ...(await takeInbound(inboundContext(c), kept.flatMap(inboundOf))) });

@@ -231,8 +231,8 @@ function checkOwnResources(block: JsonObject, environment: EnvironmentName, labe
   const token = RESOURCE_TOKEN[environment];
 
   for (const { kind, name } of resourcesOf(block)) {
-    // Production hands staging's Worker the test phones' messages (docs/decisions/0374-the-whatsapp-menu.md).
-    if (environment === "production" && name === "mm-api-staging") continue;
+    // Production hands staging's Worker the test phones' messages (docs/decisions/0375-the-whatsapp-menu.md).
+    if (environment === "production" && kind === "Worker" && name === "mm-api-staging") continue;
     const parts = name.split("-");
     if (!parts.includes(token)) {
       problems.push(`${label}: ${kind} "${name}" is not named for ${environment} (expected "${token}")`);

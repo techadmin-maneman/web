@@ -67,7 +67,7 @@ export const care = {
     /** The after-hours answer, kept in the chat under our number. */
     autoReply: "Automatic reply",
     /** Beneath the name in the chat's head: how long it has waited on us, and when our reply is due. */
-    waiting: (waited: string) => keptWhole(`Waiting on us · ${waited}`),
+    waiting: (waited: string) => keptWhole(`Waiting on us\u00a0· ${waited}`),
     replyBy: (when: string) => keptWhole(`reply by ${when}`),
     /** Before it, where they pressed Talk to us. */
     askedForPerson: "Asked for a person",

@@ -125,10 +125,16 @@ function careRecords(db: D1Database, personId: string): D1PreparedStatement[] {
       .bind(personId),
     db
       .prepare(
-        "UPDATE chat_messages SET text = NULL WHERE conversation_id IN (SELECT id FROM conversations WHERE person_id = ?1)",
+        `UPDATE chat_messages SET text = NULL, menu = NULL
+         WHERE conversation_id IN (SELECT id FROM conversations WHERE person_id = ?1)`,
       )
       .bind(personId),
-    db.prepare(`UPDATE conversations SET mobile_e164 = ${goneNumberSql("erased")} WHERE person_id = ?1`).bind(personId),
+    db
+      .prepare(
+        `UPDATE conversations SET mobile_e164 = ${goneNumberSql("erased")}, language = NULL, menu_sent = NULL
+         WHERE person_id = ?1`,
+      )
+      .bind(personId),
     // Nobody looks after an erased record, so it counts towards no one's clients (docs/decisions/0131-care-people.md).
     db.prepare("DELETE FROM care_owners WHERE person_id = ?1").bind(personId),
     // Nothing goes to an erased record's CRM lead but its erasure (docs/decisions/0203-a-vendor-down-is-held-off.md).

@@ -154,7 +154,7 @@ test("lists the chats waiting on us, and opens one with our automatic messages i
   await expect(carePerson(page)).toHaveText("asha@maneman.test");
 });
 
-// docs/decisions/0374-the-whatsapp-menu.md.
+// docs/decisions/0375-the-whatsapp-menu.md.
 test("shows what the WhatsApp menu said to someone new, what they pressed, and that they asked for a person", async ({
   page,
 }) => {
@@ -432,8 +432,8 @@ test("holds the first chat it opened when a later read puts another chat first",
   await expect(chatRow(page, "Arjun Mehta")).toHaveAttribute("aria-current", "true");
 });
 
-// The head went on saying the chat waited on us, from the list it was opened in, once a reply or the WhatsApp menu had
-// moved it out of that list.
+// The head went on saying the chat waited on us, from the list it was opened in, once a reply had moved it out of that
+// list.
 test("says in the open chat's head whether it waits on us now, whatever list it is in", async ({ page }) => {
   await page.clock.install();
   const waits: Conversation = { ...ARJUN, person: null, care_person: null, asked_for_person: true };
@@ -470,7 +470,7 @@ test("says in the open chat's head whether it waits on us now, whatever list it 
   await opened.getByRole("button", { name: copy.compose.send, exact: true }).click();
   await expect(opened).not.toContainText("Waiting on us");
 
-  // Talk to us pressed, then Book consultation.
+  // They write again, and someone else in Care replies.
   for (const pressed of [waits, answered]) {
     chat = pressed;
     await page.clock.runFor(11_000);

@@ -1,4 +1,4 @@
-// The WhatsApp menu (src/domain/whatsapp/menu.ts; docs/decisions/0374-the-whatsapp-menu.md), through MSG91's webhook:
+// The WhatsApp menu (src/domain/whatsapp/menu.ts; docs/decisions/0375-the-whatsapp-menu.md), through MSG91's webhook:
 // someone new chooses a language, then books, sees their new look or asks for a person; Care see it all in the chat, and
 // what they have taken up the menu leaves alone. Every name and number here is made up.
 
@@ -11,7 +11,16 @@ import { indiaInstant } from "../../../src/lib/india-time.ts";
 import { MENU_MOST_A_DAY } from "../../../src/policy/whatsapp-menu.ts";
 import type { ButtonsMessage, MessagingProvider, SendResult } from "../../../src/providers/messaging/index.ts";
 import { aTechnician } from "../fixtures/index.ts";
-import { appFor, captureLogs, fakeDependencies, fakeQueue, LOCAL_SETTINGS, markDatabase, request } from "../helpers.ts";
+import {
+  appFor,
+  captureLogs,
+  eraseByMobile,
+  fakeDependencies,
+  fakeQueue,
+  LOCAL_SETTINGS,
+  markDatabase,
+  request,
+} from "../helpers.ts";
 import { insertPerson } from "../tryon-fixtures.ts";
 
 const TOKEN = "an-msg91-webhook-token-of-thirty-two-chars";
@@ -444,6 +453,18 @@ describe("the WhatsApp menu in the Care inbox", () => {
   it("shows the button pressed as the last line of a chat with no words in it", async () => {
     await writes("11:00", "Talk to us");
     expect(await listed()).toMatchObject([{ last_line: "Talk to us", asked_for_person: true }]);
+  });
+
+  it("keeps nothing of what someone erased pressed, or the language they chose", async () => {
+    await insertPerson("p1", MOBILE, "Arjun Mehta");
+    await writes("11:00", "Hi");
+    await presses("11:01", "menu_hindi", "हिंदी");
+    await eraseByMobile(MOBILE);
+    const { results } = await env.DB.prepare(
+      `SELECT m.text, m.menu, c.language, c.menu_sent FROM chat_messages m
+         JOIN conversations c ON c.id = m.conversation_id`,
+    ).all();
+    expect(results).toEqual(Array(4).fill({ text: null, menu: null, language: null, menu_sent: null }));
   });
 
   it("counts a chat of buttons alone in none of Care's figures", async () => {
