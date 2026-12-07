@@ -2,7 +2,7 @@
 
 Every decision this repository was built on, oldest first. A record says what was decided and why, and is not rewritten to say something else: a later record changes it, and says so in its own header (ADR 0001). **Changed by** gathers those later records, from either side, so an old record's reader knows to read on. How each part of the business works today, with the few records that still govern it, is on its page in [how it works](../how-it-works/README.md).
 
-This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0374. 0090 and 0091 and 0356 were taken for records never written, and stay unused.
+This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0375. 0090 and 0091 and 0356 were taken for records never written, and stay unused.
 
 ## By topic
 
@@ -274,6 +274,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 - [0322](0322-care-times.md) Customer Care's times, to the minute
 - [0323](0323-the-unanswered-lead-alert.md) The unanswered-lead alert
 - [0359](0359-reminder-and-nudges.md) A reminder before a consultation, and the nudges
+- [0374](0374-the-whatsapp-menu.md) The WhatsApp menu
 
 ### Referrals
 
@@ -540,7 +541,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0130](0130-replies-from-the-care-inbox.md) | Replies from the Care inbox | 2026-10-12 | accepted |  |
 | [0131](0131-care-people.md) | Each client's Care person | 2026-10-12 | accepted |  |
 | [0132](0132-the-reply-clock.md) | The reply clock | 2026-10-12 | accepted | [0322](0322-care-times.md) |
-| [0133](0133-the-after-hours-reply.md) | The after-hours reply | 2026-10-12 | accepted |  |
+| [0133](0133-the-after-hours-reply.md) | The after-hours reply | 2026-10-12 | accepted | [0374](0374-the-whatsapp-menu.md) |
 | [0134](0134-care-cover.md) | Days off and cover for the Care team | 2026-10-12 | accepted |  |
 | [0135](0135-city-matters.md) | City matters | 2026-10-12 | accepted |  |
 | [0136](0136-care-names.md) | The name a client knows their Care person by | 2026-10-12 | accepted |  |
@@ -551,7 +552,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0141](0141-quick-replies.md) | Quick replies | 2026-10-12 | accepted | [0283](0283-changed-and-deleted-while-unused.md) |
 | [0142](0142-moving-every-client.md) | Moving every client, and technicians in the inbox | 2026-10-12 | accepted |  |
 | [0143](0143-remedies.md) | Remedies | 2026-10-12 | accepted | [0315](0315-a-remedy-past-the-limit-given-by-one-who-may-approve-it.md) |
-| [0144](0144-care-numbers.md) | The Care numbers | 2026-10-12 | accepted |  |
+| [0144](0144-care-numbers.md) | The Care numbers | 2026-10-12 | accepted | [0374](0374-the-whatsapp-menu.md) |
 | [0145](0145-technician-presets.md) | A technician's word from the job card | 2026-10-12 | accepted |  |
 | [0146](0146-the-nightly-analytics-copy.md) | The nightly analytics copy | 2026-10-12 | accepted | [0196](0196-long-work-in-workflows.md) |
 | [0147](0147-task-spans.md) | Task spans | 2026-10-12 | accepted |  |
@@ -780,3 +781,4 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0371](0371-the-try-on-opens-on-one-screen.md) | The try-on opens on one screen | 2026-12-07 | accepted, on the owner's approval of 7 December 2026 |  |
 | [0372](0372-skus-and-supplier-gst.md) | Consumables are bought and sent in SKUs, and supplier bills carry GST | 2026-12-07 | accepted, on the owner's approval of 7 December 2026 |  |
 | [0373](0373-the-hair-system-pages.md) | The hair systems' own pages | 2026-12-07 | accepted, on the owner's approval of 7 December 2026 |  |
+| [0374](0374-the-whatsapp-menu.md) | The WhatsApp menu | 2026-12-07 | accepted, on the owner's approval of 7 December 2026 |  |

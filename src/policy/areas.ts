@@ -65,6 +65,7 @@ export const SETTING_AREAS: Readonly<Record<OpsSettingName, Area>> = {
   tryon_look_days: "settings_growth",
   cohort_message_days: "settings_growth",
   care_times: "settings_care",
+  whatsapp_menu: "settings_care",
   remedy_limit: "settings_care",
   refused_messages: "settings_care",
   lost_after_days: "settings_system",

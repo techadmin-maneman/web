@@ -62,8 +62,11 @@ const NON_INHERITABLE_KEYS: readonly BindingKey[] = [
   { key: "images", shape: "one", nameField: "binding" },
 ];
 
-/** Bindings only an environment that uses them declares: locally the copy runs on its stub, and staging keeps none. */
-const WHERE_USED_ONLY: ReadonlySet<string> = new Set(["hyperdrive"]);
+/**
+ * Bindings only an environment that uses them declares: the reporting copy's, which runs on its stub locally and which
+ * staging has none of, and production's to staging's Worker.
+ */
+const WHERE_USED_ONLY: ReadonlySet<string> = new Set(["hyperdrive", "services"]);
 
 /**
  * Config keys that wrangler DOES copy into every environment. For a remote

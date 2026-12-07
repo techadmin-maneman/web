@@ -22,6 +22,7 @@ const ARJUN: Conversation = {
   covered_by: null,
   technician: null,
   last_message_at: "2026-09-21T05:12:00.000Z",
+  asked_for_person: false,
   last_line: "Can I move tomorrow’s visit to the evening?",
   waiting_since: "2026-09-21T05:12:00.000Z",
   reply_by: "2026-09-21T06:12:00.000Z",
@@ -151,6 +152,58 @@ test("lists the chats waiting on us, and opens one with our automatic messages i
     `/clients/${ARJUN.person?.id ?? ""}/visits`,
   );
   await expect(carePerson(page)).toHaveText("asha@maneman.test");
+});
+
+// docs/decisions/0374-the-whatsapp-menu.md.
+test("shows what the WhatsApp menu said to someone new, what they pressed, and that they asked for a person", async ({
+  page,
+}) => {
+  const menu = (at: string, message: string) =>
+    ({ kind: "auto", at, message, state: "sent", delivered_at: at, read_at: at }) as const;
+  const stranger: Conversation = { ...ARJUN, person: null, care_person: null, asked_for_person: true };
+  await answer(page, {
+    "GET /api/conversations": json({
+      conversations: [stranger],
+      next_cursor: null,
+      counts: { open: 1, mine: 0, waiting: 0 },
+    }),
+    "GET /api/conversations/{id}": json({
+      conversation: stranger,
+      items: [
+        {
+          kind: "in",
+          at: "2026-09-21T05:00:00.000Z",
+          author: "client",
+          text: "Hi",
+          delivery: null,
+          delivered_at: null,
+          read_at: null,
+          refusal: null,
+        },
+        menu("2026-09-21T05:00:00.001Z", "language_buttons"),
+        { kind: "press", at: "2026-09-21T05:01:00.000Z", button: "english" },
+        menu("2026-09-21T05:01:00.001Z", "menu"),
+        { kind: "press", at: "2026-09-21T05:02:00.000Z", button: "talk" },
+        menu("2026-09-21T05:02:00.001Z", "talk_to_us"),
+      ],
+      close_reason: null,
+      piece_report: null,
+    }),
+  });
+  await page.goto("/messages");
+  await page.getByRole("list", { name: copy.chats }).getByRole("button").click();
+  const chat = page.getByRole("region", { name: copy.thread.title("+91 98100 00001") });
+  await expect(chat).toContainText(`${copy.thread.askedForPerson} · Waiting on us`);
+  const seen = [copy.thread.delivered, copy.thread.read];
+  for (const [at, line] of [
+    copy.thread.auto("Language buttons", seen),
+    copy.thread.presses.english,
+    copy.thread.auto("Menu", seen),
+    copy.thread.presses.talk,
+    copy.thread.auto("Talk to us", seen),
+  ].entries())
+    await expect(chat.getByRole("listitem").nth(at + 1)).toContainText(line);
+  expect(await axeViolations(page)).toEqual([]);
 });
 
 test("names a Care person by the name clients know them by, once a manager has set one", async ({ page }) => {

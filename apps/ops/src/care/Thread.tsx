@@ -1,6 +1,7 @@
 // One chat in the Care inbox (docs/decisions/0129-the-care-inbox.md): its head with how long it has waited and Close
 // chat; what the client wrote, our replies and notes, and our automatic messages with how far each got, a row of them
-// folded into one line; and the reply box at its foot. Who it is with is beside it (./ChatClient.tsx).
+// folded into one line; the buttons they pressed on the WhatsApp menu (docs/decisions/0374-the-whatsapp-menu.md); and
+// the reply box at its foot. Who it is with is beside it (./ChatClient.tsx).
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { clientPath } from "../route.ts";
@@ -53,6 +54,13 @@ function fromOf(item: Extract<ThreadItem, { kind: "in" | "out" | "note" }>, them
 }
 
 function Item({ item, them }: { item: ThreadItem; them: string }) {
+  if (item.kind === "press")
+    return (
+      <li className={styles.auto}>
+        <span className={styles.when}>{whenOf(item.at)}</span>{" "}
+        <span className={styles.autoWords}>{thread.presses[item.button]}</span>
+      </li>
+    );
   if (item.kind === "auto") {
     const seen = [
       item.state === "queued" ? thread.queued : null,
@@ -63,7 +71,8 @@ function Item({ item, them }: { item: ThreadItem; them: string }) {
     ].filter((each) => each !== null);
     return (
       <li className={styles.auto}>
-        <span className={styles.when}>{whenOf(item.at)}</span> {thread.auto(messageKindName(item.message), seen)}
+        <span className={styles.when}>{whenOf(item.at)}</span>{" "}
+        <span className={styles.autoWords}>{thread.auto(messageKindName(item.message), seen)}</span>
       </li>
     );
   }
@@ -135,8 +144,13 @@ function AutoRun({ items, them }: { items: readonly ThreadItem[]; them: string }
   );
 }
 
-const keyOf = (item: ThreadItem): string =>
-  `${item.kind}-${item.at}-${item.kind === "auto" ? item.message : (item.text ?? "")}`;
+/** What tells an item from another of its kind at the same moment. */
+function wordsOf(item: ThreadItem): string {
+  if (item.kind === "auto") return item.message;
+  return item.kind === "press" ? item.button : (item.text ?? "");
+}
+
+const keyOf = (item: ThreadItem): string => `${item.kind}-${item.at}-${wordsOf(item)}`;
 
 /** The chat's items with each row of our automatic messages folded into one line. */
 function Items({ items, them, who }: { items: readonly ThreadItem[]; them: string; who: string }) {
@@ -163,7 +177,10 @@ function Items({ items, them, who }: { items: readonly ThreadItem[]; them: strin
   );
 }
 
-/** Beneath the name: how long the chat has waited on us, and when our reply is due, in red once it has passed. */
+/**
+ * Beneath the name: that they asked for a person, how long the chat has waited on us, and when our reply is due, in red
+ * once it has passed.
+ */
 function StateLine({ conversation }: { conversation: Conversation }) {
   const now = new Date(apiNow()).toISOString();
   const waiting =
@@ -175,6 +192,7 @@ function StateLine({ conversation }: { conversation: Conversation }) {
   if (waiting === null && due === null) return null;
   return (
     <p className={styles.state}>
+      {conversation.asked_for_person && `${thread.askedForPerson} · `}
       {waiting}
       {waiting !== null && due !== null && " · "}
       {due !== null && <span className={late ? styles.late : undefined}>{thread.replyBy(whenOf(due))}</span>}

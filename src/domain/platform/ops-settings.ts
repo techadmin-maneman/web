@@ -93,6 +93,8 @@ export interface OpsInputs {
   readonly technicianWork: TechnicianWorkFigures;
   /** When Care are on and how soon they reply (src/policy/care-hours.ts). */
   readonly careHours: CareHours;
+  /** "on" where new people on WhatsApp get the menu (src/policy/whatsapp-menu.ts). */
+  readonly whatsappMenu: string;
   /** Free visits Care give without approval (src/policy/remedies.ts). */
   readonly remedyLimit: RemedyLimit;
   /** Days lapsed before the retention figures count a client lost (src/policy/client-standing.ts). */
@@ -215,6 +217,7 @@ function shape(values: OpsValues): OpsInputs {
     scorecardDays: values.scorecard_days,
     forecastAssumptions: values.forecast_assumptions,
     careHours: values.care_times,
+    whatsappMenu: values.whatsapp_menu.new_people,
     remedyLimit: values.remedy_limit,
     lostAfterDays: values.lost_after_days,
     taskLapseDays: values.task_lapse_days,

@@ -51889,6 +51889,10 @@ Request body:
       "type": "string",
       "format": "date-time"
     },
+    "asked_for_person": {
+      "type": "boolean",
+      "description": "They pressed Talk to us on the WhatsApp menu, and wait on a person still."
+    },
     "last_line": {
       "anyOf": [
         {
@@ -51934,6 +51938,7 @@ Request body:
     "technician",
     "covered_by",
     "last_message_at",
+    "asked_for_person",
     "last_line",
     "waiting_since",
     "reply_by"
@@ -52059,6 +52064,39 @@ Request body:
         "kind": {
           "type": "string",
           "enum": [
+            "press"
+          ]
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "button": {
+          "type": "string",
+          "enum": [
+            "english",
+            "hindi",
+            "book",
+            "look",
+            "talk",
+            "language"
+          ],
+          "description": "The button of the WhatsApp menu they pressed."
+        }
+      },
+      "required": [
+        "kind",
+        "at",
+        "button"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
             "auto"
           ]
         },
@@ -52068,7 +52106,7 @@ Request body:
         },
         "message": {
           "type": "string",
-          "description": "The automatic message's kind, as outbound_messages names it."
+          "description": "The automatic message's kind, as outbound_messages names it, or which of the WhatsApp menu's it was."
         },
         "state": {
           "type": "string"
@@ -62875,6 +62913,7 @@ Request body:
         "referral_monthly_cap",
         "tryon_look_days",
         "cohort_message_days",
+        "whatsapp_menu",
         "leave_notice_min",
         "day_ahead_hour",
         "refused_messages",
@@ -63084,6 +63123,7 @@ Request body:
         "referral_monthly_cap",
         "tryon_look_days",
         "cohort_message_days",
+        "whatsapp_menu",
         "leave_notice_min",
         "day_ahead_hour",
         "refused_messages",

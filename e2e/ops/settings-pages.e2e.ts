@@ -38,3 +38,15 @@ test("draws no empty panel above a group of rules that each hold several figures
   await expect(page.getByRole("region", { name: "Customer Care hours", exact: true })).toBeVisible();
   await expect(page.getByRole("region", { name: settings.rules.groups.care, exact: true })).toHaveCount(0);
 });
+
+// docs/decisions/0374-the-whatsapp-menu.md.
+test("has the WhatsApp menu's switch among the Care hours", async ({ page }) => {
+  await page.goto("/settings/care-hours");
+  const menu = page.getByRole("region", { name: "WhatsApp menu", exact: true });
+  await expect(menu).toContainText("For new people");
+  await expect(menu).toContainText("Off");
+  await menu.getByRole("button", { name: "Change For new people" }).click();
+  const picked = page.getByRole("combobox", { name: "For new people" });
+  await expect(picked.getByRole("option")).toHaveText(["On", "Off"]);
+  await expect(picked).toHaveValue("off");
+});

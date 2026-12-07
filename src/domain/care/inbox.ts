@@ -8,9 +8,10 @@ import { refusalOf } from "../../policy/message-refusals.ts";
 import { AUTO_REPLY } from "./after-hours.ts";
 import { archivedMessages } from "./chat-archive.ts";
 import { giveCarePerson } from "./care-people.ts";
-import { chatOpened, FROM_APP } from "./chat-opened.ts";
+import { chatTakes, FROM_APP, pressLeaves } from "./chat-opened.ts";
 import { openReportsOf } from "./issue-log.ts";
 import type { ProblemCategory } from "../../policy/problems.ts";
+import { MENU_MESSAGES, MENU_PRESSES, type MenuMessage, type MenuPress } from "../../config/whatsapp-menu.ts";
 import { read, readAll } from "../../lib/read-all.ts";
 import { CLOSE_REASON_OF, type CloseReason } from "./replies.ts";
 
@@ -23,6 +24,8 @@ export interface Inbound {
   readonly at: Date;
   /** Written in the app, not on WhatsApp: Care's reply clock runs from it, WhatsApp's reply window does not. */
   readonly fromApp?: true;
+  /** The button of the WhatsApp menu they pressed (docs/decisions/0374-the-whatsapp-menu.md); left out for words. */
+  readonly press?: MenuPress | null;
 }
 
 /**
@@ -32,27 +35,31 @@ export interface Inbound {
  */
 export async function fileInbound(db: D1Database, inbound: Inbound): Promise<boolean> {
   const at = inbound.at.toISOString();
+  const { mobileE164, press = null } = inbound;
+  const messageId = crypto.randomUUID();
   const [, message] = await db.batch([
-    chatOpened(db, inbound.mobileE164, at),
+    chatTakes(db, mobileE164, at, press),
     db
       .prepare(
         `INSERT INTO chat_messages (id, conversation_id, direction, author, text, provider_message_id, sent_at,
-           created_at)
-         SELECT ?1, id, 'in', ?6, ?3, ?4, ?5, ?5 FROM conversations WHERE mobile_e164 = ?2
+           created_at, menu)
+         SELECT ?1, id, 'in', ?6, ?3, ?4, ?5, ?5, ?7 FROM conversations WHERE mobile_e164 = ?2
          ON CONFLICT DO NOTHING`,
       )
       .bind(
-        crypto.randomUUID(),
-        inbound.mobileE164,
+        messageId,
+        mobileE164,
         inbound.text,
         inbound.providerMessageId,
         at,
         inbound.fromApp === true ? FROM_APP : "client",
+        press,
       ),
+    ...(press === null ? [] : [pressLeaves(db, { mobileE164, press, messageId, at })]),
   ]);
   const filed = await db
     .prepare("SELECT person_id FROM conversations WHERE mobile_e164 = ?1")
-    .bind(inbound.mobileE164)
+    .bind(mobileE164)
     .first<{ person_id: string | null }>();
   if (filed !== null && filed.person_id !== null) await giveCarePerson(db, filed.person_id, inbound.at);
   return message?.meta.changes === 1;
@@ -78,6 +85,8 @@ interface ConversationRow {
   /** One of our technicians, by their number on record; Operations answer them. Null for anyone else. */
   readonly technician: { readonly id: string; readonly name: string } | null;
   readonly last_message_at: string;
+  /** Whether they asked for a person, with Talk to us, and wait on one still. */
+  readonly asked_for_person: boolean;
   /** The last thing said in the chat, ours or theirs; null where only our automatic messages went. */
   readonly last_line: string | null;
   /** When the client last wrote, unanswered since; null when nothing waits on us. */
@@ -97,6 +106,8 @@ interface ListRow {
   readonly technician_id: string | null;
   readonly technician_name: string | null;
   readonly last_message_at: string;
+  readonly opened_at: string;
+  readonly asked_for_person_at: string | null;
   readonly last_inbound_at: string | null;
   readonly last_line: string | null;
   readonly last_reply_at: string | null;
@@ -107,6 +118,12 @@ const waitingSince = (row: ListRow): string | null =>
   row.state === "open" && row.last_inbound_at !== null && (row.last_reply_at ?? "") < row.last_inbound_at
     ? row.last_inbound_at
     : null;
+
+/** Whether a chat waiting on us asked for a person since it opened, with no reply of ours since. */
+const askedForPerson = (row: ListRow): boolean => {
+  const asked = row.asked_for_person_at ?? "";
+  return waitingSince(row) !== null && asked >= row.opened_at && asked > (row.last_reply_at ?? "");
+};
 
 /** What the inbox reads each chat against: the Care hours, and who covers whom today. */
 export interface InboxContext {
@@ -126,6 +143,7 @@ function rowOf(row: ListRow, { hours, cover }: InboxContext): ConversationRow {
     covered_by: row.care_person === null ? null : (cover.get(row.care_person) ?? null),
     technician: row.technician_id === null ? null : { id: row.technician_id, name: row.technician_name ?? "" },
     last_message_at: row.last_message_at,
+    asked_for_person: askedForPerson(row),
     last_line: row.last_line,
     waiting_since: since,
     reply_by: since === null ? null : replyBy(new Date(since), hours).toISOString(),
@@ -207,10 +225,10 @@ export async function listConversations(
     .prepare(
       `SELECT c.id, c.person_id, p.name, c.mobile_e164, c.state, o.email AS care_person,
          (SELECT n.name FROM care_names n WHERE n.email = o.email) AS care_name, t.id AS technician_id,
-         t.name AS technician_name, c.last_message_at,
+         t.name AS technician_name, c.last_message_at, c.opened_at, c.asked_for_person_at,
          c.last_inbound_at,
          (SELECT m.text FROM chat_messages m WHERE m.conversation_id = c.id AND m.direction <> 'note'
-            AND m.author <> ?4 ORDER BY m.sent_at DESC LIMIT 1) AS last_line,
+            AND m.author <> ?4 AND m.menu IS NULL ORDER BY m.sent_at DESC LIMIT 1) AS last_line,
          (SELECT MAX(m.sent_at) FROM chat_messages m WHERE m.conversation_id = c.id AND m.direction = 'out'
             AND m.author <> ?4 AND COALESCE(m.delivery, 'sent') = 'sent') AS last_reply_at
        FROM conversations c LEFT JOIN people p ON p.id = c.person_id LEFT JOIN care_owners o ON o.person_id = c.person_id
@@ -258,9 +276,15 @@ type ThreadItem =
       readonly refusal: { readonly code: string | null } | null;
     }
   | {
+      /** A button of the WhatsApp menu, pressed. */
+      readonly kind: "press";
+      readonly at: string;
+      readonly button: MenuPress;
+    }
+  | {
       readonly kind: "auto";
       readonly at: string;
-      /** The message's kind, as outbound_messages names it: "visit_reminder". */
+      /** The message's kind, as outbound_messages names it, "visit_reminder", or which of the menu's it was. */
       readonly message: string;
       readonly state: string;
       readonly delivered_at: string | null;
@@ -269,6 +293,35 @@ type ThreadItem =
 
 /** What the client wrote, our reply or a note. */
 type SaidItem = Extract<ThreadItem, { kind: "in" | "out" | "note" }>;
+
+/** The WhatsApp menu's messages, as a thread names each. */
+const MENU_MESSAGE_KINDS: Readonly<Record<MenuMessage, string>> = {
+  language: "language_buttons",
+  menu: "menu",
+  book: "book_consultation",
+  look: "see_your_new_look",
+  talk: "talk_to_us",
+};
+
+/** A chat message as its thread shows it: words, or the WhatsApp menu's message or button that `menu` says it was. */
+function itemOf(message: Omit<SaidItem, "refusal"> & { failure: string | null; menu: string | null }): ThreadItem {
+  const { failure, menu, ...item } = message;
+  const button = MENU_PRESSES.find((each) => each === menu);
+  if (item.kind === "in" && button !== undefined) return { kind: "press", at: item.at, button };
+  const sent = MENU_MESSAGES.find((each) => each === menu);
+  if (item.kind === "out" && sent !== undefined) {
+    const { at, delivered_at, read_at } = item;
+    return {
+      kind: "auto",
+      at,
+      message: MENU_MESSAGE_KINDS[sent],
+      state: item.delivery ?? "sent",
+      delivered_at,
+      read_at,
+    };
+  }
+  return { ...item, refusal: refusalOf(failure) };
+}
 
 export interface Thread {
   readonly conversation: ConversationRow;
@@ -319,7 +372,7 @@ export async function conversationThread(
     .prepare(
       `SELECT c.id, c.person_id, p.name, c.mobile_e164, c.state, o.email AS care_person,
          (SELECT n.name FROM care_names n WHERE n.email = o.email) AS care_name, t.id AS technician_id,
-         t.name AS technician_name, c.last_message_at, c.archive_key,
+         t.name AS technician_name, c.last_message_at, c.opened_at, c.asked_for_person_at, c.archive_key,
          c.last_inbound_at, NULL AS last_line,
          (SELECT holder.id FROM people holder WHERE holder.mobile_e164 = c.mobile_e164) AS holder_id,
          (SELECT MAX(m.sent_at) FROM chat_messages m WHERE m.conversation_id = c.id AND m.direction = 'out'
@@ -332,10 +385,10 @@ export async function conversationThread(
     .first<ListRow & { archive_key: string | null; holder_id: string | null }>();
   if (row === null) return null;
   const { chat, auto } = await readAll(db, {
-    chat: read<Omit<SaidItem, "refusal"> & { id: string; failure: string | null }>(
+    chat: read<Omit<SaidItem, "refusal"> & { id: string; failure: string | null; menu: string | null }>(
       db
         .prepare(
-          `SELECT id, direction AS kind, sent_at AS at, author, text, delivery, delivered_at, read_at, failure
+          `SELECT id, direction AS kind, sent_at AS at, author, text, delivery, delivered_at, read_at, failure, menu
          FROM chat_messages WHERE conversation_id = ?1
          ORDER BY sent_at DESC LIMIT ?2`,
         )
@@ -353,19 +406,22 @@ export async function conversationThread(
     ),
   });
   const inD1 = new Set(chat.map((message) => message.id));
-  const archived: ThreadItem[] = (await archivedMessages(archive, row.archive_key))
+  const archived = (await archivedMessages(archive, row.archive_key))
     .filter((message) => !inD1.has(message.id))
-    .map((message) => ({
-      kind: message.direction,
-      at: message.sent_at,
-      author: message.author,
-      text: message.text,
-      delivery: message.delivery,
-      delivered_at: null,
-      read_at: null,
-      refusal: refusalOf(message.failure),
-    }));
-  const said: ThreadItem[] = chat.map(({ id: _id, failure, ...item }) => ({ ...item, refusal: refusalOf(failure) }));
+    .map(({ direction, sent_at, author, text, delivery, failure, menu }) =>
+      itemOf({
+        kind: direction,
+        at: sent_at,
+        author,
+        text,
+        delivery,
+        delivered_at: null,
+        read_at: null,
+        failure,
+        menu,
+      }),
+    );
+  const said = chat.map(({ id: _id, ...message }) => itemOf(message));
   const items = [...archived, ...said, ...auto]
     .sort((one, other) => one.at.localeCompare(other.at))
     .slice(-THREAD_ITEMS);

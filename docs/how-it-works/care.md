@@ -12,7 +12,11 @@ Care answer in their own words, from our number, and every reply is kept in the 
 
 Each client has a named Care person, given at their first chat to the one with the fewest (`src/domain/care/care-people.ts`). Each member goes on and off shift, and a Customer Care manager sets days off and leave and moves every client of one member to another, on Care team beside Messages, also in Settings · Care; who covers whom follows from them, worked out as it is read (`src/domain/care/cover.ts`).
 
-The reply clock counts in Care's hours, set in Settings · Rules (`care_times`): a chat past its reply-by time becomes a task on the Tasks board (`src/domain/care/chat-tasks.ts`). A lead who wrote and waits on Care's first reply, once it has waited the alert minutes in Care hours, puts a banner on every screen of whoever is on Care shift and a push on their phones (`src/domain/leads/waiting-leads.ts`, `src/domain/leads/lead-alerts.ts`). A message outside Care's hours gets, once a night, a word on when Care are back (`src/domain/care/after-hours.ts`). The Care numbers say whether the same-day promise held over a period (`src/domain/care/care-numbers.ts`).
+The reply clock counts in Care's hours, set in Settings · Rules (`care_times`): a chat past its reply-by time becomes a task on the Tasks board (`src/domain/care/chat-tasks.ts`). A lead who wrote and waits on Care's first reply, once it has waited the alert minutes in Care hours, puts a banner on every screen of whoever is on Care shift and a push on their phones (`src/domain/leads/waiting-leads.ts`, `src/domain/leads/lead-alerts.ts`). A message outside Care's hours gets, once a night, a word on when Care are back (`src/domain/care/after-hours.ts`), unless the menu answers it. The Care numbers say whether the same-day promise held over a period (`src/domain/care/care-numbers.ts`).
+
+## The WhatsApp menu
+
+Someone new who writes, with no visit or payment yet, is answered at once where Settings · Care · WhatsApp menu is on (`src/domain/whatsapp/menu.ts`): two language buttons, then a menu in English or Hindi to book, see their new look or talk to us. Care's thread shows each of those messages and each button pressed. The menu leaves the chat to Care once the person presses Talk to us, or Care write back, until Care close it. Words and Talk to us wait on Care; the other two buttons leave the chat waiting on the client.
 
 ## What Care can do
 
@@ -29,4 +33,5 @@ What ops still have to do is read from the queues themselves, never kept as a ta
 - [0129, the Care inbox](../decisions/0129-the-care-inbox.md) and [0130, replies](../decisions/0130-replies-from-the-care-inbox.md).
 - [0132, the reply clock](../decisions/0132-the-reply-clock.md) and [0135, city matters](../decisions/0135-city-matters.md).
 - [0143, remedies](../decisions/0143-remedies.md).
+- [0374, the WhatsApp menu](../decisions/0374-the-whatsapp-menu.md).
 - [0092, task owners](../decisions/0092-task-owners.md), for whose each task is and which close.

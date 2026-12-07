@@ -1,0 +1,423 @@
+// The WhatsApp menu (src/domain/whatsapp/menu.ts; docs/decisions/0374-the-whatsapp-menu.md), through MSG91's webhook:
+// someone new chooses a language, then books, sees their new look or asks for a person; Care see it all in the chat, and
+// what they have taken up the menu leaves alone. Every name and number here is made up.
+
+import { env } from "cloudflare:workers";
+import { beforeEach, describe, expect, it } from "vitest";
+import type { Settings } from "../../../src/config/settings.ts";
+import { MENU_PICTURE } from "../../../src/config/whatsapp-menu.ts";
+import type { App } from "../../../src/http/context.ts";
+import { indiaInstant } from "../../../src/lib/india-time.ts";
+import type { ButtonsMessage, MessagingProvider, SendResult } from "../../../src/providers/messaging/index.ts";
+import { aTechnician } from "../fixtures/index.ts";
+import { appFor, captureLogs, fakeDependencies, fakeQueue, LOCAL_SETTINGS, markDatabase, request } from "../helpers.ts";
+import { insertPerson } from "../tryon-fixtures.ts";
+
+const TOKEN = "an-msg91-webhook-token-of-thirty-two-chars";
+const MSG91: NonNullable<Settings["messaging"]["msg91"]> = {
+  authKey: "msg91-key",
+  integratedNumber: "919800000000",
+  webhookToken: TOKEN,
+};
+const MOBILE = "+919810000001";
+const DAY = "2026-12-08";
+
+type Sent = { readonly to: string; readonly text: string } & Partial<ButtonsMessage>;
+
+let sent: Sent[];
+/** Why the next messages do not go; null while they do. */
+let refusal: string | null;
+let now: Date;
+let ops: App;
+
+const taken = (): Promise<SendResult> =>
+  Promise.resolve(
+    refusal === null
+      ? { ok: true, providerMessageId: `wa-${String(sent.length)}` }
+      : { ok: false, transient: false, detail: refusal },
+  );
+
+const messaging = (): MessagingProvider => ({
+  send: () => Promise.resolve({ ok: true, providerMessageId: "wa-template" }),
+  connection: () => Promise.resolve({ open: true }),
+  reply: (to, text) => {
+    sent.push({ to, text });
+    return taken();
+  },
+  buttons: (to, message) => {
+    sent.push({ to, ...message });
+    return taken();
+  },
+});
+
+/** An inbound event as MSG91 posts it, at `time` on the day. */
+function arrives(time: string, fields: object, settings: Partial<Settings["messaging"]> = {}) {
+  now = indiaInstant(DAY, time);
+  return request(
+    appFor("local", fakeDependencies({ messaging: messaging(), now: () => now }), {
+      messaging: { ...LOCAL_SETTINGS.messaging, msg91: MSG91, ...settings },
+    }),
+    "/api/hooks/msg91",
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${TOKEN}` },
+      body: JSON.stringify({
+        customerNumber: MOBILE.slice(1),
+        uuid: crypto.randomUUID(),
+        direction: "0",
+        ...fields,
+      }),
+    },
+    { MESSAGE_QUEUE: fakeQueue() },
+  );
+}
+
+const writes = (time: string, text: string, settings?: Partial<Settings["messaging"]>) =>
+  arrives(time, { text }, settings);
+const presses = (time: string, id: string, title: string) =>
+  arrives(time, { interactive: { type: "button_reply", button_reply: { id, title } } });
+
+const turnMenu = (to: "on" | "off") =>
+  env.DB.prepare(
+    "INSERT OR REPLACE INTO ops_settings (name, value, set_by, set_at) VALUES ('whatsapp_menu', ?1, 'ops', ?2)",
+  )
+    .bind(JSON.stringify({ new_people: to }), "2026-12-01T00:00:00.000Z")
+    .run();
+
+const chat = () =>
+  env.DB.prepare(
+    "SELECT id, state, language, opened_at, asked_for_person_at, last_inbound_at FROM conversations",
+  ).first<{
+    id: string;
+    state: string;
+    language: string | null;
+    opened_at: string;
+    asked_for_person_at: string | null;
+    last_inbound_at: string | null;
+  }>();
+
+const texts = () => sent.map(({ text }) => text.split("\n")[0]);
+
+const careReplies = async (time: string) => {
+  const { id } = (await chat()) ?? { id: "" };
+  const at = indiaInstant(DAY, time).toISOString();
+  await env.DB.batch([
+    env.DB.prepare(
+      `INSERT INTO chat_messages (id, conversation_id, direction, author, text, sent_at, created_at, delivery)
+       VALUES (?1, ?2, 'out', 'asha@maneman.in', 'Hello', ?3, ?3, 'sent')`,
+    ).bind(crypto.randomUUID(), id, at),
+    env.DB.prepare("UPDATE conversations SET state = 'waiting', last_message_at = ?2 WHERE id = ?1").bind(id, at),
+  ]);
+};
+
+const closes = () => env.DB.prepare("UPDATE conversations SET state = 'closed'").run();
+
+beforeEach(async () => {
+  captureLogs();
+  await markDatabase();
+  sent = [];
+  refusal = null;
+  ops = appFor("local", fakeDependencies({ now: () => now }), {}, "ops");
+  await turnMenu("on");
+});
+
+const WELCOME = "Welcome to Mane Man. Choose your language.";
+const MENU = "Hair systems of 100% real human hair, fitted at home in Gurgaon.";
+
+describe("the WhatsApp menu", () => {
+  it("asks someone new for their language, then shows the menu in it", async () => {
+    await writes("11:00", "Hi");
+    expect(sent).toEqual([
+      {
+        to: MOBILE,
+        text: `${WELCOME}\nअपनी भाषा चुनें।`,
+        buttons: {
+          kind: "replies",
+          replies: [
+            { id: "menu_english", title: "English" },
+            { id: "menu_hindi", title: "हिंदी" },
+          ],
+        },
+      },
+    ]);
+    await presses("11:01", "menu_english", "English");
+    expect(sent[1]).toEqual({
+      to: MOBILE,
+      text: `${MENU}\n\nWhat would you like to do?`,
+      picture: MENU_PICTURE.local,
+      buttons: {
+        kind: "replies",
+        replies: [
+          { id: "menu_book", title: "Book consultation" },
+          { id: "menu_look", title: "See your new look" },
+          { id: "menu_talk", title: "Talk to us" },
+        ],
+      },
+    });
+    await writes("11:05", "What do you do?");
+    expect(texts().slice(2)).toEqual([MENU]);
+    expect(await chat()).toMatchObject({ language: "en", state: "open" });
+  });
+
+  it("answers in Hindi once Hindi is chosen, and gives the language buttons again when asked", async () => {
+    await writes("11:00", "Hi");
+    await presses("11:01", "menu_hindi", "हिंदी");
+    await presses("11:02", "menu_book", "कंसल्टेशन बुक करें");
+    await presses("11:03", "menu_look", "अपना नया लुक देखें");
+    await presses("11:04", "menu_talk", "हमसे बात करें");
+    await writes("11:05", "भाषा");
+    await writes("11:06", " language ");
+    await presses("11:07", "menu_english", "English");
+    expect(texts()).toEqual([
+      WELCOME,
+      "100% असली इंसानी बालों से बना हेयर सिस्टम, गुड़गांव में आपके घर पर फ़िट।",
+      "आपके घर पर 60 मिनट, बिल्कुल मुफ़्त।",
+      "खुद को घने बालों के साथ देखें।",
+      "अपना सवाल लिखें। हमारी टीम यहीं जवाब देगी, सुबह 9:30 से शाम 7 बजे तक।",
+      "Choose your language.",
+      "Choose your language.",
+      MENU,
+    ]);
+    expect(await chat()).toMatchObject({ language: "en" });
+  });
+
+  it("opens the booking page and the try-on, and leaves the chat waiting on them", async () => {
+    await writes("11:00", "Hi");
+    await presses("11:01", "menu_english", "English");
+    await presses("11:02", "menu_book", "Book consultation");
+    expect(sent.at(-1)).toEqual({
+      to: MOBILE,
+      text: "60 minutes at your home, completely free.",
+      buttons: { kind: "link", title: "Book consultation", url: "http://localhost:4321/book" },
+    });
+    expect(await chat()).toMatchObject({ state: "waiting" });
+    await presses("11:03", "menu_look", "See your new look");
+    expect(sent.at(-1)?.buttons).toEqual({
+      kind: "link",
+      title: "See your new look",
+      url: "http://localhost:4321/try",
+    });
+    // Their next words wait on Care from when they are written, not from the first hello.
+    await writes("15:00", "Which areas do you cover?");
+    const written = indiaInstant(DAY, "15:00").toISOString();
+    expect(await chat()).toMatchObject({ state: "open", opened_at: written, last_inbound_at: written });
+  });
+
+  it("hands someone who asks to talk to Care, and leaves what they write to them", async () => {
+    await writes("11:00", "Hi");
+    await presses("11:01", "menu_english", "English");
+    await presses("11:02", "menu_talk", "Talk to us");
+    expect(sent.at(-1)).toEqual({ to: MOBILE, text: "Ask away. Our team replies here, 9:30 am to 7 pm." });
+    const asked = indiaInstant(DAY, "11:02").toISOString();
+    expect(await chat()).toMatchObject({ state: "open", asked_for_person_at: asked, last_inbound_at: asked });
+    await writes("11:03", "Do you do grey hair too?");
+    expect(sent).toHaveLength(3);
+    // A button still answers, and the chat still waits on Care.
+    await presses("11:04", "menu_book", "Book consultation");
+    expect(sent).toHaveLength(4);
+    expect(await chat()).toMatchObject({ state: "open" });
+  });
+
+  it("says when Care are back, in their language, to what they write after Talk to us at night", async () => {
+    await writes("20:00", "Hi");
+    await presses("20:01", "menu_hindi", "हिंदी");
+    await presses("20:02", "menu_talk", "हमसे बात करें");
+    await writes("20:03", "क्या आप सफ़ेद बाल भी करते हैं?");
+    await writes("20:04", "Hello?");
+    expect(sent.slice(3)).toEqual([
+      { to: MOBILE, text: "आपके संदेश के लिए धन्यवाद।\nहम कल सुबह 9:30 बजे वापस आएंगे और 10 बजे तक जवाब देंगे।" },
+    ]);
+  });
+
+  it("leaves a chat Care have answered to Care, until they close it", async () => {
+    await writes("11:00", "Hi");
+    await presses("11:01", "menu_english", "English");
+    await careReplies("11:05");
+    await writes("11:10", "Thanks. How long does it last?");
+    expect(sent).toHaveLength(2);
+    await closes();
+    await writes("12:00", "Hi again");
+    expect(texts().slice(2)).toEqual([MENU]);
+  });
+
+  it("leaves a closed chat closed when a button in it is pressed", async () => {
+    await writes("11:00", "Hi");
+    await closes();
+    await presses("12:00", "menu_english", "English");
+    await presses("12:01", "menu_book", "Book consultation");
+    expect(sent).toHaveLength(3);
+    expect(await chat()).toMatchObject({ state: "closed", language: "en" });
+  });
+
+  it("answers several messages sent at once, or a button pressed twice, once", async () => {
+    await writes("11:00", "Hi");
+    await writes("11:00", "Anyone there?");
+    expect(texts()).toEqual([WELCOME]);
+    await presses("11:01", "menu_english", "English");
+    await presses("11:01", "menu_english", "English");
+    expect(texts()).toEqual([WELCOME, MENU]);
+    await writes("11:02", "Hi");
+    expect(texts()).toEqual([WELCOME, MENU, MENU]);
+  });
+
+  it("does nothing twice for a press reported twice", async () => {
+    await writes("11:00", "Hi");
+    const press = { uuid: "wamid.TALK", interactive: { button_reply: { id: "menu_talk", title: "Talk to us" } } };
+    await arrives("11:01", press);
+    const first = await chat();
+    await arrives("11:30", press);
+    expect(sent).toHaveLength(2);
+    expect((await chat())?.asked_for_person_at).toBe(first?.asked_for_person_at);
+  });
+
+  it.each([
+    ["an object", { interactive: { button_reply: { id: "menu_english", title: "English" } } }],
+    ["JSON in a string", { interactive: JSON.stringify({ button_reply: { id: "menu_english", title: "English" } }) }],
+    ["the content", { content: JSON.stringify({ button_reply: { id: "menu_english", title: "English" } }) }],
+    [
+      "the messages list",
+      {
+        messages: JSON.stringify([
+          {
+            id: "wamid.P",
+            interactive: { type: "button_reply", button_reply: { id: "menu_english", title: "English" } },
+          },
+        ]),
+      },
+    ],
+    ["its words alone", { text: "English" }],
+  ])("reads a press from %s", async (_where, fields) => {
+    await writes("11:00", "Hi");
+    await arrives("11:01", fields);
+    expect(texts()).toEqual([WELCOME, MENU]);
+    const press = await env.DB.prepare("SELECT text, menu FROM chat_messages WHERE menu = 'english'").first();
+    expect(press).toEqual({ text: "English", menu: "english" });
+  });
+
+  it("keeps a message that did not go in the chat, as failed", async () => {
+    refusal = "HTTP 400 no session";
+    await writes("11:00", "Hi");
+    const kept = await env.DB.prepare(
+      "SELECT author, menu, delivery, failure FROM chat_messages WHERE direction = 'out'",
+    ).first();
+    expect(kept).toEqual({ author: "auto", menu: "language", delivery: "failed", failure: "HTTP 400 no session" });
+  });
+});
+
+describe("who the WhatsApp menu is for", () => {
+  const filed = () => env.DB.prepare("SELECT text, menu FROM chat_messages WHERE direction = 'in'").all();
+
+  it("is nobody while it is off, as it is until ops turn it on", async () => {
+    await env.DB.prepare("DELETE FROM ops_settings").run();
+    await writes("11:00", "Hi");
+    await turnMenu("off");
+    await presses("11:01", "menu_english", "English");
+    expect(sent).toEqual([]);
+    expect((await filed()).results).toEqual([
+      { text: "Hi", menu: null },
+      { text: "English", menu: null },
+    ]);
+  });
+
+  it("is someone we know who has no visit yet", async () => {
+    await insertPerson("p1", MOBILE, "Arjun Mehta");
+    await writes("11:00", "Hi");
+    expect(texts()).toEqual([WELCOME]);
+  });
+
+  it("is never someone with a visit or a payment, whose press is words like any other", async () => {
+    await insertPerson("p1", MOBILE, "Arjun Mehta");
+    await env.DB.prepare("UPDATE people SET client_since = '2026-10-01T00:00:00.000Z'").run();
+    await writes("11:00", "Hi");
+    await presses("11:01", "menu_talk", "Talk to us");
+    expect(sent).toEqual([]);
+    expect((await filed()).results).toEqual([
+      { text: "Hi", menu: null },
+      { text: "Talk to us", menu: null },
+    ]);
+    expect(await chat()).toMatchObject({ state: "open", asked_for_person_at: null });
+  });
+
+  it("is never a client writing from a number Care linked to them", async () => {
+    await insertPerson("p1", "+919810000002", "Arjun Mehta");
+    await env.DB.prepare("UPDATE people SET client_since = '2026-10-01T00:00:00.000Z'").run();
+    await turnMenu("off");
+    await writes("10:59", "Hello");
+    await env.DB.prepare("UPDATE conversations SET person_id = 'p1'").run();
+    await turnMenu("on");
+    await writes("11:00", "Hi");
+    expect(sent).toEqual([]);
+  });
+
+  it("is never one of our technicians", async () => {
+    await aTechnician({ mobile_e164: MOBILE });
+    await writes("11:00", "Hi");
+    expect(sent).toEqual([]);
+  });
+
+  it("is never someone who writes STOP", async () => {
+    await writes("11:00", "STOP");
+    expect(sent).toEqual([]);
+  });
+
+  it("is nobody while messaging is off, nor a number staging's allowlist leaves out", async () => {
+    await writes("11:00", "Hi", { enabled: false });
+    await writes("11:01", "Hi", { allowlist: ["+919810000009"] });
+    expect(sent).toEqual([]);
+  });
+});
+
+describe("the WhatsApp menu in the Care inbox", () => {
+  const opened = async () => {
+    const { id } = (await chat()) ?? { id: "" };
+    return (await request(ops, `/api/conversations/${id}`)).json<{
+      conversation: { asked_for_person: boolean; waiting_since: string | null; last_line: string | null };
+      items: Record<string, unknown>[];
+    }>();
+  };
+  const listed = async () =>
+    (
+      await (
+        await request(ops, "/api/conversations?view=all")
+      ).json<{ conversations: { asked_for_person: boolean; last_line: string | null }[] }>()
+    ).conversations;
+
+  it("shows what the menu sent and what they pressed, in order, and that they asked for a person", async () => {
+    await writes("11:00", "Hi");
+    await presses("11:01", "menu_english", "English");
+    await presses("11:02", "menu_talk", "Talk to us");
+    await writes("11:03", "Do you do grey hair too?");
+    const { conversation, items } = await opened();
+    expect(items.map(({ kind, text, message, button }) => [kind, text ?? message ?? button])).toEqual([
+      ["in", "Hi"],
+      ["auto", "language_buttons"],
+      ["press", "english"],
+      ["auto", "menu"],
+      ["press", "talk"],
+      ["auto", "talk_to_us"],
+      ["in", "Do you do grey hair too?"],
+    ]);
+    expect(conversation.asked_for_person).toBe(true);
+    expect(await listed()).toMatchObject([{ asked_for_person: true, last_line: "Do you do grey hair too?" }]);
+    await careReplies("11:10");
+    expect(await listed()).toMatchObject([{ asked_for_person: false, last_line: "Hello" }]);
+  });
+
+  it("shows their words, never a button, as the chat's last line", async () => {
+    await writes("11:00", "Hi");
+    await presses("11:01", "menu_english", "English");
+    await presses("11:02", "menu_book", "Book consultation");
+    expect(await listed()).toMatchObject([{ last_line: "Hi", asked_for_person: false }]);
+  });
+
+  it("counts a chat the menu answered by itself in none of Care's figures", async () => {
+    await writes("11:00", "Hi");
+    await presses("11:01", "menu_english", "English");
+    await presses("11:02", "menu_book", "Book consultation");
+    const chats = async () =>
+      (await (await request(ops, "/api/care-numbers?days=7")).json<{ replies: { chats: number } }>()).replies.chats;
+    expect(await chats()).toBe(0);
+    await writes("11:03", "Which areas do you cover?");
+    expect(await chats()).toBe(1);
+  });
+});

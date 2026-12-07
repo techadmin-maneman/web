@@ -369,13 +369,31 @@ function readSms(read: Reader, providers: ProvidersRead): Msg91SmsSettings | nul
   return { authKey: read.text("MSG91_AUTH_KEY"), templateId: read.text("MSG91_SMS_TEMPLATE_ID") };
 }
 
+/** The test phones production hands to staging, with staging's webhook token: set together, and in production alone. */
+function readStagingPhones(read: Reader, environment: EnvironmentName | undefined) {
+  if (environment !== "production") return null;
+  const numbers = read.mobiles("WHATSAPP_STAGING_NUMBERS");
+  const token = read.optionalText("WHATSAPP_STAGING_TOKEN");
+  if (numbers.length === 0 && token === null) return null;
+  if (numbers.length === 0 || token === null) {
+    read.problems.push("WHATSAPP_STAGING_NUMBERS and WHATSAPP_STAGING_TOKEN are set together");
+    return null;
+  }
+  return { numbers, token };
+}
+
 /** MSG91's WhatsApp Business Platform, when MESSAGING_PROVIDER is msg91. */
-function readMsg91(read: Reader, providers: ProvidersRead): Msg91Settings | null {
+function readMsg91(
+  read: Reader,
+  providers: ProvidersRead,
+  environment: EnvironmentName | undefined,
+): Msg91Settings | null {
   if (providers.MESSAGING_PROVIDER !== "msg91") return null;
   const msg91: Msg91Settings = {
     authKey: read.text("MSG91_AUTH_KEY"),
     integratedNumber: read.text("MSG91_INTEGRATED_NUMBER").replace(/\D/g, ""),
     webhookToken: read.optionalText("MSG91_WEBHOOK_TOKEN"),
+    staging: readStagingPhones(read, environment),
   };
   if (msg91.webhookToken !== null && msg91.webhookToken.length < 32) {
     read.problems.push("MSG91_WEBHOOK_TOKEN must be at least 32 characters");
@@ -398,7 +416,7 @@ export function readMessaging(
     allowlist: everyone ? [] : read.mobiles("MESSAGING_ALLOWLIST"),
     everyone,
     evolution: readEvolution(read, providers),
-    msg91: readMsg91(read, providers),
+    msg91: readMsg91(read, providers, environment),
   };
   if (environment === "staging" && messaging.enabled && messaging.allowlist.length === 0 && !everyone) {
     read.problems.push('MESSAGING_ALLOWLIST must name the test handsets, or be "*", while messaging is on in staging');

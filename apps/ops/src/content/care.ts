@@ -45,6 +45,15 @@ export const care = {
     erased: "Erased",
     /** "Visit reminder · delivered · read" */
     auto: (kind: string, seen: readonly string[]) => [kind, ...seen].join(" · "),
+    /** A button of the WhatsApp menu they pressed, or the word they typed for its language buttons. */
+    presses: {
+      english: "Pressed English",
+      hindi: "Pressed Hindi",
+      book: "Pressed Book consultation",
+      look: "Pressed See your new look",
+      talk: "Pressed Talk to us",
+      language: "Asked for the language buttons",
+    },
     delivered: "delivered",
     notDelivered: "not delivered",
     read: "read",
@@ -60,6 +69,8 @@ export const care = {
     /** Beneath the name in the chat's head: how long it has waited on us, and when our reply is due. */
     waiting: (waited: string) => keptWhole(`Waiting on us · ${waited}`),
     replyBy: (when: string) => keptWhole(`reply by ${when}`),
+    /** Before it, where they pressed Talk to us. */
+    askedForPerson: "Asked for a person",
     /** Our automatic messages in a row, folded into one line until asked for. */
     autos: (count: number) => keptWhole(`${String(count)} automatic ${count === 1 ? "message" : "messages"}`),
     showAutos: "Show them",

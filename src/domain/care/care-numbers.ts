@@ -31,6 +31,7 @@ export interface CareNumbers {
 }
 
 interface ChatRow {
+  readonly state: string;
   readonly opened_at: string;
   readonly closed_at: string | null;
   readonly close_reason: string | null;
@@ -83,7 +84,7 @@ export async function careNumbers(
     chatRows: read<ChatRow>(
       db
         .prepare(
-          `SELECT c.opened_at, c.closed_at, c.close_reason, o.email AS owner,
+          `SELECT c.state, c.opened_at, c.closed_at, c.close_reason, o.email AS owner,
            (SELECT MIN(m.sent_at) FROM chat_messages m WHERE m.conversation_id = c.id AND m.direction = 'out'
               AND m.author <> ?2 AND m.sent_at >= c.opened_at AND COALESCE(m.delivery, 'sent') = 'sent')
               AS first_reply_at
@@ -110,7 +111,8 @@ export async function careNumbers(
         .bind(since, cities),
     ),
   });
-  const chats = chatRows;
+  // A chat waiting on the client with no reply of Care's is one the WhatsApp menu answered by itself.
+  const chats = chatRows.filter((chat) => chat.state !== "waiting" || chat.first_reply_at !== null);
   const open = openRows;
   const waiting = open.filter((chat) => chat.state === "open");
   const closedSameDay = chats.filter(

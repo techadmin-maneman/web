@@ -384,6 +384,8 @@
       // The reporting copy in Supabase, as analytics_writer over its session pooler, with caching off: the night reads
       // back what it has just written (docs/decisions/0146-the-nightly-analytics-copy.md).
       "hyperdrive": [{ "binding": "ANALYTICS_DB", "id": "b84e783ea2d543f489bcfaf2a2161c54" }],
+      // Staging's Worker, which is handed the test phones' WhatsApp messages (docs/decisions/0374-the-whatsapp-menu.md).
+      "services": [{ "binding": "STAGING_API", "service": "mm-api-staging" }],
       "r2_buckets": [
         { "binding": "UPLOADS", "bucket_name": "mm-prod-tryon-uploads" },
         { "binding": "RESULTS", "bucket_name": "mm-prod-tryon-results" },
