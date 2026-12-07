@@ -1,7 +1,7 @@
 ---
 // One of the design's photographs, served as AVIF or WebP at the widths the
 // layout needs. Lazy unless it is above the fold (`priority`).
-import { Picture } from "astro:assets";
+import { getImage, Image, Picture } from "astro:assets";
 import { designImage } from "../lib/images.ts";
 
 interface Props {
@@ -11,22 +11,22 @@ interface Props {
   sizes: string;
   widths: number[];
   priority?: boolean;
-  /** 1 to 100; Astro's own unless given. */
+  /** AVIF's quality, 1 to 100, where its own makes a file too heavy; WebP, which shows it sooner, keeps its own. */
   quality?: number | undefined;
   /** A framing class from global.css, such as `focus-portrait`. */
   class?: string;
 }
 
 const { file, alt, sizes, widths, priority = false, quality, class: className } = Astro.props;
+const drawn = { src: designImage(file), alt, sizes, widths, priority, class: className };
+const avif = quality === undefined ? null : await getImage({ src: drawn.src, widths, sizes, format: "avif", quality });
 ---
 
-<Picture
-  src={designImage(file)}
-  alt={alt}
-  sizes={sizes}
-  widths={widths}
-  formats={["avif", "webp"]}
-  priority={priority}
-  {...(quality === undefined ? {} : { quality })}
-  class={className}
-/>
+{avif === null ? (
+  <Picture {...drawn} formats={["avif", "webp"]} />
+) : (
+  <picture>
+    <source srcset={avif.srcSet.attribute} sizes={sizes} type="image/avif" />
+    <Image {...drawn} format="webp" />
+  </picture>
+)}

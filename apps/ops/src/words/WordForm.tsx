@@ -43,13 +43,19 @@ function partOf(name: string): string {
 /** The site's own address in this environment, whose pages a line is seen on. */
 const SITE = new URL(BOOKING_URL[import.meta.env.MM_ENV]).origin;
 
-/** The page a site line is seen on, by its page and part; none for a message or a line on no one page. */
+/** The page a site line is seen on, by its page, its part, or one of a list; none for a message or a line on no one page. */
 const PAGES: Readonly<Record<string, string | undefined>> = {
   home: "/",
   contact: "/",
   tryon: "/try",
   guides: "/guides",
   hairSystems: "/hair-systems",
+  // What is on every hair system's page, and each one's own, in the range's order (site/src/content/hair-systems.ts).
+  hairSystemPage: "/hair-systems/essential",
+  "hairSystems.0": "/hair-systems/essential",
+  "hairSystems.1": "/hair-systems/active",
+  "hairSystems.2": "/hair-systems/natural",
+  "hairSystems.3": "/hair-systems/celebrity",
   booking: "/book",
   stopMessages: "/stop",
   areasPage: "/areas",
@@ -57,8 +63,8 @@ const PAGES: Readonly<Record<string, string | undefined>> = {
 };
 
 function pageOf(word: Word): string | null {
-  const [, page = "", part = ""] = /^site:([^/]+)\/([^.]+)/.exec(word.key) ?? [];
-  const path = PAGES[part] ?? PAGES[page];
+  const [, page = "", part = "", one = ""] = /^site:([^/]+)\/([^.]+)(?:\.(\d+))?/.exec(word.key) ?? [];
+  const path = PAGES[`${part}.${one}`] ?? PAGES[part] ?? PAGES[page];
   return path === undefined ? null : `${SITE}${path}`;
 }
 
@@ -82,7 +88,8 @@ export function placeOf(word: Word): string {
   const parts: string[] = [];
   names.forEach((name, at) => {
     const last = parts.length - 1;
-    if (/^\d+$/.test(name) && last >= 0) parts[last] = `${parts[last] ?? ""} ${String(Number(name) + 1)}`;
+    if (/^\d+$/.test(name) && last >= 0)
+      parts[last] = copy.places[`${names[at - 1] ?? ""}.${name}`] ?? `${parts[last] ?? ""} ${String(Number(name) + 1)}`;
     else if (!(LEAVES.has(name) && at === names.length - 1 && parts.length > 0)) parts.push(partOf(name));
   });
   return parts.map((part, at) => (at === 0 ? part : lowered(part))).join(", ");

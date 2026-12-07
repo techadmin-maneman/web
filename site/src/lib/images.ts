@@ -25,8 +25,8 @@ export function designImage(file: string): ImageMetadata {
 }
 
 /**
- * The quality to serve a hair system's photograph at. The fine weave of a large one makes a file heavy enough to slow
- * the page, and is as clear at 40; a small one is already soft, so it keeps Astro's own.
+ * The AVIF quality to serve a hair system's photograph at. The fine weave of a large one makes a file heavy enough to
+ * slow the page, and is as clear at 40; a small one is already soft, so it keeps Astro's own.
  */
 export const closeUpQuality = (file: string): number | undefined => (designImage(file).width >= 800 ? 40 : undefined);
 

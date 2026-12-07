@@ -26,7 +26,7 @@ and enough detail (the knots, the rim, the hair) to stand apart from poorly made
    and no country.
 4. **The range's table stays the one source.** A page reads its base, its life and its visits from it
    (`site/src/lib/hair-systems.ts`), Celebrity's base excepted, which gives its thickness. A few questions and reasons say
-   the life or the visits again in words, so changing the table changes them too. The rest is the product guide's of 6 October 2026, the materials guide's, and the
+   the life or the visits again in words, so whoever changes the table changes those by hand. The rest is the product guide's of 6 October 2026, the materials guide's, and the
    suppliers' figures for weight and length.
 5. **No Remy hair anywhere on the site.** The materials guide's line on it is gone. Every hair system says 100% real
    human hair, and a lace front with bleached knots.

@@ -6,6 +6,7 @@ import { expect, test } from "../support.ts";
 import { answer, json, type OpsReply } from "./answer.ts";
 import { CLOSE, EDITING, review } from "../../apps/ops/src/content/common.ts";
 import { words as copy } from "../../apps/ops/src/content/words.ts";
+import { hairSystems } from "../../site/src/content/hair-systems.ts";
 
 type Word = OpsReply<"/api/words">["words"][number];
 
@@ -163,6 +164,25 @@ test("names each line in plain words, and opens the page it sits on", async ({ p
   await expect(record.getByRole("link", { name: copy.seePage })).toHaveAttribute("href", /^https?:\/\/[^/]+\/$/);
   await record.getByRole("button", { name: CLOSE }).click();
   await expect((await recordOf(page, "Visit reminder")).getByRole("link", { name: copy.seePage })).toHaveCount(0);
+});
+
+// The four share their words, so a line says whose it is and opens that one's page (site/src/content/hair-systems.ts).
+test("names each hair system's lines by it, and opens its own page", async ({ page }) => {
+  const lines = hairSystems.map((system, index) => ({
+    ...FAQ,
+    key: `site:hairSystems/hairSystems.${String(index)}.parts.1.title`,
+    group: "Hair systems",
+    where: "hairSystems",
+    text: system.parts[1]?.title ?? "",
+    now: system.parts[1]?.title ?? "",
+  }));
+  await open(page, { "GET /api/words": json({ words: lines, published: null, messages: "at_once" }) });
+  for (const system of hairSystems) {
+    const record = await recordOf(page, `${system.name}, parts 2, title`);
+    const link = record.getByRole("link", { name: copy.seePage });
+    await expect(link).toHaveAttribute("href", new RegExp(`/hair-systems/${system.slug}$`));
+    await record.getByRole("button", { name: CLOSE }).click();
+  }
 });
 
 test("publishes the site’s changed words once confirmed", async ({ page }) => {

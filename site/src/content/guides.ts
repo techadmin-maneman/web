@@ -37,7 +37,7 @@ export const guidesPage = {
     "Straight answers on hair systems: how they compare with a transplant, and how they’re fitted, cared for and priced.",
   lead: "Straight answers, before you book anything.",
   book: "Book a free consultation",
-  /** Beneath each guide: the others, and the try-on and the home page's questions. */
+  /** Beneath each guide: the others, and the range, the try-on and the home page's questions. */
   related: "More guides",
   tryOn: "See your new look",
   questions: "Common questions",

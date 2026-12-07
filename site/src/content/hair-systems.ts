@@ -1,7 +1,7 @@
 // The hair systems' pages (docs/decisions/0373-the-hair-system-pages.md): /hair-systems, the range, and
 // /hair-systems/<slug>, a page for each of the four. What the range's table says of each (its base, how long it lasts
 // and how often it is serviced) is read from the table (src/lib/hair-systems.ts), but a few questions and reasons say it
-// again, as Celebrity's "Why four months?" does: changed there, it changes here too.
+// again, as Celebrity's "Why four months?" does: when the table changes, change those here by hand.
 //
 // No price, supplier or model is named. Weights and lengths are the suppliers' own figures.
 

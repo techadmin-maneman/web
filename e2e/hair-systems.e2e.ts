@@ -167,6 +167,21 @@ test.describe("every row stands between two lines", () => {
   }
 });
 
+test.describe("without scripts", () => {
+  test.use({ javaScriptEnabled: false });
+
+  test("a phone's range gives every hair system's rows, the first with a line above it", async ({ page }) => {
+    test.skip(!narrow(page), "a laptop draws a table");
+    await page.goto("/hair-systems");
+    const lists = page.locator('[data-section="side-by-side"] dl');
+    await expect(lists).toHaveCount(hairSystems.length);
+    for (const list of await lists.all()) {
+      await expect(list).toBeVisible();
+      await expect(list).toHaveCSS("border-top-style", "solid");
+    }
+  });
+});
+
 test.describe("on a first visit", () => {
   test.use({ consentBarAsks: true });
 
