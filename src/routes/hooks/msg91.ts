@@ -6,8 +6,9 @@
 // (docs/decisions/0276-a-message-whatsapp-refuses.md); an inbound message (`direction` "0") from `customerNumber`, named
 // `customerName`, carries its words in `text`, or in the stringified JSON of `content`, `button` (a quick reply, STOP
 // among them) or `messages`; a button of the WhatsApp menu comes as WhatsApp's `interactive` reply
-// (docs/decisions/0375-the-whatsapp-menu.md). Both go to the inbound port every provider feeds
-// (src/domain/messages/inbound.ts).
+// (docs/decisions/0375-the-whatsapp-menu.md). A photo, a voice note or another file is filed as a line that says it
+// came, with its caption (docs/decisions/0381-a-photo-sent-in-the-chat.md). Both go to the inbound port every provider
+// feeds (src/domain/messages/inbound.ts).
 //
 // Staging has no number of its own, so production hands what the test phones send to staging's hook
 // (src/http/staging-hand-off.ts).
@@ -108,6 +109,32 @@ function wordsOf(event: Msg91Event): string | undefined {
   );
 }
 
+/** What Care read where someone sent a file, by WhatsApp's name for its kind. A sticker or a reaction is left out. */
+const FILE_LINES: ReadonlyMap<unknown, string> = new Map([
+  ["image", "Sent a photo"],
+  ["video", "Sent a video"],
+  ["audio", "Sent a voice note"],
+  ["document", "Sent a document"],
+  ["location", "Sent a location"],
+  ["contacts", "Sent a contact"],
+]);
+
+const Captioned = z.looseObject({ caption: z.string().min(1) });
+
+/** The line for a file they sent, then its caption; undefined for any other message. A caption of STOP stops. */
+function fileLineOf(event: Msg91Event): string | undefined {
+  const first = firstSent(event);
+  const kind = first?.type ?? event.contentType;
+  const line = FILE_LINES.get(kind);
+  if (line === undefined) return undefined;
+  const caption = [event, parsedJson(event.content), first?.[String(kind)]]
+    .map((field) => Captioned.safeParse(field).data?.caption)
+    .find((words) => words !== undefined);
+  const words = wordsOf(event) ?? caption;
+  if (words === undefined) return line;
+  return isStopReply(words) ? words : `${line}: ${words}`;
+}
+
 /**
  * One of our forms inside WhatsApp, finished, which WhatsApp reports as a message of theirs; what it booked is done
  * already (./whatsapp-forms.ts), so there are no words in it to file. A STOP sent in reply to one is a STOP.
@@ -150,7 +177,7 @@ function inboundOf(event: Msg91Event): Inbound[] {
     return [{ kind: "receipt", providerMessageId, read: status === "read" }];
   }
   if (!isMessage(event) || isFinishedForm(event)) return [];
-  const text = wordsOf(event);
+  const text = fileLineOf(event) ?? wordsOf(event);
   const mobileE164 = numberOf(event.customerNumber);
   if (text === undefined || mobileE164 === null) return [];
   const first = firstSent(event);
@@ -165,7 +192,7 @@ function inboundOf(event: Msg91Event): Inbound[] {
   return [{ kind: "message", mobileE164, text, button, name, providerMessageId, referral }];
 }
 
-/** A message of a kind nothing here reads, as a picture, is logged by its fields' names alone. */
+/** A message of a kind nothing here reads, as a sticker, is logged by its fields' names alone. */
 const isUnread = (event: Msg91Event): boolean =>
   isMessage(event) && !isFinishedForm(event) && inboundOf(event).length === 0;
 
