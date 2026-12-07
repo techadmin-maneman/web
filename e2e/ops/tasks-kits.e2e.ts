@@ -1,4 +1,4 @@
-// What a technician asks of ops, and what ops owe them, on Tasks (docs/decisions/0376-tools-and-kits.md).
+// What a technician asks of ops, and what ops owe them, on Tasks (docs/decisions/0378-tools-and-kits.md).
 
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
@@ -11,7 +11,7 @@ import { kits } from "../../apps/ops/src/content/kits.ts";
 import { DISMISS } from "../../packages/ui/words.ts";
 
 // A technician's asks of ops from the phone (docs/decisions/0249-schedule-kit-and-me.md): items sent or declined from
-// the task's own drawer (docs/decisions/0376-tools-and-kits.md).
+// the task's own drawer (docs/decisions/0378-tools-and-kits.md).
 test("lists a technician's asks, for items and to move a visit, and declines the items with why", async ({ page }) => {
   const technician = "88000000-0000-4000-8000-000000000005";
   const kitAsk = "97000000-0000-4000-8000-000000000011";

@@ -1,4 +1,4 @@
-// Kit templates, and what technicians are sent (docs/decisions/0376-tools-and-kits.md): Inventory › Kit templates, a
+// Kit templates, and what technicians are sent (docs/decisions/0378-tools-and-kits.md): Inventory › Kit templates, a
 // technician's Kit tab and an item request's task, each loaded when it opens.
 
 import { pluralOf, quantity } from "@maneman/web-kit/figures";

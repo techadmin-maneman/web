@@ -1,4 +1,4 @@
-// Kit templates (docs/decisions/0376-tools-and-kits.md): what fills a technician's kit in one go, so many SKUs of each
+// Kit templates (docs/decisions/0378-tools-and-kits.md): what fills a technician's kit in one go, so many SKUs of each
 // tool and consumable. A kit issued keeps its template's name (./kit-deliveries.ts), so changing or deleting one changes
 // only the kits issued after.
 

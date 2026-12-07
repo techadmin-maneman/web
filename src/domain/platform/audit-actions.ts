@@ -209,7 +209,7 @@ export const AUDIT_ACTIONS = [
   "stock.label",
   "stock.hand_back",
   // Technicians' tools, the templates their kits are filled from, and what they are sent
-  // (docs/decisions/0376-tools-and-kits.md).
+  // (docs/decisions/0378-tools-and-kits.md).
   "tool.add",
   "tool.change",
   "tool.repair",

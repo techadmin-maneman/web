@@ -1,5 +1,5 @@
 // A grant of one city, over technicians' tools and what they are sent (src/routes/ops/tools.ts, technician-kit.ts;
-// docs/decisions/0376-tools-and-kits.md). Imran is Gurgaon's and Sameer Delhi's. NOW is Monday 21 September 2026, 12 noon
+// docs/decisions/0378-tools-and-kits.md). Imran is Gurgaon's and Sameer Delhi's. NOW is Monday 21 September 2026, 12 noon
 // in India. Every name is made up.
 //
 // What these hold: staff of one city change no tool of another's, send nothing to a technician of another's or from

@@ -740,7 +740,7 @@ export const settings = {
     /** The hair systems in stock, each a stock code of its own, apart from what a visit uses up. */
     hairSystems: "Hair systems",
     noHairSystems: "No hair systems in stock yet.",
-    /** What a technician's kit holds and no visit uses up (docs/decisions/0376-tools-and-kits.md). */
+    /** What a technician's kit holds and no visit uses up (docs/decisions/0378-tools-and-kits.md). */
     tools: "Tools",
     noTools: "No tools yet.",
     /** A cost of nothing, which no stock costs us: not entered yet. */

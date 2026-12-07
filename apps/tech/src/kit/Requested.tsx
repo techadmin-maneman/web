@@ -1,4 +1,4 @@
-// The items the technician asked ops for, until ops send them or decline (docs/decisions/0376-tools-and-kits.md), and
+// The items the technician asked ops for, until ops send them or decline (docs/decisions/0378-tools-and-kits.md), and
 // the way to take the request back.
 
 import { SectionHead } from "@maneman/ui/SectionHead";

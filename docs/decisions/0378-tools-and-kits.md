@@ -1,4 +1,4 @@
-# 0376. Technicians' tools, their kits, and what they ask for
+# 0378. Technicians' tools, their kits, and what they ask for
 
 - Status: accepted, on the owner's approval of 7 December 2026
 - Date: 2026-12-07
@@ -44,7 +44,7 @@ came. The owner asked on 7 December 2026 for all of it, and approved the screens
 
 ## Consequences
 
-- A technician whose kit was stocked before has their kit: migration 0265 records it as issued.
+- A technician whose kit was stocked before has their kit: migration 0266 records it as issued.
 - A phone still on the app from before shows a kit alert without words, and its ask for what is short is refused, until
   it updates.
 - Templates and adding tools need a role given nationally; the rest keeps to the caller's cities.

@@ -1,4 +1,4 @@
-// What ops send a technician, and what the technician asks for (docs/decisions/0376-tools-and-kits.md): a kit or items
+// What ops send a technician, and what the technician asks for (docs/decisions/0378-tools-and-kits.md): a kit or items
 // received, with what did not come marked; items requested, in place of the request open; and the tools checked.
 
 import type { Locator, Page } from "@playwright/test";

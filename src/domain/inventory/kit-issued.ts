@@ -1,4 +1,4 @@
-// Whether a technician has their kit (docs/decisions/0376-tools-and-kits.md), issued once (./kit-deliveries.ts).
+// Whether a technician has their kit (docs/decisions/0378-tools-and-kits.md), issued once (./kit-deliveries.ts).
 
 /** Whether a technician, named in SQL, was issued their kit: one sent, unless all of it was sent back. */
 export const hasKit = (technician: string): string =>

@@ -112,7 +112,7 @@ export const PURPOSES: Readonly<Record<string, string>> = {
     "Each lead's wait already pushed to Care on shift, kept a week, so a lead is pushed once (ADR 0323).",
   tech_alert_kinds_off: "The kinds of alert a technician turned off; every kind is on until then (ADR 0250).",
   tech_alerts:
-    "A technician's alerts, the inbox the phone reads over the last seven days: time to leave, the day ahead, a job moved, called off or given to another, running over, and a kit or items sent or a request declined; when each was pushed and read (ADR 0250, ADR 0376).",
+    "A technician's alerts, the inbox the phone reads over the last seven days: time to leave, the day ahead, a job moved, called off or given to another, running over, and a kit or items sent or a request declined; when each was pushed and read (ADR 0250, ADR 0378).",
   technician_updates:
     "A technician's word to the client from the job card: on the way, at the gate, or running late, sent from our number (ADR 0145).",
   remedies:
@@ -170,11 +170,11 @@ export const PURPOSES: Readonly<Record<string, string>> = {
   fit_sign_offs:
     "The client's sign-off of a fit, one row a visit: asked, flagged with their words, signed in their app, or declined with the technician's why, which opens a Tasks row (ADR 0254).",
   kit_requests:
-    "A technician's request of ops for items, with why, open until ops send or decline it or they take it back (ADR 0249, ADR 0376).",
-  kit_templates: "What fills a technician's kit in one go, by name, such as one for each clipper (ADR 0376).",
-  kit_template_lines: "Each tool and consumable a kit template holds, in SKUs (ADR 0376).",
+    "A technician's request of ops for items, with why, open until ops send or decline it or they take it back (ADR 0249, ADR 0378).",
+  kit_templates: "What fills a technician's kit in one go, by name, such as one for each clipper (ADR 0378).",
+  kit_template_lines: "Each tool and consumable a kit template holds, in SKUs (ADR 0378).",
   kit_deliveries:
-    "Each sending to a technician: their kit, once, when they join, and items after; its items are stock_transfers rows (ADR 0376).",
+    "Each sending to a technician: their kit, once, when they join, and items after; its items are stock_transfers rows (ADR 0378).",
   leave_requests:
     "A technician's ask for leave from their phone, which Operations approve or decline on Tasks; an approval records the leave and names it.",
   leads:

@@ -1,4 +1,4 @@
-// Inventory › Tools (docs/decisions/0376-tools-and-kits.md): each tool by its label, with whom and at what cost; its
+// Inventory › Tools (docs/decisions/0378-tools-and-kits.md): each tool by its label, with whom and at what cost; its
 // record, where it is moved, lost, found, retired or sent to repair; and tools added by hand. Every name is made up.
 
 import type { Page } from "@playwright/test";

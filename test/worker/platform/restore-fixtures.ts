@@ -241,7 +241,7 @@ export const ROWS_AT_T: readonly string[] = [
   `INSERT INTO stock_lots (id, consumable_code, lot_code, expires_on, received_at)
      VALUES ('lot1', 'strip', 'BS-1', '2027-03-31', '${AT}')`,
   `INSERT INTO stock_lot_moves (movement_id, lot_id, place, quantity) VALUES ('sm1', 'lot1', 'central', 100)`,
-  // A kit template, and what it filled for a technician (docs/decisions/0376-tools-and-kits.md).
+  // A kit template, and what it filled for a technician (docs/decisions/0378-tools-and-kits.md).
   `INSERT INTO kit_templates (id, name, created_at, updated_at) VALUES ('kt1', 'Standard', '${AT}', '${AT}')`,
   `INSERT INTO kit_template_lines (template_id, consumable_code, quantity) VALUES ('kt1', 'strip', 10)`,
   `INSERT INTO kit_deliveries (id, technician_id, kind, template_id, template_name, from_place, sent_by, sent_at, token)

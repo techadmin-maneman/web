@@ -1,4 +1,4 @@
-// Inventory › Tools (docs/decisions/0376-tools-and-kits.md): only what shows a tool reads it, loaded when it opens.
+// Inventory › Tools (docs/decisions/0378-tools-and-kits.md): only what shows a tool reads it, loaded when it opens.
 
 import { quantity } from "@maneman/web-kit/figures";
 import { dotted, keptWhole } from "@maneman/web-kit/kept-whole";

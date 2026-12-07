@@ -1,4 +1,4 @@
-// The tools in the kit, each by its label (docs/decisions/0376-tools-and-kits.md), and their check: once a quarter, or
+// The tools in the kit, each by its label (docs/decisions/0378-tools-and-kits.md), and their check: once a quarter, or
 // when one goes missing, the technician says which they have.
 
 import { focusIfLost } from "@maneman/ui/arrival";

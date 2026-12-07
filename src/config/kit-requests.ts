@@ -1,4 +1,4 @@
-// What a technician may say of a request for items (docs/decisions/0376-tools-and-kits.md), as their app offers it and
+// What a technician may say of a request for items (docs/decisions/0378-tools-and-kits.md), as their app offers it and
 // the console shows it.
 
 export const REQUEST_REASONS = ["used_extra", "running_low", "spilled_or_broken", "other"] as const;

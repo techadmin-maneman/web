@@ -1,4 +1,4 @@
-// Technicians' tools (docs/decisions/0376-tools-and-kits.md): each piece of a stock code marked a tool is a unit with
+// Technicians' tools (docs/decisions/0378-tools-and-kits.md): each piece of a stock code marked a tool is a unit with
 // its own label (./stock-units.ts), read here with where it stands, what it cost, and everything that happened to it.
 // What changes one is in ./tool-changes.ts.
 

@@ -258,7 +258,7 @@ export const OPS_ROUTES: readonly ((app: App) => void)[] = [
   registerOpsStockUnits,
   // Suppliers, and what each supplies (docs/decisions/0165-suppliers.md).
   registerOpsSuppliers,
-  // Technicians' tools, what fills their kits, and what they are sent (docs/decisions/0376-tools-and-kits.md).
+  // Technicians' tools, what fills their kits, and what they are sent (docs/decisions/0378-tools-and-kits.md).
   registerOpsTools,
   registerOpsKitTemplates,
   registerOpsTechnicianKit,

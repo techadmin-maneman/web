@@ -1,4 +1,4 @@
-// A technician's Kit tab (docs/decisions/0376-tools-and-kits.md): their kit issued once, then items sent; what they asked
+// A technician's Kit tab (docs/decisions/0378-tools-and-kits.md): their kit issued once, then items sent; what they asked
 // for, sent or declined; what they did not receive, found or lost; and their tools, which are collected once they are
 // switched off. Every name is made up.
 

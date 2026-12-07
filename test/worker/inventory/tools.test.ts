@@ -1,4 +1,4 @@
-// Technicians' tools (src/domain/inventory/tools.ts, tool-changes.ts; docs/decisions/0376-tools-and-kits.md). NOW is
+// Technicians' tools (src/domain/inventory/tools.ts, tool-changes.ts; docs/decisions/0378-tools-and-kits.md). NOW is
 // Monday 21 September 2026, 12 noon in India. Every name is made up.
 //
 // What these hold: each piece of a tool has its own label, cost and history; it is spare, in use, in repair, on its way,

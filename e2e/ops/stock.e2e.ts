@@ -484,7 +484,7 @@ test("receives a transfer short, saying what was lost on the way", async ({ page
   expect((await received).postDataJSON()).toEqual({ received: 100 });
 });
 
-// Tools are listed one by one in Inventory › Tools (docs/decisions/0376-tools-and-kits.md).
+// Tools are listed one by one in Inventory › Tools (docs/decisions/0378-tools-and-kits.md).
 test("counts no technicians’ tool in what is held or recorded, and lists one on its way", async ({ page }) => {
   await open(page, { "GET /api/stock": json(withTool) });
   await expect(onHand(page).getByRole("rowheader")).toHaveText(STOCK.consumables.map((each) => each.name));

@@ -1,5 +1,5 @@
 // What a technician is sent (src/domain/inventory/kit-deliveries.ts, kit-templates.ts, not-received.ts, kit-requests.ts;
-// docs/decisions/0376-tools-and-kits.md). NOW is Monday 21 September 2026, 12 noon in India. Every name is made up.
+// docs/decisions/0378-tools-and-kits.md). NOW is Monday 21 September 2026, 12 noon in India. Every name is made up.
 //
 // What these hold: a kit is issued once, from a template, of what the warehouse holds; it reaches the kit when its
 // technician receives it, but for what they mark not received, which ops find or lose; and a technician asks for items,

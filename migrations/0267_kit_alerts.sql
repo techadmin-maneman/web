@@ -1,4 +1,4 @@
--- contract: docs/decisions/0376-tools-and-kits.md
+-- contract: docs/decisions/0378-tools-and-kits.md
 -- tech_alerts takes the kit's three kinds and what ops said: the table made again with the wider CHECK, its rows and
 -- indexes as they were, and the three triggers that write it, as 0230 left them. Nothing points at it, and the Worker
 -- already deployed writes the same columns as before.

@@ -1,4 +1,4 @@
-// What a technician was sent, on their Kit tab (docs/decisions/0376-tools-and-kits.md): what they asked for, sent or
+// What a technician was sent, on their Kit tab (docs/decisions/0378-tools-and-kits.md): what they asked for, sent or
 // declined from its head; what they did not receive, found or lost; and the tools they have, each opening its record.
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";

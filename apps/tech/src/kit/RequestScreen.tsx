@@ -1,4 +1,4 @@
-// The technician's request of ops for items, from Kit (docs/decisions/0376-tools-and-kits.md): how many of each, why,
+// The technician's request of ops for items, from Kit (docs/decisions/0378-tools-and-kits.md): how many of each, why,
 // and, after extra use or a spill, what is left, which puts their kit's count right. It opens at what the next seven
 // days are short of, or at the request already open, which it takes the place of. Asking needs signal.
 
