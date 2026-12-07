@@ -24,10 +24,11 @@
   color: var(--status-warning);
 }
 
-/* What the average is of, when the phone timed fewer jobs than were finished: on a line beneath it, within the row. */
+/* What the average is of, when the phone timed fewer jobs than were finished: beneath it, on two lines where the column
+   is narrow, though a figure's cell keeps to one. */
 .base {
   display: block;
-  white-space: nowrap;
+  white-space: normal;
   font-size: var(--fs-13);
   color: var(--ui-text-muted);
 }

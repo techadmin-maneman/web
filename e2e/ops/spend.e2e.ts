@@ -3,7 +3,7 @@
 
 import type { Page, Route } from "@playwright/test";
 import { expect, test } from "../support.ts";
-import { answer, json, type OpsReply } from "./answer.ts";
+import { answer, fails, json, type OpsReply } from "./answer.ts";
 import { UNCONFIRMED } from "../../apps/ops/src/content/common.ts";
 import { spend as copy } from "../../apps/ops/src/content/spend.ts";
 import { fullDate } from "../../packages/web-kit/dates.ts";
@@ -134,16 +134,8 @@ test("says an entry whose answer never came may have gone, and sends it again un
   expect(keys[1]).toBe(keys[0]);
 });
 
-test("brings in a Google Ads report by the day, read in the browser, its total shown before it goes", async ({
-  page,
-}) => {
-  let sent: unknown = null;
-  await open(page, {
-    "POST /api/spend/import": (route: Route) => {
-      sent = route.request().postDataJSON();
-      return json({ added: 2 })(route);
-    },
-  });
+/** Opens the import's form and chooses a Google Ads report of two days. */
+async function chooseReport(page: Page) {
   await page.getByRole("button", { name: copy.importOne }).click();
   const form = page.getByRole("dialog", { name: copy.importOne });
   await form.getByLabel(copy.import.file).setInputFiles({
@@ -158,6 +150,20 @@ test("brings in a Google Ads report by the day, read in the browser, its total s
       ].join("\n"),
     ),
   });
+  return form;
+}
+
+test("brings in a Google Ads report by the day, read in the browser, its total shown before it goes", async ({
+  page,
+}) => {
+  let sent: unknown = null;
+  await open(page, {
+    "POST /api/spend/import": (route: Route) => {
+      sent = route.request().postDataJSON();
+      return json({ added: 2 })(route);
+    },
+  });
+  const form = await chooseReport(page);
   await expect(form.getByText(copy.import.read(2, "Rs. 1,550"))).toBeVisible();
   await form.getByRole("button", { name: copy.import.submit }).click();
 
@@ -171,4 +177,12 @@ test("brings in a Google Ads report by the day, read in the browser, its total s
       ],
     });
   await expect(form).toBeHidden();
+});
+
+// It was told to a screen reader alone: the form named a box for it that it does not draw.
+test("says a report holds a day too old to bring in", async ({ page }) => {
+  await open(page, { "POST /api/spend/import": fails(400, "invalid_request", ["rows"]) });
+  const form = await chooseReport(page);
+  await form.getByRole("button", { name: copy.import.submit }).click();
+  await expect(form.getByText(copy.errors.rows)).toBeInViewport();
 });

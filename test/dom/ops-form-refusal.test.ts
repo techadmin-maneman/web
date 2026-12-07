@@ -41,9 +41,9 @@ function draw(fields: readonly string[], boxes: readonly string[]) {
     boxes,
   });
   act(() => {
-    const box = createElement("input", { "aria-invalid": true });
-    const form = createElement("form", null, box, refusal);
-    root.render(createElement(PageRefresh.Provider, { value: refresh }, form));
+    const marked = (name: string) => createElement("p", null, createElement("input", { name, "aria-invalid": true }));
+    const form = createElement("div", null, marked("its own"), createElement("div", null, refusal));
+    root.render(createElement(PageRefresh.Provider, { value: refresh }, marked("another form's"), form));
   });
 }
 
@@ -63,7 +63,7 @@ describe("a form's refusal", () => {
     draw(["note"], []);
     expect(shown).toEqual([page.querySelector("[role=alert]")]);
     draw(["note"], ["note"]);
-    expect(shown.at(-1)).toBe(page.querySelector("input"));
+    expect(shown.at(-1)).toBe(page.querySelector("[name='its own']"));
   });
 
   it.each([

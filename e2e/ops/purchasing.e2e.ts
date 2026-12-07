@@ -5,7 +5,7 @@ import type { Page } from "@playwright/test";
 import { DISMISS } from "../../packages/ui/words.ts";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
-import { answer, json, TASKS, TASKS_READ_ON, type Answers, type OpsReply, LISTED_WHOLE } from "./fixtures.ts";
+import { answer, fails, json, TASKS, TASKS_READ_ON, type Answers, type OpsReply, LISTED_WHOLE } from "./fixtures.ts";
 import { expectNoBoxInATable } from "./no-box-in-a-table.ts";
 import { purchasing as copy } from "../../apps/ops/src/content/purchasing.ts";
 import { settings } from "../../apps/ops/src/content/settings.ts";
@@ -374,7 +374,7 @@ test("receives what arrived of a sent order, and lists the receipt with its land
 
 // A receipt's quality check was one number: the supplier was told how many failed, never what was wrong.
 /** A sent order of three hair systems, its receive form open with two accepted and one failed, as ops check `checks`. */
-async function receivingHair(page: Page, checks: readonly string[]) {
+async function receivingHair(page: Page, checks: readonly string[], extra: Answers = {}) {
   const hairLine = {
     id: "pl-2",
     consumable_code: "hs_essential",
@@ -397,6 +397,7 @@ async function receivingHair(page: Page, checks: readonly string[]) {
   await open(page, {
     "GET /api/purchase-orders": json(sent),
     "POST /api/purchase-orders/{id}/receipts": json(sent),
+    ...extra,
   });
   await page.getByRole("button", { name: copy.open("PO-0007") }).click();
   const panel = page.getByRole("region", { name: "PO-0007 · Kesh Supplies" });
@@ -421,6 +422,24 @@ test("asks what a hair system's failed pieces failed, of the checks ops make, an
     lines: [{ po_line_id: "pl-2", received: 2, qc_failed: 1, qc_failed_points: ["density"] }],
   });
 });
+
+for (const [box, words] of [
+  ["qc_failed_points", copy.errors.qc_failed_points],
+  ["received", copy.errors.lines],
+] as const) {
+  test(`brings into view where a receipt was refused, far above its button: ${box}`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 500 });
+    const form = await receivingHair(page, ["colour"], {
+      "POST /api/purchase-orders/{id}/receipts": fails(400, "invalid_request", [`lines.0.${box}`]),
+    });
+    await form.getByRole("group", { name: copy.receive.failedPoints }).getByRole("checkbox").check();
+    const refused = form.getByRole("paragraph").filter({ hasText: words });
+    await form.getByRole("button", { name: copy.receive.send }).click();
+    await expect(refused).toBeInViewport();
+    await form.getByRole("button", { name: copy.receive.send }).click();
+    await expect(refused).toBeInViewport();
+  });
+}
 
 // With every check switched off, the form asked for a point there was none to tick, and held the receipt for good.
 test("asks nothing of a hair system's failed pieces while ops check none of the points", async ({ page }) => {

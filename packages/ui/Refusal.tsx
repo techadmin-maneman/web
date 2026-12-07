@@ -40,6 +40,12 @@ export function Refusal({
   );
 }
 
+/** The first box marked wrong in the smallest part of the page that holds one and this line, a <form> or not. */
+function markedNear(line: Element | null): Element | null {
+  const part = line?.parentElement ?? null;
+  return part === null ? null : (part.querySelector("[aria-invalid]") ?? markedNear(part));
+}
+
 /**
  * A form's refusal: said here, but for one that names a box among `boxes`, which that box's Field says. That one is
  * still told to a screen reader once, as the press it answers sent it, since a Field's own words are read only when
@@ -60,7 +66,7 @@ export function FormRefusal(props: {
   useEffect(() => {
     if (failure === null) return;
     const line = document.getElementById(id);
-    const box = atBox ? line?.closest("form")?.querySelector("[aria-invalid]") : null;
+    const box = atBox ? markedNear(line) : null;
     (box ?? line)?.scrollIntoView({ block: "nearest" });
   }, [atBox, failure, id]);
   if (said === null) return null;
