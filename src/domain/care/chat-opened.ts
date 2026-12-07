@@ -11,14 +11,19 @@ import type { MenuPress } from "../../config/whatsapp-menu.ts";
  */
 export const FROM_APP = "app";
 
-/** That a member of staff has written back in the chat `c` since it opened, and it went. */
+/**
+ * That a member of staff has written in the chat `c`, and it went: since it opened or the menu last sent anything in it,
+ * or, in one that is closed, since it was.
+ */
 const careWroteIn = (c: string): string =>
   `EXISTS (SELECT 1 FROM chat_messages m WHERE m.conversation_id = ${c}.id AND m.direction = 'out'
-     AND m.author NOT IN ('system', 'auto') AND m.sent_at >= ${c}.opened_at AND COALESCE(m.delivery, 'sent') = 'sent')`;
+     AND m.author NOT IN ('system', 'auto') AND COALESCE(m.delivery, 'sent') = 'sent'
+     AND m.sent_at >= CASE ${c}.state WHEN 'closed' THEN COALESCE(${c}.closed_at, ${c}.opened_at)
+                        ELSE MIN(${c}.opened_at, COALESCE(${c}.menu_sent_at, '')) END)`;
 
-/** That the chat `c` is Care's to answer: not closed, and its person asked for one, or Care wrote back, since it opened. */
+/** That the chat `c` is Care's to answer: they wrote in it, or its person asked for one since it opened. */
 export const careHaveIt = (c: string): string =>
-  `(${c}.state <> 'closed' AND (COALESCE(${c}.asked_for_person_at, '') >= ${c}.opened_at OR ${careWroteIn(c)}))`;
+  `((${c}.state <> 'closed' AND COALESCE(${c}.asked_for_person_at, '') >= ${c}.opened_at) OR ${careWroteIn(c)})`;
 
 /**
  * The chat on a number opened by the client's words at `at`, or open again: Care's reply clock runs from them.

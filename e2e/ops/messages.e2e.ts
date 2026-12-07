@@ -28,6 +28,9 @@ const ARJUN: Conversation = {
   reply_by: "2026-09-21T06:12:00.000Z",
 };
 
+/** What the head of a chat says while it waits on us, before how long it has waited. */
+const WAITING = copy.thread.waiting("");
+
 /** A chat in the list, by who it is with. */
 const chatRow = (page: Page, who: string) =>
   page.getByRole("list", { name: copy.chats }).getByRole("button", { name: new RegExp(`^${who}`) });
@@ -193,7 +196,7 @@ test("shows what the WhatsApp menu said to someone new, what they pressed, and t
   await page.goto("/messages");
   await page.getByRole("list", { name: copy.chats }).getByRole("button").click();
   const chat = page.getByRole("region", { name: copy.thread.title("+91 98100 00001") });
-  await expect(chat).toContainText(`${copy.thread.askedForPerson} · ${copy.views.open}`);
+  await expect(chat).toContainText(`${copy.thread.askedForPerson} · ${WAITING}`);
   const seen = [copy.thread.delivered, copy.thread.read];
   for (const [at, line] of [
     copy.thread.auto("Language buttons", seen),
@@ -463,19 +466,19 @@ test("says in the open chat's head whether it waits on us now, whatever list it 
   await page.goto("/messages");
   await page.getByRole("list", { name: copy.chats }).getByRole("button").click();
   const opened = page.getByRole("region", { name: copy.thread.title("+91 98100 00001") });
-  const asked = `${copy.thread.askedForPerson} · ${copy.views.open}`;
+  const asked = `${copy.thread.askedForPerson} · ${WAITING}`;
   await expect(opened).toContainText(asked);
 
   await opened.getByRole("textbox").fill("Yes, we do.");
   await opened.getByRole("button", { name: copy.compose.send, exact: true }).click();
-  await expect(opened).not.toContainText(copy.views.open);
+  await expect(opened).not.toContainText(WAITING);
 
   // They write again, and someone else in Care replies.
   for (const pressed of [waits, answered]) {
     chat = pressed;
     await page.clock.runFor(11_000);
     if (pressed === waits) await expect(opened).toContainText(asked);
-    else await expect(opened).not.toContainText(copy.views.open);
+    else await expect(opened).not.toContainText(WAITING);
   }
 });
 

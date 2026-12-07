@@ -92,9 +92,12 @@ export type FormRefusalCode = "invalid_request" | "turnstile_failed" | "rate_lim
  */
 export type Refusal<Code extends RefusalCode = RefusalCode> = DomainRefusal<Code>;
 
-/** The person a form is from, checked: their number as E.164 and their address's salted hash; or why not. */
+/**
+ * The person a form is from, checked: their number as E.164 and their address's salted hash, null for a form inside
+ * WhatsApp, which says no address; or why not.
+ */
 export type Checked =
-  { readonly ok: true; readonly mobile: string; readonly ipHash: string } | Refusal<FormRefusalCode>;
+  { readonly ok: true; readonly mobile: string; readonly ipHash: string | null } | Refusal<FormRefusalCode>;
 
 /** What booking from a form needs of the request it arrived in. */
 export interface FormRequest {
@@ -121,6 +124,8 @@ export interface FormRequest {
   readonly drives: DriveCheck | null;
   /** The visitor the site's cookie names, and their address and browser, for the lead's touch (ADR 0288). */
   readonly visit: VisitContext;
+  /** Where the form is: on the site, or inside WhatsApp (docs/decisions/0376-booking-inside-whatsapp.md). */
+  readonly via: "site" | "whatsapp";
 }
 
 /** Attributes the person to the invite they came with, a client's or a partner's, after what the form booked stands. */
@@ -215,6 +220,7 @@ export async function recordLead(
       leadId,
       personId: input.personId,
       visit: form.visit,
+      via: form.via,
       attribution: input.attribution,
       adNotice: input.adNotice ?? null,
       now: input.now,

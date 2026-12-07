@@ -73,6 +73,17 @@ function interactiveOf({ text, picture, buttons }: ButtonsMessage): object {
     const parameters = { display_text: buttons.title, url: buttons.url };
     return { type: "cta_url", body, action: { name: "cta_url", parameters } };
   }
+  if (buttons.kind === "form") {
+    const parameters = {
+      flow_message_version: "3",
+      flow_id: buttons.formId,
+      flow_token: buttons.token,
+      flow_cta: buttons.title,
+      flow_action: "navigate",
+      flow_action_payload: { screen: buttons.screen, data: buttons.data },
+    };
+    return { type: "flow", body, action: { name: "flow", parameters } };
+  }
   return {
     type: "button",
     ...(picture === undefined ? {} : { header: { type: "image", image: { link: picture } } }),

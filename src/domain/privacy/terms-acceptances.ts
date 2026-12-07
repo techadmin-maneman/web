@@ -17,7 +17,12 @@ export async function agreedToToday(db: D1Database, personId: string): Promise<b
 /** The write that records an acceptance of today's versions, to run in one batch with what it was given for. */
 export function acceptTerms(
   db: D1Database,
-  input: { readonly personId: string; readonly source: TermsSource; readonly ipHash: string; readonly at: string },
+  input: {
+    readonly personId: string;
+    readonly source: TermsSource;
+    readonly ipHash: string | null;
+    readonly at: string;
+  },
 ): D1PreparedStatement {
   return db
     .prepare(

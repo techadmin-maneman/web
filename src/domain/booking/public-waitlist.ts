@@ -2,7 +2,7 @@
 // the lead and the entry, with no slot and no address.
 
 import type { LossExtent } from "../../config/booking.ts";
-import { type ToldNotice, LANDING_NOTICES, CURRENT_NOTICE } from "../../config/notices.ts";
+import { type ToldNotice, type WaitlistNotices, LANDING_NOTICES, CURRENT_NOTICE } from "../../config/notices.ts";
 import type { ConsentSource } from "../../policy/consents.ts";
 import { testRecordAtCreation } from "../../policy/staging-test-records.ts";
 import { indiaDate } from "../../lib/india-time.ts";
@@ -35,10 +35,12 @@ export interface WaitlistRequest {
   /** The line beside the invite that told the friend their referrer hears of the fit; null where the page showed none. */
   readonly toldNotice: ToldNotice | null;
   /**
-   * Where the consents on the form are given: the site's waitlist, or an invite's page
+   * Where the consents on the form are given: the site's waitlist, an invite's page, or the form inside WhatsApp
    * (docs/decisions/0094-where-a-consent-was-given.md).
    */
-  readonly source: Extract<ConsentSource, "site_waitlist" | "referral_landing">;
+  readonly source: Extract<ConsentSource, "site_waitlist" | "referral_landing" | "whatsapp_booking">;
+  /** What the two agreements were given under, where it was not the site's own lines: the form inside WhatsApp's. */
+  readonly notices?: WaitlistNotices;
 }
 
 interface Listed {
@@ -95,9 +97,10 @@ export async function joinTheWaitlist(
     name: request.name,
     testRecord: testRecordAtCreation(form.environment, request.name),
     purpose: "contact",
-    notice: LANDING_NOTICES.waitlist,
+    notice: request.notices?.contact ?? LANDING_NOTICES.waitlist,
     source: request.source,
     ipHash: checked.ipHash,
+    agreesToTerms: request.source !== "whatsapp_booking",
     now,
   });
   const personId = person.id;
@@ -108,7 +111,7 @@ export async function joinTheWaitlist(
           person: { id: personId },
           purpose: "whatsapp_launches",
           granted: true,
-          notice: CURRENT_NOTICE.whatsapp_launches,
+          notice: request.notices?.launches ?? CURRENT_NOTICE.whatsapp_launches,
           source: request.source,
           rule: launchAlertRule(knownId),
           ipHash: checked.ipHash,

@@ -8271,6 +8271,63 @@
         }
       }
     },
+    "/api/hooks/whatsapp-forms": {
+      "post": {
+        "summary": "Our forms inside WhatsApp: each press, signed and locked by WhatsApp, answered with the form's next screen",
+        "responses": {
+          "200": {
+            "description": "The next screen, locked, as base64 text"
+          },
+          "404": {
+            "description": "not_found: the forms are not switched on (no META_APP_SECRET or WHATSAPP_FORM_PRIVATE_KEY)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string",
+                              "enum": [
+                                "not_found"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "code"
+                          ],
+                          "additionalProperties": {}
+                        }
+                      },
+                      "required": [
+                        "error"
+                      ],
+                      "additionalProperties": {}
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "421": {
+            "description": "Our key does not open the request"
+          },
+          "427": {
+            "description": "The form is over; its words, locked, as base64 text"
+          },
+          "432": {
+            "description": "The signature does not match"
+          }
+        }
+      }
+    },
     "/api/hooks/razorpay": {
       "post": {
         "summary": "Razorpay's webhook: payments and refunds",

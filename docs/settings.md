@@ -89,6 +89,7 @@ Set with `wrangler secret put` in each environment (docs/provisioning.md); never
 - `IP_HASH_SALT`
 - `LEAD_WEBHOOK_URL`
 - `MESSAGING_ALLOWLIST`
+- `META_APP_SECRET`
 - `META_AUDIENCE_ID`
 - `META_AUDIENCE_TOKEN`
 - `META_CAPI_TOKEN`
@@ -111,6 +112,7 @@ Set with `wrangler secret put` in each environment (docs/provisioning.md); never
 - `URGENT_WEBHOOK_URL`
 - `VAPID_PRIVATE_KEY`
 - `VAPID_PUBLIC_KEY`
+- `WHATSAPP_FORM_PRIVATE_KEY`
 - `WHATSAPP_STAGING_NUMBERS`
 - `WHATSAPP_STAGING_TOKEN`
 - `YOUCAM_API_KEY`

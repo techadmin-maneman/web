@@ -221,6 +221,14 @@ describe("a test phone's messages, in production", () => {
     expect((await delivery())?.delivered_at).not.toBeNull();
   });
 
+  it("are read by nobody where MSG91 does not say who sent one", async () => {
+    const { direction: _direction, ...event } = inbound({ text: "482913 is your Mane Man code" });
+    await deliver(event);
+    expect(handed).toHaveLength(1);
+    expect(JSON.stringify(handed)).not.toContain("482913");
+    expect((await chats()).results).toEqual([]);
+  });
+
   it("are answered as taken though staging is down, and stay here where no phones are named", async () => {
     staging = () => Promise.reject(new Error("down"));
     expect((await deliver(inbound({ text: "Hi" }))).status).toBe(204);

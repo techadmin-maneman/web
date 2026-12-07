@@ -131,7 +131,8 @@ function careRecords(db: D1Database, personId: string): D1PreparedStatement[] {
       .bind(personId),
     db
       .prepare(
-        `UPDATE conversations SET mobile_e164 = ${goneNumberSql("erased")}, language = NULL, menu_sent = NULL
+        `UPDATE conversations SET mobile_e164 = ${goneNumberSql("erased")}, language = NULL, menu_sent = NULL,
+           asked_for_person_at = NULL
          WHERE person_id = ?1`,
       )
       .bind(personId),

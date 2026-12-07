@@ -572,7 +572,7 @@ export const job = localised({
   booking: {
     title: "Booking",
     bookedVia: "Booked via",
-    via: { app: "App", site: "Website", ops: "Ops" },
+    via: { app: "App", site: "Website", whatsapp: "WhatsApp", ops: "Ops" },
     payment: "Payment",
   },
   // What the hair system step says of the piece paid for.

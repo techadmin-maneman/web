@@ -3,6 +3,7 @@
 // all the same, and once Care have the chat the menu leaves it to them. Someone with a visit or a payment, or one of our
 // technicians, never sees it.
 
+import { isPersonName } from "@maneman/web-kit/names";
 import { PUBLIC_ORIGIN, type EnvironmentName } from "../../config/environments.ts";
 import type { MessagingSettings } from "../../config/settings.ts";
 import {
@@ -19,6 +20,7 @@ import {
 import type { CareHours } from "../../policy/care-hours.ts";
 import { isMessageHeldBack } from "../../policy/staging-test-records.ts";
 import {
+  cameFor,
   careHoursWords,
   languageChosen,
   MENU_MOST_A_DAY,
@@ -40,6 +42,11 @@ export interface MenuContext {
   readonly messagingSettings: MessagingSettings;
   readonly careHours: () => Promise<CareHours>;
   readonly menuOn: () => Promise<boolean>;
+  /** The booking form inside WhatsApp and the token to send it with; null where there is none for them. */
+  readonly bookingForm: (
+    mobileE164: string,
+    language: ChatLanguage,
+  ) => Promise<{ readonly id: string; readonly token: string } | null>;
 }
 
 /** What the menu makes of a message from someone it is for. */
@@ -57,6 +64,9 @@ interface Sender {
   readonly test_record: number;
   readonly language: ChatLanguage | null;
   readonly with_care: number;
+  readonly menu_sent: string | null;
+  /** What they last wrote; null where they last pressed a button, or never wrote. */
+  readonly last_words: string | null;
 }
 
 /** Who is writing: whether they are a client or a technician, and how their chat stands. */
@@ -65,7 +75,9 @@ const senderOf = (db: D1Database, mobileE164: string) =>
     .prepare(
       `SELECT (holder.client_since IS NOT NULL OR linked.client_since IS NOT NULL OR t.id IS NOT NULL) AS known,
          (COALESCE(holder.test_record, 0) = 1 OR COALESCE(linked.test_record, 0) = 1) AS test_record,
-         c.language, COALESCE(${careHaveIt("c")}, 0) AS with_care
+         c.language, c.menu_sent, COALESCE(${careHaveIt("c")}, 0) AS with_care,
+         (SELECT CASE WHEN m.menu IS NULL THEN m.text END FROM chat_messages m
+            WHERE m.conversation_id = c.id AND m.direction = 'in' ORDER BY m.sent_at DESC LIMIT 1) AS last_words
        FROM (SELECT ?1 AS mobile_e164) n
          LEFT JOIN conversations c ON c.mobile_e164 = n.mobile_e164
          LEFT JOIN people linked ON linked.id = c.person_id
@@ -88,10 +100,11 @@ export async function menuTurn(
   const { mobileE164 } = written;
   if (isMessageHeldBack(settings, { automatic: true, testRecord: sender.test_record === 1, mobileE164 })) return null;
   const withCare = sender.with_care === 1;
-  const press = pressOf(written, withCare);
+  const press = pressOf(written, { withCare, menuSent: sender.menu_sent !== null });
+  const reason = cameFor(press === null ? written.text : sender.last_words);
   return {
     press,
-    answer: menuAnswer({ press, language: sender.language, withCare }),
+    answer: menuAnswer({ press, language: sender.language, withCare, cameFor: reason }),
     language: languageChosen(press) ?? sender.language,
   };
 }
@@ -126,17 +139,66 @@ async function messageOf(
   return { text: words[answer], buttons: { kind: "link", title: words.buttons[answer], url } };
 }
 
+/** Book's answer as the form inside WhatsApp, with their name filled in; null where there is no form for them. */
+async function formMessage(
+  context: MenuContext,
+  { mobileE164, name }: { readonly mobileE164: string; readonly name: string | null },
+  language: ChatLanguage,
+): Promise<ButtonsMessage | null> {
+  const form = await context.bookingForm(mobileE164, language);
+  if (form === null) return null;
+  const { book, onComputer, buttons } = MENU_WORDS[language];
+  const page = `${PUBLIC_ORIGIN[context.environment]}${MENU_PAGES.book}`.replace(/^https?:\/\//, "");
+  const text = `${book}\n${onComputer.replace("{page}", page)}`;
+  const known = name !== null && isPersonName(name) ? name.trim() : "";
+  const opens = { formId: form.id, token: form.token, screen: "AREA", data: { name: known } };
+  return { text, buttons: { kind: "form", title: buttons.book, ...opens } };
+}
+
+/** Says something in a chat, and keeps it there as automatic. */
+export async function sayInChat(context: MenuContext, mobileE164: string, text: string): Promise<void> {
+  const { db, messaging, messagingSettings } = context;
+  if (messaging.reply === undefined || !messagingSettings.enabled) return;
+  const chat = await db
+    .prepare("SELECT id FROM conversations WHERE mobile_e164 = ?1")
+    .bind(mobileE164)
+    .first<{ id: string }>();
+  if (chat === null) return;
+  const result = await messaging.reply(mobileE164, text);
+  await keepAutoReply(db, { conversationId: chat.id, text, result, at: context.now });
+}
+
+/** One of the menu's messages sent: Book's as its form, or, where WhatsApp refuses that, as the page it opened before. */
+async function send(context: MenuContext, menu: MenuSend): Promise<{ text: string; result: SendResult | undefined }> {
+  const { messaging } = context;
+  const { mobileE164, answer, language } = menu;
+  const form = answer === "book" ? await formMessage(context, menu, language ?? "en") : null;
+  const sent = form === null ? undefined : await messaging.buttons?.(mobileE164, form);
+  if (form !== null && sent?.ok === true) return { text: form.text, result: sent };
+  const { text, picture, buttons } = await messageOf(context, answer, language);
+  const result =
+    buttons === undefined
+      ? await messaging.reply?.(mobileE164, text)
+      : await messaging.buttons?.(mobileE164, { text, buttons, ...(picture === undefined ? {} : { picture }) });
+  return { text, result };
+}
+
+/** One of the menu's messages, to send: to whom, and in which language. */
+interface MenuSend {
+  readonly mobileE164: string;
+  /** Their name on WhatsApp, where it is known. */
+  readonly name: string | null;
+  readonly answer: MenuMessage;
+  readonly language: ChatLanguage | null;
+}
+
 /**
  * Sends one of the menu's messages and keeps it in the chat. Once in a while, so several messages written at once get
  * one answer, and only so many a day.
  */
-export async function sendMenu(
-  context: MenuContext,
-  mobileE164: string,
-  answer: MenuMessage,
-  language: ChatLanguage | null,
-): Promise<void> {
-  const { db, now, messaging } = context;
+export async function sendMenu(context: MenuContext, menu: MenuSend): Promise<void> {
+  const { db, now } = context;
+  const { mobileE164, answer, language } = menu;
   const chat = await db
     .prepare(
       `UPDATE conversations SET menu_sent = ?2, menu_sent_at = ?3
@@ -155,11 +217,7 @@ export async function sendMenu(
     )
     .first<{ id: string }>();
   if (chat === null) return;
-  const { text, picture, buttons } = await messageOf(context, answer, language);
-  const result: SendResult | undefined =
-    buttons === undefined
-      ? await messaging.reply?.(mobileE164, text)
-      : await messaging.buttons?.(mobileE164, { text, buttons, ...(picture === undefined ? {} : { picture }) });
+  const { text, result } = await send(context, menu);
   if (result === undefined) return;
   // A moment after what it answers, so the chat reads in order.
   const at = new Date(now.getTime() + 1);

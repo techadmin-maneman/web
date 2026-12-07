@@ -223,6 +223,7 @@
 }
 
 .composeBox textarea {
+  max-width: none;
   border: 0;
   background: transparent;
   resize: vertical;

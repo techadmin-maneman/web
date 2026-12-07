@@ -3,10 +3,11 @@
 // documents it ("How to receive WhatsApp delivery reports via webhook (new)", msg91.com/help): an outbound report
 // (`direction` "1") whose `eventName` is delivered or read is a receipt for the message its `requestId` names, as our
 // send answered, and one that is failed is WhatsApp refusing it, with its code at the head of `reason`
-// (docs/decisions/0276-a-message-whatsapp-refuses.md); an inbound message (`direction` "0") from `customerNumber` carries its words in `text`, or in the
-// stringified JSON of `content`, `button` (a quick reply, STOP among them) or `messages`; a button of the WhatsApp menu
-// comes as WhatsApp's `interactive` reply (docs/decisions/0375-the-whatsapp-menu.md). Both go to the inbound port every
-// provider feeds (src/domain/messages/inbound.ts).
+// (docs/decisions/0276-a-message-whatsapp-refuses.md); an inbound message (`direction` "0") from `customerNumber`, named
+// `customerName`, carries its words in `text`, or in the stringified JSON of `content`, `button` (a quick reply, STOP
+// among them) or `messages`; a button of the WhatsApp menu comes as WhatsApp's `interactive` reply
+// (docs/decisions/0375-the-whatsapp-menu.md). Both go to the inbound port every provider feeds
+// (src/domain/messages/inbound.ts).
 //
 // Staging has no number of its own, so production hands what the test phones send to staging's hook
 // (src/http/staging-hand-off.ts).
@@ -15,6 +16,7 @@
 // "Authorization: Bearer <token>" (the webhook's headers in MSG91), out of every URL a proxy logs; the body names the
 // chat, so the logger never writes it.
 
+import { FORM_MARK } from "../../config/whatsapp-forms.ts";
 import { webhookRefused, webhookTaken } from "../../domain/platform/hook-alerts.ts";
 import { createRoute, z } from "@hono/zod-openapi";
 import type { App } from "../../http/context.ts";
@@ -30,6 +32,7 @@ const EventSchema = z.looseObject({
   direction: z.union([z.string(), z.number()]).optional(),
   eventName: z.string().optional(),
   customerNumber: z.string().optional(),
+  customerName: z.unknown().optional(),
   requestId: z.string().optional(),
   uuid: z.string().optional(),
   reason: z.string().nullish(),
@@ -104,6 +107,18 @@ function wordsOf(event: Msg91Event): string | undefined {
   );
 }
 
+/**
+ * One of our forms inside WhatsApp, finished, which WhatsApp reports as a message of theirs; what it booked is done
+ * already (./whatsapp-forms.ts), so there are no words in it to file.
+ */
+function isFinishedForm(event: Msg91Event): boolean {
+  const fields = JSON.stringify([event.interactive, event.content, event.button, event.messages]);
+  return (
+    fields.includes("nfm_reply") ||
+    [fields, event.text ?? ""].some((said) => said.includes("flow_token") && said.includes(FORM_MARK))
+  );
+}
+
 /** "919810000001" or "+91 98100 00001" as E.164; null for anything that is not a number. */
 function numberOf(customerNumber: string | undefined): string | null {
   const digits = customerNumber?.replace(/\D/g, "") ?? "";
@@ -132,7 +147,7 @@ function inboundOf(event: Msg91Event): Inbound[] {
     if (status !== "delivered" && status !== "read") return [];
     return [{ kind: "receipt", providerMessageId, read: status === "read" }];
   }
-  if (!isMessage(event)) return [];
+  if (!isMessage(event) || isFinishedForm(event)) return [];
   const text = wordsOf(event);
   const mobileE164 = numberOf(event.customerNumber);
   if (text === undefined || mobileE164 === null) return [];
@@ -143,11 +158,14 @@ function inboundOf(event: Msg91Event): Inbound[] {
       ? null
       : { ctwaClid: ad.ctwa_clid ?? null, sourceId: ad.source_id ?? null, sourceUrl: ad.source_url ?? null };
   const button = pressedIn(event)?.id ?? null;
-  return [{ kind: "message", mobileE164, text, button, providerMessageId: event.uuid ?? first?.id ?? null, referral }];
+  const name = typeof event.customerName === "string" ? event.customerName : null;
+  const providerMessageId = event.uuid ?? first?.id ?? null;
+  return [{ kind: "message", mobileE164, text, button, name, providerMessageId, referral }];
 }
 
 /** A message of a kind nothing here reads, as a picture, is logged by its fields' names alone. */
-const isUnread = (event: Msg91Event): boolean => String(event.direction ?? "") === "0" && inboundOf(event).length === 0;
+const isUnread = (event: Msg91Event): boolean =>
+  isMessage(event) && !isFinishedForm(event) && inboundOf(event).length === 0;
 
 const msg91HookRoute = createRoute({
   method: "post",

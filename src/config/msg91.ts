@@ -1,6 +1,8 @@
 // What sending through MSG91 takes, as the settings read it: WhatsApp through its Business Platform
 // (src/providers/messaging/msg91.ts), and login codes by SMS (src/providers/msg91-sms.ts).
 
+import type { WhatsappFormSettings } from "./whatsapp-forms.ts";
+
 export interface Msg91Settings {
   /** MSG91's API key, sent as the `authkey` header. */
   readonly authKey: string;
@@ -13,6 +15,8 @@ export interface Msg91Settings {
    * else (src/http/staging-hand-off.ts).
    */
   readonly staging?: { readonly numbers: readonly string[]; readonly token: string } | null;
+  /** The forms inside WhatsApp (src/routes/hooks/whatsapp-forms.ts); null while either of their secrets is missing. */
+  readonly forms?: WhatsappFormSettings | null;
 }
 
 export interface Msg91SmsSettings {

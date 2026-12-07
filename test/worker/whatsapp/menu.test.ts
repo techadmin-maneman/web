@@ -108,7 +108,7 @@ const chat = () =>
 
 const texts = () => sent.map(({ text }) => text.split("\n")[0]);
 
-const careReplies = async (time: string) => {
+const careReplies = async (time: string, state = "waiting") => {
   const { id } = (await chat()) ?? { id: "" };
   const at = indiaInstant(DAY, time).toISOString();
   await env.DB.batch([
@@ -116,11 +116,14 @@ const careReplies = async (time: string) => {
       `INSERT INTO chat_messages (id, conversation_id, direction, author, text, sent_at, created_at, delivery)
        VALUES (?1, ?2, 'out', 'asha@maneman.in', 'Hello', ?3, ?3, 'sent')`,
     ).bind(crypto.randomUUID(), id, at),
-    env.DB.prepare("UPDATE conversations SET state = 'waiting', last_message_at = ?2 WHERE id = ?1").bind(id, at),
+    env.DB.prepare("UPDATE conversations SET state = ?3, last_message_at = ?2 WHERE id = ?1").bind(id, at, state),
   ]);
 };
 
-const closes = () => env.DB.prepare("UPDATE conversations SET state = 'closed'").run();
+const closes = (time = "11:59") =>
+  env.DB.prepare("UPDATE conversations SET state = 'closed', closed_at = ?1")
+    .bind(indiaInstant(DAY, time).toISOString())
+    .run();
 
 beforeEach(async () => {
   captureLogs();
@@ -259,6 +262,49 @@ describe("the WhatsApp menu", () => {
     await closes();
     await writes("12:00", "Hi again");
     expect(texts().slice(2)).toEqual([MENU]);
+  });
+
+  it("leaves to Care what answers them where they wrote in a chat they had closed", async () => {
+    await writes("11:00", "Hi");
+    await presses("11:01", "menu_english", "English");
+    await closes("11:30");
+    await careReplies("12:00", "closed");
+    await writes("12:05", "Yes please");
+    await writes("12:06", "Tomorrow works");
+    expect(sent).toHaveLength(2);
+    expect(await chat()).toMatchObject({ state: "open" });
+    // Closed again, the menu answers.
+    await closes("12:30");
+    await writes("13:00", "Hi");
+    await writes("13:05", "Anyone?");
+    expect(texts().slice(2)).toEqual([MENU, MENU]);
+  });
+
+  it("takes a button's words written before it sent any as words, for Care to see", async () => {
+    await writes("11:00", "Book consultation");
+    expect(texts()).toEqual([WELCOME]);
+    expect(await chat()).toMatchObject({ state: "open", last_inbound_at: indiaInstant(DAY, "11:00").toISOString() });
+  });
+
+  it.each([
+    ["Hi, I’d like to book a consultation. (code M7K2Q9XP)", "60 minutes at your home, completely free."],
+    ["Hi, I’d like to see my new look.", "See yourself with a full head of hair."],
+    ["Book consultation", "60 minutes at your home, completely free."],
+  ])("answers what someone came for once they choose a language: %s", async (text, answer) => {
+    await writes("11:00", text);
+    await presses("11:01", "menu_english", "English");
+    expect(texts()).toEqual([WELCOME, answer]);
+    // The language pressed again shows the menu; the same words again, what they came for.
+    await presses("11:02", "menu_english", "English");
+    await writes("11:03", text);
+    expect(texts().slice(2)).toEqual([MENU, answer]);
+  });
+
+  it("shows the menu to someone who came for something, and then wrote something else", async () => {
+    await writes("11:00", "Hi, I’d like to book a consultation.");
+    await writes("11:01", "Do you come to Sector 52?");
+    await presses("11:02", "menu_english", "English");
+    expect(texts().at(-1)).toBe(MENU);
   });
 
   it("leaves a closed chat closed when a button in it is pressed", async () => {
@@ -450,21 +496,32 @@ describe("the WhatsApp menu in the Care inbox", () => {
     expect(await listed()).toMatchObject([{ last_line: "Hi", asked_for_person: false }]);
   });
 
-  it("shows the button pressed as the last line of a chat with no words in it", async () => {
-    await writes("11:00", "Talk to us");
-    expect(await listed()).toMatchObject([{ last_line: "Talk to us", asked_for_person: true }]);
+  it("shows no words as the last line of a chat of buttons alone", async () => {
+    await presses("11:00", "menu_talk", "Talk to us");
+    expect(await listed()).toMatchObject([{ last_line: null, asked_for_person: true }]);
   });
 
   it("keeps nothing of what someone erased pressed, or the language they chose", async () => {
     await insertPerson("p1", MOBILE, "Arjun Mehta");
     await writes("11:00", "Hi");
     await presses("11:01", "menu_hindi", "हिंदी");
+    await presses("11:02", "menu_talk", "हमसे बात करें");
     await eraseByMobile(MOBILE);
     const { results } = await env.DB.prepare(
-      `SELECT m.text, m.menu, c.language, c.menu_sent FROM chat_messages m
+      `SELECT m.text, m.menu, c.language, c.menu_sent, c.asked_for_person_at FROM chat_messages m
          JOIN conversations c ON c.id = m.conversation_id`,
     ).all();
-    expect(results).toEqual(Array(4).fill({ text: null, menu: null, language: null, menu_sent: null }));
+    const nothing = { text: null, menu: null, language: null, menu_sent: null, asked_for_person_at: null };
+    expect(results).toEqual(Array(6).fill(nothing));
+    // What is left in the inbox reads as an erased client's chat does: no words, and no buttons.
+    expect((await opened()).items.map(({ kind, text }) => [kind, text])).toEqual([
+      ["in", null],
+      ["out", null],
+      ["in", null],
+      ["out", null],
+      ["in", null],
+      ["out", null],
+    ]);
   });
 
   it("counts a chat of buttons alone in none of Care's figures", async () => {

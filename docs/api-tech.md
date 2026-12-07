@@ -9621,6 +9621,7 @@ One of the client's try-on looks, under the card's own unlock, never cached
           "enum": [
             "app",
             "site",
+            "whatsapp",
             "ops"
           ]
         },

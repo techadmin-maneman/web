@@ -74,7 +74,12 @@
 
 /* A row of our automatic messages, folded into one line, and its way open. */
 .autoRun {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   align-self: center;
+  justify-content: center;
+  column-gap: var(--sp-4);
   font-size: var(--fs-13);
   color: var(--ui-text-muted);
   text-align: center;
@@ -115,6 +120,7 @@
 
 .theirs {
   align-self: flex-start;
+  align-items: flex-start;
 }
 
 .ours {
@@ -126,6 +132,7 @@
   padding: var(--sp-8) var(--sp-12);
   border: var(--hairline) solid var(--ui-line);
   background: var(--ui-raised);
+  overflow-wrap: anywhere;
 }
 
 /* A note for the team: not a message, so no bubble; a rule at its left across the chat, who and when above it. */
@@ -163,4 +170,8 @@
 .failed {
   font-size: var(--fs-13);
   color: var(--status-error);
+}
+
+.ours :is(.when, .failed) {
+  text-align: right;
 }

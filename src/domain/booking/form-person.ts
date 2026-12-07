@@ -20,7 +20,8 @@ export async function personWithMobile(db: D1Database, mobile: string): Promise<
 
 /**
  * The person with this number, new or known, the consent they gave, on the page they gave it, and their agreement to
- * the terms and the privacy policy, which every form that books asks for. A person we know keeps their name: a form
+ * the terms and the privacy policy, which every form that books asks for. Its record names three places alone, so one
+ * given inside WhatsApp is kept as the site's, whose words it is. A person we know keeps their name: a form
  * anyone can fill in with a number never renames the one it belongs to.
  */
 export function formPerson(
@@ -33,7 +34,9 @@ export function formPerson(
     purpose: "whatsapp_visits" | "contact";
     notice: string;
     source: ConsentSource;
-    ipHash: string;
+    ipHash: string | null;
+    /** The form showed the terms beside its button; the waitlist inside WhatsApp, which books nothing, does not. */
+    agreesToTerms?: boolean;
     now: Date;
   },
 ): FormPerson {
@@ -64,5 +67,5 @@ export function formPerson(
     ipHash: input.ipHash,
     at,
   });
-  return { id, statements: [person, consent.statement, terms] };
+  return { id, statements: [person, consent.statement, ...(input.agreesToTerms === false ? [] : [terms])] };
 }

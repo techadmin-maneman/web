@@ -33,7 +33,7 @@ function messages(): { where: string; text: string }[] {
 /** Each template in the alerts' own words (src/config/alert-words.ts), with the values it fills in left out. */
 function templates(): { where: string; text: string }[] {
   const file = "src/config/alert-words.ts";
-  const source = readFileSync(file, "utf8");
+  const [, source = ""] = readFileSync(file, "utf8").split("export const ALERT_WORDS");
   const starts = [...source.matchAll(/^ {2}([a-z_0-9]+): /gm)];
   return starts.map((start, index) => {
     const end = starts[index + 1]?.index ?? source.length;

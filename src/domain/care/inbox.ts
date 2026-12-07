@@ -94,7 +94,7 @@ interface ConversationRow {
   readonly last_message_at: string;
   /** Whether they asked for a person, with Talk to us, and wait on one still. */
   readonly asked_for_person: boolean;
-  /** The last thing said in the chat, ours or theirs, or else pressed; null where only our automatic messages went. */
+  /** The last thing said in the chat, ours or theirs; null where there are only our automatic messages and presses. */
   readonly last_line: string | null;
   /** When the client last wrote, unanswered since; null when nothing waits on us. */
   readonly waiting_since: string | null;
@@ -234,11 +234,8 @@ export async function listConversations(
          (SELECT n.name FROM care_names n WHERE n.email = o.email) AS care_name, t.id AS technician_id,
          t.name AS technician_name, c.last_message_at, c.opened_at, c.asked_for_person_at,
          c.last_inbound_at,
-         COALESCE(
-           (SELECT m.text FROM chat_messages m WHERE m.conversation_id = c.id AND m.direction <> 'note'
-              AND m.author <> ?4 AND m.menu IS NULL ORDER BY m.sent_at DESC LIMIT 1),
-           (SELECT m.text FROM chat_messages m WHERE m.conversation_id = c.id AND m.direction = 'in'
-              ORDER BY m.sent_at DESC LIMIT 1)) AS last_line,
+         (SELECT m.text FROM chat_messages m WHERE m.conversation_id = c.id AND m.direction <> 'note'
+            AND m.author <> ?4 AND m.menu IS NULL ORDER BY m.sent_at DESC LIMIT 1) AS last_line,
          (SELECT MAX(m.sent_at) FROM chat_messages m WHERE m.conversation_id = c.id AND m.direction = 'out'
             AND m.author <> ?4 AND COALESCE(m.delivery, 'sent') = 'sent') AS last_reply_at
        FROM conversations c LEFT JOIN people p ON p.id = c.person_id LEFT JOIN care_owners o ON o.person_id = c.person_id

@@ -5420,6 +5420,54 @@ MSG91's WhatsApp webhook: delivery reports for the messages we sent, and the mes
 }
 ```
 
+### POST /api/hooks/whatsapp-forms
+
+Our forms inside WhatsApp: each press, signed and locked by WhatsApp, answered with the form's next screen
+
+**200**: The next screen, locked, as base64 text
+
+**404**: not_found: the forms are not switched on (no META_APP_SECRET or WHATSAPP_FORM_PRIVATE_KEY)
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**421**: Our key does not open the request
+
+**427**: The form is over; its words, locked, as base64 text
+
+**432**: The signature does not match
+
 ### POST /api/hooks/razorpay
 
 Razorpay's webhook: payments and refunds

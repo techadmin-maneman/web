@@ -74,6 +74,7 @@ import { registerDevClock } from "./routes/dev-clock.ts";
 import { DEV_CLOCK_HEADER, followDevClock } from "./lib/dev-clock.ts";
 import { registerEvolutionHook } from "./routes/hooks/evolution.ts";
 import { registerMsg91Hook } from "./routes/hooks/msg91.ts";
+import { registerWhatsappFormsHook } from "./routes/hooks/whatsapp-forms.ts";
 import { registerRazorpayHook } from "./routes/hooks/razorpay.ts";
 import { registerFrappeHook } from "./routes/hooks/frappe.ts";
 import { registerStopMessages } from "./routes/public/stop-messages.ts";
@@ -140,6 +141,7 @@ const SURFACE_ROUTES: Readonly<Record<Surface, readonly ((app: App) => void)[]>>
     // Webhooks sit on the public host.
     registerEvolutionHook,
     registerMsg91Hook,
+    registerWhatsappFormsHook,
     registerRazorpayHook,
     registerFrappeHook,
   ],

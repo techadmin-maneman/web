@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { BOOKING_FORMS } from "../../../src/config/whatsapp-forms.ts";
 import { validateStaticConfig } from "../../../src/guard.ts";
 import { STUBS, SETTINGS, ZOHO_BOOKS, production, stagingBase, problemsOf } from "./guard-fixtures.ts";
 
@@ -357,6 +358,7 @@ describe("validateStaticConfig: MSG91", () => {
       integratedNumber: "919800000000",
       webhookToken: null,
       staging: null,
+      forms: null,
     });
     expect(config.settings.messaging.evolution).toBeNull();
   });
@@ -371,6 +373,18 @@ describe("validateStaticConfig: MSG91", () => {
     ]);
     for (const name of ["WHATSAPP_STAGING_NUMBERS", "WHATSAPP_STAGING_TOKEN"])
       expect(read(without(phones, [name]))).toBeNull();
+  });
+
+  it("reads what the forms inside WhatsApp need, and starts without them until both secrets are set", () => {
+    const secrets = { WHATSAPP_FORM_PRIVATE_KEY: "our half of the lock", META_APP_SECRET: "the app's secret" };
+    const read = (env: object) => validateStaticConfig({ ...production, ...msg91, ...env }).settings.messaging.msg91;
+    expect(read(secrets)?.forms).toEqual({
+      privateKey: "our half of the lock",
+      appSecret: "the app's secret",
+      booking: BOOKING_FORMS.production,
+    });
+    for (const name of ["WHATSAPP_FORM_PRIVATE_KEY", "META_APP_SECRET"])
+      expect(read(without(secrets, [name]))?.forms).toBeNull();
   });
 
   it("requires both while MSG91 sends, and the number with its country code", () => {
