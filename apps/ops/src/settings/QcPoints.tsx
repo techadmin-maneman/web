@@ -13,7 +13,7 @@ import { Panel } from "@maneman/ui/Panel";
 import { ChoiceRow, TextRow } from "@maneman/ui/RecordRows";
 import { RowHead } from "@maneman/ui/RowHead";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
-import { RowOpener, Table } from "@maneman/ui/Table";
+import { columnWidth, RowOpener, Table } from "@maneman/ui/Table";
 import { Toast } from "@maneman/ui/Toast";
 import { useLiveLoad } from "@maneman/ui/useLoad";
 import { errorText } from "@maneman/web-kit/refusal";
@@ -158,7 +158,9 @@ export function QcPoints() {
         <thead>
           <tr>
             <th scope="col">{copy.columns.name}</th>
-            <th scope="col">{copy.columns.checked}</th>
+            <th scope="col" className={columnWidth("short")}>
+              {copy.columns.checked}
+            </th>
           </tr>
         </thead>
         <tbody>

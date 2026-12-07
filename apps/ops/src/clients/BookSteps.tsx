@@ -5,6 +5,7 @@
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
 import { ChoiceCard } from "@maneman/ui/ChoiceCard";
+import { classes } from "@maneman/ui/classes";
 import { DateStrip } from "@maneman/ui/DateStrip";
 import { InlineMessage } from "@maneman/ui/InlineMessage";
 import { TimeChoice, type TimePeriod } from "@maneman/ui/TimeChoice";
@@ -14,6 +15,7 @@ import { isAFitting } from "@rules/config/visit-types.ts";
 import { type Reading } from "./book-availability.ts";
 import { addDays, dayClock, shortDate, weekdayDate } from "@maneman/web-kit/dates";
 import { type VisitAvailability } from "../api.ts";
+import { useIsPhone } from "../lib/media.ts";
 import styles from "./visit-dialog.module.css";
 import { Choose } from "./book-choices.tsx";
 import { CHOICES, copy, kindOf, STRIP_DAYS, type Choice, type Picked, type slotOf } from "./book-slot.ts";
@@ -21,7 +23,7 @@ import { CHOICES, copy, kindOf, STRIP_DAYS, type Choice, type Picked, type slotO
 type Day = VisitAvailability["days"][number];
 
 /** The fortnight before the one shown, and the one after. */
-export function StripButtons(props: {
+function StripButtons(props: {
   readonly busy: boolean;
   readonly from: string | undefined;
   readonly firstDay: string | undefined;
@@ -133,13 +135,29 @@ function periodsOf(day: Day | undefined): TimePeriod[] {
   }));
 }
 
-/** When and with whom: the day, from the strip; its time, under its part of the day; and the technician. */
+/** The fortnight's days, each with how many starts are free; none can be chosen while the booking is sent. */
+const stripDays = (offered: VisitAvailability, busy: boolean) =>
+  offered.days.map((each) => ({
+    date: each.date,
+    weekday: shortDate(each.date).split(" ")[0] ?? "",
+    number: String(Number(each.date.slice(8))),
+    label: `${weekdayDate(each.date)}, ${copy.free(each.starts.length)}`,
+    open: each.starts.length > 0 && !busy,
+    note: copy.free(each.starts.length),
+  }));
+
+/**
+ * When and with whom: the day, from the strip, with the buttons that move it; its time, under its part of the day; and
+ * the technician.
+ */
 export function WhenAndWho({
   offered,
   slot,
   chosen,
   busy,
   reading,
+  from,
+  onFrom,
   onPick,
 }: {
   offered: VisitAvailability;
@@ -153,68 +171,71 @@ export function WhenAndWho({
    * they dim and it is said.
    */
   reading: Reading;
+  /** The first day asked for, before the strip moved, and moving it. */
+  from: string | undefined;
+  onFrom: (from: string | undefined) => void;
   onPick: (next: Partial<Picked>) => void;
 }) {
   const { day, technicians, technician } = slot;
+  const dimmed = reading.slow && styles.finding;
+  // A fortnight's squares, a week to a row, are too narrow on a phone for a day's word: there they scroll, as the
+  // app's do.
+  const phone = useIsPhone();
   return (
     <>
       <VisuallyHidden role="status">{reading.slow ? copy.loading : ""}</VisuallyHidden>
-      <div inert={reading.finding} className={reading.slow ? styles.finding : undefined}>
-        <section className={styles.section} aria-labelledby="book-day">
+      <section className={styles.section} aria-labelledby="book-day">
+        {/* The buttons that move the strip stay live through its read, so the one pressed keeps the focus. */}
+        <div inert={reading.finding} className={classes(styles.read, dimmed)}>
           <Step id="book-day" number={2} name={copy.day} />
           <DateStrip
             name="book-day"
             labelledBy="book-day"
-            days={offered.days.map((each) => ({
-              date: each.date,
-              weekday: shortDate(each.date).split(" ")[0] ?? "",
-              number: String(Number(each.date.slice(8))),
-              label: `${weekdayDate(each.date)}, ${copy.free(each.starts.length)}`,
-              open: each.starts.length > 0 && !busy,
-              note: copy.free(each.starts.length),
-            }))}
+            days={stripDays(offered, busy)}
+            scrolls={phone}
             chosen={day?.date ?? null}
             onChoose={(date) => {
               onPick({ date, start: undefined, window: undefined });
             }}
           />
-        </section>
-        <section className={styles.section} aria-labelledby="book-time">
-          <Step id="book-time" number={3} name={copy.time} />
-          {day === undefined ? (
-            <p className={styles.note}>{copy.noDays}</p>
-          ) : (
-            <>
-              <TimeChoice
-                name="book-time"
-                labelledBy="book-time"
-                periods={periodsOf(day)}
-                chosen={chosen}
-                fullWord={copy.full}
-                takenWord={copy.taken}
-                onChoose={(start) => {
-                  onPick({ start });
-                }}
-              />
-              <Choose
-                label={copy.technician}
-                value={technician}
-                options={[
-                  { value: "", label: copy.anyone },
-                  ...technicians.map((each) => ({
-                    value: each.id,
-                    label: copy.withDrive(each.name, each.added_drive_minutes),
-                  })),
-                ]}
-                busy={busy}
-                onChoose={(next) => {
-                  onPick({ technician: next });
-                }}
-              />
-            </>
-          )}
-        </section>
-      </div>
+        </div>
+        <StripButtons busy={busy} from={from} firstDay={offered.days[0]?.date} onFrom={onFrom} />
+      </section>
+      <section inert={reading.finding} className={classes(styles.section, dimmed)} aria-labelledby="book-time">
+        <Step id="book-time" number={3} name={copy.time} />
+        {day === undefined ? (
+          <p className={styles.note}>{copy.noDays}</p>
+        ) : (
+          <>
+            <TimeChoice
+              name="book-time"
+              labelledBy="book-time"
+              periods={periodsOf(day)}
+              chosen={chosen}
+              fullWord={copy.full}
+              takenWord={copy.taken}
+              onChoose={(start) => {
+                onPick({ start });
+              }}
+            />
+            <Choose
+              label={copy.technician}
+              value={technician}
+              options={[
+                { value: "", label: copy.anyone },
+                ...technicians.map((each) => ({
+                  value: each.id,
+                  label: copy.withDrive(each.name, each.added_drive_minutes),
+                })),
+              ]}
+              busy={busy}
+              onChoose={(next) => {
+                onPick({ technician: next });
+              }}
+            />
+          </>
+        )}
+      </section>
     </>
   );
 }

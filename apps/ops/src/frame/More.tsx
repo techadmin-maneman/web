@@ -3,7 +3,6 @@
 // and the way out, as the redesign draws them under "You".
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
-import { GLYPHS } from "@maneman/brand/icons";
 import { Initials } from "@maneman/ui/Initials";
 import { Stack } from "@maneman/ui/Layout";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
@@ -91,7 +90,14 @@ export function MoreScreen() {
                 chevron
               />
             ))}
-            {settings && <ListRow to={settingsPath(setting)} icon={GLYPHS.sliders} title={shell.settings} chevron />}
+            {settings && (
+              <ListRow
+                to={settingsPath(setting)}
+                icon={ACTION_ICONS.slidersHorizontal}
+                title={shell.settings}
+                chevron
+              />
+            )}
           </Group>
         );
       })}

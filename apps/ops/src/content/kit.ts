@@ -1,10 +1,11 @@
+import { keptWhole } from "@maneman/web-kit/kept-whole";
 // The kit's words (../kit/KitScreen.tsx): the names of the shared parts and an example of each state. Local builds
 // alone carry the page.
 
 export const kit = {
   title: "The kit",
   buttons: "Buttons and links",
-  button: (variant: string, size: string) => `${variant} · ${size}`,
+  button: (variant: string, size: string) => keptWhole(`${variant} · ${size}`),
   disabled: "Disabled",
   busy: "Busy",
   rowButton: "Row button",
@@ -40,16 +41,16 @@ export const kit = {
   failed: "Couldn’t load this.",
   retry: "Try again",
   labels: "Type and labels",
-  textStyle: (style: string) => `${style}: Mane Man 2,450`,
+  textStyle: (style: string) => keptWhole(`${style}: Mane Man 2,450`),
   caps: "A label",
   badge: "Prepaid",
   frames: "Frames",
   tabs: "Tabs",
-  tab: (index: number) => `Tab ${String(index)}`,
+  tab: (index: number) => keptWhole(`Tab ${String(index)}`),
   panel: "A panel",
   column: "Column",
   figure: "Figure",
-  cell: (row: number) => `Row ${String(row)}`,
+  cell: (row: number) => keptWhole(`Row ${String(row)}`),
   disclosure: "A fold",
   openDrawer: "Open the drawer",
   openSheet: "Open the question",
@@ -107,7 +108,7 @@ export const kit = {
     { name: "Dispatch", count: 3 },
     { name: "Clients", count: 0 },
   ] as const,
-  picker: (city: string) => `City: ${city}`,
+  picker: (city: string) => keptWhole(`City: ${city}`),
   pickerGroups: ["Stores", "Kits"] as const,
   pickerDetails: ["2 low", "1 below zero"] as const,
   rows: [

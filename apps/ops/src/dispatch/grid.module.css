@@ -10,6 +10,13 @@
   font-size: var(--fs-13);
 }
 
+/* At a desk, the technician's column is as wide as the prototype's week draws it, so a name stays on one line. */
+@media (min-width: 1024px) {
+  .grid {
+    --local-tech: var(--ops-column-person);
+  }
+}
+
 .corner,
 .tech {
   width: var(--local-tech);
@@ -241,10 +248,21 @@
   margin-top: var(--sp-4);
 }
 
+/* At the scrolling board's top edge short of a desk, so its ring is drawn inside it. */
+.dayMap:focus-visible {
+  outline-offset: var(--focus-inset);
+}
+
 /* The key beneath the board: each kind of block's edge, and each state a block may wear. */
+/* The week's key keeps to what its region shows, wrapping there and staying put as the board scrolls sideways; as wide
+   as the table, its last keys would stand past the region's edge. */
 .legend {
+  position: sticky;
+  left: 0;
+  max-width: 100cqi;
   caption-side: bottom;
-  padding: var(--sp-12) 0 0;
+  /* In from the board's edges as its notes are, so the first key's edge never lies on the board's. */
+  padding: var(--sp-12) var(--note-inset);
   text-align: left;
 }
 

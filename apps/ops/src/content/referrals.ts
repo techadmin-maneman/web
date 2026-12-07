@@ -2,18 +2,19 @@
 
 import { quantity } from "@maneman/web-kit/figures";
 import { changed, FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
+import { keptWhole } from "@maneman/web-kit/kept-whole";
 
 export const referrals = {
   title: "Referrals",
   queue: {
     title: "Held for review",
     /** Beside the page's title: the grants waiting on a decision. */
-    heldCount: (count: number) => `${quantity(count)} held for review`,
+    heldCount: (count: number) => keptWhole(`${quantity(count)} held for review`),
     /** The design writes "Rohit Malhotra → Vikram Sethi"; each name is a way to that client's page. */
     arrow: "→",
     /** How long the grant has waited, as the design writes it: "3 days held", "1 day held", "5 hours held". */
     held: (count: number, unit: "hour" | "day") =>
-      count === 0 ? "Held under an hour" : `${String(count)} ${unit}${count === 1 ? "" : "s"} held`,
+      keptWhole(count === 0 ? "Held under an hour" : `${String(count)} ${unit}${count === 1 ? "" : "s"} held`),
     /** The rule the grant met, in the order docs/prompts/phase2-backend.md states them. */
     signals: {
       shared_address: "Same address",

@@ -9,7 +9,7 @@ import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { Panel } from "@maneman/ui/Panel";
 import { buttonLook } from "@maneman/ui/Button";
 import { StatTile, StatTiles, type StatTone } from "@maneman/ui/StatTile";
-import type { ReactNode } from "react";
+import type { ReactElement, ReactNode } from "react";
 import { today as copy } from "../content/today.ts";
 import { OpsLink } from "../frame/Shell.tsx";
 import { useMayCall } from "../lib/access.ts";
@@ -20,7 +20,7 @@ import styles from "./today.module.css";
 interface Figure {
   readonly label: string;
   /** Null while it is read: its tile holds its room. */
-  readonly value: number | string | null;
+  readonly value: number | string | ReactElement | null;
   /** Where the figure is acted on; a person who may not open it is not shown the figure. */
   readonly page: Page;
   /** The tone a count above nought takes. */
@@ -71,7 +71,8 @@ export interface AsideRow {
   readonly key: string;
   /** A time, a count, or what the row is. */
   readonly lead: string;
-  readonly title: string;
+  /** What the row is about; NoValue where it names nothing. */
+  readonly title: ReactNode;
   readonly meta?: string;
   readonly state?: { readonly words: string; readonly tone: BadgeTone };
   readonly to?: string;

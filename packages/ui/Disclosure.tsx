@@ -3,7 +3,7 @@
 // entries each a row with a plus that turns to a minus when open; the site's Astro pages draw their own details element
 // in it, with its classes.
 
-import { ICON_STROKE, ICONS } from "@maneman/brand/icons";
+import { GLYPHS, ICON_STROKE, ICONS } from "@maneman/brand/icons";
 import type { ReactNode } from "react";
 import { classes } from "./classes.ts";
 import styles from "./disclosure.module.css";
@@ -66,7 +66,7 @@ export function DisclosureSign({ size = 17 }: { readonly size?: number }) {
       aria-hidden="true"
     >
       <path d={ICONS.minus} />
-      <path className={styles.upright} d="M12 6 V18" />
+      <path className={styles.upright} d={GLYPHS.upright} />
     </svg>
   );
 }

@@ -11,7 +11,7 @@ import { Button } from "@maneman/ui/Button";
 import { CodeField } from "@maneman/ui/CodeField";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { indiaDate, shortDate } from "@maneman/web-kit/dates";
-import { mobileDigits } from "@maneman/web-kit/mobile";
+import { formatMobileField, mobileDigits } from "@maneman/web-kit/mobile";
 import { useState, type ReactNode } from "react";
 import { api, type Answer, type NumberChange, type Profile } from "../api.ts";
 import { login, profile } from "../content.ts";
@@ -168,7 +168,7 @@ function StartChange({
             className={styles.numberField}
             prefix={copy.prefix}
             placeholder={copy.placeholder}
-            value={typed}
+            value={formatMobileField(typed)}
             onChange={(event) => {
               onTyped(event.target.value);
             }}

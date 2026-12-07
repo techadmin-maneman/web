@@ -10,7 +10,7 @@ import { Button, RowButton } from "@maneman/ui/Button";
 import { Field, Select } from "@maneman/ui/Field";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Panel } from "@maneman/ui/Panel";
-import { Table, TableScroll } from "@maneman/ui/Table";
+import { columnWidth, Table, TableScroll } from "@maneman/ui/Table";
 import { Narrowing, SortHeads, TableEnd } from "@maneman/ui/TableTools";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
@@ -18,7 +18,7 @@ import { useLoad } from "@maneman/ui/useLoad";
 import { fullMonth, shortDate } from "@maneman/web-kit/dates";
 import { rupees } from "@maneman/web-kit/money";
 import { errorText } from "@maneman/web-kit/refusal";
-import { useCallback, useState } from "react";
+import { useCallback, useState, type ReactNode } from "react";
 import { type PartnerStatement, type PartnerStatements } from "../api.ts";
 import { DeleteAction } from "@maneman/ui/DeleteAction";
 import { partnerCommission } from "../content/partner-commission.ts";
@@ -30,13 +30,14 @@ import { PayoutForm } from "./PayoutForm.tsx";
 import styles from "./partner-commission.module.css";
 import { FormDrawer } from "@maneman/ui/FormDrawer";
 import { partnerCommissionApi } from "./partner-commission-api.ts";
+import { NoValue } from "@maneman/ui/NoValue";
 
 const copy = partnerCommission;
 const columns = copy.columns;
 
-/** An amount, or a dash for none; one below nothing with a minus before it. */
-function amountOf(paise: number): string {
-  if (paise === 0) return copy.empty;
+/** An amount, or NoValue for none; one below nothing with a minus before it. */
+function amountOf(paise: number): ReactNode {
+  if (paise === 0) return <NoValue />;
   return paise < 0 ? `−${rupees(-paise)}` : rupees(paise);
 }
 
@@ -171,7 +172,7 @@ function StatementRows({ statement, ...row }: { statement: PartnerStatement } & 
         <td className={styles.figure}>{amountOf(statement.taken_back_amount)}</td>
         <td className={styles.figure}>{amountOf(statement.due)}</td>
         <td className={styles.figure}>
-          {payout === null ? copy.empty : copy.paid(rupees(payout.amount), shortDate(payout.paid_on))}
+          {payout === null ? <NoValue /> : copy.paid(rupees(payout.amount), shortDate(payout.paid_on))}
           {payout !== null && <span className={styles.reference}>{payout.reference}</span>}
         </td>
         <td className={styles.figure}>{amountOf(statement.owed)}</td>
@@ -184,12 +185,12 @@ function StatementRows({ statement, ...row }: { statement: PartnerStatement } & 
 
 const COLUMNS: readonly Column<PartnerStatement>[] = [
   { label: columns.partner, sort: (row) => row.name },
-  { label: columns.fitted, sort: (row) => row.fitted, figure: true },
-  { label: columns.earned, sort: (row) => row.earned, figure: true },
-  { label: columns.takenBack, sort: (row) => row.taken_back_amount, figure: true },
-  { label: columns.due, sort: (row) => row.due, figure: true },
-  { label: columns.paid, sort: (row) => row.payout?.amount ?? -1, figure: true },
-  { label: columns.owed, sort: (row) => row.owed, figure: true },
+  { label: columns.fitted, sort: (row) => row.fitted, figure: true, width: "count" },
+  { label: columns.earned, sort: (row) => row.earned, figure: true, width: "amount" },
+  { label: columns.takenBack, sort: (row) => row.taken_back_amount, figure: true, width: "amount" },
+  { label: columns.due, sort: (row) => row.due, figure: true, width: "amount" },
+  { label: columns.paid, sort: (row) => row.payout?.amount ?? -1, figure: true, width: "amount" },
+  { label: columns.owed, sort: (row) => row.owed, figure: true, width: "amount" },
 ];
 
 function StatementsTable(row: RowProps) {
@@ -202,7 +203,7 @@ function StatementsTable(row: RowProps) {
           <thead>
             <tr>
               <SortHeads view={view} />
-              <th scope="col">
+              <th scope="col" className={columnWidth("fit")}>
                 <VisuallyHidden>{columns.actions}</VisuallyHidden>
               </th>
             </tr>

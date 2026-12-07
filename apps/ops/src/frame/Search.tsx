@@ -3,12 +3,12 @@
 // number, technicians by name, then the pages the person may open, Settings' among them; before anything is typed,
 // the clients opened this session. Enter goes to the result moved to, or the first.
 
-import { GLYPHS } from "@maneman/brand/icons";
+import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Drawer } from "@maneman/ui/Drawer";
 import { IconButton } from "@maneman/ui/IconButton";
 import { go, usePath } from "@maneman/ui/router";
 import { SearchMenu, type SearchGroup } from "@maneman/ui/SearchMenu";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { api, type ClientsFound } from "../api.ts";
 import { CLOSE, shell } from "../content.ts";
 import { useAccess, useMayCall } from "../lib/access.ts";
@@ -137,6 +137,21 @@ const inABox = (target: EventTarget | null): boolean =>
   target instanceof HTMLElement &&
   (target.isContentEditable || ["INPUT", "SELECT", "TEXTAREA"].includes(target.tagName));
 
+/** "/" from anywhere but a box goes to the search, whichever the window draws: the header's box, or its button's sheet. */
+function useSlash(go: () => void) {
+  useEffect(() => {
+    const takes = (event: KeyboardEvent) => {
+      if (event.key !== "/" || event.ctrlKey || event.metaKey || event.altKey || inABox(event.target)) return;
+      event.preventDefault();
+      go();
+    };
+    window.addEventListener("keydown", takes);
+    return () => {
+      window.removeEventListener("keydown", takes);
+    };
+  }, [go]);
+}
+
 /** The header's search, which "/" takes the keyboard to from anywhere but a box. */
 export function HeaderSearch({ className }: { readonly className?: string }) {
   const [text, setText] = useState("");
@@ -145,17 +160,11 @@ export function HeaderSearch({ className }: { readonly className?: string }) {
     setText("");
     box.current?.blur();
   });
-  useEffect(() => {
-    const takes = (event: KeyboardEvent) => {
-      if (event.key !== "/" || event.ctrlKey || event.metaKey || event.altKey || inABox(event.target)) return;
-      event.preventDefault();
+  useSlash(
+    useCallback(() => {
       box.current?.focus();
-    };
-    window.addEventListener("keydown", takes);
-    return () => {
-      window.removeEventListener("keydown", takes);
-    };
-  }, []);
+    }, []),
+  );
   return (
     <SearchMenu
       className={className}
@@ -201,10 +210,15 @@ export function PhoneSearch() {
   useEffect(() => {
     setOpen(false);
   }, [path]);
+  useSlash(
+    useCallback(() => {
+      setOpen(true);
+    }, []),
+  );
   return (
     <>
       <IconButton
-        d={GLYPHS.search}
+        d={ACTION_ICONS.search}
         size="md"
         label={shell.search}
         onClick={() => {

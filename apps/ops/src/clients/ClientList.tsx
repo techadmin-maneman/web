@@ -3,7 +3,6 @@
 // Its view (docs/decisions/0307-the-people-rulings.md) and the page are kept in the address, so a list narrowed one way
 // can be kept as a bookmark and sent to a colleague: "/clients?view=lead".
 
-import { GLYPHS } from "@maneman/brand/icons";
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { ToggleButton } from "@maneman/ui/ToggleButton";
 import { Badge } from "@maneman/ui/Badge";
@@ -14,7 +13,7 @@ import { textLinkLook } from "@maneman/ui/TextLink";
 import { Toolbar } from "@maneman/ui/Toolbar";
 import { Panel } from "@maneman/ui/Panel";
 import { EmptyState } from "@maneman/ui/EmptyState";
-import { rowRule, Table, type RuleTone } from "@maneman/ui/Table";
+import { columnWidth, rowRule, type RuleTone, Table } from "@maneman/ui/Table";
 import { ListRow, ListRows, type EndTone } from "@maneman/ui/ListRow";
 import { useIsPhone } from "../lib/media.ts";
 import { useLoad } from "@maneman/ui/useLoad";
@@ -189,7 +188,7 @@ function Rows({ listed, needs }: { listed: Listed; needs: Needs }) {
   // None at all is said plainly; none in a view that narrowed the list, with the magnifier a search that found none draws.
   if (listed.clients.length === 0 && listed.counts !== null && listed.counts.all === 0)
     return <EmptyState look="panel" line={copy.noneYet} />;
-  if (listed.clients.length === 0) return <EmptyState look="panel" icon={GLYPHS.search} line={copy.none} />;
+  if (listed.clients.length === 0) return <EmptyState look="panel" icon={ACTION_ICONS.search} line={copy.none} />;
   if (phone) return <PhoneRows listed={listed} needs={needs} />;
   return (
     <div className={styles.listScroll}>
@@ -197,10 +196,18 @@ function Rows({ listed, needs }: { listed: Listed; needs: Needs }) {
         <thead>
           <tr>
             <th scope="col">{copy.name}</th>
-            <th scope="col">{copy.city}</th>
-            <th scope="col">{copy.stage}</th>
-            <th scope="col">{copy.nextVisit}</th>
-            <th scope="col">{copy.needs}</th>
+            <th scope="col" className={columnWidth("short")}>
+              {copy.city}
+            </th>
+            <th scope="col" className={columnWidth("state")}>
+              {copy.stage}
+            </th>
+            <th scope="col" className={columnWidth("amount")}>
+              {copy.nextVisit}
+            </th>
+            <th scope="col" className={columnWidth("state")}>
+              {copy.needs}
+            </th>
             <th scope="col" className={styles.listPaid}>
               {clients.glance.paid}
             </th>

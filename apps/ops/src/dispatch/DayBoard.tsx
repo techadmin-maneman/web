@@ -25,7 +25,8 @@ import styles from "./dispatch.module.css";
 import { Initials } from "@maneman/ui/Initials";
 import { Legend } from "./Grid.tsx";
 import { Icon } from "@maneman/ui/Icon";
-import { GLYPHS } from "@maneman/brand/icons";
+import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { NoValue } from "@maneman/ui/NoValue";
 
 const copy = dispatch.day;
 
@@ -61,7 +62,7 @@ function lastAt(blocks: readonly Block[]): string | null {
   const begun = blocks.filter((block) => block.begun !== null).sort((a, b) => b.starts_at.localeCompare(a.starts_at));
   const [latest] = begun;
   if (latest?.begun === undefined || latest.begun === null) return null;
-  return copy.at[latest.begun](latest.client ?? dispatch.unknown);
+  return copy.at[latest.begun](latest.client);
 }
 
 interface Props {
@@ -122,7 +123,9 @@ function rowCells(props: Props, row: BoardRow, steps: readonly number[], visits:
       date: ghostOf?.date ?? props.date,
     } as const;
     const named = kindOfBlock(block);
-    const kind = named === null ? dispatch.unknown : dispatch.kinds[named];
+    // A proposed move says so where the kind would go; a visit that records no kind gives its time alone.
+    const kindWord = named === null ? null : dispatch.kinds[named];
+    const what = ghostOf === undefined ? kindWord : dispatch.chips.proposed;
     const at = indiaClock(ghostOf === undefined ? block.starts_at : (block.proposal?.starts_at ?? block.starts_at));
     return {
       key,
@@ -137,12 +140,10 @@ function rowCells(props: Props, row: BoardRow, steps: readonly number[], visits:
               props.onOpen(job, event.currentTarget);
             }}
           >
-            {block.client ?? dispatch.unknown}
+            {block.client ?? <NoValue />}
             {ghostOf !== undefined && <VisuallyHidden>{`, ${dispatch.chips.proposed}`}</VisuallyHidden>}
           </TextButton>
-          <span className={styles.dayVisitWhat}>
-            {ghostOf === undefined ? `${at} · ${kind}` : `${at} · ${dispatch.chips.proposed}`}
-          </span>
+          <span className={styles.dayVisitWhat}>{what === null ? at : `${at} · ${what}`}</span>
         </span>
       ),
     };
@@ -160,7 +161,7 @@ function nobodyRow(props: Props, steps: readonly number[], jobs: readonly Unassi
     head: tasks.groups.unassigned_visit,
     mark: (
       <span className={styles.nobodyMark}>
-        <Icon d={GLYPHS.warning} size="sm" />
+        <Icon d={ACTION_ICONS.triangleExclamationPoint} size="sm" />
       </span>
     ),
     meta: copy.nobodyMeta(jobs.length),
@@ -169,7 +170,6 @@ function nobodyRow(props: Props, steps: readonly number[], jobs: readonly Unassi
       const key = `nobody/${String(cell.from)}`;
       if (cell.kind !== "busy") return { key, span: cell.span, look: "idle" };
       const { job } = cell.busy;
-      const kind = job.type === null ? dispatch.unknown : dispatch.typeNames[job.type];
       return {
         key,
         span: cell.span,
@@ -182,9 +182,13 @@ function nobodyRow(props: Props, steps: readonly number[], jobs: readonly Unassi
                 props.onOpen({ kind: "unassigned", job }, event.currentTarget);
               }}
             >
-              {job.client ?? dispatch.unknown}
+              {job.client ?? <NoValue />}
             </TextButton>
-            <span className={styles.dayVisitWhat}>{`${indiaClock(job.starts_at)} · ${kind}`}</span>
+            <span className={styles.dayVisitWhat}>
+              {job.type === null
+                ? indiaClock(job.starts_at)
+                : `${indiaClock(job.starts_at)} · ${dispatch.typeNames[job.type]}`}
+            </span>
           </span>
         ),
       };

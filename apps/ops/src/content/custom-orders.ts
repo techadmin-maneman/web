@@ -2,6 +2,7 @@
 // loaded when the tab opens.
 
 import { changed, FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
+import { keptWhole } from "@maneman/web-kit/kept-whole";
 
 export const customOrders = {
   title: "Custom orders",
@@ -10,7 +11,7 @@ export const customOrders = {
   /** The actions' column, read aloud. */
   actions: "Actions",
   /** "CU-0007" */
-  number: (number: number) => `CU-${String(number).padStart(4, "0")}`,
+  number: (number: number) => keptWhole(`CU-${String(number).padStart(4, "0")}`),
   /** "8x10 1B, 20% grey, 100%, slight wave" */
   spec: (order: {
     base_width_in: number;
@@ -32,9 +33,9 @@ export const customOrders = {
   },
   link: "Payment link",
   /** "PO-0042": its purchase order, linked to Purchasing, while it is being ordered. */
-  purchaseOrder: (number: number) => `PO-${String(number).padStart(4, "0")}`,
+  purchaseOrder: (number: number) => keptWhole(`PO-${String(number).padStart(4, "0")}`),
   /** "At National warehouse": where its piece waits for the fit, once it has arrived. */
-  pieceAt: (place: string) => `At ${place}`,
+  pieceAt: (place: string) => keptWhole(`At ${place}`),
   sendAgain: "Send link again",
   /** Asked before an order with its link out is cancelled: the link stops working. */
   cancelOrder: "Cancel order",
@@ -45,7 +46,7 @@ export const customOrders = {
   refund: "Refund in full",
   /** A paid order's row action, and the drawer it opens: "Refund CU-0007". */
   refundOpen: "Refund",
-  refundLabel: (number: string) => `Refund ${number}`,
+  refundLabel: (number: string) => keptWhole(`Refund ${number}`),
   refunded: "Refunded in full.",
   refundWhy: "Why",
   reasons: {
@@ -59,7 +60,7 @@ export const customOrders = {
     title: "New custom order",
     madeTo: "Made to their profile",
     supplier: "Supplier",
-    supplierPrice: (currency: string) => `Supplier’s price, ${currency}`,
+    supplierPrice: (currency: string) => keptWhole(`Supplier’s price, ${currency}`),
     amount: "Price to the client, Rs.",
     promised: "Promised by (optional)",
     wave: "Wave",

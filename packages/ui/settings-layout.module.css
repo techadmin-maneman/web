@@ -207,7 +207,10 @@
   }
 
   @media (min-width: 1024px) {
+    /* Side by side, each keeps its own room, in a drawer too. */
     .pairs {
+      --row-inset: var(--sp-20);
+
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 

@@ -138,7 +138,7 @@ export const guides: readonly Guide[] = [
           "The base decides everything: how natural it looks, how cool it feels, how long it lasts. The thinner the base, the better it looks and the sooner it wears.",
           "Lace: the finest, softest mesh. Its knots can be bleached until they vanish, which is why every hairline we fit is lace.",
           "Mono: monofilament, a fine, tough mesh. It breathes, takes the most hair, and outlasts every other base.",
-          "Skin: a clear polyurethane film, 0.08 to 0.10 mm thin. No mesh to see, so the hair seems to grow straight from the scalp.",
+          "Skin: a clear polyurethane film, 0.08 to 0.10\u00a0mm thin. No mesh to see, so the hair seems to grow straight from the scalp.",
           "Silk, multi-layer: hair knotted onto a lace layer and drawn up through silk, so every knot sits hidden between the two. A parting shows scalp.",
         ],
       },
@@ -183,7 +183,7 @@ export const guides: readonly Guide[] = [
       {
         heading: "What we do not fit, and why",
         paragraphs: [
-          "Ultra-thin skin, 0.03 mm: the most invisible base made, and it lasts about a month.",
+          "Ultra-thin skin, 0.03\u00a0mm: the most invisible base made, and it lasts about a month.",
           "Full Swiss lace: the most fragile base there is, lasting one to two months.",
           "Lace with no rim: it must be glued along its whole edge every few weeks. A salon job, not a home service.",
           "140% and denser, as standard: too much hair is what makes a hair system obvious.",

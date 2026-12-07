@@ -14,7 +14,7 @@ import { apiNow } from "@maneman/web-kit/clock";
 import { todayInIndia } from "@maneman/web-kit/dates";
 import { FormActions } from "@maneman/ui/FormActions";
 import { boxError, type Failure } from "@maneman/web-kit/refusal";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import type { Success } from "@maneman/web-kit/api";
 import type { paths } from "../api-schema.ts";
 import { type Piece } from "../api.ts";
@@ -122,8 +122,8 @@ export function PieceFailure(props: {
   readonly clientId: string;
   readonly piece: Piece;
   readonly reasons: readonly Reason[];
-  /** How it came off, as the board writes it; a dash for a piece in wear. */
-  readonly said: string;
+  /** How it came off, as the board writes it; NoValue for a piece in wear. */
+  readonly said: ReactNode;
   readonly onChanged: (pieces: ClientPieces) => void;
 }) {
   const { clientId, piece, reasons, onChanged } = props;

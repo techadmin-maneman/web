@@ -21,10 +21,12 @@
     margin-left: var(--sp-8);
   }
 
-  /* The question takes a line of its own, in a record's foot too, whose buttons wrap as one row. */
+  /* The question takes a line of its own, in a record's foot too, whose buttons wrap as one row; in a table row's
+     buttons, which keep to one line, its words still run on rather than past the panel's edge. */
   .asking {
     flex-basis: 100%;
     margin-top: var(--sp-8);
+    white-space: normal;
   }
 
   .typed {

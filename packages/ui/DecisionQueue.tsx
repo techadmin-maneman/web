@@ -41,8 +41,9 @@ export function DecisionQueue<T extends { readonly id: string }>({
   const target = useTargetRow(true);
   const waiting = items.filter((item) => !decided.includes(item.id));
 
+  // Ruled rows, as a table's are: the panel runs to the last one's rule where they end it (./panel.module.css).
   const rows = (
-    <ul className={styles.rows}>
+    <ul className={styles.rows} data-table="">
       {waiting.map((item) => {
         const id = rowId(rowKind, item.id);
         const leave = () => {

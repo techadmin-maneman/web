@@ -1,6 +1,7 @@
 // The decision queues that are not referrals: concerns raised, deletions asked for, and changes of number.
 
 import { changed, FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
+import { keptWhole } from "@maneman/web-kit/kept-whole";
 
 export const grievances = {
   title: "Concerns",
@@ -13,7 +14,7 @@ export const grievances = {
      */
     answerDays: 30,
     /** Beneath the name: the number to answer on, and the day it was raised. */
-    raised: (mobile: string, date: string) => `${mobile} · raised ${date}`,
+    raised: (mobile: string, date: string) => keptWhole(`${mobile} · raised ${date}`),
     label: "Your answer",
     send: "Record and close",
     sending: "Closing…",
@@ -21,9 +22,9 @@ export const grievances = {
     /** A row each, as the redesign draws them; the client's name opens the concern in a drawer. */
     columns: ["Client", "Concern", "Raised", "Answer by"] as const,
     /** Beside the page's title. */
-    openCount: (count: number) => `${String(count)} open`,
-    openLabel: (name: string) => `Open ${name}’s concern`,
-    closed: (name: string) => `${name}’s concern closed.`,
+    openCount: (count: number) => keptWhole(`${String(count)} open`),
+    openLabel: (name: string) => keptWhole(`Open ${name}’s concern`),
+    closed: (name: string) => keptWhole(`${name}’s concern closed.`),
     /** Recording an answer sends nothing: the client hears from whoever answers them, and reads it in the app. */
     errors: {
       not_permitted: NOT_PERMITTED,
@@ -41,18 +42,19 @@ export const deletions = {
     title: "Waiting for a decision",
     /** The 30 days a request is processed within, which run from the day it was made (ADR 0049). */
     processDays: 30,
-    requested: (mobile: string, date: string) => `${mobile} · requested ${date}`,
+    requested: (mobile: string, date: string) => keptWhole(`${mobile} · requested ${date}`),
     /** A visit the client booked after asking: they may want to keep their account. */
-    bookedSince: (visit: string) => `Booked a visit for ${visit} since asking. Ask whether they still want this.`,
+    bookedSince: (visit: string) =>
+      keptWhole(`Booked a visit for ${visit} since asking. Ask whether they still want this.`),
     delete: "Erase",
     reject: "Keep, with reason",
     /**
      * A queue holds many rows and each button says the same thing, so the
      * destructive one names whose account it is, as the Technicians page's revoke does.
      */
-    deleteLabel: (name: string) => `Erase client: ${name}`,
-    rejectLabel: (name: string) => `Keep, with reason: ${name}`,
-    confirmLabel: (name: string) => `Erasing ${name}`,
+    deleteLabel: (name: string) => keptWhole(`Erase client: ${name}`),
+    rejectLabel: (name: string) => keptWhole(`Keep, with reason: ${name}`),
+    confirmLabel: (name: string) => keptWhole(`Erasing ${name}`),
     warning: "This erases the client now and tells them on WhatsApp. It can’t be undone.",
     /** What the erasure destroys, in the order src/domain/privacy/erasure.ts destroys it. */
     deleted: {
@@ -78,7 +80,7 @@ export const deletions = {
     checked: "I’ve confirmed this with the client, on their own number.",
     /** Erasure blanks the number, after which nobody can find the chat on the phone. */
     chatDeleted: "I’ve deleted their chat on the WhatsApp phone.",
-    confirm: (name: string) => `Erase ${name}`,
+    confirm: (name: string) => keptWhole(`Erase ${name}`),
     deleting: "Erasing…",
     reason: {
       label: "Reason",
@@ -96,8 +98,8 @@ export const deletions = {
     columns: ["Client", "Asked", "Decide by", "To settle"] as const,
     actions: "Decision",
     /** Beside the page's title. */
-    toDecide: (count: number) => `${String(count)} to decide`,
-    openLabel: (name: string) => `Open ${name}’s deletion request`,
+    toDecide: (count: number) => keptWhole(`${String(count)} to decide`),
+    openLabel: (name: string) => keptWhole(`Open ${name}’s deletion request`),
     /** What the API would refuse an erasure for, in a row: nothing, or what to settle first. */
     settle: {
       none: "None",
@@ -126,8 +128,8 @@ export const numberChanges = {
   queue: {
     title: "Waiting for a decision",
     /** The number they had, and the one they are moving to. */
-    move: (from: string, to: string) => `${from} → ${to}`,
-    requested: (date: string) => `Requested ${date}`,
+    move: (from: string, to: string) => keptWhole(`${from} → ${to}`),
+    requested: (date: string) => keptWhole(`Requested ${date}`),
     /** The rule the change follows, quoted in migrations/0008_profile.sql. */
     proven: "Both numbers verified by code.",
     /** Another record holding the new number: one that never became a client gives it up; a client's refuses. */
@@ -150,17 +152,17 @@ export const numberChanges = {
     columns: ["Client", "From", "To", "Asked", "Check", "Answer by"] as const,
     actions: "Decision",
     /** Beside the page's title. */
-    toDecide: (count: number) => `${String(count)} to decide`,
-    openLabel: (name: string) => `Open ${name}’s number change`,
-    confirmLabel: (name: string) => `Approve ${name}’s number change`,
+    toDecide: (count: number) => keptWhole(`${String(count)} to decide`),
+    openLabel: (name: string) => keptWhole(`Open ${name}’s number change`),
+    confirmLabel: (name: string) => keptWhole(`Approve ${name}’s number change`),
     /** The row's check where the new number is a client's, which is why its Approve is off. */
-    heldByClient: (name: string) => `On ${name === "" ? "another record" : `${name}’s record`}, a client`,
-    rejectLabel: (name: string) => `Decline ${name}’s number change`,
+    heldByClient: (name: string) => keptWhole(`On ${name === "" ? "another record" : `${name}’s record`}, a client`),
+    rejectLabel: (name: string) => keptWhole(`Decline ${name}’s number change`),
     /** The row's check: both numbers proven, or the new one on another record. */
     checked: "Both numbers verified",
-    heldShort: (name: string) => `On ${name === "" ? "another record" : `${name}’s record`}`,
-    confirmed: (name: string) => `${name}’s number changed.`,
-    rejected: (name: string) => `${name}’s number change declined.`,
+    heldShort: (name: string) => keptWhole(`On ${name === "" ? "another record" : `${name}’s record`}`),
+    confirmed: (name: string) => keptWhole(`${name}’s number changed.`),
+    rejected: (name: string) => keptWhole(`${name}’s number change declined.`),
     errors: {
       not_permitted: NOT_PERMITTED,
       number_in_use: "Another client already has that number.",

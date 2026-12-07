@@ -10,7 +10,8 @@ import { Notice } from "@maneman/ui/Notice";
 import { PageActions, useHeaderSub } from "../frame/PageHead.tsx";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Panel } from "@maneman/ui/Panel";
-import { FIGURE, Table, TableScroll } from "@maneman/ui/Table";
+import { classes } from "@maneman/ui/classes";
+import { columnWidth, type ColumnWidth, FIGURE, Table, TableScroll } from "@maneman/ui/Table";
 import { TextButton } from "@maneman/ui/TextLink";
 import { ToggleButton } from "@maneman/ui/ToggleButton";
 import { useLoad } from "@maneman/ui/useLoad";
@@ -32,6 +33,20 @@ import { pricesApi } from "../prices/index.ts";
 import { rupees } from "@maneman/web-kit/money";
 import { cheapestHairSystem, firstFitCost, firstFitMargin } from "./package-figures.ts";
 import styles from "./packages.module.css";
+import { NoValue } from "@maneman/ui/NoValue";
+
+/** The packages' columns by what each holds: the package's name and state, its clients, and its prices and margin. */
+const WIDTHS: Readonly<Record<keyof typeof copy.columns, ColumnWidth | undefined>> = {
+  name: undefined,
+  clients: "count",
+  hairSystem: "amount",
+  service: "amount",
+  firstFit: "amount",
+  replacement: "amount",
+  cost: "amount",
+  margin: "amount",
+  status: "state",
+};
 
 const loadPackages = () => packagesApi.packages();
 const loadCosts = () => pricesApi.standardCosts();
@@ -106,8 +121,8 @@ function PackageFigures({ each, costs }: { readonly each: Package; readonly cost
       </td>
       <td className={FIGURE}>{priceOrNot(each.first_fit.from)}</td>
       <td className={FIGURE}>{copy.replacementAfter(each.replacement.after_months)}</td>
-      <td className={FIGURE}>{cost === null ? copy.gap : rupees(cost)}</td>
-      <td className={FIGURE}>{margin === null ? copy.gap : rupees(margin)}</td>
+      <td className={FIGURE}>{cost === null ? <NoValue /> : rupees(cost)}</td>
+      <td className={FIGURE}>{margin === null ? <NoValue /> : rupees(margin)}</td>
     </>
   );
 }
@@ -142,7 +157,10 @@ function PackageList(props: {
               <th
                 key={key}
                 scope="col"
-                className={(copy.figureColumns as readonly string[]).includes(key) ? FIGURE : undefined}
+                className={classes(
+                  (copy.figureColumns as readonly string[]).includes(key) ? FIGURE : undefined,
+                  columnWidth(WIDTHS[key as keyof typeof copy.columns]),
+                )}
               >
                 {column}
               </th>

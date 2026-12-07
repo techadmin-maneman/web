@@ -30,6 +30,8 @@
   width: 100%;
   height: auto;
   margin-top: var(--sp-16);
+  /* Its headline, in the other column but next in a phone's order, 24 px beneath it with the headline's own margin. */
+  margin-bottom: var(--sp-20);
   background: var(--site-navy);
 }
 
@@ -41,11 +43,6 @@
   line-height: var(--lh-115);
   letter-spacing: var(--tracking-heading);
   color: var(--site-navy);
-}
-
-/* An invite's headline, under who sent it and their card. */
-.inviteCard + .title {
-  margin-top: var(--sp-24);
 }
 
 .offer {
@@ -120,15 +117,20 @@
   border-top: var(--hairline) solid var(--site-line);
 }
 
+/* The numeral on the title's baseline, whatever size each is drawn at. */
 .step {
   display: grid;
   grid-template-columns: calc(var(--sp-20) + var(--sp-2)) minmax(0, 1fr);
+  align-items: baseline;
   gap: var(--sp-4);
   padding: calc(var(--sp-12) + var(--sp-2)) 0;
   border-bottom: var(--hairline) solid var(--site-line);
 }
 
+/* The title's size and line, as the board's numeral inherits them, so the two share a baseline. */
 .stepNumber {
+  font-size: var(--fs-16);
+  line-height: var(--lh-150);
   color: var(--site-text-muted);
 }
 
@@ -265,10 +267,12 @@
   margin-top: var(--sp-16);
 }
 
-/* The landing's line that the terms and the privacy notice apply, beneath the pincode until its answer. */
+/* The landing's line that the terms and the privacy policy apply, beneath the pincode until its answer, and How it
+   works's rule as far beneath it. */
 .arrivalLegal {
   order: 7;
   margin-top: var(--sp-16);
+  margin-bottom: var(--sp-16);
 }
 
 /* ---- The two forms -------------------------------------------------------------------- */
@@ -352,6 +356,11 @@
   margin-top: 0;
 }
 
+/* A tick's error as close beneath its line as a field's beneath its box: the error's own margin, no more. */
+.form > .consent + [aria-live] {
+  margin-top: 0;
+}
+
 .formTitle,
 .waitlistTitle {
   margin: 0;
@@ -402,6 +411,13 @@
 
 .planWhen {
   display: none;
+}
+
+/* A fortnight with nothing open, said at the top of the dates, with the month's room beneath it. */
+.noneOpen {
+  margin: 0 0 var(--sp-12);
+  font-size: var(--fs-15);
+  line-height: var(--lh-150);
 }
 
 /* One column as wide as the form, never as wide as its widest field's content: a 320 px screen scrolls nothing. */
@@ -585,6 +601,7 @@
 
   .inviteCard {
     margin-top: 0;
+    margin-bottom: 0;
   }
 
   /* The card is in the other column, so a headline with no line naming who sent it starts the column. */

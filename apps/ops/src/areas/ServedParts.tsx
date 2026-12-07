@@ -14,7 +14,7 @@ import { Button, RowButton } from "@maneman/ui/Button";
 import { shortDate } from "@maneman/web-kit/dates";
 import { useContext, createContext, useState } from "react";
 import { quantity } from "@maneman/web-kit/figures";
-import { FIGURE, Table } from "@maneman/ui/Table";
+import { columnWidth, type ColumnWidth, FIGURE, Table } from "@maneman/ui/Table";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { TabButton, Tabs } from "@maneman/ui/Tabs";
 import type { AreaChange, ServedPincode } from "../api.ts";
@@ -32,8 +32,14 @@ import { Refusal } from "@maneman/ui/Refusal";
 import { FormActions } from "@maneman/ui/FormActions";
 import { RowHead } from "@maneman/ui/RowHead";
 import { PincodeDrawer } from "./PincodeDrawer.tsx";
+import { WholeWords } from "@maneman/ui/WholeWords";
 
 const copy = areas.served;
+
+/** The file's changes: the pincode, then its area, what it is now and what the file says, sharing the rest alike. */
+const UPLOAD_WIDTHS: readonly (ColumnWidth | undefined)[] = ["short"];
+/** The pincodes the file adds: the pincode, its area and its city. */
+const ADD_WIDTHS: readonly (ColumnWidth | undefined)[] = ["short", undefined, "short"];
 const launch = areas.launch;
 
 interface PincodeRowProps {
@@ -175,11 +181,11 @@ function FilePreview({
       <InlineMessage tone="saved" className={form.saved}>
         {copy.upload.read(rows.length)}
       </InlineMessage>
-      <Table controls>
+      <Table controls fixed>
         <thead>
           <tr>
-            {copy.upload.columns.map((column) => (
-              <th key={column} scope="col">
+            {copy.upload.columns.map((column, at) => (
+              <th key={column} scope="col" className={columnWidth(UPLOAD_WIDTHS[at])}>
                 {column}
               </th>
             ))}
@@ -190,8 +196,12 @@ function FilePreview({
             <tr key={row.pincode.pincode}>
               <RowHead>{row.pincode.pincode}</RowHead>
               <td>{row.pincode.area}</td>
-              <td>{describe(row.now)}</td>
-              <td>{describe(row.file)}</td>
+              <td>
+                <WholeWords text={describe(row.now)} />
+              </td>
+              <td>
+                <WholeWords text={describe(row.file)} />
+              </td>
             </tr>
           ))}
         </tbody>
@@ -225,8 +235,8 @@ function FileAdds({
       <Table controls>
         <thead>
           <tr>
-            {copy.upload.addColumns.map((column) => (
-              <th key={column} scope="col">
+            {copy.upload.addColumns.map((column, at) => (
+              <th key={column} scope="col" className={columnWidth(ADD_WIDTHS[at])}>
                 {column}
               </th>
             ))}

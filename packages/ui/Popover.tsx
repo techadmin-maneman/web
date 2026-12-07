@@ -11,13 +11,15 @@
 //     {(close) => cities.map((city) => <PopoverChoice key={city} chosen={city === chosen} … />)}
 //   </Popover>
 
+import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { ICONS } from "@maneman/brand/icons";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { classes } from "./classes.ts";
 import { Icon } from "./Icon.tsx";
 import styles from "./popover.module.css";
+import { useGlyph } from "./icon-actions.ts";
 
-const TRIGGERS = { plain: styles.trigger, field: styles.field, ink: styles.ink } as const;
+const TRIGGERS = { plain: styles.trigger, field: styles.field, box: styles.box, ink: styles.ink } as const;
 
 export function Popover({
   label,
@@ -26,6 +28,7 @@ export function Popover({
   look = "plain",
   side = "below",
   icon,
+  count,
   className,
   children,
 }: {
@@ -39,17 +42,21 @@ export function Popover({
   /** Which edge of the button the panel lines up with. */
   readonly align?: "start" | "end";
   /**
-   * `field` draws the button as a box showing what is chosen, with the arrow a select has: a picker. `ink` draws it
-   * as words on the navigation's ink, as the account in its foot.
+   * `field` draws the button as a box showing what is chosen, with the arrow a select has: a picker. `box` draws the
+   * same box without the arrow, as wide as its words: the header's Mine. `ink` draws it as words on the navigation's
+   * ink, as the account in its foot.
    */
-  readonly look?: "plain" | "field" | "ink";
+  readonly look?: "plain" | "field" | "box" | "ink";
   /** Whether the panel opens beneath the button or above it, as from the foot of the window. */
   readonly side?: "below" | "above";
   /** A field's icon, before its words. */
   readonly icon?: string | undefined;
+  /** How many are new, beside a box's words; none is drawn at nought. */
+  readonly count?: number | undefined;
   readonly className?: string | undefined;
   readonly children: (close: () => void) => ReactNode;
 }) {
+  const arrow = useGlyph(ICONS.selectArrow, ACTION_ICONS.chevronDown);
   const [open, setOpen] = useState(false);
   const id = useId();
   const root = useRef<HTMLDivElement>(null);
@@ -92,10 +99,13 @@ export function Popover({
           <>
             {icon !== undefined && <Icon d={icon} size="xs" />}
             <span className={styles.chosen}>{button}</span>
-            <Icon d={ICONS.selectArrow} size="xs" />
+            <Icon d={arrow} size="xs" />
           </>
         ) : (
-          button
+          <>
+            {button}
+            {count !== undefined && count > 0 && <span className={styles.count}>{count}</span>}
+          </>
         )}
       </button>
       <div id={id} className={classes(styles.panel, styles[align], side === "above" && styles.above)} hidden={!open}>
@@ -132,6 +142,7 @@ export function PopoverChoice({
   readonly onClick: () => void;
   readonly children: ReactNode;
 }) {
+  const tick = useGlyph(ICONS.tick, ACTION_ICONS.check);
   return (
     <button
       type="button"
@@ -139,7 +150,7 @@ export function PopoverChoice({
       aria-current={chosen ? "true" : undefined}
       onClick={onClick}
     >
-      <span className={styles.tick}>{chosen && <Icon d={ICONS.tick} size="xs" />}</span>
+      <span className={styles.tick}>{chosen && <Icon d={tick} size="xs" />}</span>
       <span className={styles.choiceName}>{children}</span>
       {detail !== undefined && (
         <span className={classes(styles.detail, detailTone === "warning" && styles.detailWarning)}>{detail}</span>

@@ -291,6 +291,7 @@ function ReferrersTable({ version }: { version: number }) {
     label,
     sort: of,
     className: styles.figure,
+    width: "count",
   });
   const columns: readonly Column<Referrer>[] = [
     { label: copy.columns.referrer, sort: (row) => row.name, className: styles.name },

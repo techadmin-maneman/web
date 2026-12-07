@@ -72,14 +72,14 @@ function useKeptCards(...days: readonly ReturnType<typeof useDay>[0][]): {
 function Head(props: { readonly date: string; readonly title: string; readonly heading: Ref<HTMLHeadingElement> }) {
   return (
     <header className={styles.head}>
-      <div>
+      <div className={styles.headStart}>
         <p className={styles.date}>{sayNow(dayDate(props.date))}</p>
         <h1 className={styles.count} ref={props.heading} tabIndex={-1}>
           {props.title}
         </h1>
       </div>
       <div className={styles.headEnd}>
-        <SyncLabel />
+        <SyncLabel wraps />
         <Bell />
       </div>
     </header>

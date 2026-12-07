@@ -100,8 +100,9 @@
   margin-top: var(--sp-16);
 }
 
+/* Beneath the facts, as far from their last rule as How this visit is done's rule stands beneath it: midway between. */
 .note {
-  margin: var(--sp-12) 0 0;
+  margin: var(--sp-20) 0 0;
   font-size: var(--fs-14);
   line-height: var(--lh-145);
   color: var(--ui-text-soft);
@@ -113,6 +114,8 @@
   gap: var(--sp-4);
   align-items: center;
   color: inherit;
+  /* The line's own weight, as the prototype draws it: not a table's link, which reads as a row's name. */
+  font-weight: inherit;
   text-decoration: none;
 }
 
@@ -121,6 +124,17 @@
   content: "";
   position: absolute;
   inset: 0;
+}
+
+/* Its ring marks the block a press opens, drawn inside it: the words are cut to the block's width, so a ring round
+   them would be cut too. */
+.drive[href]:focus-visible {
+  outline: none;
+}
+
+.drive[href]:focus-visible::after {
+  outline: var(--focus-width) solid var(--focus-colour);
+  outline-offset: var(--focus-inset);
 }
 
 .driveIcon {

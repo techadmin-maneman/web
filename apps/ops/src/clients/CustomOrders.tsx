@@ -15,7 +15,7 @@ import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { Field, Select } from "@maneman/ui/Field";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Note } from "@maneman/ui/Note";
-import { ACTIONS, FIGURE, RowActions, Table } from "@maneman/ui/Table";
+import { ACTIONS, columnWidth, type ColumnWidth, FIGURE, RowActions, Table } from "@maneman/ui/Table";
 import { useAskFocus } from "@maneman/ui/useAskFocus";
 import { useLoad } from "@maneman/ui/useLoad";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
@@ -204,6 +204,9 @@ function CancelOrder({ order, onAnswer }: { order: Order; onAnswer: (answer: Ans
   );
 }
 
+/** The orders' columns by what each holds: the order's number, what it is made to, its price and its state. */
+const WIDTHS: readonly (ColumnWidth | undefined)[] = ["short", undefined, "amount", "state"];
+
 function OrdersTable({
   customOrders,
   onAnswer,
@@ -216,12 +219,12 @@ function OrdersTable({
     <Table controls>
       <thead>
         <tr>
-          {copy.columns.map((column) => (
-            <th key={column} scope="col">
+          {copy.columns.map((column, at) => (
+            <th key={column} scope="col" className={columnWidth(WIDTHS[at])}>
               {column}
             </th>
           ))}
-          <th scope="col">
+          <th scope="col" className={columnWidth("fit")}>
             <VisuallyHidden>{copy.actions}</VisuallyHidden>
           </th>
         </tr>

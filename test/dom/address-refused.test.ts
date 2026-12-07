@@ -8,6 +8,7 @@ import type { Address } from "../../apps/app/src/api.ts";
 import { AddressForm } from "../../apps/app/src/profile/AddressForm.tsx";
 import { answered } from "./render-hook.ts";
 import { contractChecked } from "./contract-fetch.ts";
+import { plain } from "../node/front-ends/plain-text.ts";
 
 const IN_MUMBAI: Address = {
   line1: "Sea View",
@@ -82,7 +83,7 @@ describe("an address the API will not save", () => {
     refuseWith(422, "not_served");
     await save();
 
-    expect(page.querySelector('[role="alert"]')?.textContent).toBe("We don’t come to 400050 yet.");
+    expect(plain(page.querySelector('[role="alert"]')?.textContent)).toBe("We don’t come to 400050 yet.");
     const pincode = page.querySelector("#address-pincode");
     expect(pincode?.getAttribute("aria-invalid")).toBe("true");
     expect(document.activeElement).toBe(pincode);

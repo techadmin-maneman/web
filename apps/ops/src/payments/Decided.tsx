@@ -6,7 +6,7 @@ import { InlineMessage } from "@maneman/ui/InlineMessage";
 import { Panel } from "@maneman/ui/Panel";
 import { RowHead } from "@maneman/ui/RowHead";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
-import { Table, TableScroll } from "@maneman/ui/Table";
+import { columnWidth, Table, TableScroll } from "@maneman/ui/Table";
 import { useLoad } from "@maneman/ui/useLoad";
 import { indiaClock, shortDate } from "@maneman/web-kit/dates";
 import { rupees } from "@maneman/web-kit/money";
@@ -48,9 +48,15 @@ export function DecidedToday() {
             <thead>
               <tr>
                 <th scope="col">{client}</th>
-                <th scope="col">{visit}</th>
-                <th scope="col">{ruling}</th>
-                <th scope="col">{at}</th>
+                <th scope="col" className={columnWidth("amount")}>
+                  {visit}
+                </th>
+                <th scope="col" className={columnWidth("state")}>
+                  {ruling}
+                </th>
+                <th scope="col" className={columnWidth("short")}>
+                  {at}
+                </th>
               </tr>
             </thead>
             <tbody>

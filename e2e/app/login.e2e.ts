@@ -11,6 +11,7 @@ import { CODE } from "./signed-in.ts";
 import { bookedNumber } from "./booked-numbers.ts";
 import { holdOpen } from "./one-tap.ts";
 import * as appCopy from "../../apps/app/src/content.ts";
+import { formatMobileField } from "../../packages/web-kit/mobile.ts";
 
 const WRONG = "135791";
 
@@ -244,7 +245,8 @@ test("a number with no booking sees the same screen, and no code opens it", asyn
 test("a link from the site’s booking fills in its number, and the code is still asked for", async ({ page }) => {
   const mobile = randomMobile();
   await page.goto(`/#mobile=${mobile}`);
-  await expect(page.getByRole("textbox", { name: appCopy.login.mobile.label })).toHaveValue(mobile);
+  // Spaced as the design writes a number: "98000 44417".
+  await expect(page.getByRole("textbox", { name: appCopy.login.mobile.label })).toHaveValue(formatMobileField(mobile));
   // The number is taken off the address at once, so it is not left in the browser's history.
   await expect(page).not.toHaveURL(/mobile=/);
   await page.getByRole("button", { name: appCopy.login.mobile.send }).click();

@@ -13,7 +13,7 @@ import { EmptyState } from "@maneman/ui/EmptyState";
 import { FormDrawer } from "@maneman/ui/FormDrawer";
 import { Panel } from "@maneman/ui/Panel";
 import { RowHead } from "@maneman/ui/RowHead";
-import { ACTIONS, RowActions, Table, TableScroll } from "@maneman/ui/Table";
+import { ACTIONS, columnWidth, type ColumnWidth, RowActions, Table, TableScroll } from "@maneman/ui/Table";
 import { TextButton } from "@maneman/ui/TextLink";
 import { Toast } from "@maneman/ui/Toast";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
@@ -44,6 +44,10 @@ type Deciding =
   | { readonly step: "failed"; readonly code: string };
 
 const copy = deletions.queue;
+
+/** The requests' columns by what each holds: the client, when they asked, the day to decide by, what to settle first
+ * and the decision. */
+const WIDTHS: readonly (ColumnWidth | undefined)[] = [undefined, "amount", "amount", "state", "state"];
 /** A row's kind in its id, as a task's link names it: "request-…". */
 const ROW = "request";
 
@@ -217,13 +221,13 @@ function RequestRows({ requests, now, mayDecide, onOpen }: RowsProps) {
       <Table>
         <thead>
           <tr>
-            {copy.columns.map((column) => (
-              <th key={column} scope="col">
+            {copy.columns.map((column, at) => (
+              <th key={column} scope="col" className={columnWidth(WIDTHS[at])}>
                 {column}
               </th>
             ))}
             {mayDecide && (
-              <th scope="col">
+              <th scope="col" className={columnWidth("fit")}>
                 <VisuallyHidden>{copy.actions}</VisuallyHidden>
               </th>
             )}

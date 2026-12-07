@@ -17,6 +17,7 @@ import { FAVICON_SIZES, OG_IMAGE, token } from "../lib/brand-images.ts";
 import markUrl from "../../../design/brand/mark-gilt.svg?url";
 import { SITE_ORIGIN } from "../lib/site-origin.ts";
 import { jsonLd } from "../lib/structured-data.ts";
+import { plainSpaces } from "@maneman/web-kit/kept-whole";
 import { isFlowPage, pagePath } from "../lib/page-path.ts";
 import plex400 from "../../../node_modules/@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-400-normal.woff2?url";
 import plex500 from "../../../node_modules/@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-500-normal.woff2?url";
@@ -52,6 +53,8 @@ const {
   ogType = "website",
   image = { path: "/og.png", type: "image/png" },
 } = Astro.props;
+// Read by search engines and chats, not drawn here: plain spaces, whatever the page keeps whole.
+const shared = description === undefined ? undefined : plainSpaces(description);
 const path = pagePath(Astro.url.pathname);
 const canonical = new URL(path, SITE_ORIGIN).href;
 const ogImage = new URL(image.path, SITE_ORIGIN).href;
@@ -66,14 +69,14 @@ const ogImage = new URL(image.path, SITE_ORIGIN).href;
     <meta name="mm-environment" content={ENVIRONMENT} />
     {(!IS_PRODUCTION || noindex) && <meta name="robots" content="noindex, nofollow" />}
     <title>{title}</title>
-    {description !== undefined && <meta name="description" content={description} />}
+    {shared !== undefined && <meta name="description" content={shared} />}
     {!noindex && <link rel="canonical" href={canonical} />}
     <meta name="theme-color" content={token("--ink")} />
     <meta property="og:type" content={ogType} />
     <meta property="og:site_name" content={business.name} />
     <meta property="og:locale" content="en_IN" />
     <meta property="og:title" content={title} />
-    {description !== undefined && <meta property="og:description" content={description} />}
+    {shared !== undefined && <meta property="og:description" content={shared} />}
     <meta property="og:url" content={canonical} />
     <meta property="og:image" content={ogImage} />
     <meta property="og:image:secure_url" content={ogImage} />

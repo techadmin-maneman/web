@@ -43,8 +43,9 @@
   color: var(--ui-text-muted);
 }
 
-/* What they have paid, at the right, its figures in line. */
+/* What they have paid, at the right, its figures in line, as wide as an amount. */
 .listPaid {
+  width: var(--ops-column-wide);
   font-variant-numeric: tabular-nums;
   text-align: right;
 }

@@ -7,6 +7,12 @@ import { VisuallyHidden } from "./VisuallyHidden.tsx";
 
 export const IconActions = createContext(false);
 
+/**
+ * The glyph a part shared with the other apps draws: Lucide's in the console, whose icons are all Lucide's
+ * (docs/decisions/0369-glyphs-from-lucide.md), the house's elsewhere.
+ */
+export const useGlyph = (house: string, lucide: string): string => (useContext(IconActions) ? lucide : house);
+
 /** An icon a part shared with the other apps draws in the console alone: elsewhere its button keeps its words. */
 export const useActionIcon = (icon: string): string | undefined => (useContext(IconActions) ? icon : undefined);
 

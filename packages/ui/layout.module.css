@@ -42,8 +42,10 @@
     grid-template-columns: minmax(0, 1fr) var(--split-side);
   }
 
+  /* The wider beside the narrower, each the row's height, as two alike are. */
   .splitWide:has(> :nth-child(2)) {
     grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    align-items: stretch;
   }
 
   /* Two alike, as the redesign's two-up cards: each the row's height, so their edges meet in one line. */

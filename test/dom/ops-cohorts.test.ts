@@ -12,6 +12,7 @@ import { SiteUse, whenOf } from "../../apps/ops/src/clients/SiteUse.tsx";
 import { cohorts as copy } from "../../apps/ops/src/content/cohorts.ts";
 import { siteUse } from "../../apps/ops/src/content/site-use.ts";
 import { CLOSE, DISMISS, review, states } from "../../packages/ui/words.ts";
+import { keptWhole } from "../../packages/web-kit/kept-whole.ts";
 import { answered } from "./render-hook.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 import { contractChecked } from "./contract-fetch.ts";
@@ -278,8 +279,8 @@ describe("a cohort's drawer", () => {
 
 describe("a cohort's WhatsApp message", () => {
   it.each([
-    [{ sending: 2, to_call: 0, had_it: 0 }, "2 of 3 will get it."],
-    [{ sending: 0, to_call: 1, had_it: 1 }, "No one will get it; 1 to call."],
+    [{ sending: 2, to_call: 0, had_it: 0 }, keptWhole("2 of 3 will get it.")],
+    [{ sending: 0, to_call: 1, had_it: 1 }, keptWhole("No one will get it; 1 to call.")],
     [{ sending: 0, to_call: 0, had_it: 2 }, "No one will get it."],
   ])("says only what there is to say of %j", async (asked, line) => {
     reach = asked;
@@ -450,7 +451,7 @@ describe("a cohort's call list", () => {
     const call = drawer()?.querySelector<HTMLAnchorElement>('a[href^="tel:"]');
     expect(call?.getAttribute("href")).toBe("tel:+919810000002");
     expect(call?.textContent).toBe("+91 98100 00002");
-    expect(call?.getAttribute("aria-label")).toBe("Call Ravi Kumar on +91 98100 00002");
+    expect(call?.getAttribute("aria-label")).toBe(keptWhole("Call Ravi Kumar on +91 98100 00002"));
     expect(drawer()?.querySelector("tbody th")?.textContent).toBe("Ravi Kumar");
 
     await press(buttonIn(drawer(), DISMISS.back));
@@ -493,7 +494,8 @@ describe("a client's use of the site and the app, on their page", () => {
     await show(createElement(SiteUse, { clientId: CLIENT }));
     expect(page.textContent).toContain("Booked, never paid\nOpened the app, never booked");
     expect(page.textContent).toContain(`Entered a pincode${whenOf(PINCODE_AT)}`);
-    expect(whenOf(PINCODE_AT)).toBe("6 Dec, 10:15 am");
+    // Drawn, the day keeps its figure and the time its am.
+    expect(whenOf(PINCODE_AT)).toBe(keptWhole("6 Dec, 10:15 am"));
   });
 
   it("opens each recording, told apart by its action and time, and their PostHog page, beside the console", async () => {

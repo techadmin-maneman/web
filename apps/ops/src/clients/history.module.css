@@ -16,6 +16,11 @@
   font-size: var(--fs-14);
 }
 
+/* Rules between the rows, as a record draws them; the panel's foot closes the last. */
+.historyRow:last-child {
+  border-bottom: 0;
+}
+
 .historyKey {
   color: var(--ui-text-muted);
 }

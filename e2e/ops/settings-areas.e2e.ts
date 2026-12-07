@@ -19,6 +19,7 @@ import { pressTwice } from "./twice.ts";
 import { shortDate } from "../../packages/web-kit/dates.ts";
 import { ROUTE_NEEDS } from "../../src/policy/console-routes.ts";
 import { rolesOf } from "./fixtures/whoami.ts";
+import { tables } from "../../packages/ui/words.ts";
 
 test.describe("the service area", () => {
   const served = opsCopy.areas.served;
@@ -88,16 +89,22 @@ test.describe("the service area", () => {
     await expect(row(page, "122018")).toHaveCount(0);
   });
 
-  // A phone shows the table's head here, for its box that chooses every pincode; its sorts were 24 px taps.
-  test("gives each column's sort a thumb's tap on a phone, beside the box that chooses every pincode", async ({
+  // On a phone the table's head shows only its box that chooses every pincode, its words beside it, since the heads
+  // that would say what it ticks are read aloud only; the bar's Sort by orders the cards
+  // (docs/decisions/0236-second-design-pass.md), so the heads' sorts are not shown there.
+  test("shows only the box that chooses every pincode in the head on a phone, its words beside it", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await open(page, "/settings/areas");
-    const sorts = page.locator("thead button");
-    await expect(sorts.first()).toBeVisible();
-    const heights = await sorts.evaluateAll((all) => all.map((sort) => sort.getBoundingClientRect().height));
-    expect(heights.filter((height) => height < 44)).toEqual([]);
+    const words = page.locator("thead").getByText(opsCopy.areas.served.chosen.all);
+    await expect(page.locator("thead input[type=checkbox]")).toBeVisible();
+    await expect(page.getByRole("combobox", { name: tables.sortBy })).toBeVisible();
+    for (const sort of await page.locator("thead button").all()) await expect(sort).toBeHidden();
+    await words.click();
+    await expect(page.getByRole("checkbox", { name: opsCopy.areas.served.chosen.all })).toBeChecked();
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await expect(words).toBeHidden();
   });
 
   test("narrows a city’s pincodes to those served or not, or by a search", async ({ page }) => {

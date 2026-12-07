@@ -15,20 +15,17 @@
   }
 
   .point {
-    /* The square sits on the first row's baseline; this lifts it to the middle of the small letters, at any text size. */
-    --local-marker-lift: -0.2em;
-
     display: flex;
-    align-items: baseline;
+    align-items: flex-start;
     gap: var(--sp-8);
   }
 
+  /* As tall as the first line, the square at its middle, at any text size. */
   .point::before {
     content: "";
     flex-shrink: 0;
     width: var(--sp-4);
-    height: var(--sp-4);
-    background: currentColor;
-    transform: translateY(var(--local-marker-lift));
+    height: 1lh;
+    background: linear-gradient(currentColor, currentColor) center / var(--sp-4) var(--sp-4) no-repeat;
   }
 }

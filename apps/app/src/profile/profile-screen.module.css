@@ -50,15 +50,27 @@
   font-size: var(--fs-15);
 }
 
+/* The list's rows and Sign out as their last, so its words stand midway between the rules above and below it. */
 .signOut {
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  margin-top: var(--sp-4);
 }
 
 .legal {
   margin: 0;
   color: var(--ink-500);
   font-size: var(--fs-13);
+}
+
+/* Each pressed anywhere in a finger's width about its words ("Terms" alone is narrower than a tap), the words where
+   they stand, "Terms" at the column's edge. */
+.legal a {
+  position: relative;
+}
+
+.legal a::after {
+  content: "";
+  position: absolute;
+  inset: 0 min(0%, calc((100% - var(--tap)) / 2));
 }

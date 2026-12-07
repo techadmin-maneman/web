@@ -7,6 +7,7 @@ import type { VisitSummary } from "../../../apps/app/src/api.ts";
 import { home, visitLength } from "../../../apps/app/src/content.ts";
 import { oneVisitLines } from "../../../apps/app/src/home/one-visit-words.ts";
 import { summaryName } from "../../../apps/app/src/lib/visit.ts";
+import { plain } from "./plain-text.ts";
 
 const PRICE = { covered: false, code: null };
 
@@ -45,8 +46,8 @@ describe("a visit’s name and length", () => {
   });
 
   it("gives the length as the site does, after when the technician arrives", () => {
-    expect(home.next.arrives("9–9:30 am", 180)).toBe("Arrives 9–9:30 am · about 3 hours");
-    expect(home.next.arrives("12–12:30 pm", 90)).toBe("Arrives 12–12:30 pm · about 90 minutes");
+    expect(plain(home.next.arrives("9–9:30 am", 180))).toBe("Arrives 9–9:30 am · about 3 hours");
+    expect(plain(home.next.arrives("12–12:30 pm", 90))).toBe("Arrives 12–12:30 pm · about 90 minutes");
     expect(visitLength(60)).toBe("60 minutes");
     expect(visitLength(45)).toBe("45 minutes");
   });

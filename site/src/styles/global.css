@@ -80,6 +80,11 @@
     outline-offset: var(--focus-offset);
   }
 
+  /* A control the page scrolls to as it takes focus stops with its ring in view, clear of the header or the bar too. */
+  :where(a[href], button, input, select, textarea, summary, [tabindex]) {
+    scroll-margin-block: calc(var(--focus-width) + var(--focus-offset-wide));
+  }
+
   /*
    * A heading or a step's line focused by the page, to say where a step has moved to, is not a control and draws no
    * ring, nor is the main the skip link lands in, nor the cookie bar Cookie choices brings back; anything else that

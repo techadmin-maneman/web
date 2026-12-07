@@ -8,7 +8,7 @@ import { Panel } from "@maneman/ui/Panel";
 import { Button } from "@maneman/ui/Button";
 import { Field, TextInput } from "@maneman/ui/Field";
 import { Note } from "@maneman/ui/Note";
-import { FIGURE, Table } from "@maneman/ui/Table";
+import { columnWidth, type ColumnWidth, FIGURE, Table } from "@maneman/ui/Table";
 import { boxError, type Failure } from "@maneman/web-kit/refusal";
 import { inCurrency } from "@maneman/web-kit/money";
 import { useState } from "react";
@@ -159,14 +159,17 @@ function Steps({
   );
 }
 
+/** An order's lines by what each column holds: the item, the quantity, the price of each and the line's total. */
+const LINE_WIDTHS: readonly (ColumnWidth | undefined)[] = [undefined, "count", "amount", "amount"];
+
 /** The order's lines: what, how many, at what price each, and each line's total. */
 function LinesTable({ order, named }: { order: Order; named: (code: string) => string }) {
   return (
     <Table controls>
       <thead>
         <tr>
-          {copy.order.lines.map((column) => (
-            <th key={column} scope="col">
+          {copy.order.lines.map((column, at) => (
+            <th key={column} scope="col" className={columnWidth(LINE_WIDTHS[at])}>
               {column}
             </th>
           ))}

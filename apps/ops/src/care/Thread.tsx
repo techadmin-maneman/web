@@ -14,6 +14,7 @@ import { typeLook } from "@maneman/ui/type";
 import { useLiveLoad } from "@maneman/ui/useLoad";
 import { apiNow } from "@maneman/web-kit/clock";
 import { indiaClock, indiaDate, minutesBetween, shortDate } from "@maneman/web-kit/dates";
+import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { useCallback, useEffect, useState } from "react";
 import { careApi, type ChatThread, type Conversation, type ThreadItem } from "./care-api.ts";
 import { care as copy } from "../content/care.ts";
@@ -42,8 +43,8 @@ const themOf = (conversation: Conversation): string => {
   return named === undefined ? thread.client : (named.split(" ")[0] ?? named);
 };
 
-/** "21 Sep, 11:42 am". */
-const whenOf = (at: string): string => `${shortDate(indiaDate(at))}, ${indiaClock(at).replace(" ", " ")}`;
+/** "21 Sep, 11:42 am", the date and the time each on one line. */
+const whenOf = (at: string): string => keptWhole(`${shortDate(indiaDate(at))}, ${indiaClock(at)}`);
 
 /** Who said it: the person the chat is with, our automatic reply, or the member of staff who wrote it. */
 function fromOf(item: Extract<ThreadItem, { kind: "in" | "out" | "note" }>, them: string): string {
@@ -78,7 +79,7 @@ function Item({ item, them }: { item: ThreadItem; them: string }) {
         <span className={styles.when}>
           {thread.note} · {said}
         </span>
-        <span className={styles.text}>{item.text ?? thread.erased}</span>
+        <span className={styles.text}>{item.text === null ? thread.erased : keptWhole(item.text)}</span>
       </li>
     );
   return (
@@ -232,7 +233,13 @@ export function Thread({
           />
         )}
       </header>
-      {items.length === 0 ? <Note>{thread.empty}</Note> : <Items items={items} them={themOf(conversation)} who={who} />}
+      {items.length === 0 ? (
+        <div className={styles.none}>
+          <Note>{thread.empty}</Note>
+        </div>
+      ) : (
+        <Items items={items} them={themOf(conversation)} who={who} />
+      )}
       {said !== null && <Toast>{said}</Toast>}
       {mayAct && (
         <Composer

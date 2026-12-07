@@ -57,7 +57,8 @@
   left: var(--sp-12);
 }
 
-/* Five angles in a row, each as wide as its word; past the width, the row scrolls. */
+/* Five angles in a row, each as wide as its word; past the width, the row scrolls. A scroller cuts what reaches past
+   its edge, so an angle's ring is drawn inside it. */
 .angles {
   display: flex;
   gap: var(--sp-8);
@@ -67,6 +68,16 @@
 
 .angle {
   flex: none;
+}
+
+.angle:focus-visible {
+  outline-offset: var(--focus-inset);
+}
+
+/* On the chosen angle's fill, the ring is in the fill's words, the fill showing round it. */
+.angle[aria-pressed="true"]:focus-visible {
+  --focus-colour: var(--ui-on-strong);
+  outline-offset: calc(2 * var(--focus-inset));
 }
 
 .private {

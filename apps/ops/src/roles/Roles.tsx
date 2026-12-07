@@ -52,7 +52,7 @@ const heldBy = (role: Listed) =>
 
 const COLUMNS: readonly Column<Listed>[] = [
   { label: copy.columns.role, sort: (role) => role.name },
-  { label: copy.columns.kind, sort: kindOf },
+  { label: copy.columns.kind, sort: kindOf, width: "short" },
   { label: copy.columns.holders, sort: (role) => role.holders.length },
 ];
 

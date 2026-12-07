@@ -7,6 +7,7 @@
 import { describe, expect, it } from "vitest";
 import { empty, refer } from "../../../../apps/app/src/content.ts";
 import { inviteDescription, inviteTitle } from "../../../../site/src/content/referral.ts";
+import { plain } from "../../front-ends/plain-text.ts";
 
 const VALID = {
   state: "valid" as const,
@@ -64,15 +65,15 @@ describe("the app’s promise of what a referral earns", () => {
   const promise = (mine: number, theirs: number) => refer.promise({ referrer_visits: mine, friend_visits: theirs });
 
   it("says the board’s promise in the reward’s one name while each side gets 3", () => {
-    expect(promise(3, 3)).toBe("When a friend you refer is fitted, you both get 3 free service visits.");
+    expect(plain(promise(3, 3))).toBe("When a friend you refer is fitted, you both get 3 free service visits.");
   });
 
   it("says each side’s own count, and nothing ops did not give", () => {
-    expect(promise(3, 2)).toBe(
+    expect(plain(promise(3, 2))).toBe(
       "When a friend you refer is fitted, you get 3 free service visits, and your friend gets 2.",
     );
-    expect(promise(1, 0)).toBe("When a friend you refer is fitted, you get 1 free service visit.");
-    expect(promise(0, 5)).toBe("When a friend you refer is fitted, they get 5 free service visits.");
+    expect(plain(promise(1, 0))).toBe("When a friend you refer is fitted, you get 1 free service visit.");
+    expect(plain(promise(0, 5))).toBe("When a friend you refer is fitted, they get 5 free service visits.");
     expect(promise(0, 0)).toBe("When a friend you refer is fitted, we tell you.");
   });
 
@@ -91,7 +92,7 @@ describe("Refer before a first consultation", () => {
   const reward = { referrer_visits: 2, friend_visits: 4 };
 
   it("says referrals go live at their first consultation, and what one will earn then", () => {
-    expect(empty.refer.lines(reward, null)).toEqual([
+    expect(plain(empty.refer.lines(reward, null))).toEqual([
       "Referrals go live after your first consultation.",
       "Then, when a friend you refer is fitted, you get 2 free service visits, and your friend gets 4.",
     ]);
@@ -102,11 +103,11 @@ describe("Refer before a first consultation", () => {
   });
 
   it("names the invite they came with first, and the visits it gives them at their fit", () => {
-    expect(empty.refer.lines(reward, { referrer_first_name: "Rohit" })).toEqual([
+    expect(plain(empty.refer.lines(reward, { referrer_first_name: "Rohit" }))).toEqual([
       "Rohit’s invite: your 4 free service visits arrive when you’re fitted.",
       "Your own referrals go live after your first consultation.",
     ]);
-    expect(empty.refer.lines({ referrer_visits: 3, friend_visits: 1 }, { referrer_first_name: null })).toEqual([
+    expect(plain(empty.refer.lines({ referrer_visits: 3, friend_visits: 1 }, { referrer_first_name: null }))).toEqual([
       "Your friend’s invite: your 1 free service visit arrives when you’re fitted.",
       "Your own referrals go live after your first consultation.",
     ]);

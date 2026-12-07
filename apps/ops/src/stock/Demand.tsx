@@ -62,10 +62,15 @@ function DemandTable(props: {
   const [item, city, expected, held, status] = words.columns;
   const view = useTableView(props.rows, [
     { label: item, sort: (row: DemandRow) => named(row.consumable_code) },
-    { label: city, sort: (row: DemandRow) => row.city ?? "", choice: (row: DemandRow) => row.city ?? words.noCity },
-    { label: expected, sort: (row: DemandRow) => row.expected, figure: true },
-    { label: held, sort: (row: DemandRow) => row.held, figure: true },
-    { label: status, sort: (row: DemandRow) => row.held - row.expected },
+    {
+      label: city,
+      sort: (row: DemandRow) => row.city ?? "",
+      choice: (row: DemandRow) => row.city ?? words.noCity,
+      width: "short",
+    },
+    { label: expected, sort: (row: DemandRow) => row.expected, figure: true, width: "count" },
+    { label: held, sort: (row: DemandRow) => row.held, figure: true, width: "count" },
+    { label: status, sort: (row: DemandRow) => row.held - row.expected, width: "state" },
   ]);
   return (
     <>

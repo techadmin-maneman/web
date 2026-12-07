@@ -50,6 +50,20 @@ describe("a day down the hours", () => {
     expect(rowsOf(markup, "Visit b")).toBe(6);
   });
 
+  // A 10-minute drive was two rows, its line "10 min · leave 1:50 pm" cut in half.
+  it("draws a drive too short for its line as tall as the line, up into free time, never over the block before", () => {
+    const drive = (start: number, minutes: number): DayBlock => ({
+      key: `drive-${String(start)}`,
+      start,
+      minutes,
+      look: "drive",
+      title: `Drive ${String(minutes)}`,
+    });
+    expect(rowsOf(draw([drive(9 * 60 + 50, 10), visit("a", 10 * 60, 60)]), "Drive 10")).toBe(4);
+    expect(rowsOf(draw([drive(9 * 60, 30), visit("a", 9 * 60 + 30, 60)]), "Drive 30")).toBe(6);
+    expect(rowsOf(draw([visit("a", 9 * 60, 50), drive(9 * 60 + 50, 10), visit("b", 10 * 60, 60)]), "Drive 10")).toBe(2);
+  });
+
   it("lists a block wholly inside the one before in that one's cell, so it is never undrawn", () => {
     const markup = draw([visit("a", 10 * 60, 90), visit("b", 10 * 60 + 30, 30)]);
     expect(rowsOf(markup, "Visit a")).toBe(18);

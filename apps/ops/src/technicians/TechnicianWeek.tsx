@@ -72,8 +72,8 @@ function Visits({ technician }: { technician: Technician }) {
                 <OpsLink className={styles.weekVisit} to={dispatchPath({ from: date, visit: block.appointment_id })}>
                   {copy.visit(
                     indiaClock(block.starts_at),
-                    block.client ?? dispatch.unknown,
-                    block.type === null ? dispatch.unknown : dispatch.typeNames[block.type],
+                    block.client,
+                    block.type === null ? null : dispatch.typeNames[block.type],
                   )}
                 </OpsLink>
               </dd>

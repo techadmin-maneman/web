@@ -1,4 +1,4 @@
-/* A card to choose (./ChoiceCard.tsx). */
+/* A card to choose (./ChoiceCard.tsx). A look may set its ground, words and chosen fill (--pick-*, --choice-on*). */
 
 @layer base, ui;
 
@@ -13,9 +13,9 @@
     min-height: var(--tap-row);
     padding: 0 var(--sp-16);
     border: var(--hairline) solid var(--choice-edge);
-    background: var(--white);
+    background: var(--pick-ground);
     font: inherit;
-    color: var(--text);
+    color: var(--pick-text);
     text-align: left;
     cursor: pointer;
   }
@@ -37,13 +37,13 @@
   }
 
   .filled:has(.radio:checked) {
-    border-color: var(--ink);
-    background: var(--ink);
-    color: var(--on-ink);
+    border-color: var(--choice-on);
+    background: var(--choice-on);
+    color: var(--choice-on-text);
   }
 
   .filled:has(.radio:checked) .note {
-    color: var(--ink-soft);
+    color: var(--pick-on-muted);
   }
 
   .ticked {
@@ -131,7 +131,12 @@
   }
 
   .note {
-    color: var(--text-muted);
+    color: var(--pick-muted);
+  }
+
+  /* Why a choice cannot be taken ("Full") is read on its shaded ground, chosen before or not: the soft words. */
+  .card:has(.radio:disabled) .note {
+    color: var(--ui-text-soft);
   }
 
   .box {

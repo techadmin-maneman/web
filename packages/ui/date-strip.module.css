@@ -1,4 +1,7 @@
-/* The days to book on (./DateStrip.tsx): a week of squares, the chosen one in the ink, a full one shaded. */
+/*
+ * The days to book on (./DateStrip.tsx): a week of squares, the chosen one in the ink, a full one shaded. A look may
+ * set a day's ground and words, as the console's dark theme does (--pick-*); without, they are the paper's.
+ */
 
 @layer base, ui;
 
@@ -16,15 +19,17 @@
     align-items: center;
     justify-content: center;
     gap: var(--sp-4);
-    /* As wide as its column; as tall as the look gives, or by the ratio where it gives none. */
+    /* As wide as its column; as tall as the look gives, or by the ratio where it gives none, and then as tall as the
+       row's tallest, so a day with a word beneath its number stands no taller than the rest. */
     width: 100%;
     aspect-ratio: 1 / 1.15;
     height: var(--strip-day-height);
+    align-self: stretch;
     padding: 0;
     border: var(--hairline) solid var(--pick-edge);
-    background: var(--white);
+    background: var(--pick-ground);
     font: inherit;
-    color: var(--text);
+    color: var(--pick-text);
     cursor: pointer;
   }
 
@@ -45,7 +50,7 @@
 
   .weekday {
     font-size: var(--fs-13);
-    color: var(--text-muted);
+    color: var(--pick-muted);
   }
 
   .number {
@@ -73,7 +78,7 @@
   }
 
   .day:has(.radio:checked) .weekday {
-    color: var(--ink-soft);
+    color: var(--pick-on-muted);
   }
 
   .day:has(.radio:checked) .mark {
@@ -87,8 +92,13 @@
     cursor: default;
   }
 
-  .day:has(.radio:disabled) :is(.weekday, .note) {
+  .day:has(.radio:disabled) .weekday {
     color: var(--strip-off-text);
+  }
+
+  /* Why the day cannot be taken ("Full") is read, so it is set in the soft words, not the day's grey. */
+  .day:has(.radio:disabled) .note {
+    color: var(--ui-text-soft);
   }
 
   /* A word beneath the number: how many starts are free, in its day's own colour, chosen or not. */
@@ -120,10 +130,10 @@
   }
 
   .scrolls .note {
-    color: var(--text-muted);
+    color: var(--pick-muted);
   }
 
   .scrolls .day:has(.radio:checked) .note {
-    color: var(--ink-soft);
+    color: var(--pick-on-muted);
   }
 }

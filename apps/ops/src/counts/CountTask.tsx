@@ -8,7 +8,7 @@ import type { Success } from "@maneman/web-kit/api";
 import { Button } from "@maneman/ui/Button";
 import { Field, TextInput } from "@maneman/ui/Field";
 import { Note } from "@maneman/ui/Note";
-import { FIGURE, Table } from "@maneman/ui/Table";
+import { columnWidth, FIGURE, Table } from "@maneman/ui/Table";
 import { useLoad } from "@maneman/ui/useLoad";
 import { errorText, type Failure } from "@maneman/web-kit/refusal";
 import { useCallback, useState } from "react";
@@ -23,6 +23,7 @@ import { Refusal } from "@maneman/ui/Refusal";
 import { RowHead } from "@maneman/ui/RowHead";
 import { FormActions } from "@maneman/ui/FormActions";
 import { countsApi } from "./counts-api.ts";
+import { WholeWords } from "@maneman/ui/WholeWords";
 
 type Task = Success<paths["/api/count-tasks/{id}"]["get"]>;
 
@@ -122,8 +123,8 @@ function SignOff({ task, onAnswer }: { task: Task; onAnswer: (answer: Answer, sa
       <Table controls>
         <thead>
           <tr>
-            {copy.differencesColumns.map((column) => (
-              <th key={column} scope="col">
+            {copy.differencesColumns.map((column, at) => (
+              <th key={column} scope="col" className={at === 0 ? undefined : columnWidth("count")}>
                 {column}
               </th>
             ))}
@@ -144,8 +145,9 @@ function SignOff({ task, onAnswer }: { task: Task; onAnswer: (answer: Answer, sa
         (line) =>
           (line.missing_labels.length > 0 || line.unknown_labels.length > 0) && (
             <Note key={line.consumable_code}>
-              {line.name}: {line.missing_labels.length > 0 && copy.notScanned(line.missing_labels)}{" "}
-              {line.unknown_labels.length > 0 && copy.notHeld(line.unknown_labels)}
+              {line.name}:{" "}
+              {line.missing_labels.length > 0 && <WholeWords text={copy.notScanned(line.missing_labels)} />}{" "}
+              {line.unknown_labels.length > 0 && <WholeWords text={copy.notHeld(line.unknown_labels)} />}
             </Note>
           ),
       )}
@@ -240,7 +242,7 @@ export function CountTaskPanel({
           (item) =>
             item.unknown_labels.length > 0 && (
               <Note key={item.consumable_code}>
-                {item.name}: {copy.notHeld(item.unknown_labels)}
+                {item.name}: <WholeWords text={copy.notHeld(item.unknown_labels)} />
               </Note>
             ),
         )}

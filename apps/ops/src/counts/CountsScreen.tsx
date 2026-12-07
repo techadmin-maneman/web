@@ -37,9 +37,14 @@ const [placeHead, whatHead, dueHead, statusHead] = copy.columns;
 
 const COLUMNS: readonly Column<CountTask>[] = [
   { label: placeHead, sort: (task) => task.place, choice: (task) => task.place },
-  { label: whatHead, sort: whatOf },
-  { label: dueHead, sort: (task) => task.due_on },
-  { label: statusHead, sort: (task) => copy.states[task.state], choice: (task) => copy.states[task.state] },
+  { label: whatHead, sort: whatOf, width: "amount" },
+  { label: dueHead, sort: (task) => task.due_on, width: "amount" },
+  {
+    label: statusHead,
+    sort: (task) => copy.states[task.state],
+    choice: (task) => copy.states[task.state],
+    width: "state",
+  },
 ];
 
 function Tasks({ countTasks, opener }: { countTasks: CountTasks; opener: RowOpener }) {

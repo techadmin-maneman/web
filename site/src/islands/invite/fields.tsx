@@ -10,6 +10,7 @@ import { useEffect, useRef } from "preact/hooks";
 import { NOT_RECORDED } from "@maneman/web-kit/usage";
 import { whatsappChat } from "@maneman/web-kit/whatsapp";
 import { CLIENT_WORDS } from "@maneman/web-kit/client-words";
+import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { NoticeLine } from "@maneman/ui/NoticeLine";
 import { hiddenOnPhoneLook } from "@maneman/ui/VisuallyHidden";
 import { ICONS } from "@maneman/brand/icons";
@@ -253,7 +254,7 @@ export function BookingFor(props: { person: PersonFields; onChange: () => void }
     <p class={shared.forPincode}>
       {/* Theirs, so never in a recording of the page (site/src/lib/usage.ts). */}
       <span class={NOT_RECORDED}>
-        {fill(booking.bookingFor, { name: props.person.name.trim(), mobile: props.person.mobile })}
+        {keptWhole(fill(booking.bookingFor, { name: props.person.name.trim(), mobile: props.person.mobile }))}
       </span>
       {" · "}
       <TextButton aria-label={booking.changeYouLabel} onClick={props.onChange}>
@@ -340,7 +341,7 @@ export function FailureWords(props: { line: string; onInk?: boolean }) {
 export function RememberedInvite(props: { line: string; without: string; onWithout: () => void }) {
   return (
     <div class={shared.remembered}>
-      <p class={shared.told}>{props.line}</p>
+      <p class={shared.told}>{keptWhole(props.line)}</p>
       <TextButton onClick={props.onWithout}>{props.without}</TextButton>
     </div>
   );

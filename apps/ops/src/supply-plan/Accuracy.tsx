@@ -5,7 +5,8 @@ import type { Success } from "@maneman/web-kit/api";
 import { quantity } from "@maneman/web-kit/figures";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { BarChart } from "@maneman/ui/BarChart";
-import { FIGURE, Table, TableScroll } from "@maneman/ui/Table";
+import { classes } from "@maneman/ui/classes";
+import { columnWidth, FIGURE, Table, TableScroll } from "@maneman/ui/Table";
 import { useLoad } from "@maneman/ui/useLoad";
 import { useCallback } from "react";
 import type { paths } from "../api-schema.ts";
@@ -15,17 +16,22 @@ import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import { dayAfter } from "./Forecast.tsx";
 import { RowHead } from "@maneman/ui/RowHead";
 import { supplyPlanApi } from "./supply-plan-api.ts";
+import { NoValue } from "@maneman/ui/NoValue";
 
 type Accuracy = Success<paths["/api/stock/forecast-accuracy"]["get"]>;
 
 const copy = supplyPlan.accuracy;
+
+/** "18%" and "+4%", or NoValue where nothing was used to measure by. */
+const percentOf = (value: number | null) => (value === null ? <NoValue /> : copy.percent(value));
+const biasOf = (value: number | null) => (value === null ? <NoValue /> : copy.bias(value));
 
 function Head({ columns }: { columns: readonly string[] }) {
   return (
     <thead>
       <tr>
         {columns.map((column, index) => (
-          <th key={column} scope="col" className={index === 0 ? undefined : FIGURE}>
+          <th key={column} scope="col" className={index === 0 ? undefined : classes(FIGURE, columnWidth("count"))}>
             {column}
           </th>
         ))}
@@ -44,7 +50,7 @@ function Measured({ accuracy }: { accuracy: Accuracy }) {
           key: period.period_start,
           label: dayAfter(period.period_start, 0, true),
           value: period.error_percent ?? 0,
-          shown: copy.percent(period.error_percent),
+          shown: percentOf(period.error_percent),
         }))}
       />
       <TableScroll labelledBy="plan-forecast">
@@ -56,9 +62,9 @@ function Measured({ accuracy }: { accuracy: Accuracy }) {
                 <RowHead>{dayAfter(period.period_start, 0, true)}</RowHead>
                 <td className={FIGURE}>{quantity(period.expected)}</td>
                 <td className={FIGURE}>{quantity(period.actual)}</td>
-                <td className={FIGURE}>{copy.percent(period.error_percent)}</td>
-                <td className={FIGURE}>{copy.bias(period.bias_percent)}</td>
-                <td className={FIGURE}>{copy.percent(period.within_high_percent)}</td>
+                <td className={FIGURE}>{percentOf(period.error_percent)}</td>
+                <td className={FIGURE}>{biasOf(period.bias_percent)}</td>
+                <td className={FIGURE}>{percentOf(period.within_high_percent)}</td>
               </tr>
             ))}
           </tbody>
@@ -71,8 +77,8 @@ function Measured({ accuracy }: { accuracy: Accuracy }) {
                 <RowHead>{item.name}</RowHead>
                 <td className={FIGURE}>{quantity(item.expected)}</td>
                 <td className={FIGURE}>{quantity(item.actual)}</td>
-                <td className={FIGURE}>{copy.percent(item.error_percent)}</td>
-                <td className={FIGURE}>{copy.bias(item.bias_percent)}</td>
+                <td className={FIGURE}>{percentOf(item.error_percent)}</td>
+                <td className={FIGURE}>{biasOf(item.bias_percent)}</td>
               </tr>
             ))}
           </tbody>

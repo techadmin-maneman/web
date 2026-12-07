@@ -32,7 +32,7 @@ test("lists the four consents off, and switches one on with its date and off aga
   await expect(visitsOff).toHaveCount(0);
   // Kept as given in the profile (docs/decisions/0094-where-a-consent-was-given.md).
   expect((await switched).postDataJSON()).toEqual({ granted: true, source: "app_profile" });
-  await expect(page.getByText(/Given \d{1,2} [A-Z][a-z]{2} \d{4}$/)).toBeVisible();
+  await expect(page.getByText(/Given \d{1,2}\s[A-Z][a-z]{2}\s\d{4}$/)).toBeVisible();
   await page.reload();
   await expect(page.getByRole("switch", { name: appCopy.profile.purposes.whatsapp_visits })).toHaveAttribute(
     "aria-checked",
@@ -94,10 +94,10 @@ test("changes the number: a code to each, then it waits for us", async ({ page }
   await page.getByRole("button", { name: appCopy.profile.change.start }).click();
   await expect(page.getByText(appCopy.profile.change.codes)).toBeVisible();
   await page.getByLabel(appCopy.profile.change.oldCode).fill(CODE);
-  await page.getByLabel(/^Code sent to \+91 /).fill(CODE);
+  await page.getByLabel(/^Code sent to \+91\s/).fill(CODE);
   await page.getByRole("button", { name: appCopy.profile.change.check }).click();
   await expect(
-    page.getByText(/^We’ll confirm the change to \+91 \d{2}xxx x\d{4} with you, then it takes effect\.$/),
+    page.getByText(/^We’ll confirm the change to \+91\s\d{2}xxx x\d{4}\swith you, then it takes effect\.$/),
   ).toBeVisible();
 
   // Until we decide it, the client can take it back, and start afresh.
@@ -155,7 +155,7 @@ test("starts one number change, and checks the codes once, however often each is
   await expect(page.getByText(appCopy.profile.change.codes)).toBeVisible();
 
   await page.getByLabel(appCopy.profile.change.oldCode).fill(CODE);
-  await page.getByLabel(/^Code sent to \+91 /).fill(CODE);
+  await page.getByLabel(/^Code sent to \+91\s/).fill(CODE);
   // One tap checks both numbers, one after the other, so two requests are one intent and four are two.
   const checks = await holdOpen(page, "**/api/number-change/verify");
   const check = page.getByRole("button", { name: appCopy.profile.change.check });

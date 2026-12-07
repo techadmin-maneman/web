@@ -36,7 +36,7 @@ export const shots = (taken: number): string => {
  * own action, on the last, is the caller's to tap.
  */
 export async function throughTheTasks(page: Page): Promise<void> {
-  const count = page.getByText(/^Task \d+ of \d+$/);
+  const count = page.getByText(/^Task \d+\sof \d+$/);
   const total = Number(/of (\d+)$/.exec((await count.textContent()) ?? "")?.[1] ?? "1");
   for (let at = 1; at < total; at += 1) {
     await expect(count).toHaveText(visit.task(at, total));

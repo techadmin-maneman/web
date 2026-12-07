@@ -1,6 +1,7 @@
 /*
  * The day's starts (./TimeChoice.tsx), under its periods, four to a row; a look may set its own columns, names and
- * taken times (./base.css's --time-* roles).
+ * taken times (./base.css's --time-* roles), and a time's ground and words (--pick-*), as the console's dark theme
+ * does.
  */
 
 @layer base, ui;
@@ -34,13 +35,13 @@
 
   .count {
     font-weight: var(--weight-regular);
-    color: var(--text-muted);
+    color: var(--pick-muted);
   }
 
   .full {
     margin: 0;
     font-size: var(--fs-14);
-    color: var(--text-muted);
+    color: var(--pick-muted);
   }
 
   .times {
@@ -57,11 +58,11 @@
     justify-content: center;
     min-height: var(--time-height);
     border: var(--hairline) solid var(--pick-edge);
-    background: var(--white);
+    background: var(--pick-ground);
     font-size: var(--fs-15);
     font-weight: var(--time-weight);
     font-variant-numeric: tabular-nums;
-    color: var(--text);
+    color: var(--pick-text);
     cursor: pointer;
   }
 
@@ -99,11 +100,35 @@
     color: inherit;
   }
 
-  /* A period where some time carries a note: every time keeps the note's line, unseen, so the times of a row align. */
-  .noted .time:not(:has(.note))::after {
-    content: "\a0";
-    visibility: hidden;
-    font-size: var(--fs-13);
+  /*
+   * A period where some time carries a note: each time on one row of the period's grid and its note on the next,
+   * shared by the times beside it (subgrid). A row's times then stand level whichever of them has a note, and a row
+   * with none keeps its times at the middle, its note row empty. The tile's height is its padding's, as a least height
+   * would grow the empty note row. The room above each row is its times' own, the period's gap under its name
+   * included, so none is left beneath the last.
+   */
+  .noted {
+    row-gap: 0;
+  }
+
+  .noted .full {
+    margin-top: var(--sp-8);
+  }
+
+  .noted .times {
+    grid-auto-rows: auto auto;
+    row-gap: 0;
+  }
+
+  .noted .time {
+    display: grid;
+    grid-row: span 2;
+    grid-template-rows: subgrid;
+    row-gap: 0;
+    place-items: center;
+    min-height: 0;
+    margin-top: var(--sp-8);
+    padding-block: calc((var(--time-height) - var(--fs-15) * var(--lh-125)) / 2 - var(--hairline));
     line-height: var(--lh-125);
   }
 

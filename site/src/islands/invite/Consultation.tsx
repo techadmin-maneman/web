@@ -23,6 +23,7 @@ import { dayStrip, indiaTomorrow, type StripDay } from "../../lib/dates.ts";
 import { anyOpen, chosenSlot, type Slot } from "../../lib/open-windows.ts";
 import { forgetInvite, rememberedInvite } from "../../lib/remembered-invite.ts";
 import { fill } from "../../lib/text.ts";
+import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { provedVisitor } from "../../lib/usage.ts";
 import { NumberCodeField, type CodeFieldClasses } from "../NumberCodeField.tsx";
 import { useNumberCode } from "../useNumberCode.ts";
@@ -384,7 +385,7 @@ export function Consultation(props: ConsultationProps) {
           sendingLabel={numberCode.checking ? numberCodeWords.checking : consultation.sending}
         />
       )}
-      {props.credits && <p class={styles.told}>{consultation.told(props.name, props.reward)}</p>}
+      {props.credits && <p class={styles.told}>{keptWhole(consultation.told(props.name, props.reward))}</p>}
     </form>
   );
 }

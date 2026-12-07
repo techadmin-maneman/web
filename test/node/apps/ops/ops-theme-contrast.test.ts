@@ -66,6 +66,8 @@ const PAIRS = [
   // The product's name beside the lockup, and a count with some overdue on its pill.
   ["--nav-product", "--nav-ground"] as const,
   ["--nav-urgent-text", "--nav-urgent-ground"] as const,
+  // A count on the phone's tab bar (packages/ui/tab-bar.module.css).
+  ["--tab-count-text", "--nav-count-ground"] as const,
   // A visit's words on its kind's fill on the board (packages/ui/day-timeline.module.css, dispatch/grid.module.css).
   ...["--visit-consultation-ground", "--visit-replacement-ground", "--visit-service-ground"].flatMap((ground) => [
     ["--ui-text", ground] as const,
@@ -73,6 +75,14 @@ const PAIRS = [
   ]),
   // A chosen day, and a time's name beside its slot (packages/ui/date-strip.module.css, time-choice.module.css).
   ["--pick-on-text", "--pick-on"] as const,
+  ["--pick-on-muted", "--pick-on"] as const,
+  // A day, a time or a card to choose, one that cannot be, and a chosen card (and choice-card.module.css).
+  ["--pick-text", "--pick-ground"] as const,
+  ["--pick-muted", "--pick-ground"] as const,
+  ["--strip-off-text", "--strip-off-ground"] as const,
+  ["--ui-text-soft", "--strip-off-ground"] as const,
+  ["--time-taken-text", "--time-taken-ground"] as const,
+  ["--choice-on-text", "--choice-on"] as const,
   ["--time-name-colour", "--ui-raised"] as const,
   // A person's initials on their circle (packages/ui/initials.module.css).
   ["--initials-text", "--initials-ground"] as const,

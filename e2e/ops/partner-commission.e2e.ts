@@ -68,7 +68,7 @@ test("shows last month’s fits, what refunds took back, what is due and what is
     "Rs. 2,500",
     "Rs. 1,500",
     "Rs. 1,000",
-    "—",
+    "—None",
     "Rs. 2,500",
     `${copy.statement}${copy.record}`,
   ]);

@@ -184,31 +184,6 @@
   padding: 0 var(--sp-20) var(--sp-20);
 }
 
-/* A fact by its name, as the prototype draws the summary and the close: the name grey at the start, the value at the
-   end, both 15 px, in a 44 px ruled row. */
-.row {
-  display: flex;
-  gap: var(--sp-16);
-  justify-content: space-between;
-  padding: calc(var(--sp-12) - var(--hairline)) 0;
-  border-bottom: var(--hairline) solid var(--ui-line);
-  font-size: var(--fs-15);
-  line-height: var(--lh-145);
-}
-
-/* The key keeps to its line, and a long value wraps beside it. */
-.rowKey {
-  flex-shrink: 0;
-  color: var(--ui-text-soft);
-}
-
-.rowValue {
-  margin: 0;
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-  color: var(--ui-text);
-}
-
 /* ---- The outcome ------------------------------------------------- */
 
 .choices {

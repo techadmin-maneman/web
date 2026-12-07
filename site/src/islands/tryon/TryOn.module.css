@@ -37,6 +37,8 @@
   line-height: var(--lh-115);
   letter-spacing: var(--tracking-heading);
   color: var(--site-navy);
+  /* Lines of even length, as the hero's: "One photo, taken straight on." never leaves "on." alone. */
+  text-wrap: balance;
 }
 
 .title:focus,

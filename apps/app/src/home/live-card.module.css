@@ -118,6 +118,13 @@
   gap: var(--sp-8);
 }
 
+/* The checks as one list, each row on the one before as the prototype draws them, so each line stands midway between
+   its rules: the panel's gap falls round the list, not inside it. */
+.checks {
+  display: flex;
+  flex-direction: column;
+}
+
 .problem {
   margin: 0;
   color: var(--red-700);

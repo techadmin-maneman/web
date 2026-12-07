@@ -48,6 +48,8 @@
   --console-dark-blue-wash: #1a2840;
   --console-dark-red-wash: #3a1d17;
   --console-dark-sel: #1e2a40;
+  /* What a drawer or a dialog dims the page with: the paper's veil would barely darken the dark canvas. */
+  --console-dark-scrim: rgba(5, 8, 15, 0.6);
 
   --ops-row: 34px; /* a table row: dense but not cramped */
   --ops-figure: 76px; /* a column of figures, right aligned */
@@ -69,6 +71,9 @@
   --ops-cell: 88px; /* a day on the board, a figure with its unit */
   --ops-column: 96px; /* a date, a city */
   --ops-column-wide: calc(var(--ops-column) + var(--sp-24)); /* a date with its weekday, an amount */
+  --ops-column-person: 180px; /* a technician's column in the week at a desk, a name on one line, as drawn */
+  --ops-column-state: calc(var(--ops-column) + var(--sp-64)); /* a state's badge: "Served, no technician" */
+  --ops-column-fit: 1%; /* a row's own buttons: as wide as they stand on one line */
   --ops-piece-column: 116px; /* a client's hair system's fitted date and supplier lot, and a visit's code */
   --ops-tray: 236px; /* a job in the dispatch board's unassigned tray, beneath the board */
   --ops-filter: 176px; /* a list's narrowest filter, and a date with its time */
@@ -79,6 +84,7 @@
   --ops-tile: 208px; /* the narrowest a figure's tile goes on Today */
   --ops-pair: 420px; /* the narrowest one of two parts side by side on Today goes */
   --ops-tile-phone: 136px; /* a figure's tile on a phone, two to a row */
+  --ops-tile-strip: calc(var(--ops-column) * 2); /* a strip's figure above a phone: a lakh fits, five a row */
   --ops-settings-menu: 216px; /* Settings' own menu */
   --ops-setting-label: 280px; /* a setting's label beside its box, and a list's search */
   /* The phone's tab bar as drawn (packages/ui/tab-bar.module.css), less the home indicator's room: its rule, a tab's
@@ -89,6 +95,13 @@
   /* The shared parts' room, as the console draws them. */
   --drawer-width: var(--ops-panel);
   --table-row-height: var(--ops-row);
+  /* A table's columns by what each holds (packages/ui/Table.tsx's ColumnWidth). */
+  --table-column-count: var(--ops-column-narrow);
+  --table-column-short: var(--ops-column);
+  --table-column-amount: var(--ops-column-wide);
+  --table-column-state: var(--ops-column-state);
+  --table-column-fit: var(--ops-column-fit);
+  --table-column-name: var(--ops-column-state);
   /* The shared boxes' widths, by what each holds (packages/ui/Field.tsx's BoxWidth). */
   --box-figure: var(--ops-figure);
   --screen-max: var(--ops-list);
@@ -114,7 +127,7 @@
   /* A row of figures is one strip, two to a phone's row, each figure 26 px semibold. */
   --stat-size: var(--fs-26);
   --stat-weight: var(--weight-semibold);
-  --stat-min: var(--ops-tile-phone);
+  --stat-min: var(--ops-tile-strip);
   /* Each kind of visit on the board, as the redesign draws it: a service visit on white on the navy's edge, a
      consultation on a blue wash and edge, a replacement on the amber wash on the brand's brass edge. */
   --visit-service-edge: var(--ink);
@@ -212,6 +225,9 @@
   --nav-text-current: var(--white);
   --nav-label: var(--console-nav-label);
   --nav-count-text: var(--console-nav-count);
+  /* A count on the phone's tab bar, boxed in the coral the redesign's phone screens draw, whether or not it is late. */
+  --nav-count-ground: var(--error-on-ink);
+  --tab-count-text: var(--ink);
   --nav-product: var(--console-nav-product);
   --nav-divider: var(--console-navy-4);
   --nav-group-size: var(--ops-caption);

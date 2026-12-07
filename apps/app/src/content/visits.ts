@@ -1,3 +1,4 @@
+import { keptWhole } from "@maneman/web-kit/kept-whole";
 // Visits (board C): the list and a visit's page.
 
 export const visits = {
@@ -16,7 +17,7 @@ export const visits = {
    * A visit booked while online payment is off, paid at the visit (ADR 0209), naming no way to pay (ADR 0272): "Pay
    * Rs. 2,200 at the visit".
    */
-  payAtVisit: (amount: string) => `Pay ${amount} at the visit`,
+  payAtVisit: (amount: string) => keptWhole(`Pay ${amount} at the visit`),
   /** A consultation asked for on the site, which ops have yet to confirm. */
   requested: "Requested",
   // A visit that is not this client's, or no longer exists.
@@ -39,9 +40,9 @@ export const visits = {
    */
   record: {
     label: "Your record",
-    due: (month: string) => `Your replacement is due in ${month}.`,
+    due: (month: string) => keptWhole(`Your replacement is due in ${month}.`),
     /** Past its month, the same fact in the tense it is now true in. */
-    overdue: (month: string) => `Your replacement was due in ${month}.`,
+    overdue: (month: string) => keptWhole(`Your replacement was due in ${month}.`),
     rows: { firstFit: "First fit", services: "Service visits", replacements: "Replacements", spend: "Total paid" },
     /** A client fitted before their visits were recorded has no first fit to name, which is not the same as none. */
     noFirstFit: "Not yet",
@@ -60,16 +61,16 @@ export const visits = {
     receipt: "Receipt",
     /** A fit the client signed off in their app, and when. */
     signedOff: "Signed off",
-    signedBy: (when: string) => `By you, ${when}`,
+    signedBy: (when: string) => keptWhole(`By you, ${when}`),
     /** A first fit's guarantee, and the way to claim it while it runs. */
     guarantee: "Fit guarantee",
-    guaranteeUntil: (date: string) => `Until ${date}`,
+    guaranteeUntil: (date: string) => keptWhole(`Until ${date}`),
     notRight: "The fit isn’t right",
     /** The client's stars for a visit done, given once (docs/decisions/0260-ratings.md). */
     rating: {
       title: "How was this visit?",
       label: "Rate this visit",
-      star: (stars: number) => `${String(stars)} of 5`,
+      star: (stars: number) => keptWhole(`${String(stars)} of 5`),
       thanks: "Thanks. We share ratings with the technician.",
       low: "Thanks. Tell us what went wrong and we’ll follow up.",
       report: "Report an issue",
@@ -96,7 +97,9 @@ export const visits = {
     noShow: {
       label: "Missed visit",
       line: (minutes: number) =>
-        `Nobody answered while the technician waited ${String(minutes)} minutes at your door. No work was done.`,
+        keptWhole(
+          `Nobody answered while the technician waited ${String(minutes)} minutes at your door. No work was done.`,
+        ),
       charge: "Missed-visit charge",
       yourDispute: "Your dispute",
       decision: {
@@ -105,13 +108,13 @@ export const visits = {
         waived: "Not charged",
       },
       /** What the charge took, as the booking was sold to cost a no-show. */
-      kept: (amount: string) => `We kept ${amount}`,
+      kept: (amount: string) => keptWhole(`We kept ${amount}`),
       creditSpent: "The free service visit it used is spent",
       dispute: "Dispute this charge",
       /** "16 Dec, 12:30 am": the window closes at the charge's own time of day. */
-      disputeUntil: (when: string) => `Were you home? You can dispute the charge until ${when}.`,
+      disputeUntil: (when: string) => keptWhole(`Were you home? You can dispute the charge until ${when}.`),
       /** Where the button stood, once the days to dispute have passed. */
-      disputeClosed: (day: string) => `The days to dispute this charge ended on ${day}.`,
+      disputeClosed: (day: string) => keptWhole(`The days to dispute this charge ended on ${day}.`),
       disputed: {
         open: "You disputed this charge. We’re looking at it.",
         refunded: "We looked at your dispute and refunded the charge.",

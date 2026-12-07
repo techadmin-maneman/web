@@ -4,9 +4,11 @@
 /**
  * A cell as a file writes it. One a spreadsheet would run as a formula -- it opens with = + - @, a tab or a carriage
  * return, and is not a plain number such as -1500.00 -- starts with an apostrophe, so it is shown as the text it is.
- * One holding a comma, a quote or a line break is quoted, with its quotes doubled.
+ * One holding a comma, a quote or a line break is quoted, with its quotes doubled. Words the console keeps whole on a
+ * line (@maneman/web-kit/kept-whole) are written with plain spaces.
  */
-export function csvCell(value: string): string {
+export function csvCell(cell: string): string {
+  const value = cell.replaceAll(" ", " ");
   const safe = /^[=+\-@\t\r]/.test(value) && !/^-\d+(\.\d+)?$/.test(value) ? `'${value}` : value;
   return /[",\r\n]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe;
 }

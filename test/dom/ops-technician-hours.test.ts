@@ -12,6 +12,7 @@ import { EDITING } from "../../apps/ops/src/content/common.ts";
 import { answered } from "./render-hook.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
+import { plain } from "../node/front-ends/plain-text.ts";
 
 const copy = technicians.hours;
 
@@ -97,7 +98,7 @@ afterEach(() => {
 describe("a technician's week", () => {
   it("reads as runs of days with the same hours, Monday first, then the days off", () => {
     const days = [1, 2, 3, 4, 5].map((weekday) => ({ weekday, starts: "09:00", ends: "18:00" }));
-    expect(weekLines([...days, { weekday: 6, starts: "10:00", ends: "14:30" }])).toEqual([
+    expect(plain(weekLines([...days, { weekday: 6, starts: "10:00", ends: "14:30" }]))).toEqual([
       "Monday to Friday · 9 am to 6 pm",
       "Saturday · 10 am to 2:30 pm",
       "Off Sunday",

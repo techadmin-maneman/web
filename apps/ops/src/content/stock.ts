@@ -2,6 +2,7 @@
 
 import { amountOf } from "@maneman/web-kit/figures";
 import { changed, FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
+import { keptWhole } from "@maneman/web-kit/kept-whole";
 
 /**
  * Every word of Stock. Stock is kept in our own ledger, per place: the warehouse, hubs, stockrooms and each
@@ -30,14 +31,13 @@ export const stock = {
     kitsShort: "Kits short for booked visits",
     value: "Stock value",
     atCost: "At cost",
-    /** The costs, or the weeks ahead, did not come: the figure is a gap, and the line says why. */
-    noValue: "—",
+    /** The costs, or the weeks ahead, did not come: the figure is NoValue, and this line says why. */
     unread: "Couldn’t load the costs.",
     /** Short enough for a phone's half-width tile, its line one line. */
     unreadKits: "Couldn’t load.",
     /** The kits short by their technicians: one by name, several by the first's first name, "Imran and 2 more". */
     kitsNamed: (first: string, more: number) =>
-      more === 0 ? first : `${first.split(/\s+/)[0] ?? first} and ${String(more)} more`,
+      keptWhole(more === 0 ? first : `${first.split(/\s+/)[0] ?? first} and ${String(more)} more`),
   },
   /** A place's items narrowed: every one, those low or out, or those with a lot expiring soon; and found by name. */
   narrow: {
@@ -56,7 +56,7 @@ export const stock = {
   /** "12 strips", and a mark for a place at or below its level. */
   held: (quantity: number, unit: string) => amountOf(quantity, unit),
   /** "1 reserved": of a place's pieces, those kept for a client's custom order (never another client's fit). */
-  reserved: (pieces: number) => `${String(pieces)} reserved`,
+  reserved: (pieces: number) => keptWhole(`${String(pieces)} reserved`),
   /** At or under the item's level for that kind of place. */
   low: "Low",
   /** None left. */
@@ -75,21 +75,18 @@ export const stock = {
   },
   /** More than the place's level, as the redesign's On hand writes it. */
   enough: "Enough",
-  /** No level set for the item in that kind of place. */
-  noLevel: "—",
-  noExpiry: "—",
   neverCounted: "Not yet",
   /** A phone's row, where the columns' names are not there to say what each date is. */
   phone: {
-    reorderAt: (amount: string) => `Reorder at ${amount}`,
-    expires: (date: string) => `Expires ${date}`,
-    counted: (date: string) => `Counted ${date}`,
+    reorderAt: (amount: string) => keptWhole(`Reorder at ${amount}`),
+    expires: (date: string) => keptWhole(`Expires ${date}`),
+    counted: (date: string) => keptWhole(`Counted ${date}`),
     notCounted: "Not counted yet",
   },
   expired: "Expired",
   expiresSoon: "Expires soon",
   /** A lot or a piece's label: "Expires 30 Nov 2027". */
-  expires: (when: string) => `Expires ${when}`,
+  expires: (when: string) => keptWhole(`Expires ${when}`),
   record: {
     title: "Record a movement",
     what: "What happened",
@@ -102,7 +99,7 @@ export const stock = {
     consumable: "Item",
     quantity: "How many",
     /** "How many (ml)": the unit beside the label, where the field takes a figure in it. */
-    inUnit: (label: string, unit: string) => (unit === "" ? label : `${label} (${unit})`),
+    inUnit: (label: string, unit: string) => keptWhole(unit === "" ? label : `${label} (${unit})`),
     from: "From",
     to: "To",
     waitForScan: "Counts once the technician scans it in",
@@ -115,14 +112,14 @@ export const stock = {
     lostLot: "Lot",
     soonest: "Soonest to expire",
     /** "SV-2611 · expires 30 Nov" */
-    lotLine: (lot: string, expires: string | null) => (expires === null ? lot : `${lot} · expires ${expires}`),
+    lotLine: (lot: string, expires: string | null) => keptWhole(expires === null ? lot : `${lot} · expires ${expires}`),
     check: "Review",
   },
   confirm: {
     // What the movement does to each place, the old beside the new.
-    line: (place: string, was: string, now: string) => `${place}: ${was} → ${now}`,
-    below: (place: string) => `${place} would go below zero.`,
-    onItsWay: (place: string) => `${place}: arrives once scanned in`,
+    line: (place: string, was: string, now: string) => keptWhole(`${place}: ${was} → ${now}`),
+    below: (place: string) => keptWhole(`${place} would go below zero.`),
+    onItsWay: (place: string) => keptWhole(`${place}: arrives once scanned in`),
     same: "Matches what’s held. Records the count only.",
   },
   recorded: "Recorded.",
@@ -150,10 +147,11 @@ export const stock = {
     fileHint: "Movement: delivery, transfer, count or write-off. A count’s quantity is the number counted.",
     header: "Not the template.",
     empty: "Nothing to record. Add a movement and quantity to a row.",
-    read: (rows: number) => (rows === 1 ? "1 movement to record." : `${String(rows)} movements to record.`),
-    refused: (rows: number) => (rows === 1 ? "1 row can’t be recorded." : `${String(rows)} rows can’t be recorded.`),
-    row: (row: number, why: string) => `Row ${String(row)}: ${why}`,
-    more: (rows: number) => `And ${String(rows)} more.`,
+    read: (rows: number) => keptWhole(rows === 1 ? "1 movement to record." : `${String(rows)} movements to record.`),
+    refused: (rows: number) =>
+      keptWhole(rows === 1 ? "1 row can’t be recorded." : `${String(rows)} rows can’t be recorded.`),
+    row: (row: number, why: string) => keptWhole(`Row ${String(row)}: ${why}`),
+    more: (rows: number) => keptWhole(`And ${String(rows)} more.`),
     whys: {
       movement: "Movement must be delivery, transfer, count or write-off.",
       item: "Unknown item code.",
@@ -182,15 +180,19 @@ export const stock = {
     missing: "Choose the file first.",
     notTemplate: "Choose the filled-in template.",
     fixFirst: "Fix the rows refused first.",
-    done: (rows: number) => (rows === 1 ? "Recorded 1 movement." : `Recorded ${String(rows)} movements.`),
+    done: (rows: number) => keptWhole(rows === 1 ? "Recorded 1 movement." : `Recorded ${String(rows)} movements.`),
     /** A row refused or failing as it was written: those before it landed, and are not to go again. */
     stopped: (rows: number, row: number, why: string | null) =>
-      `${rows === 0 ? "" : `Rows up to ${String(row - 1)} recorded: delete them. `}Row ${String(row)} not recorded${why === null ? "." : `: ${why}`}`,
+      keptWhole(
+        `${rows === 0 ? "" : `Rows up to ${String(row - 1)} recorded: delete them. `}Row ${String(row)} not recorded${why === null ? "." : `: ${why}`}`,
+      ),
     /** A request refused before it wrote anything, after the rows before it landed. */
-    partly: (row: number) => `Rows up to ${String(row)} recorded: delete them before uploading again.`,
+    partly: (row: number) => keptWhole(`Rows up to ${String(row)} recorded: delete them before uploading again.`),
     /** A request whose answer never came: any of its rows may have landed. */
     unsure: (sure: number | null, maybe: number) =>
-      `${sure === null ? "" : `Rows up to ${String(sure)} recorded. `}Rows up to ${String(maybe)} may be too: check Latest movements before uploading them again.`,
+      keptWhole(
+        `${sure === null ? "" : `Rows up to ${String(sure)} recorded. `}Rows up to ${String(maybe)} may be too: check Latest movements before uploading them again.`,
+      ),
   },
   movements: {
     title: "Latest movements",
@@ -204,7 +206,7 @@ export const stock = {
       written_off: "Write-off",
     },
     none: "No movements yet.",
-    change: (quantity: number) => (quantity > 0 ? `+${String(quantity)}` : String(quantity)),
+    change: (quantity: number) => keptWhole(quantity > 0 ? `+${String(quantity)}` : String(quantity)),
   },
   /** A refusal, said of the box it names (src/routes/ops/stock.ts). */
   errors: {

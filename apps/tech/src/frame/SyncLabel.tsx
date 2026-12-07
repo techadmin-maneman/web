@@ -24,7 +24,8 @@ export function useUnsent(): { readonly unsent: number; readonly stopped: number
   return { unsent: actions + photoSets(waiting.frames, waiting.events).length, stopped };
 }
 
-export function SyncLabel() {
+/** `wraps`: beside the bell, the words wrap rather than push the bell off a narrow screen. */
+export function SyncLabel({ wraps = false }: { readonly wraps?: boolean }) {
   const { offline } = useSession();
   const { unsent, stopped } = useUnsent();
   let words: string = copy.sync.synced;
@@ -32,7 +33,7 @@ export function SyncLabel() {
   else if (offline) words = copy.sync.offline(unsent);
   else if (unsent > 0) words = copy.sync.sending(unsent);
   return (
-    <p className={classes(styles.sync, stopped > 0 && styles.stopped)} role="status">
+    <p className={classes(styles.sync, wraps && styles.wraps, stopped > 0 && styles.stopped)} role="status">
       <Icon d={GLYPHS.cloud} size="sm" />
       <span>{words}</span>
     </p>

@@ -3,6 +3,7 @@
 
 // The schema's own type, not ../api.ts's: content is read by tests in Node, where the API client's DOM types are not.
 import type { components } from "../api-schema.ts";
+import { keptWhole } from "@maneman/web-kit/kept-whole";
 
 type ActivityAction = components["schemas"]["ActivityEntry"]["action"];
 
@@ -258,7 +259,7 @@ export const activity = {
     /** A filter set, as its chip says it: "Client · 22000000", with its own way off. */
     person: "Client",
     visit: "Visit",
-    remove: (filter: string) => `Remove filter: ${filter}`,
+    remove: (filter: string) => keptWhole(`Remove filter: ${filter}`),
     /** The period the log is read for, said aloud. */
     days: "Between",
     from: "From",
@@ -301,12 +302,12 @@ export const activity = {
   /** The days the log shows, beside the page's title, and above each day's entries. */
   today: "Today",
   yesterday: "Yesterday",
-  days: (from: string, to: string) => (from === to ? from : `${from} to ${to}`),
-  untilToday: (from: string) => `${from} to today`,
+  days: (from: string, to: string) => keptWhole(from === to ? from : `${from} to ${to}`),
+  untilToday: (from: string) => keptWhole(`${from} to today`),
   /** Each row's time, which opens what was logged: "Details, 11:14 am". */
-  details: (time: string) => `Details, ${time}`,
+  details: (time: string) => keptWhole(`Details, ${time}`),
   /** On a client's History tab, under what was done: "Today, 11:14 am". */
-  when: (day: string, time: string) => `${day}, ${time}`,
+  when: (day: string, time: string) => keptWhole(`${day}, ${time}`),
   detailsTitle: "What was logged",
   /** What else the log kept: IDs, counts and codes, each by its name. */
   kept: "Kept with it",

@@ -172,7 +172,7 @@ test("sends the whole checklist done once the last task is through, and shows ho
   const fake = await fakeTech(page);
   startedThrough(fake, "before_photos");
   await page.goto(`/jobs/${JOB_ID}/checklist`);
-  await expect(page.getByText(/^Step 2 of \d+$/)).toBeVisible();
+  await expect(page.getByText(/^Step 2\sof \d+$/)).toBeVisible();
   await throughTheTasks(page);
   await stepAction(page).click();
   await expect
@@ -558,7 +558,7 @@ test("after the day's last job, the close says the day is done, with tomorrow's 
   );
   await page.goto(`/jobs/${JOB_ID}/done`);
   await expect(page.getByText(techCopy.closeOut.next.doneForToday, { exact: true })).toBeVisible();
-  await expect(page.getByText(/^Tomorrow · \d{1,2}(:\d{2})? [ap]m$/)).toBeVisible();
+  await expect(page.getByText(/^Tomorrow · \d{1,2}(:\d{2})?\s[ap]m$/)).toBeVisible();
 });
 
 // With today's jobs unread, the close cannot know the day is done: it says nothing of tomorrow.

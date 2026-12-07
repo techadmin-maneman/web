@@ -33,8 +33,8 @@ export function ProfileScreen() {
             {now !== null && <p className={styles.mobile}>{now.mobile}</p>}
           </div>
         </div>
-        <ProfileRows now={now} />
         <div className={styles.signOut}>
+          <ProfileRows now={now} />
           <LogOut />
         </div>
         <p className={styles.legal}>

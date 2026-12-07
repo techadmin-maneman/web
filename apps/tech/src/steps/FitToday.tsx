@@ -12,7 +12,7 @@ import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { api, type FitTodayOffer, type Job } from "../api.ts";
 import { closeOut } from "../content.ts";
-import { keptWhole } from "../lib/today.ts";
+import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { clock } from "../lib/when.ts";
 import { go } from "../route.ts";
 import styles from "./close-out.module.css";
@@ -146,7 +146,7 @@ export function FitToday({ job }: { readonly job: Job }) {
   if (ending !== null) {
     return (
       <section className={styles.section} aria-labelledby="closed-fit-today">
-        <SectionHead id="closed-fit-today" title={copy.title} />
+        <SectionHead id="closed-fit-today" size="list" title={copy.title} />
         <Ended ending={ending} focus={ended} />
       </section>
     );
@@ -154,7 +154,7 @@ export function FitToday({ job }: { readonly job: Job }) {
   if (offer === null) return null;
   return (
     <section className={styles.section} aria-labelledby="closed-fit-today">
-      <SectionHead id="closed-fit-today" title={copy.title} />
+      <SectionHead id="closed-fit-today" size="list" title={copy.title} />
       <p className={styles.fitLine}>{copy.line(offer.stock_name, keptWhole(clock(offer.starts_at)))}</p>
       <p className={styles.fitPays}>{paysLine(offer.pays_by)}</p>
       <Button

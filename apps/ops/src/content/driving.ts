@@ -2,13 +2,14 @@
 
 import { quantity } from "@maneman/web-kit/figures";
 import { hoursAndMinutes } from "./common.ts";
+import { keptWhole } from "@maneman/web-kit/kept-whole";
 
 /** "+", "−" or nothing, before a gap of minutes. */
-const signOf = (minutes: number): string => `${minutes > 0 ? "+" : ""}${minutes < 0 ? "−" : ""}`;
+const signOf = (minutes: number): string => keptWhole(`${minutes > 0 ? "+" : ""}${minutes < 0 ? "−" : ""}`);
 
 /** A tile's total, from 100 hours in whole hours, "1,251 h", as minutes beside them would not fit; else as the console. */
 const total = (minutes: number): string =>
-  minutes >= 100 * 60 ? `${quantity(Math.round(minutes / 60))} h` : hoursAndMinutes(minutes);
+  keptWhole(minutes >= 100 * 60 ? `${quantity(Math.round(minutes / 60))} h` : hoursAndMinutes(minutes));
 
 export const driving = {
   period: "Over",
@@ -16,16 +17,16 @@ export const driving = {
   by: "Show",
   bys: { day: "By day", week: "By week" },
   /** "24 Aug to 20 Sep"; one day said once. */
-  span: (from: string, to: string) => (from === to ? from : `${from} to ${to}`),
+  span: (from: string, to: string) => keptWhole(from === to ? from : `${from} to ${to}`),
   drives: "Drives",
   planned: "Planned",
   actual: "Taken",
   gap: "Gap",
   total,
   /** "+12 min", "−1 h 5 min", "0 min" */
-  signed: (minutes: number) => `${signOf(minutes)}${hoursAndMinutes(Math.abs(minutes))}`,
+  signed: (minutes: number) => keptWhole(`${signOf(minutes)}${hoursAndMinutes(Math.abs(minutes))}`),
   /** A tile's gap: "+27 min", "−112 h". */
-  signedTotal: (minutes: number) => `${signOf(minutes)}${total(Math.abs(minutes))}`,
+  signedTotal: (minutes: number) => keptWhole(`${signOf(minutes)}${total(Math.abs(minutes))}`),
   byCity: "By city",
   byTechnician: "By technician",
   columns: { city: "City", technician: "Technician", day: "Day", week: "Week of" },
@@ -42,13 +43,13 @@ export const driving = {
   },
   dayKinds: { weekday: "Weekdays", weekend: "Weekends" },
   /** "140%" of the estimate. */
-  pace: (pct: number) => `${String(pct)}%`,
+  pace: (pct: number) => keptWhole(`${String(pct)}%`),
   yes: "Yes",
   notYet: "Not yet",
   /** "An hour is used once it has 20 drives." */
-  used: (drives: number) => `An hour is used once it has ${String(drives)} drives.`,
+  used: (drives: number) => keptWhole(`An hour is used once it has ${String(drives)} drives.`),
   /** Ops use the estimate only (Settings › Booking, Drive times). */
   estimateOnly: (drives: number) =>
-    `Drive times use the estimate only. An hour would be used once it has ${String(drives)} drives.`,
+    keptWhole(`Drive times use the estimate only. An hour would be used once it has ${String(drives)} drives.`),
   noLearned: "Nothing learned yet.",
 } as const;

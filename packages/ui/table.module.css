@@ -156,13 +156,111 @@
   /* A row's own buttons, at its end (ACTIONS): set right, over the cells' own left. */
   .actions,
   .table :is(th, td).actions {
+    width: var(--table-column-fit);
     white-space: nowrap;
     text-align: right;
   }
 
+  /* A column's width by what it holds (./Table.tsx's ColumnWidth), each the app's own (./base.css), on its head's cell.
+     The column given none, a row's name or its free words, takes what is left. */
+  .widthCount {
+    width: var(--table-column-count);
+  }
+
+  .widthShort {
+    width: var(--table-column-short);
+  }
+
+  .widthAmount {
+    width: var(--table-column-amount);
+  }
+
+  .widthState {
+    width: var(--table-column-state);
+  }
+
+  .widthFit {
+    width: var(--table-column-fit);
+    white-space: nowrap;
+  }
+
+  /* A value in a column given a width stands on one line, a date with its time or a count with its unit: where it is
+     longer than its kind's width the column grows to it, and the name column gives up the room. A column of free words
+     is given no width and wraps. Not in a drawer, below. Of no weight, so a screen's own rule and a phone's card come
+     first. */
+  :where(:not(dialog *)):where(
+    .table:has(> thead > tr > :nth-child(1):is(.widthCount, .widthShort, .widthAmount, .widthState))
+      > tbody
+      > tr
+      > :nth-child(1):not([colspan]),
+    .table:has(> thead > tr > :nth-child(2):is(.widthCount, .widthShort, .widthAmount, .widthState))
+      > tbody
+      > tr
+      > :nth-child(2):not([colspan]),
+    .table:has(> thead > tr > :nth-child(3):is(.widthCount, .widthShort, .widthAmount, .widthState))
+      > tbody
+      > tr
+      > :nth-child(3):not([colspan]),
+    .table:has(> thead > tr > :nth-child(4):is(.widthCount, .widthShort, .widthAmount, .widthState))
+      > tbody
+      > tr
+      > :nth-child(4):not([colspan]),
+    .table:has(> thead > tr > :nth-child(5):is(.widthCount, .widthShort, .widthAmount, .widthState))
+      > tbody
+      > tr
+      > :nth-child(5):not([colspan]),
+    .table:has(> thead > tr > :nth-child(6):is(.widthCount, .widthShort, .widthAmount, .widthState))
+      > tbody
+      > tr
+      > :nth-child(6):not([colspan]),
+    .table:has(> thead > tr > :nth-child(7):is(.widthCount, .widthShort, .widthAmount, .widthState))
+      > tbody
+      > tr
+      > :nth-child(7):not([colspan]),
+    .table:has(> thead > tr > :nth-child(8):is(.widthCount, .widthShort, .widthAmount, .widthState))
+      > tbody
+      > tr
+      > :nth-child(8):not([colspan]),
+    .table:has(> thead > tr > :nth-child(9):is(.widthCount, .widthShort, .widthAmount, .widthState))
+      > tbody
+      > tr
+      > :nth-child(9):not([colspan]),
+    .table:has(> thead > tr > :nth-child(10):is(.widthCount, .widthShort, .widthAmount, .widthState))
+      > tbody
+      > tr
+      > :nth-child(10):not([colspan]),
+    .table:has(> thead > tr > :nth-child(11):is(.widthCount, .widthShort, .widthAmount, .widthState))
+      > tbody
+      > tr
+      > :nth-child(11):not([colspan]),
+    .table:has(> thead > tr > :nth-child(12):is(.widthCount, .widthShort, .widthAmount, .widthState))
+      > tbody
+      > tr
+      > :nth-child(12):not([colspan])
+  ) {
+    white-space: nowrap;
+  }
+
+  /* The row's name, given no width, takes what is left but never less than its least, so the columns given widths
+     cannot press it to a word a line; past that the table scrolls in its region. */
+  .table:not(.fixed) thead th:first-child:not(.widthCount, .widthShort, .widthAmount, .widthState, .widthFit) {
+    min-width: var(--table-column-name);
+  }
+
+  /* A drawer is narrower than those widths together, so its tables take none of them but a row's buttons': their columns
+     share the drawer's width by what they hold. */
+  dialog .table {
+    --table-column-count: auto;
+    --table-column-short: auto;
+    --table-column-amount: auto;
+    --table-column-state: auto;
+    --table-column-name: auto;
+  }
+
+  /* On one line, so the column is as wide as its buttons; on a phone's card they run on where they must. */
   .rowActions {
     display: inline-flex;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     justify-content: flex-end;
     gap: var(--sp-8);
   }
@@ -180,6 +278,22 @@
 
   .controls thead th {
     white-space: nowrap;
+  }
+
+  /* A head's box that ticks every row (Table.tsx's ChooseAll): its words are drawn on a phone's cards alone, below. */
+  .chooseAll {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--sp-8);
+    cursor: pointer;
+  }
+
+  .chooseAll:has(input:disabled) {
+    cursor: default;
+  }
+
+  .chooseAllWords {
+    display: none;
   }
 
   /* A column head that sorts: its name, in the head's own look, and the arrow of its order, a target 24 px tall at a desk. */
@@ -217,6 +331,17 @@
       scroll;
 }
 
+/* Its ring is drawn inside: the region runs to the edges of what holds it, where a ring outside would be cut. */
+.scroll:focus-visible {
+  outline-offset: var(--focus-inset);
+}
+
+/* So is every control's in it: a head's sort at its top edge, or a row's last button at its side, would lose a ring
+   drawn outside. */
+.scroll :is(button, a):focus-visible {
+  outline-offset: var(--focus-inset);
+}
+
 /*
  * A scrolled table whose last column holds its rows' buttons keeps that column in view at the panel's edge, the
  * figures scrolling beneath it, so no row's action is past the edge on a narrow screen. The console's tables alone: a
@@ -244,8 +369,8 @@
 /*
  * On a phone a row is a card: its first cell its title, every other value on a line of its own beside its column's
  * name (Table's data-label), and the heads a line of their own above where they tick every row; other heads are read
- * aloud only, since each card names its values, and the order is chosen in the bar above (TableTools' Sort by). Outside the layer and named closely, so a
- * screen's column widths, room and unbroken lines give way to the card's.
+ * aloud only, since each card names its values, and the order is chosen in the bar above (TableTools' Sort by).
+ * Outside the layer and named closely, so a screen's column widths, room and unbroken lines give way to the card's.
  */
 @media (max-width: 600px) {
   /* On a phone a column's sort takes a thumb's tap, as the rest of the page's controls do. */
@@ -265,6 +390,10 @@
     min-width: 0;
   }
 
+  .table[data-cards] .rowActions {
+    flex-wrap: wrap;
+  }
+
   .table[data-cards] thead tr {
     display: flex;
     flex-wrap: wrap;
@@ -276,18 +405,30 @@
 
   .table[data-cards] thead th {
     position: static;
+    min-width: 0;
     height: auto;
     padding: 0;
     border: 0;
   }
 
-  .table[data-cards] thead:not(:has(input)) {
+  /* The heads are read aloud only on a card, so the box that ticks every card says beside it what it ticks. */
+  .table[data-cards] .chooseAllWords {
+    display: inline;
+  }
+
+  .table[data-cards] thead:not(:has(input)),
+  .table[data-cards] thead:has(input) th:not(:has(input)) {
     position: absolute;
     width: var(--sr-only-size);
     height: var(--sr-only-size);
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
+  }
+
+  /* A head's sort is not shown, so the keys pass it by: the bar's Sort by orders the cards (TableTools). */
+  .table[data-cards] thead .sort {
+    visibility: hidden;
   }
 
   .table[data-cards] tbody tr {
@@ -323,6 +464,11 @@
     position: static;
     box-shadow: none;
     background: revert-layer;
+  }
+
+  /* Its head, where the heads hold a box, is read aloud only, as the other heads are, out of the line of boxes. */
+  .scroll .table[data-cards]:has(td:last-child :is(button, a)) thead:has(input) th:not(:has(input)):last-child {
+    position: absolute;
   }
 
   .table[data-cards] tbody :is(th, td)::before {

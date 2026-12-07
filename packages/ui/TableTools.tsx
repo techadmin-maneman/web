@@ -2,11 +2,12 @@
 // page (./useTableView.ts). A head sorts on a press and reverses on the next; aria-sort says which way it runs.
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { EmptyState } from "./EmptyState.tsx";
 import { TextButton } from "./TextLink.tsx";
 import { Field, Select } from "./Field.tsx";
 import { SearchInput } from "./SearchInput.tsx";
 import { Toolbar } from "./Toolbar.tsx";
-import { FIGURE, SortButton } from "./Table.tsx";
+import { columnWidth, FIGURE, SortButton } from "./Table.tsx";
 import { classes } from "./classes.ts";
 import type { ReactNode } from "react";
 import { tables as copy } from "./words.ts";
@@ -16,7 +17,12 @@ import styles from "./table-tools.module.css";
 /** The table's column heads, each that sorts a button. The caller puts them in its row, with any of its own. */
 export function SortHeads<Row>({ view, className }: { view: TableView<Row>; className?: string }) {
   return view.columns.map((column, at) => {
-    const head = classes(className, column.className, column.figure === true ? FIGURE : undefined);
+    const head = classes(
+      className,
+      column.className,
+      column.figure === true ? FIGURE : undefined,
+      columnWidth(column.width),
+    );
     if (column.sort === undefined) {
       return (
         <th key={column.label} scope="col" className={head}>
@@ -146,7 +152,8 @@ export function Narrowing<Row>({
 
 /**
  * Beneath a long table: what is empty, where it has no rows at all (`empty`, the page's own words, else the shared
- * ones); Nothing matches, where a search or a choice left none; else the way to the next rows.
+ * ones); Nothing matches, where a search or a choice left none, a magnifier in its ring; each as the console's one
+ * empty state (docs/decisions/0328-a-notice-in-its-own-wash.md). Else the way to the next rows.
  */
 export function TableEnd<Row>({
   view,
@@ -157,8 +164,8 @@ export function TableEnd<Row>({
   empty?: string;
   className?: string;
 }) {
-  if (view.total === 0) return <p className={classes(styles.end, className)}>{empty ?? copy.empty}</p>;
-  if (view.matching === 0) return <p className={classes(styles.end, className)}>{copy.none}</p>;
+  if (view.total === 0) return <EmptyState look="panel" line={empty ?? copy.empty} />;
+  if (view.matching === 0) return <EmptyState look="panel" icon={ACTION_ICONS.search} line={copy.none} />;
   if (view.more === null) return null;
   return (
     <p className={classes(styles.end, className)}>

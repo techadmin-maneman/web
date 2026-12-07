@@ -37,7 +37,7 @@ async function gatherEvidence(page: Page): Promise<void> {
   await expect(shutter).toBeEnabled({ timeout: 10_000 });
   await expect(page.getByText(techCopy.notHome.camera.prompt)).toBeVisible();
   await shutter.click();
-  await expect(page.getByText(/^Taken \d{1,2}(:\d{2})? [ap]m$/)).toBeVisible();
+  await expect(page.getByText(/^Taken \d{1,2}(:\d{2})?\s[ap]m$/)).toBeVisible();
   await expect(page.getByRole("button", { name: door.take, exact: true })).toHaveCount(0);
 }
 
@@ -274,7 +274,7 @@ test("refuses a check-in from away, and says how far, with Try again and no way 
   await expect(page.getByText(techCopy.notHome.failed.title)).toBeVisible();
   await expect(
     page.getByText(
-      /You are 1\.4 km from the address\. Check in within 150 m of the door\. Go to the door and tap again\./,
+      /You are 1\.4\skm from the address\. Check in within 150\sm of the door\. Go to the door and tap again\./,
     ),
   ).toBeVisible();
   await expect(page).toHaveURL(new RegExp(`/jobs/${JOB_ID}$`));
@@ -328,7 +328,7 @@ test("keeps Close as no-show off with the photograph alone", async ({ page }) =>
   const shutter = page.getByRole("button", { name: techCopy.notHome.camera.shutter });
   await expect(shutter).toBeEnabled({ timeout: 10_000 });
   await shutter.click();
-  await expect(page.getByText(/^Taken \d{1,2}(:\d{2})? [ap]m$/)).toBeVisible();
+  await expect(page.getByText(/^Taken \d{1,2}(:\d{2})?\s[ap]m$/)).toBeVisible();
   await expect(page.getByText(door.evidenceFirst)).toBeVisible({ timeout: 10_000 });
   await expect(page.getByRole("button", { name: door.close })).toBeDisabled();
 });
@@ -372,9 +372,9 @@ test("asks before closing as a no-show, since ops decide on the charge", async (
     noShow.call,
     noShow.doorPhoto,
   ]);
-  await expect(evidence.locator("dd").first()).toHaveText(/^\d{1,2}(:\d{2})? [ap]m · 40 m away$/);
+  await expect(evidence.locator("dd").first()).toHaveText(/^\d{1,2}(:\d{2})?\s[ap]m · 40\sm away$/);
   await expect(evidence.locator("dd").nth(3)).toHaveText(noShow.noAnswer);
-  await expect(evidence.locator("dd").nth(4)).toHaveText(/^Taken \d{1,2}(:\d{2})? [ap]m$/);
+  await expect(evidence.locator("dd").nth(4)).toHaveText(/^Taken \d{1,2}(:\d{2})?\s[ap]m$/);
   await expect.poll(() => fake.writes.filter((write) => write.path.endsWith("/no-show")).length).toBe(1);
   expect(await axeViolations(page)).toEqual([]);
 });
@@ -528,7 +528,7 @@ test("tomorrow’s job shows its day, and cannot be checked in to today", async 
   await atTheDoor(page);
   await page.goto(`/jobs/${TOMORROW_JOB_ID}`);
 
-  await expect(page.getByText(/^Tomorrow · Arrive 10 to 10:30 am · service visit · no charge$/)).toBeVisible();
+  await expect(page.getByText(/^Tomorrow · Arrive 10\sto 10:30\sam · service visit · no charge$/)).toBeVisible();
   await expect(page.getByText(techCopy.job.notToday.tomorrow)).toBeVisible();
   await expect(page.getByRole("button", { name: techCopy.notHome.arrived.action })).toHaveCount(0);
   await expect(page.getByRole("button", { name: techCopy.job.start })).toHaveCount(0);

@@ -174,6 +174,7 @@ const OFF_THE_SCALE = [
   "--tech-time",
   "--tech-time-today",
   "--tech-reach-ops",
+  "--tech-column-figure",
 ] as const;
 
 describe("the scale", () => {

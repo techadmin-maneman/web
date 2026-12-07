@@ -8,7 +8,7 @@ import { whoWords } from "../lib/who.ts";
 import { Field, Select } from "@maneman/ui/Field";
 import { Panel } from "@maneman/ui/Panel";
 import { SettingPairs } from "@maneman/ui/SettingsLayout";
-import { Table } from "@maneman/ui/Table";
+import { columnWidth, type ColumnWidth, FIGURE, Table } from "@maneman/ui/Table";
 import { Toolbar } from "@maneman/ui/Toolbar";
 import { useLoad } from "@maneman/ui/useLoad";
 import { ProgressLine } from "@maneman/ui/Progress";
@@ -146,6 +146,9 @@ function CityTargets(props: {
   );
 }
 
+/** The targets' columns by what each holds: the city, the measure, the target and who set it. */
+const WIDTHS: readonly (ColumnWidth | undefined)[] = ["short", undefined, "amount", undefined];
+
 /** Every target the month holds, to compare. */
 function TargetTable({ list }: { list: Targets }) {
   if (list.targets.length === 0) return <EmptyState look="panel" line={copy.none} />;
@@ -153,8 +156,8 @@ function TargetTable({ list }: { list: Targets }) {
     <Table>
       <thead>
         <tr>
-          {Object.values(copy.columns).map((column) => (
-            <th key={column} scope="col">
+          {Object.values(copy.columns).map((column, at) => (
+            <th key={column} scope="col" className={columnWidth(WIDTHS[at])}>
               {column}
             </th>
           ))}
@@ -165,7 +168,7 @@ function TargetTable({ list }: { list: Targets }) {
           <tr key={`${target.city}/${target.measure}`}>
             <td>{target.city}</td>
             <td>{copy.measures[target.measure]}</td>
-            <td>{quantity(target.target)}</td>
+            <td className={FIGURE}>{quantity(target.target)}</td>
             <td>{whoWords(target.set_by)}</td>
           </tr>
         ))}

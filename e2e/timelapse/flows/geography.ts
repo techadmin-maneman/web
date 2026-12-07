@@ -89,17 +89,17 @@ const titled = (name: string) =>
 async function addFromDirectory(page: Page, plan: CityPlan): Promise<number> {
   const copy = areasCopy.directory;
   await page.getByRole("combobox", { name: copy.state }).selectOption(plan.state);
-  const district = page.getByRole("checkbox", { name: new RegExp(`^${titled(plan.district)} · \\d+ pincodes`) });
+  const district = page.getByRole("checkbox", { name: new RegExp(`^${titled(plan.district)} · \\d+\\spincodes`) });
   await district.check();
   await page.getByRole("button", { name: copy.show }).click();
   await page.getByRole("checkbox", { name: copy.all }).check();
   await page.getByRole("combobox", { name: copy.city }).selectOption(plan.city);
   const added = page.waitForResponse((answer) => answer.url().endsWith("/api/pincodes/from-directory"));
-  await page.getByRole("button", { name: /^Add \d+ pincodes?$/ }).click();
+  await page.getByRole("button", { name: /^Add \d+\spincodes?$/ }).click();
   const answer = await added;
   check(answer.status() === 201, `adding from the directory answered ${String(answer.status())}`);
   const body = (await answer.json()) as { added: { pincode: string }[] };
-  await expect(page.getByText(new RegExp(`^\\d+ added to ${plan.city}, not served yet\\.`))).toBeVisible();
+  await expect(page.getByText(new RegExp(`^\\d+\\sadded to ${plan.city}, not served yet\\.`))).toBeVisible();
   return body.added.length;
 }
 
@@ -219,7 +219,7 @@ export async function openCities(
         await desk.go("/settings/areas");
         const row = desk.page.getByRole("button", { name: areasCopy.served.editLabel(first.pincode) });
         if ((await row.count()) === 0) {
-          await desk.page.getByRole("button", { name: new RegExp(`^${plan.city} · \\d+ of \\d+$`) }).click();
+          await desk.page.getByRole("button", { name: new RegExp(`^${plan.city} · \\d+\\sof \\d+$`) }).click();
         }
         await desk.page.getByRole("button", { name: areasCopy.served.editLabel(first.pincode) }).click();
         const drawer = desk.page.getByRole("dialog");

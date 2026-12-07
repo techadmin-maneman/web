@@ -67,10 +67,11 @@ import { iconButtonLook } from "@maneman/ui/IconButton";
 </script>
 
 <style>
-  /* Only a phone's home page has the bar, and nothing the keyboard reaches may sit under it. */
+  /* Only a phone's home page has the bar, and nothing the keyboard reaches may sit under it: the bar as drawn, its top
+     rule and a notched phone's inset beneath it included. */
   @media (max-width: 760px) {
     :global(html) {
-      scroll-padding-bottom: var(--bar-h);
+      scroll-padding-bottom: calc(var(--bar-h) + var(--hairline) + var(--site-safe-bottom));
     }
     /* Only while it is up, as its script marks the page: every page's stylesheet holds this rule, not the home's alone. */
     :global(html[data-foot-bar]) {

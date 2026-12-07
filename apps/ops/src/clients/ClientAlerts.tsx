@@ -6,7 +6,7 @@ import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Panel } from "@maneman/ui/Panel";
 import { ALERT_MAX_CHARS } from "@rules/policy/client-record.ts";
 import { plainDate } from "@maneman/web-kit/plain-date";
-import { PanelFailed } from "@maneman/ui/States";
+import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { AddForm } from "@maneman/ui/AddForm";
 import { RowButton } from "@maneman/ui/Button";
 import { EmptyState } from "@maneman/ui/EmptyState";
@@ -163,7 +163,7 @@ function Strip({ clientId }: { clientId: string }) {
       }
     >
       {whenLoaded(loaded, {
-        loading: null,
+        loading: <PanelLoading />,
         failed: <PanelFailed onRetry={retry} requestId={loaded.state === "failed" ? loaded.requestId : null} />,
         loaded: (read) => (
           <AlertList

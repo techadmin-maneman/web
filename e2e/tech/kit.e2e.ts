@@ -61,7 +61,9 @@ test("opens from its tab, shows each lot’s expiry, and receives a top-up by th
 
   const held = page.getByRole("region", { name: copy.held.title });
   // An expired lot goes back to ops, and is listed there rather than as held.
-  await expect(page.getByRole("region", { name: copy.returned.title })).toContainText(/SV-1 · 20 ml\s*Expired 31 Jan/);
+  await expect(page.getByRole("region", { name: copy.returned.title })).toContainText(
+    /SV-1 · 20\sml\s*Expired 31\sJan/,
+  );
   await expect(held).not.toContainText("SV-1");
   // As the prototype writes a lot: its code and expiry, with how much where the item is in more than one.
   await expect(held).toContainText(copy.held.expires("SV-2 · 60 ml", "31 Jan 2031"));
@@ -415,7 +417,7 @@ test("weighs the next seven days' need against the kit, a shortfall in red", asy
 
   // One tap asks ops for what is short; the kit then says when, until ops settle it.
   await days.getByRole("button", { name: copy.forecast.requestOne("6 Shampoo sachets") }).click();
-  await expect(days.getByRole("status")).toHaveText(/^Requested \d{1,2}(:\d{2})? [ap]m · ops will add it/);
+  await expect(days.getByRole("status")).toHaveText(/^Requested \d{1,2}(:\d{2})?\s[ap]m · ops will add it/);
   expect(writesTo(fake, "kit/requests")).toHaveLength(1);
   await expect(days.getByRole("button", { name: copy.forecast.requestOne("6 Shampoo sachets") })).toHaveCount(0);
 });

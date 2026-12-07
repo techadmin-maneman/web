@@ -15,9 +15,10 @@
     color: var(--ui-text);
   }
 
+  /* As tall as the first line, the icon drawn at its middle (the box keeps its width), at any text size. */
   .notice > svg {
     flex: none;
-    margin-top: var(--sp-2);
+    height: 1lh;
   }
 
   .info {
@@ -34,5 +35,14 @@
 
   .words {
     min-width: 0;
+  }
+
+  /* Its paragraphs spaced from each other, never from the wash's edge, so the first line stands by the icon. */
+  .words > :first-child {
+    margin-top: 0;
+  }
+
+  .words > :last-child {
+    margin-bottom: 0;
   }
 }

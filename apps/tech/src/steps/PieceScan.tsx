@@ -4,6 +4,8 @@
 // and the piece that came off are the label's and the card's, so the screen asks for the scan alone.
 
 import { Button } from "@maneman/ui/Button";
+import { classes } from "@maneman/ui/classes";
+import { endsLook, Fact } from "@maneman/ui/DescriptionList";
 import { Field, TextInput } from "@maneman/ui/Field";
 import { QrCamera } from "@maneman/ui/ScanField";
 import { StepMark } from "@maneman/ui/StepMark";
@@ -52,12 +54,7 @@ function productKey(job: Job): string {
 }
 
 function Row({ name, last = false, children }: { name: string; last?: boolean; children: ReactNode }) {
-  return (
-    <div className={last ? styles.lastRow : styles.row}>
-      <dt className={styles.key}>{name}</dt>
-      <dd className={styles.value}>{children}</dd>
-    </div>
-  );
+  return <Fact term={name} details={children} className={last ? styles.lastRow : undefined} />;
 }
 
 /**
@@ -89,7 +86,7 @@ export function Expected(props: {
       <h2 className={styles.title} ref={heading} tabIndex={-1}>
         {noLabel ? copy.pickTitle : copy.scanTitle}
       </h2>
-      <dl className={styles.rows}>
+      <dl className={classes(endsLook, styles.rows)}>
         {product !== null && <Row name={productKey(job)}>{sayKnown(product)}</Row>}
         {spec !== "" && <Row name={copy.expected.spec}>{spec}</Row>}
         {old !== null && (
@@ -265,7 +262,7 @@ export function Confirmed(props: {
           {props.line !== "" && <p className={styles.line}>{props.line}</p>}
         </div>
       </div>
-      <dl className={styles.rows}>
+      <dl className={classes(endsLook, styles.rows)}>
         {props.matches !== null && (
           <Row name={copy.confirmed.profile} last={props.left === null}>
             {props.matches ? (

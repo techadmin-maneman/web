@@ -145,8 +145,9 @@
     white-space: nowrap;
   }
 
-  /* A phone's row has no room to cut a line short in: what it says runs on to the next line. */
-  @media (max-width: 600px) {
+  /* A phone's row has no room to cut a line short in, and a finger cannot point at one to read it whole: what it says
+     runs on to the next line, on a phone's width or any touch screen (the client app's column at a tablet's). */
+  @media (max-width: 600px), (pointer: coarse) {
     .title,
     .meta {
       overflow: visible;

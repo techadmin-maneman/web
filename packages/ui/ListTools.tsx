@@ -28,8 +28,10 @@ export function ListTools<T>({
   readonly children: (shown: readonly T[]) => ReactNode;
 }) {
   const [find, setFind] = useState("");
-  const wanted = find.trim().toLowerCase();
-  const matching = wanted === "" ? rows : rows.filter((row) => textOf(row).toLowerCase().includes(wanted));
+  // A value a line keeps whole (@maneman/web-kit/kept-whole) found by the words typed with a plain space, or pasted.
+  const plain = (text: string) => text.replaceAll(" ", " ").toLowerCase();
+  const wanted = plain(find.trim());
+  const matching = wanted === "" ? rows : rows.filter((row) => plain(textOf(row)).includes(wanted));
   const pages = usePages(matching, PAGE);
   if (rows.length <= SEARCH_FROM) return children(rows);
   return (

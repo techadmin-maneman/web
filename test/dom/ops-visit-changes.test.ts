@@ -10,6 +10,7 @@ import { CancelVisit } from "../../apps/ops/src/clients/CancelVisit.tsx";
 import { CloseVisit } from "../../apps/ops/src/clients/CloseVisit.tsx";
 import { answered } from "./render-hook.ts";
 import { contractChecked } from "./contract-fetch.ts";
+import { plain } from "../node/front-ends/plain-text.ts";
 
 const VISIT = "22222222-2222-4222-8222-222222222222";
 
@@ -144,8 +145,8 @@ describe("cancelling a client’s visit from the console", () => {
     await show(cancelPanel());
 
     expect(sent).toEqual([{ path: `/api/visits/${VISIT}/cancel`, body: { confirm: false } }]);
-    expect(text()).toContain("Paid Rs. 2,000 by UPI.");
-    expect(text()).toContain("Free cancellation: Rs. 2,000 refunded to their UPI.");
+    expect(plain(text())).toContain("Paid Rs. 2,000 by UPI.");
+    expect(plain(text())).toContain("Free cancellation: Rs. 2,000 refunded to their UPI.");
   });
 
   it("asks for a reason, then cancels free to the client and says what went back", async () => {
@@ -161,7 +162,7 @@ describe("cancelling a client’s visit from the console", () => {
       path: `/api/visits/${VISIT}/cancel`,
       body: { confirm: true, notice: "late", reason: "Client phoned: their father is unwell" },
     });
-    expect(text()).toContain("Cancelled. Rs. 2,000 refunded to their UPI.");
+    expect(plain(text())).toContain("Cancelled. Rs. 2,000 refunded to their UPI.");
     await press(CLOSE);
     expect(closedWith).toEqual([true]);
   });
@@ -171,7 +172,7 @@ describe("cancelling a client’s visit from the console", () => {
     await show(cancelPanel());
 
     tick("Apply late terms");
-    expect(text()).toContain("Late terms: Rs. 2,000 kept.");
+    expect(plain(text())).toContain("Late terms: Rs. 2,000 kept.");
     fill("Reason", "Cancelled an hour before; no reason given");
     answers.push(() => Response.json({ ...LATE_TERMS, cancelled: true }));
     await press("Confirm cancellation");

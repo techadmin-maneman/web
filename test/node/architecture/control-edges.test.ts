@@ -17,6 +17,8 @@ const EDGES: Readonly<Record<string, readonly string[]>> = {
   "--ink-line-strong": ["--ink", "--ink-deep"],
   // A control chosen, or refused.
   "--ink": ["--paper", "--white"],
+  // A choice card chosen: --ink on paper (packages/ui/base.css), as above; the console's light ink in its dark theme.
+  "--choice-on": ["--ink", "--ink-deep", "--ink-night"],
   "--paper": ["--ink", "--ink-deep"],
   "--error-on-paper": ["--paper", "--white"],
   "--error-on-ink": ["--ink", "--ink-deep"],

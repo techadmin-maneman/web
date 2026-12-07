@@ -22,7 +22,7 @@
     justify-content: center;
     gap: var(--sp-8);
     min-height: calc(var(--control-height) - 2 * var(--sp-2));
-    padding: 0 var(--sp-12);
+    padding: 0 var(--segmented-pad);
     border: var(--hairline) solid transparent;
     background: none;
     font: inherit;

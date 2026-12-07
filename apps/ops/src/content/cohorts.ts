@@ -1,14 +1,15 @@
 // The Cohorts page's words (docs/posthog/DESIGN.md). No design draws it; every word here is ours.
 
 import { quantity } from "@maneman/web-kit/figures";
+import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
 
 export const cohorts = {
   title: "Cohorts",
   /** Beside the page's title: the cohorts shown. */
-  count: (count: number) => (count === 1 ? "1 cohort" : `${quantity(count)} cohorts`),
+  count: (count: number) => keptWhole(count === 1 ? "1 cohort" : `${quantity(count)} cohorts`),
   find: "Find a cohort",
-  open: (name: string) => `Open ${name}`,
+  open: (name: string) => keptWhole(`Open ${name}`),
   none: "No cohorts yet.",
   /** Beneath it: how Growth bring one in. */
   noneHow: "In PostHog, add [console] to a cohort’s description.",
@@ -33,11 +34,11 @@ export const cohorts = {
     /** The check's line: "4 of 12 will get it; 8 to call."; "No one will get it." */
     reach: (sending: number, members: number, toCall: number) => {
       const getting = sending === 0 ? "No one" : `${quantity(sending)} of ${quantity(members)}`;
-      return `${getting} will get it${toCall === 0 ? "" : `; ${quantity(toCall)} to call`}.`;
+      return keptWhole(`${getting} will get it${toCall === 0 ? "" : `; ${quantity(toCall)} to call`}.`);
     },
     /** Those held back, as they had it within the gap Settings › Growth › Cohorts sets. */
-    hadIt: (count: number) => `${quantity(count)} had it already.`,
-    done: (sent: number) => (sent === 1 ? "1 message sent." : `${quantity(sent)} messages sent.`),
+    hadIt: (count: number) => keptWhole(`${quantity(count)} had it already.`),
+    done: (sent: number) => keptWhole(sent === 1 ? "1 message sent." : `${quantity(sent)} messages sent.`),
     errors: {
       not_permitted: NOT_PERMITTED,
       not_found: "This cohort is no longer in the console.",

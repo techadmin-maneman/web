@@ -145,7 +145,8 @@
     "./WordsField": "./WordsField.tsx",
     "./CancelButton": "./CancelButton.tsx",
     "./Apart": "./Apart.tsx",
-    "./NoValue": "./NoValue.tsx"
+    "./NoValue": "./NoValue.tsx",
+    "./WholeWords": "./WholeWords.tsx"
   },
   "dependencies": {
     "@maneman/brand": "0.0.0",

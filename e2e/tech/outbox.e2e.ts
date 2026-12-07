@@ -172,7 +172,7 @@ test("keeps a switched-off technician’s unsent step, and sends it once they ar
   await context.setOffline(false);
 
   await expect(page.getByRole("heading", { level: 1, name: techCopy.signIn.title })).toBeVisible();
-  await expect(page.getByText(/Unsent work stays on this phone for 7 days/)).toBeVisible();
+  await expect(page.getByText(/Unsent work stays on this phone for 7\sdays/)).toBeVisible();
   expect(await heldOnPhone(page)).toMatchObject({ outbox: 1 });
   // What the check-in measured, and the start it saw, stay with the work; the clients' cards go.
   const withTheWork = (key: string) => key.startsWith("arrivals:") || key.startsWith("starts:");
@@ -280,7 +280,7 @@ test("accounts plainly for what has not reached us, and says what changed on a s
   // Not only here: every screen says so, and the card offers nothing to press on with.
   await page.getByRole("button", { name: techCopy.queue.back }).click();
   // Today's head says a write failed, in the error's colour, not that all is synced.
-  await expect(page.getByText(/^\d+ uploads? failed$/)).toBeVisible();
+  await expect(page.getByText(/^\d+\suploads? failed$/)).toBeVisible();
   await expect(
     page.getByRole("alert").filter({ hasText: `9:30 am service visit · Sector 65: ${movedToSameer}` }),
   ).toBeVisible();

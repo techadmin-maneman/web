@@ -6,20 +6,21 @@
 // (packages/web-kit/service-area.ts), until its wording is settled.
 
 import { SERVICE_AREA } from "@maneman/web-kit/service-area";
+import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { lengthWords } from "@maneman/web-kit/visit-length";
 
 export const serviceArea = SERVICE_AREA;
 
-/** How long each visit takes: "60 minutes". */
+/** How long each visit takes: "60 minutes", its figure and word kept on one line. */
 export const visitLength = {
-  consultation: lengthWords(60),
-  service: lengthWords(60),
-  firstFit: lengthWords(90),
+  consultation: keptWhole(lengthWords(60)),
+  service: keptWhole(lengthWords(60)),
+  firstFit: keptWhole(lengthWords(90)),
   /**
    * The consultation and the fit in one visit (docs/decisions/0105-a-consultation-and-fit-in-one-visit.md), as long as
    * the console's `one_visit_minutes` begins at (src/policy/one-visit.ts).
    */
-  oneVisit: lengthWords(120),
+  oneVisit: keptWhole(lengthWords(120)),
 };
 
 /** The same words opening a sentence: "An hour". */

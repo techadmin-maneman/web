@@ -1,14 +1,15 @@
 // Figures to compare at a glance: a line each, its name, a bar as long as its share of the largest, and the figure
 // itself beside it, so the chart is read as well as seen. The bars are drawn, not styled, so no figure is a style.
 
+import type { ReactNode } from "react";
 import styles from "./bar-chart.module.css";
 
 export interface Bar {
   readonly key: string;
   readonly label: string;
   readonly value: number;
-  /** The figure as the page writes it: "12", "34%", "Rs. 2,360". */
-  readonly shown: string;
+  /** The figure as the page writes it: "12", "34%", "Rs. 2,360"; NoValue where there is none. */
+  readonly shown: ReactNode;
 }
 
 export function BarChart({ label, bars }: { readonly label: string; readonly bars: readonly Bar[] }) {

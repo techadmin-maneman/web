@@ -18,7 +18,7 @@ import { useLoad } from "@maneman/ui/useLoad";
 import { useEffect, useRef, useState, type ComponentProps, type ReactNode, type RefObject } from "react";
 import { shell } from "../content.ts";
 import { useMayCall, whoami } from "../lib/access.ts";
-import { useIsPhone } from "../lib/media.ts";
+import { useIsBelowWide, useIsPhone } from "../lib/media.ts";
 import { useLapsed } from "../lib/session.ts";
 import {
   mayFollow,
@@ -217,11 +217,15 @@ const CHIPS_ON: readonly Route["page"][] = ["today", "dispatch"];
 
 /** The bar over every page: the menu on a narrow window, where the page sits, the search, the city and Mine. */
 function Bar({ menu, crumbs }: { menu: ReturnType<typeof useMenu>; crumbs: ReturnType<typeof crumbsOf> }) {
+  // Short of a laptop the search is its button, as on a phone, so where the page sits keeps its line. On a phone the
+  // bar is hidden and the search is the phone row's, so none is drawn here: one "/" opens one sheet.
+  const phone = useIsPhone();
+  const narrow = useIsBelowWide();
   return (
     <header className={styles.bar}>
       <Button
         variant="quiet"
-        size="small"
+        size="control"
         className={styles.menu}
         icon={menu.open ? ACTION_ICONS.x : ACTION_ICONS.menu}
         aria-expanded={menu.open}
@@ -233,7 +237,7 @@ function Bar({ menu, crumbs }: { menu: ReturnType<typeof useMenu>; crumbs: Retur
       <div className={styles.crumbs}>
         <Breadcrumbs label={shell.crumbs} crumbs={crumbs} />
       </div>
-      <HeaderSearch className={styles.search} />
+      {!phone && (narrow ? <PhoneSearch /> : <HeaderSearch className={styles.search} />)}
       <CityPicker className={styles.city} />
       <Mine />
     </header>

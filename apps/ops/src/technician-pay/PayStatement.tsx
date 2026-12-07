@@ -16,7 +16,8 @@ import { Panel } from "@maneman/ui/Panel";
 import { Refusal } from "@maneman/ui/Refusal";
 import { Toast } from "@maneman/ui/Toast";
 import { RowHead } from "@maneman/ui/RowHead";
-import { FIGURE, Table, TableScroll } from "@maneman/ui/Table";
+import { classes } from "@maneman/ui/classes";
+import { columnWidth, FIGURE, Table, TableScroll } from "@maneman/ui/Table";
 import { useLoad } from "@maneman/ui/useLoad";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { rupees, rupeesTyped } from "@maneman/web-kit/money";
@@ -109,15 +110,17 @@ function TechnicianLines({ lines }: { lines: readonly Line[] }) {
     <Table>
       <thead>
         <tr>
-          <th scope="col">{city}</th>
+          <th scope="col" className={columnWidth("short")}>
+            {city}
+          </th>
           <th scope="col">{kind}</th>
-          <th scope="col" className={FIGURE}>
+          <th scope="col" className={classes(FIGURE, columnWidth("count"))}>
             {visits}
           </th>
-          <th scope="col" className={FIGURE}>
+          <th scope="col" className={classes(FIGURE, columnWidth("amount"))}>
             {rate}
           </th>
-          <th scope="col" className={FIGURE}>
+          <th scope="col" className={classes(FIGURE, columnWidth("amount"))}>
             {amount}
           </th>
         </tr>
@@ -140,6 +143,28 @@ function TechnicianLines({ lines }: { lines: readonly Line[] }) {
 /** The kinds the redesign's columns always show, in its order, a month with none of one reading 0 under it. */
 const ALWAYS: readonly Kind[] = ["consultation", "service", "first_fit", "replacement"];
 
+/** The statement's heads: the technician, their grade, a count for each kind of visit, and what they are paid. */
+function StatementHead({ kinds }: { kinds: readonly Kind[] }) {
+  return (
+    <thead>
+      <tr>
+        <th scope="col">{copy.technician}</th>
+        <th scope="col" className={columnWidth("short")}>
+          {copy.grade}
+        </th>
+        {kinds.map((kind) => (
+          <th scope="col" key={kind} className={classes(FIGURE, columnWidth("count"))}>
+            {copy.kindHeads[kind]}
+          </th>
+        ))}
+        <th scope="col" className={classes(FIGURE, columnWidth("amount"))}>
+          {copy.amount}
+        </th>
+      </tr>
+    </thead>
+  );
+}
+
 function StatementTable({ lines, pay }: { lines: readonly Line[]; pay: Pay }) {
   const kinds = [
     ...ALWAYS,
@@ -152,20 +177,7 @@ function StatementTable({ lines, pay }: { lines: readonly Line[]; pay: Pay }) {
     <>
       <TableScroll labelledBy="pay-statement">
         <Table>
-          <thead>
-            <tr>
-              <th scope="col">{copy.technician}</th>
-              <th scope="col">{copy.grade}</th>
-              {kinds.map((kind) => (
-                <th scope="col" key={kind} className={FIGURE}>
-                  {copy.kindHeads[kind]}
-                </th>
-              ))}
-              <th scope="col" className={FIGURE}>
-                {copy.amount}
-              </th>
-            </tr>
-          </thead>
+          <StatementHead kinds={kinds} />
           <tbody>
             {technicians.map((technician) => (
               <tr key={technician.id}>

@@ -11,7 +11,7 @@ import { SortHeads } from "@maneman/ui/TableTools";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
 import { useLoad } from "@maneman/ui/useLoad";
 import { quantity } from "@maneman/web-kit/figures";
-import { useCallback, useState } from "react";
+import { useCallback, useState, type ReactElement } from "react";
 import { care } from "../content/care.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import { careApi, type CareNumbers, type CarePeriod } from "./care-api.ts";
@@ -23,16 +23,17 @@ import { StatTile, StatTiles } from "@maneman/ui/StatTile";
 import { useHeaderSub } from "../frame/PageHead.tsx";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Toolbar } from "@maneman/ui/Toolbar";
+import { NoValue } from "@maneman/ui/NoValue";
 
 const copy = care.numbers;
 const PERIODS: readonly CarePeriod[] = ["7", "30", "90"];
 
 const isPeriod = (value: string): value is CarePeriod => PERIODS.some((period) => period === value);
 
-/** "86%", or a dash with nothing to count. */
-const percent = (share: number | null): string =>
-  share === null ? copy.nothing : `${String(Math.round(share * 100))}%`;
-const minutes = (value: number | null): string => (value === null ? copy.nothing : copy.minutes(value));
+/** "86%", or NoValue with nothing to count. */
+const percent = (share: number | null): ReactElement | string =>
+  share === null ? <NoValue /> : `${String(Math.round(share * 100))}%`;
+const minutes = (value: number | null): ReactElement | string => (value === null ? <NoValue /> : copy.minutes(value));
 
 function Figures({ numbers }: { numbers: CareNumbers }) {
   const overdue = numbers.backlog.overdue;
@@ -111,9 +112,9 @@ type PersonRow = CareNumbers["by_person"][number];
 
 const PEOPLE_COLUMNS: readonly Column<PersonRow>[] = [
   { label: copy.columns.person, sort: (row) => row.email },
-  { label: copy.chats, sort: (row) => row.chats, figure: true },
-  { label: copy.firstReply, sort: (row) => row.median_minutes ?? -1, figure: true },
-  { label: copy.withinTarget, sort: (row) => row.within_target ?? -1, figure: true },
+  { label: copy.chats, sort: (row) => row.chats, figure: true, width: "count" },
+  { label: copy.firstReply, sort: (row) => row.median_minutes ?? -1, figure: true, width: "count" },
+  { label: copy.withinTarget, sort: (row) => row.within_target ?? -1, figure: true, width: "count" },
 ];
 
 function PeopleTable({ numbers }: { numbers: CareNumbers }) {

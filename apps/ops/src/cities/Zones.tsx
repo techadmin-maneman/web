@@ -10,7 +10,7 @@ import { DrawerButton } from "@maneman/ui/DrawerButton";
 import { DeleteAction } from "@maneman/ui/DeleteAction";
 import { FormDrawer } from "@maneman/ui/FormDrawer";
 import { TextRow } from "@maneman/ui/RecordRows";
-import { RowOpener, Table } from "@maneman/ui/Table";
+import { RowOpener, Table, TableScroll } from "@maneman/ui/Table";
 import { errorText } from "@maneman/web-kit/refusal";
 import { SortHeads, TableEnd } from "@maneman/ui/TableTools";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
@@ -146,7 +146,7 @@ interface ZoneRow {
 }
 
 const COLUMNS: readonly Column<ZoneRow>[] = [
-  { label: copy.columns.zone, sort: (row) => row.zone },
+  { label: copy.columns.zone, sort: (row) => row.zone, width: "short" },
   { label: copy.columns.cities, sort: (row) => row.cities },
 ];
 
@@ -181,30 +181,32 @@ export function Zones({ cities, reread }: { cities: Cities; reread: () => Promis
         )
       }
     >
-      <Table>
-        <thead>
-          <tr>
-            <SortHeads view={view} />
-          </tr>
-        </thead>
-        <tbody>
-          {view.shown.map((row) => (
-            <tr key={row.zone}>
-              <RowHead>
-                <RowOpener
-                  onOpen={() => {
-                    setSaid(null);
-                    setOpened(row.zone);
-                  }}
-                >
-                  {row.zone}
-                </RowOpener>
-              </RowHead>
-              <td>{row.cities}</td>
+      <TableScroll labelledBy="zones">
+        <Table>
+          <thead>
+            <tr>
+              <SortHeads view={view} />
             </tr>
-          ))}
-        </tbody>
-      </Table>
+          </thead>
+          <tbody>
+            {view.shown.map((row) => (
+              <tr key={row.zone}>
+                <RowHead>
+                  <RowOpener
+                    onOpen={() => {
+                      setSaid(null);
+                      setOpened(row.zone);
+                    }}
+                  >
+                    {row.zone}
+                  </RowOpener>
+                </RowHead>
+                <td>{row.cities}</td>
+              </tr>
+            ))}
+          </tbody>
+        </Table>
+      </TableScroll>
       <TableEnd view={view} />
       {said !== null && <Toast>{said}</Toast>}
       {opened !== null && cities.zones.includes(opened) && (

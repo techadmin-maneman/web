@@ -5,6 +5,7 @@ import type { components } from "../api-schema.ts";
 import type { LinkState } from "../tasks/payment-link.ts";
 import { changed, FAILED, NOT_PERMITTED, OFFLINE, RAZORPAY_DOWN, UNCONFIRMED } from "./common.ts";
 import { DEPARTMENT_NAMES } from "./shell.ts";
+import { keptWhole } from "@maneman/web-kit/kept-whole";
 
 /** A task group as the API names it, from the generated schema, which the Worker-typed tests can read too. */
 type Group = components["schemas"]["Tasks"]["groups"][number]["group"];
@@ -57,15 +58,15 @@ export const tasks = {
   title: "Tasks",
   // Not drawn: the list's heading, the tasks open, as the page's bar already says "Tasks".
   /** The head's count, in oxblood, as the board writes "4 overdue". */
-  openCount: (count: number) => `${quantity(count)} open`,
+  openCount: (count: number) => keptWhole(`${quantity(count)} open`),
   /** Beside the title, as the redesign writes it: "176 open, 142 overdue", and the alerts after, "· 3 alerts". */
   openWithAlerts: (count: number, overdue: number, alerts: number) => {
     const open = overdue === 0 ? `${quantity(count)} open` : `${quantity(count)} open, ${quantity(overdue)} overdue`;
     return alerts === 0 ? open : `${open} · ${quantity(alerts)} ${alerts === 1 ? "alert" : "alerts"}`;
   },
-  overdue: (count: number) => `${quantity(count)} overdue`,
+  overdue: (count: number) => keptWhole(`${quantity(count)} overdue`),
   /** The head's count as a screen reader names it, with what it does. */
-  overdueJump: (count: number) => `${quantity(count)} overdue, go to the first`,
+  overdueJump: (count: number) => keptWhole(`${quantity(count)} overdue, go to the first`),
   /** Each department's section, named as the navigation names it. */
   departments: DEPARTMENT_NAMES,
   /** The bar over the board: all, a person's own, nobody's or overdue; one kind; or whom a task is about. */
@@ -216,8 +217,8 @@ export const tasks = {
     city: "City",
     chooseCity: "Choose a city",
     choose: "Choose",
-    chooseLabel: (name: string) => `Choose ${name}`,
-    chosen: (name: string, mobile: string) => `${name}, ${mobile}`,
+    chooseLabel: (name: string) => keptWhole(`Choose ${name}`),
+    chosen: (name: string, mobile: string) => keptWhole(`${name}, ${mobile}`),
     change: "Change",
     day: "Due on",
     time: "At",
@@ -228,7 +229,7 @@ export const tasks = {
     adding: "Adding…",
     added: "Task added.",
     done: "Mark done",
-    doneLabel: (what: string) => `Mark done: ${what}`,
+    doneLabel: (what: string) => keptWhole(`Mark done: ${what}`),
     errors: {
       what: "Say what needs doing.",
       due: "Choose a time from now on.",
@@ -245,7 +246,7 @@ export const tasks = {
   /** A task snoozed until the next morning (docs/decisions/0303-snoozing-a-task.md). */
   snooze: {
     button: "Snooze",
-    done: (when: string) => `Snoozed until ${when}.`,
+    done: (when: string) => keptWhole(`Snoozed until ${when}.`),
     errors: {
       not_found: changed("This task is done or gone."),
       not_permitted: NOT_PERMITTED,
@@ -257,20 +258,20 @@ export const tasks = {
   /** When a kind's first task is due, on its pill. */
   due: { overdue: "Overdue", today: "Today", week: "This week", later: "Later" },
   /** The first line of a no-show whose client has since been erased: the visit, which is all that is left. */
-  visit: (date: string) => `Visit of ${date}`,
+  visit: (date: string) => keptWhole(`Visit of ${date}`),
   /** A disputed charge whose client has since been erased. */
   disputeErased: "Erased client",
   /** A queue whose row has lost the client it was about. */
   unknown: "Client unknown",
   /** The client's page, which the board draws no way to. */
-  open: (name: string) => `Open ${name}`,
+  open: (name: string) => keptWhole(`Open ${name}`),
   decide: DECIDE,
   /** A group longer than the board lists: its count is all of them. */
-  shown: (shown: number, count: number) => `Longest ${quantity(shown)} of ${quantity(count)}.`,
+  shown: (shown: number, count: number) => keptWhole(`Longest ${quantity(shown)} of ${quantity(count)}.`),
   /** A card's way to its drawer, with everything else done on the task. */
   details: "Details",
   /** A group shows its five longest waits until ops ask for the rest. */
-  more: (count: number) => `Show ${quantity(count)} more`,
+  more: (count: number) => keptWhole(`Show ${quantity(count)} more`),
   fewer: "Show fewer",
   /** What a consultation asked for, a first fit to book and a replacement due are done with. */
   book: "Book a visit",
@@ -278,7 +279,7 @@ export const tasks = {
   bookFree: "Book again, free",
   /** A move the client has not heard of, settled from its row. */
   call: {
-    call: (mobile: string) => `Call ${mobile}`,
+    call: (mobile: string) => keptWhole(`Call ${mobile}`),
     told: "Told by phone",
     recording: "Recording…",
     failed: FAILED,
@@ -286,7 +287,7 @@ export const tasks = {
   /** More were waiting than one look reads. */
   truncated: "Counts may be incomplete.",
   /** Tasks past the lapse days set in Settings, left off the board until asked for. */
-  lapsed: (count: number) => `${quantity(count)} lapsed ${count === 1 ? "task is" : "tasks are"} left out.`,
+  lapsed: (count: number) => keptWhole(`${quantity(count)} lapsed ${count === 1 ? "task is" : "tasks are"} left out.`),
   showLapsed: "Show them",
   hideLapsed: "Leave them out",
   /** The second line, one per group: the one fact the group turns on. */
@@ -296,19 +297,20 @@ export const tasks = {
      * reason the API does not name says only that the client was not told.
      */
     untold_move: {
-      no_consent: (when: string) => `Moved to ${when} · not opted in to WhatsApp`,
-      not_sent: (when: string) => `Moved to ${when} · WhatsApp failed`,
+      no_consent: (when: string) => keptWhole(`Moved to ${when} · not opted in to WhatsApp`),
+      not_sent: (when: string) => keptWhole(`Moved to ${when} · WhatsApp failed`),
     },
     /**
      * "Asked to move to Wed 23 Sep, morning": call the client. One that ran out says so; withdraw it on the board, or
      * move the visit there with the client's word.
      */
     move_unanswered: {
-      open: (when: string) => `Asked to move to ${when}`,
-      ranOut: (when: string) => `Asked to move to ${when} · expired`,
+      open: (when: string) => keptWhole(`Asked to move to ${when}`),
+      ranOut: (when: string) => keptWhole(`Asked to move to ${when} · expired`),
     },
     /** "Wed 23 Sep, 10:30 am · Client asked · Imran Qureshi": call the client, then move it on the dispatch board. */
-    reschedule_request: (when: string, reason: string, technician: string) => `${when} · ${reason} · ${technician}`,
+    reschedule_request: (when: string, reason: string, technician: string) =>
+      keptWhole(`${when} · ${reason} · ${technician}`),
     rescheduleReasons: {
       client_asked: "Client asked to move",
       running_late: "Running late",
@@ -317,18 +319,18 @@ export const tasks = {
     /** "Shampoo sachet 6 sachets, Solvent 40 ml": what the kit is short of, for its next transfer; whose heads the row. */
     kit_request: (items: string) => items,
     /** "Wed 23 Sep, 10:30 am, and Sameer is away": move it on the dispatch board, or take the leave back. */
-    leave_conflict: (when: string, technician: string) => `${when} · ${technician} is away`,
+    leave_conflict: (when: string, technician: string) => keptWhole(`${when} · ${technician} is away`),
     /** "Sat 26 Sep to Mon 28 Sep · Sister's wedding" */
-    leave_request: (days: string, note: string | null) => (note === null ? days : `${days} · ${note}`),
+    leave_request: (days: string, note: string | null) => keptWhole(note === null ? days : `${days} · ${note}`),
     /**
      * "Visit Tue 22 Sep, 10 am; no address yet". The client saves one in the app, whose Home asks for it,
      * or gives it to ops on the phone, who record it on their page; the task goes when either does (ADR 0092).
      */
-    address_to_confirm: (when: string) => `Visit ${when} · no address`,
+    address_to_confirm: (when: string) => keptWhole(`Visit ${when} · no address`),
     /** "Consulted Tue 22 Sep · not asked": kept on the client's page, under How they found us. */
-    heard_from_missing: (consulted: string) => `Consulted ${consulted} · not asked`,
+    heard_from_missing: (consulted: string) => keptWhole(`Consulted ${consulted} · not asked`),
     /** "Asked for 23 Sep 2026, morning": the day nobody could book for them, self-serve booking being off. */
-    consultation_request: (day: string, when: string) => `Asked for ${day}, ${when}`,
+    consultation_request: (day: string, when: string) => keptWhole(`Asked for ${day}, ${when}`),
     /**
      * "+ consultation and fit in one visit", after the day and window asked for: book it from the row,
      * paid for once the client is fitted.
@@ -338,12 +340,13 @@ export const tasks = {
      * ", code WEDDNG25", after the one visit: the discount code the client gave on the form, which the
      * booking from the row starts with (docs/decisions/0108-discount-codes.md).
      */
-    withCode: (code: string) => `, code ${code}`,
+    withCode: (code: string) => keptWhole(`, code ${code}`),
     /**
      * "+ first fit, afternoon", after the consultation asked for: the site's form asked for the fit
      * too, which the client books and pays for in the app once the consultation is done.
      */
-    withFirstFit: (when: string | null) => (when === null ? "+ first fit" : `+ first fit, ${when.toLowerCase()}`),
+    withFirstFit: (when: string | null) =>
+      keptWhole(when === null ? "+ first fit" : `+ first fit, ${when.toLowerCase()}`),
     /**
      * "Consultation Thu 10 Sep, morning · not fitted · picked Mane Man Natural". The window is the consultation's,
      * which the fit is booked in from the row; none where a fit cannot start in it. The product is the one the client
@@ -351,45 +354,45 @@ export const tasks = {
      */
     first_fit_to_book: (consulted: string, when: string | null, picked: string | null) => {
       const visit = when === null ? `Consultation ${consulted}` : `Consultation ${consulted}, ${when.toLowerCase()}`;
-      return picked === null ? `${visit} · not fitted` : `${visit} · not fitted · picked ${picked}`;
+      return keptWhole(picked === null ? `${visit} · not fitted` : `${visit} · not fitted · picked ${picked}`);
     },
     /** "Service visit · Tue 22 Sep, 9:00 am · no technician": send someone from the board. */
-    unassigned_visit: (visit: string, when: string) => `${visit} · ${when} · no technician`,
+    unassigned_visit: (visit: string, when: string) => keptWhole(`${visit} · ${when} · no technician`),
     /** "MM-ESS-0000041-R · recalled, replacement free": call them to book it. */
-    recall_call: (pieces: string) => `${pieces} · recalled, replacement free`,
+    recall_call: (pieces: string) => keptWhole(`${pieces} · recalled, replacement free`),
     /** "Service visit 11:00 am · Imran", or the start alone where no technician is named. */
     visit_not_begun: (visit: string, technician: string) =>
       [visit, technician].filter((part) => part !== "").join(" · "),
     /** "Tue 22 Sep · nobody came", or "· not closed" for one begun: give the client a new time, or close it. */
-    visit_left_open: (when: string, begun: boolean) => `${when} · ${begun ? "not closed" : "nobody came"}`,
+    visit_left_open: (when: string, begun: boolean) => keptWhole(`${when} · ${begun ? "not closed" : "nobody came"}`),
     /** "Mane Man Essential · 8 × 10 in · #1B · 20% grey · 100% density · none in their city", or the profile that matches none yet. */
     stock_at_risk: (hairSystem: string) =>
-      hairSystem === "" ? "No hair system matched to their profile" : `${hairSystem} · none in their city`,
+      keptWhole(hairSystem === "" ? "No hair system matched to their profile" : `${hairSystem} · none in their city`),
     /**
      * "9 weeks since the last visit · due Sat 19 Sep", as the Tasks design writes "9 weeks since service": the day the next
      * service fell due, from the cadence ops set. The task goes when the client books.
      */
     at_risk_client: (weeks: number, due: string) =>
-      `${String(weeks)} ${weeks === 1 ? "week" : "weeks"} since last visit · due ${due}`,
+      keptWhole(`${String(weeks)} ${weeks === 1 ? "week" : "weeks"} since last visit · due ${due}`),
     /**
      * "MM-ESS-4417-C · order by 1 Feb 2028, replace by 1 Mar 2028": the task falls due, and counts overdue, from the
      * day the order must go in, the supplier's lead time before the piece is due.
      */
     replacement_order: (piece: string, orderBy: string, due: string) =>
-      `${piece} · order by ${orderBy}, replace by ${due}`,
+      keptWhole(`${piece} · order by ${orderBy}, replace by ${due}`),
     /** "Mane Man Essential · Replacement": the hair system to order in the client's size, and the visit it is for. */
-    made_to_order_ask: (hairSystem: string, visit: string) => `${hairSystem} · ${visit}`,
+    made_to_order_ask: (hairSystem: string, visit: string) => keptWhole(`${hairSystem} · ${visit}`),
     /** "CU-0042 · PO-0042 to approve and send": the client has paid; the order goes to the supplier. */
     custom_order_to_send: (order: string, purchaseOrder: string, approved: boolean) =>
-      `${order} · ${purchaseOrder} ${approved ? "approved, to send" : "to approve and send"}`,
+      keptWhole(`${order} · ${purchaseOrder} ${approved ? "approved, to send" : "to approve and send"}`),
     /** "CU-0042 · at National warehouse": the piece has arrived; book the fit it is for. */
-    custom_piece_to_fit: (order: string, heldAt: string) => `${order} · at ${heldAt}`,
+    custom_piece_to_fit: (order: string, heldAt: string) => keptWhole(`${order} · at ${heldAt}`),
     /**
      * "The piece was not ready · 20 Sep": book the visit that finishes it. The reason is in the
      * words the job sheet gives it, which ops set in Settings (docs/decisions/0087-consumables-and-stock.md).
      */
     partial_visit: (reason: string, date: string, ask: string | null) =>
-      ask === null ? `${reason} · ${date}` : `${reason} · ${date} · ${ask}`,
+      keptWhole(ask === null ? `${reason} · ${date}` : `${reason} · ${date} · ${ask}`),
     /** How the technician suggested finishing it, from the visit's close (docs/decisions/0246-closed-and-sent-back.md). */
     finishAsks: {
       tomorrow_morning: "Technician suggests tomorrow morning",
@@ -397,21 +400,24 @@ export const tasks = {
       ops_call: "Technician asks ops to call the client",
     },
     /** "Ran out · Imran · Tape strips 2 of 5, Glue 0 of 10 ml", or "Nothing used" where nothing was recorded. */
-    consumables_short: (reason: string, technician: string, short: string) => `${reason} · ${technician} · ${short}`,
+    consumables_short: (reason: string, technician: string, short: string) =>
+      keptWhole(`${reason} · ${technician} · ${short}`),
     /** "Client in a hurry · Imran", after "Flagged first: “The left edge lifts”" where the client flagged before. */
     fit_unsigned: (reason: string, technician: string, flag: string | null) =>
-      [...(flag === null ? [] : [`Flagged first: “${flag}”`]), reason, technician].join(" · "),
+      keptWhole([...(flag === null ? [] : [`Flagged first: “${flag}”`]), reason, technician].join(" · ")),
     /** "2 of 5 stars · service visit Mon 14 Sep · Imran". */
     low_rating: (stars: number, visit: string, technician: string) =>
-      [`${String(stars)} of 5 stars`, visit, technician].filter((part) => part !== "").join(" · "),
+      keptWhole([`${String(stars)} of 5 stars`, visit, technician].filter((part) => part !== "").join(" · ")),
     /** "MM-ISS-0032 · fitted Mon 14 Sep · signed off · 2 photos". */
     fit_guarantee_claim: (reference: string, fittedOn: string, signOff: string, photos: number) =>
-      [
-        reference,
-        `fitted ${fittedOn}`,
-        signOff,
-        ...(photos === 0 ? [] : [photos === 1 ? "1 photo" : `${String(photos)} photos`]),
-      ].join(" · "),
+      keptWhole(
+        [
+          reference,
+          `fitted ${fittedOn}`,
+          signOff,
+          ...(photos === 0 ? [] : [photos === 1 ? "1 photo" : `${String(photos)} photos`]),
+        ].join(" · "),
+      ),
     /** Where the fit's sign-off stood when the claim came. */
     signOffs: {
       asked: "sign-off asked",
@@ -420,7 +426,8 @@ export const tasks = {
       declined: "sign-off declined",
       none: "no sign-off",
     },
-    shortLine: (name: string, used: number, expected: number) => `${name} ${String(used)} of ${String(expected)}`,
+    shortLine: (name: string, used: number, expected: number) =>
+      keptWhole(`${name} ${String(used)} of ${String(expected)}`),
     nothingUsed: "Nothing used",
     shortReasons: {
       client_supplies: "Client’s own supplies",
@@ -433,13 +440,13 @@ export const tasks = {
     // "Can't fit today" in the technician app: no piece of the client's spec to fit.
     noPiece: "No piece to fit",
     /** A fit closed with "Can't fit today", with the technician's reason (docs/decisions/0270-the-design-checks-api-side.md). */
-    notFitted: (reason: string) => `Not fitted · ${reason}`,
-    no_show_decision: (technician: string) => `${technician} came by`,
+    notFitted: (reason: string) => keptWhole(`Not fitted · ${reason}`),
+    no_show_decision: (technician: string) => keptWhole(`${technician} came by`),
     /** "Disputes the charge that kept Rs. 1,234", or the free service visit it spent. */
-    no_show_dispute: (took: string) => `Disputes a charge: ${took}`,
+    no_show_dispute: (took: string) => keptWhole(`Disputes a charge: ${took}`),
     disputedCredit: "a free service visit",
     /** "Waiting since 21 Sep, 9:12 pm": the client's last message, unanswered past its reply-by time. */
-    unanswered_chat: (since: string) => `Waiting since ${since}`,
+    unanswered_chat: (since: string) => keptWhole(`Waiting since ${since}`),
     /** "Delete lead 6105… (D1 Person ID 1f2e…) in Zoho, then empty it from the recycle bin." */
     erasure_follow_up: (lead: string | null, person: string) =>
       lead === null
@@ -447,39 +454,41 @@ export const tasks = {
         : `Delete lead ${lead} (D1 Person ID ${person}) in Zoho, then empty it from the recycle bin.`,
     /** "Visit cancelled · WhatsApp refused it (131049)". */
     message_undelivered: (kind: string, code: string | null) =>
-      `${kind} · WhatsApp refused it${code === null ? "" : ` (${code})`}`,
+      keptWhole(`${kind} · WhatsApp refused it${code === null ? "" : ` (${code})`}`),
     /** Care's note to the city team, as they wrote it. */
     city_matter: (note: string) => note,
     /** "2 free service visits · Technician late": the visits, and why Care gave them. */
     remedy_approval: (visits: number, why: string | null) =>
-      `${String(visits)} free service ${visits === 1 ? "visit" : "visits"}${why === null ? "" : ` · ${why}`}`,
+      keptWhole(
+        `${String(visits)} free service ${visits === 1 ? "visit" : "visits"}${why === null ? "" : ` · ${why}`}`,
+      ),
     number_change: "Both numbers verified",
     erasure_request: "Requested in the app",
     // A concern about their data, which the app promises an answer to within 30 days.
     grievance: "Raised in the app",
     // The client cannot open the invoice until somebody sends it in Books.
-    draft_invoice: (visit: string) => `Visit of ${visit} · draft in Books`,
+    draft_invoice: (visit: string) => keptWhole(`Visit of ${visit} · draft in Books`),
     /**
      * "Mane Man Natural, Rs. 12,345; link sent": a one visit's client was fitted and has not paid. A
      * link not sent yet is asked of Razorpay again by the cron; one Razorpay refused, or closed unpaid, is sent again
      * from the row or from Razorpay's dashboard.
      */
     payment_owed: (product: string, amount: string, link: LinkState) =>
-      `${product}, ${amount} · ${PAYMENT_LINK_STATES[link]}`,
+      keptWhole(`${product}, ${amount} · ${PAYMENT_LINK_STATES[link]}`),
     /** "Service visit, Wed 23 Sep · Rs. 2,200 by UPI": record it once it is in the account. */
-    upi_due: (visit: string, when: string, amount: string) => `${visit}, ${when} · ${amount} by UPI`,
+    upi_due: (visit: string, when: string, amount: string) => keptWhole(`${visit}, ${when} · ${amount} by UPI`),
     /**
      * "Rs. 1,234 to refund on pay_Q1x · refund failed": refunded from Razorpay's dashboard; or a fit paid for before
      * it started and booked for later, refunded or kept against that fit.
      */
     payment_to_refund: (amount: string, payment: string, why: string) =>
-      `${amount} to refund on ${payment} · ${REFUND_WHY[why] ?? "refund refused"}`,
+      keptWhole(`${amount} to refund on ${payment} · ${REFUND_WHY[why] ?? "refund refused"}`),
     // A held grant whose fraud signals were not recorded.
     unknown: "Held for review",
   },
   /** A technician's ask for leave, decided in its task's drawer; an approval records the leave. */
   leave: {
-    days: (from: string, to: string) => `${from} to ${to}`,
+    days: (from: string, to: string) => keptWhole(`${from} to ${to}`),
     approve: "Approve",
     decline: "Decline",
     sending: "Saving…",
@@ -516,7 +525,7 @@ export const tasks = {
     giveTo: "Assign to",
     /** The choice in the list that hands someone else's task back. */
     giveNobody: "No one",
-    you: (email: string) => `${email} (you)`,
+    you: (email: string) => keptWhole(`${email} (you)`),
     save: "Assign",
     saving: "Saving…",
     errors: {
@@ -531,15 +540,15 @@ export const tasks = {
   /** Tasks chosen on the board and changed together, each change its own as one row's is (./BulkActions.tsx). */
   bulk: {
     /** A row's box, read with what and whom: "Choose Replacement order · Rohit Malhotra". */
-    choose: (what: string, subject: string) => `Choose ${what} · ${subject}`,
-    take: (count: number) => `Take ${String(count)}`,
+    choose: (what: string, subject: string) => keptWhole(`Choose ${what} · ${subject}`),
+    take: (count: number) => keptWhole(`Take ${String(count)}`),
     assignTo: "Assign to",
-    assign: (count: number) => `Assign ${String(count)}`,
-    close: (count: number) => `Close ${String(count)}`,
+    assign: (count: number) => keptWhole(`Assign ${String(count)}`),
+    close: (count: number) => keptWhole(`Close ${String(count)}`),
     /** After: how many changed; with some not, how many, and why, as the first refused row's own words say. */
-    done: (done: number) => `${String(done)} done.`,
+    done: (done: number) => keptWhole(`${String(done)} done.`),
     partly: (done: number, failed: number, why: string) =>
-      `${String(done)} done, ${String(failed)} not changed. ${why}`,
+      keptWhole(`${String(done)} done, ${String(failed)} not changed. ${why}`),
     /** What Close waits for. */
     whyFirst: "Say why first.",
   },
@@ -588,7 +597,7 @@ export const tasks = {
   upi: {
     open: "Record UPI",
     title: "Record UPI payment",
-    sub: (visit: string, amount: string) => `${visit} · ${amount}`,
+    sub: (visit: string, amount: string) => keptWhole(`${visit} · ${amount}`),
     utr: "UPI reference (UTR)",
     record: "Record",
     recording: "Recording…",
@@ -639,11 +648,11 @@ export const needsAHand = {
   /** Tasks' two views: the work people do, and what the system needs a hand with, each with its count. */
   views: {
     label: "Tasks or alerts",
-    tasks: (count: number) => `Tasks · ${String(count)}`,
-    alerts: (count: number) => `Alerts · ${String(count)}`,
+    tasks: (count: number) => keptWhole(`Tasks · ${String(count)}`),
+    alerts: (count: number) => keptWhole(`Alerts · ${String(count)}`),
   },
   /** A kind's alerts together: "Stock low · 7". */
-  group: (title: string, count: number) => (count === 1 ? title : `${title} · ${String(count)}`),
+  group: (title: string, count: number) => keptWhole(count === 1 ? title : `${title} · ${String(count)}`),
   kinds: {
     message_failed: "WhatsApp message failed",
     messages_unsent: "WhatsApp messages stuck for a day",
@@ -677,7 +686,8 @@ export const needsAHand = {
   /** Any other kind. */
   other: "Needs attention",
   /** "3 times since 21 Sep", or "Since 21 Sep" for one. */
-  seen: (times: number, since: string) => (times === 1 ? `Since ${since}` : `${String(times)} times since ${since}`),
+  seen: (times: number, since: string) =>
+    keptWhole(times === 1 ? `Since ${since}` : `${String(times)} times since ${since}`),
   open: "Open",
   sendAgain: "Send again",
   /** An alert's whole words, its IDs and vendor's answer among them, beneath the first sentence. */
@@ -685,7 +695,7 @@ export const needsAHand = {
   sending: "Sending…",
   done: "Mark done",
   closing: "Closing…",
-  shown: (shown: number, count: number) => `Oldest ${String(shown)} of ${String(count)}.`,
+  shown: (shown: number, count: number) => keptWhole(`Oldest ${String(shown)} of ${String(count)}.`),
   errors: {
     not_permitted: NOT_PERMITTED,
     not_found: changed("Already closed."),

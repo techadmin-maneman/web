@@ -9,7 +9,7 @@ import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { Field, TextInput } from "@maneman/ui/Field";
 import { EmptyState } from "@maneman/ui/EmptyState";
-import { ACTIONS, RowActions, Table } from "@maneman/ui/Table";
+import { ACTIONS, columnWidth, RowActions, Table } from "@maneman/ui/Table";
 import { Narrowing, SortHeads, TableEnd } from "@maneman/ui/TableTools";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
 import { indiaDate, shortDate } from "@maneman/web-kit/dates";
@@ -128,11 +128,11 @@ function WriteOff({
 const [pieceHead, itemHead, returnedHead, handedHead, warrantyHead] = copy.returns.columns;
 
 const COLUMNS: readonly Column<ReturnedPiece>[] = [
-  { label: pieceHead, sort: (piece) => piece.piece_code },
+  { label: pieceHead, sort: (piece) => piece.piece_code, width: "short" },
   { label: itemHead, sort: (piece) => piece.name ?? "", choice: (piece) => piece.name ?? copy.returns.noItem },
-  { label: returnedHead, sort: (piece) => piece.returned_at },
-  { label: handedHead, sort: (piece) => piece.handed_in_to ?? "" },
-  { label: warrantyHead, sort: (piece) => piece.warranty_ends_on ?? "" },
+  { label: returnedHead, sort: (piece) => piece.returned_at, width: "short" },
+  { label: handedHead, sort: (piece) => piece.handed_in_to ?? "", width: "short" },
+  { label: warrantyHead, sort: (piece) => piece.warranty_ends_on ?? "", width: "short" },
 ];
 
 export function ReturnedPieces({
@@ -155,7 +155,7 @@ export function ReturnedPieces({
         <thead>
           <tr>
             <SortHeads view={view} />
-            <th scope="col">
+            <th scope="col" className={columnWidth("fit")}>
               <VisuallyHidden>{copy.returns.settle}</VisuallyHidden>
             </th>
           </tr>

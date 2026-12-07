@@ -8,6 +8,7 @@ import { axeViolations } from "./a11y.ts";
 // mm-api.
 
 import { HOUSE_CARD } from "../src/config/house-card.ts";
+import { plainSpaces } from "../packages/web-kit/kept-whole.ts";
 import type { Page, Request } from "@playwright/test";
 import { fillAddress } from "./address-form.ts";
 import { AGREE_TERMS, CONSULTATION_CONSENT as CONSENT, PERSON_KEY } from "./book-fixtures.ts";
@@ -159,7 +160,7 @@ test("a booking through the invite is counted, with nothing personal and no code
   ]);
   const commands = await analyticsCommands(page);
   expect(commands).toContainEqual(["set", { page_location: `${new URL(page.url()).origin}/r/` }]);
-  const sent = JSON.stringify(commands);
+  const sent = plainSpaces(JSON.stringify(commands));
   for (const personal of [CODE, "Rohit", "Test Friend", "9810000000", "98100 00000"])
     expect(sent).not.toContain(personal);
   // The next page is told only where the visitor came from, not which invite.

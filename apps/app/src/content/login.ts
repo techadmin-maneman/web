@@ -1,6 +1,7 @@
 // Signing in: the number, the code and the help.
 
 import { CLIENT_WORDS, codeMismatch } from "@maneman/web-kit/client-words";
+import { keptWhole } from "@maneman/web-kit/kept-whole";
 
 export const login = {
   /** Under a limit on codes, on the number and the code screens. */
@@ -33,8 +34,9 @@ export const login = {
      * Neutral on purpose (ADR 0030): the screen never says whether
      * the number has a booking.
      */
-    sentWhatsapp: (number: string) => `If ${number} has a visit booked with us, a code is on its way on WhatsApp.`,
-    sentSms: (number: string) => `If ${number} has a visit booked with us, a code is on its way by SMS.`,
+    sentWhatsapp: (number: string) =>
+      keptWhole(`If ${number} has a visit booked with us, a code is on its way on WhatsApp.`),
+    sentSms: (number: string) => keptWhole(`If ${number} has a visit booked with us, a code is on its way by SMS.`),
     label: "The 6-digit code",
     /** Shown only for a code sent by SMS: WebOTP reads an SMS, and never a WhatsApp message. */
     automatic: "Read automatically where your phone allows",

@@ -1,5 +1,7 @@
 ---
-// The full notices each one-line consent links to, a section each, under the anchor its line names (ADR 0219).
+// The full notices each one-line consent links to, a section each, under the anchor its line names (ADR 0219). Each
+// row's values are kept on one line as it is drawn: the words are the backend's record, so they stay as it has them.
+import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { noticesPage, noticeSections, pageDescriptions, pageTitles } from "../content/site.ts";
 import TextPage from "../layouts/TextPage.astro";
 ---
@@ -17,7 +19,7 @@ import TextPage from "../layouts/TextPage.astro";
         {section.rows.map((row) => (
           <div>
             <dt>{row.label}</dt>
-            <dd>{row.says}</dd>
+            <dd>{keptWhole(row.says)}</dd>
           </div>
         ))}
       </dl>

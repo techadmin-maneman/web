@@ -7,7 +7,7 @@ import { Notice } from "@maneman/ui/Notice";
 import { Toast } from "@maneman/ui/Toast";
 import { PageActions } from "../frame/PageHead.tsx";
 import { Panel } from "@maneman/ui/Panel";
-import { FIGURE, Table } from "@maneman/ui/Table";
+import { FIGURE, Table, TableScroll } from "@maneman/ui/Table";
 import { ViewRows } from "@maneman/ui/ListRow";
 import { useIsPhone } from "../lib/media.ts";
 import { Narrowing, SortHeads, TableEnd } from "@maneman/ui/TableTools";
@@ -44,11 +44,21 @@ function standingOf(city: City): string {
 
 const COLUMNS: readonly Column<City>[] = [
   { label: copy.columns.city, sort: (city) => city.name },
-  { label: copy.columns.state, sort: (city) => city.state ?? "", choice: (city) => city.state ?? copy.noState },
-  { label: copy.columns.zone, sort: (city) => city.zone ?? "", choice: (city) => city.zone ?? copy.noZone },
-  { label: copy.columns.technicians, sort: (city) => city.technicians, figure: true },
-  { label: copy.columns.activeClients, sort: (city) => city.active_clients, figure: true },
-  { label: copy.columns.status, sort: standingOf, choice: standingOf },
+  {
+    label: copy.columns.state,
+    sort: (city) => city.state ?? "",
+    choice: (city) => city.state ?? copy.noState,
+    width: "amount",
+  },
+  {
+    label: copy.columns.zone,
+    sort: (city) => city.zone ?? "",
+    choice: (city) => city.zone ?? copy.noZone,
+    width: "short",
+  },
+  { label: copy.columns.technicians, sort: (city) => city.technicians, figure: true, width: "count" },
+  { label: copy.columns.activeClients, sort: (city) => city.active_clients, figure: true, width: "count" },
+  { label: copy.columns.status, sort: standingOf, choice: standingOf, width: "state" },
 ];
 
 function CityTable({ cities, onOpen }: { cities: Cities; onOpen: (name: string) => void }) {
@@ -80,37 +90,39 @@ function CityTable({ cities, onOpen }: { cities: Cities; onOpen: (name: string) 
   return (
     <>
       <Narrowing view={view} label={copy.find} />
-      <Table>
-        <thead>
-          <tr>
-            <SortHeads view={view} />
-          </tr>
-        </thead>
-        <tbody>
-          {view.shown.map((city) => (
-            <tr key={city.name}>
-              <RowHead>
-                <TextButton
-                  compact
-                  aria-label={copy.open(city.name)}
-                  onClick={() => {
-                    onOpen(city.name);
-                  }}
-                >
-                  {city.name}
-                </TextButton>
-              </RowHead>
-              <td>{city.state === null ? copy.noState : `${city.state} (${city.state_code ?? ""})`}</td>
-              <td>{city.zone ?? copy.noZone}</td>
-              <td className={FIGURE}>{city.technicians}</td>
-              <td className={FIGURE}>{quantity(city.active_clients)}</td>
-              <td>
-                <Status city={city} />
-              </td>
+      <TableScroll labelledBy="cities">
+        <Table>
+          <thead>
+            <tr>
+              <SortHeads view={view} />
             </tr>
-          ))}
-        </tbody>
-      </Table>
+          </thead>
+          <tbody>
+            {view.shown.map((city) => (
+              <tr key={city.name}>
+                <RowHead>
+                  <TextButton
+                    compact
+                    aria-label={copy.open(city.name)}
+                    onClick={() => {
+                      onOpen(city.name);
+                    }}
+                  >
+                    {city.name}
+                  </TextButton>
+                </RowHead>
+                <td>{city.state === null ? copy.noState : `${city.state} (${city.state_code ?? ""})`}</td>
+                <td>{city.zone ?? copy.noZone}</td>
+                <td className={FIGURE}>{city.technicians}</td>
+                <td className={FIGURE}>{quantity(city.active_clients)}</td>
+                <td>
+                  <Status city={city} />
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </Table>
+      </TableScroll>
       <TableEnd view={view} />
     </>
   );

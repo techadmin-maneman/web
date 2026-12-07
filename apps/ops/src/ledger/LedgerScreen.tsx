@@ -11,7 +11,8 @@ import { plainDate, plainRange } from "@maneman/web-kit/plain-date";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Note } from "@maneman/ui/Note";
 import { Panel } from "@maneman/ui/Panel";
-import { ACTIONS, Table, TableScroll } from "@maneman/ui/Table";
+import { classes } from "@maneman/ui/classes";
+import { ACTIONS, columnWidth, type ColumnWidth, Table, TableScroll } from "@maneman/ui/Table";
 import { useLoad, type Loaded } from "@maneman/ui/useLoad";
 import { addDays, indiaDate, todayInIndia } from "@maneman/web-kit/dates";
 import { DateRange } from "@maneman/ui/DateRange";
@@ -37,21 +38,23 @@ type Payment = Ledger["payments"][number];
 type Link = Ledger["unpaid_links"][number];
 
 const dayOf = (at: string) => indiaDate(at);
-const nameOf = (row: { person: { name: string } | null }) => row.person?.name ?? copy.noClient;
+/** A cell with nothing in it, such as a client erased since: empty in the CSV, NoValue in the table. */
+const GAP = "";
+const nameOf = (row: { person: { name: string } | null }) => row.person?.name ?? GAP;
 const wordOf = (words: Readonly<Record<string, string | undefined>>, key: string | null) =>
-  key === null ? copy.noClient : (words[key] ?? key);
+  key === null ? GAP : (words[key] ?? key);
 
 /** A payment's cells, as the table shows them and the CSV keeps them. */
 const cellsOf = (row: Payment): string[] => [
   plainDate(dayOf(row.created_at)),
-  row.reference ?? copy.noClient,
+  row.reference ?? GAP,
   nameOf(row),
   wordOf(copy.kinds, row.kind),
   wordOf(copy.methods, row.method),
   rupees(row.amount),
-  row.refunded_amount === 0 ? copy.noClient : rupees(row.refunded_amount),
+  row.refunded_amount === 0 ? GAP : rupees(row.refunded_amount),
   wordOf(copy.statuses, row.status),
-  copy.books[row.books],
+  row.books === "none" ? GAP : copy.books[row.books],
 ];
 
 const FIGURES = new Set([5, 6]);
@@ -63,9 +66,27 @@ function sortOf(at: number): (row: Payment) => string | number {
   return (row) => cellsOf(row)[at] ?? "";
 }
 
+/** The payments' columns by what each holds: the date, the reference, the client, what it was for, the method, the
+ * amount and what was refunded, its state and whether the books have it. */
+const PAYMENT_WIDTHS: readonly (ColumnWidth | undefined)[] = [
+  "amount",
+  "amount",
+  undefined,
+  undefined,
+  "short",
+  "amount",
+  "amount",
+  "state",
+  "state",
+];
+
+/** The links' columns: when it was made, the reference, the client, the amount and its state. */
+const LINK_WIDTHS: readonly (ColumnWidth | undefined)[] = ["amount", "amount", undefined, "amount", "state"];
+
 const COLUMNS: readonly Column<Payment>[] = copy.payments.columns.map((label, at) => ({
   label,
   figure: FIGURES.has(at),
+  width: PAYMENT_WIDTHS[at],
   sort: sortOf(at),
   ...(at === 7 || at === 8 ? { choice: (row: Payment) => cellsOf(row)[at] ?? "" } : {}),
 }));
@@ -81,9 +102,9 @@ const STATUS_TONES: Readonly<Record<string, BadgeTone | undefined>> = {
   partially_refunded: "neutral",
 };
 
-/** A cell as the table shows it: a state as a badge, a gap as a dash, the rest as the CSV words it. */
+/** A cell as the table shows it: a state as a badge, a gap as NoValue, the rest as the CSV words it. */
 function shown(row: Payment, at: number, words: string): ReactNode {
-  if (words === copy.noClient) return <NoValue />;
+  if (words === GAP) return <NoValue />;
   if (at === STATUS) return <Badge tone={STATUS_TONES[row.status] ?? "neutral"}>{words}</Badge>;
   return words;
 }
@@ -124,7 +145,7 @@ function PaymentsTable({ view }: { view: TableView<Payment> }) {
         <thead>
           <tr>
             <SortHeads view={view} />
-            <th scope="col">
+            <th scope="col" className={columnWidth("fit")}>
               <VisuallyHidden>{copy.payments.refund}</VisuallyHidden>
             </th>
           </tr>
@@ -171,7 +192,11 @@ function Links({ links }: { links: readonly Link[] }) {
             <thead>
               <tr>
                 {copy.links.columns.map((column, at) => (
-                  <th key={column} scope="col" className={at === 3 ? styles.figure : undefined}>
+                  <th
+                    key={column}
+                    scope="col"
+                    className={classes(at === 3 ? styles.figure : undefined, columnWidth(LINK_WIDTHS[at]))}
+                  >
                     {column}
                   </th>
                 ))}
@@ -181,8 +206,8 @@ function Links({ links }: { links: readonly Link[] }) {
               {links.map((link) => (
                 <tr key={link.id}>
                   <RowHead>{plainDate(dayOf(link.created_at))}</RowHead>
-                  <td>{link.reference ?? copy.noClient}</td>
-                  <td>{nameOf(link)}</td>
+                  <td>{link.reference ?? <NoValue />}</td>
+                  <td>{link.person?.name ?? <NoValue />}</td>
                   <td className={styles.figure}>{rupees(link.amount)}</td>
                   <td>{linkState(link, now)}</td>
                 </tr>

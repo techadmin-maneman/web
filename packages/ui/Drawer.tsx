@@ -4,6 +4,7 @@
 // Its foot, where it has one, holds its actions at the window's foot however short the body. On a phone it fills
 // the window. A value in it changes in place (./EditableRow.tsx), never in a dialog over it.
 
+import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { ICONS } from "@maneman/brand/icons";
 import type { ComponentProps, ReactNode } from "react";
 import { Dialog } from "./Dialog.tsx";
@@ -11,6 +12,7 @@ import { ChangeInDialog } from "./change-in-dialog.ts";
 import { IconButton } from "./IconButton.tsx";
 import styles from "./drawer.module.css";
 import { typeLook } from "./type.ts";
+import { useGlyph } from "./icon-actions.ts";
 
 /** The drawer's frame alone, for a panel that opens where a drawer does but draws its own inside. */
 export const drawerFrame = styles.drawer;
@@ -29,16 +31,23 @@ function Body({
   readonly children: ReactNode;
 }) {
   if (foot === undefined) {
-    if (onSubmit === undefined) return <div className={styles.body}>{children}</div>;
+    if (onSubmit === undefined)
+      return (
+        <div className={styles.body} data-drawer-body="">
+          {children}
+        </div>
+      );
     return (
-      <form className={styles.body} onSubmit={onSubmit}>
+      <form className={styles.body} onSubmit={onSubmit} data-drawer-body="">
         {children}
       </form>
     );
   }
   const inside = (
     <>
-      <div className={styles.body}>{children}</div>
+      <div className={styles.body} data-drawer-body="">
+        {children}
+      </div>
       <div className={styles.foot}>{foot}</div>
     </>
   );
@@ -66,6 +75,7 @@ export function Drawer(props: {
   readonly foot?: ReactNode;
   readonly children: ReactNode;
 }) {
+  const cross = useGlyph(ICONS.cross, ACTION_ICONS.x);
   const title = (
     <h2 className={typeLook("title-3", styles.title)} id={props.titleId}>
       {props.title}
@@ -92,7 +102,7 @@ export function Drawer(props: {
           {props.close === null ? (
             <span className={styles.crossRoom} />
           ) : (
-            <IconButton d={ICONS.cross} size="md" label={props.close} onClick={props.onDismiss} />
+            <IconButton d={cross} size="md" label={props.close} onClick={props.onDismiss} />
           )}
         </div>
       </div>

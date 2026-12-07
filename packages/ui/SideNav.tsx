@@ -4,8 +4,8 @@
 //
 //   <SideNav label={copy.title} folded={folded} head={…} foot={…}>
 //     <NavGroup label={copy.work}>
-//       <NavItem to="/tasks" icon={GLYPHS.tasks} name="Tasks" count={8} urgent current />
-//       <NavItem to="/stock" icon={GLYPHS.box} name="Inventory" current>
+//       <NavItem to="/tasks" icon={ACTION_ICONS.listChecks} name="Tasks" count={8} urgent current />
+//       <NavItem to="/stock" icon={ACTION_ICONS.package} name="Inventory" current>
 //         <NavSubItems label="Inventory">
 //           <NavSubItem to="/stock" name="Stock" current />
 //         </NavSubItems>
@@ -198,8 +198,14 @@ export function NavAccount({
             {initials}
           </span>
           <span className={styles.person}>
-            <span className={styles.personName}>{name}</span>
-            {detail !== undefined && <span className={styles.personDetail}>{detail}</span>}
+            <span className={styles.personName} title={name}>
+              {name}
+            </span>
+            {detail !== undefined && (
+              <span className={styles.personDetail} title={detail}>
+                {detail}
+              </span>
+            )}
           </span>
         </>
       }

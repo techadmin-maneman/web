@@ -13,7 +13,6 @@ import { useMayCall, whoami } from "../lib/access.ts";
 import { subjectOf, taskClientPath } from "../lib/task-links.ts";
 import { useTaskBoard } from "../lib/waiting.ts";
 import { mayOpen } from "../route.ts";
-import styles from "./mine.module.css";
 
 const SEEN = "ops.mine-seen";
 
@@ -80,17 +79,7 @@ export function Mine() {
   );
   const unseen = yours.filter((each) => !seen.has(keyOf(each))).length;
   return (
-    <Popover
-      className={styles.mine}
-      label={shell.mine.label(unseen)}
-      align="end"
-      button={
-        <>
-          {shell.mine.button}
-          {unseen > 0 && <span className={styles.count}>{unseen}</span>}
-        </>
-      }
-    >
+    <Popover look="box" label={shell.mine.label(unseen)} align="end" count={unseen} button={shell.mine.button}>
       {(close) => (
         <YoursList
           yours={yours}

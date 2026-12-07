@@ -16,7 +16,7 @@ import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { indiaClock, longDate, shortDate, todayInIndia } from "@maneman/web-kit/dates";
 import { rupees } from "@maneman/web-kit/money";
-import { useRef, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import type { AutoRefund, ClientRecord, ClientVisit } from "../api.ts";
 import { OpsLink } from "../frame/Shell.tsx";
 import { clients } from "../content.ts";
@@ -54,9 +54,10 @@ function StateBadge({ visit }: { visit: ClientVisit }) {
   return <Badge tone={done ? "done" : "neutral"}>{words}</Badge>;
 }
 
-function whatOf(visit: ClientVisit): string {
-  const kind = visit.type === null ? clients.unknown : copy.types[visit.type];
-  return copy.what(kind, visit.service);
+/** The visit's type and service; the service alone where it records no type, and NoValue where it records neither. */
+function whatOf(visit: ClientVisit): ReactNode {
+  if (visit.type === null) return visit.service ?? <NoValue />;
+  return copy.what(copy.types[visit.type], visit.service);
 }
 
 /** Ops closing a visit left partly done without a follow-up: who, when and why (docs/decisions/0092-task-owners.md). */

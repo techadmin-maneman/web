@@ -117,7 +117,7 @@ export function DayStrip({
   return (
     <Fieldset legend={consultation.date} legendLook="caps">
       {nothingOpen && (
-        <p class={shared.planNote}>
+        <p class={shared.noneOpen}>
           {consultation.noneOpen}{" "}
           <TextLink href={whatsappChat(whatsapp.number)} newTab inline>
             {consultation.noneOpenAction}
@@ -126,6 +126,7 @@ export function DayStrip({
           <TextLink href={call.href} inline>
             {consultation.noneOpenCall}
           </TextLink>
+          {consultation.noneOpenEnd}
         </p>
       )}
       <p class={shared.months}>{stripMonths(days)}</p>

@@ -10,7 +10,8 @@ import { Panel } from "@maneman/ui/Panel";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
 import { NoValue } from "@maneman/ui/NoValue";
 import { RowHead } from "@maneman/ui/RowHead";
-import { FIGURE, Table, TableScroll } from "@maneman/ui/Table";
+import { classes } from "@maneman/ui/classes";
+import { columnWidth, FIGURE, Table, TableScroll } from "@maneman/ui/Table";
 import { SettingPairs } from "@maneman/ui/SettingsLayout";
 import { amountOf } from "@maneman/web-kit/figures";
 import { errorText } from "@maneman/web-kit/refusal";
@@ -104,7 +105,7 @@ export function ServiceUsage({
               <tr>
                 <th scope="col">{words.visit}</th>
                 {items.map((item) => (
-                  <th key={item.code} scope="col" className={FIGURE}>
+                  <th key={item.code} scope="col" className={classes(FIGURE, columnWidth("count"))}>
                     {item.name}
                     {/* A word apart, where a phone's card reads the head as one line. */}
                     {!item.offered && (
