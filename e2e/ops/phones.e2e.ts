@@ -62,6 +62,9 @@ test("sets Today's figures two to a row", async ({ page }) => {
   expect(second.y).toBeCloseTo(first.y, 0);
   expect(second.x).toBeGreaterThan(first.x);
   expect(await pageWidth(page)).toBeLessThanOrEqual(PHONE.width);
+  // The title starts straight under its date's line.
+  const title = page.getByRole("heading", { level: 1 });
+  await expect(title).toHaveCSS("padding-top", "0px");
 });
 
 test("reads a task as a list's row: what it is over whom, and when it is due at its right", async ({ page }) => {
@@ -297,8 +300,11 @@ test("reads a client's visits as a list's rows, how each stands at its end", asy
   expect(await axeViolations(page)).toEqual([]);
 });
 
-// Crossing from a phone's rows to a desk's table drew each row anew, and the form it had opened went with it.
-test("keeps a visit's form open, and what was typed in it, as the phone is turned", async ({ page }) => {
+// Crossing from a phone's rows to a desk's table drew each row anew, and the form it had opened went with it. The two
+// ordered its buttons differently too.
+test("keeps a visit's form open, what was typed in it and its buttons' order, as the phone is turned", async ({
+  page,
+}) => {
   await page.setViewportSize(PHONE);
   const upcoming = RECORD.visits.upcoming.map((each) => ({ ...each, price_open: true }));
   await openClient(page, `/clients/${CLIENT.id}/visits`, {
@@ -308,6 +314,13 @@ test("keeps a visit's form open, and what was typed in it, as the phone is turne
     } satisfies OpsReply<"/api/clients/{id}">),
   });
   const { code } = opsCopy.clients.visits;
+  const visits = page.getByRole("region", { name: opsCopy.clients.tabs[0].label });
+  const steps = () =>
+    visits.locator("a[aria-label], button[aria-label]").evaluateAll((all) => all.map((each) => each.ariaLabel));
+  await expect(
+    visits.getByText(`${opsCopy.clients.visits.stages.booked} · ${opsCopy.clients.visits.prepaid}`),
+  ).toBeVisible();
+  const onAPhone = await steps();
   await page.getByRole("button", { name: /^Enter a discount code/ }).click();
   const box = page.getByRole("dialog").getByLabel(code.label);
   await box.fill("WEDDNG25");
@@ -316,4 +329,5 @@ test("keeps a visit's form open, and what was typed in it, as the phone is turne
   await expect(box).toHaveValue("WEDDNG25");
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
+  expect(await steps()).toEqual(onAPhone);
 });

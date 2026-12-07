@@ -34,11 +34,19 @@
 
 .trayList {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(var(--ops-tray), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(calc(var(--ops-tray) + var(--sp-32)), 1fr));
   margin: 0;
-  /* Its jobs' words in line with the board above. */
-  padding: 0 var(--sp-16);
+  padding: 0;
+  overflow: clip;
+  border-bottom: var(--hairline) solid var(--ui-line);
   list-style: none;
+}
+
+/* Ruled off from the jobs beside and beneath it; the rules at the list's left and foot fall outside it. */
+.trayList > li {
+  margin: 0 0 calc(-1 * var(--hairline)) calc(-1 * var(--hairline));
+  border: solid var(--ui-line);
+  border-width: 0 0 var(--hairline) var(--hairline);
 }
 
 /*
@@ -50,10 +58,9 @@
   flex-direction: column;
   width: 100%;
   height: 100%;
-  padding: var(--sp-12) var(--sp-16);
+  /* Its words in line with the board above. */
+  padding: var(--sp-12) var(--sp-32);
   border: 0;
-  border-right: var(--hairline) solid var(--ui-line);
-  border-bottom: var(--hairline) solid var(--ui-line);
   background: transparent;
   font: inherit;
   font-size: var(--fs-13);
@@ -103,16 +110,9 @@
     overflow-y: visible;
   }
 
-  .trayHead {
-    padding-inline: var(--sp-16);
-  }
-
-  .trayList {
-    padding: 0;
-  }
-
+  .trayHead,
   .trayJob {
-    border-right: 0;
+    padding-inline: var(--sp-16);
   }
 }
 

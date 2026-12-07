@@ -34,7 +34,7 @@ export const titleOf = (time: string, client: string | null): ReactNode =>
       {time} · <NoValue />
     </>
   ) : (
-    `${time} · ${client}`
+    dotted(time, client)
   );
 
 const whatOf = (block: Block): string => dotted(kindOf(block), block.sector === null ? null : areaWhole(block.sector));

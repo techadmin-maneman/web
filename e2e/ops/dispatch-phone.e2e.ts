@@ -91,8 +91,8 @@ test("narrows the day to the kind chosen, and says when the day has none of it",
 test("lists a technician's week by day, each day's visits beneath it and its leave said", async ({ page }) => {
   await open(page, "week");
   const day = (name: string) => page.getByRole("region", { name, exact: true });
-  await expect(day("Fri 19 Sep").getByRole("listitem")).toHaveText([/^9 am · Rohit M\./, /^12 pm · Vikram S\./]);
-  await expect(day("Sat 20 Sep").getByRole("listitem")).toHaveText([/^9 am · Sanjay B\./]);
+  await expect(day("Fri 19 Sep").getByRole("listitem")).toHaveText([/^9 am\s· Rohit M\./, /^12 pm\s· Vikram S\./]);
+  await expect(day("Sat 20 Sep").getByRole("listitem")).toHaveText([/^9 am\s· Sanjay B\./]);
   await expect(day("Wed 24 Sep")).toContainText(dispatch.routes.none);
   await expect(page.getByRole("button", { name: dispatch.routes.openLabel("Sat 20 Sep") })).toBeVisible();
   expect(await pageWidth(page)).toBeLessThanOrEqual(PHONE.width);

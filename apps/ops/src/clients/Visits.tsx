@@ -1,10 +1,10 @@
 // The client's Visits tab: every visit in one table, past its day first, then to come, then done, from the record the
 // page holds; where nothing is to come, what falls due next and a way to book it (./BookOne.tsx). From here ops set a
 // visit's discount code (VisitCode.tsx) and cancel one (CancelVisit.tsx) or close one by hand (CloseVisit.tsx).
-// Beneath, any booking that refunded itself, and why.
+// Beneath, any booking that refunded itself, and why (./AutoRefunds.tsx).
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
-import { typeLook } from "@maneman/ui/type";
+import { classes } from "@maneman/ui/classes";
 import { Panel } from "@maneman/ui/Panel";
 import { NoValue } from "@maneman/ui/NoValue";
 import { Note } from "@maneman/ui/Note";
@@ -25,9 +25,8 @@ import {
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { indiaClock, longDate, shortDate, todayInIndia } from "@maneman/web-kit/dates";
-import { rupees } from "@maneman/web-kit/money";
 import { useRef, useState } from "react";
-import type { AutoRefund, ClientRecord, ClientVisit, VisitDiscountCode } from "../api.ts";
+import type { ClientRecord, ClientVisit, VisitDiscountCode } from "../api.ts";
 import { OpsLink } from "../frame/Shell.tsx";
 import { clients } from "../content.ts";
 import { useAccess } from "../lib/access.ts";
@@ -35,6 +34,7 @@ import { useIsPhone } from "../lib/media.ts";
 import { whoWords } from "../lib/who.ts";
 import { dispatchPath } from "../route.ts";
 import styles from "./clients.module.css";
+import { AutoRefunds } from "./AutoRefunds.tsx";
 import type { Booking } from "./BookOne.tsx";
 import { CancelVisit } from "./CancelVisit.tsx";
 import { CloseVisit } from "./CloseVisit.tsx";
@@ -48,8 +48,7 @@ const copy = clients.visits;
 
 /** Where a visit stands: to come, by its stage; done, by how it was closed; else its status. */
 function stateOf(visit: ClientVisit): string {
-  const paid = visit.prepaid ? ` · ${copy.prepaid}` : "";
-  if (visit.stage !== null) return `${copy.stages[visit.stage]}${paid}`;
+  if (visit.stage !== null) return copy.stages[visit.stage];
   if (visit.outcome !== null) return copy.outcomes[visit.outcome];
   // Closed with no outcome kept, as a consultation is: done all the same.
   if (visit.status === "completed") return copy.outcomes.done;
@@ -57,11 +56,15 @@ function stateOf(visit: ClientVisit): string {
   return clients.unknown;
 }
 
+const paidAhead = (visit: ClientVisit): boolean => visit.stage !== null && visit.prepaid;
+
 /** Booked or under way is still to happen; done is done; cancelled is quiet; a visit with no standing, a gap. */
-function StateBadge({ visit }: { visit: ClientVisit }) {
+function StateBadge({ visit, paid = false }: { visit: ClientVisit; /** Says it is paid ahead too. */ paid?: boolean }) {
   const words = stateOf(visit);
   if (words === clients.unknown) return <NoValue />;
-  if (visit.stage !== null) return <Badge tone="attention">{words}</Badge>;
+  if (visit.stage !== null) {
+    return <Badge tone="attention">{paid && paidAhead(visit) ? `${words} · ${copy.prepaid}` : words}</Badge>;
+  }
   const done = visit.outcome !== null || visit.status === "completed";
   return <Badge tone={done ? "done" : "neutral"}>{words}</Badge>;
 }
@@ -189,9 +192,15 @@ function partsOf({ listed, codes, onCode, lost, onOpen }: RowProps) {
 function VisitRow(props: RowProps) {
   const { visit, when } = props.listed;
   const parts = partsOf(props);
+  const time = copy.time(indiaClock(visit.starts_at), indiaClock(visit.ends_at));
   return (
     <tr className={rowRule(when === "overdue" ? "error" : undefined)}>
-      <td>{plainDay(visit.date)}</td>
+      <td>
+        {plainDay(visit.date)}
+        <span className={styles.timeBeneath}>
+          <CellDetail>{time}</CellDetail>
+        </span>
+      </td>
       <td>
         {whatOf(visit) ?? <NoValue />}
         {visit.client_note !== null && <p className={styles.note}>{copy.clientNote(visit.client_note)}</p>}
@@ -201,9 +210,12 @@ function VisitRow(props: RowProps) {
         {visit.technician?.name ?? <NoValue />}
         {visit.technician !== null && visit.technician_pending && <CellDetail>{copy.draft}</CellDetail>}
       </td>
-      <td>{copy.time(indiaClock(visit.starts_at), indiaClock(visit.ends_at))}</td>
+      <td className={styles.timeColumn}>{time}</td>
       <td>
-        <StateBadge visit={visit} />
+        <div className={styles.visitState}>
+          <StateBadge visit={visit} />
+          {paidAhead(visit) && <CellDetail>{copy.prepaid}</CellDetail>}
+        </div>
         <ClosedWithoutFollowUp visit={visit} />
         <NotFittedLine visit={visit} />
         <LostReasonLine visit={visit} />
@@ -228,7 +240,7 @@ function VisitLine(props: RowProps) {
   const what = dotted(whatOf(visit), visit.technician?.name, pending ? copy.draft : null);
   return (
     <ListRow
-      title={`${plainDay(visit.date)} · ${indiaClock(visit.starts_at)}`}
+      title={dotted(plainDay(visit.date), indiaClock(visit.starts_at))}
       meta={
         <>
           {what === "" ? <NoValue /> : what}
@@ -240,45 +252,18 @@ function VisitLine(props: RowProps) {
           <LostReasonLine visit={visit} />
         </>
       }
-      end={<StateBadge visit={visit} />}
+      end={<StateBadge visit={visit} paid />}
       rule={when === "overdue" ? "error" : undefined}
       action={
         <>
           {parts.reason}
           {parts.board}
-          {parts.changes}
           {parts.enterCode}
+          {parts.changes}
           {parts.code}
         </>
       }
     />
-  );
-}
-
-/** Bookings that refunded their payment by themselves, and why, so ops can answer a client who asks. */
-function AutoRefunds({ refunds }: { refunds: readonly AutoRefund[] }) {
-  if (refunds.length === 0) return null;
-  const words = copy.autoRefunds;
-  return (
-    <section className={styles.visitList} aria-labelledby="auto-refunds">
-      <h3 className={typeLook("title-4", styles.sectionTitle)} id="auto-refunds">
-        {words.title}
-      </h3>
-      <ul className={styles.refundList}>
-        {refunds.map((refund) => (
-          <li key={refund.hold_id} className={styles.refundItem}>
-            <p className={styles.refundWhat}>
-              {words.what(
-                copy.types[refund.type],
-                plainDate(refund.date),
-                refund.amount === null ? null : rupees(refund.amount),
-              )}
-            </p>
-            <p className={styles.refundLine}>{words.why(longDate(refund.refunded_at), words.reasons[refund.reason])}</p>
-          </li>
-        ))}
-      </ul>
-    </section>
   );
 }
 
@@ -383,10 +368,11 @@ function useVisitPanel(name: string, lost: ClientRecord["lost_reasons"] | null, 
 }
 
 /**
- * The table's columns by what each holds (docs/decisions/0368-console-columns-by-what-they-hold.md): the visit and its
- * status, free words, share what is left.
+ * The table's columns by what each holds (docs/decisions/0368-console-columns-by-what-they-hold.md): the visit, its
+ * technician and its status, free words, share what is left.
  */
-const COLUMN_WIDTHS: readonly (ColumnWidth | undefined)[] = ["amount", undefined, "short", "amount", undefined];
+const COLUMN_WIDTHS: readonly (ColumnWidth | undefined)[] = ["amount", undefined, undefined, "amount", undefined];
+const TIME_COLUMN = 3;
 
 /** Every visit in one table, or a phone's list: those past their day and not closed, which ops close by hand; those to come; then done. */
 export function VisitRecords({
@@ -416,7 +402,7 @@ export function VisitRecords({
   if (rows.length === 0) return null;
   return (
     <>
-      <Panel titleId="client-visits" title={clients.tabs[0].label}>
+      <Panel titleId="client-visits" title={clients.tabs[0].label} className={styles.visitPanel}>
         {phone ? (
           <ListRows inPanel>
             {rows.map((listed) => (
@@ -425,11 +411,15 @@ export function VisitRecords({
           </ListRows>
         ) : (
           <TableScroll labelledBy="client-visits">
-            <Table className={styles.visitTable}>
+            <Table>
               <thead>
                 <tr>
                   {copy.columns.map((column, at) => (
-                    <th key={column} scope="col" className={columnWidth(COLUMN_WIDTHS[at])}>
+                    <th
+                      key={column}
+                      scope="col"
+                      className={classes(columnWidth(COLUMN_WIDTHS[at]), at === TIME_COLUMN && styles.timeColumn)}
+                    >
                       {column}
                     </th>
                   ))}

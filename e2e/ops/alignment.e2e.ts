@@ -187,6 +187,40 @@ test("the way to take a code off stands on the code's line, and the tab's note i
   await expect(page.getByText(clients.visits.codes)).toHaveCSS("border-top-width", "1px");
 });
 
+// Its longest status ran on beneath the row's buttons, which stay at the table's right edge.
+for (const width of [844, 1024, 1280, 1366, 1440]) {
+  test(`a visit's row shows its whole status at ${String(width)} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    const [coming] = RECORD.visits.upcoming;
+    if (!coming?.technician) throw new Error("the record has no visit to come");
+    const missed = {
+      ...coming,
+      date: "2026-09-25",
+      starts_at: "2026-09-25T05:00:00.000Z",
+      ends_at: "2026-09-25T07:00:00.000Z",
+      type: "first_fit" as const,
+      service: "Mane Man Essential",
+      stage: "missed" as const,
+      prepaid: true,
+      price_open: true,
+      technician: { ...coming.technician, name: "Venkatesh Krishnamurthy" },
+    };
+    await openClient(page, `/clients/${CLIENT.id}/visits`, {
+      [READ_RECORD]: json({
+        ...RECORD,
+        visits: { ...RECORD.visits, upcoming: [missed] },
+      } satisfies OpsReply<"/api/clients/{id}">),
+    });
+    const row = visitRow(page, "25 Sep");
+    const status = await placeOf(row.getByText(clients.visits.stages.missed, { exact: true }));
+    const paid = await placeOf(row.getByText(clients.visits.prepaid, { exact: true }));
+    const buttons = await placeOf(row.getByRole("cell").last());
+    await expect(row.getByRole("cell").last().getByRole("button")).toHaveCount(3);
+    expect(Math.max(status.right, paid.right)).toBeLessThanOrEqual(buttons.x);
+    await expect(row.getByText(clients.visits.time("10:30 am", "12:30 pm")).filter({ visible: true })).toHaveCount(1);
+  });
+}
+
 test("a client's hair profile ends with its last row", async ({ page }) => {
   await openClient(page, `/clients/${CLIENT.id}/pieces`);
   const profile = page.getByRole("region", { name: clients.profile.title });

@@ -18,7 +18,7 @@ interface Props {
   readonly controls: ReactNode;
   readonly kind: BoardKind;
   readonly onKind: (kind: BoardKind) => void;
-  /** The technicians to choose between; none until the board is read, and while another week or city is. */
+  /** The technicians to choose between; none until the board is read, and the last read's while another week or city is. */
   readonly rows: readonly BoardRow[];
   /** The technician shown; undefined where there is none. */
   readonly shown: BoardRow | undefined;

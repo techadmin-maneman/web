@@ -337,9 +337,35 @@
   color: var(--ui-text-muted);
 }
 
-/* What a visit is keeps room for its words however long its status runs. */
-.visitTable th:nth-child(2) {
-  min-width: var(--table-column-name);
+/* A visit's status and, where there is room beside it, that it is paid ahead. */
+.visitState {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-4) var(--sp-8);
+}
+
+.visitState > * {
+  margin-top: 0;
+}
+
+/* In a narrow panel a visit's time stands beneath its date, not in a column, so its row's buttons cover nothing. */
+.visitPanel {
+  container: client-visits / inline-size;
+}
+
+.timeBeneath {
+  display: none;
+}
+
+@container client-visits (width < 48rem) {
+  .timeColumn {
+    display: none;
+  }
+
+  .timeBeneath {
+    display: block;
+  }
 }
 
 /* A visit's own action, beneath where it stands in its row. */

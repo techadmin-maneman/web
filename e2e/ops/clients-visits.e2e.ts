@@ -197,7 +197,8 @@ test("lists where visits go, and every visit to come and done", async ({ page })
   await expect(coming).toContainText("9 am to 10:30 am");
   await expect(coming).toContainText(opsCopy.clients.visits.types.service);
   await expect(coming).toContainText("Imran Qureshi");
-  await expect(coming).toContainText("Booked · Prepaid");
+  await expect(coming.getByText("Booked", { exact: true })).toBeVisible();
+  await expect(coming.getByText("Prepaid", { exact: true })).toBeVisible();
   await expect(visitRow(page, "22 Aug 2027")).toBeVisible();
   // A visit to come opens on the dispatch board, on its week with its drawer open; a visit done does not.
   await expect(coming.getByRole("link", { name: "Move the visit of 25 Sep 2027 on the board" })).toHaveAttribute(

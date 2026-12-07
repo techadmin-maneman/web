@@ -298,14 +298,16 @@ export function Legend({ as: Tag = "caption" }: { as?: "caption" | "p" }) {
   const words = dispatch.legend;
   return (
     <Tag className={classes(styles.legend, Tag === "p" && styles.dayLegend)}>
-      {KEYS.map((kind) => (
-        <span key={kind} className={classes(styles.key, INKS[kind])}>
-          {dispatch.kinds[kind]}
-        </span>
-      ))}
-      <span className={classes(styles.key, styles.ghost)}>{words.ghost}</span>
-      <Badge tone="done">{dispatch.chips.completed}</Badge>
-      <Badge tone="warning">{dispatch.chips.terminated}</Badge>
+      <span className={styles.keys}>
+        {KEYS.map((kind) => (
+          <span key={kind} className={classes(styles.key, INKS[kind])}>
+            {dispatch.kinds[kind]}
+          </span>
+        ))}
+        <span className={classes(styles.key, styles.ghost)}>{words.ghost}</span>
+        <Badge tone="done">{dispatch.chips.completed}</Badge>
+        <Badge tone="warning">{dispatch.chips.terminated}</Badge>
+      </span>
     </Tag>
   );
 }

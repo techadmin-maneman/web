@@ -141,6 +141,12 @@ test("draws no tray with nothing unassigned, and a full one beneath the board, a
   );
   expect(starts.length).toBeGreaterThan(1);
   expect(new Set(starts).size).toBe(1);
+  // Their words start where the page's do, and the rule beneath them runs the tray's whole width.
+  const name = await unassigned.getByRole("button").first().locator("span").nth(1).boundingBox();
+  const title = await unassigned.getByRole("heading").boundingBox();
+  const list = await unassigned.getByRole("list").boundingBox();
+  expect(name?.x).toBe(title?.x);
+  expect(list).toMatchObject({ x: tray.x, width: tray.width });
 });
 
 // At 1280 wide and 200% zoom the days shrank to 15 px and the navigation ran off the page.

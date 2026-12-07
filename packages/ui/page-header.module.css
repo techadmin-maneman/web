@@ -57,6 +57,12 @@
       font-size: var(--fs-28);
     }
 
+    /* Beneath a line of its own, it starts under that line, which is level with them. */
+    .over + .title {
+      min-height: 0;
+      padding-top: 0;
+    }
+
     .lead {
       --initials-size: var(--tap);
 
