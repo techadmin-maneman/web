@@ -380,6 +380,15 @@ describe("Send my look", () => {
     expect(await sends({}, other)).toEqual(WAY);
   });
 
+  it("fetches no photograph once the day's uploads are spent, and counts none against the number", async () => {
+    const full = tryonLimit({ uploadDailyCeiling: 0 });
+    let fetched = 0;
+    const fetch = () => Promise.resolve(((fetched += 1), null));
+    for (let presses = 0; presses < 11; presses += 1) expect(await sends({}, full, { fetch })).toEqual(stays(BUSY));
+    expect(fetched).toBe(0);
+    expect(await sends()).toEqual(WAY);
+  });
+
   it("is busy past the day's renders, and lets the number try again", async () => {
     expect(await sends({}, tryonLimit({ renderDailyCeiling: 0 }))).toEqual(stays(BUSY));
     expect(await rows("SELECT state, failure_code FROM tryon_jobs")).toEqual([

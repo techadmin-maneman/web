@@ -280,7 +280,7 @@ describe("a look that was not made", () => {
 
   it.each([
     ["no_face", "We couldn’t see your face clearly."],
-    ["refused", "We can’t use this one."],
+    ["refused", "We can’t use this photo."],
     [undefined, "The look didn’t work this time."],
   ] as const)("offers no other try to a number out of them for the day: %s", async (reason, why) => {
     await wrote();
@@ -289,6 +289,19 @@ describe("a look that was not made", () => {
     await fails({ code: "render_failed", ...(reason === undefined ? {} : { reason }) }, spent);
     const text = `${why}\nThis number is out of tries for today. Try again tomorrow.`;
     const replies = [...BOOK, { id: "menu_talk", title: "Talk to us" }];
+    expect(inChat).toEqual([{ text, buttons: { kind: "replies", replies } }]);
+  });
+
+  it("offers no other try in Hindi either", async () => {
+    await wrote();
+    await queued({ whatsapp_language: "hi" });
+    const spent = { ...LOCAL_SETTINGS, tryon: { ...LOCAL_SETTINGS.tryon, claimMobileDailyLimit: 0 } };
+    await fails({ code: "render_failed", reason: "refused" }, spent);
+    const text = "यह फ़ोटो काम नहीं आएगी।\nइस नंबर से आज की कोशिशें पूरी हो चुकी हैं। कल फिर कोशिश करें।";
+    const replies = [
+      { id: "menu_book", title: "कंसल्टेशन बुक करें" },
+      { id: "menu_talk", title: "हमसे बात करें" },
+    ];
     expect(inChat).toEqual([{ text, buttons: { kind: "replies", replies } }]);
   });
 

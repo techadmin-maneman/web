@@ -87,6 +87,7 @@ export const SENSITIVE_PATHS = [
   "src/config/notice-sections",
   "src/config/booking-photo-lines",
   "src/config/look-form",
+  "scripts/lib/look-form",
   "src/routes/ops/erasure",
   "src/routes/client/data",
   // Health data
