@@ -8,6 +8,7 @@
 // consent notice is unapproved (docs/site.md). Afterwards it removes every
 // built asset no page names, so the placeholders staging shows never ship.
 
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
@@ -26,11 +27,13 @@ import {
   contentSecurityPolicy,
   headersFile,
   inlineCode,
+  linkedStylesheets,
   pagePath,
   robotsFile,
   securityTxt,
   sitemapFile,
   unreferencedAssets,
+  withOneStylesheet,
 } from "./src/lib/static-files.ts";
 
 const environment = siteEnvironment(process.env.MM_ENV);
@@ -67,6 +70,24 @@ if (environment === "production") assertPublishable(contentProblems(CONTENT_FILE
 async function builtPages(dir: URL): Promise<string[]> {
   const files = await readdir(dir, { recursive: true });
   return files.map((file) => file.replaceAll("\\", "/")).filter((file) => file.endsWith(".html"));
+}
+
+/**
+ * Joins each page's stylesheets into one, in the order they apply. Astro splits a stylesheet wherever pages share a
+ * section, and a page shows nothing until it has fetched every piece.
+ */
+async function joinStylesheets(dir: URL): Promise<void> {
+  const assets = new URL("_astro/", dir);
+  for (const file of await builtPages(dir)) {
+    const page = new URL(file, dir);
+    const html = await readFile(page, "utf8");
+    const sheets = linkedStylesheets(html);
+    if (sheets.length < 2) continue;
+    const css = (await Promise.all(sheets.map((sheet) => readFile(new URL(sheet, assets), "utf8")))).join("\n");
+    const joined = `page.${createHash("sha256").update(css).digest("hex").slice(0, 8)}.css`;
+    await writeFile(new URL(joined, assets), css);
+    await writeFile(page, withOneStylesheet(html, joined));
+  }
 }
 
 /** Deletes every file in _astro that no page, script or stylesheet names (unreferencedAssets). */
@@ -112,6 +133,7 @@ export default defineConfig({
       name: "mm-environment-files",
       hooks: {
         "astro:build:done": async ({ dir }) => {
+          await joinStylesheets(dir);
           const pages = await builtPages(dir);
           const inline = { scripts: [] as string[], styles: [] as string[] };
           for (const page of pages) {

@@ -26,8 +26,8 @@ and enough detail (the knots, the rim, the hair) to stand apart from poorly made
    and no country.
 4. **The range's table stays the one source.** A page reads its base, its life and its visits from it
    (`site/src/lib/hair-systems.ts`), Celebrity's base excepted, which gives its thickness. A few questions and reasons say
-   the life or the visits again in words, so whoever changes the table changes those by hand. The rest is the product guide's of 6 October 2026, the materials guide's, and the
-   suppliers' figures for weight and length.
+   the life or the visits again in words, so whoever changes the table changes those by hand. The rest is the product
+   guide's of 6 October 2026, the materials guide's, and the suppliers' figures for weight and length.
 5. **No Remy hair anywhere on the site.** The materials guide's line on it is gone. Every hair system says 100% real
    human hair, and a lace front with bleached knots.
 6. **No price, supplier or model** is named. Search engines are told each is a Product with no offer or rating, its
@@ -45,4 +45,6 @@ and enough detail (the knots, the rim, the hair) to stand apart from poorly made
 - A shared link shows the site's own card. A card each waits for those originals.
 - Google lists a Product with no price, review or rating as incomplete in Search Console. The site gives no price
   before the consultation (ADR 0361), so that stays.
+- Sharing the home page's sections split its styles across twelve files, and its largest paint passed the budget. The
+  build now joins each page's into one, and a phone's toggles wake after the first paint (`docs/site.md`).
 - Tests: `test/node/site/site-hair-systems.test.ts`, `e2e/hair-systems.e2e.ts`.

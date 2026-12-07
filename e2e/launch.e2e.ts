@@ -91,6 +91,13 @@ test("the home page describes the business and its FAQ as structured data", asyn
   expect(faq?.mainEntity.map((question) => question.name)).toEqual(questions.map((question) => question.trim()));
 });
 
+test("a page has one stylesheet, so nothing waits on a second to paint", async ({ request }) => {
+  for (const path of ["/", "/areas/gurgaon", "/hair-systems", "/hair-systems/natural", "/try", "/book", "/privacy"]) {
+    const html = await (await request.get(path)).text();
+    expect(html.match(/<link rel="stylesheet"/g), path).toHaveLength(1);
+  }
+});
+
 test("the 404 page is not indexed and has no canonical link", async ({ page }) => {
   await page.goto("/no-such-page");
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex, nofollow");

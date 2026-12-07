@@ -22,7 +22,7 @@ const choice = !ours || props.columns.length > 2;
 <CompareTable {...props} ours={ours} />
 <div class="phone">
   {choice ? (
-    <CompareToggle client:media="(max-width: 760px)" {...props} versus={ours} />
+    <CompareToggle client:drawn="(max-width: 760px)" {...props} versus={ours} />
   ) : (
     <CompareToggle {...props} versus={ours} />
   )}

@@ -41,6 +41,19 @@ test("the home page, the header and the footer lead to the range, and the range 
   await expect(page).toHaveURL(/\/hair-systems\/active$/);
 });
 
+test("a laptop's page made as narrow as a phone's wakes its toggles then, and not before", async ({ page }) => {
+  test.skip(narrow(page), "a phone has the toggles from the start");
+  await page.goto("/hair-systems");
+  const table = page.locator('[data-section="side-by-side"]');
+  await table.scrollIntoViewIfNeeded();
+  await page.waitForLoadState("networkidle");
+  await expect(table.locator("astro-island")).toHaveAttribute("ssr", "");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(table.locator("astro-island")).not.toHaveAttribute("ssr", "");
+  await table.getByRole("button", { name: hairSystems[3]?.name }).click();
+  await expect(table.getByText("Twice a month").filter({ visible: true })).toBeVisible();
+});
+
 for (const system of hairSystems) {
   test.describe(fullName(system), () => {
     test.beforeEach(async ({ page }) => {
