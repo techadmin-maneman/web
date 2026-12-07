@@ -17,7 +17,13 @@ interface RefundLeft {
 }
 
 /** The webhooks' names as ops know them in each provider's dashboard. */
-const WEBHOOK_NAMES = { razorpay: "Razorpay", msg91: "MSG91 WhatsApp", evolution: "Evolution", frappe: "Frappe HR" };
+const WEBHOOK_NAMES = {
+  razorpay: "Razorpay",
+  msg91: "MSG91 WhatsApp",
+  evolution: "Evolution",
+  frappe: "Frappe HR",
+  whatsapp_forms: "WhatsApp forms",
+};
 type Webhook = keyof typeof WEBHOOK_NAMES;
 
 /** Why a visit's invoice is held as a draft in Books. */

@@ -1,6 +1,11 @@
 // Booking a free consultation, or a consultation and fit in one visit, from the site's form or an invite (./public-booking.ts).
 
-import { type LANDING_LINE, type ToldNotice, CONSULTATION_NOTICES } from "../../config/notices.ts";
+import {
+  CONSULTATION_NOTICES,
+  type LANDING_LINE,
+  type ToldNotice,
+  type WHATSAPP_FORM_NOTICES,
+} from "../../config/notices.ts";
 import { oneVisitCode } from "./public-booking-code.ts";
 import type { LossExtent } from "../../config/booking.ts";
 import { HOLD_SECONDS, type BookingWindow } from "../../config/scheduling.ts";
@@ -115,12 +120,12 @@ export interface ConsultationRequest {
   /** The line beside the invite that told the friend their referrer hears of the fit; null where the page showed none. */
   readonly toldNotice: ToldNotice | null;
   /**
-   * Where the consent on the form is given: the site's /book, or an invite's page
+   * Where the consent on the form is given: the site's /book, an invite's page, or the form inside WhatsApp
    * (docs/decisions/0094-where-a-consent-was-given.md).
    */
-  readonly source: Extract<ConsentSource, "site_booking" | "referral_landing">;
-  /** The line the agreement was given under where it was not the form's own: a city page's hero form's. */
-  readonly notice: typeof LANDING_LINE.version | null;
+  readonly source: Extract<ConsentSource, "site_booking" | "referral_landing" | "whatsapp_booking">;
+  /** The line the agreement was given under where it was not the form's own: a city page's hero form's, or Hindi's. */
+  readonly notice: typeof LANDING_LINE.version | (typeof WHATSAPP_FORM_NOTICES)["hi"]["booking"] | null;
   /** The consultation alone, or the consultation and the first fit in one visit, paid for at the visit. */
   readonly plan: Plan;
   /**
@@ -246,7 +251,7 @@ async function bookingPerson(
   }: {
     request: ConsultationRequest;
     knownId: string | null;
-    checked: { mobile: string; ipHash: string };
+    checked: { mobile: string; ipHash: string | null };
     hasSavedAddress: boolean;
   },
 ) {
@@ -318,7 +323,7 @@ async function holdOrRequest(
       terms: visit.terms,
       oneVisit,
       pincode: pincode.pincode,
-      from: "site",
+      from: form.via,
       alongside,
       afterHold: (newHold) =>
         code === null ? [] : [useOnNewHold(db, { codeId: code.codeId, personId, holdId: newHold }, now)],

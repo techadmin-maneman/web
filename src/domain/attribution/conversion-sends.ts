@@ -241,8 +241,8 @@ async function chatClickOf(db: D1Database, due: Due, since: string): Promise<str
 }
 
 /**
- * How a booking was made: on the site or the app, as its hold says; else in the chat or the call the client's latest
- * touch before it was; else by ops alone. Null for any other event.
+ * How a booking was made: on the site, the app or in WhatsApp, as its hold says; else in the chat or the call the
+ * client's latest touch before it was; else by ops alone. Null for any other event.
  */
 async function bookedViaOf(db: D1Database, due: Due): Promise<BookedVia | null> {
   if (due.event !== "consult_booked") return null;
@@ -256,7 +256,7 @@ async function bookedViaOf(db: D1Database, due: Due): Promise<BookedVia | null> 
     .bind(due.subject_id, due.person_id, due.occurred_at)
     .first<{ booked_from: string | null; last_via: string | null }>();
   if (row?.booked_from === "site" || row?.booked_from === "app") return "website";
-  if (row?.last_via === "whatsapp") return "chat";
+  if (row?.booked_from === "whatsapp" || row?.last_via === "whatsapp") return "chat";
   return row?.last_via === "call" ? "phone_call" : "system";
 }
 

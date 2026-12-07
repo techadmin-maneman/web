@@ -19,7 +19,7 @@ export const crmErasureKey = (personId: string): string => `crm_erasure:${person
 /** A deletion request near the end of the days it must be decided in. */
 export const deletionWaitingKey = (requestId: string): string => `deletion_waiting:${requestId}`;
 /** The webhooks a provider posts to us, each refused at our door when its signature or token does not match. */
-export type Webhook = "razorpay" | "msg91" | "evolution" | "frappe";
+export type Webhook = "razorpay" | "msg91" | "evolution" | "frappe" | "whatsapp_forms";
 /** Deliveries refused in a row before ops are told: one can be a stray post, three are the secret. */
 export const WEBHOOK_REFUSED_AFTER = 3;
 export const webhookRefusedKey = (hook: Webhook): string => `webhook_refused:${hook}`;

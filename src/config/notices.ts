@@ -5,6 +5,13 @@
 // changes.
 
 import type { ConsentPurpose, ConsentSource } from "../policy/consents.ts";
+import {
+  BOOKING_BOTH,
+  BOOKING_BOTH_V2,
+  BOOKING_OWN_RECORD,
+  BOOKING_OWN_RECORD_V2,
+  BOOKING_REFERRAL_CARDS,
+} from "./booking-photo-lines.ts";
 import { NAMING_LINE, oneLine, type OneLine } from "./notice-sections.ts";
 
 export { NOTICE_SECTIONS, type NoticeSection } from "./notice-sections.ts";
@@ -37,44 +44,6 @@ function laidOut<V extends string>(version: V, purpose: NoticePurpose, layout: N
 }
 
 /**
- * The pay step's lines, when booking a visit in the app also agrees to the photograph purposes the client has never
- * decided on (ADR 0080): for both, or for one asked alone. The app shows them word for word
- * (apps/app/src/booking/consents.ts; test/node/front-ends/app-consent-lines.test.ts).
- */
-const BOOKING_BOTH = [
-  "By booking this visit, you also agree to photographs for your own record and on referral cards.",
-  "Anyone you send this card to can see your photographs.",
-  "They can forward it, and so can anyone who receives it.",
-  "You can switch it off at any time, and new opens will show our house example instead.",
-  "Cards already delivered stay in people’s chats. We cannot take those back.",
-  NAMING_LINE,
-  "You can switch either off in Profile.",
-];
-const BOOKING_OWN_RECORD = [
-  "By booking this visit, you also agree to photographs for your own record.",
-  "You can switch it off in Profile.",
-];
-const BOOKING_REFERRAL_CARDS = [
-  "By booking this visit, you also agree to photographs on referral cards.",
-  "Anyone you send this card to can see your photographs.",
-  "They can forward it, and so can anyone who receives it.",
-  "You can switch it off at any time, and new opens will show our house example instead.",
-  "Cards already delivered stay in people’s chats. We cannot take those back.",
-  NAMING_LINE,
-  "You can switch it off in Profile.",
-];
-
-/** The same lines, with the photographs for the client's record said to be taken for their visit record. */
-const BOOKING_BOTH_V2 = [
-  "By booking this visit, you also agree to photographs taken for your visit record and used on referral cards.",
-  ...BOOKING_BOTH.slice(1),
-];
-const BOOKING_OWN_RECORD_V2 = [
-  "By booking this visit, you also agree to photographs taken for your visit record.",
-  "You can switch it off in Profile.",
-];
-
-/**
  * The one line under a city page's hero form (docs/decisions/0364-the-form-in-the-city-hero.md), in place of /book's
  * two boxes and its line on our ads, which the Privacy Policy tells of: its words in parts, each document a link.
  */
@@ -88,6 +57,13 @@ export const LANDING_LINE = {
 } as const;
 const { before, terms, between, privacy, after } = LANDING_LINE;
 const LANDING_LINE_SAYS = before + terms + between + privacy + after;
+
+/** The same line in Hindi, on the booking form inside WhatsApp (docs/decisions/0376-booking-inside-whatsapp.md). */
+const BOOKING_LINE_HINDI = "बुक करके आप हमारी शर्तों, प्राइवेसी पॉलिसी और WhatsApp अपडेट से सहमत होते हैं।";
+
+/** Where we do not come yet, that form's screen: pressing its button asks to be told, so the button is the agreement. */
+const WHATSAPP_WAITLIST = ["Gurgaon only, for now.", "Tell me when you are"];
+const WHATSAPP_WAITLIST_HINDI = ["फ़िलहाल सिर्फ़ गुड़गांव में।", "जब आएं तो बताएं"];
 
 /** The booking form's line on /book and on an invite's page, as it was. */
 const CONSULTATION_LINE = "You may contact me on WhatsApp about this consultation.";
@@ -403,6 +379,11 @@ export const NOTICES = [
   },
   // A city page's hero form: the line is the agreement, so the booking it hands to /book records it too.
   { version: LANDING_LINE.version, purpose: "whatsapp_visits", text: [LANDING_LINE_SAYS] },
+  { version: "booking-line-hi-v1", purpose: "whatsapp_visits", text: [BOOKING_LINE_HINDI] },
+  { version: "whatsapp-waitlist-v1", purpose: "contact", text: WHATSAPP_WAITLIST },
+  { version: "whatsapp-waitlist-hi-v1", purpose: "contact", text: WHATSAPP_WAITLIST_HINDI },
+  { version: "whatsapp-waitlist-alert-v1", purpose: "whatsapp_launches", text: WHATSAPP_WAITLIST },
+  { version: "whatsapp-waitlist-alert-hi-v1", purpose: "whatsapp_launches", text: WHATSAPP_WAITLIST_HINDI },
   {
     version: "waitlist-v1",
     purpose: "contact",
@@ -435,6 +416,24 @@ export const LANDING_NOTICES = {
   waitlist: "waitlist-v1",
 } as const satisfies Readonly<Record<string, NoticeVersion>>;
 
+/** What a waitlist's two agreements are recorded under: to be contacted, and to be told when we come. */
+export interface WaitlistNotices {
+  readonly contact: NoticeVersion;
+  readonly launches: NoticeVersion;
+}
+
+/** The booking form inside WhatsApp, in each language: what booking agrees to, and what asking to be told does. */
+export const WHATSAPP_FORM_NOTICES = {
+  en: {
+    booking: LANDING_LINE.version,
+    waitlist: { contact: "whatsapp-waitlist-v1", launches: "whatsapp-waitlist-alert-v1" },
+  },
+  hi: {
+    booking: "booking-line-hi-v1",
+    waitlist: { contact: "whatsapp-waitlist-hi-v1", launches: "whatsapp-waitlist-alert-hi-v1" },
+  },
+} as const satisfies Readonly<Record<string, { readonly booking: NoticeVersion; readonly waitlist: WaitlistNotices }>>;
+
 /**
  * The line under /book's first button (docs/decisions/0288-attribution-and-conversions.md): what the details are used
  * for, with the privacy policy's section on it linked. Each lead keeps the version it was shown, so new words take a
@@ -450,6 +449,7 @@ export const AD_NOTICE = {
 export const CONSULTATION_NOTICES = {
   site_booking: "site-consultation-v2",
   referral_landing: LANDING_NOTICES.consultation,
+  whatsapp_booking: WHATSAPP_FORM_NOTICES.en.booking,
 } as const satisfies Readonly<Record<string, NoticeVersion>>;
 
 /**

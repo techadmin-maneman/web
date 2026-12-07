@@ -302,6 +302,8 @@ describe("the card", () => {
     // A later hold of the same visit, a move say, leaves where it was first booked.
     await booked("app", "2026-09-12T05:00:00.000Z");
     expect((await card(TODAY_JOB)).booked_via).toBe("site");
+    await env.DB.prepare("UPDATE slot_holds SET booked_from = 'whatsapp'").run();
+    expect((await card(TODAY_JOB)).booked_via).toBe("whatsapp");
   });
 
   it("says whether the day-before WhatsApp reached the client, as the wait screen shows", async () => {

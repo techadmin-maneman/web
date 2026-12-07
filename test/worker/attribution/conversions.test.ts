@@ -301,7 +301,7 @@ describe("a payment's conversion", () => {
 
 describe("a booking", () => {
   /** A consultation booked a day before NOW, its conversion sent to the stubs, and how it was told it was made. */
-  async function bookedAndSent(id: string, held: "site" | "ops" | null) {
+  async function bookedAndSent(id: string, held: "site" | "whatsapp" | "ops" | null) {
     const { id: visit = "" } = await aVisit({
       person_id: id,
       type: "consultation",
@@ -328,6 +328,13 @@ describe("a booking", () => {
     expect(await bookedAndSent(await client("+919810000024"), "site")).toEqual({
       bookedVia: "website",
       sourceUrl: "https://maneman.test/book",
+    });
+  });
+
+  it("made in the form inside WhatsApp is told as the chat's", async () => {
+    expect(await bookedAndSent(await client("+919810000026"), "whatsapp")).toEqual({
+      bookedVia: "chat",
+      sourceUrl: null,
     });
   });
 

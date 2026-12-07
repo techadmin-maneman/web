@@ -121,6 +121,12 @@ describe("mm-api wrangler config", () => {
     expect(problems).toContain('env.production and env.staging share the resource "mm-prod-tryon-uploads"');
   });
 
+  it("lets production name staging's Worker, and nothing else of that name", () => {
+    expect(api(["env.production.r2_buckets.0.bucket_name", "mm-api-staging"])).toContain(
+      'env.production: R2 bucket "mm-api-staging" is named for another environment ("staging")',
+    );
+  });
+
   it("fails when staging is bound to the production database", () => {
     const problems = api(["env.staging.d1_databases.0.database_name", "maneman-prod"]);
     expect(problems).toContain('env.staging: D1 database "maneman-prod" must be "maneman-staging"');

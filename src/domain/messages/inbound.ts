@@ -38,6 +38,8 @@ export type Inbound =
       readonly text: string;
       /** The ID of the button they pressed, where they pressed one of ours. */
       readonly button?: string | null;
+      /** Their name on WhatsApp, where the report gave one. */
+      readonly name?: string | null;
       readonly providerMessageId: string | null;
       /** A click-to-WhatsApp ad's referral, on the first message of a chat begun from one. */
       readonly referral?: AdReferral | null;
@@ -67,8 +69,14 @@ async function chatTouch(context: InboundContext, event: Extract<Inbound, { kind
 }
 
 /** Answers a message: with the menu, where its turn has an answer; otherwise as Care's, outside their hours. */
-async function answer(context: InboundContext, mobileE164: string, turn: MenuTurn | null): Promise<void> {
-  if (turn !== null && turn.answer !== null) return sendMenu(context, mobileE164, turn.answer, turn.language);
+async function answer(
+  context: InboundContext,
+  { mobileE164, name = null }: Extract<Inbound, { kind: "message" }>,
+  turn: MenuTurn | null,
+): Promise<void> {
+  if (turn !== null && turn.answer !== null) {
+    return sendMenu(context, { mobileE164, name, answer: turn.answer, language: turn.language });
+  }
   await answerAfterHours(context.db, context.messaging, context.messagingSettings, {
     mobileE164,
     at: context.now,
@@ -99,7 +107,7 @@ export async function takeInbound(context: InboundContext, events: readonly Inbo
     filed += 1;
     await chatTouch(context, event);
     if (!stop) {
-      await answer(context, event.mobileE164, turn);
+      await answer(context, event, turn);
       continue;
     }
     const answerId = await stopByReply(context.db, {

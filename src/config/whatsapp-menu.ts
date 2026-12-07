@@ -68,6 +68,15 @@ export const MENU_WORDS: Readonly<Record<ChatLanguage, MenuWords>> = {
  */
 export const AFTER_HOURS_HINDI = "आपके संदेश के लिए धन्यवाद।\nहम {back} वापस आएंगे और {answered} तक जवाब देंगे।";
 
+/**
+ * The messages an ad has ready to send, by what its sender came for (docs/decisions/0376-booking-inside-whatsapp.md):
+ * each is answered with that, once a language is chosen, in the menu's place. A button's own words do the same.
+ */
+export const READY_MESSAGES = {
+  book: "Hi, I’d like to book a consultation.",
+  look: "Hi, I’d like to see my new look.",
+} as const;
+
 /** Where the menu's Book and See your new look open, on the site. */
 export const MENU_PAGES = { book: "/book", look: "/try" } as const;
 

@@ -253,13 +253,14 @@ this map, or when the map names something that no longer exists.
 - **Screens:** `site/src/pages/stop.astro`
 - **Tests:** `test/worker/messages/`
 
-### The WhatsApp menu
+### The WhatsApp menu, and the booking form it opens
 
-- **Database work** (`src/domain/whatsapp/`): `menu` (who gets it, what it answers, and sending it)
-- **Rules** (`src/policy/`): `whatsapp-menu`
-- **Data** (`src/config/`): `whatsapp-menu` (its words, in English and Hindi)
-- **Routes** (`src/routes/`): `hooks/msg91`
-- **Tests:** `test/worker/whatsapp/`, `test/node/policy/whatsapp-menu.test.ts`
+- **Database work** (`src/domain/whatsapp/`): `menu` (who gets it, what it answers, and sending it), `booking-form` (what each press in the form is answered with), `booking-form-token` (whose form it is)
+- **Rules** (`src/policy/`): `whatsapp-menu`, `booking-form`, `hindi-dates`
+- **Data** (`src/config/`): `whatsapp-menu`, `whatsapp-forms` (their words, in English and Hindi)
+- **Routes** (`src/routes/`): `hooks/msg91`, `hooks/whatsapp-forms` (the form's presses)
+- **Scripts** (`scripts/`): `ops/whatsapp-forms` (gives WhatsApp the form), `lib/booking-form` (the form itself)
+- **Tests:** `test/worker/whatsapp/`, `test/node/policy/whatsapp-menu.test.ts`, `test/node/policy/booking-form.test.ts`, `test/node/tooling/whatsapp-booking-form.test.ts`
 
 ### The Care inbox
 
