@@ -1,8 +1,8 @@
 ---
 // The bar that asks for consent to the ad and measurement tags (site/src/lib/analytics.ts), at the foot of every page
-// until the visitor answers (on a city's or a hair system's page, once its hero has gone; on the try-on, from its second
-// step), and again when they pick Cookie choices. Switched on and off by CONSENT_BAR_SHOWN; hidden until the page's
-// script finds no answer kept, so a visitor who answered never sees it flash.
+// until the visitor answers (on a city's or a hair system's page and on the range's, once its hero has gone; on the
+// try-on, from its second step), and again when they pick Cookie choices. Switched on and off by CONSENT_BAR_SHOWN;
+// hidden until the page's script finds no answer kept, so a visitor who answered never sees it flash.
 // Brought back, it says the answer in force, and takes the focus itself, so neither answer is the one a key presses.
 import { buttonLook } from "@maneman/ui/Button";
 import { textLinkLook } from "@maneman/ui/TextLink";
@@ -99,11 +99,11 @@ import { consentBar as words } from "../content/site.ts";
     if (consentAnswer() === null) askOnceHeroGone();
   }
 
-  // A city's hero books, and a hair system's, and an ad's first screen asks nothing more: there the bar waits until the
-  // hero has scrolled away, as the foot bar does (docs/decisions/0364-the-form-in-the-city-hero.md). Cookie choices still
-  // brings it back at once.
+  // A city's hero books, and a hair system's, and the range's is the choice of one: there the bar, which would cover them
+  // on a small phone, waits until the hero has scrolled away, as the foot bar does
+  // (docs/decisions/0364-the-form-in-the-city-hero.md). Cookie choices still brings it back at once.
   function askOnceHeroGone(): void {
-    const hero = document.querySelector("[data-hero-books]");
+    const hero = document.querySelector("[data-consent-waits]");
     if (hero === null || !("IntersectionObserver" in window)) {
       ask();
       return;

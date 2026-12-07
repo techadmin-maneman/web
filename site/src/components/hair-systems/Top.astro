@@ -2,7 +2,7 @@
 // A hair system's hero, on navy: what it is made for, its name and a line about it, its picture, and the two ways on.
 // It stands as the try-on's teaser does (../home/TryOnTeaser.astro): on a phone the buttons follow the picture; on a
 // laptop they sit beneath the words, beside it. The cookie bar, which would cover Book on a small phone, waits until the
-// hero has gone (data-hero-books, ../ConsentBar.astro).
+// hero has gone (data-consent-waits, ../ConsentBar.astro).
 import { buttonLook } from "@maneman/ui/Button";
 import type { HairSystem } from "../../content/hair-systems.ts";
 import { hero } from "../../content/site.ts";
@@ -17,7 +17,7 @@ interface Props {
 const { system } = Astro.props;
 ---
 
-<section class="top ground-navy" data-section="hero" data-hero-books>
+<section class="top ground-navy" data-section="hero" data-consent-waits>
   <div class="container inner">
     <div class="words">
       <p class="eyebrow">{system.madeFor}</p>

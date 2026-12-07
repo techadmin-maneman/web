@@ -38,6 +38,7 @@ const showFootage = isShown(footage);
   class:list={["hero on-ink", { "hero--form": form }]}
   data-section="hero"
   data-hero-books={form ? "" : undefined}
+  data-consent-waits={form ? "" : undefined}
 >
   {showFootage && posters !== undefined && (
     <div class="footage" data-subject={footage.subject}>
