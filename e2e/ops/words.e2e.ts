@@ -6,7 +6,7 @@ import { expect, test } from "../support.ts";
 import { answer, json, type OpsReply } from "./answer.ts";
 import { CLOSE, EDITING, review } from "../../apps/ops/src/content/common.ts";
 import { words as copy } from "../../apps/ops/src/content/words.ts";
-import { hairSystems } from "../../site/src/content/hair-systems.ts";
+import { givesAway, hairSystems } from "../../site/src/content/hair-systems.ts";
 
 type Word = OpsReply<"/api/words">["words"][number];
 
@@ -166,21 +166,40 @@ test("names each line in plain words, and opens the page it sits on", async ({ p
   await expect((await recordOf(page, "Visit reminder")).getByRole("link", { name: copy.seePage })).toHaveCount(0);
 });
 
-// The four share their words, so a line says whose it is and opens that one's page (site/src/content/hair-systems.ts).
-test("names each hair system's lines by it, and opens its own page", async ({ page }) => {
-  const lines = hairSystems.map((system, index) => ({
+// The four share their words, so a line says whose it is and opens the page that shows it: that one's own, or the
+// range's (site/src/content/hair-systems.ts).
+test("names each hair system's lines by it, and opens the page that shows each", async ({ page }) => {
+  const line = (key: string, text: string) => ({
     ...FAQ,
-    key: `site:hairSystems/hairSystems.${String(index)}.parts.1.title`,
+    key,
     group: "Hair systems",
     where: "hairSystems",
-    text: system.parts[1]?.title ?? "",
-    now: system.parts[1]?.title ?? "",
-  }));
+    text,
+    now: text,
+  });
+  const lines = hairSystems.flatMap((system, index) => [
+    line(`site:hairSystems/hairSystems.${String(index)}.parts.1.title`, system.parts[1]?.title ?? ""),
+    line(`site:hairSystems/hairSystems.${String(index)}.pick`, system.pick),
+    line(`site:hairSystems/hairSystems.${String(index)}.short.knots`, system.short.knots),
+  ]);
+  // A row of what gives a poor one away that the range's page leaves out, and one it has.
+  lines.push(
+    line("site:hairSystems/givesAway.edge.label", givesAway.edge.label),
+    line("site:hairSystems/givesAway.fit.label", givesAway.fit.label),
+  );
   await open(page, { "GET /api/words": json({ words: lines, published: null, messages: "at_once" }) });
-  for (const system of hairSystems) {
-    const record = await recordOf(page, `${system.name}, parts 2, title`);
-    const link = record.getByRole("link", { name: copy.seePage });
-    await expect(link).toHaveAttribute("href", new RegExp(`/hair-systems/${system.slug}$`));
+  const shownOn = [
+    ...hairSystems.flatMap(({ name, slug }) => [
+      [`${name}, parts 2, title`, `/hair-systems/${slug}`],
+      [`${name}, pick`, "/hair-systems"],
+      [`${name}, short, knots`, "/hair-systems"],
+    ]),
+    ["Gives away, edge", "/hair-systems/essential"],
+    ["Gives away, fit", "/hair-systems"],
+  ] as const;
+  for (const [place = "", path = ""] of shownOn) {
+    const record = await recordOf(page, place);
+    await expect(record.getByRole("link", { name: copy.seePage })).toHaveAttribute("href", new RegExp(`${path}$`));
     await record.getByRole("button", { name: CLOSE }).click();
   }
 });

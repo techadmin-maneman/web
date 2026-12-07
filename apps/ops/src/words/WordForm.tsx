@@ -43,7 +43,7 @@ function partOf(name: string): string {
 /** The site's own address in this environment, whose pages a line is seen on. */
 const SITE = new URL(BOOKING_URL[import.meta.env.MM_ENV]).origin;
 
-/** The page a site line is seen on, by its page, its part, or one of a list; none for a message or a line on no one page. */
+/** The page a site line is seen on, by its page, its part, or what is in that; none for a message, or a line on many. */
 const PAGES: Readonly<Record<string, string | undefined>> = {
   home: "/",
   contact: "/",
@@ -52,6 +52,7 @@ const PAGES: Readonly<Record<string, string | undefined>> = {
   hairSystems: "/hair-systems",
   // What is on every hair system's page, and each one's own, in the range's order (site/src/content/hair-systems.ts).
   hairSystemPage: "/hair-systems/essential",
+  "givesAway.edge": "/hair-systems/essential",
   "hairSystems.0": "/hair-systems/essential",
   "hairSystems.1": "/hair-systems/active",
   "hairSystems.2": "/hair-systems/natural",
@@ -62,9 +63,12 @@ const PAGES: Readonly<Record<string, string | undefined>> = {
   cityPage: "/areas",
 };
 
+/** A hair system's lines that only the range's page shows: its answer to which one is for you, and its table's. */
+const ON_THE_RANGE = /^site:hairSystems\/hairSystems\.\d+\.(?:pick$|short\.)/;
+
 function pageOf(word: Word): string | null {
-  const [, page = "", part = "", one = ""] = /^site:([^/]+)\/([^.]+)(?:\.(\d+))?/.exec(word.key) ?? [];
-  const path = PAGES[`${part}.${one}`] ?? PAGES[part] ?? PAGES[page];
+  const [, page = "", part = "", one = ""] = /^site:([^/]+)\/([^.]+)(?:\.(\w+))?/.exec(word.key) ?? [];
+  const path = ON_THE_RANGE.test(word.key) ? PAGES[page] : (PAGES[`${part}.${one}`] ?? PAGES[part] ?? PAGES[page]);
   return path === undefined ? null : `${SITE}${path}`;
 }
 
