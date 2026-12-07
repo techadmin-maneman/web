@@ -14,6 +14,7 @@ import styles from "./technicians.module.css";
 import { Refusal } from "@maneman/ui/Refusal";
 import { techniciansApi } from "./technicians-api.ts";
 import { refusal } from "./refusal.ts";
+import { CollectLine } from "./ToCollect.tsx";
 
 export function SwitchOff({
   technician,
@@ -59,6 +60,7 @@ export function SwitchOff({
   return (
     <div className={styles.asking}>
       <p className={styles.warning}>{copy.warning(technician.visits_to_come)}</p>
+      <CollectLine technicianId={technician.id} />
       <div className={styles.actions}>
         <Button
           icon={ACTION_ICONS.check}

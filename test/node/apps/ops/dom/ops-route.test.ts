@@ -59,12 +59,14 @@ describe("the ops console’s routes", () => {
     expect([...listed].sort()).toEqual(SECTIONS.map((section) => section.page).sort());
     expect(NAV.find((entry) => entry.entry === "inventory")?.pages.map((page) => SECTION_NAMES[page])).toEqual([
       "Stock",
+      "Tools",
       "Counts",
       "Purchasing",
       "Supply plan",
       "Quality",
       "Usage",
       "Items",
+      "Kit templates",
       "Suppliers",
     ]);
   });

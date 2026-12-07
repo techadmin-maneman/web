@@ -91,9 +91,10 @@ export async function setExpectedUse(
   const { service, items } = input;
   if (!takesStep("consumables", service.visitType)) return refusal("invalid_request", ["visit_type"]);
   if ((await serviceOf(db, service.visitType, service.tier)) === null) return refusal("invalid_request", ["tier"]);
-  // A hair system is fitted to the client, not used by the service: the piece step takes it (piece-use.ts).
+  // A hair system is fitted to the client, not used by the service: the piece step takes it (piece-use.ts). A tool is
+  // never used up.
   const { results } = await db
-    .prepare("SELECT code FROM consumables WHERE code NOT IN (SELECT code FROM hair_systems)")
+    .prepare("SELECT code FROM consumables WHERE tool = 0 AND code NOT IN (SELECT code FROM hair_systems)")
     .all<{ code: string }>();
   const known = new Set(results.map((row) => row.code));
   const seen = new Set<string>();
@@ -153,7 +154,7 @@ interface Offered {
 /**
  * Every consumable the technician may record on a job, those its service
  * expects first, each with the quantity its stepper starts at. Nothing
- * retired by the job's day is offered, and no hair system: the piece step takes the one fitted.
+ * retired by the job's day is offered, no tool, and no hair system: the piece step takes the one fitted.
  */
 export async function offeredForJob(
   db: D1Database,
@@ -166,7 +167,8 @@ export async function offeredForJob(
          COALESCE((SELECT b.quantity FROM stock_balances b WHERE b.consumable_code = c.code AND b.place = ?4), 0) AS in_kit
        FROM consumables c
        LEFT JOIN consumable_usage u ON u.consumable_code = c.code AND u.visit_type = ?1 AND u.tier = ?2
-       WHERE (c.retired_date IS NULL OR c.retired_date > ?3) AND c.code NOT IN (SELECT code FROM hair_systems)
+       WHERE (c.retired_date IS NULL OR c.retired_date > ?3) AND c.tool = 0
+         AND c.code NOT IN (SELECT code FROM hair_systems)
        ORDER BY expected = 0, c.name COLLATE NOCASE`,
     )
     .bind(service.visitType, service.tier, job.today, job.kit)

@@ -8,7 +8,7 @@ import { recalledIn } from "../../domain/inventory/recalls.ts";
 import { type VisitType } from "../../config/visit-types.ts";
 import { offeredForJob, serviceOfJob } from "../../domain/inventory/expected-use.ts";
 import { kitHairSystems } from "../../domain/inventory/hair-systems.ts";
-import { kitUnits } from "../../domain/inventory/stock-units.ts";
+import { kitUnits } from "../../domain/inventory/kit-units.ts";
 import type { JobSheetItem } from "../../config/job-sheet.ts";
 import { checklistOf, declinedChecklistOf, jobSheet } from "../../domain/field/job-sheet-settings.ts";
 import { daySettled } from "../../domain/booking/allotment-lock.ts";

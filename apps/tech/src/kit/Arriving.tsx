@@ -3,7 +3,7 @@
 // with the rest reported missing, or still to come (docs/decisions/0258-the-technician-design-pass.md).
 
 import { GLYPHS } from "@maneman/brand/icons";
-import { amountOf } from "@maneman/web-kit/figures";
+import { inSkus } from "@maneman/web-kit/figures";
 import { indiaDate } from "@maneman/web-kit/dates";
 import { Button } from "@maneman/ui/Button";
 import { Field, TextInput } from "@maneman/ui/Field";
@@ -212,7 +212,7 @@ function Pieces(props: {
   };
   return (
     <li className={styles.item}>
-      <p className={styles.name}>{copy.coming.line(theirs(sayKnown(product)), amountOf(topUp.quantity, topUp.unit))}</p>
+      <p className={styles.name}>{copy.coming.line(theirs(sayKnown(product)), inSkus(topUp.quantity, topUp))}</p>
       {details !== null && <p className={styles.note}>{details}</p>}
       {props.dated && <p className={styles.note}>{copy.coming.sent(sentOn(topUp))}</p>}
       <div className={styles.progress}>
@@ -270,9 +270,7 @@ function Stock(props: {
     <li className={styles.item}>
       <div className={styles.stock}>
         <div>
-          <p className={styles.name}>
-            {copy.coming.line(theirs(sayKnown(topUp.name)), amountOf(topUp.quantity, topUp.unit))}
-          </p>
+          <p className={styles.name}>{copy.coming.line(theirs(sayKnown(topUp.name)), inSkus(topUp.quantity, topUp))}</p>
           {props.dated && <p className={styles.note}>{copy.coming.sent(sentOn(topUp))}</p>}
         </div>
         <Button variant="outline" size="small" busy={busy} disabled={offline} onClick={() => void receive()}>

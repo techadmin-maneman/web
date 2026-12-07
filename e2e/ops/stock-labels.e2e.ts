@@ -16,6 +16,7 @@ const HAIR = {
   code: "hs_essential",
   name: "Mane Man Essential · 8 × 10 in · #1B · 20% grey · 100% density",
   unit: "piece",
+  tool: false,
   sku: "piece",
   sku_size: 1,
   retired: false,

@@ -366,6 +366,7 @@ export interface Rows {
     readonly sku: string | null;
     readonly sku_size: number;
     readonly sku_cost_paise: number | null;
+    readonly tool: number;
   };
   readonly consumables_used: {
     readonly id: string;
@@ -841,12 +842,38 @@ export interface Rows {
     readonly claimed_at: string | null;
     readonly write_state: string | null;
   };
+  readonly kit_deliveries: {
+    readonly id: string;
+    readonly technician_id: string;
+    readonly kind: string;
+    readonly template_id: string | null;
+    readonly template_name: string | null;
+    readonly from_place: string;
+    readonly sent_by: string;
+    readonly sent_at: string;
+    readonly token: string;
+  };
   readonly kit_requests: {
     readonly id: string;
     readonly technician_id: string;
     readonly items: string;
     readonly requested_at: string;
     readonly settled_at: string | null;
+    readonly reason: string | null;
+    readonly note: string | null;
+    readonly outcome: string | null;
+    readonly declined_reason: string | null;
+  };
+  readonly kit_template_lines: {
+    readonly template_id: string;
+    readonly consumable_code: string;
+    readonly quantity: number;
+  };
+  readonly kit_templates: {
+    readonly id: string;
+    readonly name: string;
+    readonly created_at: string;
+    readonly updated_at: string;
   };
   readonly last_visits: {
     readonly person_id: string;
@@ -1843,6 +1870,8 @@ export interface Rows {
     readonly settled_by: string | null;
     readonly settled_at: string | null;
     readonly settlement_id: string | null;
+    readonly delivery_id: string | null;
+    readonly shortfall: string | null;
   };
   readonly stock_unit_events: {
     readonly unit_id: string;
@@ -1867,6 +1896,11 @@ export interface Rows {
     readonly labelled_at: string;
     readonly moved_at: string;
     readonly custom_order_id: string | null;
+    readonly cost_paise: number | null;
+    readonly bought_on: string | null;
+    readonly repair_since: string | null;
+    readonly checked_at: string | null;
+    readonly missed_at: string | null;
   };
   readonly storage_meter: {
     readonly id: number;
@@ -1999,6 +2033,7 @@ export interface Rows {
     readonly sent_at: string;
     readonly pushed_at: string | null;
     readonly read_at: string | null;
+    readonly note: string | null;
   };
   readonly technician_devices: {
     readonly id: string;

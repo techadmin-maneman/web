@@ -137,12 +137,13 @@ const ChartAccount = z.object({
   chart_of_account: z.object({ account_name: z.string(), account_type: z.string(), is_active: z.boolean() }),
 });
 
-/** The account types a bill's line may post to: an expense, or the cost of goods sold. */
-const BILL_ACCOUNT_TYPES: ReadonlySet<string> = new Set(["expense", "cost_of_goods_sold", "other_expense"]);
+/** The account types a bill's line may post to: a tool's a fixed asset, any other's an expense or the cost of goods sold. */
+const typesFor = (linesOf: string): readonly string[] =>
+  linesOf === "tools" ? ["fixed_asset"] : ["expense", "cost_of_goods_sold", "other_expense"];
 
 /**
- * An account a receipt's bill posts to (docs/decisions/0168-bills-in-books.md): it must be there, active, and an
- * expense or the cost of goods sold. Without it, no bill is made.
+ * An account a receipt's bill posts to (docs/decisions/0168-bills-in-books.md): it must be there, active, and of a type
+ * its lines post to. Without it, no bill is made.
  */
 export function billAccount(
   which: { readonly linesOf: string; readonly accountId: string | null },
@@ -163,8 +164,9 @@ export function billAccount(
   if (!read.success) return { outcome: "fail", check, detail: `Books holds no account ${which.accountId}` };
   const account = read.data.chart_of_account;
   if (!account.is_active) return { outcome: "fail", check, detail: `${account.account_name} is inactive` };
-  if (!BILL_ACCOUNT_TYPES.has(account.account_type)) {
-    return { outcome: "fail", check, detail: `${account.account_name} is ${account.account_type}, not an expense` };
+  if (!typesFor(which.linesOf).includes(account.account_type)) {
+    const wanted = which.linesOf === "tools" ? "a fixed asset" : "an expense";
+    return { outcome: "fail", check, detail: `${account.account_name} is ${account.account_type}, not ${wanted}` };
   }
   return { outcome: "pass", check, detail: `${account.account_name} (${account.account_type})` };
 }

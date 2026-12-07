@@ -79,6 +79,34 @@ describe("usage and shrinkage", () => {
     );
   });
 
+  // A technician says what is left when they ask for more: the count short in their kit is use, and no loss.
+  it("count what a technician used extra as theirs, and a spill as their kit's loss", async () => {
+    const ask = (id: string, reason: string, left: number, replaces: string | null = null) =>
+      job.post(
+        "/api/tech/kit/requests",
+        { id, replaces, reason, items: [{ code: "solvent", quantity: 1, left }] },
+        `event-${id}`,
+      );
+    const read = async () => {
+      const usage = await (await request(job.ops, "/api/stock/usage")).json<Usage>();
+      const of = <Row>(rows: readonly Row[], is: (row: Row) => boolean) => rows.find(is);
+      return {
+        over: of(usage.technicians, (each) => each.technician_id === IMRAN)?.over_percent,
+        lost: of(usage.places, (each) => each.place_id === IMRAN)?.lost_value,
+      };
+    };
+    const extra = "5e000000-0000-4000-8000-000000000001";
+    // Their kit's count says 410 ml: 90 used against 60 expected, and 12 more not recorded.
+    expect((await ask(extra, "used_extra", 398)).status).toBe(200);
+    expect(await read()).toEqual({ over: 70, lost: 0 });
+    // The count made and the request not, as when the database fails between them: asked again, it is still their use.
+    await env.DB.prepare("DELETE FROM kit_requests WHERE id = ?1").bind(extra).run();
+    expect((await ask(extra, "used_extra", 398)).status).toBe(200);
+    expect(await read()).toEqual({ over: 70, lost: 0 });
+    expect((await ask("5e000000-0000-4000-8000-000000000002", "spilled_or_broken", 388, extra)).status).toBe(200);
+    expect(await read()).toEqual({ over: 70, lost: 500 });
+  });
+
   it("give each place's losses as a share of what left it, flagging a kit that keeps needing write-offs", async () => {
     for (const note of ["Spilt", "Spilt again", "Cap left off"]) {
       await job.opsPost("/api/stock/write-offs", { consumable_code: "solvent", place_id: IMRAN, quantity: 10, note });

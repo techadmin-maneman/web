@@ -35087,9 +35087,9 @@ What the next four weeks' visits will use, by city, beside what each city holds
 
 ### GET /api/stock/units
 
-The units a place holds of a hair system, and how many pieces it holds unlabelled
+The units a place holds of a hair system or a tool, and how many pieces it holds unlabelled
 
-**200**: The units a place holds of a hair system
+**200**: The units a place holds of a hair system or a tool
 
 ```json
 {
@@ -35097,7 +35097,7 @@ The units a place holds of a hair system, and how many pieces it holds unlabelle
 }
 ```
 
-**400**: invalid_request: fields names consumable_code for a stock code that is not a hair system
+**400**: invalid_request: fields names consumable_code for a stock code that is neither a hair system nor a tool
 
 ```json
 {
@@ -35218,7 +35218,7 @@ Request body:
 }
 ```
 
-**200**: The units a place holds of a hair system
+**200**: The units a place holds of a hair system or a tool
 
 ```json
 {
@@ -35226,7 +35226,7 @@ Request body:
 }
 ```
 
-**400**: invalid_request: fields names consumable_code for a stock code that is not a hair system
+**400**: invalid_request: fields names consumable_code for a stock code that is neither a hair system nor a tool
 
 ```json
 {
@@ -36280,6 +36280,2052 @@ A stock code taken off a supplier's list
               "type": "string",
               "enum": [
                 "access_required"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### GET /api/tools
+
+Every tool: its label, where it is and what it cost
+
+**200**: Every tool within the caller's cities
+
+```json
+{
+  "$ref": "#/components/schemas/Tools"
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### POST /api/tools
+
+Tools added by hand at the warehouse, each labelled
+
+Request body:
+
+```json
+{
+  "$ref": "#/components/schemas/NewTools"
+}
+```
+
+**201**: Every tool within the caller's cities
+
+```json
+{
+  "$ref": "#/components/schemas/Tools"
+}
+```
+
+**400**: invalid_request: fields names consumable_code for what is no tool, or bought_on for a day to come
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### GET /api/tools/{id}
+
+One tool, with whom it was bought from and its history
+
+**200**: The tool
+
+```json
+{
+  "$ref": "#/components/schemas/ToolRecord"
+}
+```
+
+**400**: invalid_request
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: no such tool, or one not in the caller's cities, or that would go back outside them
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### PATCH /api/tools/{id}
+
+A tool's cost put right, or the tool sent for repair or back from it. Only the fields sent change
+
+Request body:
+
+```json
+{
+  "$ref": "#/components/schemas/ToolChange"
+}
+```
+
+**200**: Every tool within the caller's cities
+
+```json
+{
+  "$ref": "#/components/schemas/Tools"
+}
+```
+
+**400**: invalid_request
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: no such tool, or one not in the caller's cities, or that would go back outside them
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**409**: not_changeable: the tool is not where that can be done, as one already lost
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_changeable"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### POST /api/tools/{id}/move
+
+A tool moved: at once, or sent to a technician, who receives it
+
+Request body:
+
+```json
+{
+  "$ref": "#/components/schemas/ToolMove"
+}
+```
+
+**200**: Every tool within the caller's cities
+
+```json
+{
+  "$ref": "#/components/schemas/Tools"
+}
+```
+
+**400**: invalid_request: fields names to for where it is, a closed place, or a kit while in repair
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: no such tool, or one not in the caller's cities, or that would go back outside them
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**409**: not_changeable: the tool is not where that can be done, as one already lost
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_changeable"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### POST /api/tools/{id}/lost
+
+A tool lost, with what happened
+
+Request body:
+
+```json
+{
+  "$ref": "#/components/schemas/ToolLost"
+}
+```
+
+**200**: Every tool within the caller's cities
+
+```json
+{
+  "$ref": "#/components/schemas/Tools"
+}
+```
+
+**400**: invalid_request: fields names note for one left out, or too long
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: no such tool, or one not in the caller's cities, or that would go back outside them
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**409**: not_changeable: the tool is not where that can be done, as one already lost
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_changeable"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### POST /api/tools/{id}/found
+
+A tool lost, not received or not found, found
+
+**200**: Every tool within the caller's cities
+
+```json
+{
+  "$ref": "#/components/schemas/Tools"
+}
+```
+
+**400**: invalid_request
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: no such tool, or one not in the caller's cities, or that would go back outside them
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**409**: not_changeable: the tool is not where that can be done, as one already lost
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_changeable"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### POST /api/tools/{id}/retire
+
+A tool done with, with why
+
+Request body:
+
+```json
+{
+  "$ref": "#/components/schemas/ToolRetired"
+}
+```
+
+**200**: Every tool within the caller's cities
+
+```json
+{
+  "$ref": "#/components/schemas/Tools"
+}
+```
+
+**400**: invalid_request: fields names note for one left out, or too long
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: no such tool, or one not in the caller's cities, or that would go back outside them
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**409**: not_changeable: the tool is not where that can be done, as one already lost
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_changeable"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### GET /api/kit-templates
+
+Every kit template, what each place holds to send, and the technicians with no kit yet
+
+**200**: Every kit template, and what there is to send
+
+```json
+{
+  "$ref": "#/components/schemas/KitTemplates"
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### POST /api/kit-templates
+
+Add a kit template
+
+Request body:
+
+```json
+{
+  "$ref": "#/components/schemas/NewKitTemplate"
+}
+```
+
+**201**: Every kit template, and what there is to send
+
+```json
+{
+  "$ref": "#/components/schemas/KitTemplates"
+}
+```
+
+**400**: invalid_request: fields names name for one another template has, or lines for what no kit holds
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### PATCH /api/kit-templates/{id}
+
+Change a kit template: its name and all of its lines. Kits issued already stay as they were
+
+Request body:
+
+```json
+{
+  "$ref": "#/components/schemas/KitTemplateChange"
+}
+```
+
+**200**: Every kit template, and what there is to send
+
+```json
+{
+  "$ref": "#/components/schemas/KitTemplates"
+}
+```
+
+**400**: invalid_request: fields names name for one another template has, or lines for what no kit holds
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: no such template
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### DELETE /api/kit-templates/{id}
+
+Delete a kit template. Kits issued already stay as they were
+
+**204**: Deleted
+
+**400**: invalid_request
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: no such template
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### GET /api/technicians/{id}/kit
+
+What a technician asked for, did not receive and has coming, and their tools
+
+**200**: What the technician was sent
+
+```json
+{
+  "$ref": "#/components/schemas/TechnicianItems"
+}
+```
+
+**400**: invalid_request
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: no such technician, or one not in the caller's cities
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### POST /api/technicians/{id}/kit/deliveries
+
+Issue a technician their kit, once, or send them items
+
+Request body:
+
+```json
+{
+  "$ref": "#/components/schemas/KitDelivery"
+}
+```
+
+**200**: What the technician was sent
+
+```json
+{
+  "$ref": "#/components/schemas/TechnicianItems"
+}
+```
+
+**400**: invalid_request: fields names from for a place not in the caller's cities, lines for what no kit holds, or lines.CODE for more of an item than the place holds
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: no such technician, or one not in the caller's cities
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**409**: not_changeable: they have their kit, they are switched off, or the request was settled already
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_changeable"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### POST /api/technicians/{id}/kit/requests/{request}/decline
+
+Decline a technician's request for items, with why, which they are told
+
+Request body:
+
+```json
+{
+  "$ref": "#/components/schemas/KitRequestDecline"
+}
+```
+
+**200**: What the technician was sent
+
+```json
+{
+  "$ref": "#/components/schemas/TechnicianItems"
+}
+```
+
+**400**: invalid_request: fields names reason for one left out, or too long
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: no such technician, or one not in the caller's cities
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**409**: not_changeable: it was settled already
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_changeable"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### POST /api/technicians/{id}/kit/not-received/{transfer}
+
+What a technician did not receive, found back where it was sent from, or lost
+
+Request body:
+
+```json
+{
+  "$ref": "#/components/schemas/NotReceivedOutcome"
+}
+```
+
+**200**: What the technician was sent
+
+```json
+{
+  "$ref": "#/components/schemas/TechnicianItems"
+}
+```
+
+**400**: invalid_request
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: nothing open of theirs, or not in the caller's cities
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
               ]
             }
           },
@@ -56241,6 +58287,25 @@ Request body:
         "stock.send_back",
         "stock.label",
         "stock.hand_back",
+        "tool.add",
+        "tool.change",
+        "tool.repair",
+        "tool.repaired",
+        "tool.lost",
+        "tool.found",
+        "tool.retire",
+        "tool.check",
+        "kit_template.add",
+        "kit_template.change",
+        "kit_template.delete",
+        "kit.issue",
+        "items.send",
+        "items.receive",
+        "items.found",
+        "items.lost",
+        "items.request",
+        "items.cancel",
+        "items.decline",
         "supplier.add",
         "supplier.change",
         "supplier.retire",
@@ -59435,6 +61500,8 @@ Request body:
               "low_rating",
               "erasure_follow_up",
               "kit_request",
+              "items_missing",
+              "kit_to_issue",
               "referral_review",
               "no_show_decision",
               "no_show_dispute",
@@ -60443,6 +62510,96 @@ Request body:
             "kit_request"
           ]
         },
+        "technician_id": {
+          "type": "string"
+        },
+        "technician": {
+          "type": "string"
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "used_extra",
+            "running_low",
+            "spilled_or_broken",
+            "other",
+            null
+          ]
+        },
+        "note": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "quantity": {
+                "type": "number"
+              },
+              "unit": {
+                "type": "string"
+              },
+              "sku": {
+                "type": "string"
+              },
+              "sku_size": {
+                "type": "number"
+              },
+              "held": {
+                "type": "number",
+                "description": "What their kit has left of it."
+              },
+              "in_warehouse": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "code",
+              "name",
+              "quantity",
+              "unit",
+              "sku",
+              "sku_size",
+              "held",
+              "in_warehouse"
+            ],
+            "additionalProperties": false
+          },
+          "description": "What they asked for, each figure in the item's unit."
+        }
+      },
+      "required": [
+        "group",
+        "technician_id",
+        "technician",
+        "reason",
+        "note",
+        "items"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "group": {
+          "type": "string",
+          "enum": [
+            "items_missing"
+          ]
+        },
         "technician": {
           "type": "string"
         },
@@ -60454,27 +62611,61 @@ Request body:
               "name": {
                 "type": "string"
               },
+              "quantity": {
+                "type": "number"
+              },
               "unit": {
                 "type": "string"
               },
-              "quantity": {
+              "sku": {
+                "type": "string"
+              },
+              "sku_size": {
                 "type": "number"
+              },
+              "label": {
+                "type": [
+                  "string",
+                  "null"
+                ]
               }
             },
             "required": [
               "name",
+              "quantity",
               "unit",
-              "quantity"
+              "sku",
+              "sku_size",
+              "label"
             ],
             "additionalProperties": false
           },
-          "description": "What the kit was short of when asked, by the job sheet's counts."
+          "description": "What they did not receive, and the tools, by label, they cannot find."
         }
       },
       "required": [
         "group",
         "technician",
         "items"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "group": {
+          "type": "string",
+          "enum": [
+            "kit_to_issue"
+          ]
+        },
+        "technician": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "group",
+        "technician"
       ],
       "additionalProperties": false
     },
@@ -65437,6 +67628,10 @@ Request body:
     "unit": {
       "type": "string"
     },
+    "tool": {
+      "type": "boolean",
+      "description": "A technicians' tool, each piece labelled; no job uses it up."
+    },
     "sku": {
       "type": "string",
       "description": "What it is bought and sent in: bottle, pack, roll."
@@ -65525,6 +67720,7 @@ Request body:
     "code",
     "name",
     "unit",
+    "tool",
     "sku",
     "sku_size",
     "sku_cost",
@@ -65660,7 +67856,11 @@ Request body:
     "unit": {
       "type": "string",
       "pattern": "^\\p{L}[\\p{L} .]{0,19}$/u",
-      "description": "strip, ml, sachet: at most 20 letters."
+      "description": "piece where none is given."
+    },
+    "tool": {
+      "type": "boolean",
+      "description": "A tool is counted in pieces, and takes no levels."
     },
     "sku": {
       "type": "string",
@@ -65671,7 +67871,7 @@ Request body:
       "type": "integer",
       "minimum": 1,
       "maximum": 100000,
-      "default": 1
+      "description": "1 where none is given."
     },
     "sku_cost": {
       "type": "integer",
@@ -65730,7 +67930,6 @@ Request body:
   },
   "required": [
     "name",
-    "unit",
     "sku_cost"
   ],
   "additionalProperties": false
@@ -66619,6 +68818,10 @@ Request body:
             "type": "boolean",
             "description": "No longer offered, and still held somewhere."
           },
+          "tool": {
+            "type": "boolean",
+            "description": "A technicians' tool, whose pieces are each labelled."
+          },
           "hair_system": {
             "type": "boolean",
             "description": "A hair system, whose pieces are each labelled."
@@ -66661,6 +68864,7 @@ Request body:
           "sku",
           "sku_size",
           "retired",
+          "tool",
           "hair_system",
           "reorder_kit",
           "reorder_central",
@@ -67465,6 +69669,10 @@ Request body:
             "type": "boolean",
             "description": "No longer offered, and still held somewhere."
           },
+          "tool": {
+            "type": "boolean",
+            "description": "A technicians' tool, whose pieces are each labelled."
+          },
           "hair_system": {
             "type": "boolean",
             "description": "A hair system, whose pieces are each labelled."
@@ -67507,6 +69715,7 @@ Request body:
           "sku",
           "sku_size",
           "retired",
+          "tool",
           "hair_system",
           "reorder_kit",
           "reorder_central",
@@ -68873,6 +71082,1056 @@ Request body:
     "pack_size",
     "minimum_order",
     "lead_time_days"
+  ],
+  "additionalProperties": false
+}
+```
+
+### Tools
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tools": {
+      "type": "array",
+      "items": {
+        "$ref": "#/components/schemas/Tool"
+      },
+      "description": "Every tool we ever had, by name and then by label."
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "cost": {
+            "type": "integer",
+            "description": "In paise, before GST."
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "cost"
+        ],
+        "additionalProperties": false
+      },
+      "description": "The tools offered, each to add more of, with what one costs."
+    },
+    "places": {
+      "type": "array",
+      "items": {
+        "$ref": "#/components/schemas/PlaceRef"
+      },
+      "description": "The open places the caller may move a tool to, down the tree."
+    },
+    "today": {
+      "type": "string",
+      "format": "date"
+    },
+    "max_added": {
+      "type": "integer",
+      "description": "The most added at once."
+    },
+    "max_cost": {
+      "type": "integer"
+    }
+  },
+  "required": [
+    "tools",
+    "items",
+    "places",
+    "today",
+    "max_added",
+    "max_cost"
+  ],
+  "additionalProperties": false
+}
+```
+
+### Tool
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "label": {
+      "type": "string"
+    },
+    "code": {
+      "type": "string",
+      "description": "The stock code it is a piece of."
+    },
+    "name": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "spare",
+        "in_use",
+        "in_repair",
+        "on_its_way",
+        "not_received",
+        "missing",
+        "lost",
+        "retired"
+      ]
+    },
+    "place": {
+      "anyOf": [
+        {
+          "$ref": "#/components/schemas/PlaceRef"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Where it is, is going, or last was."
+    },
+    "bought_on": {
+      "type": "string",
+      "format": "date"
+    },
+    "cost": {
+      "type": "integer",
+      "description": "In paise, before GST."
+    },
+    "moved_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When it came to where it is."
+    }
+  },
+  "required": [
+    "id",
+    "label",
+    "code",
+    "name",
+    "status",
+    "place",
+    "bought_on",
+    "cost",
+    "moved_at"
+  ],
+  "additionalProperties": false
+}
+```
+
+### PlaceRef
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "warehouse",
+        "hub",
+        "stockroom",
+        "kit"
+      ]
+    },
+    "name": {
+      "type": "string",
+      "description": "A kit's is its technician's name."
+    }
+  },
+  "required": [
+    "id",
+    "kind",
+    "name"
+  ],
+  "additionalProperties": false
+}
+```
+
+### NewTools
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "consumable_code": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "quantity": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 50
+    },
+    "cost": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10000000,
+      "description": "In paise."
+    },
+    "bought_on": {
+      "type": "string",
+      "format": "date"
+    }
+  },
+  "required": [
+    "consumable_code",
+    "quantity",
+    "cost",
+    "bought_on"
+  ],
+  "additionalProperties": false
+}
+```
+
+### ToolRecord
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tool": {
+      "$ref": "#/components/schemas/Tool"
+    },
+    "purchase": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "supplier": {
+              "type": "string"
+            },
+            "order": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "supplier",
+            "order"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Whom it was bought from, and the order's number; null for one added by hand."
+    },
+    "history": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "what": {
+            "type": "string",
+            "description": "held, in_transit, missing or written_off as it moved; in_repair, repaired, checked or not_found."
+          },
+          "place": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlaceRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "template": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The kit template it was sent in."
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "at",
+          "what",
+          "place",
+          "template",
+          "note"
+        ],
+        "additionalProperties": false
+      },
+      "description": "Oldest first."
+    }
+  },
+  "required": [
+    "tool",
+    "purchase",
+    "history"
+  ],
+  "additionalProperties": false
+}
+```
+
+### ToolChange
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "cost": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10000000,
+      "description": "In paise."
+    },
+    "in_repair": {
+      "type": "boolean"
+    }
+  },
+  "additionalProperties": false
+}
+```
+
+### ToolMove
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "to": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "description": "A place by its ID: central for the warehouse, a kit by its technician's ID."
+    },
+    "delivery_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "The console's own, so a move tried again is made once."
+    }
+  },
+  "required": [
+    "to",
+    "delivery_id"
+  ],
+  "additionalProperties": false
+}
+```
+
+### ToolLost
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "note": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "pattern": "^[^\\p{Cc}]+$/u"
+    }
+  },
+  "required": [
+    "note"
+  ],
+  "additionalProperties": false
+}
+```
+
+### ToolRetired
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "note": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "pattern": "^[^\\p{Cc}]+$/u"
+    }
+  },
+  "required": [
+    "note"
+  ],
+  "additionalProperties": false
+}
+```
+
+### KitTemplates
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "templates": {
+      "type": "array",
+      "items": {
+        "$ref": "#/components/schemas/KitTemplate"
+      }
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "$ref": "#/components/schemas/KitItem"
+      },
+      "description": "Every tool and consumable a kit may hold, by name."
+    },
+    "places": {
+      "type": "array",
+      "items": {
+        "$ref": "#/components/schemas/PlaceRef"
+      },
+      "description": "The open places the caller may send from, down the tree: no kit."
+    },
+    "held": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "place_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "A place by its ID: central for the warehouse, a kit by its technician's ID."
+          },
+          "consumable_code": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "place_id",
+          "consumable_code",
+          "quantity"
+        ],
+        "additionalProperties": false
+      },
+      "description": "What each of them holds to send, in whole SKUs; nothing for none."
+    },
+    "joiners": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "description": "The active technicians with no kit yet, by name."
+    },
+    "max_quantity": {
+      "type": "integer",
+      "description": "The most SKUs of one item sent at once."
+    }
+  },
+  "required": [
+    "templates",
+    "items",
+    "places",
+    "held",
+    "joiners",
+    "max_quantity"
+  ],
+  "additionalProperties": false
+}
+```
+
+### KitTemplate
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string"
+    },
+    "lines": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "consumable_code": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "consumable_code",
+          "quantity"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "technicians": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "description": "Whose kit came from it, by name."
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "lines",
+    "technicians"
+  ],
+  "additionalProperties": false
+}
+```
+
+### KitItem
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "code": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string"
+    },
+    "unit": {
+      "type": "string"
+    },
+    "sku": {
+      "type": "string"
+    },
+    "sku_size": {
+      "type": "integer"
+    },
+    "sku_cost": {
+      "type": "integer",
+      "description": "In paise, for one SKU."
+    },
+    "tool": {
+      "type": "boolean"
+    },
+    "offered": {
+      "type": "boolean",
+      "description": "Whether it is still offered today."
+    }
+  },
+  "required": [
+    "code",
+    "name",
+    "unit",
+    "sku",
+    "sku_size",
+    "sku_cost",
+    "tool",
+    "offered"
+  ],
+  "additionalProperties": false
+}
+```
+
+### NewKitTemplate
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 60,
+      "pattern": "^[^\\p{Cc}]+$/u"
+    },
+    "lines": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "consumable_code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 99
+          }
+        },
+        "required": [
+          "consumable_code",
+          "quantity"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1,
+      "maxItems": 100,
+      "description": "How many SKUs of each tool and consumable, each named once."
+    }
+  },
+  "required": [
+    "name",
+    "lines"
+  ],
+  "additionalProperties": false
+}
+```
+
+### KitTemplateChange
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 60,
+      "pattern": "^[^\\p{Cc}]+$/u"
+    },
+    "lines": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "consumable_code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 99
+          }
+        },
+        "required": [
+          "consumable_code",
+          "quantity"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1,
+      "maxItems": 100,
+      "description": "How many SKUs of each tool and consumable, each named once."
+    }
+  },
+  "required": [
+    "name",
+    "lines"
+  ],
+  "additionalProperties": false
+}
+```
+
+### TechnicianItems
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "has_kit": {
+      "type": "boolean",
+      "description": "Whether they were issued their kit, which is done once."
+    },
+    "request": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "requested_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "reason": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "used_extra",
+                    "running_low",
+                    "spilled_or_broken",
+                    "other"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "note": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "unit": {
+                    "type": "string"
+                  },
+                  "sku": {
+                    "type": "string"
+                  },
+                  "sku_size": {
+                    "type": "integer"
+                  },
+                  "quantity": {
+                    "type": "integer",
+                    "description": "In the item's unit."
+                  },
+                  "held": {
+                    "type": "integer",
+                    "description": "In the item's unit."
+                  }
+                },
+                "required": [
+                  "code",
+                  "name",
+                  "unit",
+                  "sku",
+                  "sku_size",
+                  "quantity",
+                  "held"
+                ],
+                "additionalProperties": false
+              },
+              "description": "What they asked for, and what their kit holds of it."
+            }
+          },
+          "required": [
+            "id",
+            "requested_at",
+            "reason",
+            "note",
+            "items"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Their request for items, until it is sent or declined; null for none."
+    },
+    "not_received": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "transfer_id": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "sku": {
+            "type": "string"
+          },
+          "sku_size": {
+            "type": "integer"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A tool's."
+          },
+          "quantity": {
+            "type": "integer",
+            "description": "In the item's unit."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "kit",
+              "items"
+            ],
+            "description": "What it was sent in."
+          },
+          "template": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The kit's template."
+          },
+          "sent_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "sent_again": {
+            "type": "boolean",
+            "description": "Whether more of it was sent since."
+          },
+          "back_to": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlaceRef"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Where it goes back to once found, the place that sent it; null for one not in the caller's cities."
+          }
+        },
+        "required": [
+          "transfer_id",
+          "code",
+          "name",
+          "unit",
+          "sku",
+          "sku_size",
+          "label",
+          "quantity",
+          "kind",
+          "template",
+          "sent_at",
+          "sent_again",
+          "back_to"
+        ],
+        "additionalProperties": false
+      },
+      "description": "What they marked not received, until ops settle it, the oldest first."
+    },
+    "coming": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "integer",
+            "description": "In the item's unit."
+          }
+        },
+        "required": [
+          "code",
+          "quantity"
+        ],
+        "additionalProperties": false
+      },
+      "description": "What is on its way to them, in all, by item."
+    },
+    "tools": {
+      "type": "array",
+      "items": {
+        "$ref": "#/components/schemas/Tool"
+      },
+      "description": "The tools they have, or that are on their way to them."
+    }
+  },
+  "required": [
+    "has_kit",
+    "request",
+    "not_received",
+    "coming",
+    "tools"
+  ],
+  "additionalProperties": false
+}
+```
+
+### KitDelivery
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "The console's own, so a send tried again is sent once."
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "kit",
+        "items"
+      ]
+    },
+    "template_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "uuid",
+      "description": "The template a kit was filled from."
+    },
+    "request_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "uuid",
+      "description": "The request it answers."
+    },
+    "from": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "description": "A place by its ID: central for the warehouse, a kit by its technician's ID."
+    },
+    "lines": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "consumable_code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 99
+          }
+        },
+        "required": [
+          "consumable_code",
+          "quantity"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1,
+      "maxItems": 100,
+      "description": "How many SKUs of each tool and consumable, each named once."
+    }
+  },
+  "required": [
+    "id",
+    "kind",
+    "template_id",
+    "request_id",
+    "from",
+    "lines"
+  ],
+  "additionalProperties": false
+}
+```
+
+### KitRequestDecline
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "reason": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "pattern": "^[^\\p{Cc}]+$/u"
+    }
+  },
+  "required": [
+    "reason"
+  ],
+  "additionalProperties": false
+}
+```
+
+### NotReceivedOutcome
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "outcome": {
+      "type": "string",
+      "enum": [
+        "back",
+        "lost"
+      ]
+    }
+  },
+  "required": [
+    "outcome"
   ],
   "additionalProperties": false
 }

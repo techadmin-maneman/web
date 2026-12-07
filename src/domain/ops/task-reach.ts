@@ -37,6 +37,8 @@ const TASK_RECORDS: Readonly<Record<TaskGroup, PlacedRecord>> = {
   low_rating: "visit",
   fit_guarantee_claim: "client_report",
   kit_request: "kit_request",
+  items_missing: "technician",
+  kit_to_issue: "technician",
   referral_review: "referral",
   no_show_decision: "no_show",
   no_show_dispute: "dispute",

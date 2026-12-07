@@ -1,0 +1,36 @@
+/* A line of what is ordered or sent (./ItemLine.tsx): the item, as wide as the longest to choose among, so never cut,
+   and how many beside it where that leaves room, else beneath. */
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--sp-16);
+  min-width: 0;
+}
+
+.line > :first-child {
+  flex: 0 1 auto;
+  max-width: 100%;
+}
+
+/* A rule between two lines. */
+.line + .line {
+  padding-top: var(--sp-12);
+  border-top: var(--hairline) solid var(--ui-line);
+}
+
+/* How many, its line's removal at the far end, level with the box. */
+.quantity {
+  display: flex;
+  flex: 1 1 var(--box-date);
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sp-12);
+}
+
+.remove {
+  display: flex;
+  align-items: center;
+  height: var(--field-height);
+  margin-top: calc(var(--fs-14) * var(--lh-145) + var(--sp-8));
+}

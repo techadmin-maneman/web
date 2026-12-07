@@ -10,6 +10,7 @@ import type { TaskGroup } from "../../policy/tasks.ts";
 import { CARE_QUEUES } from "../care/chat-tasks.ts";
 import { MADE_TO_ORDER_QUEUES } from "./custom-order-tasks.ts";
 import { paidNotBooked } from "../booking/hold-stages.ts";
+import { KIT_QUEUES } from "../inventory/kit-tasks.ts";
 import { STOCK_RISKS_OPEN } from "../inventory/stock-risks.ts";
 import {
   PAYMENT_HELD,
@@ -135,17 +136,8 @@ export const QUEUES: readonly Queue[] = [
     JOIN people pe ON pe.id = a.person_id
    WHERE r.settled_at IS NULL AND a.deleted_at IS NULL AND pe.erased_at IS NULL`,
   },
-  {
-    group: "kit_request",
-    sql: `SELECT 'kit_request' AS "group", r.id AS id, NULL AS person_id, NULL AS person_name, t.name AS detail,
-         json_object('technician', t.name,
-           'items', (SELECT json_group_array(json_object('name', c.name, 'unit', c.unit,
-                       'quantity', j.value ->> 'quantity'))
-                     FROM json_each(r.items) j JOIN consumables c ON c.code = j.value ->> 'code')) AS facts,
-         r.requested_at AS since, NULL AS due_by, '' AS episode
-    FROM kit_requests r INDEXED BY kit_requests_open JOIN technicians t ON t.id = r.technician_id
-   WHERE r.settled_at IS NULL`,
-  },
+  // Items technicians asked for, did not receive, or cannot find, and kits to issue.
+  ...KIT_QUEUES,
   // A consultation asked for is read only while the client has no consultation booked or done, `booked`, which the
   // database keeps as their consultations are written (migration 0056). One asked for as a consultation and fit in
   // one visit is booked too once ops have booked the client's first fit (migration 0061).

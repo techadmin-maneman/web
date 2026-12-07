@@ -738,17 +738,22 @@ export const settings = {
     /** The hair systems in stock, each a stock code of its own, apart from what a visit uses up. */
     hairSystems: "Hair systems",
     noHairSystems: "No hair systems in stock yet.",
+    /** What a technician's kit holds and no visit uses up (docs/decisions/0374-tools-and-kits.md). */
+    tools: "Tools",
+    noTools: "No tools yet.",
     /** A cost of nothing, which no stock costs us: not entered yet. */
     noCost: "Not set",
     add: "Add a consumable",
     consumableColumn: "Consumable",
     hairSystemColumn: "Hair system",
+    toolColumn: "Tool",
     costColumn: "Cost each",
     skuColumn: "SKU",
     none: "No consumables yet.",
     /** Items no longer offered, folded beneath those in use, each list's own. */
     retiredConsumables: "Retired consumables",
     retiredHairSystems: "Retired hair systems",
+    retiredTools: "Retired tools",
     states: {
       offered: "In use",
       retiring: (from: string) => keptWhole(`In use until ${from}`),
@@ -783,6 +788,7 @@ export const settings = {
     // No design draws it (docs/decisions/0156-hair-systems-in-stock.md).
     form: {
       addTitle: "Add a consumable",
+      addTool: "Add a tool",
       changeTitle: (name: string) => keptWhole(`Change ${name}`),
       name: "Name",
       sku: "SKU",

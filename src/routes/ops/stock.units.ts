@@ -8,8 +8,8 @@ import type { Context } from "hono";
 import { auditStatement } from "../../domain/platform/audit.ts";
 import { isPlaceWithin, placesWithin } from "../../domain/inventory/stock-places.ts";
 import {
-  hairSystemProduct,
   heldUnits,
+  labelledAs,
   labelHeld,
   lotLabel,
   MAX_LABELLED,
@@ -21,7 +21,7 @@ import type { App, AppEnv } from "../../http/context.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
 import { routeReach } from "../../http/staff-access.ts";
-import { PlaceId } from "./stock.schemas.ts";
+import { PlaceId } from "../schemas/stock.ts";
 import { refusal, type Refusal } from "../../lib/refusal.ts";
 
 const Code = z.string().min(1).max(64);
@@ -48,10 +48,10 @@ const UnitsSchema = z
   .strict()
   .openapi("StockUnits");
 
-const UNITS = { description: "The units a place holds of a hair system", ...json(UnitsSchema) };
+const UNITS = { description: "The units a place holds of a hair system or a tool", ...json(UnitsSchema) };
 
 const REFUSED = errorResponse(
-  "invalid_request: fields names consumable_code for a stock code that is not a hair system",
+  "invalid_request: fields names consumable_code for a stock code that is neither a hair system nor a tool",
 );
 /** A place outside the caller's cities, as anything elsewhere is. */
 const ELSEWHERE = errorResponse("not_found: a place outside the caller's cities");
@@ -59,7 +59,7 @@ const ELSEWHERE = errorResponse("not_found: a place outside the caller's cities"
 const unitsRoute = opsRoute({
   method: "get",
   path: "/api/stock/units",
-  summary: "The units a place holds of a hair system, and how many pieces it holds unlabelled",
+  summary: "The units a place holds of a hair system or a tool, and how many pieces it holds unlabelled",
   request: { query: z.object({ consumable_code: Code, place_id: PlaceId }) },
   responses: { 200: UNITS, 400: REFUSED, 404: ELSEWHERE },
 });
@@ -144,14 +144,14 @@ const unitRoute = opsRoute({
   },
 });
 
-/** The fields refused: a stock code that is not a hair system, or a place out of reach. Else the product. */
-async function hairSystemAt(
+/** The fields refused: a stock code whose pieces take no label, or a place out of reach. Else what they are labelled as. */
+async function labelledAt(
   c: Context<AppEnv>,
   code: string,
   place: string,
 ): Promise<{ readonly ok: true; readonly product: string } | Refusal<"not_found" | "invalid_request">> {
   if (!isPlaceWithin(await placesWithin(c.env.DB, await routeReach(c)), place)) return refusal("not_found");
-  const product = await hairSystemProduct(c.env.DB, code);
+  const product = await labelledAs(c.env.DB, code);
   return product === null ? refusal("invalid_request", ["consumable_code"]) : { ok: true, product };
 }
 
@@ -174,14 +174,14 @@ async function unitsAnswer(c: Context<AppEnv>, code: string, place: string) {
 export function registerOpsStockUnits(app: App): void {
   app.openapi(unitsRoute, async (c) => {
     const query = c.req.valid("query");
-    const found = await hairSystemAt(c, query.consumable_code, query.place_id);
+    const found = await labelledAt(c, query.consumable_code, query.place_id);
     if (!found.ok) return refuse(c, found.code, found.fields);
     return c.json(await unitsAnswer(c, query.consumable_code, query.place_id), 200);
   });
 
   app.openapi(labelRoute, async (c) => {
     const body = c.req.valid("json");
-    const found = await hairSystemAt(c, body.consumable_code, body.place_id);
+    const found = await labelledAt(c, body.consumable_code, body.place_id);
     if (!found.ok) return refuse(c, found.code, found.fields);
     const now = c.var.deps.now();
     const audit = auditStatement(

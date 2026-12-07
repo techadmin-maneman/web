@@ -1,0 +1,18 @@
+/* A tool's record (./ToolDrawer.tsx): beneath its values, what happened to it. */
+
+.history {
+  margin-top: var(--sp-24);
+}
+
+/* Its history not read: in line with the values above. */
+.unread {
+  padding-inline: var(--state-inset);
+}
+
+/* What moving or losing one asks, in the drawer's foot in place of its actions. */
+.asking {
+  display: grid;
+  flex: 1;
+  gap: var(--sp-8);
+  min-width: 0;
+}

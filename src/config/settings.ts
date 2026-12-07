@@ -136,9 +136,10 @@ export interface ZohoBooksSettings {
   readonly itemPush: boolean;
   /**
    * The accounts a receipt's bill posts to (src/domain/books/books-bills.ts): a hair system's lines to Cost of Goods
-   * Sold, a consumable's to Raw Materials and Consumables. Null while either is unset, and no bill is made.
+   * Sold, a consumable's to Raw Materials and Consumables, a tool's to Furniture and Equipment, a fixed asset. Null while
+   * any is unset, and no bill is made.
    */
-  readonly billAccounts: { readonly hairSystems: string; readonly consumables: string } | null;
+  readonly billAccounts: { readonly hairSystems: string; readonly consumables: string; readonly tools: string } | null;
 }
 
 /** Razorpay (docs/decisions/0044-payments-mirror.md). */

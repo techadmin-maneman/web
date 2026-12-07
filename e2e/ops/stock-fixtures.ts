@@ -19,8 +19,8 @@ export async function open(page: Page, extra: Answers = {}): Promise<void> {
 export const viewTabs = (page: Page) => page.getByRole("navigation", { name: stock.title, exact: true });
 export const showView = (page: Page, name: string) => viewTabs(page).getByRole("link", { name, exact: true }).click();
 
-export const posted = (page: Page, path: string) =>
-  page.waitForRequest((request) => request.url().endsWith(path) && request.method() === "POST");
+export const posted = (page: Page, path: string, method = "POST") =>
+  page.waitForRequest((request) => request.url().endsWith(path) && request.method() === method);
 
 /** The form that records a movement, opened from the page's head. */
 export async function recording(page: Page) {

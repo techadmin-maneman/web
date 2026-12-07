@@ -19,7 +19,7 @@ import { markDatabase, NOW } from "../helpers.ts";
 import { working, type Working } from "../job-fixtures.ts";
 import { optionsFor } from "./books-sync-fixtures.ts";
 
-const ACCOUNTS = { hairSystems: "acc-cogs", consumables: "acc-raw" };
+const ACCOUNTS = { hairSystems: "acc-cogs", consumables: "acc-raw", tools: "acc-tools" };
 
 let job: Working;
 let told: string[];

@@ -84,7 +84,14 @@ describe("the views of Tasks", () => {
       task: {
         ...task("4", "", "2027-09-25T18:30:00.000Z"),
         person: null,
-        facts: { group: "kit_request", technician: "Sameer Bhatt", items: [] },
+        facts: {
+          group: "kit_request",
+          technician_id: "t-sameer",
+          technician: "Sameer Bhatt",
+          reason: null,
+          note: null,
+          items: [],
+        },
       },
       owner: null,
     };

@@ -86,6 +86,8 @@ interface WeekNeed {
   readonly code: string;
   readonly name: string;
   readonly unit: string;
+  readonly sku: string;
+  readonly skuSize: number;
   readonly need: number;
 }
 
@@ -95,7 +97,7 @@ export interface WeekAhead extends WeekNeed {
 }
 
 /**
- * The technician's own week ahead, for their Kit screen and an ask of ops: each consumable their visits booked from
+ * The technician's own week ahead, for their Kit screen: each consumable their visits booked from
  * today to six days on are expected to use, against what their kit holds of it fit to use, as the kit's own view counts
  * it (usableOf). Hair systems are left to the evening's check, as above.
  */
@@ -115,13 +117,14 @@ export async function weekAheadOf(
 async function weekNeedOf(db: D1Database, kit: string, today: string): Promise<WeekNeed[]> {
   const { results } = await db
     .prepare(
-      `SELECT u.consumable_code AS code, c.name, c.unit, SUM(u.quantity) AS need
+      `SELECT u.consumable_code AS code, c.name, c.unit, COALESCE(c.sku, c.unit) AS sku, c.sku_size AS skuSize,
+           SUM(u.quantity) AS need
          FROM appointments a INDEXED BY appointments_by_technician
          JOIN consumable_usage u ON u.visit_type = a.type AND u.tier = ${tierOf("a.tier")}
          JOIN consumables c ON c.code = u.consumable_code
         WHERE a.technician_id = ?3 AND ${bookedAhead("a")}
           AND NOT EXISTS (SELECT 1 FROM hair_systems h WHERE h.code = u.consumable_code)
-        GROUP BY u.consumable_code, c.name, c.unit
+        GROUP BY u.consumable_code, c.name, c.unit, c.sku, c.sku_size
         ORDER BY c.name COLLATE NOCASE`,
     )
     .bind(
@@ -174,8 +177,7 @@ async function piecesNeeded(db: D1Database, fits: readonly FitBooked[]): Promise
 /**
  * The technician's week ahead beyond consumables, for their Kit screen: how many visits are booked from today to six
  * days on, and for each product the pieces their first fits and replacements need, against the pieces of it the kit
- * holds fit to use. Shown only: an ask of ops stays with consumables, as the evening's
- * check, above, fits pieces to each client.
+ * holds fit to use. Shown only: the evening's check, above, fits pieces to each client.
  */
 export async function weekVisitsOf(
   db: D1Database,

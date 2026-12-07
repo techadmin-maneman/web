@@ -57,6 +57,18 @@
   line-height: var(--lh-145);
 }
 
+/* That a write went through, at its section's gutter; it takes the keyboard without an edge, as a heading does. */
+.done {
+  margin: var(--sp-12) 0 0;
+  font-size: var(--fs-15);
+  line-height: var(--lh-145);
+}
+
+.done:focus,
+.list:focus {
+  outline: none;
+}
+
 /* The forecast: the item's name, then need, have and how it stands, the figures lined up at the right. */
 .forecast {
   width: 100%;
@@ -218,6 +230,68 @@
   gap: var(--sp-12);
   align-items: center;
   justify-content: space-between;
+}
+
+/* An item and what is said or set of it at its end: beneath it where larger text leaves its name no room. */
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-4) var(--sp-12);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.what {
+  flex: 1 1 var(--tech-count-label);
+}
+
+.marks {
+  display: flex;
+  flex-shrink: 0;
+  gap: var(--sp-12);
+  align-items: center;
+}
+
+/* How many came of a line marked, beneath it. */
+.beneath {
+  display: flex;
+  gap: var(--sp-12);
+  align-items: center;
+  justify-content: space-between;
+  margin-top: var(--sp-12);
+}
+
+/* A request for items: its boxes at the prototype's 48 px, their words 15 px, as Leave's are. */
+.request {
+  --field-height: var(--tech-min);
+  --field-text: var(--fs-15);
+}
+
+.words {
+  padding: var(--sp-16) var(--screen-gutter) 0;
+}
+
+/* What is left of an item, its box as wide as the stepper over it. */
+.left {
+  display: grid;
+  grid-template-columns: 1fr calc(2 * var(--tap) + var(--sp-48) + 2 * var(--sp-4));
+  gap: var(--sp-4) var(--sp-12);
+  align-items: center;
+  margin-top: var(--sp-12);
+}
+
+.leftLabel {
+  font-size: var(--fs-15);
+  color: var(--ui-text);
+}
+
+.leftBox {
+  margin-top: 0;
+  text-align: center;
+}
+
+.leftError {
+  grid-column: 1 / -1;
 }
 
 .reach {

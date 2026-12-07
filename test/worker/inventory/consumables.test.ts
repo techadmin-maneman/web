@@ -79,6 +79,7 @@ describe("the catalogue", () => {
         code: "tape_strips",
         name: "Tape strips",
         unit: "strip",
+        tool: false,
         sku: "strip",
         sku_size: 1,
         sku_cost: 1200,

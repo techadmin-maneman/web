@@ -4,7 +4,6 @@
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
-import { TextButton } from "@maneman/ui/TextLink";
 import { Field, Select, TextInput } from "@maneman/ui/Field";
 import { Note } from "@maneman/ui/Note";
 import { boxError, type Failure } from "@maneman/web-kit/refusal";
@@ -13,7 +12,7 @@ import { inCurrency } from "@maneman/web-kit/money";
 import { gstOn } from "@rules/config/gst.ts";
 import { useState } from "react";
 import { purchasing as copy } from "../content/purchasing.ts";
-import { notWhole } from "../lib/whole.ts";
+import { ItemLine } from "../lib/ItemLine.tsx";
 import form from "@maneman/ui/forms.module.css";
 import { classes } from "@maneman/ui/classes";
 import type { Orders } from "./types.ts";
@@ -32,46 +31,6 @@ const WHOLE = /^\d{1,7}$/;
 
 /** How many times over Settings' cost a supplier's price must be to be questioned. */
 const FAR_ABOVE = 5;
-
-/** How many of a line's SKUs, with its least and its price beneath, and the line's removal. */
-function QuantityBox(props: {
-  label: string;
-  hint: string | undefined;
-  value: string;
-  onChange: (quantity: string) => void;
-  removeLabel: string;
-  onRemove: () => void;
-}) {
-  return (
-    <div className={styles.quantity}>
-      <Field label={props.label} hint={props.hint} className={form.field} error={notWhole(props.value)}>
-        {(control) => (
-          <TextInput
-            {...control}
-            width="figure"
-            inputMode="numeric"
-            maxLength={7}
-            value={props.value}
-            onChange={(event) => {
-              props.onChange(event.target.value);
-            }}
-          />
-        )}
-      </Field>
-      <span className={styles.remove}>
-        <TextButton
-          icon={ACTION_ICONS.trash}
-          compact
-          tone="danger"
-          aria-label={props.removeLabel}
-          onClick={props.onRemove}
-        >
-          {copy.draft.remove}
-        </TextButton>
-      </span>
-    </div>
-  );
-}
 
 function LineBoxes(props: {
   line: Line;
@@ -97,35 +56,23 @@ function LineBoxes(props: {
       ? undefined
       : copy.draft.minimum(item.minimum_order, item.pack_size, sku, inCurrency(item.unit_price, currency));
   return (
-    <div className={styles.line}>
-      <Field label={copy.draft.item} className={form.field}>
-        {(control) => (
-          <Select
-            {...control}
-            width="choice"
-            value={line.code}
-            onChange={(event) => {
-              props.onLine({ ...line, code: event.target.value });
-            }}
-          >
-            {items.map((each) => (
-              <option key={each.consumable_code} value={each.consumable_code}>
-                {named(each.consumable_code)}
-              </option>
-            ))}
-          </Select>
-        )}
-      </Field>
-      <QuantityBox
-        label={copy.draft.quantity(sku)}
-        hint={minimum}
-        value={line.quantity}
-        onChange={(quantity) => {
-          props.onLine({ ...line, quantity });
-        }}
-        removeLabel={copy.draft.removeLine(named(line.code))}
-        onRemove={props.onRemove}
-      />
+    <ItemLine
+      words={copy.draft}
+      items={items.map((each) => [each.consumable_code, named(each.consumable_code)] as const)}
+      code={line.code}
+      onCode={(code) => {
+        props.onLine({ ...line, code });
+      }}
+      label={copy.draft.quantity(sku)}
+      hint={minimum}
+      maxLength={7}
+      quantity={line.quantity}
+      onQuantity={(quantity) => {
+        props.onLine({ ...line, quantity });
+      }}
+      removeLabel={copy.draft.removeLine(named(line.code))}
+      onRemove={props.onRemove}
+    >
       {questioned && (
         <Refusal
           className={form.error}
@@ -137,7 +84,7 @@ function LineBoxes(props: {
           )}
         />
       )}
-    </div>
+    </ItemLine>
   );
 }
 

@@ -47,6 +47,7 @@ function alertOf(fields: Partial<Alert>): Alert {
     drive_minutes: 18,
     finish_by: null,
     jobs: null,
+    note: null,
     navigate: null,
     ...fields,
   };

@@ -41,6 +41,10 @@ export function clearTester(technicianIds: readonly string[], personIds: readonl
     `DELETE FROM visit_positions WHERE technician_id IN (${ids});`,
     `DELETE FROM sos_alerts WHERE technician_id IN (${ids});`,
     `DELETE FROM kit_requests WHERE technician_id IN (${ids});`,
+    // What they were sent (docs/decisions/0374-tools-and-kits.md), which the stock's own transfers name.
+    `UPDATE stock_transfers SET delivery_id = NULL WHERE delivery_id IN
+       (SELECT id FROM kit_deliveries WHERE technician_id IN (${ids}));`,
+    `DELETE FROM kit_deliveries WHERE technician_id IN (${ids});`,
     `DELETE FROM reschedule_requests WHERE technician_id IN (${ids});`,
     // Their alerts, written by the cron and by ops' changes to the jobs (docs/decisions/0250-guides-and-alerts.md).
     `DELETE FROM tech_alerts WHERE technician_id IN (${ids})

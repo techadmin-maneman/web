@@ -84,6 +84,7 @@ test("says how many of a place's hair systems are reserved for a client's custom
     code: "hs-natural-9x7",
     name: "Natural 9 x 7",
     unit: "piece",
+    tool: false,
     sku: "piece",
     sku_size: 1,
     retired: false,

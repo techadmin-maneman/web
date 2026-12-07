@@ -93,6 +93,11 @@ a.subject {
   align-self: stretch;
 }
 
+/* The items a technician asked for, across the drawer. */
+.request {
+  align-self: stretch;
+}
+
 /* A task's drawer's foot: taking it, giving it or closing it, a form opening beneath; the step that settles it, right. */
 .foot {
   display: flex;

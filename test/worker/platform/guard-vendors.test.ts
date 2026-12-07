@@ -95,13 +95,16 @@ describe("validateStaticConfig: Zoho Books", () => {
     ]);
   });
 
-  it("reads the two accounts a bill posts to only when both are set", () => {
+  it("reads the accounts a bill posts to only when all three are set", () => {
     const one = { ...stagingBase, BOOKS_BILL_HAIR_SYSTEMS_ACCOUNT: "acct-1" };
     expect(validateStaticConfig(one).settings.zohoBooks?.billAccounts).toBeNull();
-    const both = { ...one, BOOKS_BILL_CONSUMABLES_ACCOUNT: "acct-2" };
-    expect(validateStaticConfig(both).settings.zohoBooks?.billAccounts).toEqual({
+    const two = { ...one, BOOKS_BILL_CONSUMABLES_ACCOUNT: "acct-2" };
+    expect(validateStaticConfig(two).settings.zohoBooks?.billAccounts).toBeNull();
+    const all = { ...two, BOOKS_BILL_TOOLS_ACCOUNT: "acct-3" };
+    expect(validateStaticConfig(all).settings.zohoBooks?.billAccounts).toEqual({
       hairSystems: "acct-1",
       consumables: "acct-2",
+      tools: "acct-3",
     });
   });
 

@@ -28,7 +28,8 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 | A fit's sign-off | `fit_sign_offs` | A sign-off asked, flagged or signed since is lost, and a fit closed since reads as closed without one; one declined since is gone from the Tasks board | Nothing to redo for a fit already closed: its job's outcome stands. Ask ops to note on the visit any sign-off since `<T>` the client remembers |
 | A client's ask for a hair system made to order | `made_to_order_asks` | An ask made since is gone from the Tasks board, and one closed since is open on it again | The client's next look at the made-to-order step asks again; close again any ask ordered since `<T>`, and ask Care to message any client who asked since |
 | A client's rating of a visit | `visit_ratings` | A rating given since is lost: the visit asks for one again, and a low one since is gone from the Tasks board | Nothing to redo: a client who rated since may rate again; ask Care to call any client whose low rating they saw since `<T>` |
-| A technician's asks of ops: kit, and a visit to move | `kit_requests`, `reschedule_requests` | An ask made since is lost, and one ops settled since is open again on the Tasks board | Closing again on the Tasks board what was settled since `<T>`; the technician asks again for anything lost |
+| A technician's asks of ops: items, and a visit to move | `kit_requests`, `reschedule_requests` | An ask made since is lost, and one ops settled since is open again on the Tasks board | Closing again on the Tasks board what was settled since `<T>`; the technician asks again for anything lost |
+| Kit templates | `kit_templates`, `kit_template_lines` | A template added since is gone, and one changed or deleted since is as it was | Making the changes again on the console's Kit templates page |
 | A client's alerts in their app, Care's lead alerts, and the browsers that take their pushes | `client_app_alerts`, `client_push_subscriptions`, `staff_push_subscriptions`, `lead_alert_pushes` | An alert written since is gone from the inbox, and one read since is new again; a browser that allowed pushes since takes none | Nothing: the messages since stay in WhatsApp, and each app or console subscribes on opening |
 | A technician's alerts, the kinds they turned off, and the phones that take their pushes | `tech_alerts`, `tech_alert_kinds_off`, `push_subscriptions` | An alert written since is gone from the inbox, and one read since is new again; a kind turned off since is on, and a phone that allowed pushes since takes none | Nothing: the cron writes the day's alerts again as they fall due, a kind is turned off again in Alerts, and the phone subscribes again when the app next opens |
 | Number changes, deletion requests, grievances | `number_change_requests`, `people`, `deletion_requests`, `grievances` | A client's new number stops working; a request, or its answer, is lost | Deciding each again in the console |
@@ -40,7 +41,7 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 | Technicians' steps, pieces and photographs | `job_events`, `checkins`, `visit_outcomes`, `consumables_used`, `consumable_shortfalls`, `no_show_cases`, `no_show_disputes`, `no_show_refunds`, `pieces`, `photos`, `photo_sets` | Steps, check-ins, outcomes, pieces fitted, no-shows, disputes and the refunds they owe since are lost; a photograph's file is kept with no row | The rows since `<T>` |
 | Hair profiles | `hair_profiles` | A profile recorded since is lost, and one an erasure blanked since is whole again | Adding the rows since `<T>`: they are only ever added. Erasing again blanks the rest |
 | Purchase orders | `purchase_orders`, `po_lines`, `receipts`, `receipt_lines`, `supplier_claims`, `custom_orders` | An order drafted since is gone, one approved, sent, received or cancelled since goes back to where it stood, a receipt since is lost with the stock it brought, and a claim or custom order since is gone or back at its earlier step | Adding the rows since `<T>`, and each order's, claim's and custom order's state from the audit log and Razorpay |
-| Stock | `stock_movements`, `stock_places`, `stock_lots`, `stock_lot_moves`, `stock_transfers`, `stock_units`, `stock_unit_events`, `piece_returns` | A delivery, transfer, count or loss recorded since, or a job's use, is lost, so what each place holds is wrong; a hub or stockroom added or changed since goes back, and each piece is where it was | Adding the rows since `<T>`, and setting each unit where its latest line of history puts it |
+| Stock | `stock_movements`, `stock_places`, `stock_lots`, `stock_lot_moves`, `kit_deliveries`, `stock_transfers`, `stock_units`, `stock_unit_events`, `piece_returns` | A delivery, transfer, count or loss recorded since, or a job's use, is lost, so what each place holds is wrong; a hub or stockroom added or changed since goes back, and each piece is where it was | Adding the rows since `<T>`, and setting each unit where its latest line of history puts it |
 | Where clients came from, and what Google and Meta were told | `visitors`, `touches`, `person_attribution`, `conversions`, `retarget_signals`, `audience_members` | A visit, chat or call since is not put down to its channel, what a client told ops is gone, a conversion or a look shared since is never sent, and a client fitted since joins no list of our clients | Adding the touches, conversions, looks shared and list members since `<T>` from the copy, then bringing each person's attribution up to date from their touches |
 | Referrals and credits | `referral_codes`, `referral_attributions`, `credit_ledger`, `waitlist_entries`, `referral_channels`, `channel_attributions`, `partner_payouts`, `spend_entries`, `campaign_links` | A credit, a grant, a partner, a partner's payment, an entry of spend, a campaign link or a place on a waitlist disappears | The rows since `<T>`. `credit_ledger` is only ever added to |
 | Ops' settings and what we sell | `ops_settings`, `price_book`, `po_letterhead`, `standard_costs`, `targets`, `services`, `packages`, `slot_times`, `serviceable_pincodes`, `technician_leave`, `leave_requests`, `technician_hours`, `visit_blackouts`, `city_blackouts`, `cities`, `city_prices`, `city_settings`, `gst_registrations`, `zones`, `consumables`, `hair_systems`, `consumable_usage`, `suppliers`, `supplier_items`, `qc_points`, `checklist_items`, `partial_reasons`, `lost_reasons`, `not_fitted_reasons`, `failure_reasons`, `pay_grades`, `visit_pay_rates`, `word_versions`, `site_word_publishes` | A price, package, service, rule, area, day's times, day off, consumable, supplier, job-sheet list, pay rate or wording set since goes back | Setting it again in the console, which audits it |
@@ -138,7 +139,10 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 - [hr_sync_marks](#hr_sync_marks): How far the hourly Frappe HR pass has read each kind of change it applies (docs/hr).
 - [idempotency](#idempotency): The stored answer to each `Idempotency-Key`, so a request sent again gets its first answer (ADR 0011).
 - [job_events](#job_events): The technician app's writes, each once by the ID the phone gave it, and whether it has reached FSM (ADR 0038, ADR 0065).
-- [kit_requests](#kit_requests): A technician's ask of ops for what their kit is short of over the next seven days, by the job sheet's counts, open until ops settle it (ADR 0249).
+- [kit_deliveries](#kit_deliveries): Each sending to a technician: their kit, once, when they join, and items after; its items are stock_transfers rows (ADR 0374).
+- [kit_requests](#kit_requests): A technician's request of ops for items, with why, open until ops send or decline it or they take it back (ADR 0249, ADR 0374).
+- [kit_template_lines](#kit_template_lines): Each tool and consumable a kit template holds, in SKUs (ADR 0374).
+- [kit_templates](#kit_templates): What fills a technician's kit in one go, by name, such as one for each clipper (ADR 0374).
 - [last_visits](#last_visits): Each client's last first fit, service or replacement done, and last consultation done, kept from the view `last_visits_now` by each write that changes their visits (src/domain/visits/visit-upkeep.ts); the Tasks board's At-risk client and First fit to book read it (ADR 0086), the second along `last_visits_unfitted`, the clients not fitted since their consultation.
 - [lead_alert_pushes](#lead_alert_pushes): Each lead's wait already pushed to Care on shift, kept a week, so a lead is pushed once (ADR 0323).
 - [leads](#leads): Each booking, waitlist sign-up and try-on claim as the CRM receives it, and whether it has reached the CRM and FSM (ADR 0011, ADR 0012).
@@ -236,7 +240,7 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 - [task_snoozes](#task_snoozes): A task on the Tasks board snoozed until a moment, off the board and its counts until then, by the task's group, its row's id and its episode (ADR 0303).
 - [task_spans](#task_spans): Each task the Tasks board has held, by its group, row and episode: the client's city, when it opened and the night it was first found gone, from which the reporting copy counts Care cases (ADR 0147).
 - [tech_alert_kinds_off](#tech_alert_kinds_off): The kinds of alert a technician turned off; every kind is on until then (ADR 0250).
-- [tech_alerts](#tech_alerts): A technician's alerts, the inbox the phone reads over the last seven days: time to leave, the day ahead, a job moved, called off or given to another, and running over; when each was pushed and read (ADR 0250).
+- [tech_alerts](#tech_alerts): A technician's alerts, the inbox the phone reads over the last seven days: time to leave, the day ahead, a job moved, called off or given to another, running over, and a kit or items sent or a request declined; when each was pushed and read (ADR 0250, ADR 0374).
 - [technician_devices](#technician_devices): The phones technicians work from, each bound to a session and revocable by ops (ADR 0052).
 - [technician_grades](#technician_grades): A technician's pay grade from a day on, so each visit is paid on the grade held on its day (ADR 0311).
 - [technician_hours](#technician_hours): A technician's own week: a row for each day they work, with its hours. One with no rows works their city's hours every day (ADR 0210).
@@ -950,7 +954,7 @@ Made by `0049_consumables_and_stock.sql`.
 
 The consumables ops keep: name, unit, SKU, what one costs, the reorder levels, the day it is retired from, and FSM's part for it (ADR 0087).
 
-Made by `0049_consumables_and_stock.sql`; changed by `0135_stock_lots.sql`, `0154_cycle_counts.sql`, `0166_store_reorder_levels.sql`, `0263_skus_and_supplier_gst.sql`.
+Made by `0049_consumables_and_stock.sql`; changed by `0135_stock_lots.sql`, `0154_cycle_counts.sql`, `0166_store_reorder_levels.sql`, `0263_skus_and_supplier_gst.sql`, `0264_tools_and_kits.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -972,6 +976,7 @@ Made by `0049_consumables_and_stock.sql`; changed by `0135_stock_lots.sql`, `015
 | `sku` | TEXT | yes |  |  | What a consumable is bought and sent in, and the GST suppliers charge (docs/decisions/0372-skus-and-supplier-gst.md). sku names one SKU ("bottle"; NULL, its unit), sku_size says how many units it holds, and sku_cost_paise what one costs us (NULL, its units at unit_cost). A supplier's price and an order's line are per SKU, before GST; stock, use and reorder levels stay in the unit. |
 | `sku_size` | INTEGER | no | `1` |  |  |
 | `sku_cost_paise` | INTEGER | yes |  |  |  |
+| `tool` | INTEGER | no | `0` |  | A tool is a stock code too, each piece of it a unit labelled T-0001, as a hair system's pieces are. |
 
 Indexes:
 
@@ -1923,11 +1928,33 @@ Indexes:
 - `job_events_unwritten`: on (`fsm_write_state`, `received_at`)
 - A `UNIQUE` constraint: unique on (`appointment_id`, `event_id`)
 
+## kit_deliveries
+
+Each sending to a technician: their kit, once, when they join, and items after; its items are stock_transfers rows (ADR 0374).
+
+Made by `0264_tools_and_kits.sql`.
+
+| Column | Type | May be empty | Default | Key | What it holds |
+| --- | --- | --- | --- | --- | --- |
+| `id` | TEXT | no |  | primary key | Made by the console, so a send tried again is sent once. |
+| `technician_id` | TEXT | no |  | → `technicians.id` |  |
+| `kind` | TEXT | no |  |  |  |
+| `template_id` | TEXT | yes |  |  | The template a kit was filled from, and its name then: it can be renamed or deleted after. |
+| `template_name` | TEXT | yes |  |  |  |
+| `from_place` | TEXT | no |  | → `stock_places.id` |  |
+| `sent_by` | TEXT | no |  |  |  |
+| `sent_at` | TEXT | no |  |  |  |
+| `token` | TEXT | no |  |  | The sending request's own token, which the rows written with it test for. |
+
+Indexes:
+
+- `kit_deliveries_by_technician`: on (`technician_id`, `sent_at`)
+
 ## kit_requests
 
-A technician's ask of ops for what their kit is short of over the next seven days, by the job sheet's counts, open until ops settle it (ADR 0249).
+A technician's request of ops for items, with why, open until ops send or decline it or they take it back (ADR 0249, ADR 0374).
 
-Made by `0208_kit_and_reschedule_requests.sql`.
+Made by `0208_kit_and_reschedule_requests.sql`; changed by `0264_tools_and_kits.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -1936,10 +1963,48 @@ Made by `0208_kit_and_reschedule_requests.sql`.
 | `items` | TEXT | no |  |  | What the kit was short of when asked: [{ "code", "quantity" }], by the job sheet's counts. |
 | `requested_at` | TEXT | no |  |  |  |
 | `settled_at` | TEXT | yes |  |  |  |
+| `reason` | TEXT | yes |  |  | Why the technician asked, in their words too, and what came of it: NULL while open, and for one closed before. |
+| `note` | TEXT | yes |  |  |  |
+| `outcome` | TEXT | yes |  |  |  |
+| `declined_reason` | TEXT | yes |  |  |  |
 
 Indexes:
 
 - `kit_requests_open`: unique on (`technician_id`), where `settled_at IS NULL`
+- `kit_requests_used_extra`: on (`requested_at`), where `reason = 'used_extra'`
+
+## kit_template_lines
+
+Each tool and consumable a kit template holds, in SKUs (ADR 0374).
+
+Made by `0264_tools_and_kits.sql`.
+
+| Column | Type | May be empty | Default | Key | What it holds |
+| --- | --- | --- | --- | --- | --- |
+| `template_id` | TEXT | no |  | primary key; → `kit_templates.id` |  |
+| `consumable_code` | TEXT | no |  | primary key; → `consumables.code` |  |
+| `quantity` | INTEGER | no |  |  | In SKUs. |
+
+Indexes:
+
+- `kit_template_lines_by_item`: on (`consumable_code`)
+
+## kit_templates
+
+What fills a technician's kit in one go, by name, such as one for each clipper (ADR 0374).
+
+Made by `0264_tools_and_kits.sql`.
+
+| Column | Type | May be empty | Default | Key | What it holds |
+| --- | --- | --- | --- | --- | --- |
+| `id` | TEXT | no |  | primary key |  |
+| `name` | TEXT | no |  |  |  |
+| `created_at` | TEXT | no |  |  |  |
+| `updated_at` | TEXT | no |  |  |  |
+
+Indexes:
+
+- `kit_templates_name`: unique on (`name`)
 
 ## last_visits
 
@@ -3903,7 +3968,7 @@ Indexes:
 
 Each transfer sent to a warehouse, a hub or a stockroom: what left, from where, to where, and whether it arrived, in full or short, or was sent back (ADR 0158).
 
-Made by `0136_stock_transfers.sql`.
+Made by `0136_stock_transfers.sql`; changed by `0264_tools_and_kits.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -3920,10 +3985,14 @@ Made by `0136_stock_transfers.sql`.
 | `settled_by` | TEXT | yes |  |  |  |
 | `settled_at` | TEXT | yes |  |  |  |
 | `settlement_id` | TEXT | yes |  |  | The settling request's own token, which the rows written with the settlement test for. |
+| `delivery_id` | TEXT | yes |  | → `kit_deliveries.id` |  |
+| `shortfall` | TEXT | yes |  |  | What its technician marked not received: open until ops find it back in the warehouse, or lost. |
 
 Indexes:
 
+- `stock_transfers_by_delivery`: on (`delivery_id`), where `delivery_id IS NOT NULL`
 - `stock_transfers_in_transit`: on (`sent_at`), where `state = 'in_transit'`
+- `stock_transfers_short`: on (`to_place`), where `shortfall = 'open'`
 
 ## stock_unit_events
 
@@ -3951,7 +4020,7 @@ Indexes:
 
 Each hair system piece labelled: its label, stock code and lot, and where it is now, held at a place, in transit, fitted or gone (ADR 0161).
 
-Made by `0138_stock_units.sql`; changed by `0148_custom_reservations.sql`, `0155_recalls.sql`, `0232_made_to_order_task_indexes.sql`.
+Made by `0138_stock_units.sql`; changed by `0148_custom_reservations.sql`, `0155_recalls.sql`, `0232_made_to_order_task_indexes.sql`, `0264_tools_and_kits.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -3967,16 +4036,23 @@ Made by `0138_stock_units.sql`; changed by `0148_custom_reservations.sql`, `0155
 | `labelled_at` | TEXT | no |  |  |  |
 | `moved_at` | TEXT | no |  |  |  |
 | `custom_order_id` | TEXT | yes |  | → `custom_orders.id` | A custom order's piece reserved to its client (docs/decisions/0175-custom-pieces-reserved.md): the unit a receipt of its order's line labels names the custom order, and never joins free stock. |
+| `cost_paise` | INTEGER | yes |  |  | A tool's own: what it cost (NULL, what its item costs) and India's date it was bought (NULL, the day it was labelled); since when it is in repair; when its technician last said they have it, and since when that they do not. |
+| `bought_on` | TEXT | yes |  |  |  |
+| `repair_since` | TEXT | yes |  |  |  |
+| `checked_at` | TEXT | yes |  |  |  |
+| `missed_at` | TEXT | yes |  |  |  |
 
 Indexes:
 
 - A `UNIQUE` constraint: unique on (`code`)
 - A `UNIQUE` constraint: unique on (`serial`)
+- `stock_units_by_item`: on (`consumable_code`)
 - `stock_units_by_lot`: on (`lot_id`), where `lot_id IS NOT NULL`
 - `stock_units_by_transfer`: on (`transfer_id`), where `transfer_id IS NOT NULL`
 - `stock_units_by_visit`: on (`appointment_id`), where `appointment_id IS NOT NULL`
 - `stock_units_custom_held`: on (`custom_order_id`), where `state = 'held' AND custom_order_id IS NOT NULL`
 - `stock_units_held`: on (`place`, `consumable_code`), where `state = 'held'`
+- `stock_units_missed`: on (`place`), where `missed_at IS NOT NULL`
 - `stock_units_reserved`: on (`custom_order_id`), where `custom_order_id IS NOT NULL`
 
 ## storage_meter
@@ -4203,27 +4279,28 @@ Made by `0209_tech_alerts.sql`.
 
 ## tech_alerts
 
-A technician's alerts, the inbox the phone reads over the last seven days: time to leave, the day ahead, a job moved, called off or given to another, and running over; when each was pushed and read (ADR 0250).
+A technician's alerts, the inbox the phone reads over the last seven days: time to leave, the day ahead, a job moved, called off or given to another, running over, and a kit or items sent or a request declined; when each was pushed and read (ADR 0250, ADR 0374).
 
-Made by `0209_tech_alerts.sql`.
+Made by `0209_tech_alerts.sql`; changed by `0265_kit_alerts.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
 | `id` | TEXT | no |  | primary key |  |
 | `technician_id` | TEXT | no |  | → `technicians.id` |  |
 | `kind` | TEXT | no |  |  |  |
-| `appointment_id` | TEXT | yes |  | → `appointments.id` | The job it is about: for the day ahead, the day's first. |
-| `date` | TEXT | no |  |  | India's date the alert is for: the job's day, or the day ahead's. |
+| `appointment_id` | TEXT | yes |  | → `appointments.id` | The job it is about: for the day ahead, the day's first; NULL for the kit's. |
+| `date` | TEXT | no |  |  | India's date the alert is for: the job's day, the day ahead's, or the day the kit's was sent. |
 | `starts_at` | TEXT | yes |  |  | The job's start, or the day ahead's first; and a moved job's start before the move. |
 | `was_starts_at` | TEXT | yes |  |  |  |
 | `leave_by` | TEXT | yes |  |  | Time to leave: when to set off, and the drive. |
 | `drive_minutes` | INTEGER | yes |  |  |  |
 | `finish_by` | TEXT | yes |  |  | Running over: when the job under way must be done to reach this one on time. |
 | `jobs` | INTEGER | yes |  |  | The day ahead: how many jobs it holds. |
-| `once_key` | TEXT | no |  |  | One alert of a kind for a job, a day, or a move to a time. |
+| `once_key` | TEXT | no |  |  | One alert of a kind for a job, a day, a move to a time, a delivery or a request. |
 | `sent_at` | TEXT | no |  |  |  |
 | `pushed_at` | TEXT | yes |  |  | When the push went; NULL while it is to go. |
 | `read_at` | TEXT | yes |  |  |  |
+| `note` | TEXT | yes |  |  | A request declined: why, in ops' words. |
 
 Indexes:
 

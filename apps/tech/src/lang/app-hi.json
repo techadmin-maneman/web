@@ -200,7 +200,6 @@
     "Nothing more can be sent for it.": "इसके लिए अब और कुछ नहीं भेजा जा सकता।",
     "Nothing on sale yet.": "अभी बिक्री के लिए कुछ नहीं।",
     "Nothing used. Why?": "कुछ इस्तेमाल नहीं हुआ। क्यों?",
-    "Nothing’s short now.": "अभी कुछ कम नहीं।",
     "Notifications are blocked for this app in the phone’s settings.": "फ़ोन की सेटिंग्स में इस ऐप की नोटिफ़िकेशन बंद हैं।",
     "November": "नवंबर",
     "October": "अक्टूबर",
@@ -240,7 +239,6 @@
     "Replacement checklist": "रिप्लेसमेंट की चेकलिस्ट",
     "Replacement due": "रिप्लेसमेंट का समय",
     "Replacements": "रिप्लेसमेंट",
-    "Request what’s short": "जो कम है वह मँगवाएँ",
     "Retake photos": "फ़ोटो फिर से लें",
     "SOS": "SOS",
     "SOS didn’t go through. Call ops or 112 now.": "SOS नहीं गया। अभी ऑप्स को या 112 पर कॉल करें।",
@@ -295,7 +293,6 @@
     "That code no longer works. Get a new one.": "यह कोड अब नहीं चलेगा। नया कोड लें।",
     "That didn’t go through. Try again.": "नहीं हुआ। फिर से कोशिश करें।",
     "That didn’t reach ops. Call them.": "ऑप्स तक नहीं पहुँचा। उन्हें कॉल करें।",
-    "That didn’t reach ops. Try again.": "ऑप्स तक नहीं पहुँचा। फिर से कोशिश करें।",
     "That didn’t take. Try again.": "नहीं हुआ। फिर से कोशिश करें।",
     "That hair system has expired": "वह हेयर सिस्टम एक्सपायर हो चुका है",
     "That hair system isn’t this client’s": "वह हेयर सिस्टम इस क्लाइंट का नहीं है",
@@ -484,12 +481,119 @@
     "Waiting for the client to pay": "क्लाइंट के पेमेंट का इंतज़ार",
     "Waiting for ops to refund": "ऑप्स के रिफ़ंड का इंतज़ार",
     "Ends as a consultation. Ops will call to book the fit.": "कंसल्टेशन के रूप में खत्म होगा। ऑप्स फ़िट बुक करने के लिए कॉल करेंगे।",
-    "The client approves and pays in their app before you fit.": "आपके फ़िट करने से पहले क्लाइंट अपने ऐप में मंज़ूरी देकर पेमेंट करेंगे।"
+    "The client approves and pays in their app before you fit.": "आपके फ़िट करने से पहले क्लाइंट अपने ऐप में मंज़ूरी देकर पेमेंट करेंगे।",
+    "Request items": "आइटम मँगवाएँ",
+    "Tools": "टूल",
+    "Not in kit": "किट में नहीं",
+    "A whole number.": "पूरी संख्या लिखें।",
+    "Used extra": "ज़्यादा लगा",
+    "Running low": "कम हो रहा है",
+    "Spilled or broken": "गिर या टूट गया",
+    "Note (optional)": "नोट (ज़रूरी नहीं)",
+    "Pick an item": "कोई आइटम चुनें",
+    "Check what’s left": "कितना बचा है, जाँचें",
+    "Ops may have answered your last request. Check your kit, then try again.": "शायद ऑप्स ने आपकी पिछली रिक्वेस्ट का जवाब दे दिया है। अपनी किट देखें, फिर कोशिश करें।",
+    "Requested": "मँगवाया",
+    "On its way": "रास्ते में",
+    "Cancel request": "रिक्वेस्ट रद्द करें",
+    "Request cancelled.": "रिक्वेस्ट रद्द हुई।",
+    "Kit arriving": "किट आ रही है",
+    "Items arriving": "आइटम आ रहे हैं",
+    "Not received": "नहीं मिला",
+    "Undo": "वापस लें",
+    "None received": "कुछ नहीं मिला",
+    "Received.": "मिल गया।",
+    "Check tools": "टूल जाँचें",
+    "In repair": "रिपेयर में",
+    "Missing": "नहीं मिल रहा",
+    "I have it": "मेरे पास है",
+    "Tools checked.": "टूल जाँच लिए।",
+    "Your kit is on its way": "आपकी किट रास्ते में है",
+    "Items are on their way": "आइटम रास्ते में हैं",
+    "Ops declined your request": "ऑप्स ने आपकी रिक्वेस्ट मंज़ूर नहीं की",
+    "strips": "स्ट्रिप",
+    "sachets": "पाउच",
+    "wipes": "वाइप",
+    "pairs": "जोड़ी",
+    "sheets": "शीट",
+    "That didn’t reach ops. Try again.": "ऑप्स तक नहीं पहुँचा। फिर से कोशिश करें।"
   },
   "templates": {
     "{rejectBody} Fix it and tap Next.": "{rejectBody} ठीक करें और अगला दबाएँ।"
   },
   "patterns": [
+    {
+      "match": "^Received, of ([^·]+)$",
+      "hi": "$1 में से मिले"
+    },
+    {
+      "match": "^Receive all ([^·]+)$",
+      "hi": "सभी $1 लें"
+    },
+    {
+      "match": "^Receive, ([^·]+) not received$",
+      "hi": "लें, $1 नहीं मिले"
+    },
+    {
+      "match": "^([^·]+) not received$",
+      "hi": "$1 नहीं मिले"
+    },
+    {
+      "match": "^I have all ([^·]+)$",
+      "hi": "सभी $1 मेरे पास हैं"
+    },
+    {
+      "match": "^Confirm, ([^·]+) missing$",
+      "hi": "पक्का करें, $1 नहीं मिल रहे"
+    },
+    {
+      "match": "^Check by ([^·]+)$",
+      "hi": "$1 तक जाँचें"
+    },
+    {
+      "match": "^Left now, ([^·]+)$",
+      "hi": "अभी बचा, $1"
+    },
+    {
+      "match": "^([\\d.,]+) bottles?$",
+      "hi": "$1 बोतल"
+    },
+    {
+      "match": "^([\\d.,]+) packs?$",
+      "hi": "$1 पैक"
+    },
+    {
+      "match": "^([\\d.,]+) cans?$",
+      "hi": "$1 कैन"
+    },
+    {
+      "match": "^([\\d.,]+) drums?$",
+      "hi": "$1 ड्रम"
+    },
+    {
+      "match": "^([\\d.,]+) pairs?$",
+      "hi": "$1 जोड़ी"
+    },
+    {
+      "match": "^([\\d.,]+) tubes?$",
+      "hi": "$1 ट्यूब"
+    },
+    {
+      "match": "^([\\d.,]+) box(?:es)?$",
+      "hi": "$1 बॉक्स"
+    },
+    {
+      "match": "^([\\d.,]+) cans?$",
+      "hi": "$1 कैन"
+    },
+    {
+      "match": "^([\\d.,]+) pairs?$",
+      "hi": "$1 जोड़ी"
+    },
+    {
+      "match": "^([\\d.,]+) wipes?$",
+      "hi": "$1 वाइप"
+    },
     {
       "match": "^Arrive ([^·]+)$",
       "hi": "$1 के बीच पहुँचें"
@@ -1031,10 +1135,6 @@
       "hi": "भेजा: $1"
     },
     {
-      "match": "^Short ([^·]+)$",
-      "hi": "$1 कम"
-    },
-    {
       "match": "^Take ([^·]+) again$",
       "hi": "$1 फिर से लें"
     },
@@ -1237,6 +1337,18 @@
     {
       "match": "^Paid for ([^·]+)\\. Ops refund it before another is sent\\.$",
       "hi": "$1 का पेमेंट हो चुका है। दूसरा भेजने से पहले ऑप्स इसे रिफ़ंड करेंगे।"
+    },
+    {
+      "match": "^([^·]+) items?$",
+      "hi": "$1 आइटम"
+    },
+    {
+      "match": "^([^·]+) short$",
+      "hi": "$1 कम"
+    },
+    {
+      "match": "^([^·]+) \\+ ([^·]+)$",
+      "hi": "$1 + $2"
     }
   ],
   "dateTokens": {

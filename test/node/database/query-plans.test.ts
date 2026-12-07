@@ -204,7 +204,7 @@ const ALLOWED = [
   { file: "src/domain/analytics/credits.ts", sql: "FROM credit_ledger c JOIN people p ON p.id = c.person_id" },
   {
     file: "src/domain/analytics/stock.ts",
-    sql: "FROM stock_movements m LEFT JOIN technicians t ON t.id = m.technician_id",
+    sql: "FROM stock_movements m JOIN consumables c ON c.code = m.consumable_code",
   },
   { file: "src/domain/analytics/stock.ts", sql: "FROM appointments a JOIN technicians t ON t.id = a.technician_id" },
   { file: "src/domain/analytics/spend.ts", sql: "FROM partner_payouts WHERE amount > 0" },

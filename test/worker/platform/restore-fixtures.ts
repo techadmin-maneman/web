@@ -241,8 +241,14 @@ export const ROWS_AT_T: readonly string[] = [
   `INSERT INTO stock_lots (id, consumable_code, lot_code, expires_on, received_at)
      VALUES ('lot1', 'strip', 'BS-1', '2027-03-31', '${AT}')`,
   `INSERT INTO stock_lot_moves (movement_id, lot_id, place, quantity) VALUES ('sm1', 'lot1', 'central', 100)`,
-  `INSERT INTO stock_transfers (id, consumable_code, quantity, from_place, to_place, state, sent_by, sent_at)
-     VALUES ('tr1', 'strip', 10, 'central', 'central', 'in_transit', 'ops@example.com', '${AT}')`,
+  // A kit template, and what it filled for a technician (docs/decisions/0374-tools-and-kits.md).
+  `INSERT INTO kit_templates (id, name, created_at, updated_at) VALUES ('kt1', 'Standard', '${AT}', '${AT}')`,
+  `INSERT INTO kit_template_lines (template_id, consumable_code, quantity) VALUES ('kt1', 'strip', 10)`,
+  `INSERT INTO kit_deliveries (id, technician_id, kind, template_id, template_name, from_place, sent_by, sent_at, token)
+     VALUES ('kd1', 't1', 'kit', 'kt1', 'Standard', 'central', 'ops@example.com', '${AT}', 'token-1')`,
+  `INSERT INTO stock_transfers
+     (id, consumable_code, quantity, from_place, to_place, state, sent_by, sent_at, delivery_id)
+     VALUES ('tr1', 'strip', 10, 'central', 'central', 'in_transit', 'ops@example.com', '${AT}', 'kd1')`,
   `INSERT INTO stock_units (id, code, serial, consumable_code, lot_id, state, place, labelled_at, moved_at)
      VALUES ('su1', 'MM-STR-0000001-B', 1, 'strip', 'lot1', 'held', 'central', '${AT}', '${AT}')`,
   `INSERT INTO piece_returns (id, piece_code, appointment_id, technician_id, reason, returned_at)

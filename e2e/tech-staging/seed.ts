@@ -255,6 +255,10 @@ export async function clearStaging(fixture: StagingFixture): Promise<void> {
     `DELETE FROM visit_positions WHERE technician_id = ${sqlLiteral(fixture.technicianId)};`,
     `DELETE FROM sos_alerts WHERE technician_id = ${sqlLiteral(fixture.technicianId)};`,
     `DELETE FROM kit_requests WHERE technician_id = ${sqlLiteral(fixture.technicianId)};`,
+    // What they were sent (docs/decisions/0374-tools-and-kits.md), which the stock's own transfers name.
+    `UPDATE stock_transfers SET delivery_id = NULL WHERE delivery_id IN
+       (SELECT id FROM kit_deliveries WHERE technician_id = ${sqlLiteral(fixture.technicianId)});`,
+    `DELETE FROM kit_deliveries WHERE technician_id = ${sqlLiteral(fixture.technicianId)};`,
     `DELETE FROM reschedule_requests WHERE technician_id = ${sqlLiteral(fixture.technicianId)};`,
     // Their alerts, which the cron and a change to the jobs write, and their phone's pushes (ADR 0250).
     `DELETE FROM tech_alerts WHERE technician_id = ${sqlLiteral(fixture.technicianId)} OR appointment_id IN (${ids});`,

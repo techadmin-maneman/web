@@ -31,7 +31,7 @@ export interface Working {
   /** A change from the technician's phone, made with signal. */
   readonly patch: (path: string, body: unknown) => Promise<Response>;
   /** A write from the console. */
-  readonly opsPost: (path: string, body?: unknown) => Promise<Response>;
+  readonly opsPost: (path: string, body?: unknown, method?: "PATCH" | "DELETE") => Promise<Response>;
   /** A read from the console. */
   readonly opsGet: (path: string) => Promise<Response>;
   /** Checks in, starts, and sends the steps before the one named; a one visit's piece follows the before photos. */
@@ -122,12 +122,12 @@ export async function working(
       },
       bindings,
     );
-  const opsPost = (path: string, body?: unknown) =>
+  const opsPost = (path: string, body?: unknown, method: "POST" | "PATCH" | "DELETE" = "POST") =>
     request(
       ops,
       path,
       {
-        method: "POST",
+        method,
         headers: { Origin: "https://maneman.test", "Content-Type": "application/json" },
         ...(body === undefined ? {} : { body: JSON.stringify(body) }),
       },

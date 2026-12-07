@@ -1,7 +1,8 @@
 // Receipts as bills in Zoho Books (docs/decisions/0168-bills-in-books.md), a step of the Books sync (./books-sync.ts):
 // each supplier with a receipt to bill becomes a Books vendor, once; then each receipt becomes a bill of what the
-// supplier invoiced, line by line at the price ordered, a hair system's lines on the cost of goods sold and a
-// consumable's on raw materials and consumables. A bill is looked for by our receipt's reference before one is made,
+// supplier invoiced, line by line at the price ordered, a hair system's lines on the cost of goods sold, a consumable's
+// on raw materials and consumables, and a tool's on fixed assets, whose depreciation is the CA's
+// (docs/decisions/0374-tools-and-kits.md). A bill is looked for by our receipt's reference before one is made,
 // so a try whose answer never came makes no second. Staging shares the org with production, so its vendors carry
 // staging's label, and none of its bills reaches a real supplier's.
 //
@@ -19,6 +20,19 @@ import { closeFailures, tellFailure, type Pass } from "./books-pass.ts";
 export interface BillAccounts {
   readonly hairSystems: string;
   readonly consumables: string;
+  readonly tools: string;
+}
+
+/** What a line is of. */
+export interface LineKind {
+  readonly hair_system: number;
+  readonly tool: number;
+}
+
+/** The account a line posts to. */
+export function accountFor(line: LineKind, accounts: BillAccounts): string {
+  if (line.hair_system === 1) return accounts.hairSystems;
+  return line.tool === 1 ? accounts.tools : accounts.consumables;
 }
 
 /** Suppliers with a receipt to bill and no vendor yet, claimed for this pass. */
@@ -133,7 +147,7 @@ type BillRow = {
   country: string;
 };
 
-type BillLineRow = { name: string; unit_price: number; gst_percent: number; invoiced: number; hair_system: number };
+type BillLineRow = LineKind & { name: string; unit_price: number; gst_percent: number; invoiced: number };
 
 /** The receipt made a bill, its ID kept. Whether it went through. */
 export async function billReceipt(pass: Pass, receiptId: string, accounts: BillAccounts): Promise<boolean> {
@@ -151,7 +165,7 @@ export async function billReceipt(pass: Pass, receiptId: string, accounts: BillA
   const { results: lines } = await pass.db
     .prepare(
       `SELECT c.name, p.unit_price, p.gst_percent, l.received + l.damaged + l.qc_failed AS invoiced,
-         EXISTS (SELECT 1 FROM hair_systems h WHERE h.code = p.consumable_code) AS hair_system
+         EXISTS (SELECT 1 FROM hair_systems h WHERE h.code = p.consumable_code) AS hair_system, c.tool
        FROM receipt_lines l JOIN po_lines p ON p.id = l.po_line_id JOIN consumables c ON c.code = p.consumable_code
        WHERE l.receipt_id = ?1 AND l.received + l.damaged + l.qc_failed > 0 ORDER BY l.rowid`,
     )
@@ -181,7 +195,7 @@ export async function billReceipt(pass: Pass, receiptId: string, accounts: BillA
         currency: receipt.currency,
         lines: lines.map((line) => ({
           description: `${pass.label}${line.name} (${order})`,
-          accountId: line.hair_system === 1 ? accounts.hairSystems : accounts.consumables,
+          accountId: accountFor(line, accounts),
           unitPrice: line.unit_price,
           quantity: line.invoiced,
           tax: gst === null ? null : { percent: line.gst_percent, intraState: gst.intraState },

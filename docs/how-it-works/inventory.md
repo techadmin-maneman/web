@@ -1,6 +1,6 @@
 # Stock and purchasing, as it works now
 
-Where hair systems and consumables are, how they move, and how more are bought.
+Where hair systems, consumables and technicians' tools are, how they move, and how more are bought.
 
 ## Places and the ledger
 
@@ -14,9 +14,15 @@ A hair system has a stock code for each product, base size, colour, grey and den
 
 A first fit or a replacement needs a piece made to the client's latest hair profile, matched exactly to one stock code, never a near one (`src/domain/inventory/stock-match.ts`). Each hour the fits booked in the weeks ahead with no matching piece in reach become Stock at risk tasks (`src/domain/inventory/stock-risks.ts`). Where no stock code fits, ops raise a custom order for the client, paid by a link before its purchase order goes out (`src/domain/purchasing/custom-orders.ts`).
 
+## Tools
+
+A tool, such as a clipper, is an item whose every piece has its own label, cost and history (`src/domain/inventory/tools.ts`). Once a quarter each technician says which they have; one they cannot find, one lost and one retired are ops' to record (`src/domain/inventory/tool-changes.ts`).
+
 ## Kits
 
-Each evening the kit check holds each technician's kit against their visits tomorrow, and on the evening ops set, against the week ahead (`src/domain/inventory/kit-check.ts`, `src/domain/inventory/kit-week.ts`). The technician's app shows their kit by lot, soonest to expire first, with what is on its way to receive by scanning (`src/domain/inventory/kit.ts`).
+A technician is issued their kit once, when they join, from a template of tools and consumables (`src/domain/inventory/kit-templates.ts`); after that they are sent items. Each sending is one delivery (`src/domain/inventory/kit-deliveries.ts`), which the technician receives, marking what did not come, and ops find or write that off (`src/domain/inventory/not-received.ts`). A technician asks for items with a reason, and ops send or decline them (`src/domain/inventory/kit-requests.ts`).
+
+Each evening the kit check holds each technician's kit against their visits tomorrow, and on the evening ops set, against the week ahead (`src/domain/inventory/kit-check.ts`, `src/domain/inventory/kit-week.ts`). The technician's app shows their kit by lot, soonest to expire first, with what is on its way to them (`src/domain/inventory/kit.ts`).
 
 ## Watching it
 
@@ -37,12 +43,12 @@ Once each planning period the demand forecast adds up its four layers for each s
 
 ## What ops change, and where
 
-Levels, warning days, count periods and tolerances, kit checks, approval amounts and planning periods are Settings · Rules (the Stock, Purchasing and Supply plan sections). Places, items and lots are on Stock; suppliers on Suppliers; orders, receipts and claims on Purchasing.
+Levels, warning days, count periods and tolerances, kit checks, approval amounts and planning periods are Settings · Rules (the Stock, Purchasing and Supply plan sections). Places, items and lots are on Stock; tools on Tools, and kits' templates on Kit templates; suppliers on Suppliers; orders, receipts and claims on Purchasing.
 
 ## Decisions still worth reading
 
 - [0155, the stock place tree](../decisions/0155-the-stock-place-tree.md) and [0157, lots and expiry](../decisions/0157-lots-and-expiry.md).
 - [0161, pieces as units](../decisions/0161-pieces-as-units.md) and [0173, matching a client to stock](../decisions/0173-matching-a-client-to-stock.md).
 - [0166, purchase orders](../decisions/0166-purchase-orders.md) and [0167, receipts and landed cost](../decisions/0167-receipts-and-landed-cost.md).
-- [0372, SKUs and supplier GST](../decisions/0372-skus-and-supplier-gst.md).
+- [0372, SKUs and supplier GST](../decisions/0372-skus-and-supplier-gst.md) and [0374, tools and kits](../decisions/0374-tools-and-kits.md).
 - [0179, the demand forecast](../decisions/0179-demand-forecast.md) and [0180, the supply plan](../decisions/0180-supply-plan.md).

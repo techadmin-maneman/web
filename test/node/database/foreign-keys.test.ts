@@ -29,6 +29,10 @@ const HANDLED: Readonly<Record<string, string>> = {
   "visit_positions.technician_id -> technicians": "deleted first, in the same batch",
   // An SOS is kept as a record of the technician's: one who sent any has work, and is never deleted.
   "sos_alerts.technician_id -> technicians": "a technician with an SOS has work, and the delete asks for none",
+  "kit_deliveries.technician_id -> technicians": "a technician sent anything has work, and the delete asks for none",
+  "kit_deliveries.from_place -> stock_places":
+    "a kit is deleted with its technician, and one anything left has movements: its technician has work",
+  "kit_template_lines.template_id -> kit_templates": "deleted first, in the same batch",
   "kit_requests.technician_id -> technicians": "a technician who asked for kit has work, and the delete asks for none",
   "fit_sign_offs.technician_id -> technicians":
     "a technician who asked for a sign-off has work, and the delete asks for none",
@@ -153,6 +157,8 @@ const HANDLED: Readonly<Record<string, string>> = {
     "src/domain/inventory/consumables.ts refuses to delete one an order names: the foreign key refuses its batch, answered in_use",
   "count_lines.consumable_code -> consumables":
     "src/domain/inventory/consumables.ts refuses to delete one a count line names: the foreign key refuses its batch, answered in_use",
+  "kit_template_lines.consumable_code -> consumables":
+    "src/domain/inventory/consumables.ts refuses to delete one a template holds: the foreign key refuses its batch, answered in_use",
   "plan_lines.consumable_code -> consumables":
     "src/domain/inventory/consumables.ts refuses to delete one a plan line names: the foreign key refuses its batch, answered in_use",
   "forecast_lines.run_id -> forecast_runs":

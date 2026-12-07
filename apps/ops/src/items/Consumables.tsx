@@ -1,7 +1,7 @@
-// Items (docs/decisions/0087-consumables-and-stock.md): what a technician may record using on a job, what each costs
-// us, its low levels, and what each service is expected to use. No client's invoice carries a consumable, so its cost
-// is read only here. A row opens its record beside the list, where each value changes where it reads
-// (docs/decisions/0212-editing-in-place.md).
+// Items (docs/decisions/0087-consumables-and-stock.md): what a technician may record using on a job, the hair systems
+// and the tools, what each costs us, its low levels, and what each service is expected to use. No client's invoice
+// carries a consumable, so its cost is read only here. A row opens its record beside the list, where each value changes
+// where it reads (docs/decisions/0212-editing-in-place.md).
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Toast } from "@maneman/ui/Toast";
@@ -28,7 +28,7 @@ import { RowHead } from "@maneman/ui/RowHead";
 import { settings } from "../content/settings.ts";
 import { useAccess } from "../lib/access.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
-import { AddConsumable } from "./ConsumableForm.tsx";
+import { AddConsumable, AddTool } from "./ConsumableForm.tsx";
 import { ConsumableRecord } from "./ConsumableRecord.tsx";
 import { stateWords } from "./Retirement.tsx";
 import { ServiceUsage } from "./ServiceUsage.tsx";
@@ -41,17 +41,20 @@ const cost = (consumable: Consumable) => consumable.sku_cost;
 
 const isHairSystem = (consumable: Consumable) => consumable.hair_system !== null;
 
+/** Whether it is bought in SKUs: a hair system or a tool is one piece. */
+const inSkus = (consumable: Consumable) => !isHairSystem(consumable) && !consumable.tool;
+
 /** Each list's columns: what it is, a consumable's SKU, and what one costs us; each sorts. */
 const COLUMNS = (first: string): readonly Column<Consumable>[] => [
   { label: first, sort: (row) => row.name },
-  ...(first === copy.hairSystemColumn ? [] : [{ label: copy.skuColumn, sort: skuName, width: "short" as const }]),
+  ...(first === copy.consumableColumn ? [{ label: copy.skuColumn, sort: skuName, width: "short" as const }] : []),
   { label: copy.costColumn, sort: cost, figure: true, width: "short" },
 ];
 
 /** A phone row's line beneath the name: the SKU, and a retirement, still to come or past. */
 const metaOf = (consumable: Consumable): string =>
   [
-    ...(isHairSystem(consumable) ? [] : [skuName(consumable)]),
+    ...(inSkus(consumable) ? [skuName(consumable)] : []),
     ...(consumable.retired_from === null ? [] : [stateWords(consumable)]),
   ].join(" · ");
 
@@ -64,7 +67,7 @@ function ConsumableRow({ consumable, onOpen }: { consumable: Consumable; onOpen:
           <WholeWords text={keptWhole(consumable.name)} />
         </TextButton>
       </RowHead>
-      {!isHairSystem(consumable) && <td>{skuName(consumable)}</td>}
+      {inSkus(consumable) && <td>{skuName(consumable)}</td>}
       <td className={FIGURE}>{consumable.sku_cost === 0 ? copy.noCost : rupees(consumable.sku_cost)}</td>
     </tr>
   );
@@ -72,7 +75,7 @@ function ConsumableRow({ consumable, onOpen }: { consumable: Consumable; onOpen:
 
 function ConsumableTable(props: {
   rows: readonly Consumable[];
-  /** The first column's name: "Consumable", "Hair system". */
+  /** The first column's name: "Consumable", "Hair system", "Tool". */
   first: string;
   none: string;
   onOpen: (code: string) => void;
@@ -141,13 +144,14 @@ function ItemPanel(props: {
   first: string;
   none: string;
   onOpen: (code: string) => void;
+  actions?: ReactNode;
   children?: ReactNode;
 }) {
   const inUse = props.rows.filter((each) => each.offered);
   const retired = props.rows.filter((each) => !each.offered);
   return (
     <>
-      <Panel titleId={props.titleId} title={props.title}>
+      <Panel titleId={props.titleId} title={props.title} actions={props.actions}>
         {(inUse.length > 0 || retired.length === 0) && (
           <ConsumableTable rows={inUse} first={props.first} none={props.none} onOpen={props.onOpen} />
         )}
@@ -182,6 +186,24 @@ function AddAction({ current, onAdded }: { current: ConsumableList; onAdded: (ne
   );
 }
 
+/** Add a tool, from the head of the tools' panel. */
+function AddToolAction({ current, onAdded }: { current: ConsumableList; onAdded: (next: ConsumableList) => void }) {
+  return (
+    <DrawerButton icon={ACTION_ICONS.plus} label={copy.form.addTool}>
+      {(done) => (
+        <AddTool
+          maxUnitCost={current.max_unit_cost}
+          onAdded={(next) => {
+            onAdded(next);
+            done();
+          }}
+          onCancel={done}
+        />
+      )}
+    </DrawerButton>
+  );
+}
+
 export function Consumables() {
   const [loaded, retry] = useLoad(itemsApi.consumables);
   /** The list after a change, so the table follows without reading it again. */
@@ -202,25 +224,22 @@ export function Consumables() {
     setSaid(null);
   };
 
+  const added = (next: ConsumableList) => {
+    setConsumables(next);
+    setSaid(copy.form.added);
+  };
+
   return (
     <>
-      {mayAdd && (
-        <AddAction
-          current={current}
-          onAdded={(next) => {
-            setConsumables(next);
-            setSaid(copy.form.added);
-          }}
-        />
-      )}
-      {/* The consumables and the hair systems side by side at a desk, as the redesign draws them. */}
+      {mayAdd && <AddAction current={current} onAdded={added} />}
+      {/* The consumables, and the hair systems over the tools, side by side at a desk. */}
       <div className={styles.lists}>
         <div className={styles.list}>
           <ItemPanel
             titleId="consumables"
             title={copy.title}
             retiredTitle={copy.retiredConsumables}
-            rows={current.consumables.filter((each) => !isHairSystem(each))}
+            rows={current.consumables.filter(inSkus)}
             first={copy.consumableColumn}
             none={copy.none}
             onOpen={opening}
@@ -251,6 +270,16 @@ export function Consumables() {
             first={copy.hairSystemColumn}
             none={copy.noHairSystems}
             onOpen={opening}
+          />
+          <ItemPanel
+            titleId="tools"
+            title={copy.tools}
+            retiredTitle={copy.retiredTools}
+            rows={current.consumables.filter((each) => each.tool)}
+            first={copy.toolColumn}
+            none={copy.noTools}
+            onOpen={opening}
+            actions={mayAdd && <AddToolAction current={current} onAdded={added} />}
           />
         </div>
       </div>

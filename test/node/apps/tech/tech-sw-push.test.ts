@@ -134,6 +134,14 @@ describe("a push on the lock screen", () => {
     });
   });
 
+  it("says the kit or items are on their way, or a request declined, and opens Kit", () => {
+    const ofTheKit = (kind: PushedAlert["kind"]) =>
+      noticesOf([alert({ kind, job_id: null, date: null, navigate: null })], NONE, NOW).notices[0];
+    expect(ofTheKit("kit_sent")).toMatchObject({ title: "Your kit is on its way", open: "/kit" });
+    expect(ofTheKit("items_sent")).toMatchObject({ title: "Items are on their way", open: "/kit" });
+    expect(ofTheKit("request_declined")).toMatchObject({ title: "Ops declined your request", open: "/kit" });
+  });
+
   it("still shows one when none is new, or the alerts could not be read, as the phones require", () => {
     expect(noticesOf([alert({})], new Set(["al1"]), NOW).notices.map((notice) => notice.tag)).toEqual(["al1"]);
     const fallback = { ...WORDS.unread, tag: "alerts", open: "/alerts", navigate: null };

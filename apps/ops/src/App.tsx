@@ -70,6 +70,10 @@ const WaitlistScreen = lazyScreen(() => import("./areas/Waiting.tsx").then((modu
 const MessagesScreen = lazyScreen(() => import("./care/MessagesScreen.tsx").then((module) => module.MessagesScreen));
 const CareTeamScreen = lazyScreen(() => import("./care/MessagesScreen.tsx").then((module) => module.CareTeamScreen));
 const ItemsScreen = lazyScreen(() => import("./items/ItemsScreen.tsx").then((module) => module.ItemsScreen));
+const ToolsScreen = lazyScreen(() => import("./tools/ToolsScreen.tsx").then((module) => module.ToolsScreen));
+const KitTemplatesScreen = lazyScreen(() =>
+  import("./kit-templates/KitTemplatesScreen.tsx").then((module) => module.KitTemplatesScreen),
+);
 const SuppliersScreen = lazyScreen(() =>
   import("./suppliers/SuppliersScreen.tsx").then((module) => module.SuppliersScreen),
 );
@@ -104,12 +108,14 @@ const SCREENS: Readonly<Record<PlainPage, ComponentType>> = {
   dispatch: DispatchScreen,
   messages: MessagesScreen,
   "care-team": CareTeamScreen,
+  tools: ToolsScreen,
   counts: CountsScreen,
   purchasing: PurchasingScreen,
   "supply-plan": SupplyPlanScreen,
   quality: QualityScreen,
   usage: UsageScreen,
   items: ItemsScreen,
+  "kit-templates": KitTemplatesScreen,
   suppliers: SuppliersScreen,
   grievances: GrievancesScreen,
   "number-changes": NumberChangesScreen,

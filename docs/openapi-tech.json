@@ -4868,6 +4868,15 @@
                 "unit": {
                   "type": "string"
                 },
+                "sku": {
+                  "type": "string",
+                  "description": "What it is bought and sent in: bottle, pack, roll."
+                },
+                "sku_size": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "description": "How many of its unit one SKU holds."
+                },
                 "quantity": {
                   "type": "integer"
                 },
@@ -4972,6 +4981,8 @@
                 "code",
                 "name",
                 "unit",
+                "sku",
+                "sku_size",
                 "quantity",
                 "low",
                 "ops_told",
@@ -5000,6 +5011,15 @@
                 "unit": {
                   "type": "string"
                 },
+                "sku": {
+                  "type": "string",
+                  "description": "What it is bought and sent in: bottle, pack, roll."
+                },
+                "sku_size": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "description": "How many of its unit one SKU holds."
+                },
                 "quantity": {
                   "type": "integer"
                 },
@@ -5024,6 +5044,8 @@
                 "code",
                 "name",
                 "unit",
+                "sku",
+                "sku_size",
                 "quantity",
                 "from",
                 "sent_at",
@@ -5079,6 +5101,15 @@
                 "unit": {
                   "type": "string"
                 },
+                "sku": {
+                  "type": "string",
+                  "description": "What it is bought and sent in: bottle, pack, roll."
+                },
+                "sku_size": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "description": "How many of its unit one SKU holds."
+                },
                 "need": {
                   "type": "integer",
                   "description": "What the visits booked are expected to use."
@@ -5086,14 +5117,21 @@
                 "have": {
                   "type": "integer",
                   "description": "What the kit holds of it fit to use now."
+                },
+                "coming": {
+                  "type": "integer",
+                  "description": "What is on its way to it."
                 }
               },
               "required": [
                 "code",
                 "name",
                 "unit",
+                "sku",
+                "sku_size",
                 "need",
-                "have"
+                "have",
+                "coming"
               ],
               "additionalProperties": false
             },
@@ -5133,27 +5171,69 @@
               ],
               "additionalProperties": false
             },
-            "description": "For each product the first fits and replacements from today to six days on need a piece of, against the kit's pieces of it. Shown only: an ask of ops is for consumables."
+            "description": "For each product the first fits and replacements from today to six days on need a piece of, against the kit's pieces of it. Shown only: a hair system comes for its own fit."
           },
           "asked": {
             "anyOf": [
               {
                 "type": "object",
                 "properties": {
+                  "id": {
+                    "type": "string"
+                  },
                   "asked_at": {
                     "type": "string",
                     "format": "date-time"
+                  },
+                  "reason": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "used_extra",
+                          "running_low",
+                          "spilled_or_broken",
+                          "other"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Null for one from before reasons were asked."
+                  },
+                  "note": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   },
                   "items": {
                     "type": "array",
                     "items": {
                       "type": "object",
                       "properties": {
+                        "code": {
+                          "type": "string"
+                        },
                         "name": {
                           "type": "string"
                         },
                         "unit": {
                           "type": "string"
+                        },
+                        "sku": {
+                          "type": "string",
+                          "description": "What it is bought and sent in: bottle, pack, roll."
+                        },
+                        "sku_size": {
+                          "type": "integer",
+                          "exclusiveMinimum": 0,
+                          "description": "How many of its unit one SKU holds."
                         },
                         "quantity": {
                           "type": "integer",
@@ -5161,8 +5241,11 @@
                         }
                       },
                       "required": [
+                        "code",
                         "name",
                         "unit",
+                        "sku",
+                        "sku_size",
                         "quantity"
                       ],
                       "additionalProperties": false
@@ -5170,7 +5253,10 @@
                   }
                 },
                 "required": [
+                  "id",
                   "asked_at",
+                  "reason",
+                  "note",
                   "items"
                 ],
                 "additionalProperties": false
@@ -5179,7 +5265,172 @@
                 "type": "null"
               }
             ],
-            "description": "The kit's ask of ops for what it is short of, open until ops settle it; null for none."
+            "description": "The technician's request of ops for items, open until ops settle it; null for none."
+          },
+          "deliveries": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "kit",
+                    "items"
+                  ]
+                },
+                "sent_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "lines": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "transfer_id": {
+                        "type": "string"
+                      },
+                      "code": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "label": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "description": "A tool's."
+                      },
+                      "quantity": {
+                        "type": "integer",
+                        "exclusiveMinimum": 0,
+                        "description": "How many of its sku."
+                      },
+                      "sku": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "transfer_id",
+                      "code",
+                      "name",
+                      "label",
+                      "quantity",
+                      "sku"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "id",
+                "kind",
+                "sent_at",
+                "lines"
+              ],
+              "additionalProperties": false
+            },
+            "description": "What ops sent, each received in one go, the oldest first."
+          },
+          "tools": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "type": "string",
+                  "description": "Its item's."
+                },
+                "label": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "in_use",
+                    "in_repair",
+                    "missing"
+                  ]
+                }
+              },
+              "required": [
+                "code",
+                "label",
+                "name",
+                "status"
+              ],
+              "additionalProperties": false
+            },
+            "description": "The tools the kit holds."
+          },
+          "check_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The day to say the tools are still there by, once a quarter; null where that is done."
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "unit": {
+                  "type": "string"
+                },
+                "sku": {
+                  "type": "string",
+                  "description": "What it is bought and sent in: bottle, pack, roll."
+                },
+                "sku_size": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "description": "How many of its unit one SKU holds."
+                },
+                "tool": {
+                  "type": "boolean"
+                },
+                "held": {
+                  "type": "integer",
+                  "description": "What the kit's count says it holds."
+                }
+              },
+              "required": [
+                "code",
+                "name",
+                "unit",
+                "sku",
+                "sku_size",
+                "tool",
+                "held"
+              ],
+              "additionalProperties": false
+            },
+            "description": "What the technician may ask ops for."
           },
           "today": {
             "type": "string",
@@ -5194,6 +5445,10 @@
           "visits",
           "pieces",
           "asked",
+          "deliveries",
+          "tools",
+          "check_by",
+          "items",
           "today"
         ],
         "additionalProperties": false
@@ -5241,6 +5496,139 @@
             "description": "Whether every expired lot goes back too."
           }
         },
+        "additionalProperties": false
+      },
+      "TechnicianDeliveryReceipt": {
+        "type": "object",
+        "properties": {
+          "not_received": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "transfer_id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                },
+                "quantity": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 99
+                }
+              },
+              "required": [
+                "transfer_id",
+                "quantity"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 500,
+            "description": "What did not come, as the delivery's lines count it."
+          }
+        },
+        "required": [
+          "not_received"
+        ],
+        "additionalProperties": false
+      },
+      "TechnicianItemRequest": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The phone's own, so one tried again is asked once."
+          },
+          "replaces": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 64,
+            "description": "The request open on the phone, which this one takes the place of; null for none."
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "used_extra",
+              "running_low",
+              "spilled_or_broken",
+              "other"
+            ]
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 200,
+            "pattern": "^[^\\p{Cc}]*$/u"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                },
+                "quantity": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 99,
+                  "description": "How many of its sku."
+                },
+                "left": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 999999,
+                  "description": "What the kit has left of it, in its unit, after extra use or a spill: the kit's count is put right by it."
+                }
+              },
+              "required": [
+                "code",
+                "quantity"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1,
+            "maxItems": 100
+          }
+        },
+        "required": [
+          "id",
+          "replaces",
+          "reason",
+          "items"
+        ],
+        "additionalProperties": false
+      },
+      "TechnicianToolCheck": {
+        "type": "object",
+        "properties": {
+          "have": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 32
+            },
+            "maxItems": 500
+          },
+          "missing": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 32
+            },
+            "maxItems": 500
+          }
+        },
+        "required": [
+          "have",
+          "missing"
+        ],
         "additionalProperties": false
       },
       "TechnicianMonth": {
@@ -5375,7 +5763,10 @@
               "job_moved",
               "job_cancelled",
               "job_reassigned",
-              "running_over"
+              "running_over",
+              "kit_sent",
+              "items_sent",
+              "request_declined"
             ]
           },
           "read": {
@@ -5470,6 +5861,13 @@
             "exclusiveMinimum": 0,
             "description": "The day ahead: how many jobs."
           },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "A request for items declined: why, in ops' words."
+          },
           "navigate": {
             "type": [
               "string",
@@ -5494,6 +5892,7 @@
           "drive_minutes",
           "finish_by",
           "jobs",
+          "note",
           "navigate"
         ],
         "additionalProperties": false
@@ -13561,9 +13960,19 @@
         }
       }
     },
-    "/api/tech/kit/requests": {
+    "/api/tech/kit/hand-back": {
       "post": {
-        "summary": "Ask ops for what the kit is short of over the next seven days, as the week ahead finds it",
+        "summary": "Returned pieces, and the kit's expired stock, back to the place the kit hangs from",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TechnicianKitHandBack"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "The technician's kit",
@@ -13571,6 +13980,303 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/TechnicianKit"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid_request: fields names pieces for a label not of a piece the kit holds as returned",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string",
+                              "enum": [
+                                "invalid_request"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "code"
+                          ],
+                          "additionalProperties": {}
+                        }
+                      },
+                      "required": [
+                        "error"
+                      ],
+                      "additionalProperties": {}
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "session_required; device_revoked; technician_inactive: ops switched the technician off",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string",
+                              "enum": [
+                                "session_required",
+                                "device_revoked",
+                                "technician_inactive"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "code"
+                          ],
+                          "additionalProperties": {}
+                        }
+                      },
+                      "required": [
+                        "error"
+                      ],
+                      "additionalProperties": {}
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tech/kit/deliveries/{id}/receive": {
+      "post": {
+        "summary": "A kit or items received, all but what did not come, which ops then look for",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TechnicianDeliveryReceipt"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The technician's kit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TechnicianKit"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid_request: fields names not_received for more of an item than was sent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string",
+                              "enum": [
+                                "invalid_request"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "code"
+                          ],
+                          "additionalProperties": {}
+                        }
+                      },
+                      "required": [
+                        "error"
+                      ],
+                      "additionalProperties": {}
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "session_required; device_revoked; technician_inactive: ops switched the technician off",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string",
+                              "enum": [
+                                "session_required",
+                                "device_revoked",
+                                "technician_inactive"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "code"
+                          ],
+                          "additionalProperties": {}
+                        }
+                      },
+                      "required": [
+                        "error"
+                      ],
+                      "additionalProperties": {}
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not_found: nothing sent to this technician",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string",
+                              "enum": [
+                                "not_found"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "code"
+                          ],
+                          "additionalProperties": {}
+                        }
+                      },
+                      "required": [
+                        "error"
+                      ],
+                      "additionalProperties": {}
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tech/kit/requests": {
+      "post": {
+        "summary": "Ask ops for items, saying why, in place of the request open",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TechnicianItemRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The technician's kit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TechnicianKit"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid_request: fields names items for one named twice, or not offered",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string",
+                              "enum": [
+                                "invalid_request"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "code"
+                          ],
+                          "additionalProperties": {}
+                        }
+                      },
+                      "required": [
+                        "error"
+                      ],
+                      "additionalProperties": {}
+                    }
+                  ]
                 }
               }
             }
@@ -13616,7 +14322,7 @@
             }
           },
           "409": {
-            "description": "not_changeable: the week ahead finds the kit short of nothing",
+            "description": "not_changeable: the request open is not the one named, or none is",
             "content": {
               "application/json": {
                 "schema": {
@@ -13656,15 +14362,121 @@
         }
       }
     },
-    "/api/tech/kit/hand-back": {
+    "/api/tech/kit/requests/{id}/cancel": {
       "post": {
-        "summary": "Returned pieces, and the kit's expired stock, back to the place the kit hangs from",
+        "summary": "The technician's own request taken back; one ops settled first stays settled",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The technician's kit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TechnicianKit"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid_request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string",
+                              "enum": [
+                                "invalid_request"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "code"
+                          ],
+                          "additionalProperties": {}
+                        }
+                      },
+                      "required": [
+                        "error"
+                      ],
+                      "additionalProperties": {}
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "session_required; device_revoked; technician_inactive: ops switched the technician off",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string",
+                              "enum": [
+                                "session_required",
+                                "device_revoked",
+                                "technician_inactive"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "code"
+                          ],
+                          "additionalProperties": {}
+                        }
+                      },
+                      "required": [
+                        "error"
+                      ],
+                      "additionalProperties": {}
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tech/kit/tools/check": {
+      "post": {
+        "summary": "The tools the technician has, and those they cannot find",
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/TechnicianKitHandBack"
+                "$ref": "#/components/schemas/TechnicianToolCheck"
               }
             }
           }
@@ -13681,7 +14493,7 @@
             }
           },
           "400": {
-            "description": "invalid_request: fields names pieces for a label not of a piece the kit holds as returned",
+            "description": "invalid_request",
             "content": {
               "application/json": {
                 "schema": {

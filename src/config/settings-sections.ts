@@ -136,11 +136,12 @@ function readZohoBooks(read: Reader, providers: ProvidersRead): ZohoBooksSetting
   return zohoBooks;
 }
 
-/** The two accounts a receipt's bill posts to, or none while either is unset. */
+/** The three accounts a receipt's bill posts to, or none while any is unset. */
 function readBillAccounts(read: Reader): ZohoBooksSettings["billAccounts"] {
   const hairSystems = read.optionalText("BOOKS_BILL_HAIR_SYSTEMS_ACCOUNT");
   const consumables = read.optionalText("BOOKS_BILL_CONSUMABLES_ACCOUNT");
-  return hairSystems === null || consumables === null ? null : { hairSystems, consumables };
+  const tools = read.optionalText("BOOKS_BILL_TOOLS_ACCOUNT");
+  return hairSystems === null || consumables === null || tools === null ? null : { hairSystems, consumables, tools };
 }
 
 /** Razorpay's GST registration, as its tax invoice to us names it; null until both are set. */

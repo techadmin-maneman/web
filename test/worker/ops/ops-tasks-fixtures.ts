@@ -64,6 +64,13 @@ export async function heldGrant(signals: string) {
     .run();
 }
 
+/** A technician with their kit, so there is none to issue them. */
+export const kitIssuedTo = (technicianId: string): D1PreparedStatement =>
+  env.DB.prepare(
+    `INSERT INTO kit_deliveries (id, technician_id, kind, from_place, sent_by, sent_at, token)
+     VALUES ('kit-' || ?1, ?1, 'kit', 'central', 'system', ?2, '')`,
+  ).bind(technicianId, NOW.toISOString());
+
 /** A job closed as a no-show, with the check-in the wait ran from, and nobody has ruled on it. */
 export async function noShowCase(decision: "undecided" | "charged") {
   await env.DB.prepare(
@@ -71,6 +78,7 @@ export async function noShowCase(decision: "undecided" | "charged") {
   )
     .bind(NOW.toISOString())
     .run();
+  await kitIssuedTo("t1").run();
   await env.DB.prepare(
     `INSERT INTO appointments (id, fsm_id, person_id, type, status, fsm_status, window_start, window_end,
        technician_id, fsm_modified_at, synced_at)

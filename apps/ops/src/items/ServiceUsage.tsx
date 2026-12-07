@@ -32,10 +32,10 @@ const keyOf = (service: ServiceUse) => `${service.visit_type}/${service.tier}`;
 
 /**
  * Every consumable offered, and any retired one this service still expects, so a save never drops it unseen. Never a
- * hair system: it is fitted to the client, not used by a service.
+ * hair system, which is fitted to the client, or a tool: no service uses either up.
  */
 const listedFor = (consumable: Consumables["consumables"][number], expected: ReadonlyMap<string, number>) =>
-  consumable.hair_system === null && (consumable.offered || expected.has(consumable.code));
+  consumable.hair_system === null && !consumable.tool && (consumable.offered || expected.has(consumable.code));
 
 /** The services, a kind of visit at a time. */
 function ServiceChoice(props: { consumables: Consumables; chosen: string; onChoose: (key: string) => void }) {
@@ -83,7 +83,7 @@ export function ServiceUsage({
   const services = consumables.services.filter((each) => each.retired_date === null);
   const stillExpected = new Set(services.flatMap((service) => service.expected.map((each) => each.code)));
   const items = consumables.consumables.filter(
-    (each) => each.hair_system === null && (each.offered || stillExpected.has(each.code)),
+    (each) => each.hair_system === null && !each.tool && (each.offered || stillExpected.has(each.code)),
   );
   return (
     <Panel

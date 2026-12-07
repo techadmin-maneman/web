@@ -18,7 +18,7 @@ import { fitsNothing, pieceBodyOf } from "../field/job-event-bodies.ts";
 import { pieceReturnStatements } from "./piece-returns.ts";
 import { noLabelTake, ownLabelsBack } from "./made-labels.ts";
 import { givenBackToLots } from "./stock-lots.ts";
-import { hairSystemProduct, takenFrom, takesOf, unitChanges, type Taken } from "./stock-units.ts";
+import { labelledAs, takenFrom, takesOf, unitChanges, type Taken } from "./stock-units.ts";
 
 /** The hair system a piece step's body names, if any. */
 function stockCodeOf(body: unknown): string | null {
@@ -184,7 +184,7 @@ export async function recordPieceUse(
   );
   const restored: D1PreparedStatement[] = [];
   for (const [stock, move] of moves) {
-    const product = move.state === "held" && move.units.length > 0 ? await hairSystemProduct(db, stock) : null;
+    const product = move.state === "held" && move.units.length > 0 ? await labelledAs(db, stock) : null;
     if (product !== null) restored.push(...ownLabelsBack(db, move.units, product));
   }
   const results = await db.batch<{ quantity: number }>([

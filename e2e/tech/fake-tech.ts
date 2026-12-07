@@ -306,7 +306,19 @@ export async function fakeTech(page: Page, empty = false, on: Page | BrowserCont
     signOff: null,
     pieces: [],
     kitHairSystems: [],
-    kit: { held: [], coming: [], returned: [], forecast: [], visits: 0, pieces: [], asked: null },
+    kit: {
+      held: [],
+      coming: [],
+      returned: [],
+      forecast: [],
+      visits: 0,
+      pieces: [],
+      asked: null,
+      deliveries: [],
+      tools: [],
+      check_by: null,
+      items: [],
+    },
     kitAfter: null,
     profile: null,
     checklist: CHECKLIST,
@@ -534,21 +546,13 @@ export async function fakeTech(page: Page, empty = false, on: Page | BrowserCont
         fake.inbox = { ...fake.inbox, alerts: fake.inbox.alerts.map((alert) => ({ ...alert, read: true })) };
         return reply(route, 204);
       }
-      // The technician's asks of ops go straight, never queued (docs/decisions/0249-schedule-kit-and-me.md).
-      if (path === "/api/tech/kit/requests") {
-        fake.writes.push({ path, eventId, startsAt, body: null });
-        const items = fake.kit.forecast
-          .filter((item) => item.need > Math.max(item.have, 0))
-          .map((item) => ({ name: item.name, unit: item.unit, quantity: item.need - Math.max(item.have, 0) }));
-        fake.kit = { ...fake.kit, asked: { asked_at: new Date().toISOString(), items } };
-        return reply(route, 200, { ...fake.kit, today: todayInIndia() });
-      }
       if (path === `/api/tech/jobs/${JOB_ID}/reschedule-request`) {
         const body = route.request().postDataJSON() as { reason: "client_asked" | "running_late" | "kit_problem" };
         fake.writes.push({ path, eventId, startsAt, body });
         return reply(route, 200, { asked_at: new Date().toISOString(), reason: body.reason });
       }
-      // The kit's writes are asked straight, never queued (docs/decisions/0164-the-kit-screen.md).
+      // The technician's asks of ops go straight, never queued (docs/decisions/0249-schedule-kit-and-me.md), nor do the
+      // kit's other writes (docs/decisions/0164-the-kit-screen.md).
       if (path.startsWith("/api/tech/kit/")) {
         fake.writes.push({ path, eventId, startsAt, body: route.request().postDataJSON() as unknown });
         return reply(route, 200, { ...(fake.kitAfter ?? fake.kit), today });

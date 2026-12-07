@@ -1,0 +1,160 @@
+// Inventory › Tools (docs/decisions/0374-tools-and-kits.md): each tool by its label, with whom and at what cost; its
+// record, where it is moved, lost, found, retired or sent to repair; and tools added by hand. Every name is made up.
+
+import type { Page } from "@playwright/test";
+import { expect, test } from "../support.ts";
+import { axeViolations } from "../a11y.ts";
+import { answer, fails, json, type Answers } from "./fixtures.ts";
+import { TOOL_RECORD, TOOLS, toolsWith } from "./fixtures/kits.ts";
+import { allBut } from "./fixtures/whoami.ts";
+import { posted } from "./stock-fixtures.ts";
+import { tools as copy } from "../../apps/ops/src/content/tools.ts";
+import { DISMISS, EDITING, LATEST, tables } from "../../packages/ui/words.ts";
+
+async function open(page: Page, extra: Answers = {}): Promise<void> {
+  await answer(page, { "GET /api/tools": json(TOOLS), "GET /api/tools/{id}": json(TOOL_RECORD), ...extra });
+  await page.goto("/tools");
+  await expect(page.getByRole("heading", { level: 1, name: copy.title })).toBeVisible();
+}
+
+const row = (page: Page, label: string) => page.getByRole("row").filter({ hasText: label });
+
+async function recordOf(page: Page, name: string, label: string) {
+  await page.getByRole("button", { name: copy.open(name, label), exact: true }).click();
+  const record = page.getByRole("dialog", { name });
+  await expect(record.getByRole("button", { name: `${EDITING.change} ${copy.columns.cost}` })).toBeVisible();
+  return record;
+}
+
+test("lists every tool by its label, with whom, where it stands and what it cost, those lost or retired apart", async ({
+  page,
+}) => {
+  await open(page);
+  // Six of ours, at what they cost; one lost and one retired are ours no more.
+  await expect(page.getByText(copy.sub(6, "Rs. 27,000"))).toBeVisible();
+  const clipper = row(page, "T-0001");
+  await expect(clipper).toContainText("Cordless clipper");
+  await expect(clipper).toContainText("Imran Qureshi");
+  await expect(clipper).toContainText(copy.statuses.in_use);
+  await expect(clipper).toContainText("Rs. 6,000");
+  await expect(row(page, "T-0006")).toContainText(copy.statuses.not_received);
+  await expect(row(page, "T-0003")).toContainText(copy.statuses.missing);
+  await expect(row(page, "T-0007")).toBeHidden();
+  await page.getByText(copy.gone, { exact: true }).click();
+  await expect(row(page, "T-0007")).toContainText(copy.statuses.lost);
+  expect(await axeViolations(page)).toEqual([]);
+
+  await page.getByLabel(tables.search, { exact: true }).first().fill("T-0005");
+  await expect(row(page, "T-0005")).toBeVisible();
+  await expect(row(page, "T-0001")).toBeHidden();
+});
+
+test("opens a tool's record with whom it was bought from and what became of it", async ({ page }) => {
+  await open(page);
+  const record = await recordOf(page, "Cordless clipper", "T-0001");
+  await expect(record).toContainText("2 Sep 2027, Kesh Supplies, PO-0009");
+  await expect(record).toContainText(copy.history.added);
+  await expect(record).toContainText("National warehouse, PO-0009");
+  await expect(record).toContainText("Imran Qureshi, Starter kit");
+  await expect(record).toContainText(copy.history.receivedBy("Imran"));
+  await expect(record).toContainText(copy.history.checked);
+  expect(await axeViolations(page)).toEqual([]);
+});
+
+test("moves a tool: at once to a place, and sent to a technician until they receive it", async ({ page }) => {
+  await open(page, {
+    "POST /api/tools/{id}/move": json(
+      toolsWith("T-0001", { status: "on_its_way", place: { id: "t-s", kind: "kit", name: "Sandeep Yadav" } }),
+    ),
+  });
+  const record = await recordOf(page, "Cordless clipper", "T-0001");
+  await record.getByRole("button", { name: copy.move.open }).click();
+  const to = record.getByLabel(copy.move.to);
+  await expect(to).toBeFocused();
+  // Where it is now is no place to move it to.
+  await expect(to.getByRole("option", { name: "Imran Qureshi" })).toHaveCount(0);
+  await to.selectOption({ label: "Sandeep Yadav" });
+  const sent = posted(page, "/api/tools/unit-1/move");
+  await record.getByRole("button", { name: copy.move.confirm }).click();
+  expect((await sent).postDataJSON()).toEqual({
+    to: "88000000-0000-4000-8000-000000000002",
+    delivery_id: expect.any(String),
+  });
+  await expect(page.getByRole("status").filter({ hasText: copy.move.sent })).toBeVisible();
+  // Nothing more is done with it until they receive it.
+  await expect(record.getByRole("button", { name: copy.move.open })).toHaveCount(0);
+  await expect(record).toContainText(copy.statuses.on_its_way);
+});
+
+test("marks a tool lost with what happened, and says so where it has moved since", async ({ page }) => {
+  await open(page, { "POST /api/tools/{id}/lost": fails(409, "not_changeable") });
+  const record = await recordOf(page, "Cordless clipper", "T-0001");
+  const lost = record.getByRole("button", { name: copy.lost.open });
+  await lost.click();
+  await expect(record.getByLabel(copy.lost.note)).toBeFocused();
+  await expect(record.getByRole("button", { name: copy.lost.confirm })).toBeDisabled();
+  await record.getByRole("button", { name: DISMISS.cancel }).click();
+  await expect(lost).toBeFocused();
+
+  await lost.click();
+  await record.getByLabel(copy.lost.note).fill("Left in a cab");
+  const sent = posted(page, "/api/tools/unit-1/lost");
+  await record.getByRole("button", { name: copy.lost.confirm }).click();
+  expect((await sent).postDataJSON()).toEqual({ note: "Left in a cab" });
+  await expect(page.getByText(`${copy.errors.not_changeable} ${LATEST}`)).toBeVisible();
+});
+
+test("sends a tool to repair from its status, and finds one that was missing", async ({ page }) => {
+  await open(page, {
+    "PATCH /api/tools/{id}": json(toolsWith("T-0001", { status: "in_repair" })),
+    "POST /api/tools/{id}/found": json(toolsWith("T-0003", { status: "in_use" })),
+  });
+  const clipper = await recordOf(page, "Cordless clipper", "T-0001");
+  await clipper.getByRole("button", { name: `${EDITING.change} ${copy.columns.status}` }).click();
+  await clipper.getByRole("combobox", { name: copy.columns.status }).selectOption("in_repair");
+  const repaired = posted(page, "/api/tools/unit-1", "PATCH");
+  await clipper.getByRole("button", { name: EDITING.save }).click();
+  expect((await repaired).postDataJSON()).toEqual({ in_repair: true });
+  await page.keyboard.press("Escape");
+  await expect(row(page, "T-0001")).toContainText(copy.statuses.in_repair);
+
+  const missing = await recordOf(page, "Cordless clipper", "T-0003");
+  const found = posted(page, "/api/tools/unit-3/found");
+  await missing.getByRole("button", { name: copy.found.open }).click();
+  await found;
+  await expect(page.getByRole("status").filter({ hasText: copy.found.done })).toBeVisible();
+});
+
+test("adds tools bought without an order, starting at what one costs", async ({ page }) => {
+  await open(page, { "POST /api/tools": json(TOOLS, 201) });
+  await page.getByRole("button", { name: copy.add.title }).click();
+  const form = page.getByRole("dialog", { name: copy.add.title });
+  await form.getByLabel(copy.add.tool).selectOption("clipper");
+  await expect(form.getByLabel(copy.add.cost)).toHaveValue("6000");
+  await form.getByLabel(copy.add.quantity).fill("51");
+  await form.getByRole("button", { name: copy.add.add, exact: true }).click();
+  await expect(form).toContainText(copy.countUpTo(50));
+  expect(await axeViolations(page)).toEqual([]);
+
+  await form.getByLabel(copy.add.quantity).fill("2");
+  const sent = posted(page, "/api/tools");
+  await form.getByRole("button", { name: copy.add.add, exact: true }).click();
+  expect((await sent).postDataJSON()).toEqual({
+    consumable_code: "clipper",
+    quantity: 2,
+    cost: 600000,
+    bought_on: "2027-09-21",
+  });
+  await expect(page.getByRole("status").filter({ hasText: copy.add.added(2) })).toBeVisible();
+});
+
+test("shows a tool and changes nothing, to those who may only look", async ({ page }) => {
+  await open(page, { "GET /api/whoami": allBut((call) => call.includes(" /api/tools") && !call.startsWith("GET ")) });
+  await expect(page.getByRole("button", { name: copy.add.title })).toHaveCount(0);
+  await page.getByRole("button", { name: copy.open("Cordless clipper", "T-0001"), exact: true }).click();
+  const record = page.getByRole("dialog", { name: "Cordless clipper" });
+  await expect(record).toContainText("Rs. 6,000");
+  for (const name of [copy.move.open, copy.lost.open, copy.retire.open]) {
+    await expect(record.getByRole("button", { name })).toHaveCount(0);
+  }
+});

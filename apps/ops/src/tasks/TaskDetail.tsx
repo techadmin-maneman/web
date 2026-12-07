@@ -1,5 +1,5 @@
 // A task's drawer, opened from its row on Tasks (./TasksScreen.tsx): what it is, whom it is about and whose it is; all
-// else done on it here, the payment link, UPI, the call about a move, leave and a claim's photographs; and at its foot,
+// else done on it here, the payment link, UPI, the call about a move, leave, items and a claim's photographs; at its foot,
 // taking it, giving it to someone or closing it, beside the step that settles it.
 
 import { DescriptionList } from "@maneman/ui/DescriptionList";
@@ -11,7 +11,7 @@ import type { Task, TaskGroup } from "../api.ts";
 import { OpsLink } from "../frame/Shell.tsx";
 import { CLOSE, tasks } from "../content.ts";
 import { Left } from "../lib/Left.tsx";
-import { aboutATechnician, taskClientPath } from "../lib/task-links.ts";
+import { taskClientPath, technicianOf } from "../lib/task-links.ts";
 import { nameParts } from "../lib/who.ts";
 import { lazyScreen } from "@maneman/ui/lazyScreen";
 import { BookFromTask } from "./BookFromTask.tsx";
@@ -28,6 +28,9 @@ import { isWrittenTask } from "@rules/policy/tasks.ts";
 import { StaffTaskDone } from "./StaffTaskDone.tsx";
 import shared from "./tasks.module.css";
 
+/** An item request's decision, loaded when one is first opened, so Today's first load leaves kits out. */
+const RequestDecision = lazyScreen(() => import("../kit-templates/index.ts").then((module) => module.RequestDecision));
+
 /** A claim's photographs, loaded when a claim is first opened, so Today's first load leaves Care's section out. */
 const ReportPhotos = lazyScreen(() => import("../care/index.ts").then((module) => module.ReportPhotos));
 
@@ -38,6 +41,10 @@ export function ownerName(email: string): string {
   const [first = email] = nameParts(email);
   return first.charAt(0).toUpperCase() + first.slice(1);
 }
+
+/** Why a technician asked for items; a dash where they gave no reason. */
+const whyAsked = ({ reason, note }: Extract<Task["facts"], { group: "kit_request" }>) =>
+  tasks.itemsAsked.why(reason === null ? null : tasks.itemsAsked.reasons[reason], note) ?? <NoValue />;
 
 /**
  * What the task's actions need beyond the task: who is signed in, who a task may be given to, what their access lets
@@ -81,7 +88,8 @@ function Facts({
       layout="list"
       items={[
         { term: tasks.columns.what, details: tasks.groups[group] },
-        { term: aboutATechnician(task) ? tasks.about.technician : tasks.about.client, details: who },
+        { term: technicianOf(task) === null ? tasks.about.client : tasks.about.technician, details: who },
+        ...(task.facts.group === "kit_request" ? [{ term: tasks.about.why, details: whyAsked(task.facts) }] : []),
         { term: tasks.columns.owner, details: owner === null ? <NoValue /> : ownerName(owner) },
       ]}
     />
@@ -139,6 +147,13 @@ export function TaskDrawer({ group, task, subject, now, acting, onDismiss }: Pro
         <CallAboutMove group={group} task={task} subject={subject} onTold={done} />
         <LeaveDecision group={group} task={task} onDecided={done} />
         <RemedyDecision group={group} task={task} onDecided={done} />
+        {task.facts.group === "kit_request" && (
+          <div className={shared.request}>
+            <Suspense fallback={null}>
+              <RequestDecision requestId={task.id} request={task.facts} onDecided={done} />
+            </Suspense>
+          </div>
+        )}
         {task.facts.group === "fit_guarantee_claim" && task.facts.conversation_id !== null && (
           <Suspense fallback={null}>
             <ReportPhotos conversationId={task.facts.conversation_id} only={task.facts.references} />

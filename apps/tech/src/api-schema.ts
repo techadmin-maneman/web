@@ -4527,78 +4527,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/tech/kit/requests": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Ask ops for what the kit is short of over the next seven days, as the week ahead finds it */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description The technician's kit */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["TechnicianKit"];
-                    };
-                };
-                /** @description session_required; device_revoked; technician_inactive: ops switched the technician off */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ErrorResponse"] & ({
-                            error: {
-                                /** @enum {string} */
-                                code: "session_required" | "device_revoked" | "technician_inactive";
-                            } & {
-                                [key: string]: unknown;
-                            };
-                        } & {
-                            [key: string]: unknown;
-                        });
-                    };
-                };
-                /** @description not_changeable: the week ahead finds the kit short of nothing */
-                409: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ErrorResponse"] & ({
-                            error: {
-                                /** @enum {string} */
-                                code: "not_changeable";
-                            } & {
-                                [key: string]: unknown;
-                            };
-                        } & {
-                            [key: string]: unknown;
-                        });
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/tech/kit/hand-back": {
         parameters: {
             query?: never;
@@ -4632,6 +4560,346 @@ export interface paths {
                     };
                 };
                 /** @description invalid_request: fields names pieces for a label not of a piece the kit holds as returned */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_request";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description session_required; device_revoked; technician_inactive: ops switched the technician off */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "session_required" | "device_revoked" | "technician_inactive";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tech/kit/deliveries/{id}/receive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** A kit or items received, all but what did not come, which ops then look for */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["TechnicianDeliveryReceipt"];
+                };
+            };
+            responses: {
+                /** @description The technician's kit */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TechnicianKit"];
+                    };
+                };
+                /** @description invalid_request: fields names not_received for more of an item than was sent */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_request";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description session_required; device_revoked; technician_inactive: ops switched the technician off */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "session_required" | "device_revoked" | "technician_inactive";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description not_found: nothing sent to this technician */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "not_found";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tech/kit/requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ask ops for items, saying why, in place of the request open */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["TechnicianItemRequest"];
+                };
+            };
+            responses: {
+                /** @description The technician's kit */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TechnicianKit"];
+                    };
+                };
+                /** @description invalid_request: fields names items for one named twice, or not offered */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_request";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description session_required; device_revoked; technician_inactive: ops switched the technician off */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "session_required" | "device_revoked" | "technician_inactive";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description not_changeable: the request open is not the one named, or none is */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "not_changeable";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tech/kit/requests/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The technician's own request taken back; one ops settled first stays settled */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The technician's kit */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TechnicianKit"];
+                    };
+                };
+                /** @description invalid_request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_request";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description session_required; device_revoked; technician_inactive: ops switched the technician off */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "session_required" | "device_revoked" | "technician_inactive";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tech/kit/tools/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The tools the technician has, and those they cannot find */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["TechnicianToolCheck"];
+                };
+            };
+            responses: {
+                /** @description The technician's kit */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TechnicianKit"];
+                    };
+                };
+                /** @description invalid_request */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -6798,6 +7066,10 @@ export interface components {
                 code: string;
                 name: string;
                 unit: string;
+                /** @description What it is bought and sent in: bottle, pack, roll. */
+                sku: string;
+                /** @description How many of its unit one SKU holds. */
+                sku_size: number;
                 quantity: number;
                 /** @description What it holds fit to use, at or below the kit level ops set for it. */
                 low: boolean;
@@ -6829,6 +7101,10 @@ export interface components {
                 code: string;
                 name: string;
                 unit: string;
+                /** @description What it is bought and sent in: bottle, pack, roll. */
+                sku: string;
+                /** @description How many of its unit one SKU holds. */
+                sku_size: number;
                 quantity: number;
                 /** @description The place it was sent from, by name. */
                 from: string;
@@ -6849,14 +7125,20 @@ export interface components {
                 code: string;
                 name: string;
                 unit: string;
+                /** @description What it is bought and sent in: bottle, pack, roll. */
+                sku: string;
+                /** @description How many of its unit one SKU holds. */
+                sku_size: number;
                 /** @description What the visits booked are expected to use. */
                 need: number;
                 /** @description What the kit holds of it fit to use now. */
                 have: number;
+                /** @description What is on its way to it. */
+                coming: number;
             }[];
             /** @description The visits booked from today to six days on, which the forecast is taken from. */
             visits: number;
-            /** @description For each product the first fits and replacements from today to six days on need a piece of, against the kit's pieces of it. Shown only: an ask of ops is for consumables. */
+            /** @description For each product the first fits and replacements from today to six days on need a piece of, against the kit's pieces of it. Shown only: a hair system comes for its own fit. */
             pieces: {
                 product: string;
                 /** @description The product as its first fit is sold. */
@@ -6866,16 +7148,67 @@ export interface components {
                 /** @description The kit's pieces of it fit to use now. */
                 have: number;
             }[];
-            /** @description The kit's ask of ops for what it is short of, open until ops settle it; null for none. */
+            /** @description The technician's request of ops for items, open until ops settle it; null for none. */
             asked: {
+                id: string;
                 /** Format: date-time */
                 asked_at: string;
+                /** @description Null for one from before reasons were asked. */
+                reason: ("used_extra" | "running_low" | "spilled_or_broken" | "other") | null;
+                note: string | null;
                 items: {
+                    code: string;
                     name: string;
                     unit: string;
+                    /** @description What it is bought and sent in: bottle, pack, roll. */
+                    sku: string;
+                    /** @description How many of its unit one SKU holds. */
+                    sku_size: number;
                     quantity: number;
                 }[];
             } | null;
+            /** @description What ops sent, each received in one go, the oldest first. */
+            deliveries: {
+                id: string;
+                /** @enum {string} */
+                kind: "kit" | "items";
+                /** Format: date-time */
+                sent_at: string;
+                lines: {
+                    transfer_id: string;
+                    code: string;
+                    name: string;
+                    /** @description A tool's. */
+                    label: string | null;
+                    /** @description How many of its sku. */
+                    quantity: number;
+                    sku: string;
+                }[];
+            }[];
+            /** @description The tools the kit holds. */
+            tools: {
+                /** @description Its item's. */
+                code: string;
+                label: string;
+                name: string;
+                /** @enum {string} */
+                status: "in_use" | "in_repair" | "missing";
+            }[];
+            /** @description The day to say the tools are still there by, once a quarter; null where that is done. */
+            check_by: string | null;
+            /** @description What the technician may ask ops for. */
+            items: {
+                code: string;
+                name: string;
+                unit: string;
+                /** @description What it is bought and sent in: bottle, pack, roll. */
+                sku: string;
+                /** @description How many of its unit one SKU holds. */
+                sku_size: number;
+                tool: boolean;
+                /** @description What the kit's count says it holds. */
+                held: number;
+            }[];
             /** Format: date */
             today: string;
         };
@@ -6896,6 +7229,36 @@ export interface components {
              * @default false
              */
             expired: boolean;
+        };
+        TechnicianDeliveryReceipt: {
+            /** @description What did not come, as the delivery's lines count it. */
+            not_received: {
+                transfer_id: string;
+                quantity: number;
+            }[];
+        };
+        TechnicianItemRequest: {
+            /**
+             * Format: uuid
+             * @description The phone's own, so one tried again is asked once.
+             */
+            id: string;
+            /** @description The request open on the phone, which this one takes the place of; null for none. */
+            replaces: string | null;
+            /** @enum {string} */
+            reason: "used_extra" | "running_low" | "spilled_or_broken" | "other";
+            note?: string;
+            items: {
+                code: string;
+                /** @description How many of its sku. */
+                quantity: number;
+                /** @description What the kit has left of it, in its unit, after extra use or a spill: the kit's count is put right by it. */
+                left?: number;
+            }[];
+        };
+        TechnicianToolCheck: {
+            have: string[];
+            missing: string[];
         };
         /** @description The visits closed in the month, by kind and city, at the rate in force. */
         TechnicianMonth: {
@@ -6926,7 +7289,7 @@ export interface components {
         TechnicianAlert: {
             id: string;
             /** @enum {string} */
-            kind: "time_to_leave" | "day_ahead" | "job_moved" | "job_cancelled" | "job_reassigned" | "running_over";
+            kind: "time_to_leave" | "day_ahead" | "job_moved" | "job_cancelled" | "job_reassigned" | "running_over" | "kit_sent" | "items_sent" | "request_declined";
             read: boolean;
             /** Format: date-time */
             sent_at: string;
@@ -6965,6 +7328,8 @@ export interface components {
             finish_by: string | null;
             /** @description The day ahead: how many jobs. */
             jobs: number | null;
+            /** @description A request for items declined: why, in ops' words. */
+            note: string | null;
             /** @description Navigate's map link, for an alert about driving to a job that is unlocked. */
             navigate: string | null;
         };

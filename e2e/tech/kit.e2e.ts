@@ -19,6 +19,8 @@ function withAKit(fake: Fake): void {
         code: "solvent",
         name: "Solvent",
         unit: "ml",
+        sku: "bottle",
+        sku_size: 100,
         quantity: 120,
         low: false,
         ops_told: false,
@@ -38,6 +40,8 @@ function withAKit(fake: Fake): void {
         code: "hs_exact",
         name: HAIR,
         unit: "piece",
+        sku: "piece",
+        sku_size: 1,
         quantity: 2,
         from: "Gurgaon stockroom",
         sent_at: "2030-07-01T05:00:00.000Z",
@@ -49,6 +53,10 @@ function withAKit(fake: Fake): void {
     visits: 0,
     pieces: [],
     asked: null,
+    deliveries: [],
+    tools: [],
+    check_by: null,
+    items: [],
   };
 }
 
@@ -250,20 +258,23 @@ test("says an item is out, and how far short, rather than a count below nought",
   const expired = { lot_code: "SV-1", expires_on: "2020-01-31", quantity: 10, use_first: false, recalled: false };
   const cases = [
     // Nothing to hand back, and ops' count not told of it, as for a hair system: only how far short.
-    { item: { ...solvent, quantity: -4, usable: -4, ops_told: false, lots: [] }, says: copy.held.outAlone("4 ml") },
+    { item: { ...solvent, quantity: -4, usable: -4, ops_told: false, lots: [] }, says: copy.held.outAlone("1 bottle") },
     // Expired stock to hand back, which tells ops once it is back.
     {
       item: { ...solvent, quantity: 6, usable: -4, ops_told: false, lots: [expired] },
-      says: copy.held.outUntilBack("4 ml"),
+      says: copy.held.outUntilBack("1 bottle"),
     },
     // Ops' own count finds it low: they know.
-    { item: { ...solvent, quantity: -4, usable: -4, ops_told: true, lots: [] }, says: copy.held.out("4 ml", false) },
+    {
+      item: { ...solvent, quantity: -4, usable: -4, ops_told: true, lots: [] },
+      says: copy.held.out("1 bottle", false),
+    },
   ];
   for (const { item, says } of cases) {
     fake.kit = { ...fake.kit, held: [item] };
     await page.goto("/kit");
     // As the prototype draws one out: nought in its figure, and beneath, how far short and who knows.
-    await expect(held.getByRole("listitem")).toContainText(["Solvent" + says + "0 ml"]);
+    await expect(held.getByRole("listitem")).toContainText(["Solvent" + says + "0 bottles"]);
   }
 
   // A hair system's expired piece goes back by its own Hand back, and ops' count never watches one: only that it is out.
@@ -272,6 +283,8 @@ test("says an item is out, and how far short, rather than a count below nought",
     code: "hs_essential",
     name: "Mane Man Essential",
     unit: "piece",
+    sku: "piece",
+    sku_size: 1,
     quantity: 1,
     usable: 0,
     ops_told: false,
@@ -337,36 +350,6 @@ test("says its writes need signal, with none", async ({ page, context }) => {
   await expect(page.getByRole("button", { name: copy.needsSignal }).first()).toBeDisabled();
 });
 
-test("says nothing's short now where the API finds the kit short of nothing, and reads the kit again", async ({
-  page,
-}) => {
-  const fake = await fakeTech(page);
-  withAKit(fake);
-  fake.kit = {
-    ...fake.kit,
-    forecast: [{ code: "shampoo", name: "Shampoo sachet", unit: "sachet", need: 6, have: 0 }],
-  };
-  await page.route("**/api/tech/kit/requests", async (route) => {
-    // Meanwhile a top-up came: the week ahead is short of nothing.
-    fake.kit = {
-      ...fake.kit,
-      forecast: [{ code: "shampoo", name: "Shampoo sachet", unit: "sachet", need: 6, have: 6 }],
-    };
-    await route.fulfill({
-      status: 409,
-      contentType: "application/json",
-      body: JSON.stringify({ error: { code: "not_changeable", request_id: "kit-ref-2", fields: [] } }),
-    });
-  });
-  await page.goto("/kit");
-  const days = page.getByRole("region", { name: copy.forecast.title });
-  // A common name reads in lower case mid-sentence.
-  await days.getByRole("button", { name: copy.forecast.requestOne("6 shampoo sachets"), exact: true }).click();
-  await expect(days.getByRole("alert")).toHaveText(copy.forecast.nothingShort);
-  await expect(days.getByRole("row", { name: /Shampoo sachet/ })).toContainText(copy.forecast.enough);
-  await expect(days.getByRole("button", { name: copy.forecast.requestOne("6 shampoo sachets") })).toHaveCount(0);
-});
-
 test("names a hair system's pieces by its tier in the forecast", async ({ page }) => {
   const fake = await fakeTech(page);
   withAKit(fake);
@@ -374,7 +357,7 @@ test("names a hair system's pieces by its tier in the forecast", async ({ page }
   await page.goto("/kit");
   const days = page.getByRole("region", { name: copy.forecast.title });
   await expect(days.getByRole("row", { name: new RegExp(`^${copy.forecast.pieces("Essential")}`) })).toContainText(
-    copy.forecast.short(1),
+    copy.forecast.short("1 piece"),
   );
 });
 
@@ -397,27 +380,4 @@ test("offers ops' call and WhatsApp only where the kit shows nothing", async ({ 
   await page.goto("/kit");
   await expect(page.getByText(copy.failed)).toBeVisible();
   await expect(call).toBeVisible();
-});
-
-test("weighs the next seven days' need against the kit, a shortfall in red", async ({ page }) => {
-  const fake = await fakeTech(page);
-  withAKit(fake);
-  fake.kit = {
-    ...fake.kit,
-    forecast: [
-      { code: "shampoo", name: "Shampoo sachet", unit: "sachets", need: 6, have: 0 },
-      { code: "solvent", name: "Solvent", unit: "ml", need: 80, have: 120 },
-    ],
-  };
-  await page.goto("/kit");
-  const days = page.getByRole("region", { name: copy.forecast.title });
-  await expect(days.getByRole("row", { name: /Shampoo sachet/ })).toContainText(copy.forecast.short(6));
-  await expect(days.getByRole("row", { name: /Solvent/ })).toContainText(copy.forecast.enough);
-  expect(await axeViolations(page)).toEqual([]);
-
-  // One tap asks ops for what is short; the kit then says when, until ops settle it.
-  await days.getByRole("button", { name: copy.forecast.requestOne("6 Shampoo sachets") }).click();
-  await expect(days.getByRole("status")).toHaveText(/^Requested \d{1,2}(:\d{2})?\s[ap]m · ops will add it/);
-  expect(writesTo(fake, "kit/requests")).toHaveLength(1);
-  await expect(days.getByRole("button", { name: copy.forecast.requestOne("6 Shampoo sachets") })).toHaveCount(0);
 });
