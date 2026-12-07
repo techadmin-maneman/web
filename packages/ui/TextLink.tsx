@@ -20,6 +20,8 @@ interface Look {
   readonly inline?: boolean;
   /** A way about the site, in its header or footer: underlined only when pointed at. */
   readonly quiet?: boolean;
+  /** As high as its words, so the room about it is measured from them, and pressed in a finger's height about them. */
+  readonly tight?: boolean;
   readonly className?: string | undefined;
 }
 
@@ -28,6 +30,7 @@ export const textLinkLook = ({
   compact = false,
   inline = false,
   quiet = false,
+  tight = false,
   className,
 }: Look = {}): string =>
   classes(
@@ -36,6 +39,7 @@ export const textLinkLook = ({
     compact && styles.compact,
     inline && styles.inline,
     quiet && styles.quiet,
+    tight && styles.tight,
     className,
   );
 
@@ -46,10 +50,20 @@ type LinkProps = Look &
     readonly ref?: Ref<HTMLAnchorElement>;
   };
 
-export function TextLink({ tone, compact, inline, quiet, className, newTab = false, children, ...rest }: LinkProps) {
+export function TextLink({
+  tone,
+  compact,
+  inline,
+  quiet,
+  tight,
+  className,
+  newTab = false,
+  children,
+  ...rest
+}: LinkProps) {
   const beside = newTab ? { target: "_blank", rel: "noopener noreferrer" } : { rel: "noopener" };
   return (
-    <a {...rest} {...beside} className={textLinkLook({ tone, compact, inline, quiet, className })}>
+    <a {...rest} {...beside} className={textLinkLook({ tone, compact, inline, quiet, tight, className })}>
       {children}
     </a>
   );
@@ -67,6 +81,7 @@ export function TextButton({
   compact,
   inline,
   quiet,
+  tight,
   className,
   busy = false,
   type = "button",
@@ -99,6 +114,7 @@ export function TextButton({
         compact,
         inline,
         quiet,
+        tight,
         className: classes(iconOnly && styles.iconOnly, className),
       })}
       aria-busy={busy ? true : undefined}

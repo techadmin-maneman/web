@@ -218,16 +218,8 @@
 /* Its words as high as their line, where a thumb's tap would have centred them, and pressed in a thumb's height about
    them, so the row stands as far below them as above its first line. */
 .factAction {
-  position: relative;
-  min-height: 0;
   margin-top: calc((var(--tap) - 1lh) / 2);
   font-size: var(--fs-14);
-}
-
-.factAction::after {
-  content: "";
-  position: absolute;
-  inset: min(0%, calc((100% - var(--tap)) / 2)) 0;
 }
 
 /* Beneath a fact's value: a first fit's length, or a price's GST split. */

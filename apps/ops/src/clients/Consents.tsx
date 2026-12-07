@@ -77,7 +77,7 @@ function ExportData({ clientId }: { clientId: string }) {
   if (!useAccess().mayCall("GET /api/clients/{id}/export.html")) return null;
   return (
     <p className={styles.deletion}>
-      <TextLink className={styles.export} href={`/api/clients/${clientId}/export.html`}>
+      <TextLink tight href={`/api/clients/${clientId}/export.html`}>
         {copy.exportData}
       </TextLink>
     </p>

@@ -87,6 +87,7 @@ export function AddressSection({
             </>
           )}
           <TextButton
+            tight
             className={styles.link}
             onClick={() => {
               setEditing(true);

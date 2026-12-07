@@ -123,6 +123,19 @@
     }
   }
 
+  /* As high as its words, where a finger's square would have centred them, and pressed in a finger's height about
+     them, so what stands over and under it is spaced from the words. */
+  .tight {
+    position: relative;
+    min-height: 0;
+  }
+
+  .tight::after {
+    content: "";
+    position: absolute;
+    inset: min(0%, calc((100% - var(--tap)) / 2)) 0;
+  }
+
   /* In a table a row's name reads as its name, not as a link: no line until the pointer is on it. */
   :where(table) .words:not(.danger) {
     font-weight: var(--weight-medium);

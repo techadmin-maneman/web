@@ -70,17 +70,8 @@
 .other {
   justify-content: center;
   width: 100%;
-  /* As high as its words, where a finger's square would have centred them, and pressed in a finger's height about
-     them, so the foot's words and button stand midway between its rule and the tabs'. */
-  position: relative;
-  min-height: 0;
+  /* As high as its words, so the foot's words and button stand midway between its rule and the tabs'. */
   margin-top: calc(var(--sp-8) + (var(--tap) - 1lh) / 2);
-}
-
-.other::after {
-  content: "";
-  position: absolute;
-  inset: min(0%, calc((100% - var(--tap)) / 2)) 0;
 }
 
 /* The client's own record, beneath Visits' lists; the board draws none. */

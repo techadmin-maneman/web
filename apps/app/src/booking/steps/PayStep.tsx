@@ -268,7 +268,7 @@ function HeldFacts(props: {
         <Fact name={copy.address}>
           {props.address.line1}
           {props.onChangeAddress !== undefined && (
-            <TextButton tone="plain" className={styles.factAction} onClick={props.onChangeAddress}>
+            <TextButton tone="plain" tight className={styles.factAction} onClick={props.onChangeAddress}>
               {copy.changeAddress}
             </TextButton>
           )}
