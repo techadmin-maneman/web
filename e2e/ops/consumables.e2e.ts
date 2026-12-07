@@ -6,6 +6,7 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { answer, CONSUMABLES, fails, json, type Answers } from "./fixtures.ts";
+import { wordsStart } from "./words-start.ts";
 import { settings as settingsCopy } from "../../apps/ops/src/content/settings.ts";
 import { deleting, EDITING } from "../../apps/ops/src/content/common.ts";
 
@@ -224,6 +225,10 @@ test.describe("what each service uses", () => {
     await expect(service.getByRole("option", { name: /retired/i })).toHaveCount(0);
     await service.selectOption({ label: "Service visit" });
 
+    // Each item's name at the drawer's edge, under the service's.
+    expect(await wordsStart(uses.getByText("Tape strips", { exact: true }))).toBe(
+      await wordsStart(uses.getByText(copy.usage.service, { exact: true })),
+    );
     await expect(change(uses, "Tape strips").locator("..")).toContainText("4 strips");
     await expect(change(uses, "Solvent").locator("..")).toContainText("10 ml");
     await expect(change(uses, "Bonding glue").locator("..")).toContainText(copy.usage.none);

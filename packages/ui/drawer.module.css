@@ -96,9 +96,8 @@
     color: var(--on-surface-muted);
   }
 
-  /* The body sets what it holds in from its edge, so a note, a form's actions, a row or a
-     state add nothing of their own; a
-     value's name beside it takes its share of the drawer's width, not a page's, so the value keeps room to be
+  /* The body sets what it holds in from its edge, so a note, a form's actions, a row or a state add nothing of their own;
+     a value's name beside it takes its share of the drawer's width, not a page's, so the value keeps room to be
      changed. */
   .body {
     --note-inset: 0;

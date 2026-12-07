@@ -122,12 +122,14 @@ test("closes as counted a task whose place holds nothing of it now, and closes t
 });
 
 test("signs off a difference with why", async ({ page }) => {
-  const task = { task: ROOM, items: [{ ...PIECE, state: "sign_off" as const }] };
+  // Its whole name, which runs on rather than scroll the drawer.
+  const name = "Mane Man Essential · 8 × 10 in · #1B · 20% grey · 100% density";
+  const task = { task: ROOM, items: [{ ...PIECE, name, state: "sign_off" as const }] };
   const lines = {
     lines: [
       {
         consumable_code: PIECE.consumable_code,
-        name: PIECE.name,
+        name,
         unit: "piece",
         held: 2,
         counted: 1,
@@ -145,7 +147,8 @@ test("signs off a difference with why", async ({ page }) => {
   });
   await page.getByRole("button", { name: opener("Delhi stockroom", copy.act.sign_off) }).click();
   const panel = page.getByRole("dialog", { name: copy.heading("Delhi stockroom", copy.classes.weekly) });
-  await expect(panel.getByRole("row").filter({ hasText: PIECE.name })).toContainText("2");
+  await expect(panel.getByRole("row").filter({ hasText: name })).toContainText("2");
+  expect(await panel.evaluate((drawer) => drawer.scrollWidth - drawer.clientWidth), "scrolls sideways").toBe(0);
   await expect(panel).toContainText(copy.notScanned(["MM-ESS-0000041-R"]));
   await panel.getByLabel(copy.why).fill("One piece not found");
   const request = posted(page, "/api/count-tasks/ct-2/sign-off");

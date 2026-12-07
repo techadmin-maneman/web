@@ -23,6 +23,7 @@ import {
   titleOf,
   usePath,
   type PlainPage,
+  type MayCall,
   type Route,
 } from "./route.ts";
 import { PageBoundary } from "./frame/ErrorBoundary.tsx";
@@ -131,8 +132,8 @@ const SCREENS: Readonly<Record<PlainPage, ComponentType>> = {
 /** How long after who is signed in is known the other pages' code is fetched, so the first page's own reads go first. */
 const PRELOAD_AFTER_MS = 3000;
 
-/** The dispatch board fills the frame beneath its head to its edges, where every other page is padded. */
-const flushOf = (route: Route): boolean => route.page === "dispatch";
+/** The dispatch board fills the frame beneath its head to its edges, where every other page, a closed one too, is padded. */
+const flushOf = (route: Route, mayCall: MayCall): boolean => route.page === "dispatch" && mayOpenRoute(mayCall, route);
 
 function Page({ route }: { route: Route }) {
   const mayCall = useMayCall();
@@ -186,7 +187,7 @@ export function App() {
   // The frame stays as ops move between pages; the page inside it is keyed, so each opens at its top with its own
   // data, and a page that failed to draw is left behind with it.
   return (
-    <Shell route={route} flush={flushOf(route)} note={shown.note}>
+    <Shell route={route} flush={flushOf(route, mayCall)} note={shown.note}>
       <PageRefresh value={refresh}>
         <Fragment key={`${keyOf(route)} ${String(shown.round)}`}>
           <PageBoundary>
