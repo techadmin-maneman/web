@@ -79,7 +79,7 @@ const trail = [
       <ol>
         {guide.sections.map((section) => (
           <li>
-            <a class={textLinkLook({ tone: "strong", inline: true })} href={`#${anchorOf(section.heading)}`}>
+            <a class={textLinkLook({ tone: "strong", className: "to" })} href={`#${anchorOf(section.heading)}`}>
               {section.heading}
             </a>
           </li>
@@ -137,16 +137,16 @@ const trail = [
   /* A long guide's sections, a link to each, between hairlines. */
   .contents {
     margin-top: var(--sp-24);
-    padding: var(--sp-16) 0;
+    padding: var(--sp-16) 0 var(--site-space-6);
     border-block: var(--hairline) solid var(--site-line);
   }
   .contents .contents-head {
-    margin: 0 0 var(--sp-8);
+    margin: 0;
     font-size: var(--fs-14);
     line-height: var(--lh-155);
     color: var(--site-text-muted);
   }
-  /* Each link in the navy the boards draw a link in, underlined in its own colour. */
+  /* Each link in the navy the boards draw a link in, its number too, and a finger's height to tap. */
   .contents ol {
     margin: 0;
     padding-left: var(--sp-20);
@@ -154,8 +154,8 @@ const trail = [
     font-weight: var(--weight-medium);
     color: var(--site-navy);
   }
-  .contents li + li {
-    margin-top: var(--site-space-6);
+  .to {
+    padding-block: var(--sp-8);
   }
   h2[id] {
     scroll-margin-top: var(--bar-reserve);
