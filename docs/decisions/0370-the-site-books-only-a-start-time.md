@@ -26,7 +26,7 @@ with no start, which the rest of the system no longer plans by. The owner approv
 4. **The times are shown before they are booked.** Once they come, the day's first open one is chosen, brought into view
    and focused, and the visitor presses on from there. Pressed at /book's address step, the button waits there, and goes
    back to the visit once they come: after a reload there too, which forgets the time they chose. The page ignores taps
-   for a moment as it does, for the second of two on Book.
+   for a moment as the times come, for the second of two on the button.
 5. **A window is open where a start in it is.** The form reads this from the starts, not from the API's flag for the
    window, so a window whose last start booking refused is shut with it.
 

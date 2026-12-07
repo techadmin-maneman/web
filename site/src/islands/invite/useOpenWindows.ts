@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "preact/hooks";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { fetchOpenWindows, type OpenWindows } from "../../lib/api.ts";
 import { withoutRefused, type OpenDays, type Slot } from "../../lib/open-windows.ts";
 import { focusInSight, type FormRef } from "../useInvalidFocus.ts";
@@ -19,16 +19,22 @@ export const NONE_OPEN = "none-open";
 export function useOpenWindows(pincode: string, plan: Plan) {
   const [answers, setAnswers] = useState<Partial<Record<Plan, OpenDays>>>({});
   const [failures, setFailures] = useState<Partial<Record<Plan, boolean>>>({});
+  const lastAsked = useRef<Partial<Record<Plan, symbol>>>({});
   const [refused, setRefused] = useState<ReadonlySet<string>>(new Set());
   // As production takes it, until the API answers.
   const [paysInApp, setPaysInApp] = useState(true);
 
   const load = useCallback(
     async (fresh: boolean) => {
+      const asking = Symbol(plan);
+      lastAsked.current[plan] = asking;
       setFailures((known) => ({ ...known, [plan]: false }));
       const answer = await fetchOpenWindows(pincode, plan, fresh);
-      setFailures((known) => ({ ...known, [plan]: !answer.ok }));
-      if (!answer.ok) return;
+      if (!answer.ok) {
+        // An earlier asking's failure says nothing of one still under way.
+        if (lastAsked.current[plan] === asking) setFailures((known) => ({ ...known, [plan]: true }));
+        return;
+      }
       const { body } = answer;
       setAnswers((known) => ({ ...known, [body.plan]: body.days }));
       setPaysInApp(body.pays_in_app);
@@ -54,8 +60,9 @@ export function useOpenWindows(pincode: string, plan: Plan) {
 }
 
 /**
- * How long the page takes to settle as the form goes back for the times: the browser scrolls to where the visitor left
- * them, and the second of two taps on Book, which would land on whatever is there now, is ignored.
+ * How long the page takes to settle as the times come: the second of two taps on the button, which would land on
+ * whatever is there now, is ignored; and, where the form goes back for them, the browser scrolls to where the visitor
+ * left them.
  */
 const SETTLE_MS = 600;
 
@@ -87,13 +94,14 @@ export function useTimesFirst(
     if (shown) setSeen(chosen);
   }, [shown, chosen]);
 
-  useEffect(() => {
-    if (!came || shown) return;
+  // These two before the page is drawn, so no tap lands between the times and the settling.
+  useLayoutEffect(() => {
+    if (!came) return;
     setSettling(true);
     goToTimes.current?.("time");
   }, [came, shown, goToTimes]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!settling) return;
     const ignore = (event: Event) => {
       event.preventDefault();

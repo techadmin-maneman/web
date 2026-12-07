@@ -90,8 +90,8 @@ export function usePageFlow(invited: boolean, allowStateSwitch: boolean) {
     },
     /** On /book, back from the address to the visit, as the browser's Back would go. */
     backToVisit: (focus: "step" | "time") => {
-      // A second before the first lands would go back past the visit.
-      if (goingBack.current !== null) return;
+      // A second before the first lands, or one from the visit itself, would go back past it.
+      if (goingBack.current !== null || currentStep() !== "address") return;
       goingBack.current = focus;
       history.back();
     },
