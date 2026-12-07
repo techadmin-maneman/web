@@ -311,6 +311,8 @@ describe("a line's values kept whole", () => {
     expect(keptWhole("1 h 30 min")).toBe(`1${NB}h 30${NB}min`);
     expect(keptWhole("2 घंटे 15 मिनट")).toBe(`2${NB}घंटे 15${NB}मिनट`);
     expect(keptWhole("Up to 100 %")).toBe(`Up to 100${NB}%`);
+    expect(keptWhole("8 × 10 in, 20% grey")).toBe(`8${NB}×${NB}10${NB}in, 20%${NB}grey`);
+    expect(keptWhole("20%, then 8 × each")).toBe("20%, then 8 × each");
   });
 
   it("keeps a date's parts, Rs. and a phone number's groups together", () => {

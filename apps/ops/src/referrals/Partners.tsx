@@ -14,6 +14,7 @@ import { Narrowing, SortHeads, TableEnd } from "@maneman/ui/TableTools";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
 import { TextButton, TextLink } from "@maneman/ui/TextLink";
 import { useLoad } from "@maneman/ui/useLoad";
+import { areaWhole } from "@maneman/web-kit/kept-whole";
 import { rupees } from "@maneman/web-kit/money";
 import { useState } from "react";
 import { type Partner, type Partners as PartnerList } from "../api.ts";
@@ -36,7 +37,7 @@ function PartnerRow({ partner, onOpen }: { partner: Partner; onOpen: () => void 
     <tr>
       <th scope="row" className={styles.name}>
         <TextButton compact aria-label={copy.open(partner.name)} onClick={onOpen}>
-          {partner.name}
+          {areaWhole(partner.name)}
         </TextButton>
         {partner.paused_at !== null && <span className={styles.paused}> · {copy.paused}</span>}
       </th>
@@ -74,6 +75,12 @@ const COLUMNS: readonly Column<Partner>[] = [
   { label: heads.owed, sort: (row) => row.owed, figure: true, width: "amount" },
 ];
 
+/** Their name as drawn, and that they are paused. */
+function titleOf(partner: Partner): string {
+  const name = areaWhole(partner.name);
+  return partner.paused_at === null ? name : `${name} · ${copy.paused}`;
+}
+
 function PartnerTable({ list, onOpen }: { list: PartnerList; onOpen: (id: string) => void }) {
   const view = useTableView(list.channels, COLUMNS, {
     search: (row) => `${row.name} ${row.code} ${row.discount_code ?? ""}`,
@@ -88,7 +95,7 @@ function PartnerTable({ list, onOpen }: { list: PartnerList; onOpen: (id: string
           label={copy.title}
           row={(partner) => ({
             key: partner.id,
-            title: partner.paused_at === null ? partner.name : `${partner.name} · ${copy.paused}`,
+            title: titleOf(partner),
             meta: copy.phone.figures(partner.referred, partner.fitted),
             end: rupees(partner.owed),
             endTone: partner.owed > 0 ? "attention" : "muted",

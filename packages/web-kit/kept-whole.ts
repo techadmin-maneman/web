@@ -1,9 +1,9 @@
 // A line as drawn, each value in it kept on one line: a figure with the word after it ("60 minutes", "11:05 am",
 // "22 Aug", "2 घंटे"), a month or a short weekday with the figure after it ("Aug 2027", "Sun 19"), "Rs." or "+91" with
-// its figure, and a phone number's groups. A narrow line then breaks between words, never inside a value; a weekday
-// written whole may stand on the line above its date ("Monday / 7 December"), as a heading at 130% text needs. Only for
-// what a screen draws: a message, a record or an export keeps its plain spaces, so the formatters themselves do not use
-// it.
+// its figure, a percentage with what it is of ("20% grey"), a size ("8 × 10"), and a phone number's groups. A narrow
+// line then breaks between words, never inside a value; a weekday written whole may stand on the line above its date
+// ("Monday / 7 December"), as a heading at 130% text needs. Only for what a screen draws: a message, a record or an
+// export keeps its plain spaces, so the formatters themselves do not use it.
 
 const NAMED =
   "(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|" +
@@ -15,7 +15,9 @@ export const keptWhole = (line: string): string =>
     .replace(/(\d) (?=[\p{L}%])/gu, "$1 ")
     .replace(NAMED_THEN_FIGURE, "$1 ")
     .replace(/(Rs\.|₹|\+91) (?=\d)/g, "$1 ")
-    .replace(/(\d) (?=\d)/g, "$1 ");
+    .replace(/(\d) (?=\d)/g, "$1 ")
+    .replace(/(\d) × (?=\d)/g, "$1 × ")
+    .replace(/(\d%) (?=\p{L})/gu, "$1 ");
 
 /** A drawn line as it leaves the page, for a search result or a shared link's card: its spaces plain again. */
 export const plainSpaces = (line: string): string => line.replaceAll(" ", " ");

@@ -92,7 +92,7 @@ export const dispatch = {
         [
           zone,
           `${String(visits)} ${visits === 1 ? "visit" : "visits"}`,
-          `${String(Number((minutes / 60).toFixed(1)))} h booked`,
+          `${String(Number((minutes / 60).toFixed(1)))} h\u00a0booked`,
         ]
           .filter((part) => part !== null)
           .join(" · "),
