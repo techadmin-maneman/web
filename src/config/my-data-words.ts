@@ -26,6 +26,7 @@ export const CODE_WORDS = {
   site_waitlist: "The site's waitlist",
   whatsapp: "WhatsApp",
   whatsapp_booking: "The booking form on WhatsApp",
+  whatsapp_try_on: "The try-on form on WhatsApp",
   try_on: "Try-on",
   tryon_look_shared: "Your try-on look reached your WhatsApp",
   lapsed: "Paid after the slot's hold ran out",

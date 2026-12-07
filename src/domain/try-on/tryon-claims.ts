@@ -9,6 +9,8 @@
 // A try-on lead does not make the person contactable: the gate's consent
 // permits sending this result and nothing else (docs/decisions/0012-zoho-sync.md).
 
+import type { JobState } from "../../config/tryon.ts";
+import type { ConsentSource } from "../../policy/consents.ts";
 import { recordConsent } from "../privacy/consents.ts";
 import type { LeadAttribution } from "../leads/leads.ts";
 import { recordEvent, type JobRow } from "./tryon.ts";
@@ -27,20 +29,20 @@ export async function reserveJob(db: D1Database, jobId: string, now: Date): Prom
 }
 
 /**
- * Whether this number had a look made, or being made, since `since`: a render asked for that did not fail. A job
- * claimed but never asked for does not count, and the render's start checks again (src/routes/public/tryon-generate.ts), so
+ * Where the look this number had made, or being made, since `since` stands: a render asked for that did not fail; null
+ * for none. A job claimed but never asked for does not count, and the render's start checks again (./start-look.ts), so
  * several jobs claimed at once still make one look.
  */
-export async function hadLookSince(db: D1Database, mobileE164: string, since: Date): Promise<boolean> {
+export async function lookSince(db: D1Database, mobileE164: string, since: Date): Promise<JobState | null> {
   const row = await db
     .prepare(
-      `SELECT 1 AS found FROM tryon_jobs j JOIN people p ON p.id = j.person_id
+      `SELECT j.state FROM tryon_jobs j JOIN people p ON p.id = j.person_id
        WHERE p.mobile_e164 = ? AND j.claimed_at >= ? AND j.state NOT IN ('awaiting_upload', 'failed')
        LIMIT 1`,
     )
     .bind(mobileE164, since.toISOString())
-    .first<{ found: number }>();
-  return row !== null;
+    .first<{ state: JobState }>();
+  return row?.state ?? null;
 }
 
 interface NewClaim {
@@ -49,14 +51,17 @@ interface NewClaim {
   readonly name: string;
   /** Whether a person this makes is a test record (testRecordAtCreation, src/policy/staging-test-records.ts). */
   readonly testRecord: boolean;
-  /** The gate's notice the page showed. */
+  /** Where the claim, and so its two consents, was made. */
+  readonly source: Extract<ConsentSource, "try_on" | "whatsapp_try_on">;
+  /** The gate's notice it showed. */
   readonly gateNotice: string;
   readonly attribution: LeadAttribution;
   /** GA4's IDs for the visitor, for the look shared (docs/decisions/0362-tryon-look-shared.md); null for none. */
   readonly ga: { readonly clientId: string; readonly sessionId: string | null } | null;
   /** The browser the visitor cookie names, whose Decline counts unless the claim says it has since accepted. */
   readonly visitorId: string | null;
-  readonly ipHash: string;
+  /** Null where the request is not the visitor's own: WhatsApp's, for a photograph sent in our form there. */
+  readonly ipHash: string | null;
   readonly requestId: string;
   readonly now: Date;
 }
@@ -125,7 +130,7 @@ export async function recordClaim(db: D1Database, claim: NewClaim): Promise<stri
         purpose: "result_delivery",
         granted: true,
         notice: claim.gateNotice,
-        source: "try_on",
+        source: claim.source,
         rule: "always",
         ipHash: claim.ipHash,
         givenAt: at,
@@ -136,9 +141,9 @@ export async function recordClaim(db: D1Database, claim: NewClaim): Promise<stri
         purpose: "tryon_photo",
         granted: true,
         notice: job.photo_consent_version,
-        source: "try_on",
+        source: claim.source,
         rule: "always",
-        ipHash: job.ip_hash,
+        ipHash: claim.ipHash === null ? null : job.ip_hash,
         givenAt: job.photo_consent_at,
       }).statement,
       claimLead(db, { claim, leadId, at }),

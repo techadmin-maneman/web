@@ -128,10 +128,13 @@ export const FOLDER_EDGES: readonly string[] = [
   "referrals -> platform",
   "referrals -> privacy",
   "referrals -> sign-in",
+  "try-on -> attribution",
+  "try-on -> booking",
   "try-on -> clients",
   "try-on -> leads",
   "try-on -> platform",
   "try-on -> privacy",
+  "try-on -> sign-in",
   "try-on -> visits",
   "visits -> attribution",
   "visits -> booking",
@@ -147,6 +150,7 @@ export const FOLDER_EDGES: readonly string[] = [
   "whatsapp -> care",
   "whatsapp -> clients",
   "whatsapp -> platform",
+  "whatsapp -> try-on",
   "words -> platform",
 ];
 

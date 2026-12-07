@@ -23,6 +23,7 @@ import { fromBase64Url } from "../lib/base64url.ts";
 import { toE164 } from "../lib/mobile.ts";
 import type { VapidKeys } from "./web-push.ts";
 import type { Msg91Settings, Msg91SmsSettings } from "./msg91.ts";
+import { LOOK_FORMS } from "./look-form.ts";
 import { BOOKING_FORMS, type WhatsappFormSettings } from "./whatsapp-forms.ts";
 
 /**
@@ -391,7 +392,7 @@ function readWhatsappForms(read: Reader, environment: EnvironmentName | undefine
   const privateKey = read.optionalText("WHATSAPP_FORM_PRIVATE_KEY");
   const appSecret = read.optionalText("META_APP_SECRET");
   if (privateKey === null || appSecret === null || environment === undefined) return null;
-  return { privateKey, appSecret, booking: BOOKING_FORMS[environment] };
+  return { privateKey, appSecret, booking: BOOKING_FORMS[environment], look: LOOK_FORMS[environment] };
 }
 
 /** MSG91's WhatsApp Business Platform, when MESSAGING_PROVIDER is msg91. */

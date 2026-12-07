@@ -1,16 +1,17 @@
-// The booking form inside WhatsApp, given to WhatsApp (docs/decisions/0376-booking-inside-whatsapp.md; docs/provisioning.md,
-// 12a): each step is run once, with a Meta token that lasts an hour.
+// Our forms inside WhatsApp, booking (docs/decisions/0376-booking-inside-whatsapp.md) and the try-on
+// (docs/decisions/0378-the-try-on-inside-whatsapp.md), given to WhatsApp (docs/provisioning.md, 12a): each step is run once,
+// with a Meta token that lasts an hour.
 //
-//   node scripts/ops/whatsapp-forms.ts --print en
+//   node scripts/ops/whatsapp-forms.ts --form look --print en
 //   node --env-file=.env.whatsapp-forms scripts/ops/whatsapp-forms.ts --key .env.whatsapp-form-key.pem
-//   node --env-file=.env.whatsapp-forms scripts/ops/whatsapp-forms.ts --make staging
+//   node --env-file=.env.whatsapp-forms scripts/ops/whatsapp-forms.ts --form book --make staging
 //   node --env-file=.env.whatsapp-forms scripts/ops/whatsapp-forms.ts --publish <form ID> --publish <form ID>
 //
-// --print shows the form's file. --key gives WhatsApp the public half of the private key in the file, which locks what
-// people fill in; the number has one key, so staging and production hold the same private one. --make makes an
-// environment's two forms, English and Hindi, as drafts, and prints each one's ID, where to look at it, and anything
+// --print shows a form's file. --key gives WhatsApp the public half of the private key in the file, which locks what
+// people fill in; the number has one key, so staging and production hold the same private one. --make makes a form for
+// an environment, in English and in Hindi, as drafts, and prints each one's ID, where to look at it, and anything
 // WhatsApp says is wrong with it. --publish publishes drafts; a published form never changes. The IDs then go in
-// BOOKING_FORMS (src/config/whatsapp-forms.ts).
+// BOOKING_FORMS (src/config/whatsapp-forms.ts) or LOOK_FORMS (src/config/look-form.ts).
 //
 // META_FORMS_TOKEN, META_APP_ID, WHATSAPP_ACCOUNT_ID and WHATSAPP_PHONE_ID are read from the env file, and neither the
 // token nor the key is ever printed.
@@ -20,16 +21,29 @@ import { readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { z } from "zod";
 import { SURFACE_HOSTS } from "../../src/config/environments.ts";
+import type { PresetId } from "../../src/config/presets.ts";
 import { WHATSAPP_FORMS_PATH } from "../../src/config/whatsapp-forms.ts";
 import type { ChatLanguage } from "../../src/config/whatsapp-menu.ts";
 import { GRAPH_VERSION } from "../../src/providers/conversions/meta.ts";
+import type { WhatsappForm } from "../../src/domain/whatsapp/form-token.ts";
 import { bookingForm } from "../lib/booking-form.ts";
+import { lookForm } from "../lib/look-form.ts";
 import { requiredEnv } from "../lib/zoho-script-client.ts";
 
 const LANGUAGES: readonly ChatLanguage[] = ["en", "hi"];
 
+const pictureOf = (look: PresetId): string => readFileSync(`site/src/assets/look-${look}.jpg`).toString("base64");
+
+/** Each form: its name and kind at WhatsApp, and its file. */
+const FORMS = {
+  book: { name: "Booking", category: "APPOINTMENT_BOOKING", file: bookingForm },
+  look: { name: "Try-on", category: "OTHER", file: (language: ChatLanguage) => lookForm(language, pictureOf) },
+} as const satisfies Readonly<Record<WhatsappForm, object>>;
+type Form = (typeof FORMS)[WhatsappForm];
+
 const { values } = parseArgs({
   options: {
+    form: { type: "string" },
     print: { type: "string" },
     key: { type: "string" },
     make: { type: "string" },
@@ -76,12 +90,12 @@ async function giveKey(file: string): Promise<void> {
 }
 
 /** An environment's form in a language, made as a draft. */
-async function makeForm(environment: "staging" | "production", language: ChatLanguage): Promise<void> {
+async function makeForm(form: Form, environment: "staging" | "production", language: ChatLanguage): Promise<void> {
   const made = await meta(`${requiredEnv("WHATSAPP_ACCOUNT_ID")}/flows`, {
-    name: `Booking, ${language}, ${environment}, ${new Date().toISOString().slice(0, 16)}`,
-    categories: ["APPOINTMENT_BOOKING"],
+    name: `${form.name}, ${language}, ${environment}, ${new Date().toISOString().slice(0, 16)}`,
+    categories: [form.category],
     endpoint_uri: `https://${SURFACE_HOSTS[environment].public}${WHATSAPP_FORMS_PATH}`,
-    flow_json: JSON.stringify(bookingForm(language)),
+    flow_json: JSON.stringify(form.file(language)),
   });
   if (made.id === undefined) throw new Error("Meta gave the form no ID");
   await meta(made.id, { application_id: requiredEnv("META_APP_ID") });
@@ -95,15 +109,18 @@ async function publish(id: string): Promise<void> {
   console.log(`${id}: published`);
 }
 
-if (values.print === "en" || values.print === "hi") {
-  console.log(JSON.stringify(bookingForm(values.print), null, 2));
+const form = values.form === "book" || values.form === "look" ? FORMS[values.form] : null;
+if (form !== null && (values.print === "en" || values.print === "hi")) {
+  console.log(JSON.stringify(form.file(values.print), null, 2));
 } else if (values.key !== undefined) {
   await giveKey(values.key);
-} else if (values.make === "staging" || values.make === "production") {
-  for (const language of LANGUAGES) await makeForm(values.make, language);
+} else if (form !== null && (values.make === "staging" || values.make === "production")) {
+  for (const language of LANGUAGES) await makeForm(form, values.make, language);
 } else if (values.publish !== undefined) {
   for (const id of values.publish) await publish(id);
 } else {
-  console.error("--print en|hi, --key <file>, --make staging|production or --publish <form ID>");
+  console.error(
+    "--form book|look with --print en|hi or --make staging|production; or --key <file>, or --publish <form ID>",
+  );
   process.exit(2);
 }

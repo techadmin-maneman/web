@@ -110,7 +110,10 @@ const QUEUE_CONSUMERS: readonly {
         env: workerEnv,
         deps,
         log,
-        options: { resultRetentionDays: config.settings.tryon.resultRetentionDays },
+        options: {
+          resultRetentionDays: config.settings.tryon.resultRetentionDays,
+          messagingSettings: config.settings.messaging,
+        },
       }),
   },
   {

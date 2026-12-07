@@ -4464,7 +4464,7 @@ Indexes:
 
 One try-on render: the photograph, the look, the provider's job and the result (ADR 0014, ADR 0015).
 
-Made by `0003_tryon.sql`; changed by `0037_cron_indexes.sql`, `0045_kept_try_ons.sql`, `0074_number_codes.sql`, `0171_tryon_on_youcam.sql`, `0221_refused_messages.sql`, `0253_tryon_look_shared.sql`, `0254_tryon_ad_consent.sql`.
+Made by `0003_tryon.sql`; changed by `0037_cron_indexes.sql`, `0045_kept_try_ons.sql`, `0074_number_codes.sql`, `0171_tryon_on_youcam.sql`, `0221_refused_messages.sql`, `0253_tryon_look_shared.sql`, `0254_tryon_ad_consent.sql`, `0266_a_look_asked_for_in_whatsapp.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -4514,6 +4514,7 @@ Made by `0003_tryon.sql`; changed by `0037_cron_indexes.sql`, `0045_kept_try_ons
 | `ga_session_id` | TEXT | yes |  |  |  |
 | `gate_notice` | TEXT | yes |  |  | The gate's notice the claim agreed to (src/config/notices.ts); null for a job claimed before this release. |
 | `ad_consent` | TEXT | yes |  |  | The cookie bar's answer at the claim: what the page sent, or denied where its browser had declined already and the page did not say it has since accepted; null where neither, or for a job claimed before this release. |
+| `whatsapp_language` | TEXT | yes |  |  | Migration number: 0266 A try-on's photograph sent in our form inside WhatsApp: the language of that form, which its look, or what went wrong, is told in, in the same chat (docs/decisions/0378-the-try-on-inside-whatsapp.md). NULL for one from the site. |
 
 Indexes:
 

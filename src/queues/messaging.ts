@@ -53,7 +53,7 @@ import { composeTechnicianUpdate } from "../domain/messages/technician-updates.t
 import { resultContent } from "./result-message.ts";
 import { composeMoveProposed } from "../domain/messages/move-proposal-text.ts";
 import { messageFailedKey } from "../policy/alerts.ts";
-import type { SendResult } from "../providers/messaging/index.ts";
+import type { ButtonsMessage, SendResult } from "../providers/messaging/index.ts";
 import { takesPaymentsOnline } from "../providers/payments/index.ts";
 import { scrubString, type Logger } from "../log.ts";
 import { MINUTE_MS } from "../lib/durations.ts";
@@ -181,6 +181,11 @@ export interface Sendable {
   readonly hindi?: HindiParams;
   readonly language?: ChatLanguage;
   readonly media?: { readonly url: () => Promise<string>; readonly type: ImageType };
+  /**
+   * The same news as a message with buttons, its image above them, to someone who wrote to us today; the template goes
+   * in its place where the provider sends none, or WhatsApp refuses it.
+   */
+  readonly inChat?: Pick<ButtonsMessage, "text" | "buttons">;
   readonly stopLink?: string;
   /** The words the Words page set for the text and its stop line (docs/decisions/0128-messages-with-the-words-set.md). */
   readonly wording?: Wording;
@@ -435,11 +440,25 @@ async function keepQueued(db: D1Database, messageId: string, detail: string): Pr
     .run();
 }
 
+/** The message with buttons, where there is one; null where there is none, or it was refused and the template goes. */
+async function sendInChat(
+  deps: Dependencies,
+  to: string,
+  { inChat }: Sendable,
+  picture: string | undefined,
+): Promise<SendResult | null> {
+  if (inChat === undefined || deps.messaging.buttons === undefined) return null;
+  const result = await deps.messaging.buttons(to, { ...inChat, ...(picture === undefined ? {} : { picture }) });
+  return result.ok || result.transient || result.bridgeDown === true ? result : null;
+}
+
 /** The provider's answer. A throw, minting the image's link or sending, is a failure worth trying again. */
 async function sendContent(deps: Dependencies, to: string, content: Sendable): Promise<SendResult> {
   try {
     const media =
       content.media === undefined ? undefined : { url: await content.media.url(), type: content.media.type };
+    const inChat = await sendInChat(deps, to, content, media?.url);
+    if (inChat !== null) return inChat;
     return await deps.messaging.send({
       to,
       template: content.template,

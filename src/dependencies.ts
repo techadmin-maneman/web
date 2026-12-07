@@ -12,6 +12,7 @@ import { createExpenseProvider, type ExpenseProvider } from "./providers/expense
 import { createCodeSender, type CodeSender } from "./providers/codes.ts";
 import { createCardComposer, type CardComposer } from "./providers/cards.ts";
 import { createCrmProvider, type CrmProvider } from "./providers/crm/index.ts";
+import { createFormPhotos, type FormPhotos } from "./providers/form-photos.ts";
 import { createImageProvider, type ImageProvider } from "./providers/image/index.ts";
 import { createMessagingProvider, type MessagingProvider } from "./providers/messaging/index.ts";
 import { createPaymentsProvider, type PaymentsProvider } from "./providers/payments/index.ts";
@@ -53,6 +54,8 @@ export interface Dependencies {
   readonly hr: HrProvider | null;
   /** Draws a client's referral card from their first fit's photographs. */
   readonly cards: CardComposer;
+  /** Fetches a photograph sent in our form inside WhatsApp. */
+  readonly formPhotos: FormPhotos;
   /** Wakes a technician's phone to show its newest alert. */
   readonly push: Push;
 }
@@ -111,25 +114,23 @@ export function productionDependencies(config: StaticConfig): DependencyFactory 
   // cron run that had nothing to do (docs/decisions/0009, "the cron's CPU time").
   return (env, log, caller) => {
     const timeoutMs = caller === "request" ? WAITED_TIMEOUT_MS : BACKGROUND_TIMEOUT_MS;
+    const http = { fetch: httpFetch, log };
     const zoho = { db: env.DB, fetch: httpFetch, now, log, timeoutMs };
-    const messaging = lazily(() => createMessagingProvider(settings.messaging, { fetch: httpFetch, log }));
+    const messaging = lazily(() => createMessagingProvider(settings.messaging, http));
     const { alert, alertOnce, resolveAlert } = alertsFor(config, { db: env.DB, fetch: httpFetch, now, log });
-    const notifyLead = lazily(() =>
-      createLeadNotice({ webhookUrl: settings.leadWebhookUrl, environment, fetch: httpFetch, log }),
-    );
+    const notifyLead = lazily(() => createLeadNotice({ webhookUrl: settings.leadWebhookUrl, environment, ...http }));
     const crm = lazily(() => createCrmProvider(settings.zohoCrm, zoho));
     const { youcamApiKey, refsUrl } = settings.tryon;
     const image = lazily(() => createImageProvider(youcamApiKey, { fetch: httpFetch, now, log, refsUrl }));
     const codes = lazily(() =>
-      createCodeSender(providers.SMS_PROVIDER, settings.login.sms, { messaging: messaging(), fetch: httpFetch, log }),
+      createCodeSender(providers.SMS_PROVIDER, settings.login.sms, { messaging: messaging(), ...http }),
     );
     const books = lazily(() => createBooksProvider(providers.BOOKS_PROVIDER, settings.zohoBooks, zoho));
-    const payments = lazily(() =>
-      createPaymentsProvider(providers.PAYMENTS_PROVIDER, settings.razorpay, { fetch: httpFetch, log }),
-    );
+    const payments = lazily(() => createPaymentsProvider(providers.PAYMENTS_PROVIDER, settings.razorpay, http));
     const cards = lazily(() => createCardComposer(env.IMAGES));
+    const formPhotos = lazily(() => createFormPhotos(env.IMAGES, http));
     const push = lazily(() => createPush({ keys: settings.push, fetch: httpFetch, log, now }));
-    const { geocode, routes, hr } = keyedVendorsFor(config, { fetch: httpFetch, log });
+    const { geocode, routes, hr } = keyedVendorsFor(config, http);
     return {
       fetch: httpFetch,
       now,
@@ -176,6 +177,9 @@ export function productionDependencies(config: StaticConfig): DependencyFactory 
       },
       get cards() {
         return cards();
+      },
+      get formPhotos() {
+        return formPhotos();
       },
       get push() {
         return push();

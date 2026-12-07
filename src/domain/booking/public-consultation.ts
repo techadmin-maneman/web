@@ -1,11 +1,7 @@
 // Booking a free consultation, or a consultation and fit in one visit, from the site's form or an invite (./public-booking.ts).
 
-import {
-  CONSULTATION_NOTICES,
-  type LANDING_LINE,
-  type ToldNotice,
-  type WHATSAPP_FORM_NOTICES,
-} from "../../config/notices.ts";
+import { CONSULTATION_NOTICES, type LANDING_LINE, type ToldNotice } from "../../config/notices.ts";
+import type { WHATSAPP_FORM_NOTICES } from "../../config/notices-in-whatsapp.ts";
 import { oneVisitCode } from "./public-booking-code.ts";
 import type { LossExtent } from "../../config/booking.ts";
 import { HOLD_SECONDS, type BookingWindow } from "../../config/scheduling.ts";

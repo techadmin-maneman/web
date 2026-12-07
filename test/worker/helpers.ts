@@ -345,6 +345,7 @@ export function fakeDependencies(overrides: Partial<Dependencies> = {}): TestDep
     books: createStubBooks(),
     payments: createStubPayments(),
     cards: recordingCards(),
+    formPhotos: { fetch: () => Promise.resolve(null), jpeg: (photo) => Promise.resolve(photo) },
     push: (endpoint) => {
       pushes.push(endpoint);
       return Promise.resolve("sent");

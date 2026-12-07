@@ -2,7 +2,7 @@
 
 Every decision this repository was built on, oldest first. A record says what was decided and why, and is not rewritten to say something else: a later record changes it, and says so in its own header (ADR 0001). **Changed by** gathers those later records, from either side, so an old record's reader knows to read on. How each part of the business works today, with the few records that still govern it, is on its page in [how it works](../how-it-works/README.md).
 
-This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0378. 0090 and 0091 and 0356 were taken for records never written, and stay unused.
+This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0379. 0090 and 0091 and 0356 were taken for records never written, and stay unused.
 
 ## By topic
 
@@ -302,6 +302,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 - [0084](0084-a-clients-try-on-is-kept.md) A client's try-on is kept
 - [0104](0104-the-try-ons-look-on-whatsapp-only.md) The try-on's look on WhatsApp only
 - [0201](0201-the-try-on-on-youcam.md) The try-on on YouCam
+- [0378](0378-the-try-on-inside-whatsapp.md) The try-on inside WhatsApp
 
 ### The site
 
@@ -505,7 +506,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0089](0089-an-invite-is-not-lost.md) | An invite is not lost when the friend books away from its page | 2026-09-28 | accepted |  |
 | [0092](0092-task-owners.md) | Whose each task is, a visit ops close without a follow-up, and an address given to ops | 2026-09-28 | accepted | [0282](0282-tasks-chosen-together.md) |
 | [0093](0093-the-storage-meter.md) | The storage meter, the photograph upload limit, and thumbnails made on the phone | 2026-09-28 | accepted, on the owner's rulings of 27 September 2026 | [0194](0194-the-build-on-workers-paid.md) |
-| [0094](0094-where-a-consent-was-given.md) | Where a consent was given, and an erasure blanks a check-in's coordinates | 2026-09-28 | accepted, on the owner's rulings of 27 September 2026 | [0376](0376-booking-inside-whatsapp.md) |
+| [0094](0094-where-a-consent-was-given.md) | Where a consent was given, and an erasure blanks a check-in's coordinates | 2026-09-28 | accepted, on the owner's rulings of 27 September 2026 | [0376](0376-booking-inside-whatsapp.md), [0378](0378-the-try-on-inside-whatsapp.md) |
 | [0095](0095-a-booking-fsm-refuses-is-held.md) | A booking FSM refuses is held, not refunded | 2026-09-29 | superseded by 0110 on 4 October 2026: no booking waits on FSM, so none is held for ops | [0100](0100-a-refund-is-made-once.md), [0110](0110-field-work-without-fsm.md) |
 | [0096](0096-a-no-shows-charge-and-its-dispute.md) | A no-show's charge and its dispute, and the free change a visit ops moved keeps | 2026-09-29 | accepted, on the owner's rulings of 27 September 2026 | [0100](0100-a-refund-is-made-once.md) |
 | [0097](0097-staging-logins-open-reminders-fenced.md) | Staging logins open, reminders fenced | 2026-09-30 | accepted |  |
@@ -515,7 +516,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0101](0101-phase-1s-path-into-fsm-removed.md) | Phase 1's path into FSM is removed, and no booking carries a Request | 2026-10-01 | superseded by 0110 on 4 October 2026: with FSM gone there is no path into it to remove | [0110](0110-field-work-without-fsm.md) |
 | [0102](0102-window-times.md) | The window times in the console | 2026-10-01 | accepted, on the owner's rulings of 30 September and 1 October 2026 | [0210](0210-booking-by-start-time.md), [0346](0346-the-sites-visit-lengths.md) |
 | [0103](0103-the-home-pages-first-copy-round.md) | The home page's first copy round | 2026-10-01 | accepted | [0213](0213-the-sites-second-copy-round.md), [0215](0215-the-range-as-a-table.md) |
-| [0104](0104-the-try-ons-look-on-whatsapp-only.md) | The try-on's look on WhatsApp only | 2026-10-01 | accepted, on the owner's ruling D3 of 1 October 2026 | [0214](0214-from-the-site-into-the-app.md), [0217](0217-the-try-ons-photo-taken-and-looked-at.md), [0219](0219-one-line-consents.md), [0276](0276-a-message-whatsapp-refuses.md) |
+| [0104](0104-the-try-ons-look-on-whatsapp-only.md) | The try-on's look on WhatsApp only | 2026-10-01 | accepted, on the owner's ruling D3 of 1 October 2026 | [0214](0214-from-the-site-into-the-app.md), [0217](0217-the-try-ons-photo-taken-and-looked-at.md), [0219](0219-one-line-consents.md), [0276](0276-a-message-whatsapp-refuses.md), [0378](0378-the-try-on-inside-whatsapp.md) |
 | [0105](0105-a-consultation-and-fit-in-one-visit.md) | A consultation and fit in one visit | 2026-10-01 | accepted, on the owner's ruling D2 of 1 October 2026 and the rulings of the same day on the piece, the payment and the length | [0299](0299-fit-today.md), [0358](0358-the-fit-is-paid-before-it-starts.md) |
 | [0106](0106-a-clients-hair-profile.md) | A client's hair profile: the fit spec and their history | 2026-10-01 | accepted, on the owner's rulings of 1 October 2026 | [0240](0240-consultation-rules-and-inches.md), [0270](0270-the-design-checks-api-side.md) |
 | [0107](0107-referral-rewards-in-the-console.md) | What a referral earns, set in the console, each side apart | 2026-10-01 | accepted, on the owner's ruling of 1 October 2026 |  |
@@ -785,6 +786,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0372](0372-skus-and-supplier-gst.md) | Consumables are bought and sent in SKUs, and supplier bills carry GST | 2026-12-07 | accepted, on the owner's approval of 7 December 2026 |  |
 | [0373](0373-the-hair-system-pages.md) | The hair systems' own pages | 2026-12-07 | accepted, on the owner's approval of 7 December 2026 |  |
 | [0374](0374-the-consoles-phone-screens.md) | The console's phone screens | 2026-12-07 | accepted, on the owner's rulings of 7 December 2026 |  |
-| [0375](0375-the-whatsapp-menu.md) | The WhatsApp menu | 2026-12-07 | accepted, on the owner's approval of 7 December 2026 | [0376](0376-booking-inside-whatsapp.md) |
-| [0376](0376-booking-inside-whatsapp.md) | Booking inside WhatsApp | 2026-12-07 | accepted, on the owner's approval of 7 December 2026 |  |
+| [0375](0375-the-whatsapp-menu.md) | The WhatsApp menu | 2026-12-07 | accepted, on the owner's approval of 7 December 2026 | [0376](0376-booking-inside-whatsapp.md), [0378](0378-the-try-on-inside-whatsapp.md) |
+| [0376](0376-booking-inside-whatsapp.md) | Booking inside WhatsApp | 2026-12-07 | accepted, on the owner's approval of 7 December 2026 | [0378](0378-the-try-on-inside-whatsapp.md) |
 | [0377](0377-messages-in-hindi.md) | Messages in Hindi | 2026-12-07 | accepted, on the owner's approval of 7 December 2026 |  |
+| [0378](0378-the-try-on-inside-whatsapp.md) | The try-on inside WhatsApp | 2026-12-07 | accepted, on the owner's approval of 7 December 2026 |  |

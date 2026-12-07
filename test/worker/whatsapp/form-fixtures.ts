@@ -1,14 +1,16 @@
-// What the tests of the booking form inside WhatsApp share (booking-form*.test.ts): WhatsApp's half of the form's lock,
-// as Meta's docs give it ("Implementing endpoints for Flows"), and a form open on a phone. Every name and number here is
-// made up, and the key is made as each file runs.
+// What the tests of our forms inside WhatsApp share (booking-form*.test.ts, look-form.test.ts): WhatsApp's half of the
+// forms' lock, as Meta's docs give it ("Implementing endpoints for Flows"), and a form open on a phone. Every name and
+// number here is made up, and the key is made as each file runs.
 
 import { expect } from "vitest";
 import { bookingForm } from "../../../scripts/lib/booking-form.ts";
+import { lookForm } from "../../../scripts/lib/look-form.ts";
 import type { Settings } from "../../../src/config/settings.ts";
 import type { ChatLanguage } from "../../../src/config/whatsapp-menu.ts";
-import { bookingFormToken } from "../../../src/domain/whatsapp/booking-form-token.ts";
-import type { FormAnswer } from "../../../src/domain/whatsapp/booking-form.ts";
+import type { FormAnswer } from "../../../src/domain/whatsapp/form-answer.ts";
+import { formToken, type WhatsappForm } from "../../../src/domain/whatsapp/form-token.ts";
 import type { Dependencies } from "../../../src/dependencies.ts";
+import type { PhotoLock } from "../../../src/lib/form-photo.ts";
 import type { MessagingProvider } from "../../../src/providers/messaging/index.ts";
 import { appFor, fakeDependencies, fakeQueue, LOCAL_SETTINGS, NOW, request } from "../helpers.ts";
 
@@ -45,7 +47,12 @@ export const formsOn = (lock: Lock): NonNullable<Settings["messaging"]["msg91"]>
   authKey: "msg91-key",
   integratedNumber: "919800000000",
   webhookToken: "an-msg91-webhook-token-of-thirty-two-chars",
-  forms: { privateKey: lock.privateKey, appSecret: APP_SECRET, booking: { en: "form-en", hi: "form-hi" } },
+  forms: {
+    privateKey: lock.privateKey,
+    appSecret: APP_SECRET,
+    booking: { en: "form-en", hi: "form-hi" },
+    look: { en: "look-en", hi: "look-hi" },
+  },
 });
 
 /** A request locked as WhatsApp locks one, and the way to read the answer. */
@@ -76,6 +83,8 @@ export async function signed(body: string, secret = APP_SECRET): Promise<string>
 }
 
 export interface FormOptions {
+  /** Which form: the booking form unless said. */
+  readonly form?: WhatsappForm;
   readonly language?: ChatLanguage;
   readonly mobile?: string;
   readonly now?: Date;
@@ -114,7 +123,7 @@ export const posted = (
     }),
     "/api/hooks/whatsapp-forms",
     { method: "POST", headers: { "Content-Type": "application/json", ...headers }, body },
-    { CRM_QUEUE: fakeQueue(), MESSAGE_QUEUE: fakeQueue(), ...bindings },
+    { CRM_QUEUE: fakeQueue(), MESSAGE_QUEUE: fakeQueue(), RENDER_QUEUE: fakeQueue(), ...bindings },
   );
 
 /** What WhatsApp says, signed and locked: the answer's status, and what it says. */
@@ -127,15 +136,36 @@ export async function says(lock: Lock, said: object, options: FormOptions = {}) 
 
 /** The token a form was sent with, at noon. */
 export const tokenFor = (options: FormOptions = {}): Promise<string> =>
-  bookingFormToken(
+  formToken(
     LOCAL_SETTINGS.tryon.linkSigningKey,
-    { mobileE164: options.mobile ?? MOBILE, language: options.language ?? "en" },
+    { form: options.form ?? "book", mobileE164: options.mobile ?? MOBILE, language: options.language ?? "en" },
     NOW,
   );
 
+/** A photograph as WhatsApp sends one in a form: the locked file on its servers, and what the form says of it. */
+export async function photoSent(photo: Uint8Array, url = "https://mmg.whatsapp.net/v/t62/a-photo.enc") {
+  const [key, macKey, iv] = [32, 32, 16].map((length) => crypto.getRandomValues(new Uint8Array(length)));
+  if (key === undefined || macKey === undefined || iv === undefined) throw new Error("no keys");
+  const hash = async (bytes: Uint8Array) => base64(await crypto.subtle.digest("SHA-256", bytes));
+  const aes = await crypto.subtle.importKey("raw", key, "AES-CBC", false, ["encrypt"]);
+  const ciphertext = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-CBC", iv }, aes, photo));
+  const hmac = await crypto.subtle.importKey("raw", macKey, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const mac = new Uint8Array(await crypto.subtle.sign("HMAC", hmac, Uint8Array.from([...iv, ...ciphertext])));
+  const file = Uint8Array.from([...ciphertext, ...mac.subarray(0, 10)]);
+  const lock: PhotoLock = {
+    encrypted_hash: await hash(file),
+    iv: base64(iv),
+    encryption_key: base64(key),
+    hmac_key: base64(macKey),
+    plaintext_hash: await hash(photo),
+  };
+  return { file, lock, sent: { media_id: "790", cdn_url: url, file_name: "me.jpg", encryption_metadata: lock } };
+}
+
 /** What the form's file says a screen is given. */
-function namesGiven(id: string): string[] {
-  const { screens } = bookingForm("en") as { screens: { id: string; data: object }[] };
+function namesGiven(form: WhatsappForm, id: string): string[] {
+  const file = form === "book" ? bookingForm("en") : lookForm("en", () => "");
+  const { screens } = file as { screens: { id: string; data: object }[] };
   return Object.keys(screens.find((screen) => screen.id === id)?.data ?? {}).sort();
 }
 
@@ -149,6 +179,8 @@ export async function press(lock: Lock, data: object, options: FormOptions = {})
     Object.keys(answer.data)
       .filter((name) => name !== "error_message")
       .sort(),
-  ).toEqual(answer.screen === "SUCCESS" ? ["extension_message_response"] : namesGiven(answer.screen));
+  ).toEqual(
+    answer.screen === "SUCCESS" ? ["extension_message_response"] : namesGiven(options.form ?? "book", answer.screen),
+  );
   return answer;
 }

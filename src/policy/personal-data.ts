@@ -705,6 +705,7 @@ export const PERSONAL_COLUMNS: Readonly<Record<string, PersonalTable>> = {
       "copy_key",
       "kept_look_key",
       "number_proved_at",
+      "whatsapp_language",
     ],
     whyLeftOut:
       "How each look was made, by our and YouCam's keys; where the files are kept; and one-way hashes of the photograph and of the network address, which read as nothing.",

@@ -10,12 +10,13 @@ import { createRoute, z } from "@hono/zod-openapi";
 import type { Context } from "hono";
 import { FORM_EXPIRED, WHATSAPP_FORMS_PATH } from "../../config/whatsapp-forms.ts";
 import { webhookRefused, webhookTaken } from "../../domain/platform/hook-alerts.ts";
-import { answerBookingForm, formOpens } from "../../domain/whatsapp/booking-form.ts";
-import { holderOf } from "../../domain/whatsapp/booking-form-token.ts";
+import { answerBookingForm, bookingFormOpens } from "../../domain/whatsapp/booking-form.ts";
+import { holderOf } from "../../domain/whatsapp/form-token.ts";
+import { answerLookForm, lookFormOpens } from "../../domain/whatsapp/look-form.ts";
 import { cappedBody } from "../../http/capped-body.ts";
 import type { App, AppEnv } from "../../http/context.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
-import { bookingFormContext } from "../../http/whatsapp-form.ts";
+import { bookingFormContext, lookFormContext } from "../../http/whatsapp-form.ts";
 import { formKey, openForm, type OpenedForm } from "../../lib/form-envelope.ts";
 import { saltedHash, secretsMatch } from "../../lib/hash.ts";
 
@@ -82,13 +83,19 @@ async function answerTo(
   const holder = await holderOf(config.settings.tryon.linkSigningKey, token, deps.now());
   const over = { status: 427, answer: { error_msg: FORM_EXPIRED } };
   if (holder === null) return over;
-  if (pressed?.action !== "data_exchange") return { status: 200, answer: formOpens("") };
-  const answer = await answerBookingForm(bookingFormContext(c, holder, token), pressed.data);
+  const { form } = holder;
+  if (pressed?.action !== "data_exchange") {
+    return { status: 200, answer: form === "book" ? bookingFormOpens("") : lookFormOpens("") };
+  }
+  const answer =
+    form === "book"
+      ? await answerBookingForm(bookingFormContext(c, holder, token), pressed.data)
+      : await answerLookForm(await lookFormContext(c, holder, token), pressed.data);
   if (answer === null) {
-    log.warn("whatsapp_form_unread");
+    log.warn("whatsapp_form_unread", { form });
     return over;
   }
-  log.info("whatsapp_form_answered", { screen: answer.screen, error: "error_message" in answer.data });
+  log.info("whatsapp_form_answered", { form, screen: answer.screen, error: "error_message" in answer.data });
   return { status: 200, answer };
 }
 

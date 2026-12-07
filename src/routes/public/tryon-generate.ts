@@ -14,9 +14,9 @@ import type { Context } from "hono";
 import type { App, AppEnv } from "../../http/context.ts";
 import { PRESET_IDS, findPreset } from "../../config/presets.ts";
 import { FAILURE_CODES, FAILURE_REASONS, HAIR_COLORS, JOB_STATES } from "../../config/tryon.ts";
-import { withinCeiling } from "../../domain/platform/ceilings.ts";
 import { takeOne } from "../../domain/sign-in/rate-limit.ts";
-import { failJob, loadJob, type JobRow, type RenderChoice } from "../../domain/try-on/tryon.ts";
+import { startLook } from "../../domain/try-on/start-look.ts";
+import { loadJob, type JobRow, type RenderChoice } from "../../domain/try-on/tryon.ts";
 import { signToken } from "../../lib/signed-token.ts";
 import { RESULT_LINK_MESSAGE_TTL_MS } from "../../config/tryon.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
@@ -25,8 +25,6 @@ import { opsInputs } from "../../http/ops-inputs.ts";
 import { visitorOf } from "../../http/visitor.ts";
 import { DAY_MS } from "../../lib/durations.ts";
 import { tryOnRuns } from "../../policy/tryon-delivery.ts";
-import { enqueue } from "../../domain/platform/enqueue.ts";
-import type { RenderMessage } from "../../queues/render.ts";
 
 const GenerateRequestSchema = z
   .object({
@@ -153,44 +151,22 @@ async function startFirstLook(c: Context<AppEnv>, job: JobRow, choice: RenderCho
   const now = c.var.deps.now();
   if (job.uploaded_at === null) return { error: "upload_missing" };
 
-  // One look per number: another of its jobs asked for since its claim's window opened refuses this one, in the
-  // statement that queues it, so jobs claimed together cannot each start one.
-  const since = new Date(now.getTime() - (await opsInputs(c)).tryonLookDays * DAY_MS).toISOString();
-  const queued = await db
-    .prepare(
-      `UPDATE tryon_jobs SET preset = ?2, state = 'queued'
-       WHERE id = ?1 AND state = 'awaiting_upload' AND uploaded_at IS NOT NULL
-         AND NOT EXISTS (SELECT 1 FROM tryon_jobs other WHERE other.person_id = tryon_jobs.person_id
-           AND other.id <> ?1 AND other.claimed_at >= ?3 AND other.state NOT IN ('awaiting_upload', 'failed'))
-       RETURNING id`,
-    )
-    .bind(job.id, choice.preset, since)
-    .first();
-  if (queued === null) {
+  const { deps, config, log, requestId } = c.var;
+  const since = new Date(now.getTime() - (await opsInputs(c)).tryonLookDays * DAY_MS);
+  const context = { db, renderQueue: c.env.RENDER_QUEUE, settings: config.settings, alert: deps.alert, log, requestId };
+  const started = await startLook({ ...context, now }, job.id, choice, since);
+  if (started === "busy") return { error: "busy" };
+  if (started === "not_queued") {
     // A second request queued it first, or another of the number's jobs has its look.
     const current = await loadJob(db, job.id);
     if (current?.state === "awaiting_upload") return { error: "look_limit_reached" };
     return statusOf(current ?? job);
   }
-
-  const at = { now, settings: c.var.config.settings };
-  if (!(await withinCeiling(db, c.var.deps.alert, "render", at))) {
-    await failJob({ db, jobId: job.id, code: "busy", detail: null, now });
-    return { error: "busy" };
-  }
-
-  await enqueueRender(c, job.id);
   await setLookCookie(c, job.id);
-  c.var.log.info("tryon_render_queued", { job_id: job.id, preset: choice.preset });
   return { job_id: job.id, state: "queued" };
 }
 
 /** A job already asked for: the same look returns it; any other is refused. */
 function sameLookAgain(job: JobRow, choice: RenderChoice): Outcome {
   return job.preset === choice.preset ? statusOf(job) : { error: "look_limit_reached" };
-}
-
-async function enqueueRender(c: Context<AppEnv>, jobId: string): Promise<void> {
-  const body = { job_id: jobId, request_id: c.var.requestId } satisfies RenderMessage;
-  await enqueue(c.env.RENDER_QUEUE, body, { log: c.var.log, ifLost: "sweeper" });
 }

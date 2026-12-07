@@ -12,6 +12,7 @@ import {
   type MenuMessage,
   type MenuPress,
 } from "../config/whatsapp-menu.ts";
+import { LOOK_WORDS } from "../config/look-form.ts";
 import { withoutRef } from "../config/ref-tokens.ts";
 import { timeOfDay } from "../lib/time-range.ts";
 import { clockOf, type CareHours } from "./care-hours.ts";
@@ -37,6 +38,7 @@ const PRESS_BY_WORDS: ReadonlyMap<string, MenuPress> = new Map<string, MenuPress
   ...Object.values(MENU_WORDS).flatMap(({ buttons }) =>
     (["book", "look", "talk"] as const).map((press): [string, MenuPress] => [spoken(buttons[press]), press]),
   ),
+  ...Object.values(LOOK_WORDS).map(({ another }): [string, MenuPress] => [spoken(another), "look"]),
   ...LANGUAGE_WORDS.map((word): [string, MenuPress] => [word, "language"]),
 ]);
 
