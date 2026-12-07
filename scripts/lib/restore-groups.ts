@@ -117,11 +117,17 @@ export const RESTORE_GROUPS: readonly RestoreGroup[] = [
       "Nothing to redo: a client who rated since may rate again; ask Care to call any client whose low rating they saw since `<T>`",
   },
   {
-    what: "A technician's asks of ops: kit, and a visit to move",
+    what: "A technician's asks of ops: items, and a visit to move",
     tables: ["kit_requests", "reschedule_requests"],
     leftAtT: "An ask made since is lost, and one ops settled since is open again on the Tasks board",
     putBackBy:
       "Closing again on the Tasks board what was settled since `<T>`; the technician asks again for anything lost",
+  },
+  {
+    what: "Kit templates",
+    tables: ["kit_templates", "kit_template_lines"],
+    leftAtT: "A template added since is gone, and one changed or deleted since is as it was",
+    putBackBy: "Making the changes again on the console's Kit templates page",
   },
   {
     what: "A client's alerts in their app, Care's lead alerts, and the browsers that take their pushes",
@@ -239,6 +245,7 @@ export const RESTORE_GROUPS: readonly RestoreGroup[] = [
       "stock_places",
       "stock_lots",
       "stock_lot_moves",
+      "kit_deliveries",
       "stock_transfers",
       "stock_units",
       "stock_unit_events",

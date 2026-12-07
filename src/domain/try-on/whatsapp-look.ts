@@ -1,4 +1,4 @@
-// A look asked for in our form inside WhatsApp (docs/decisions/0378-the-try-on-inside-whatsapp.md): the photograph fetched from
+// A look asked for in our form inside WhatsApp (docs/decisions/0379-the-try-on-inside-whatsapp.md): the photograph fetched from
 // WhatsApp, opened and made the size the try-on takes, then all that the site's upload, gate and render do, in one go, for
 // the number WhatsApp has proved. Nothing is kept of a photograph we cannot use.
 

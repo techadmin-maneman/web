@@ -1,6 +1,6 @@
 // Adding a consumable: its name, SKU, what one holds in which unit, what one costs, the levels each kind of place is
-// low at, and its shelf life (docs/decisions/0372-skus-and-supplier-gst.md, 0157-lots-and-expiry.md). Every box holds
-// text, so an empty level is no level, never a nought. Once added, each changes where it reads in its record.
+// low at, and its shelf life (docs/decisions/0372-skus-and-supplier-gst.md, 0157-lots-and-expiry.md); or a tool, by its
+// name and cost. Every box holds text, so an empty level is no level, never a nought. Each changes in its record.
 
 import { Field, TextInput } from "@maneman/ui/Field";
 import { paiseFromRupees, rupees } from "@maneman/web-kit/money";
@@ -87,11 +87,47 @@ function unwhole(draft: Draft): string | null {
   return FIGURES.find(([field]) => figureOrNone(draft[field]) === undefined)?.[1] ?? null;
 }
 
-export function AddConsumable(props: {
+interface Props {
   readonly maxUnitCost: number;
   readonly onAdded: (consumables: Consumables) => void;
   readonly onCancel: () => void;
-}) {
+}
+
+/** A tool's two boxes: it is bought by the piece, each labelled, and is low at no level. */
+const TOOL = NAMED.filter(([field]) => field === "name" || field === "cost");
+
+export function AddTool(props: Props) {
+  const [draft, setDraft] = useState<Draft>(BLANK);
+  return (
+    <AddForm
+      title={formWords.addTool}
+      words={formWords}
+      errors={{ ...copy.errors, sku_cost: copy.costUpTo(rupees(props.maxUnitCost)) }}
+      boxes={["name", "sku_cost"]}
+      send={() =>
+        itemsApi.addConsumable({ name: draft.name.trim(), tool: true, sku_cost: paiseFromRupees(draft.cost) })
+      }
+      onAdded={props.onAdded}
+      onCancel={props.onCancel}
+    >
+      <div className={form.fields}>
+        {TOOL.map(([field, entry]) => (
+          <ConsumableEntry
+            key={field}
+            label={formWords[field]}
+            {...entry}
+            value={draft[field]}
+            onChange={(text) => {
+              setDraft({ ...draft, [field]: text });
+            }}
+          />
+        ))}
+      </div>
+    </AddForm>
+  );
+}
+
+export function AddConsumable(props: Props) {
   const [draft, setDraft] = useState<Draft>(BLANK);
   const edit = (field: keyof Draft) => (text: string) => {
     setDraft({ ...draft, [field]: text });

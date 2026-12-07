@@ -23,6 +23,21 @@ export const signedInLocally = (cities: readonly string[]): Answer =>
     every_city: true,
   } satisfies OpsReply<"/api/whoami">);
 
+/** Someone who may make every call but those named. */
+export const allBut = (refused: (call: string) => boolean): Answer =>
+  json({
+    signed_in_as: "ops@localhost",
+    sign_out: null,
+    staff: {
+      enforced: true,
+      listed: true,
+      roles: rolesOf([{ department: "operations", level: "manage", geography: "national", place: null }]),
+      may_call: Object.keys(ROUTE_NEEDS).filter((call) => !refused(call)),
+    },
+    cities: ["Gurgaon", "Delhi"],
+    every_city: true,
+  } satisfies OpsReply<"/api/whoami">);
+
 /** Narrows the console to a city with the header's picker, as a person does. */
 export async function chooseCity(page: Page, city: string): Promise<void> {
   const header = page.getByRole("banner");

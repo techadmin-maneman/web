@@ -24,6 +24,7 @@ interface AlertRow {
   drive_minutes: number | null;
   finish_by: string | null;
   jobs: number | null;
+  note: string | null;
   sent_at: string;
   read_at: string | null;
 }
@@ -45,6 +46,8 @@ export interface TechAlert {
   readonly drive_minutes: number | null;
   readonly finish_by: string | null;
   readonly jobs: number | null;
+  /** A request for items declined: why, in ops' words. */
+  readonly note: string | null;
   /** Navigate's map link while the job is the technician's and unlocked, for an alert about driving to it. */
   readonly navigate: string | null;
 }
@@ -68,6 +71,7 @@ function alertOf(alert: AlertRow, row: JobRow | undefined, now: Date, unlockHour
     drive_minutes: alert.drive_minutes,
     finish_by: alert.finish_by,
     jobs: alert.jobs,
+    note: alert.note,
     navigate: address === null ? null : wayTo(address),
   };
 }
@@ -83,7 +87,7 @@ export async function inboxOf(
     db
       .prepare(
         `SELECT id, kind, appointment_id, date, starts_at, was_starts_at, leave_by, drive_minutes, finish_by, jobs,
-                sent_at, read_at
+                note, sent_at, read_at
            FROM tech_alerts WHERE technician_id = ?1 AND sent_at >= ?2
           ORDER BY sent_at DESC, rowid DESC`,
       )

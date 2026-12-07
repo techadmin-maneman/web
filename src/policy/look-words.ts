@@ -1,4 +1,4 @@
-// What the chat says of a try-on's look asked for inside WhatsApp (docs/decisions/0378-the-try-on-inside-whatsapp.md), in the
+// What the chat says of a try-on's look asked for inside WhatsApp (docs/decisions/0379-the-try-on-inside-whatsapp.md), in the
 // language of its form: the look itself, why there is none, or that they have had it.
 
 import { LOOK_WORDS, PHOTO_FAULTS, type LookFault } from "../config/look-form.ts";

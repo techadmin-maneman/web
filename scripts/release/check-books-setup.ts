@@ -64,6 +64,7 @@ const lines: CheckLine[] = [
 for (const [linesOf, accountId] of [
   ["hair systems", workerVar(environment, "BOOKS_BILL_HAIR_SYSTEMS_ACCOUNT") ?? null],
   ["consumables", workerVar(environment, "BOOKS_BILL_CONSUMABLES_ACCOUNT") ?? null],
+  ["tools", workerVar(environment, "BOOKS_BILL_TOOLS_ACCOUNT") ?? null],
 ] as const) {
   lines.push(
     billAccount({ linesOf, accountId }, accountId === null ? null : await read(`/chartofaccounts/${accountId}`)),

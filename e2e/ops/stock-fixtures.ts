@@ -1,9 +1,9 @@
 // What the Stock page's browser tests share (stock*.e2e.ts): Stock opened with the API answering it, its views, the form
-// that records a movement, and stock with a lot, or a stockroom, of its own.
+// that records a movement, and stock with a lot, a stockroom, or a technicians' tool, of its own.
 
 import type { Page } from "@playwright/test";
 import { expect } from "../support.ts";
-import { answer, json, STOCK, type Answers, type OpsReply } from "./fixtures.ts";
+import { answer, IMRAN, json, STOCK, type Answers, type OpsReply } from "./fixtures.ts";
 import { stock } from "../../apps/ops/src/content/stock.ts";
 
 /** Nothing booked ahead uses stock. */
@@ -19,8 +19,8 @@ export async function open(page: Page, extra: Answers = {}): Promise<void> {
 export const viewTabs = (page: Page) => page.getByRole("navigation", { name: stock.title, exact: true });
 export const showView = (page: Page, name: string) => viewTabs(page).getByRole("link", { name, exact: true }).click();
 
-export const posted = (page: Page, path: string) =>
-  page.waitForRequest((request) => request.url().endsWith(path) && request.method() === "POST");
+export const posted = (page: Page, path: string, method = "POST") =>
+  page.waitForRequest((request) => request.url().endsWith(path) && request.method() === method);
 
 /** The form that records a movement, opened from the page's head. */
 export async function recording(page: Page) {
@@ -49,6 +49,48 @@ export const withRoom = {
       zone: "NCR",
       city: "Gurgaon",
       active: true,
+    },
+  ],
+} satisfies OpsReply<"/api/stock">;
+
+export const CLIPPER = {
+  code: "clipper",
+  name: "Cordless clipper",
+  unit: "piece",
+  tool: true,
+  sku: "piece",
+  sku_size: 1,
+  retired: false,
+  hair_system: false,
+  reorder_kit: null,
+  reorder_central: null,
+  reorder_store: null,
+};
+/** Three of the tool at the warehouse, and one on its way to Imran. */
+export const withTool = {
+  ...STOCK,
+  consumables: [...STOCK.consumables, CLIPPER],
+  holdings: [
+    ...STOCK.holdings,
+    {
+      consumable_code: CLIPPER.code,
+      place_id: "central",
+      quantity: 3,
+      low: false,
+      counted_at: null,
+      reserved: 0,
+      lots: [],
+    },
+  ],
+  in_transit: [
+    {
+      id: "tr-5",
+      consumable_code: CLIPPER.code,
+      quantity: 1,
+      from: "central",
+      to: IMRAN,
+      sent_at: "2027-09-20T06:00:00.000Z",
+      sent_by: "ops@maneman.in",
     },
   ],
 } satisfies OpsReply<"/api/stock">;

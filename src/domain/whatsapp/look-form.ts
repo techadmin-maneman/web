@@ -1,4 +1,4 @@
-// The try-on form inside WhatsApp (docs/decisions/0378-the-try-on-inside-whatsapp.md): what each press in it is answered
+// The try-on form inside WhatsApp (docs/decisions/0379-the-try-on-inside-whatsapp.md): what each press in it is answered
 // with. A photograph, then one of the six looks, then that it is on its way to the same chat. The photograph leaves the
 // phone only when they press Send my look.
 

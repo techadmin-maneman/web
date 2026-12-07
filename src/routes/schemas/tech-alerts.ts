@@ -27,6 +27,7 @@ const TechAlertSchema = z
     drive_minutes: z.number().int().nonnegative().nullable(),
     finish_by: instant.openapi({ description: "Running over: when the job under way must be done." }),
     jobs: z.number().int().positive().nullable().openapi({ description: "The day ahead: how many jobs." }),
+    note: z.string().nullable().openapi({ description: "A request for items declined: why, in ops' words." }),
     navigate: z
       .string()
       .nullable()

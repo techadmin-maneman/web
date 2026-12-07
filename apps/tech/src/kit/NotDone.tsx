@@ -1,6 +1,9 @@
-// Why a write from the kit did not go through, with the API's reference to quote to ops where it gave one.
+// What became of a write from the kit: that it went through, where nothing else says so; or why it did not, with the
+// API's reference to quote to ops where it gave one.
 
+import { focusIfLost } from "@maneman/ui/arrival";
 import { ErrorRef } from "@maneman/ui/ErrorRef";
+import { useCallback } from "react";
 import { reference } from "../content.ts";
 import styles from "./kit.module.css";
 
@@ -17,5 +20,17 @@ export function NotDone({ problem }: { readonly problem: Problem | null }) {
       <p className={styles.problem}>{problem.words}</p>
       {problem.requestId !== null && <ErrorRef requestId={problem.requestId} words={reference} />}
     </div>
+  );
+}
+
+/** That it went through. It takes the keyboard, where what was tapped went with it. */
+export function Done({ words }: { readonly words: string }) {
+  const line = useCallback((here: HTMLParagraphElement | null) => {
+    focusIfLost(here, { preventScroll: true });
+  }, []);
+  return (
+    <p className={styles.done} role="status" ref={line}>
+      {words}
+    </p>
   );
 }

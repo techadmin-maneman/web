@@ -125,6 +125,12 @@ describe("a bill account", () => {
     expect(billAccount(which, account({ account_type: "expense", is_active: true })).outcome).toBe("pass");
   });
 
+  it("takes a fixed asset for tools, and nothing else", () => {
+    const which = { linesOf: "tools", accountId: "4242" };
+    expect(billAccount(which, account({ account_type: "fixed_asset", is_active: true })).outcome).toBe("pass");
+    expect(billAccount(which, account({ account_type: "expense", is_active: true })).outcome).toBe("fail");
+  });
+
   it("fails while none is named, and an inactive account, one of another type, or one Books does not hold", () => {
     const which = { linesOf: "consumables", accountId: "4242" };
     expect(billAccount({ linesOf: "consumables", accountId: null }, null).outcome).toBe("fail");

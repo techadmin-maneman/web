@@ -1,5 +1,5 @@
 // The notices our forms inside WhatsApp record, in each language (docs/decisions/0376-booking-inside-whatsapp.md and
-// docs/decisions/0378-the-try-on-inside-whatsapp.md). Their words are with every other notice's, in ./notices.ts.
+// docs/decisions/0379-the-try-on-inside-whatsapp.md). Their words are with every other notice's, in ./notices.ts.
 
 import { LANDING_LINE, type NoticeVersion, type WaitlistNotices } from "./notices.ts";
 

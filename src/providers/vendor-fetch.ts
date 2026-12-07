@@ -13,7 +13,7 @@ const VENDOR_NAMES = {
   razorpay: "Razorpay",
   evolution: "WhatsApp bridge",
   msg91: "MSG91",
-  // A photograph sent in our form inside WhatsApp (docs/decisions/0378-the-try-on-inside-whatsapp.md).
+  // A photograph sent in our form inside WhatsApp (docs/decisions/0379-the-try-on-inside-whatsapp.md).
   "whatsapp-media": "WhatsApp media",
   youcam: "YouCam",
   google: "Google",

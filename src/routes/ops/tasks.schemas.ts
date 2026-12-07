@@ -3,6 +3,7 @@
 import { SHORT_REASONS } from "../../policy/consumable-shortfall.ts";
 import { FINISH_ASKS } from "../../policy/finish-the-work.ts";
 import { z } from "@hono/zod-openapi";
+import { REQUEST_REASONS } from "../../config/kit-requests.ts";
 import { BOOKING_WINDOWS } from "../../config/scheduling.ts";
 import { VISIT_TYPES } from "../../config/visit-types.ts";
 import { RESCHEDULE_REASONS } from "../../domain/dispatch/reschedule-requests.ts";
@@ -13,6 +14,15 @@ const day = z.iso.date();
 const paise = z.number().int();
 const window = z.enum(BOOKING_WINDOWS);
 const kind = z.enum(VISIT_TYPES);
+
+/** So much of an item, in its unit, with the SKU it is bought and sent in. */
+const counted = {
+  name: z.string(),
+  quantity: z.number(),
+  unit: z.string(),
+  sku: z.string(),
+  sku_size: z.number(),
+};
 
 const facts = <Group extends string, Shape extends z.ZodRawShape>(group: Group, shape: Shape) =>
   z.object({ group: z.literal(group), ...shape }).strict();
@@ -90,11 +100,30 @@ export const TaskFactsSchema = z
       reason: z.enum(RESCHEDULE_REASONS),
     }),
     facts("kit_request", {
+      technician_id: z.string(),
+      technician: z.string(),
+      reason: z.enum(REQUEST_REASONS).nullable(),
+      note: z.string().nullable(),
+      items: z
+        .array(
+          z
+            .object({
+              code: z.string(),
+              ...counted,
+              held: z.number().openapi({ description: "What their kit has left of it." }),
+              in_warehouse: z.number().nullable().openapi({ description: "Null for a caller who reads no warehouse." }),
+            })
+            .strict(),
+        )
+        .openapi({ description: "What they asked for, each figure in the item's unit." }),
+    }),
+    facts("items_missing", {
       technician: z.string(),
       items: z
-        .array(z.object({ name: z.string(), unit: z.string(), quantity: z.number() }).strict())
-        .openapi({ description: "What the kit was short of when asked, by the job sheet's counts." }),
+        .array(z.object({ ...counted, label: z.string().nullable() }).strict())
+        .openapi({ description: "What they did not receive, and the tools, by label, they cannot find." }),
     }),
+    facts("kit_to_issue", { technician: z.string() }),
     facts("partial_visit", {
       kind,
       reason_code: z.string().nullable(),

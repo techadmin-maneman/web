@@ -29,6 +29,7 @@ const alert = (fields: Partial<Alert>): Alert => ({
   drive_minutes: 18,
   finish_by: null,
   jobs: null,
+  note: null,
   navigate: null,
   ...fields,
 });
@@ -99,6 +100,18 @@ describe("an alert's row", () => {
       title: "Tomorrow: 4 jobs from 9:30 am",
       body: "First: Rohit M., Sector 65",
       to: "/week/2026-11-12",
+    });
+  });
+
+  it("says the kit or items were sent, or why a request was declined, and opens Kit", () => {
+    const ofTheKit = (kind: Alert["kind"], note: string | null = null) =>
+      lineOf({ kind, note, job_id: null, client_name: null, type: null, sector: null, starts_at: null });
+    expect(ofTheKit("kit_sent")).toMatchObject({ title: "Your kit is on its way", body: "", to: "/kit" });
+    expect(ofTheKit("items_sent")).toMatchObject({ title: "Items are on their way", body: "", to: "/kit" });
+    expect(ofTheKit("request_declined", "You have enough for the week")).toMatchObject({
+      title: "Ops declined your request",
+      body: "You have enough for the week",
+      to: "/kit",
     });
   });
 });

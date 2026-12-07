@@ -1,6 +1,6 @@
 // The try-on's result as a message (docs/decisions/0104-the-try-ons-look-on-whatsapp-only.md): the person's look,
 // within the daily cap on result messages to one number, linked fresh for each try. One asked for in our form inside
-// WhatsApp goes in the same chat, with buttons (docs/decisions/0378-the-try-on-inside-whatsapp.md). The messaging consumer
+// WhatsApp goes in the same chat, with buttons (docs/decisions/0379-the-try-on-inside-whatsapp.md). The messaging consumer
 // sends it (./messaging.ts).
 
 import { PUBLIC_ORIGIN } from "../config/environments.ts";

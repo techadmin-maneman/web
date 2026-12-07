@@ -1,4 +1,4 @@
-// A look asked for in our form inside WhatsApp (docs/decisions/0378-the-try-on-inside-whatsapp.md), in the same chat: the look
+// A look asked for in our form inside WhatsApp (docs/decisions/0379-the-try-on-inside-whatsapp.md), in the same chat: the look
 // itself, with Book and Talk to us beneath it, or why there is none.
 
 import type { LookFault } from "../../config/look-form.ts";

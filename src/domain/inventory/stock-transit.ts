@@ -12,7 +12,7 @@
 import { auditStatementIfWritten, auditStatementWhen, type AuditEntry } from "../platform/audit.ts";
 import { lotMoves, type LotTake } from "./stock-lots.ts";
 import { placeById, type Place } from "./stock-places.ts";
-import { hairSystemProduct, piecesArriving, takenFrom, unitChanges } from "./stock-units.ts";
+import { labelledAs, piecesArriving, takenFrom, unitChanges } from "./stock-units.ts";
 import {
   consumableExists,
   kindOf,
@@ -37,7 +37,7 @@ export interface InTransit {
   readonly sentBy: string;
 }
 
-interface TransferRow {
+export interface TransferRow {
   readonly id: string;
   readonly consumable_code: string;
   readonly quantity: number;
@@ -48,7 +48,7 @@ interface TransferRow {
   readonly sent_by: string;
 }
 
-const TRANSFER_COLUMNS = "id, consumable_code, quantity, from_place, to_place, state, sent_at, sent_by";
+export const TRANSFER_COLUMNS = "id, consumable_code, quantity, from_place, to_place, state, sent_at, sent_by";
 
 const inTransitOf = (row: TransferRow): InTransit => ({
   id: row.id,
@@ -151,7 +151,7 @@ export async function sendStock(db: D1Database, input: Moving, written: Written)
  * What a transfer still carries of each lot, what it took as it left less any part already received, soonest to
  * expire first, up to `quantity` of it.
  */
-async function lotsSent(db: D1Database, transferId: string, quantity: number): Promise<LotTake[]> {
+export async function lotsSent(db: D1Database, transferId: string, quantity: number): Promise<LotTake[]> {
   const { results } = await db
     .prepare(
       `SELECT lm.lot_id, -SUM(lm.quantity) AS sent FROM stock_movements m
@@ -183,7 +183,7 @@ async function arrivingAt(
   settled: { readonly place: Place; readonly movementId: string | null; readonly settlement: string; written: Written },
 ): Promise<{ readonly takes: readonly LotTake[]; readonly units: D1PreparedStatement[] } | null> {
   const { transfer, arrived, named } = arrival;
-  if ((await hairSystemProduct(db, transfer.consumable_code)) === null) {
+  if ((await labelledAs(db, transfer.consumable_code)) === null) {
     return named === null ? { takes: await lotsSent(db, transfer.id, arrived), units: [] } : null;
   }
   const arriving = await piecesArriving(db, transfer, arrived, named);
@@ -209,27 +209,70 @@ export type Settled =
   | Refusal<"not_found">
   | Refusal<"transfer_settled">;
 
+interface Settlement {
+  readonly back: boolean;
+  readonly arrived: number | null;
+  readonly note: string | null;
+  readonly units?: readonly string[] | null;
+  /** Whether what did not arrive is left open, for ops to find or call lost. */
+  readonly shortfallOpen?: boolean;
+}
+
 /**
  * A transfer settled: received at the place it was sent to, `arrived` of it, the rest lost on the way; or sent back,
- * all of it arriving where it left. The first statement settles it, and the rest are written only where it did.
+ * all of it arriving where it left.
  */
-async function settle(
-  db: D1Database,
-  input: {
-    readonly id: string;
-    readonly back: boolean;
-    readonly arrived: number | null;
-    readonly note: string | null;
-    readonly units?: readonly string[] | null;
-  },
-  written: Written,
-): Promise<Settled> {
+async function settle(db: D1Database, input: Settlement & { readonly id: string }, written: Written): Promise<Settled> {
   const transfer = await db
     .prepare(`SELECT ${TRANSFER_COLUMNS} FROM stock_transfers WHERE id = ?1`)
     .bind(input.id)
     .first<TransferRow>();
   if (transfer === null) return refusal("not_found");
   if (transfer.state !== "in_transit") return refusal("transfer_settled");
+  const settling = await settlementOf(db, transfer, input, written);
+  if (!settling.ok) return settling;
+  const { arrived, settlement, statements } = settling;
+  const place = input.back ? transfer.from_place : transfer.to_place;
+  const detail = { transfer: transfer.id, quantity: transfer.quantity, arrived, place };
+  const action = input.back ? "stock.send_back" : "stock.receive_transfer";
+  const [settled] = await db.batch([
+    ...statements,
+    auditStatementWhen(
+      db,
+      entry(action, transfer.consumable_code, written, detail),
+      written.now,
+      settledBy(transfer.id, settlement, 10),
+    ),
+  ]);
+  // Another request settled it between the read and this batch, which then wrote nothing.
+  if (settled?.meta.changes !== 1) return refusal("transfer_settled");
+  return { ok: true, touched: [place] };
+}
+
+/** Whether the settlement named is the one that settled a transfer, its placeholders from ?first. */
+const settledBy = (transferId: string, settlement: string, first: number) => ({
+  sql: `EXISTS (SELECT 1 FROM stock_transfers WHERE id = ?${String(first)} AND settlement_id = ?${String(first + 1)})`,
+  binds: [transferId, settlement],
+});
+
+/** A transfer's settling, ready to write: how much of it arrived, its token, and its statements. */
+interface Settling {
+  readonly ok: true;
+  readonly arrived: number;
+  readonly settlement: string;
+  readonly statements: D1PreparedStatement[];
+}
+
+/**
+ * The statements that settle a transfer still on its way. The first settles it, unless another request did, and the
+ * rest are written only where it did. Its audit entry is the caller's.
+ */
+export async function settlementOf(
+  db: D1Database,
+  transfer: TransferRow,
+  input: Settlement,
+  written: Written,
+): Promise<Settling | Refusal<"invalid_request">> {
   const arrived = input.back ? transfer.quantity : (input.units?.length ?? input.arrived ?? transfer.quantity);
   if (arrived > transfer.quantity) return refusal("invalid_request", ["received"]);
   const place = input.back ? transfer.from_place : transfer.to_place;
@@ -238,11 +281,6 @@ async function settle(
   const at = written.now.toISOString();
   const into = crypto.randomUUID();
   const settlement = crypto.randomUUID();
-  /** Whether this request settled the transfer, with its placeholders from ?first. */
-  const settledHere = (first: number) => ({
-    sql: `EXISTS (SELECT 1 FROM stock_transfers WHERE id = ?${String(first)} AND settlement_id = ?${String(first + 1)})`,
-    binds: [transfer.id, settlement],
-  });
   const movementId = arrived > 0 ? into : null;
   const arrival = { transfer, arrived, named: input.units ?? null };
   const arriving = await arrivingAt(db, arrival, { place, movementId, settlement, written });
@@ -262,14 +300,14 @@ async function settle(
       },
     },
     written,
-    settledHere(13),
+    settledBy(transfer.id, settlement, 13),
   );
-  const detail = { transfer: transfer.id, quantity: transfer.quantity, arrived, place };
-  const [settled] = await db.batch([
+  const shortfall = input.shortfallOpen === true && arrived < transfer.quantity ? "open" : null;
+  const statements = [
     db
       .prepare(
         `UPDATE stock_transfers SET state = ?2, received_quantity = ?3, note = ?4, settled_by = ?5, settled_at = ?6,
-           settlement_id = ?7
+           settlement_id = ?7, shortfall = ?8
          WHERE id = ?1 AND state = 'in_transit'`,
       )
       .bind(
@@ -280,20 +318,13 @@ async function settle(
         written.actor.id,
         at,
         settlement,
+        shortfall,
       ),
-    auditStatementWhen(
-      db,
-      entry(input.back ? "stock.send_back" : "stock.receive_transfer", transfer.consumable_code, written, detail),
-      written.now,
-      settledHere(10),
-    ),
     ...(arrived > 0 ? [movement] : []),
     ...lotMoves(db, { movementId: into, place, takes: arriving.takes, sign: 1 }),
     ...arriving.units,
-  ]);
-  // Another request settled it between the read and this batch, which then wrote nothing.
-  if (settled?.meta.changes !== 1) return refusal("transfer_settled");
-  return { ok: true, touched: [place] };
+  ];
+  return { ok: true, arrived, settlement, statements };
 }
 
 /**

@@ -123,6 +123,9 @@ const HISTORY = [
   // A technician's asks of ops, each settled (docs/decisions/0208's kit and reschedule requests).
   `INSERT INTO kit_requests (id, technician_id, items, requested_at, settled_at)
    SELECT 'kr-' || i, 't-history', '[]', '${AGO}', '${AGO}' FROM n`,
+  // Items sent to them, each received (docs/decisions/0378-tools-and-kits.md).
+  `INSERT INTO kit_deliveries (id, technician_id, kind, from_place, sent_by, sent_at, token)
+   SELECT 'kd-' || i, 't-history', 'items', 'central', 'ops@maneman.in', '${AGO}', '' FROM n`,
   `INSERT INTO reschedule_requests (id, appointment_id, technician_id, reason, requested_at, settled_at)
    SELECT 'rr-' || i, 'a-' || i, 't-history', 'client_asked', '${AGO}', '${AGO}' FROM n`,
   // Each person's chat, pushed to Care on shift yesterday, within the week the sweeper keeps

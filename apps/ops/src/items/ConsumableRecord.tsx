@@ -1,6 +1,6 @@
 // A consumable's record (docs/decisions/0372-skus-and-supplier-gst.md, 0157-lots-and-expiry.md): its name, SKU, cost,
 // the levels each kind of place is low at, and its shelf life, each changed where it reads and sent alone. An empty
-// level is no level, never a nought. Retiring, restoring and deleting sit at its foot.
+// level is no level, never a nought. A tool has its name and cost alone. Retiring, restoring and deleting sit at its foot.
 
 import { amountOf, pluralOf } from "@maneman/web-kit/figures";
 import { paiseFromRupees, rupees } from "@maneman/web-kit/money";
@@ -62,7 +62,7 @@ function useSave({ consumable, consumables, onSaved }: Props) {
 
 const levelShown = (level: number | null, unit: string) => (level === null ? <NoValue /> : amountOf(level, unit));
 
-/** What one SKU is and holds, in which unit: a hair system is one piece, so its record has none of these. */
+/** What one SKU is and holds, in which unit: a hair system or a tool is one piece, so its record has none of these. */
 function SkuRows({ consumable, mayChange, save }: Pick<Props, "consumable"> & { mayChange: boolean; save: Save }) {
   return (
     <>
@@ -92,16 +92,43 @@ function SkuRows({ consumable, mayChange, save }: Pick<Props, "consumable"> & { 
   );
 }
 
-export function ConsumableRecord(props: Props & { readonly onDeleted: (consumables: Consumables) => void }) {
-  const { consumable } = props;
-  const access = useAccess();
-  const mayChange = access.mayCall("POST /api/consumables/{code}");
-  const save = useSave(props);
+/** The levels each kind of place is low at, and its shelf life: a tool has neither. */
+function StockRows({ consumable, mayChange, save }: Pick<Props, "consumable"> & { mayChange: boolean; save: Save }) {
   const levels: readonly (readonly [Level, string])[] = [
     ["reorder_kit", rows.kit],
     ["reorder_store", rows.store],
     ["reorder_central", rows.central],
   ];
+  return (
+    <>
+      {levels.map(([field, label]) => (
+        <FigureRow
+          key={field}
+          label={label}
+          value={consumable[field]}
+          shown={levelShown(consumable[field], consumable.unit)}
+          unit={pluralOf(consumable.unit)}
+          mayChange={mayChange}
+          save={save.figure(field)}
+        />
+      ))}
+      <FigureRow
+        label={rows.shelf}
+        value={consumable.shelf_life_days}
+        shown={copy.shelfLife(consumable.shelf_life_days)}
+        unit={copy.days}
+        mayChange={mayChange}
+        save={save.figure("shelf_life_days")}
+      />
+    </>
+  );
+}
+
+export function ConsumableRecord(props: Props & { readonly onDeleted: (consumables: Consumables) => void }) {
+  const { consumable } = props;
+  const access = useAccess();
+  const mayChange = access.mayCall("POST /api/consumables/{code}");
+  const save = useSave(props);
   return (
     <>
       <div className={form.record}>
@@ -112,27 +139,11 @@ export function ConsumableRecord(props: Props & { readonly onDeleted: (consumabl
           mayChange={mayChange}
           save={(typed) => save.send({ name: typed.trim() })}
         />
-        {consumable.hair_system === null && <SkuRows consumable={consumable} mayChange={mayChange} save={save} />}
+        {consumable.hair_system === null && !consumable.tool && (
+          <SkuRows consumable={consumable} mayChange={mayChange} save={save} />
+        )}
         <MoneyRow label={rows.cost} paise={consumable.sku_cost} mayChange={mayChange} save={save.cost} />
-        {levels.map(([field, label]) => (
-          <FigureRow
-            key={field}
-            label={label}
-            value={consumable[field]}
-            shown={levelShown(consumable[field], consumable.unit)}
-            unit={pluralOf(consumable.unit)}
-            mayChange={mayChange}
-            save={save.figure(field)}
-          />
-        ))}
-        <FigureRow
-          label={rows.shelf}
-          value={consumable.shelf_life_days}
-          shown={copy.shelfLife(consumable.shelf_life_days)}
-          unit={copy.days}
-          mayChange={mayChange}
-          save={save.figure("shelf_life_days")}
-        />
+        {!consumable.tool && <StockRows consumable={consumable} mayChange={mayChange} save={save} />}
         <ReadRow label={rows.status} value={stateWords(consumable)} />
       </div>
       <div className={form.recordFoot}>

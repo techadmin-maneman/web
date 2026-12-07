@@ -17,7 +17,7 @@ import { offeredProducts } from "../../domain/booking/services.ts";
 import { isHairSystem, productOf } from "../../domain/inventory/hair-systems.ts";
 import { madeLabel, noLabelTake } from "../../domain/inventory/made-labels.ts";
 import { takenFor } from "../../domain/field/job-use.ts";
-import { kitUnit } from "../../domain/inventory/stock-units.ts";
+import { kitUnit } from "../../domain/inventory/kit-units.ts";
 import { type WorkableJob } from "../../domain/field/workable-job.ts";
 import { technicianOf } from "../../http/technician-session.ts";
 import { indiaDate } from "../../lib/india-time.ts";

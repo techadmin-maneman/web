@@ -13,6 +13,8 @@
   --tech-time-today: 4.6em;
   /* A figure's column in the kit's forecast, Need and Have; in em, so it grows with a larger text size. */
   --tech-column-figure: 4.5em;
+  /* How an item stands there, "2 bottles short" on one line. */
+  --tech-column-status: 9em;
   --tech-mark: var(--sp-28); /* the mark at the head of Today */
   --tech-box: var(--sp-36); /* a checklist item's box */
   --fs-timer: var(--fs-56); /* the wait timer's count, the technician app's one large number */

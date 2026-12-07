@@ -19,7 +19,8 @@ import type { App, AppEnv } from "../../http/context.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
 import { routeReach } from "../../http/staff-access.ts";
-import { Code, LotCode, Note, PlaceId, Quantity, StockSchema } from "./stock.schemas.ts";
+import { Code, Note, PlaceId } from "../schemas/stock.ts";
+import { LotCode, Quantity, StockSchema } from "./stock.schemas.ts";
 import { stockAnswer } from "./stock.ts";
 
 /** How many rows one request takes: each is a few reads and a batch, and a request has its own budget of queries. */

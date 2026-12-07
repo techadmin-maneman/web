@@ -9,6 +9,7 @@ import { ChoiceOptions, Field, Select } from "@maneman/ui/Field";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Note } from "@maneman/ui/Note";
 import { RowHead } from "@maneman/ui/RowHead";
+import { WholeWords } from "@maneman/ui/WholeWords";
 import { classes } from "@maneman/ui/classes";
 import { columnWidth, FIGURE, Table, TableScroll } from "@maneman/ui/Table";
 import { SortHeads } from "@maneman/ui/TableTools";
@@ -105,17 +106,11 @@ function Expires({ stock, holding }: { stock: Stock; holding: Holding | undefine
   const soon = soonest <= addDays(stock.today, stock.expiry_warning_days);
   return (
     <td>
-      {listDate(soonest, year)}
-      {soonest < stock.today && (
-        <Badge tone="error" className={styles.state}>
-          {copy.expired}
-        </Badge>
-      )}
-      {soonest >= stock.today && soon && (
-        <Badge tone="warning" className={styles.state}>
-          {copy.expiresSoon}
-        </Badge>
-      )}
+      <span className={styles.dated}>
+        {listDate(soonest, year)}
+        {soonest < stock.today && <Badge tone="error">{copy.expired}</Badge>}
+        {soonest >= stock.today && soon && <Badge tone="warning">{copy.expiresSoon}</Badge>}
+      </span>
     </td>
   );
 }
@@ -135,7 +130,7 @@ function ToItems() {
 function ItemName({ consumable }: { consumable: Stock["consumables"][number] }) {
   return (
     <RowHead>
-      {dotsKept(keptWhole(consumable.name))}
+      <WholeWords text={dotsKept(keptWhole(consumable.name))} />
       {consumable.retired && <span className={styles.retired}>{copy.retired}</span>}
     </RowHead>
   );
@@ -264,7 +259,7 @@ function PlaceTable({ stock, place, shown, year }: { stock: Stock; place: string
     );
   }
   return (
-    <Table fixed className={styles.onePlace}>
+    <Table className={styles.onePlace}>
       <thead>
         <tr>
           <SortHeads view={view} />

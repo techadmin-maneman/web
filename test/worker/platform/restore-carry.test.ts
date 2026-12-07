@@ -149,12 +149,12 @@ describe("restoring the whole database", () => {
       "stock_lot_balances",
       "visit_positions",
       "reschedule_requests",
-      "tech_alerts",
       "client_app_alerts",
       "made_to_order_asks",
       "fit_approvals",
       "usage_keys",
       "usage_cohort_members",
+      "tech_alerts",
     ]);
   });
 });

@@ -1407,6 +1407,10 @@ export const alerts = localised({
   earlier: (day: string, time: string) => `${day}, ${time}`,
   /** "tomorrow 4 pm": a job's time on the next day. */
   tomorrowAt: (time: string) => `tomorrow ${time}`,
+  kitSent: "Your kit is on its way",
+  itemsSent: "Items are on their way",
+  /** Ops' reason is beneath it. */
+  declined: "Ops declined your request",
 } as const);
 
 /** Guides, from Me: each kind of visit's steps, and each task read alone (./guides/GuidesScreen.tsx). */
@@ -1588,20 +1592,77 @@ export const kit = localised({
     bookings: (count: number) => counted(count, "booking", "bookings"),
     /** A product's pieces, as the forecast lists them: "Mane Man Essential pieces". */
     pieces: (product: string) => `${product} pieces`,
-    request: "Request what’s short",
-    /** "Request 6 shampoo sachets": the one thing short, named. */
-    requestOne: (what: string) => `Request ${what}`,
-    /** "Requested 9:05 am · ops will add it to your next transfer" */
-    requested: (time: string) => `Requested ${time} · ops will add it to your next transfer`,
-    requestFailed: "That didn’t reach ops. Try again.",
-    nothingShort: "Nothing’s short now.",
     none: "Nothing booked needs consumables.",
     item: "Item",
     need: "Need",
     have: "Have",
     status: "Status",
-    short: (count: number) => `Short ${String(count)}`,
+    /** "1 bottle short" */
+    short: (amount: string) => `${amount} short`,
     enough: "Enough",
+    onItsWay: "On its way",
+    requested: "Requested",
+  },
+  /** Items asked of ops, from Kit. */
+  request: {
+    title: "Request items",
+    consumables: "Consumables",
+    tools: "Tools",
+    /** "1 bottle + 45 ml in kit" */
+    inKit: (amount: string) => `${amount} in kit`,
+    notInKit: "Not in kit",
+    /** "Left now, ml" */
+    left: (unit: string) => `Left now, ${unit}`,
+    leftWrong: "A whole number.",
+    why: "Why",
+    reasons: {
+      used_extra: "Used extra",
+      running_low: "Running low",
+      spilled_or_broken: "Spilled or broken",
+      other: "Other",
+    },
+    note: "Note (optional)",
+    send: (count: number) => (count === 0 ? "Request items" : `Request ${amountOf(count, "item")}`),
+    pickItem: "Pick an item",
+    checkLeft: "Check what’s left",
+    /** The request it was to take the place of is not the one open any more. */
+    changed: "Ops may have answered your last request. Check your kit, then try again.",
+  },
+  requested: {
+    title: "Requested",
+    /** "Today, 10:40 am" */
+    today: (time: string) => `Today, ${time}`,
+    withOps: "With ops",
+    cancel: "Cancel request",
+    cancelled: "Request cancelled.",
+  },
+  /** What ops sent: the kit, or items. */
+  arriving: {
+    titles: { kit: "Kit arriving", items: "Items arriving" },
+    notReceived: "Not received",
+    /** "1 not received": some of a line. */
+    some: (count: number) => `${String(count)} not received`,
+    undo: "Undo",
+    /** Beside how many of a line came: "Received, of 3". */
+    came: (sent: number) => `Received, of ${String(sent)}`,
+    receive: (lines: number) => (lines === 1 ? "Receive" : `Receive all ${String(lines)}`),
+    receiveRest: (missing: number) => `Receive, ${String(missing)} not received`,
+    none: "None received",
+    done: "Received.",
+  },
+  tools: {
+    title: "Tools",
+    /** "Check by 31 Dec" */
+    checkBy: (date: string) => `Check by ${date}`,
+    check: "Check tools",
+    inRepair: "In repair",
+    missing: "Missing",
+    confirm: (tools: number, missing: number) => {
+      if (missing > 0) return `Confirm, ${String(missing)} missing`;
+      return tools === 1 ? "I have it" : `I have all ${String(tools)}`;
+    },
+    cancel: "Cancel",
+    checked: "Tools checked.",
   },
   coming: {
     title: "Arriving",

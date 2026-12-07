@@ -1,5 +1,5 @@
 // Our forms inside WhatsApp, booking (docs/decisions/0376-booking-inside-whatsapp.md) and the try-on
-// (docs/decisions/0378-the-try-on-inside-whatsapp.md), given to WhatsApp (docs/provisioning.md, 12a): each step is run once,
+// (docs/decisions/0379-the-try-on-inside-whatsapp.md), given to WhatsApp (docs/provisioning.md, 12a): each step is run once,
 // with a Meta token that lasts an hour.
 //
 //   node scripts/ops/whatsapp-forms.ts --form look --print en

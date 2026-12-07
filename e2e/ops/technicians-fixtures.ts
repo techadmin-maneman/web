@@ -18,6 +18,7 @@ import {
   type Answers,
   type Call,
 } from "./fixtures.ts";
+import { NO_ITEMS } from "./fixtures/kits.ts";
 import { shell, technicians } from "../../apps/ops/src/content.ts";
 
 export const IMRAN = "88000000-0000-4000-8000-000000000001";
@@ -37,6 +38,8 @@ export const READ_ROSTER = "GET /api/technicians" as const satisfies Call;
 export const READ_WORK = "GET /api/technicians/work" as const satisfies Call;
 
 export const READ_STOCK = "GET /api/stock" as const satisfies Call;
+
+export const READ_KIT = "GET /api/technicians/{id}/kit" as const satisfies Call;
 
 export const IMRANS_LEAVE = `GET ${LEAVE}` as const satisfies Call;
 
@@ -66,6 +69,7 @@ function answersWith(changed: Answers = {}): Answers {
     [SANDEEPS_LEAVE]: json(SANDEEP_LEAVE),
     [FAIZANS_LEAVE]: json(NO_LEAVE),
     [READ_STOCK]: json(STOCK),
+    [READ_KIT]: json(NO_ITEMS),
     "GET /api/stock/demand": json({ days: 28, demand: [], at_risk: [], kits_short: [] }),
     [REVOKE_IT]: json({ revoked_at: "2027-09-22T06:00:00.000Z" }),
     [RECORD_LEAVE]: json(LEAVE_RECORDED),

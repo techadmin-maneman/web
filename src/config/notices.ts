@@ -98,7 +98,7 @@ const GATE_LINE = {
   section: "try-on",
 } as const;
 
-/** The photo's line in Hindi, on the try-on form inside WhatsApp (docs/decisions/0378-the-try-on-inside-whatsapp.md). */
+/** The photo's line in Hindi, on the try-on form inside WhatsApp (docs/decisions/0379-the-try-on-inside-whatsapp.md). */
 const PHOTO_LINE_HINDI = {
   says: "यह फ़ोटो इस्तेमाल करके आप हमारे ट्राई-ऑन नोटिस से सहमत होते हैं।",
   link: "ट्राई-ऑन नोटिस",

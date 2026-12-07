@@ -39,7 +39,7 @@ message carrying it says (ADR 0362). It is recorded once a try-on in `retarget_s
 `retarget_signals` job: to Meta as the custom event `TryOnLookShared` on the Pixel's dataset, under
 `tryon_look_shared.<job ID>`, and to GA4 as `tryon_look_shared` on the visitor's `_ga` client ID, sent with the claim.
 Only for a try-on claimed under the gate's notice `gate-v8` or later, which tells of it (counsel approved it on 3
-December 2026), or inside WhatsApp, under a notice that links to the same words (ADR 0378), which goes to Meta alone, as
+December 2026), or inside WhatsApp, under a notice that links to the same words (ADR 0379), which goes to Meta alone, as
 there is no visitor of the site's; never for one claimed under `gate-v7` or before, a test record, a person erased or who
 asked us to stop, or a visitor who declined the cookie bar.
 

@@ -1,5 +1,5 @@
 // The WhatsApp menu's Book and See your new look, once there are forms inside WhatsApp for them
-// (src/domain/whatsapp/menu.ts; docs/decisions/0376-booking-inside-whatsapp.md and 0378-the-try-on-inside-whatsapp.md),
+// (src/domain/whatsapp/menu.ts; docs/decisions/0376-booking-inside-whatsapp.md and 0379-the-try-on-inside-whatsapp.md),
 // through MSG91's webhook. NOW is Monday 21 September 2026, noon in India. Every name and number here is made up.
 
 import { env } from "cloudflare:workers";

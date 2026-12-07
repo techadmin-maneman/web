@@ -1,8 +1,8 @@
 // What the stock needs a person for, told each morning by the cron's stock jobs (src/scheduled/cron.ts;
 // docs/decisions/0159-stock-views-and-expiry.md): each place holding a lot that expires within ops' warning days
-// (`stock_watch`), or has expired, in one alert for the place naming each lot; and each transfer still on its way past
-// ops' overdue days after it was sent. An alert closes once what it was about is gone: the lots used, moved or written
-// off, the transfer received or sent back.
+// (`stock_watch`), or has expired, in one alert for the place naming each lot; and each transfer, or all of a delivery to
+// a technician, still on its way past ops' overdue days after it was sent. An alert closes once what it was about is
+// gone: the lots used, moved or written off, the transfer or the delivery received or sent back.
 
 import { fullDate } from "@maneman/web-kit/dates";
 import { inSkus, type Sku } from "@maneman/web-kit/figures";
@@ -72,7 +72,17 @@ export async function tellOfExpiring(
 const PLACE_WORDS = (alias: string) =>
   `CASE WHEN ${alias}.kind = 'kit' THEN 'technician ' || ${alias}.id || '''s kit' ELSE ${alias}.name END`;
 
-/** One alert for each transfer on its way too long; closes those received or sent back. */
+interface OverdueRow extends Sku {
+  /** The delivery it is part of (./kit-deliveries.ts), or its own. */
+  readonly sending: string;
+  readonly item: string;
+  readonly quantity: number;
+  readonly from_place: string;
+  readonly to_place: string;
+  readonly sent_at: string;
+}
+
+/** One alert for each transfer, or delivery, on its way too long; closes those received or sent back. */
 export async function tellOfOverdue(
   db: D1Database,
   deps: { readonly alertOnce: AlertOnce; readonly resolveAlert: ResolveAlert },
@@ -82,28 +92,31 @@ export async function tellOfOverdue(
   const sentBy = new Date(now.getTime() - overdueDays * 24 * 60 * MINUTE_MS).toISOString();
   const { results } = await db
     .prepare(
-      `SELECT t.id, c.name AS item, ${SKU}, t.quantity, t.sent_at, ${PLACE_WORDS("f")} AS from_place,
-         ${PLACE_WORDS("o")} AS to_place
+      `SELECT COALESCE(t.delivery_id, t.id) AS sending, c.name AS item, ${SKU}, t.quantity, t.sent_at,
+         ${PLACE_WORDS("f")} AS from_place, ${PLACE_WORDS("o")} AS to_place
        FROM stock_transfers t JOIN consumables c ON c.code = t.consumable_code
        JOIN stock_places f ON f.id = t.from_place JOIN stock_places o ON o.id = t.to_place
        WHERE t.state = 'in_transit' AND t.sent_at <= ?1`,
     )
     .bind(sentBy)
-    .all<Sku & { id: string; item: string; quantity: number; from_place: string; to_place: string; sent_at: string }>();
-  for (const row of results) {
+    .all<OverdueRow>();
+  const bySending = Map.groupBy(results, (row) => row.sending);
+  for (const [sending, [first, ...others]] of bySending) {
+    if (first === undefined) continue;
+    const what =
+      others.length === 0 ? `${inSkus(first.quantity, first)} of ${first.item}` : `${String(others.length + 1)} items`;
     await deps.alertOnce({
-      key: `${OVERDUE_KEY}${row.id}`,
+      key: `${OVERDUE_KEY}${sending}`,
       message: ALERT_WORDS.transfer_overdue({
-        amount: inSkus(row.quantity, row),
-        item: row.item,
-        from: row.from_place,
-        to: row.to_place,
-        day: indiaDate(new Date(row.sent_at)),
+        what,
+        from: first.from_place,
+        to: first.to_place,
+        day: indiaDate(new Date(first.sent_at)),
       }),
       link: "/stock",
     });
   }
-  await closeTheRest(db, deps.resolveAlert, OVERDUE_KEY, new Set(results.map((row) => row.id)));
+  await closeTheRest(db, deps.resolveAlert, OVERDUE_KEY, new Set(bySending.keys()));
 }
 
 /** Closes each open alert under the prefix whose subject is no longer among those still told. */

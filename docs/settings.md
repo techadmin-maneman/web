@@ -14,6 +14,7 @@ In `wrangler.jsonc`, read at startup and checked by the startup guard (`src/conf
 | `BOOKS_BANK_ACCOUNT_ID` | — | — | `4242595000001689024` |
 | `BOOKS_BILL_CONSUMABLES_ACCOUNT` | — | `4242595000000034057` | `4242595000000034057` |
 | `BOOKS_BILL_HAIR_SYSTEMS_ACCOUNT` | — | `4242595000000000567` | `4242595000000000567` |
+| `BOOKS_BILL_TOOLS_ACCOUNT` | — | `4242595000000000465` | `4242595000000000465` |
 | `BOOKS_GATEWAY_FEES_ACCOUNT_ID` | — | — | `4242595000000000507` |
 | `BOOKS_GATEWAY_GSTIN` | — | — | `29AANCR6717K1ZN` |
 | `BOOKS_GATEWAY_GST_STATE` | — | — | `KA` |
@@ -183,7 +184,7 @@ In the console, Settings · Rules: kept in D1 (`ops_settings`), in force from th
 | `address_unlock_hour` | Address unlock | hour of the day, in India | `18` |
 | `reminder_hour` | Reminder time | hour of the day, in India | `18` |
 | `phone_clock` | Phone clock limits | minutes | `{"before_start":60,"held_offline":24}` |
-| `task_sla_hours` | Task deadlines | hours | `{"untold_move":4,"move_unanswered":4,"reschedule_request":4,"visit_not_begun":1,"visit_left_open":24,"unassigned_visit":24,"recall_call":24,"unanswered_chat":24,"message_undelivered":24,"city_matter":24,"remedy_approval":24,"leave_request":24,"leave_conflict":48,"address_to_confirm":48,"consultation_request":48,"first_fit_to_book":48,"heard_from_missing":48,"replacement_order":48,"made_to_order_ask":24,"custom_order_to_send":24,"custom_piece_to_fit":48,"stock_at_risk":48,"at_risk_client":48,"partial_visit":48,"consumables_short":48,"fit_unsigned":48,"fit_guarantee_claim":48,"low_rating":48,"erasure_follow_up":8,"kit_request":24,"referral_review":48,"no_show_decision":48,"no_show_dispute":48,"number_change":48,"erasure_request":720,"grievance":720,"draft_invoice":48,"payment_owed":48,"upi_due":12,"payment_to_refund":24,"staff_task_operations":48,"staff_task_customer_care":48,"staff_task_finance":48,"staff_task_growth":48,"staff_task_admin":48}` |
+| `task_sla_hours` | Task deadlines | hours | `{"untold_move":4,"move_unanswered":4,"reschedule_request":4,"visit_not_begun":1,"visit_left_open":24,"unassigned_visit":24,"recall_call":24,"unanswered_chat":24,"message_undelivered":24,"city_matter":24,"remedy_approval":24,"leave_request":24,"leave_conflict":48,"address_to_confirm":48,"consultation_request":48,"first_fit_to_book":48,"heard_from_missing":48,"replacement_order":48,"made_to_order_ask":24,"custom_order_to_send":24,"custom_piece_to_fit":48,"stock_at_risk":48,"at_risk_client":48,"partial_visit":48,"consumables_short":48,"fit_unsigned":48,"fit_guarantee_claim":48,"low_rating":48,"erasure_follow_up":8,"kit_request":24,"items_missing":48,"kit_to_issue":48,"referral_review":48,"no_show_decision":48,"no_show_dispute":48,"number_change":48,"erasure_request":720,"grievance":720,"draft_invoice":48,"payment_owed":48,"upi_due":12,"payment_to_refund":24,"staff_task_operations":48,"staff_task_customer_care":48,"staff_task_finance":48,"staff_task_growth":48,"staff_task_admin":48}` |
 | `task_lapse_days` | Tasks lapse after | days | `60` |
 | `payment_hold` | Payment hold | minutes | `{"countdown":10,"grace":2}` |
 | `dispute_window_days` | Dispute window | days | `30` |

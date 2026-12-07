@@ -1,5 +1,5 @@
 // A look asked for inside WhatsApp, back in the same chat (src/domain/whatsapp/look-in-chat.ts;
-// docs/decisions/0378-the-try-on-inside-whatsapp.md): the look with its buttons, or why there is none. NOW is Monday
+// docs/decisions/0379-the-try-on-inside-whatsapp.md): the look with its buttons, or why there is none. NOW is Monday
 // 21 September 2026, noon in India. Every name and number here is made up.
 
 import { env } from "cloudflare:workers";

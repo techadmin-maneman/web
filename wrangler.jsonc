@@ -137,6 +137,7 @@
     "BOOKS_ITEM_PUSH": "false",
     "BOOKS_BILL_HAIR_SYSTEMS_ACCOUNT": "",
     "BOOKS_BILL_CONSUMABLES_ACCOUNT": "",
+    "BOOKS_BILL_TOOLS_ACCOUNT": "",
     "BOOKS_GST_STATE": "",
     "STAFF_BOOTSTRAP_ADMINS": "ops@localhost",
     // Empty: only staging's test runs act through a service token (env.staging.vars).
@@ -310,6 +311,7 @@
         "BOOKS_ITEM_PUSH": "false",
         "BOOKS_BILL_HAIR_SYSTEMS_ACCOUNT": "4242595000000000567",
         "BOOKS_BILL_CONSUMABLES_ACCOUNT": "4242595000000034057",
+        "BOOKS_BILL_TOOLS_ACCOUNT": "4242595000000000465",
         "BOOKS_GST_STATE": "DL",
         "STAFF_BOOTSTRAP_ADMINS": "tech@maneman.in,adwate@gmail.com",
         // Staging alone: the Staff list's test operator, whose grants the test runs' service token acts with. An admin
@@ -495,6 +497,7 @@
         "BOOKS_ITEM_PUSH": "true",
         "BOOKS_BILL_HAIR_SYSTEMS_ACCOUNT": "4242595000000000567",
         "BOOKS_BILL_CONSUMABLES_ACCOUNT": "4242595000000034057",
+        "BOOKS_BILL_TOOLS_ACCOUNT": "4242595000000000465",
         "BOOKS_GST_STATE": "DL",
         "STAFF_BOOTSTRAP_ADMINS": "tech@maneman.in,adwate@gmail.com",
         "SERVICE_TOKEN_ACTS_AS": "",

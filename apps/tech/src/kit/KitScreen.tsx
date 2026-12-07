@@ -1,9 +1,9 @@
 // Kit (docs/decisions/0164-the-kit-screen.md; docs/prompts/tech-redesign.md, "Kit"), in the new look: the next seven
-// days' consumables against what the kit holds; what is on its way to it, received once in hand; what goes back to
-// ops, the pieces that came off clients and any expired stock; and what it holds, each lot's expiry beside it, low and
-// out in colour. Never a cost. Its writes need signal, and say so without it.
+// days' consumables against what the kit holds; what was asked of ops, and what is on its way, received once in hand;
+// what goes back to ops, the pieces that came off clients and any expired stock; what it holds, each lot's expiry beside
+// it, low and out in colour; and its tools. Never a cost. Its writes need signal, and say so without it.
 
-import { amountOf, isMeasure } from "@maneman/web-kit/figures";
+import { inSkus, skusFor, skusOf } from "@maneman/web-kit/figures";
 import { fullDate, indiaDate, listDate } from "@maneman/web-kit/dates";
 import { Button } from "@maneman/ui/Button";
 import { SectionHead } from "@maneman/ui/SectionHead";
@@ -19,18 +19,16 @@ import { useScreen } from "../lib/useScreen.ts";
 import { apiDate, clock, dayMonth } from "../lib/when.ts";
 import { useSession } from "../session.ts";
 import { Arriving } from "./Arriving.tsx";
+import { DeliverySection } from "./Deliveries.tsx";
 import { Forecast } from "./Forecast.tsx";
-import { NotDone, type Problem } from "./NotDone.tsx";
+import { Done, NotDone, type Problem } from "./NotDone.tsx";
+import { Requested } from "./Requested.tsx";
+import { Tools } from "./Tools.tsx";
+import { ItemName } from "./ItemName.tsx";
 import styles from "./kit.module.css";
 import { sayKnown, sayNow } from "../lang/index.ts";
 
 type Held = Kit["held"][number];
-
-/** What the kit holds of an item fit to use, bare as the prototype draws it: "46", "100 ml"; out, nought. */
-function heldOf(quantity: number, unit: string): string {
-  const left = Math.max(quantity, 0);
-  return isMeasure(unit) ? sayNow(amountOf(left, unit)) : String(left);
-}
 
 /**
  * A lot not yet expired, as the prototype writes it: its code and expiry, or to use it first. Where the item is in more
@@ -40,14 +38,14 @@ function lotLine(lot: Held["lots"][number], item: Held, today: string, several: 
   // This year's by its day, "24 Nov"; one further off with its year, "31 May 2027".
   const on = listDate(lot.expires_on ?? today, Number(today.slice(0, 4)));
   if (lot.use_first) return copy.held.useFirst(lot.lot_code, on);
-  const code = several ? `${lot.lot_code} · ${sayNow(amountOf(lot.quantity, item.unit))}` : lot.lot_code;
+  const code = several ? `${lot.lot_code} · ${sayNow(inSkus(lot.quantity, item))}` : lot.lot_code;
   return copy.held.expires(code, on);
 }
 
 /** The lines beneath an item the kit holds: out or low, its labelled pieces, and each lot not yet expired. */
 function heldLines(item: Held, today: string, coming: boolean): string[] {
   const lots = item.lots.filter((lot) => !lot.recalled && lot.expires_on !== null && lot.expires_on >= today);
-  const short = item.usable < 0 ? amountOf(-item.usable, item.unit) : null;
+  const short = item.usable < 0 ? skusOf(skusFor(-item.usable, item), item) : null;
   const out = item.usable <= 0;
   return [
     ...(out ? [outLine(item, short, coming)] : []),
@@ -87,7 +85,7 @@ function amountLook(item: Held): string | undefined {
 
 /** What the kit holds, low and out in colour. */
 function InKit({ kit }: { readonly kit: Kit }) {
-  const coming = new Set(kit.coming.map((topUp) => topUp.code));
+  const coming = new Set([...kit.coming, ...kit.deliveries.flatMap((each) => each.lines)].map((each) => each.code));
   return (
     <section className={styles.section} aria-labelledby="kit-held">
       <SectionHead id="kit-held" size="list" title={copy.held.title} />
@@ -98,14 +96,16 @@ function InKit({ kit }: { readonly kit: Kit }) {
           {kit.held.map((item) => (
             <li key={item.code} className={styles.row}>
               <div>
-                <p className={styles.name}>{sayKnown(item.name)}</p>
+                <p className={styles.name}>
+                  <ItemName name={item.name} />
+                </p>
                 {heldLines(item, kit.today, coming.has(item.code)).map((line) => (
                   <p key={line} className={styles.note}>
                     {line}
                   </p>
                 ))}
               </div>
-              <p className={amountLook(item)}>{heldOf(item.usable, item.unit)}</p>
+              <p className={amountLook(item)}>{sayNow(inSkus(Math.max(item.usable, 0), item))}</p>
             </li>
           ))}
         </ul>
@@ -159,7 +159,7 @@ function ReturnToOps(props: { readonly kit: Kit; readonly offline: boolean; read
           <li key={`${item.code}/${lot.lot_code}`} className={styles.row}>
             <div>
               <p className={styles.name}>
-                {sayKnown(item.name)} {lot.lot_code} · {sayNow(amountOf(lot.quantity, item.unit))}
+                {sayKnown(item.name)} {lot.lot_code} · {sayNow(inSkus(lot.quantity, item))}
               </p>
               <p className={styles.note}>{lot.recalled ? copy.held.recalled : copy.held.expired(on)}</p>
             </div>
@@ -203,19 +203,19 @@ export function KitScreen() {
   const heading = useScreen(copy.title);
   const [loaded, retry] = useLoad(api.kit);
   const [after, setAfter] = useState<Kit | null>(null);
-  // A top-up received or sent back elsewhere, which left the list as the kit was read again.
-  const [settled, setSettled] = useState(false);
-  // A kit write that went through: the kit as it now stands, and the line about a settled top-up no longer needed.
-  const written = (fresh: Kit) => {
+  // What became of what left the list of what is on its way, or of the request: said where they were, each time anew.
+  const [said, setSaid] = useState<{ readonly words: string; readonly times: number } | null>(null);
+  // A kit write that went through: the kit as it now stands.
+  const written = (fresh: Kit, words: string | null = null) => {
     setAfter(fresh);
-    setSettled(false);
+    setSaid((was) => (words === null ? null : { words, times: (was?.times ?? 0) + 1 }));
   };
   const kit = after ?? (loaded.state === "loaded" ? loaded.value : null);
   // Ops are the way on only where the kit shows nothing: empty, with nothing coming or to hand back, or not read.
   const askOps =
     kit === null
       ? loaded.state === "failed"
-      : kit.held.length === 0 && kit.coming.length === 0 && kit.returned.length === 0;
+      : [kit.held, kit.tools, kit.coming, kit.deliveries, kit.returned].every((list) => list.length === 0);
   // When the kit was last read, so a phone without signal shows how old its figures are.
   const [readAt, setReadAt] = useState<string | null>(null);
   useEffect(() => {
@@ -238,23 +238,43 @@ export function KitScreen() {
       )}
       {kit !== null && (
         <>
-          <Forecast kit={kit} offline={offline} onKit={written} />
+          <Forecast kit={kit} />
+          {kit.asked !== null && (
+            <Requested
+              asked={kit.asked}
+              today={kit.today}
+              offline={offline}
+              onCancelled={(fresh) => {
+                written(fresh, copy.requested.cancelled);
+              }}
+            />
+          )}
+          {kit.deliveries.map((delivery) => (
+            <DeliverySection
+              key={delivery.id}
+              delivery={delivery}
+              offline={offline}
+              onReceived={(fresh) => {
+                written(fresh, copy.arriving.done);
+              }}
+            />
+          ))}
           <Arriving
             kit={kit}
             offline={offline}
             onKit={written}
             onSettled={(fresh) => {
-              setAfter(fresh);
-              setSettled(true);
+              written(fresh, copy.coming.settled);
             }}
           />
-          {settled && (
-            <p className={styles.status} role="status">
-              {copy.coming.settled}
-            </p>
+          {said !== null && (
+            <div key={said.times} className={styles.section}>
+              <Done words={said.words} />
+            </div>
           )}
           <ReturnToOps kit={kit} offline={offline} onKit={written} />
           <InKit kit={kit} />
+          <Tools kit={kit} offline={offline} onKit={written} />
         </>
       )}
       {askOps && <ReachOps className={styles.reach} />}

@@ -1,4 +1,4 @@
-// The try-on inside WhatsApp (src/domain/whatsapp/look-form.ts; docs/decisions/0378-the-try-on-inside-whatsapp.md): each
+// The try-on inside WhatsApp (src/domain/whatsapp/look-form.ts; docs/decisions/0379-the-try-on-inside-whatsapp.md): each
 // button of the form, from the photograph to the look on its way. NOW is Monday 21 September 2026, noon in India. Every
 // name and number here is made up, and the photographs are no pictures of anyone.
 

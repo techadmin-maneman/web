@@ -12,16 +12,14 @@ import {
   signedInLocally,
   STOCK,
   TECHNICIANS,
-  type Answer,
   type Answers,
   type OpsReply,
 } from "./fixtures.ts";
 import { FAIZAN, IMRAN, SANDEEP, READ_ROSTER, READ_STOCK, backToRoster, open, pageOf } from "./technicians-fixtures.ts";
-import { ROUTE_NEEDS } from "../../src/policy/console-routes.ts";
 import { states } from "../../packages/ui/words.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
 import { counts } from "../../apps/ops/src/content/counts.ts";
-import { rolesOf } from "./fixtures/whoami.ts";
+import { allBut } from "./fixtures/whoami.ts";
 
 const copy = opsCopy.technicians;
 const SENIOR = "9a000000-0000-4000-8000-000000000001";
@@ -69,6 +67,7 @@ const KIT = {
       code: "hs-1",
       name: "Test Essential · 8 × 10 in · #1B",
       unit: "piece",
+      tool: false,
       sku: "piece",
       sku_size: 1,
       retired: false,
@@ -91,21 +90,6 @@ const KIT = {
     { consumable_code: "solvent", place_id: IMRAN, quantity: 0, low: false, counted_at: null, reserved: 0, lots: [] },
   ],
 } satisfies OpsReply<"/api/stock">;
-
-/** Someone who may make every call but those named. */
-const allBut = (refused: (call: string) => boolean): Answer =>
-  json({
-    signed_in_as: "ops@localhost",
-    sign_out: null,
-    staff: {
-      enforced: true,
-      listed: true,
-      roles: rolesOf([{ department: "operations", level: "manage", geography: "national", place: null }]),
-      may_call: Object.keys(ROUTE_NEEDS).filter((call) => !refused(call)),
-    },
-    cities: ["Gurgaon", "Delhi"],
-    every_city: true,
-  } satisfies OpsReply<"/api/whoami">);
 
 /** A count of Imran's tape strips, started. */
 const STARTED = {

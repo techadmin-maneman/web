@@ -1,5 +1,6 @@
 // What the stock feature offers the rest of the app; every other feature imports it from here alone.
 
+export { withoutTools } from "./holdings.ts";
 export { PieceScans } from "./PieceScans.tsx";
 export { RecordMovement } from "./RecordMovement.tsx";
 export { StateBadge, stateOf } from "./stock-state.tsx";

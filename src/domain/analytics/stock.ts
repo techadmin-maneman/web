@@ -98,11 +98,13 @@ function weeksOf(
   return rows;
 }
 
-/** The catalogue, the places, the ledger and what each completed visit was expected to use. */
+/** The catalogue but its tools, the places, the ledger and what each completed visit was expected to use. */
 async function readStock(db: D1Database) {
   const { items, places, movements, expected } = await readAll(db, {
     items: read<Item>(
-      db.prepare("SELECT code, name, unit, unit_cost, reorder_kit, reorder_central, reorder_store FROM consumables"),
+      db.prepare(
+        `SELECT code, name, unit, unit_cost, reorder_kit, reorder_central, reorder_store FROM consumables WHERE tool = 0`,
+      ),
     ),
     places: read<StockPlace>(
       db.prepare(
@@ -115,7 +117,8 @@ async function readStock(db: D1Database) {
       db.prepare(
         `SELECT m.id, m.created_at, COALESCE(m.place_id, m.technician_id, 'central') AS place,
          m.consumable_code AS code, m.reason, m.quantity, m.appointment_id
-       FROM stock_movements m LEFT JOIN technicians t ON t.id = m.technician_id
+       FROM stock_movements m JOIN consumables c ON c.code = m.consumable_code AND c.tool = 0
+       LEFT JOIN technicians t ON t.id = m.technician_id
        WHERE m.technician_id IS NULL OR t.test_record = 0`,
       ),
     ),

@@ -351,7 +351,7 @@ describe("the copy's client months", () => {
 });
 
 describe("the copy's stock and credits", () => {
-  it("holds each week's stock per place, with use expected of the visits done, and a kit at its reorder level", async () => {
+  it("holds each week's stock per place but its tools, with use expected of the visits done, and a kit at its reorder level", async () => {
     const move = (
       id: string,
       location: string,
@@ -375,6 +375,15 @@ describe("the copy's stock and credits", () => {
          VALUES ('service', 'standard', 'test_strip', 2, 'ops@maneman.in', ?1)`,
       ).bind(NOW.toISOString()),
       move("m1", "central", null, 10, "received", "2026-09-14T05:00:00.000Z"),
+      // A tool, which no visit uses up.
+      env.DB.prepare(
+        `INSERT INTO consumables (code, name, unit, unit_cost, tool, created_at, updated_at)
+         VALUES ('test_clipper', 'Test clipper', 'piece', 650000, 1, ?1, ?1)`,
+      ).bind(NOW.toISOString()),
+      env.DB.prepare(
+        `INSERT INTO stock_movements (id, consumable_code, location, quantity, reason, actor_kind, actor, created_at)
+         VALUES ('m5', 'test_clipper', 'central', 2, 'received', 'staff', 'ops@maneman.in', '2026-09-14T05:00:00.000Z')`,
+      ),
       move("m2", "central", null, -4, "transferred", "2026-09-15T05:00:00.000Z"),
       move("m3", "kit", IMRAN, 4, "transferred", "2026-09-15T05:00:00.000Z"),
       env.DB.prepare(
@@ -416,7 +425,10 @@ describe("the copy's stock and credits", () => {
       city: "Gurgaon",
     });
     expect(warehouse.tables.get("fact_stock_movement")?.get("m4")).toMatchObject({ place_key: "stockroom:room1" });
-    expect(warehouse.tables.get("fact_stock_movement")?.size).toBe(4);
+    expect([...(warehouse.tables.get("fact_stock_movement")?.keys() ?? [])].sort()).toEqual(["m1", "m2", "m3", "m4"]);
+    expect(warehouse.tables.get("dim_item")?.has("test_strip")).toBe(true);
+    expect(warehouse.tables.get("dim_item")?.has("test_clipper")).toBe(false);
+    expect([...(weeks?.keys() ?? [])].filter((key) => key.endsWith("|test_clipper"))).toEqual([]);
     expect(warehouse.tables.get("fact_credit")?.get("g1")).toMatchObject({
       kind: "granted",
       visits: 2,

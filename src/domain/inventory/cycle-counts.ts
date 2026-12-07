@@ -50,7 +50,7 @@ export async function raiseCountTasks(
          AND EXISTS (SELECT 1 FROM stock_balances b INDEXED BY stock_balances_counted
                      JOIN consumables i ON i.code = b.consumable_code
                      LEFT JOIN hair_systems h ON h.code = b.consumable_code
-                     WHERE b.place = p.id AND b.quantity <> 0
+                     WHERE b.place = p.id AND b.quantity <> 0 AND i.tool = 0
                        AND COALESCE(i.count_class, CASE WHEN h.code IS NULL THEN 'quarterly' ELSE 'weekly' END) = json_each.key)`,
     )
     .bind(today, now.toISOString(), JSON.stringify(classDays))
@@ -84,7 +84,7 @@ export async function startCount(
            'open', ?5, b.consumable_code, ?6
          FROM stock_balances b JOIN consumables i ON i.code = b.consumable_code
            LEFT JOIN hair_systems h ON h.code = b.consumable_code
-         WHERE b.place = ?2 AND b.consumable_code = ?3 AND b.quantity <> 0`,
+         WHERE b.place = ?2 AND b.consumable_code = ?3 AND b.quantity <> 0 AND i.tool = 0`,
       )
       .bind(id, wanted.place, wanted.code, wanted.today, written.now.toISOString(), written.actor.id),
     auditStatementIfWritten(
@@ -113,13 +113,13 @@ export interface ClassedItem {
   readonly hairSystem: boolean;
 }
 
-/** Every item not retired, with its class: consumables first, then hair systems, each by name. */
+/** Every item not retired but a tool, which its technician checks, with its class: consumables first, then hair systems, each by name. */
 export async function countClasses(db: D1Database): Promise<ClassedItem[]> {
   const { results } = await db
     .prepare(
       `SELECT c.code, c.name, c.count_class, h.code IS NOT NULL AS hair_system
        FROM consumables c LEFT JOIN hair_systems h ON h.code = c.code
-       WHERE c.retired_date IS NULL ORDER BY 4, c.name COLLATE NOCASE`,
+       WHERE c.retired_date IS NULL AND c.tool = 0 ORDER BY 4, c.name COLLATE NOCASE`,
     )
     .all<{ code: string; name: string; count_class: CountClass | null; hair_system: number }>();
   return results.map((row) => ({

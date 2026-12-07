@@ -175,9 +175,11 @@ export async function recordJobUse(
     .first<{ id: string; body: string }>();
   if (latest === null) return { lowered: false };
 
-  // A hair system is the piece step's to take (src/domain/inventory/piece-use.ts), never this step's.
+  // A hair system is the piece step's to take (src/domain/inventory/piece-use.ts), never this step's; a tool, no step's.
   const hairSystems = await hairSystemSpecs(db);
-  const consumables = (await allConsumables(db)).filter((consumable) => !hairSystems.has(consumable.code));
+  const consumables = (await allConsumables(db)).filter(
+    (consumable) => !consumable.tool && !hairSystems.has(consumable.code),
+  );
   const used = usedIn(JSON.parse(latest.body), consumables);
   const expected = await expectedOf(db, job);
   const byCode = new Map(

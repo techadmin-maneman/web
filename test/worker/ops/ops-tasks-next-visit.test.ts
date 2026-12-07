@@ -11,7 +11,16 @@ import { beforeEach, describe, expect, it } from "vitest";
 import type { App } from "../../../src/http/context.ts";
 import { NEXT_VISIT_DAYS } from "../../../src/policy/next-visit.ts";
 import { appFor, captureLogs, fakeDependencies, markDatabase, NOW, request } from "../helpers.ts";
-import { PERSON, REFERRED, VISIT, REQUEST, CONSULTATION, person, consultationRequest } from "./ops-tasks-fixtures.ts";
+import {
+  PERSON,
+  REFERRED,
+  VISIT,
+  REQUEST,
+  CONSULTATION,
+  person,
+  consultationRequest,
+  kitIssuedTo,
+} from "./ops-tasks-fixtures.ts";
 import { keepUpVisits } from "../fixtures/index.ts";
 
 let ops: App;
@@ -140,6 +149,7 @@ describe("GET /api/tasks, the next visit", () => {
       env.DB.prepare(
         "INSERT INTO technicians (id, fsm_id, name, initials, active, updated_at) VALUES ('t1', 'fsm-t1', 'Imran Qureshi', 'IQ', 1, ?1)",
       ).bind(NOW.toISOString()),
+      kitIssuedTo("t1"),
       env.DB.prepare(
         `INSERT INTO slot_holds (id, person_id, type, date, window_label, technician_id, start_unit, amount,
            amount_ex_gst, gst_percent, state, expires_at, created_at, updated_at, confirmed_at)

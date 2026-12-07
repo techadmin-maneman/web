@@ -1,4 +1,4 @@
-// The try-on form inside WhatsApp, in English and Hindi (docs/decisions/0378-the-try-on-inside-whatsapp.md): its words, what
+// The try-on form inside WhatsApp, in English and Hindi (docs/decisions/0379-the-try-on-inside-whatsapp.md): its words, what
 // the chat says of the look afterwards, and the form WhatsApp holds of it in each environment. scripts/ops/whatsapp-forms.ts
 // gives WhatsApp the form made from these words (scripts/lib/look-form.ts). The English is /try's own.
 

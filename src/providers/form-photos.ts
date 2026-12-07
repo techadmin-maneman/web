@@ -1,4 +1,4 @@
-// A photograph sent in our form inside WhatsApp (docs/decisions/0378-the-try-on-inside-whatsapp.md): fetched from
+// A photograph sent in our form inside WhatsApp (docs/decisions/0379-the-try-on-inside-whatsapp.md): fetched from
 // WhatsApp's servers, where it waits locked, and made the size the try-on takes by Cloudflare Images (the IMAGES binding),
 // as the browser makes one sent on the site.
 

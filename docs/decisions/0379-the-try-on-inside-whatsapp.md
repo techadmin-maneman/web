@@ -1,4 +1,4 @@
-# 0378. The try-on inside WhatsApp
+# 0379. The try-on inside WhatsApp
 
 - Status: accepted, on the owner's approval of 7 December 2026
 - Date: 2026-12-07

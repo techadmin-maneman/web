@@ -1,5 +1,5 @@
 // The try-on form inside WhatsApp as WhatsApp takes one, Meta's "Flow JSON", made from our words in a language
-// (src/config/look-form.ts; docs/decisions/0378-the-try-on-inside-whatsapp.md). The photograph goes with the look, when Send
+// (src/config/look-form.ts; docs/decisions/0379-the-try-on-inside-whatsapp.md). The photograph goes with the look, when Send
 // my look is pressed, and never before.
 
 import { LOOK_WORDS, MAX_FORM_PHOTO_BYTES, type LookScreen } from "../../src/config/look-form.ts";

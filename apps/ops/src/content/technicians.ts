@@ -168,7 +168,6 @@ export const technicians = {
     runsOver: "Runs over the planned length",
   },
   kit: {
-    title: "Kit",
     columns: { item: "Item", held: "On hand", status: "Status", counted: "Last counted", actions: "Actions" },
     none: "Kit is empty.",
     /** A row's state where the visits already allotted need more than it holds: "1 bottle short". */
@@ -182,7 +181,7 @@ export const technicians = {
      */
     shortItem: (name: string, by: number, sku: string) => {
       const named = /[A-Z]/.test(name.slice(1)) ? name : name.charAt(0).toLowerCase() + name.slice(1);
-      if (sku === "piece" && !named.endsWith("s")) return amountOf(by, named);
+      if (sku === "piece" && /[a-rt-z]$/i.test(named)) return amountOf(by, named);
       const words = named.split(" ");
       const last = (words.pop() ?? "").toLowerCase();
       const skus = pluralOf(sku);
@@ -195,8 +194,6 @@ export const technicians = {
     shortSystems: (count: number) => keptWhole(`${quantity(count)} ${count === 1 ? "hair system" : "hair systems"}`),
     shortNotice: (items: readonly string[]) => keptWhole(`Short for the visits already allotted: ${items.join("; ")}.`),
     shortUnread: "Couldn’t read what the visits allotted need.",
-    /** Beneath the kit. */
-    scanned: "A hair system counts in the kit once the technician scans it in.",
     askCount: (item: string) => keptWhole(`Ask for a count of ${item}`),
     counting: (firstName: string) => keptWhole(`Count task sent to ${firstName}.`),
   },
@@ -367,6 +364,9 @@ export const technicians = {
       visits === 0
         ? "Signs them out. Nothing is booked on them."
         : `Signs them out. ${String(visits)} upcoming ${visits === 1 ? "visit goes" : "visits go"} back to the dispatch board with nobody, each on Tasks until someone is sent.`,
+    /** Their tools, before and after: "Collect Clipper, T-0001; Hair dryer, T-0004." */
+    collect: (tools: readonly string[]) => `Collect ${tools.join("; ")}.`,
+    tools: "Tools to collect",
     confirm: "Switch off",
     sending: "Switching off…",
     returned: (count: number) =>

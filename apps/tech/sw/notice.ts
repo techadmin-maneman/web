@@ -1,13 +1,20 @@
 // What a push shows on the lock screen (./sw.ts): each alert not yet read, written within the hour a push could still
 // bring it and not shown before, a notification each, in words that name no client, since a locked phone is seen by
 // others; a job on another day says which. An alert older, whose push this phone missed, waits in the inbox unshown.
-// Navigate and Open job where the alert is about a job; a tap opens the job, the day ahead's day, or the inbox. Its
+// Navigate and Open job where the alert is about a job; a tap opens the job, the day ahead's day, Kit or the inbox. Its
 // own words, not the app's (../src/content.ts): the worker is built as one file and shares no module with the app.
 
 /** The alert as GET /api/tech/alerts gives it, the parts a notification reads. */
 export interface PushedAlert {
   readonly id: string;
-  readonly kind: "time_to_leave" | "day_ahead" | "job_moved" | "job_cancelled" | "job_reassigned" | "running_over";
+  readonly kind:
+    | "time_to_leave"
+    | "day_ahead"
+    | "job_moved"
+    | "job_cancelled"
+    | "job_reassigned"
+    | "running_over"
+    | keyof typeof OF_THE_KIT;
   readonly read: boolean;
   readonly sent_at: string;
   readonly job_id: string | null;
@@ -38,6 +45,13 @@ const KINDS = {
   first_fit: "first fit",
   service: "service visit",
   replacement: "replacement",
+};
+
+/** The kit's own alerts, which open it. */
+const OF_THE_KIT = {
+  kit_sent: "Your kit is on its way",
+  items_sent: "Items are on their way",
+  request_declined: "Ops declined your request",
 };
 
 export const WORDS = {
@@ -118,11 +132,16 @@ function wordsOf(alert: PushedAlert, now: number): { title: string; body: string
         title: `${alert.date === dayOf(now) ? "Today" : "Tomorrow"}: ${String(alert.jobs ?? 0)} ${alert.jobs === 1 ? "job" : "jobs"} from ${clock(Date.parse(alert.starts_at ?? ""))}`,
         body: alert.sector === null ? "" : `First in ${alert.sector}`,
       };
+    case "kit_sent":
+    case "items_sent":
+    case "request_declined":
+      return { title: OF_THE_KIT[alert.kind], body: "" };
   }
 }
 
-/** The page a tap on the alert opens: its job while the job is the technician's, its day, or the inbox. */
+/** The page a tap on the alert opens: its job while the job is the technician's, its day, the kit, or the inbox. */
 function pageOf(alert: PushedAlert): string {
+  if (alert.kind in OF_THE_KIT) return "/kit";
   if (alert.kind === "day_ahead" && alert.date !== null) return `/week/${alert.date}`;
   const gone = alert.kind === "job_cancelled" || alert.kind === "job_reassigned";
   return alert.job_id === null || gone ? "/alerts" : `/jobs/${alert.job_id}`;

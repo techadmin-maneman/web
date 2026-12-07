@@ -59,7 +59,7 @@ export const RATE_LIMITS = {
   "tryon:claim:mobile": { per: "day", limit: (settings) => settings.tryon.claimMobileDailyLimit },
   "message:result:mobile": { per: "day", limit: (settings) => settings.tryon.resultMessageMobileDailyLimit },
   // A photograph sent inside WhatsApp comes from no visitor's address, so its number is counted
-  // (docs/decisions/0378-the-try-on-inside-whatsapp.md).
+  // (docs/decisions/0379-the-try-on-inside-whatsapp.md).
   "tryon:form_photo:mobile": { per: "day", limit: FORM_PHOTOS_PER_DAY },
 
   // What one client may ask of us in a day.

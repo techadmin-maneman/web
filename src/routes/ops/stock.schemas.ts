@@ -1,20 +1,14 @@
-// The shapes the Stock routes share (src/routes/ops/stock.ts and its stock.*.ts): a place, what every place holds, and
-// the figures, notes, lots and labels a movement takes.
+// The shapes the Stock routes share (src/routes/ops/stock.ts and its stock.*.ts): what every place holds, and the
+// figures, lots and labels a movement takes.
 
 import { z } from "@hono/zod-openapi";
-import { CONSUMABLE_BOUNDS, MAX_NOTE } from "../../config/consumables.ts";
+import { CONSUMABLE_BOUNDS } from "../../config/consumables.ts";
 import { isPieceCode } from "../../config/pieces.ts";
 import { MOVEMENT_REASONS } from "../../domain/inventory/stock.ts";
 import { PLACE_KINDS } from "../../domain/inventory/stock-places.ts";
 import { MAX_LABELLED } from "../../domain/inventory/stock-units.ts";
 import { json } from "../../http/openapi.ts";
-
-/** A place, by its ID: "central" for the warehouse, a technician's ID for their kit. */
-export const PlaceId = z
-  .string()
-  .min(1)
-  .max(64)
-  .openapi({ description: "A place by its ID: central for the warehouse, a kit by its technician's ID." });
+import { PlaceId } from "../schemas/stock.ts";
 
 export const StockSchema = z
   .object({
@@ -27,6 +21,7 @@ export const StockSchema = z
           sku: z.string().openapi({ description: "What it is bought and sent in: bottle, pack." }),
           sku_size: z.number().int().openapi({ description: "How many of its unit one SKU holds." }),
           retired: z.boolean().openapi({ description: "No longer offered, and still held somewhere." }),
+          tool: z.boolean().openapi({ description: "A technicians' tool, whose pieces are each labelled." }),
           hair_system: z.boolean().openapi({ description: "A hair system, whose pieces are each labelled." }),
           reorder_kit: z.union([z.number().int(), z.null()]),
           reorder_central: z.union([z.number().int(), z.null()]),
@@ -155,14 +150,7 @@ export const StockSchema = z
 
 export const STOCK = { description: "What every place holds", ...json(StockSchema) };
 
-export const Code = z.string().min(1).max(64);
 export const Quantity = z.number().int().min(1).max(CONSUMABLE_BOUNDS.maxQuantity);
-export const Note = z
-  .string()
-  .trim()
-  .min(1)
-  .max(MAX_NOTE)
-  .regex(/^[^\p{Cc}]+$/u);
 
 /** A hair system's pieces by their labels, as scanned: one movement takes as many as one delivery labels. */
 export const Labels = z

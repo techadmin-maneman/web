@@ -115,6 +115,11 @@ a.subject {
   align-self: stretch;
 }
 
+/* The items a technician asked for, across the drawer. */
+.request {
+  align-self: stretch;
+}
+
 .fields {
   margin-top: var(--sp-4);
 }

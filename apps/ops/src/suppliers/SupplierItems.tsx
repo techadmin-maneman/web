@@ -3,7 +3,7 @@
 // promise (docs/decisions/0372-skus-and-supplier-gst.md). A line opens its values, each changed where it reads, and
 // removing it takes it off their list once asked.
 
-import { sizedName, type Sku } from "@maneman/web-kit/figures";
+import { pluralOf, sizedName, type Sku } from "@maneman/web-kit/figures";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
@@ -111,7 +111,7 @@ function ItemRecord(props: ItemProps) {
         label={words.rows.pack}
         value={item.pack_size}
         shown={words.amount(item.pack_size, sku)}
-        unit={sku}
+        unit={pluralOf(sku)}
         mayChange={mayChange}
         save={whole("pack_size", 1)}
       />
@@ -119,7 +119,7 @@ function ItemRecord(props: ItemProps) {
         label={words.minimum}
         value={item.minimum_order}
         shown={words.amount(item.minimum_order, sku)}
-        unit={sku}
+        unit={pluralOf(sku)}
         mayChange={mayChange}
         save={whole("minimum_order", 1)}
       />
