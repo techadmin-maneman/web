@@ -641,7 +641,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0232](0232-technicians-stock-and-money-redesigned.md) | A technician's page, Stock and Money, to the November redesign | 2026-11-02 | accepted | [0238](0238-third-design-pass.md) |
 | [0233](0233-settings-redesigned.md) | Settings, to the November redesign | 2026-11-02 | accepted | [0234](0234-every-settings-page-aligned.md) |
 | [0234](0234-every-settings-page-aligned.md) | Every Settings page in the redesign's look | 2026-11-02 | accepted |  |
-| [0235](0235-full-size-check-fixes.md) | The redesign checked at full size, and what it changed | 2026-11-02 | accepted |  |
+| [0235](0235-full-size-check-fixes.md) | The redesign checked at full size, and what it changed | 2026-11-02 | accepted | [0372](0372-the-consoles-phone-screens.md) |
 | [0236](0236-second-design-pass.md) | The second design pass: heads, folded lists, items, and each thing where it is used | 2026-11-02 | accepted | [0237](0237-every-list-sorts.md), [0238](0238-third-design-pass.md) |
 | [0237](0237-every-list-sorts.md) | Every list sorts, a long one narrows, and its heads stand over their figures | 2026-11-02 | accepted |  |
 | [0238](0238-third-design-pass.md) | Third design pass: one home, the chat's column, a record's facts beside its head, Inventory's one row of tabs | 2026-11-02 | accepted |  |
@@ -720,7 +720,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0311](0311-dated-technician-grades.md) | Dated technician grades | 2026-11-24 | accepted |  |
 | [0312](0312-the-consoles-favicon-everywhere.md) | The console's favicon, everywhere | 2026-11-24 | accepted, on the owner's ruling of 24 November 2026 |  |
 | [0313](0313-the-settings-screens-to-the-22-november-redesign.md) | The Settings screens, to the 22 November redesign | 2026-11-24 | accepted | [0372](0372-the-consoles-phone-screens.md) |
-| [0314](0314-change-everywhere-and-forms-in-a-grid.md) | Change everywhere, and forms in a grid | 2026-11-24 | accepted | [0316](0316-every-console-action-an-icon.md) |
+| [0314](0314-change-everywhere-and-forms-in-a-grid.md) | Change everywhere, and forms in a grid | 2026-11-24 | accepted | [0316](0316-every-console-action-an-icon.md), [0372](0372-the-consoles-phone-screens.md) |
 | [0315](0315-a-remedy-past-the-limit-given-by-one-who-may-approve-it.md) | A remedy past the limit, given by one who may approve it | 2026-11-24 | accepted |  |
 | [0316](0316-every-console-action-an-icon.md) | Every console action an icon | 2026-11-25 | accepted, on the owner's ruling of 24 November 2026 |  |
 | [0317](0317-targets-progress.md) | Targets progress | 2026-11-25 | accepted |  |

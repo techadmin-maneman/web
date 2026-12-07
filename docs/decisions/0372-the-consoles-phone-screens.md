@@ -3,9 +3,9 @@
 - Status: accepted, on the owner's rulings of 7 December 2026 (the UI polish pass)
 - Date: 2026-12-07
 - Topic: The ops console
-- Amends [0313](0313-the-settings-screens-to-the-22-november-redesign.md): on a phone Settings opens on its groups;
-  [0235](0235-full-size-check-fixes.md): on a phone Dispatch's choices are lists;
-  [0314](0314-change-everywhere-and-forms-in-a-grid.md): a form's boxes fill their cells
+- Amends [0313](0313-the-settings-screens-to-the-22-november-redesign.md): on a phone Settings opens on its groups
+- Amends [0235](0235-full-size-check-fixes.md): on a phone Dispatch's choices are lists
+- Amends [0314](0314-change-everywhere-and-forms-in-a-grid.md): a form's boxes fill their cells
 
 ## Context
 
