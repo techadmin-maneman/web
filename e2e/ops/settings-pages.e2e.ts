@@ -44,9 +44,11 @@ test("has the WhatsApp menu's switch among the Care hours", async ({ page }) => 
   await page.goto("/settings/care-hours");
   const menu = page.getByRole("region", { name: "WhatsApp menu", exact: true });
   await expect(menu).toContainText("For new people");
-  await expect(menu).toContainText("Off");
+  const { on, off } = settings.rules.choiceNames.whatsapp_menu ?? {};
+  if (on === undefined || off === undefined) throw new Error("the switch has no words");
+  await expect(menu).toContainText(off);
   await menu.getByRole("button", { name: "Change For new people" }).click();
   const picked = page.getByRole("combobox", { name: "For new people" });
-  await expect(picked.getByRole("option")).toHaveText(["On", "Off"]);
+  await expect(picked.getByRole("option")).toHaveText([on, off]);
   await expect(picked).toHaveValue("off");
 });

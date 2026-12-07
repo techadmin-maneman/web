@@ -193,7 +193,7 @@ test("shows what the WhatsApp menu said to someone new, what they pressed, and t
   await page.goto("/messages");
   await page.getByRole("list", { name: copy.chats }).getByRole("button").click();
   const chat = page.getByRole("region", { name: copy.thread.title("+91 98100 00001") });
-  await expect(chat).toContainText(`${copy.thread.askedForPerson} · Waiting on us`);
+  await expect(chat).toContainText(`${copy.thread.askedForPerson} · ${copy.views.open}`);
   const seen = [copy.thread.delivered, copy.thread.read];
   for (const [at, line] of [
     copy.thread.auto("Language buttons", seen),
@@ -463,19 +463,19 @@ test("says in the open chat's head whether it waits on us now, whatever list it 
   await page.goto("/messages");
   await page.getByRole("list", { name: copy.chats }).getByRole("button").click();
   const opened = page.getByRole("region", { name: copy.thread.title("+91 98100 00001") });
-  const asked = `${copy.thread.askedForPerson} · Waiting on us`;
+  const asked = `${copy.thread.askedForPerson} · ${copy.views.open}`;
   await expect(opened).toContainText(asked);
 
   await opened.getByRole("textbox").fill("Yes, we do.");
   await opened.getByRole("button", { name: copy.compose.send, exact: true }).click();
-  await expect(opened).not.toContainText("Waiting on us");
+  await expect(opened).not.toContainText(copy.views.open);
 
   // They write again, and someone else in Care replies.
   for (const pressed of [waits, answered]) {
     chat = pressed;
     await page.clock.runFor(11_000);
     if (pressed === waits) await expect(opened).toContainText(asked);
-    else await expect(opened).not.toContainText("Waiting on us");
+    else await expect(opened).not.toContainText(copy.views.open);
   }
 });
 
