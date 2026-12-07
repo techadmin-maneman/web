@@ -1,16 +1,5 @@
-/* A failure, on ink, at the technician app's sizes (packages/ui/States.tsx draws the rest). */
+/* A failure at the technician app's spacing (packages/ui/States.tsx draws the rest). */
 
 .failed {
   gap: var(--sp-16);
-}
-
-.message {
-  font-size: var(--fs-18);
-  line-height: var(--lh-145);
-  color: var(--paper);
-}
-
-.reference {
-  font-size: var(--fs-15);
-  color: var(--paper);
 }

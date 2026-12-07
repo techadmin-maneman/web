@@ -37,7 +37,6 @@ type Leaving = "asking" | "going" | "stayed" | null;
 function SignOutSheet(props: { readonly unsent: number; readonly onLeave: () => void; readonly onStay: () => void }) {
   return (
     <ConfirmSheet
-      onPaper
       quietYes
       title={copy.sheet.title}
       body={props.unsent === 0 ? copy.sheet.uploaded : copy.sheet.lost(props.unsent)}
@@ -59,7 +58,7 @@ function ContactSheet({ city, onClose }: { readonly city: string | null; readonl
         <h2 className={styles.contactTitle} id={titleId}>
           {city === null ? copy.contact : copy.contactTitle(city)}
         </h2>
-        <ReachOps onPaper named />
+        <ReachOps named />
       </SheetPanel>
     </Sheet>
   );

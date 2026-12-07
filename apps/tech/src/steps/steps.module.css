@@ -35,9 +35,11 @@
 
 /* ---- The consumables' steppers ---------------------------------- */
 
+/* The stepper at the row's end, or under the consumable where larger text leaves its name no room. */
 .count {
   display: flex;
-  gap: var(--sp-16);
+  flex-wrap: wrap;
+  gap: var(--sp-12) var(--sp-16);
   align-items: center;
   justify-content: space-between;
   padding: var(--sp-16) var(--sp-20);
@@ -45,6 +47,7 @@
 }
 
 .countLabel {
+  flex: 1 1 var(--tech-count-label);
   font-size: var(--fs-18);
   color: var(--ui-text);
 }

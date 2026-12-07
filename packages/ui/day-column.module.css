@@ -162,9 +162,9 @@
   }
 
   /* A drive's line stays inside its hatching, cut on a drive shorter than the line: its way there never takes a tap
-     from the visit on either side of it. */
+     from the visit on either side of it. Cut across alone: Hindi's marks stand taller than a short drive. */
   .drive .words {
-    overflow: hidden;
+    overflow-x: clip;
     padding-block: 0;
   }
 
@@ -182,7 +182,8 @@
   .drive .title {
     font-weight: var(--weight-regular);
     font-size: var(--fs-13);
-    overflow: hidden;
+    min-width: 0;
+    overflow-x: clip;
     text-overflow: ellipsis;
   }
 

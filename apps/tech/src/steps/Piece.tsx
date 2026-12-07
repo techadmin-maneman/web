@@ -11,7 +11,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { api, unreachable, type EventBody, type Job } from "../api.ts";
 import { steps as copy, visit } from "../content.ts";
 import { JobFailed } from "../frame/JobFailed.tsx";
-import { Loading } from "../frame/States.tsx";
+import { ScreenLoading } from "../frame/States.tsx";
 import type { Queued } from "../store/outbox.ts";
 import { CannotFit } from "./CannotFit.tsx";
 import { FitApproval, useFitAsk } from "./FitApproval.tsx";
@@ -376,7 +376,7 @@ function Fitting({
 export function Piece({ id }: { id: string }) {
   const { loaded, retry, readAgain, refused, queued, finish, closeWith, back } = useStep(id, "piece");
 
-  if (loaded.state === "loading") return <Loading />;
+  if (loaded.state === "loading") return <ScreenLoading />;
   if (loaded.state === "failed") {
     return <JobFailed failed={loaded} onRetry={retry} />;
   }

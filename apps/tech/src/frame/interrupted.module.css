@@ -2,13 +2,19 @@
    screen. The dialog itself draws nothing: it opens outside every screen's look, so the panel carries it. */
 
 .dialog {
-  max-width: calc(100% - 2 * var(--sp-16));
+  max-width: calc(min(100%, var(--app-column-max)) - 2 * var(--sp-16));
   padding: 0;
   border: 0;
   background: transparent;
 }
 
-/* The prototype's: 20 px in, the title 20/600, the body 15 px, then Call ops beside Back to Today. */
+/* It takes focus as it opens, to be read out: not a control, so no ring, as a drawer. */
+.dialog:focus {
+  outline: none;
+}
+
+/* The prototype's: 20 px in, the title 20/600, the body 15 px, then Call ops beside Back to Today, or above it where a
+   label would break. */
 .panel {
   padding: var(--sp-20);
   border-radius: var(--ui-radius-button);
@@ -32,11 +38,13 @@
 
 .actions {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--sp-8);
   margin-top: var(--sp-16);
 }
 
 .action {
-  flex: 1;
+  flex: 1 0 calc((100% - var(--sp-8)) / 2);
+  min-width: max-content;
   gap: var(--sp-8);
 }

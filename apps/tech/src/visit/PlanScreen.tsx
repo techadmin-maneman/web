@@ -12,7 +12,7 @@ import type { Job } from "../api.ts";
 import { today, visit as copy } from "../content.ts";
 import { Chevron } from "../frame/Chevron.tsx";
 import { JobFailed } from "../frame/JobFailed.tsx";
-import { Loading } from "../frame/States.tsx";
+import { ScreenLoading } from "../frame/States.tsx";
 import { CardFrame, nameOf } from "../frame/CardFrame.tsx";
 import { stepLine } from "../guides/index.ts";
 import { kindNameLower } from "../lib/kind.ts";
@@ -150,7 +150,7 @@ function Plan({ job, queued }: { job: Job; queued: readonly Queued[] }) {
 export function PlanScreen({ id }: { id: string }) {
   const waiting = useOutbox();
   const [loaded, retry] = useJob(id, signatureOf(waiting));
-  if (loaded.state === "loading") return <Loading onPaper />;
-  if (loaded.state === "failed") return <JobFailed failed={loaded} onRetry={retry} onPaper />;
+  if (loaded.state === "loading") return <ScreenLoading />;
+  if (loaded.state === "failed") return <JobFailed failed={loaded} onRetry={retry} />;
   return <Plan job={loaded.value} queued={waiting.events} />;
 }

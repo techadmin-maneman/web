@@ -155,7 +155,7 @@ export function CheckInFailed({ distance, radius }: { distance: number | null; r
         {distance === null ? copy.failed.unmeasured : copy.failed.away(metres(distance))} {copy.arrived.body(radius)}{" "}
         {copy.failed.body}
       </ProblemCard>
-      <ReachOps className={styles.reach} onPaper />
+      <ReachOps className={styles.reach} />
     </div>
   );
 }

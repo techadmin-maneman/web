@@ -63,7 +63,8 @@
 .stopped {
   margin-top: var(--sp-16);
   padding: var(--sp-16);
-  border: var(--hairline) solid var(--ui-error);
+  border: var(--rule-strong) solid var(--ui-error);
+  border-radius: var(--ui-radius-box);
 }
 
 .stoppedLine {

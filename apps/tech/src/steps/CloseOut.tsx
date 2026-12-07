@@ -20,7 +20,7 @@ import { NO_PIECE } from "@rules/policy/in-job-steps.ts";
 import { go } from "../route.ts";
 import { JobFailed } from "../frame/JobFailed.tsx";
 import { FitToday, useFitToday, type FitTodayAt } from "./FitToday.tsx";
-import { Failed, Loading } from "../frame/States.tsx";
+import { Failed, ScreenLoading } from "../frame/States.tsx";
 import {
   type Heard,
   keptArrival,
@@ -340,9 +340,9 @@ export function CloseOut({ id }: { id: string }) {
   const readSaid = useCallback(() => keptOutcome(id), [id]);
   const said = valueOr(useAsync(readSaid)[0], null);
 
-  if (loaded.state === "loading") return <Loading onPaper />;
+  if (loaded.state === "loading") return <ScreenLoading />;
   if (loaded.state === "failed") {
-    return <JobFailed failed={loaded} onRetry={retry} onPaper />;
+    return <JobFailed failed={loaded} onRetry={retry} />;
   }
 
   const job = loaded.value;
@@ -355,7 +355,6 @@ export function CloseOut({ id }: { id: string }) {
           onRetry={() => {
             go(`/jobs/${id}`);
           }}
-          onPaper
         />
       </main>
     );

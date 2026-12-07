@@ -62,7 +62,7 @@ export function PayslipsScreen() {
       <div className={styles.page}>
         {loaded.state === "loading" && <Loading onPaper />}
         {loaded.state === "failed" && (
-          <Failed message={copy.failed} retry={copy.retry} onRetry={retry} requestId={loaded.requestId} onPaper />
+          <Failed message={copy.failed} retry={copy.retry} onRetry={retry} requestId={loaded.requestId} />
         )}
         {loaded.state === "loaded" && <Slips slips={loaded.value.payslips} />}
       </div>

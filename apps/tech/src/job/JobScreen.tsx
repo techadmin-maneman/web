@@ -10,7 +10,7 @@ import type { ReactNode } from "react";
 import type { Job } from "../api.ts";
 import { job as copy, visit as visitCopy, whatStopped } from "../content.ts";
 import { JobFailed } from "../frame/JobFailed.tsx";
-import { Loading } from "../frame/States.tsx";
+import { ScreenLoading } from "../frame/States.tsx";
 import { nextStep, stageOf, stepsToFix, type Stage } from "../lib/progress.ts";
 import { useJob } from "../lib/useDay.ts";
 import { signatureOf, useOutbox } from "../lib/useOutbox.ts";
@@ -146,8 +146,8 @@ export function JobScreen({ id }: { id: string }) {
   const waiting = useOutbox();
   const [loaded, retry] = useJob(id, signatureOf(waiting));
 
-  if (loaded.state === "loading") return <Loading onPaper />;
-  if (loaded.state === "failed") return <JobFailed failed={loaded} onRetry={retry} onPaper />;
+  if (loaded.state === "loading") return <ScreenLoading />;
+  if (loaded.state === "failed") return <JobFailed failed={loaded} onRetry={retry} />;
 
   const job = loaded.value;
   const queued = waiting.events;

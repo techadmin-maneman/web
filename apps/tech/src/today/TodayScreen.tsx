@@ -200,7 +200,7 @@ export function TodayScreen() {
 
       {day.state === "loading" && <Loading onPaper />}
       {day.state === "failed" && (
-        <Failed message={copy.failed} retry={copy.retry} onRetry={retry} requestId={day.requestId} onPaper />
+        <Failed message={copy.failed} retry={copy.retry} onRetry={retry} requestId={day.requestId} />
       )}
 
       {next !== undefined && (

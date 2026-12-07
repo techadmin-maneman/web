@@ -23,7 +23,7 @@ import type { EventBody, Job } from "../api.ts";
 import { steps as copy } from "../content.ts";
 import { sayKnown, theirs } from "../lang/index.ts";
 import { JobFailed } from "../frame/JobFailed.tsx";
-import { Loading } from "../frame/States.tsx";
+import { ScreenLoading } from "../frame/States.tsx";
 import type { Queued } from "../store/outbox.ts";
 import { StepFrame } from "./StepFrame.tsx";
 import { useStep } from "./useStep.ts";
@@ -316,7 +316,7 @@ function Counting({
 export function Consumables({ id }: { id: string }) {
   const { loaded, retry, refused, queued, finish, back } = useStep(id, "consumables");
 
-  if (loaded.state === "loading") return <Loading />;
+  if (loaded.state === "loading") return <ScreenLoading />;
   if (loaded.state === "failed") {
     return <JobFailed failed={loaded} onRetry={retry} />;
   }

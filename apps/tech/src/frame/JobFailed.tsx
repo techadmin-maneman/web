@@ -20,31 +20,22 @@ const toToday = () => {
 export function JobFailed({
   failed,
   onRetry,
-  onPaper = false,
 }: {
   readonly failed: { readonly requestId: string | null; readonly gone: boolean };
   readonly onRetry: () => void;
-  /** On a screen redrawn in the new look (../styles/look.css). */
-  readonly onPaper?: boolean;
 }) {
   return (
-    <main className={classes(frame.screen, onPaper && light.paperScreen)} data-look={onPaper ? "light" : undefined}>
-      <header className={classes(frame.head, onPaper && light.paperHead)}>
+    <main className={classes(frame.screen, light.paperScreen)} data-look="light">
+      <header className={classes(frame.head, light.paperHead)}>
         <IconButton d={ICONS.back} size="lg" weight="heavy" label={copy.backToToday} onClick={toToday} />
       </header>
       <div className={styles.body}>
         {failed.gone ? (
-          <Failed message={copy.gone} retry={copy.backToToday} onRetry={toToday} onPaper={onPaper} />
+          <Failed message={copy.gone} retry={copy.backToToday} onRetry={toToday} />
         ) : (
-          <Failed
-            message={copy.failed}
-            retry={copy.retry}
-            onRetry={onRetry}
-            requestId={failed.requestId}
-            onPaper={onPaper}
-          />
+          <Failed message={copy.failed} retry={copy.retry} onRetry={onRetry} requestId={failed.requestId} />
         )}
-        <ReachOps className={styles.reach} onPaper={onPaper} />
+        <ReachOps className={styles.reach} />
       </div>
     </main>
   );

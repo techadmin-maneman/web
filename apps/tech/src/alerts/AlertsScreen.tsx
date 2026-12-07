@@ -22,7 +22,7 @@ export function AlertsScreen({ back }: { readonly back: string }) {
       {loaded.state === "loaded" && <Inbox alerts={loaded.value} />}
       {loaded.state === "loading" && <Loading onPaper />}
       {loaded.state === "failed" && (
-        <Failed message={copy.failed} retry={copy.retry} onRetry={retry} requestId={loaded.requestId} onPaper />
+        <Failed message={copy.failed} retry={copy.retry} onRetry={retry} requestId={loaded.requestId} />
       )}
     </CardFrame>
   );

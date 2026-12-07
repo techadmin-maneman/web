@@ -64,8 +64,14 @@
   color: var(--ui-error);
 }
 
+/* Side by side, or one above the other where a label would break. */
 .calls {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  display: flex;
+  flex-wrap: wrap;
   gap: var(--sp-8);
+}
+
+.calls > * {
+  flex: 1 0 calc((100% - var(--sp-8)) / 2);
+  min-width: max-content;
 }

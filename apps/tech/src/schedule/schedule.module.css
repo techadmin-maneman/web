@@ -110,9 +110,8 @@
 
 /* A drive's line in its hatched block: the arrow, and the way there in Google Maps where the address is known. */
 .drive {
-  display: inline-flex;
-  gap: var(--sp-4);
-  align-items: center;
+  /* In the line, so a line longer than the block ends in an ellipsis. */
+  display: inline;
   color: inherit;
   /* The line's own weight, as the prototype draws it: not a table's link, which reads as a row's name. */
   font-weight: inherit;
@@ -138,5 +137,6 @@
 }
 
 .driveIcon {
-  flex-shrink: 0;
+  margin-right: var(--sp-4);
+  vertical-align: middle;
 }

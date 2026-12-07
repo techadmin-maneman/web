@@ -17,7 +17,6 @@ function Broken() {
       <Failed
         message={copy.message}
         retry={copy.reload}
-        onPaper
         onRetry={() => {
           window.location.reload();
         }}

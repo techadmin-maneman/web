@@ -48,7 +48,7 @@ function VisitEntry({ visit }: { visit: Visit }) {
     <li className={styles.visit}>
       <div className={styles.visitTop}>
         <h3 className={styles.kind}>{kindName({ type: visit.type, one_visit: false })}</h3>
-        <span className={styles.date}>{dayMonth(visit.date)}</span>
+        <span className={styles.date}>{sayNow(dayMonth(visit.date))}</span>
       </div>
       <p className={styles.meta}>
         {copy.byAndResult(visit.yours ? copy.you : visit.technician, resultOf(visit.result))}
@@ -78,7 +78,7 @@ export function ClientHistoryScreen({ id }: { id: string }) {
       <div className={styles.page}>
         {loaded.state === "loading" && <Loading onPaper />}
         {loaded.state === "failed" && (
-          <Failed message={copy.failed} retry={copy.retry} onRetry={retry} requestId={loaded.requestId} onPaper />
+          <Failed message={copy.failed} retry={copy.retry} onRetry={retry} requestId={loaded.requestId} />
         )}
         {loaded.state === "loaded" && (
           <>

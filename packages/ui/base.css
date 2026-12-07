@@ -239,6 +239,7 @@
        figures may leave (--tab-count-text). */
     --tab-mark: transparent;
     --tab-mark-inset: var(--sp-16);
+    --tab-bar-max: none;
     --nav-count-ground: var(--nav-ground);
     --nav-count-text: var(--nav-label);
     --nav-count-weight: var(--weight-regular);
@@ -368,6 +369,11 @@
   strong,
   b {
     font-weight: var(--weight-medium);
+  }
+
+  /* The page behind a dialog that says nothing of its own, as dark as behind a sheet. */
+  dialog::backdrop {
+    background: var(--sheet-scrim);
   }
 
   /*
