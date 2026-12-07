@@ -1,9 +1,10 @@
 // The city the console is narrowed to (../lib/city.ts): a picker in the header at a desk, and on a phone a row of
-// chips under Today's and Dispatch's titles and on More. Each offers every city, then each city the person's roles
-// reach; a person with one city is offered it alone. Until the cities are read its room is held, so nothing about it
-// moves as they come.
+// chips under Today's title and on More, and a list over Dispatch's visits. Each offers every city, then each city the
+// person's roles reach; a person with one city is offered it alone. Until the cities are read its room is held, so
+// nothing about it moves as they come.
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { ChoiceOptions, Field, Select } from "@maneman/ui/Field";
 import { Popover, PopoverChoice } from "@maneman/ui/Popover";
 import { ToggleButton } from "@maneman/ui/ToggleButton";
 import { classes } from "@maneman/ui/classes";
@@ -73,5 +74,29 @@ export function CityChips({ className }: { readonly className?: string }) {
         ))}
       </div>
     </div>
+  );
+}
+
+export function CitySelect({ className }: { readonly className?: string | undefined }) {
+  const { city, cities, reading, everyCity, choose } = useCity();
+  if (cities.length === 0 && !reading) return null;
+  const choices = reading ? [city] : choicesOf(cities, everyCity);
+  return (
+    <Field label={shell.city.name} labelHidden>
+      {(control) => (
+        <Select
+          {...control}
+          pill
+          className={className}
+          value={city ?? ""}
+          disabled={reading}
+          onChange={(event) => {
+            choose(event.currentTarget.value === "" ? null : event.currentTarget.value);
+          }}
+        >
+          <ChoiceOptions choices={choices.map((each) => [each ?? "", each ?? tables.allCities])} />
+        </Select>
+      )}
+    </Field>
   );
 }

@@ -103,10 +103,13 @@ function TechnicianTable({ usage, onOpen }: { usage: Usage; onOpen: (id: string)
               .join(" · "),
             end: overOf(technician.over_percent),
             endTone: technician.flagged ? "warning" : "plain",
-            label: copy.items(technician.name),
-            onClick: () => {
-              onOpen(technician.technician_id);
-            },
+            // With no item expected or used there is nothing to open.
+            ...(technician.items.length > 0 && {
+              label: copy.items(technician.name),
+              onClick: () => {
+                onOpen(technician.technician_id);
+              },
+            }),
           })}
         />
       ) : (
@@ -116,15 +119,19 @@ function TechnicianTable({ usage, onOpen }: { usage: Usage; onOpen: (id: string)
             {view.shown.map((technician) => (
               <tr key={technician.technician_id}>
                 <RowHead meta={technician.flagged ? copy.flagged : undefined}>
-                  <TextButton
-                    compact
-                    aria-label={copy.items(technician.name)}
-                    onClick={() => {
-                      onOpen(technician.technician_id);
-                    }}
-                  >
-                    {technician.name}
-                  </TextButton>
+                  {technician.items.length === 0 ? (
+                    technician.name
+                  ) : (
+                    <TextButton
+                      compact
+                      aria-label={copy.items(technician.name)}
+                      onClick={() => {
+                        onOpen(technician.technician_id);
+                      }}
+                    >
+                      {technician.name}
+                    </TextButton>
+                  )}
                 </RowHead>
                 <td className={FIGURE}>{technician.visits}</td>
                 <td className={FIGURE}>{roundRupees(technician.expected_value)}</td>

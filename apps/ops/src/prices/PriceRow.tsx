@@ -18,6 +18,7 @@ import type { Price } from "../api.ts";
 import { EDITING } from "../content/common.ts";
 import { packagesCopy } from "../content/packages.ts";
 import { pricesApi } from "./index.ts";
+import form from "@maneman/ui/forms.module.css";
 import styles from "./price-row.module.css";
 
 const copy = packagesCopy.price;
@@ -107,6 +108,7 @@ function PriceEditor(props: PriceRowProps & { readonly className?: string | unde
             ))}
         </span>
       }
+      now={inForce === undefined ? props.unpriced : priceText(inForce)}
       start={() => ({
         rupees: startFrom === undefined ? "" : rupeesTyped(startFrom.amount),
         gst: startFrom === undefined ? FIRST_GST : String(startFrom.gst_percent),
@@ -128,8 +130,8 @@ function PriceBoxes(props: {
 }) {
   const { control, typed, type } = props;
   return (
-    <span className={styles.fields}>
-      <span className={styles.field}>
+    <div className={classes(form.fields, styles.fields)}>
+      <div>
         <Label htmlFor={control.id}>{copy.amount}</Label>
         <NumberInput
           {...control}
@@ -141,8 +143,8 @@ function PriceBoxes(props: {
             type({ ...typed, rupees: event.target.value });
           }}
         />
-      </span>
-      <Field label={copy.gst} className={styles.field}>
+      </div>
+      <Field label={copy.gst}>
         {(gst) => (
           <NumberInput
             {...gst}
@@ -155,7 +157,7 @@ function PriceBoxes(props: {
           />
         )}
       </Field>
-      <Field label={copy.from} className={styles.field}>
+      <Field label={copy.from}>
         {(from) => (
           <DateInput
             {...from}
@@ -167,7 +169,7 @@ function PriceBoxes(props: {
           />
         )}
       </Field>
-    </span>
+    </div>
   );
 }
 

@@ -1,4 +1,4 @@
-// Kit templates, and what there is to send technicians, behind Access (docs/decisions/0374-tools-and-kits.md).
+// Kit templates, and what there is to send technicians, behind Access (docs/decisions/0376-tools-and-kits.md).
 //
 // A template is the same everywhere; what each place holds and the technicians named keep to the caller's cities. Every
 // write answers the whole of GET's answer, so the screen follows it without reading again.

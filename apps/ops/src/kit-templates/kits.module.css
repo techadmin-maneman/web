@@ -6,6 +6,6 @@
 /* What is sent to a technician (./SendItems.tsx): its lines one under another. */
 .lines {
   display: grid;
-  gap: var(--sp-8);
+  gap: var(--sp-12);
   margin-top: var(--sp-16);
 }

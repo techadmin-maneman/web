@@ -51,7 +51,7 @@ a.subject {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: var(--sp-4) var(--sp-16);
+  gap: var(--sp-8);
   font-size: var(--fs-14);
 }
 
@@ -81,15 +81,37 @@ a.subject {
 
 /* ---- What ops do with a task (TaskActions.tsx) ---------------------------- */
 
-.acts,
-.ownerActs {
+.acts {
   display: flex;
   flex-wrap: wrap;
   gap: var(--sp-4) var(--sp-16);
 }
 
-/* A task's drawer's facts, across the drawer. */
-.facts {
+.acts:empty {
+  display: none;
+}
+
+/* An icon that starts the line stands where the words above it do: the room its square keeps is to their left. */
+.acts:not(.acts:not(:empty) + .acts) > button:first-child {
+  margin-inline-start: calc((var(--sp-16) - var(--sp-24)) / 2);
+}
+
+@media (max-width: 760px), (pointer: coarse) {
+  .acts:not(.acts:not(:empty) + .acts) > button:first-child {
+    margin-inline-start: calc((var(--sp-16) - var(--tap)) / 2);
+  }
+}
+
+/* Buttons, as far apart as a form's. */
+.ownerActs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-8);
+}
+
+/* A task's drawer's facts, and a form's boxes beneath them, across the drawer. */
+.facts,
+.fields {
   align-self: stretch;
 }
 
@@ -98,23 +120,30 @@ a.subject {
   align-self: stretch;
 }
 
-/* A task's drawer's foot: taking it, giving it or closing it, a form opening beneath; the step that settles it, right. */
+.fields {
+  margin-top: var(--sp-4);
+}
+
+/* A task's drawer's foot: taking it, giving it or closing it; the step that settles it, right; and beneath, across the
+   drawer, the form one of them opens or why one was refused. */
 .foot {
   display: flex;
   flex: 1;
   flex-wrap: wrap;
-  align-items: flex-start;
-  gap: var(--sp-12);
+  gap: var(--sp-12) var(--sp-8);
 }
 
-.footOwner {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-12);
-}
-
+.footOwner,
 .footStep {
-  display: flex;
-  gap: var(--sp-8);
-  margin-left: auto;
+  display: contents;
+}
+
+.foot .ownerActs {
+  margin-right: auto;
+}
+
+.footOwner > :not(.ownerActs),
+.footStep > [role="alert"] {
+  flex-basis: 100%;
+  order: 1;
 }

@@ -1,4 +1,4 @@
-// Technicians' tools, behind Access (docs/decisions/0374-tools-and-kits.md).
+// Technicians' tools, behind Access (docs/decisions/0376-tools-and-kits.md).
 //
 // Each keeps to the caller's cities, as the place a tool is at does; a lost or retired one, by the last place it was. So
 // does its history, and what it cost and whom it was bought from are for those who reach every place. Every write answers

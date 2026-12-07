@@ -8,7 +8,7 @@ import { OpsLink } from "../frame/Shell.tsx";
 import { messageKindName } from "../lib/message-kind.ts";
 import { Toast } from "@maneman/ui/Toast";
 import { classes } from "@maneman/ui/classes";
-import { TextButton } from "@maneman/ui/TextLink";
+import { TextButton, textLinkLook } from "@maneman/ui/TextLink";
 import { Note } from "@maneman/ui/Note";
 import { typeLook } from "@maneman/ui/type";
 import { useLiveLoad } from "@maneman/ui/useLoad";
@@ -217,7 +217,9 @@ export function Thread({
           <h3 className={typeLook("title-4", styles.name)}>
             {/* A client's name opens their page; a technician's or a stranger's is words alone. */}
             {conversation.person !== null && conversation.technician === null ? (
-              <OpsLink to={clientPath(conversation.person.id, "visits")}>{who}</OpsLink>
+              <OpsLink className={textLinkLook({ tight: true })} to={clientPath(conversation.person.id, "visits")}>
+                {who}
+              </OpsLink>
             ) : (
               who
             )}

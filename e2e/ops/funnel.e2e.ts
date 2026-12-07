@@ -82,6 +82,22 @@ test("sets the period's spend and what its first fits brought back beside the st
   await expect(tile(copy.figures.roas, copy.roas(revenue, spend))).toBeVisible();
 });
 
+// A wide figure beside a narrow one: the bars compare only where they start and end together.
+test("starts and ends every bar at the same place, however long its figure", async ({ page }) => {
+  await answer(page, { "GET /api/growth/acquisition": json({ ...FIGURES, tryons: 1_234_567 }) });
+  await page.goto("/funnel");
+  const bars = page.getByRole("figure", { name: copy.steps.title }).locator("svg");
+  await expect(bars.first()).toBeVisible();
+  const places = await bars.evaluateAll((all) =>
+    all.map((bar) => {
+      const { left, right } = bar.getBoundingClientRect();
+      return `${left.toFixed(0)}–${right.toFixed(0)}`;
+    }),
+  );
+  expect(places.length).toBeGreaterThan(1);
+  expect(new Set(places).size).toBe(1);
+});
+
 test("shows try-on to fit, each channel's spend and what it brought, cohorts, what clients said, and the dashboards", async ({
   page,
 }) => {

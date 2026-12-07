@@ -88,8 +88,18 @@ test("a fitted client reschedules through WhatsApp, and asks ops for a time to b
   await expect
     .poll(() => page.evaluate(() => (window as { opened?: string }).opened))
     .toMatch(new RegExp(`${WHATSAPP}${encodeURIComponent(asked)}`));
-  await expect(page.getByRole("status").filter({ hasText: request.opening })).toBeVisible();
+  const toast = page.getByRole("status").filter({ hasText: request.opening });
+  await expect(toast).toBeVisible();
   await expect(sheet).toHaveCount(0);
+  // With the tabs at a desk's left the page's action stands at the window's foot, where the toast stood over it.
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const book = page.getByRole("button", { name: appCopy.home.next.book });
+  await expect
+    .poll(async () => {
+      const [over, under] = [await toast.boundingBox(), await book.boundingBox()];
+      return over !== null && under !== null && over.y + over.height <= under.y;
+    })
+    .toBe(true);
 });
 
 test("a client with nothing booked is sent to the public site to book a consultation", async ({ page }) => {

@@ -5,16 +5,6 @@
   max-width: var(--ops-list);
 }
 
-.panel,
-.launch {
-  border: var(--hairline) solid var(--ui-line);
-  background: var(--ui-raised);
-}
-
-.panel {
-  padding: var(--sp-20);
-}
-
 /* ---- The pincodes -------------------------------------------------------- */
 
 /* Fixed, so each column keeps the width the board draws it at and the area takes the rest, as its 1fr does. */
@@ -22,16 +12,10 @@
   table-layout: fixed;
 }
 
-/* The panel sets the table in already, so its last column meets the panel's own edge, as the pincode's does. */
-.table th:last-child,
-.table td:last-child {
-  padding-right: 0;
-}
-
 /* The pincode is a control, whose own height makes the row's, so the cell has none above or below. */
 .pincode {
-  width: var(--ops-figure);
-  padding: 0 var(--sp-8) 0 0;
+  width: calc(var(--ops-figure) + var(--row-pad-x));
+  padding-block: 0;
   font-variant-numeric: tabular-nums;
   text-align: left;
 }
@@ -64,7 +48,7 @@
   color: var(--ui-text-muted);
 }
 
-/* The board's own widths for the four columns of figures and dates. */
+/* The board's own widths for the four columns of figures and dates; the first and the last hold the panel's edge too. */
 .count {
   width: var(--ops-column-narrow);
 }
@@ -80,7 +64,7 @@
 
 .alerts {
   --local-waitlist-alerts: 62px;
-  width: var(--local-waitlist-alerts);
+  width: calc(var(--local-waitlist-alerts) + var(--row-pad-x));
 }
 
 .count,
@@ -92,14 +76,6 @@
 .oldest,
 .referred,
 .alerts {
-  color: var(--ui-text-muted);
-}
-
-/* More pincodes are waiting than the table lists: it holds the longest waits. */
-.more {
-  margin: var(--sp-12) 0 0;
-  font-size: var(--fs-13);
-  line-height: var(--lh-160);
   color: var(--ui-text-muted);
 }
 
@@ -119,7 +95,9 @@
 /* ---- Marking a pincode live --------------------------------------------- */
 
 .launch {
-  padding: var(--sp-24);
+  padding: var(--sp-20);
+  border: var(--hairline) solid var(--ui-line);
+  background: var(--ui-raised);
 }
 
 .launchLabel {
@@ -236,7 +214,7 @@
 .panelList {
   display: flex;
   flex-direction: column;
-  margin: 0 var(--note-inset) var(--sp-8);
+  margin: 0 var(--note-inset);
   padding: 0;
   list-style: none;
 }
@@ -258,6 +236,16 @@
   border-top: 0;
 }
 
+/* Between the panel's own room above the first and beneath the last. */
+.launchList > :first-child {
+  padding-top: 0;
+}
+
+.launchList > :last-child,
+.panelList > :last-child {
+  padding-bottom: 0;
+}
+
 .launchLine {
   margin: 0;
   font-variant-numeric: tabular-nums;
@@ -267,6 +255,11 @@
   display: flex;
   flex-direction: column;
   gap: var(--sp-8);
+}
+
+/* The gap above it is part of its room. */
+.readiness > .actions {
+  margin-top: var(--sp-8);
 }
 
 .readinessTitle {
@@ -303,9 +296,15 @@
 /* A section's fields in its own panel (./AreaSection.tsx), as far in as a panel's notes and a step beneath its head. */
 .section {
   --note-inset: 0;
+  --form-inset: 0;
 
   min-width: 0;
-  margin: 0 var(--form-inset);
-  padding: var(--sp-16) 0 var(--sp-20);
+  margin: 0 var(--sp-20);
+  padding: var(--sp-16) 0 0;
   border: 0;
+}
+
+/* Its first line beneath that room alone. */
+.section > legend + * {
+  margin-top: 0;
 }

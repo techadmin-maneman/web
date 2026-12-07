@@ -134,7 +134,7 @@ function PieceActions(props: {
         <Button
           variant="primary"
           size="action"
-          className={styles.grow}
+          className={styles.pair}
           busy={busy}
           disabled={offline}
           onClick={props.onReceive}
@@ -145,7 +145,7 @@ function PieceActions(props: {
         <Button
           variant="primary"
           size="action"
-          className={styles.grow}
+          className={styles.pair}
           aria-pressed={props.scanning}
           disabled={offline || busy}
           onClick={props.onScan}
@@ -157,7 +157,7 @@ function PieceActions(props: {
       <Button
         variant="outline"
         size="action"
-        className={styles.grow}
+        className={styles.pair}
         busy={busy}
         disabled={offline || !props.canReportMissing}
         onClick={props.onMissing}

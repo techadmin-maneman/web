@@ -1,4 +1,4 @@
--- Tools, kit templates, and what is sent to a technician (docs/decisions/0374-tools-and-kits.md).
+-- Tools, kit templates, and what is sent to a technician (docs/decisions/0376-tools-and-kits.md).
 
 -- A tool is a stock code too, each piece of it a unit labelled T-0001, as a hair system's pieces are.
 ALTER TABLE consumables ADD COLUMN tool INTEGER NOT NULL DEFAULT 0 CHECK (tool IN (0, 1));

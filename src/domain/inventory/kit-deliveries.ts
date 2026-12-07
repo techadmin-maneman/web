@@ -1,4 +1,4 @@
-// What is sent to a technician (docs/decisions/0374-tools-and-kits.md): their kit, once, when they join, and items
+// What is sent to a technician (docs/decisions/0376-tools-and-kits.md): their kit, once, when they join, and items
 // after. Each consumable in it, and each tool's piece, is a stock transfer (./stock-transit.ts), so it leaves its place
 // now and reaches the kit when the technician receives it, all in one go, saying what did not come. What did not is
 // theirs no longer, and ops find it back where it left, or lost.

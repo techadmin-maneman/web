@@ -1,4 +1,4 @@
-// What a technician was sent, behind Access (docs/decisions/0374-tools-and-kits.md): their kit issued or items sent,
+// What a technician was sent, behind Access (docs/decisions/0376-tools-and-kits.md): their kit issued or items sent,
 // their request for items declined, what they did not receive settled, and the tools they have.
 //
 // Each keeps to the caller's cities, as its technician and the place sent from do. Every write answers the whole of

@@ -1,5 +1,5 @@
 // Pieces as units (docs/decisions/0161-pieces-as-units.md): every hair system piece received at the warehouse is a
-// unit with its own label, the code its QR holds, and so is every tool (docs/decisions/0374-tools-and-kits.md); each
+// unit with its own label, the code its QR holds, and so is every tool (docs/decisions/0376-tools-and-kits.md); each
 // movement of either moves the units it takes. The
 // ledger still keeps the counts (src/domain/inventory/stock.ts); a unit says which piece is where, in which lot.
 //

@@ -111,6 +111,7 @@
     "./useCamera": "./useCamera.ts",
     "./useFocusOnMount": "./useFocusOnMount.ts",
     "./useLoad": "./useLoad.ts",
+    "./useMinute": "./useMinute.ts",
     "./useNearView": "./useNearView.ts",
     "./useOneAtATime": "./useOneAtATime.ts",
     "./useOtpChallenge": "./useOtpChallenge.ts",

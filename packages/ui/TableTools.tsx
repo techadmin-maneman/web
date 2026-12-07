@@ -14,9 +14,10 @@ import { tables as copy } from "./words.ts";
 import type { TableView } from "./useTableView.ts";
 import styles from "./table-tools.module.css";
 
-/** The table's column heads, each that sorts a button. The caller puts them in its row, with any of its own. */
+/** The table's column heads, each that sorts a button; the caller's row holds them, with any of its own. */
 export function SortHeads<Row>({ view, className }: { view: TableView<Row>; className?: string }) {
   return view.columns.map((column, at) => {
+    if (column.beneath === true) return null;
     const head = classes(
       className,
       column.className,

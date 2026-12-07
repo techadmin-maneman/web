@@ -10,4 +10,10 @@
     font-weight: var(--weight-medium);
     color: var(--ui-text-muted);
   }
+
+  /* First in a drawer, whose own room stands above it. */
+  [data-drawer-body] > .title:first-child,
+  [data-drawer-body] > :first-child > .title:first-child {
+    padding-top: 0;
+  }
 }

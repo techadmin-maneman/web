@@ -10,6 +10,7 @@ import { InlineMessage } from "@maneman/ui/InlineMessage";
 import { errorText } from "@maneman/web-kit/refusal";
 import { Drawer } from "@maneman/ui/Drawer";
 import { Field, TextArea } from "@maneman/ui/Field";
+import { FormActions } from "@maneman/ui/FormActions";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { useState } from "react";
 import { visitDialogStyles as styles } from "../clients/index.ts";
@@ -53,16 +54,15 @@ function LetInForm({ visitId, onLetIn }: { visitId: string; onLetIn: () => void 
           />
         )}
       </Field>
-      <div className={styles.actions}>
+      <FormActions>
         <SubmitButton
-          className={styles.primary}
           busy={busy}
           disabled={reason.trim() === ""}
           aria-describedby={describedBy("let-in-waits", reason.trim() === "")}
         >
           {busy ? copy.sending : copy.confirm}
         </SubmitButton>
-      </div>
+      </FormActions>
       <Missing id="let-in-waits" what={reason.trim() === "" ? WAITING_FOR.reason : null} />
       {failed !== null && <Refusal className={styles.error} said={failed} />}
     </form>

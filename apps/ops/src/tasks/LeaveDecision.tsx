@@ -4,6 +4,8 @@
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
+import { classes } from "@maneman/ui/classes";
+import form from "@maneman/ui/forms.module.css";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { errorText } from "@maneman/web-kit/refusal";
 import { useState } from "react";
@@ -33,7 +35,9 @@ export function LeaveDecision(props: { group: TaskGroup["group"]; task: Task; on
     });
   return (
     <>
-      <LeaveKindField value={kind} onChange={setKind} />
+      <div className={classes(form.fields, shared.fields)}>
+        <LeaveKindField value={kind} onChange={setKind} />
+      </div>
       <div className={shared.cardActions}>
         <Button
           icon={ACTION_ICONS.circleCheck}

@@ -1,4 +1,4 @@
-// Inventory › Kit templates (docs/decisions/0374-tools-and-kits.md): what fills a technician's kit in one go, added,
+// Inventory › Kit templates (docs/decisions/0376-tools-and-kits.md): what fills a technician's kit in one go, added,
 // copied, changed and issued to those who have none. Every name is made up.
 
 import type { Page } from "@playwright/test";

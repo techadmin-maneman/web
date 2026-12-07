@@ -173,7 +173,7 @@ function ReturnToOps(props: { readonly kit: Kit; readonly offline: boolean; read
           <Button
             variant="outline"
             size="action"
-            className={styles.handBack}
+            className={styles.pair}
             busy={busy}
             disabled={offline}
             onClick={() => void hand({ pieces: kit.returned.map((piece) => piece.piece_code), expired: false })}
@@ -185,7 +185,7 @@ function ReturnToOps(props: { readonly kit: Kit; readonly offline: boolean; read
           <Button
             variant="outline"
             size="action"
-            className={styles.handBack}
+            className={styles.pair}
             busy={busy}
             disabled={offline}
             onClick={() => void hand({ pieces: [], expired: true })}

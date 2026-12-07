@@ -141,7 +141,7 @@ export const tasks = {
     fit_guarantee_claim: "Fit guarantee claim",
     // A group the board does not draw (docs/decisions/0260-ratings.md).
     low_rating: "Low rating",
-    // Three groups the board does not draw (docs/decisions/0374-tools-and-kits.md).
+    // Three groups the board does not draw (docs/decisions/0376-tools-and-kits.md).
     kit_request: "Item request",
     items_missing: "Items missing",
     kit_to_issue: "Kit to issue",

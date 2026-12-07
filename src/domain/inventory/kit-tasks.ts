@@ -1,4 +1,4 @@
-// The Tasks board's queues for technicians' kits (docs/decisions/0374-tools-and-kits.md): items a technician asked for,
+// The Tasks board's queues for technicians' kits (docs/decisions/0376-tools-and-kits.md): items a technician asked for,
 // items they did not receive or cannot find, and the kit of one who joined. Each leaves the board as the thing is done.
 
 import type { TaskGroup } from "../../policy/tasks.ts";

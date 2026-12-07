@@ -1,4 +1,4 @@
-// A technician's request of ops for items (docs/decisions/0374-tools-and-kits.md): any consumable or tool, with why.
+// A technician's request of ops for items (docs/decisions/0376-tools-and-kits.md): any consumable or tool, with why.
 // After extra use or a spill they say what is left, which corrects their kit's count. Open until ops send it or decline
 // it, or the technician takes it back; one open a kit at a time, which asking again replaces.
 

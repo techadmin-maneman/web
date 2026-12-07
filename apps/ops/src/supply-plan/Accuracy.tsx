@@ -17,6 +17,7 @@ import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import { dayAfter } from "./Forecast.tsx";
 import { RowHead } from "@maneman/ui/RowHead";
 import { supplyPlanApi } from "./supply-plan-api.ts";
+import styles from "./forecast.module.css";
 import { NoValue } from "@maneman/ui/NoValue";
 
 type Accuracy = Success<paths["/api/stock/forecast-accuracy"]["get"]>;
@@ -55,7 +56,7 @@ function Measured({ accuracy }: { accuracy: Accuracy }) {
         }))}
       />
       <TableScroll labelledBy="plan-forecast">
-        <Table controls>
+        <Table>
           <Head columns={copy.periodColumns} />
           <tbody>
             {accuracy.periods.map((period) => (
@@ -70,7 +71,7 @@ function Measured({ accuracy }: { accuracy: Accuracy }) {
             ))}
           </tbody>
         </Table>
-        <Table controls>
+        <Table>
           <Head columns={copy.itemColumns} />
           <tbody>
             {accuracy.items.map((item) => (
@@ -93,11 +94,11 @@ export function AccuracyPart({ city }: { city: string }) {
   const load = useCallback(() => supplyPlanApi.accuracy({ city }), [city]);
   const [loaded, retry] = useLoad(load);
   return (
-    <div className={form.group}>
-      <h3 className={form.ruleTitle}>{copy.title}</h3>
+    <>
+      <h3 className={classes(form.ruleTitle, styles.accuracy)}>{copy.title}</h3>
       {loaded.state === "loading" && <PanelLoading />}
       {loaded.state === "failed" && <PanelFailed onRetry={retry} requestId={loaded.requestId} />}
       {loaded.state === "loaded" && <Measured accuracy={loaded.value} />}
-    </div>
+    </>
   );
 }

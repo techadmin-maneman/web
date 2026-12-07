@@ -1,4 +1,4 @@
-// What ops sent (docs/decisions/0374-tools-and-kits.md): the technician's kit, or items, received in one go. Any line
+// What ops sent (docs/decisions/0376-tools-and-kits.md): the technician's kit, or items, received in one go. Any line
 // that did not come is marked first, or how many of it did.
 
 import { Button } from "@maneman/ui/Button";

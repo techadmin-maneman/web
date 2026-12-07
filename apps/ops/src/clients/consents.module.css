@@ -14,7 +14,7 @@
 }
 
 .source {
-  width: var(--ops-column-narrow);
+  width: var(--ops-column-wide);
 }
 
 .date,

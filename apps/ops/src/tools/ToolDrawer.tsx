@@ -1,4 +1,4 @@
-// A tool's record (docs/decisions/0374-tools-and-kits.md): its label, who has it, where it stands and what it cost, then
+// A tool's record (docs/decisions/0376-tools-and-kits.md): its label, who has it, where it stands and what it cost, then
 // its history; at its foot, what can be done with it as it stands.
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";

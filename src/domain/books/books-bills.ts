@@ -2,7 +2,7 @@
 // each supplier with a receipt to bill becomes a Books vendor, once; then each receipt becomes a bill of what the
 // supplier invoiced, line by line at the price ordered, a hair system's lines on the cost of goods sold, a consumable's
 // on raw materials and consumables, and a tool's on fixed assets, whose depreciation is the CA's
-// (docs/decisions/0374-tools-and-kits.md). A bill is looked for by our receipt's reference before one is made,
+// (docs/decisions/0376-tools-and-kits.md). A bill is looked for by our receipt's reference before one is made,
 // so a try whose answer never came makes no second. Staging shares the org with production, so its vendors carry
 // staging's label, and none of its bills reaches a real supplier's.
 //

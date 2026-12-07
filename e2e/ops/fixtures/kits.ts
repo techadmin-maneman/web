@@ -1,5 +1,5 @@
 // Technicians' tools, the kit templates that fill their kits, and what they were sent
-// (docs/decisions/0374-tools-and-kits.md). The technicians are the roster's own (./technicians.ts); the figures are made
+// (docs/decisions/0376-tools-and-kits.md). The technicians are the roster's own (./technicians.ts); the figures are made
 // up to show each state once.
 
 import type { OpsReply } from "../answer.ts";

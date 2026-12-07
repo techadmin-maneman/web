@@ -33,7 +33,7 @@ import {
   skuName,
   skusFor,
 } from "../../../packages/web-kit/figures.ts";
-import { areaWhole, keptWhole, plainSpaces } from "../../../packages/web-kit/kept-whole.ts";
+import { areaWhole, dotsKept, dotted, keptWhole, plainSpaces } from "../../../packages/web-kit/kept-whole.ts";
 import { roundRupees, rupees } from "../../../packages/web-kit/money.ts";
 import {
   CALL_DISPLAY,
@@ -375,6 +375,13 @@ describe("a line's values kept whole", () => {
     expect(areaWhole("DLF Phase 3")).toBe(`DLF Phase${NB}3`);
     expect(areaWhole("Sec 40–65")).toBe(`Sec${NB}40–65`);
     expect(areaWhole("Sohna Rd")).toBe("Sohna Rd");
+  });
+
+  it("keeps each dot with the part before it, and leaves out a part not given", () => {
+    expect(dotsKept("Essential · 8 × 10 in · Black")).toBe(`Essential${NB}· 8 × 10 in${NB}· Black`);
+    expect(dotted("Lead", null, "Gurgaon", undefined, "")).toBe(`Lead${NB}· Gurgaon`);
+    expect(dotted("Lead")).toBe("Lead");
+    expect(dotted(null)).toBe("");
   });
 
   it("gives a drawn line back its plain spaces as it leaves the page", () => {

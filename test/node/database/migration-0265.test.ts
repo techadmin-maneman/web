@@ -1,37 +1,63 @@
-// Migration 0265: technicians' alerts as they were, in a table that also takes the kit's
-// (docs/decisions/0374-tools-and-kits.md), and the triggers that write a job's alerts still writing them.
+// Migration 0265: a technician with stock already moved into their kit has been issued it
+// (docs/decisions/0376-tools-and-kits.md), so no task asks for theirs. Every name is made up.
 
+import type { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
+import { hasKit } from "../../../src/domain/inventory/kit-issued.ts";
 import { apply, databaseBefore, migrationNamed } from "./migrations.ts";
 
-const THIS = migrationNamed("_kit_alerts.sql");
+const THIS = migrationNamed("_tools_and_kits.sql");
+
+function technician(db: DatabaseSync, id: string) {
+  db.prepare(
+    `INSERT INTO technicians (id, fsm_id, name, initials, active, updated_at)
+     VALUES (?1, ?1, ?1, 'T', 1, '2026-10-01T00:00:00Z')`,
+  ).run(id);
+}
+
+function item(db: DatabaseSync, code: string) {
+  db.prepare(
+    `INSERT INTO consumables (code, name, unit, unit_cost, created_at, updated_at)
+     VALUES (?1, ?1, 'ml', 100, '2026-10-01T00:00:00Z', '2026-10-01T00:00:00Z')`,
+  ).run(code);
+}
+
+let moves = 0;
+
+/** So much of an item into a technician's kit, or out of it, on a day. */
+function moved(db: DatabaseSync, kit: string, code: string, quantity: number, at = "2026-11-01T05:00:00.000Z") {
+  moves += 1;
+  db.prepare(
+    `INSERT INTO stock_movements (id, consumable_code, location, technician_id, quantity, reason, transfer_id,
+       actor_kind, actor, created_at)
+     VALUES (?, ?, 'kit', ?, ?, 'transferred', 'a transfer', 'staff', 'ops@localhost', ?)`,
+  ).run(`m${String(moves)}`, code, kit, quantity, at);
+}
 
 describe("migration 0265", () => {
-  it("keeps every alert, its indexes and triggers, and takes the kit's kinds", () => {
+  it("issues the kit of each technician with stock moved into theirs, at the first of it, and no other's", () => {
     const db = databaseBefore(THIS);
-    const named = () =>
-      db.prepare("SELECT type, name FROM sqlite_master WHERE name LIKE 'tech_alerts_%' ORDER BY type, name").all();
-    const before = named();
+    for (const id of ["stocked", "new", "hair only", "emptied"]) technician(db, id);
+    for (const code of ["glue", "system"]) item(db, code);
     db.prepare(
-      `INSERT INTO technicians (id, fsm_id, name, initials, active, updated_at)
-       VALUES ('imran', 'imran', 'Imran Qureshi', 'IQ', 1, '2026-10-01T00:00:00Z')`,
+      `INSERT INTO hair_systems (code, product, base_width_in, base_length_in, colour, grey_percent, density_percent)
+       VALUES ('system', 'signature', 8, 10, '1B', 0, 120)`,
     ).run();
-    db.prepare(
-      `INSERT INTO tech_alerts (id, technician_id, kind, date, starts_at, jobs, once_key, sent_at, pushed_at, read_at)
-       VALUES ('a', 'imran', 'day_ahead', '2026-12-08', '2026-12-08T04:30:00.000Z', 3, 'day:2026-12-08',
-         '2026-12-07T12:30:00.000Z', '2026-12-07T12:31:00.000Z', NULL)`,
-    ).run();
-    const alert = db.prepare("SELECT * FROM tech_alerts").get();
+    moved(db, "stocked", "glue", 40, "2026-11-09T05:00:00.000Z");
+    moved(db, "stocked", "glue", 40, "2026-11-03T05:00:00.000Z");
+    moved(db, "hair only", "system", 1);
+    moved(db, "emptied", "glue", 40);
+    moved(db, "emptied", "glue", -40);
     apply(db, THIS);
 
-    expect(named()).toEqual(before);
-    expect(db.prepare("SELECT * FROM tech_alerts").all()).toEqual([{ ...alert, note: null }]);
-    const add = db.prepare(
-      `INSERT INTO tech_alerts (id, technician_id, kind, date, once_key, sent_at, note)
-       VALUES (?1, 'imran', ?1, '2026-12-07', ?1, '2026-12-07T06:00:00.000Z', 'You have enough')`,
-    );
-    for (const kind of ["kit_sent", "items_sent", "request_declined"]) add.run(kind);
-    expect(() => add.run("anything else")).toThrow(/CHECK/);
+    expect(db.prepare("SELECT technician_id, kind, sent_at FROM kit_deliveries ORDER BY technician_id").all()).toEqual([
+      { technician_id: "emptied", kind: "kit", sent_at: "2026-11-01T05:00:00.000Z" },
+      { technician_id: "stocked", kind: "kit", sent_at: "2026-11-03T05:00:00.000Z" },
+    ]);
+    expect(db.prepare(`SELECT id FROM technicians t WHERE NOT ${hasKit("t.id")} ORDER BY id`).all()).toEqual([
+      { id: "hair only" },
+      { id: "new" },
+    ]);
     db.close();
   });
 });

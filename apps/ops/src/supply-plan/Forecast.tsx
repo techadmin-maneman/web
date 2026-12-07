@@ -54,7 +54,7 @@ function Periods({ forecast, city }: { forecast: Forecast; city: string }) {
     <>
       <Note>{copy.note(run.period_days, ranOn)}</Note>
       <TableScroll labelledBy="plan-forecast">
-        <Table controls className={styles.forecast}>
+        <Table className={styles.forecast}>
           <thead>
             <tr>
               <th scope="col">{copy.item}</th>

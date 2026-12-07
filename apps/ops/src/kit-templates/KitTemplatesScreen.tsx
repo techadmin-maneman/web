@@ -1,4 +1,4 @@
-// Inventory › Kit templates (docs/decisions/0374-tools-and-kits.md): what fills a technician's kit in one go, such as
+// Inventory › Kit templates (docs/decisions/0376-tools-and-kits.md): what fills a technician's kit in one go, such as
 // one for each clipper. A row opens it to change; its actions issue it and copy it.
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";

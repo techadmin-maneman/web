@@ -1,4 +1,4 @@
-// Inventory › Tools (docs/decisions/0374-tools-and-kits.md): every technician's tool by its label, who has it, where it
+// Inventory › Tools (docs/decisions/0376-tools-and-kits.md): every technician's tool by its label, who has it, where it
 // stands and what it cost. A row opens its record.
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";

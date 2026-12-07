@@ -1,4 +1,4 @@
-// What ops send a technician, and what the technician asks for (docs/decisions/0374-tools-and-kits.md): a kit or items
+// What ops send a technician, and what the technician asks for (docs/decisions/0376-tools-and-kits.md): a kit or items
 // received, saying what did not come; items requested; and the tools in their kit checked.
 
 import { z } from "@hono/zod-openapi";

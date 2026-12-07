@@ -48,6 +48,7 @@ import shared from "./technicians.module.css";
 import styles from "./technicians-screen.module.css";
 import { techniciansApi } from "./technicians-api.ts";
 import { apiNow } from "@maneman/web-kit/clock";
+import { dotted } from "@maneman/web-kit/kept-whole";
 
 /** The route's period ends the day after the last one counted; the note names that last day. */
 const lastDay = (exclusiveEnd: string) => addDays(exclusiveEnd, -1);
@@ -187,7 +188,7 @@ function TechnicianRows({
           key: technician.id,
           mark: <Initials name={technician.name} small />,
           title: technician.name,
-          meta: meta.join(" · "),
+          meta: dotted(...meta),
           end: work === undefined ? undefined : technicians.figures.jobCount(work.jobs),
           rule: technician.city === null ? "warning" : undefined,
           to: technicianPath(technician.id),

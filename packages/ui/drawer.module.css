@@ -5,6 +5,13 @@
 
 @layer ui {
   .drawer {
+    /* A box is as wide as the drawer or its cell of a form's grid, not its own width, so boxes one under another end
+       together; a figure alone keeps its own, with its unit beside it. */
+    --box-amount: 100%;
+    --box-area: 100%;
+    --box-date: 100%;
+    --box-text-max: none;
+
     position: fixed;
     inset: var(--header-h) 0 auto auto;
     width: var(--drawer-width);
@@ -104,9 +111,10 @@
     --form-inset: 0;
     --row-inset: calc(0 * var(--sp-20));
     --state-inset: 0;
+    --heads-top: 0;
     --setting-label-width: 40%;
 
-    padding: var(--sp-8) var(--sp-20) var(--sp-20);
+    padding: var(--sp-16) var(--sp-20) var(--sp-20);
   }
 
   /* A body with a foot: the body takes the room, the foot stays in view at the window's foot as the body scrolls. */
@@ -134,6 +142,11 @@
     background: var(--surface);
   }
 
+  /* One whose actions are all held back from who is signed in draws nothing. */
+  .foot:not(:has(a, button, p)) {
+    display: none;
+  }
+
   /* A phone: the drawer is the whole window, risen from its foot as a sheet is. */
   @media (max-width: 600px) {
     .drawer {
@@ -150,4 +163,19 @@
       }
     }
   }
+}
+
+/*
+ * Outside the layer, so a screen's own room above gives way: what comes first stands the same way beneath the head in
+ * every drawer, whatever room it keeps above it elsewhere; a row, which has room of its own, stands under the head's
+ * rule as the next one does under the first's.
+ */
+.body > :first-child,
+.body > :first-child > :first-child,
+.body > :first-child > :first-child > :is(div, fieldset, section, p, h2, h3, h4):first-child {
+  margin-top: 0;
+}
+
+.body > :first-child:is(dl, [data-roomed], :has(> :is(dl, [data-roomed]):first-child)) {
+  margin-top: calc(-1 * var(--sp-16));
 }

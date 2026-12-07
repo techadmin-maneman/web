@@ -15,6 +15,7 @@ import { Button, ButtonLink } from "@maneman/ui/Button";
 import { Icon } from "@maneman/ui/Icon";
 import { apiNow } from "@maneman/web-kit/clock";
 import { dayMonth, shortDate, todayInIndia, weekdayName } from "@maneman/web-kit/dates";
+import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { useState, type ReactNode } from "react";
 import type { OneVisitPrice, VisitSummary } from "../api.ts";
 import { arrivalHours, home, messages, note } from "../content.ts";
@@ -280,7 +281,7 @@ export function VisitCard({
           {label.text}
         </h2>
       )}
-      <p className={styles.date}>{`${weekdayName(visit.date)} ${dayMonth(visit.date)}`}</p>
+      <p className={styles.date}>{keptWhole(`${weekdayName(visit.date)} ${dayMonth(visit.date)}`)}</p>
       {!begun && <p className={styles.away}>{home.away(daysAway(visit.date))}</p>}
       <ul className={styles.facts}>
         <Fact icon={GLYPHS.clock}>

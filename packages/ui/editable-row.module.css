@@ -74,7 +74,11 @@
     color: var(--ui-text-muted);
   }
 
-  /* Its name with a line beneath it, as how far a target has come. */
+  /* Its name with a line beneath it, as how far a target has come: the value level with the two. */
+  .row:has(> .naming) {
+    align-items: center;
+  }
+
   .naming {
     display: flex;
     flex-direction: column;
@@ -122,14 +126,16 @@
     margin-block: calc((var(--sp-20) - var(--tap)) / 2);
   }
 
-  /* At the value's middle, as its words are, so the two share a line. */
-  .saved {
+  /* At the value's middle and no taller than its words, so the two share a line and the row keeps its height. */
+  .reading .saved {
     align-self: center;
     margin: 0;
+    line-height: inherit;
   }
 
   .edit {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--sp-8);
     min-width: 0;
   }
@@ -144,6 +150,11 @@
   .boxes :is(input, select, textarea) {
     max-width: 100%;
     margin-top: 0;
+  }
+
+  /* A box with words of its own over it is as far beneath them as anywhere. */
+  .boxes label:not(:has(input)) {
+    margin-bottom: var(--sp-8);
   }
 
   .unit {
@@ -168,6 +179,15 @@
       row-gap: var(--sp-4);
       padding-block: calc((var(--tap) - var(--sp-20)) / 2);
     }
+
+    /* Over its box, not beside it: where it stood as it was read, and as far from the box as any field's name. */
+    .editing .label {
+      padding-block: 0 var(--sp-4);
+    }
+  }
+
+  :is(.item, .stacked).editing .label {
+    padding-block: 0 var(--sp-4);
   }
 
   /* A setting as the redesign draws it: its name in the text's own colour, then the value and Change at the row's end. */
@@ -176,18 +196,19 @@
     color: var(--ui-text);
   }
 
-  .setting .reading {
-    justify-content: flex-end;
-  }
-
-  .setting .shown {
-    flex: 0 1 auto;
-  }
-
-  /* Short of a desk, as the design's phone draws a setting: the value and Change under the name, from its start. */
-  @media (max-width: 760px) {
+  /* Short of a desk the value stands under its name, and Change at the row's end as in a drawer. */
+  @media (min-width: 761px) {
     .setting .reading {
-      justify-content: flex-start;
+      justify-content: flex-end;
+    }
+
+    .setting .shown {
+      flex: 0 1 auto;
+    }
+
+    /* Before the value, so neither the value nor Change moves as it comes and goes. */
+    .setting .saved {
+      order: -1;
     }
   }
 

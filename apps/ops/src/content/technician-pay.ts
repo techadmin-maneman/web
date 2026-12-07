@@ -35,7 +35,6 @@ export const technicianPay = {
       title: "Every rate set",
       from: "From",
       kind: "Visit",
-      city: "City",
       amount: "Rate",
       everyCity: "Every city",
       none: "None",
@@ -69,7 +68,6 @@ export const technicianPay = {
       title: "Grades",
       from: "From",
       setBy: "Set",
-      setOn: (who: string, day: string) => keptWhole(`${who}, ${day}`),
     },
   },
   form: {

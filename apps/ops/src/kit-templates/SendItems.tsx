@@ -1,4 +1,4 @@
-// Sending a technician items, their kit already theirs (docs/decisions/0374-tools-and-kits.md): what they asked for and
+// Sending a technician items, their kit already theirs (docs/decisions/0376-tools-and-kits.md): what they asked for and
 // what they did not receive, less what is on its way, with anything else added.
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";

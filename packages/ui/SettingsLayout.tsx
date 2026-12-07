@@ -142,7 +142,7 @@ export function SettingPairs({
   const oneToALine = useContext(ChangeInDialog);
   return (
     <div
-      className={classes(!oneToALine && styles.pairs, className)}
+      className={classes(oneToALine ? styles.lines : styles.pairs, className)}
       role={label === undefined ? undefined : "group"}
       aria-label={label}
     >

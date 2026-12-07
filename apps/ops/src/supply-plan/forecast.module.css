@@ -4,6 +4,13 @@
   min-width: var(--ops-table-min);
 }
 
+/* How right it was, beneath the forecast in its panel: ruled off from it, in from the panel's edge as its title is. */
+.accuracy {
+  margin: 0;
+  padding: var(--sp-16) var(--sp-20) var(--sp-8);
+  border-top: var(--hairline) solid var(--ui-line);
+}
+
 /* The high case, beneath each period's expected use. */
 .high {
   display: block;

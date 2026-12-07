@@ -229,7 +229,7 @@ export const TASK_SLA_HOURS: Slas = {
   // Items a technician asked for: sent within the day.
   kit_request: 24,
   // Items a technician did not receive, or tools they cannot find; and a kit for one who joined: within the two days
-  // (docs/decisions/0374-tools-and-kits.md).
+  // (docs/decisions/0376-tools-and-kits.md).
   items_missing: 48,
   kit_to_issue: 48,
   referral_review: 48,

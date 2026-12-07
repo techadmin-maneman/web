@@ -13,6 +13,21 @@
   align-items: baseline;
 }
 
+/* An icon that starts a line stands where the words above it do: the room its square keeps is to their left. */
+.heldActions > button:first-child {
+  margin-inline-start: calc((var(--sp-16) - var(--tap)) / 2);
+}
+
+.addCode {
+  margin-inline-start: calc((var(--sp-16) - var(--sp-24)) / 2);
+}
+
+@media (max-width: 760px), (pointer: coarse) {
+  .addCode {
+    margin-inline-start: calc((var(--sp-16) - var(--tap)) / 2);
+  }
+}
+
 /* What a press of Copy link or Send again came to, on its own line beneath them; no room until it says something. */
 .said:not(:empty) {
   display: block;

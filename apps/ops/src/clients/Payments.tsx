@@ -2,6 +2,7 @@
 // page holds; and their service-visit credits, which ops correct by hand, the server writing the ledger and audit
 // entries together (docs/decisions/0068-a-paid-hold-is-kept.md).
 
+import { FormActions } from "@maneman/ui/FormActions";
 import { SubmitButton } from "@maneman/ui/SubmitButton";
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Panel } from "@maneman/ui/Panel";
@@ -15,6 +16,7 @@ import { EmptyState } from "@maneman/ui/EmptyState";
 import { Field, ChoiceGroup, Radio, TextInput } from "@maneman/ui/Field";
 import { errorText } from "@maneman/web-kit/refusal";
 import { Button } from "@maneman/ui/Button";
+import { classes } from "@maneman/ui/classes";
 import { ACTIONS, Table } from "@maneman/ui/Table";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { longDate } from "@maneman/web-kit/dates";
@@ -152,13 +154,7 @@ function CopyLink({ url, what }: { url: string; what: string }) {
   return (
     <span className={styles.linkLine}>
       <span className={styles.linkUrl}>{url}</span>
-      <Button
-        icon={ACTION_ICONS.copy}
-        variant="outline"
-        size="small"
-        className={styles.copyLink}
-        onClick={() => void copyUrl()}
-      >
+      <Button icon={ACTION_ICONS.copy} variant="outline" size="small" onClick={() => void copyUrl()}>
         {copied ? linkCopy.copied : linkCopy.copy}
         <VisuallyHidden>{` · ${what}`}</VisuallyHidden>
       </Button>
@@ -169,7 +165,7 @@ function CopyLink({ url, what }: { url: string; what: string }) {
 function LinkTable({ links }: { links: readonly ClientPaymentLink[] }) {
   if (links.length === 0) return <EmptyState look="panel" line={linkCopy.none} />;
   return (
-    <Table className={styles.table}>
+    <Table className={classes(styles.table, styles.links)}>
       <thead>
         <tr>
           {(["sent", "for", "amount", "state"] as const).map((column) => (
@@ -347,7 +343,6 @@ function CreditForm({
 
   return (
     <form
-      className={styles.creditForm}
       onSubmit={(event) => {
         event.preventDefault();
         if (visits !== null && reason !== "") void send({ visits, reason });
@@ -382,9 +377,11 @@ function CreditForm({
           />
         ))}
       </ChoiceGroup>
-      <SubmitButton className={styles.primary} disabled={sending || visits === null || reason === ""}>
-        {sending ? creditCopy.saving : creditCopy.save}
-      </SubmitButton>
+      <FormActions>
+        <SubmitButton disabled={sending || visits === null || reason === ""}>
+          {sending ? creditCopy.saving : creditCopy.save}
+        </SubmitButton>
+      </FormActions>
       {adjusting.step === "failed" && (
         <Refusal className={styles.error} said={creditRefusal(adjusting.code, credits?.visits ?? 0)} />
       )}

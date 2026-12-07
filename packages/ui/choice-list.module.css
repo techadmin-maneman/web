@@ -28,4 +28,9 @@
   .ruled label:has(> input[type="radio"]) {
     --check-text: var(--choice-text);
   }
+
+  /* At the row's middle, as its words are. */
+  .ruled input[type="radio"] {
+    margin-top: 0;
+  }
 }

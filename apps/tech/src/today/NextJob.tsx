@@ -16,9 +16,9 @@ import { MessageSheet, takesUpdates, type Sent } from "../job/index.ts";
 import { kindName } from "../lib/kind.ts";
 import { callLink, wayTo } from "../lib/navigate.ts";
 import type { RowState } from "../lib/progress.ts";
-import { clock, runsOver } from "../lib/when.ts";
+import { apiDate, clock, runsOver } from "../lib/when.ts";
 import { nextLine } from "../lib/today.ts";
-import { useMinute } from "../lib/useMinute.ts";
+import { useMinute } from "@maneman/ui/useMinute";
 import { keptJob } from "../store/jobs.ts";
 import styles from "./today.module.css";
 
@@ -111,7 +111,7 @@ export function NextJob(props: {
   readonly cards: number;
 }) {
   const { job, state, client } = props;
-  const now = useMinute();
+  const now = useMinute(apiDate);
   const first = client === undefined ? null : firstNameOf(client);
   const where = job.address === null ? job.sector : placeOf(job.address);
   const drive = job.drive_minutes === null ? null : copy.driveTo(job.drive_minutes);

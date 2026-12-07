@@ -8,6 +8,7 @@ import { Breadcrumbs, type Crumb } from "@maneman/ui/Breadcrumbs";
 import { Button } from "@maneman/ui/Button";
 import { InlineMessage } from "@maneman/ui/InlineMessage";
 import { Badge } from "@maneman/ui/Badge";
+import { IconLink } from "@maneman/ui/IconLink";
 import { Initials } from "@maneman/ui/Initials";
 import { PageHeader, PageTitle } from "@maneman/ui/PageHeader";
 import { ActionContent, useTipOf } from "@maneman/ui/ActionContent";
@@ -23,11 +24,13 @@ import { useLapsed } from "../lib/session.ts";
 import {
   mayFollow,
   mayOpen,
+  MORE_PATH,
   NAV_NAMES,
   navOf,
   SECTION_NAMES,
   sectionOf,
   SETTINGS_GROUP_NAMES,
+  SETTINGS_GROUPS_PATH,
   settingsPageOf,
   SETTINGS_PAGE_NAMES,
   STOCK_VIEWS,
@@ -35,6 +38,7 @@ import {
   type MayCall,
   type Page,
   type Route,
+  type SettingsTab,
 } from "../route.ts";
 import { stock } from "../content/stock.ts";
 import { Account } from "./Account.tsx";
@@ -165,8 +169,8 @@ function entryCrumb(route: Exclude<Route, { readonly page: "more" | "settings" }
 function crumbsOf(route: Route, record: string | undefined, mayCall: MayCall): Crumb[] {
   if (route.page === "more") return [];
   if (route.page === "settings") {
-    const page = settingsPageOf(route.tab);
-    return [{ label: shell.settings }, { label: SETTINGS_GROUP_NAMES[page.group] }];
+    if (route.tab === null) return [];
+    return [{ label: shell.settings }, { label: SETTINGS_GROUP_NAMES[settingsPageOf(route.tab).group] }];
   }
   const section = sectionOf(route.page);
   if (record !== undefined) return [{ label: SECTION_NAMES[route.page], to: section.path }];
@@ -185,7 +189,8 @@ const lastCrumbOf = (route: Route, title: string): string =>
 function pageTitleOf(route: Route, record: string | undefined): string {
   if (record !== undefined) return record;
   if (route.page === "more") return shell.more;
-  return route.page === "settings" ? SETTINGS_PAGE_NAMES[route.tab] : SECTION_NAMES[route.page];
+  if (route.page === "settings") return route.tab === null ? shell.settings : SETTINGS_PAGE_NAMES[route.tab];
+  return SECTION_NAMES[route.page];
 }
 
 /** What the open page has told its head (./PageHead.tsx): its figures, the day above it, its heading or record. */
@@ -212,8 +217,14 @@ function recordParts(record: string | undefined, head: RecordHead | undefined) {
   };
 }
 
-/** The pages whose head, on a phone, carries the city as chips; elsewhere it is on More. */
-const CHIPS_ON: readonly Route["page"][] = ["today", "dispatch"];
+/**
+ * On a phone, before Settings' title, the way back the bar's trail is at a desk: from a page to Settings' groups, and
+ * from them to More.
+ */
+function SettingsBack({ tab }: { readonly tab: SettingsTab | null }) {
+  const [to, label] = tab === null ? [MORE_PATH, shell.more] : [SETTINGS_GROUPS_PATH, shell.settings];
+  return <IconLink to={to} d={ACTION_ICONS.chevronLeft} size="md" label={label} className={styles.back} />;
+}
 
 /** The bar over every page: the menu on a narrow window, where the page sits, the search, the city and Mine. */
 function Bar({ menu, crumbs }: { menu: ReturnType<typeof useMenu>; crumbs: ReturnType<typeof crumbsOf> }) {
@@ -291,6 +302,7 @@ export function Shell({ route, flush = false, note = null, children }: Props) {
                 titleRef={headingRef}
                 meta={sub}
                 over={over}
+                mark={phone && route.page === "settings" ? <SettingsBack tab={route.tab} /> : undefined}
                 {...recordParts(record, recordHead)}
                 actions={<div className={styles.actions} ref={setActions} />}
                 tabs={
@@ -305,8 +317,9 @@ export function Shell({ route, flush = false, note = null, children }: Props) {
                   <Account />
                 </div>
               )}
-              {phone && CHIPS_ON.includes(route.page) && <CityChips className={styles.chips} />}
-              <div aria-live="polite">
+              {/* Dispatch lists the cities over its own visits; elsewhere the city is on More. */}
+              {phone && route.page === "today" && <CityChips className={styles.chips} />}
+              <div aria-live="polite" className={styles.live}>
                 {note !== null && (
                   <InlineMessage tone="note" className={styles.note}>
                     {note}

@@ -1,4 +1,4 @@
-// Technicians' tools (docs/decisions/0374-tools-and-kits.md): where each stands, and the calendar quarter in which its
+// Technicians' tools (docs/decisions/0376-tools-and-kits.md): where each stands, and the calendar quarter in which its
 // technician says they still have it.
 
 import { indiaDate } from "../lib/india-time.ts";

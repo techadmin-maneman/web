@@ -24,8 +24,8 @@
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: var(--sp-12);
-  margin: var(--sp-16) var(--form-inset);
+  gap: var(--sp-8);
+  margin: var(--sp-16) var(--form-inset) 0;
 }
 
 .listPage {
@@ -48,4 +48,12 @@
   width: var(--ops-column-wide);
   font-variant-numeric: tabular-nums;
   text-align: right;
+}
+
+/* On a phone, what waits for a client or when they are next seen, on two lines rather than crowding their name. */
+.listEnd {
+  display: block;
+  max-width: calc(var(--sp-48) * 2);
+  white-space: normal;
+  text-wrap: balance;
 }

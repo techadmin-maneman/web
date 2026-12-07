@@ -13,14 +13,14 @@ import { Note } from "@maneman/ui/Note";
 import { columnWidth, type ColumnWidth, FIGURE, Table } from "@maneman/ui/Table";
 import { boxError, type Failure } from "@maneman/web-kit/refusal";
 import { inCurrency } from "@maneman/web-kit/money";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { purchasing as copy } from "../content/purchasing.ts";
 import form from "@maneman/ui/forms.module.css";
 import { useLoad } from "@maneman/ui/useLoad";
 import { useAccess, whoami } from "../lib/access.ts";
 import { lineName, totalWords } from "./order-words.ts";
 import { OrderSheet } from "./OrderSheet.tsx";
-import { Receiving } from "./Receiving.tsx";
+import { ReceiveButtons, Receiving } from "./Receiving.tsx";
 import type { Order, Orders } from "./types.ts";
 import { FormRefusal } from "@maneman/ui/Refusal";
 import { RowHead } from "@maneman/ui/RowHead";
@@ -97,10 +97,16 @@ function Steps({
   order,
   onAnswer,
   failure,
+  receive,
+  children,
 }: {
   order: Order;
   onAnswer: (answer: Answer, said: string) => void;
   failure: Failure | null;
+  /** Receiving it, beside its other steps (./Receiving.tsx). */
+  receive: ReactNode;
+  /** What any order may have done to it, after its steps: Print. */
+  children: ReactNode;
 }) {
   const access = useAccess();
   const { approvable, firstWasMine } = useApprovable(order);
@@ -133,6 +139,7 @@ function Steps({
             {copy.order.send}
           </Button>
         )}
+        {receive}
         {cancellable && !cancelling && (
           <Button
             icon={ACTION_ICONS.fileX}
@@ -145,6 +152,7 @@ function Steps({
             {copy.order.cancel}
           </Button>
         )}
+        {children}
       </FormActions>
       {firstWasMine && <Note>{copy.order.yoursFirst}</Note>}
       {/* Gone once the order is cancelled, or anything else leaves it past cancelling. */}
@@ -170,7 +178,7 @@ function LinesTable({ orders, order }: { orders: Orders; order: Order }) {
   const listed = (line: Order["lines"][number]) =>
     orders.consumables.find((each) => each.code === line.consumable_code);
   return (
-    <Table controls>
+    <Table>
       <thead>
         <tr>
           {copy.order.lines.map((column, at) => (
@@ -194,28 +202,10 @@ function LinesTable({ orders, order }: { orders: Orders; order: Order }) {
   );
 }
 
-export function OrderPanel({
-  id,
-  orders,
-  order,
-  onChanged,
-}: {
-  id: string;
-  orders: Orders;
-  order: Order;
-  onChanged: (orders: Orders, said: string) => void;
-}) {
-  const [printing, setPrinting] = useState(false);
-  const [failure, setFailure] = useState<Failure | null>(null);
-  const supplier = orders.suppliers.find((each) => each.id === order.supplier_id)?.name ?? order.supplier_id;
-  const answered = (answer: Answer, said: string) => {
-    if (answer.ok) {
-      setFailure(null);
-      onChanged(answer.body, said);
-    } else setFailure({ code: answer.code, fields: answer.fields });
-  };
+/** Where the order stands, over its lines, and the custom order it is for where there is one. */
+function Standing({ order }: { order: Order }) {
   return (
-    <Panel id={id} opened titleId="order-panel" title={`${copy.number(order.number)} · ${supplier}`}>
+    <>
       <Note>
         {copy.states[order.state]}
         {order.state === "drafted" && order.approved_by !== null && ` · ${copy.awaitingSecond}`}
@@ -229,11 +219,52 @@ export function OrderPanel({
           </OpsLink>
         </Note>
       )}
+    </>
+  );
+}
+
+export function OrderPanel({
+  id,
+  orders,
+  order,
+  onChanged,
+}: {
+  id: string;
+  orders: Orders;
+  order: Order;
+  onChanged: (orders: Orders, said: string) => void;
+}) {
+  const [printing, setPrinting] = useState(false);
+  const [receiving, setReceiving] = useState(false);
+  const [failure, setFailure] = useState<Failure | null>(null);
+  const supplier = orders.suppliers.find((each) => each.id === order.supplier_id)?.name ?? order.supplier_id;
+  const answered = (answer: Answer, said: string) => {
+    if (answer.ok) {
+      setFailure(null);
+      onChanged(answer.body, said);
+    } else setFailure({ code: answer.code, fields: answer.fields });
+  };
+  return (
+    <Panel id={id} opened titleId="order-panel" title={`${copy.number(order.number)} · ${supplier}`}>
+      <Standing order={order} />
       <LinesTable orders={orders} order={order} />
       <Note>{totalWords(order.total - order.gst, order.gst, order.currency)}</Note>
-      <Steps order={order} onAnswer={answered} failure={failure} />
-      <Receiving orders={orders} order={order} onChanged={onChanged} />
-      <FormActions>
+      <Steps
+        order={order}
+        onAnswer={answered}
+        failure={failure}
+        receive={
+          !receiving && (
+            <ReceiveButtons
+              order={order}
+              onChanged={onChanged}
+              onReceive={() => {
+                setReceiving(true);
+              }}
+            />
+          )
+        }
+      >
         <Button
           icon={ACTION_ICONS.printer}
           variant="outline"
@@ -244,7 +275,16 @@ export function OrderPanel({
         >
           {copy.order.print}
         </Button>
-      </FormActions>
+      </Steps>
+      <Receiving
+        orders={orders}
+        order={order}
+        receiving={receiving}
+        onChanged={onChanged}
+        onDone={() => {
+          setReceiving(false);
+        }}
+      />
       <FormRefusal className={form.error} errors={copy.errors} failure={failure} boxes={["reason"]} />
       {printing && (
         <OrderSheet

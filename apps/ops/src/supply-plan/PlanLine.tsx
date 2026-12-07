@@ -49,19 +49,21 @@ function Reject({
 }) {
   const [reason, setReason] = useState("");
   return (
-    <div className={form.group}>
-      <Field label={copy.why_label} className={form.field}>
-        {(control) => (
-          <TextInput
-            {...control}
-            maxLength={200}
-            value={reason}
-            onChange={(event) => {
-              setReason(event.target.value);
-            }}
-          />
-        )}
-      </Field>
+    <>
+      <div className={form.fields}>
+        <Field label={copy.why_label} className={form.wide}>
+          {(control) => (
+            <TextInput
+              {...control}
+              maxLength={200}
+              value={reason}
+              onChange={(event) => {
+                setReason(event.target.value);
+              }}
+            />
+          )}
+        </Field>
+      </div>
       <FormActions>
         <Button
           icon={ACTION_ICONS.circleX}
@@ -78,7 +80,7 @@ function Reject({
         </Button>
         <CancelButton onClick={onKeep} />
       </FormActions>
-    </div>
+    </>
   );
 }
 
@@ -101,20 +103,21 @@ export function PlanLineSteps({ line, onAnswer }: { line: Line; onAnswer: (answe
     );
   }
   return (
-    <div className={form.group}>
-      <Field label={copy.quantity(line.name, line.sku)} className={form.field} error={notWhole(quantity)}>
-        {(control) => (
-          <TextInput
-            {...control}
-            width="figure"
-            inputMode="numeric"
-            value={quantity}
-            onChange={(event) => {
-              setQuantity(event.target.value);
-            }}
-          />
-        )}
-      </Field>
+    <>
+      <div className={form.fields}>
+        <Field label={copy.quantity(line.name, line.sku)} error={notWhole(quantity)}>
+          {(control) => (
+            <TextInput
+              {...control}
+              inputMode="numeric"
+              value={quantity}
+              onChange={(event) => {
+                setQuantity(event.target.value);
+              }}
+            />
+          )}
+        </Field>
+      </div>
       <FormActions>
         <Button
           icon={ACTION_ICONS.circleCheck}
@@ -140,6 +143,6 @@ export function PlanLineSteps({ line, onAnswer }: { line: Line; onAnswer: (answe
           {copy.reject}
         </Button>
       </FormActions>
-    </div>
+    </>
   );
 }

@@ -16,7 +16,7 @@
   align-items: baseline;
   justify-content: space-between;
   gap: var(--sp-8);
-  padding: var(--sp-12) var(--sp-16);
+  padding: var(--sp-12) var(--sp-32);
   border-bottom: var(--hairline) solid var(--ui-line);
 }
 
@@ -34,24 +34,33 @@
 
 .trayList {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(var(--ops-tray), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(calc(var(--ops-tray) + var(--sp-32)), 1fr));
   margin: 0;
   padding: 0;
+  overflow: clip;
+  border-bottom: var(--hairline) solid var(--ui-line);
   list-style: none;
+}
+
+/* Ruled off from the jobs beside and beneath it; the rules at the list's left and foot fall outside it. */
+.trayList > li {
+  margin: 0 0 calc(-1 * var(--hairline)) calc(-1 * var(--hairline));
+  border: solid var(--ui-line);
+  border-width: 0 0 var(--hairline) var(--hairline);
 }
 
 /*
  * The board draws no control on a tray job; the job is the control that places it. It fills its cell, so the jobs on
- * a row end on one rule however many lines each has.
+ * a row end on one rule however many lines each has, and start on one line.
  */
 .trayJob {
-  display: block;
+  display: flex;
+  flex-direction: column;
   width: 100%;
   height: 100%;
-  padding: var(--sp-12) var(--sp-16);
+  /* Its words in line with the board above. */
+  padding: var(--sp-12) var(--sp-32);
   border: 0;
-  border-right: var(--hairline) solid var(--ui-line);
-  border-bottom: var(--hairline) solid var(--ui-line);
   background: transparent;
   font: inherit;
   font-size: var(--fs-13);
@@ -92,6 +101,19 @@
 
 .trayTop + .trayLine {
   margin-top: var(--sp-4);
+}
+
+/* On a phone the jobs are one list down the page, which scrolls: the tray is as tall as they are. */
+@media (max-width: 600px) {
+  .tray {
+    max-height: none;
+    overflow-y: visible;
+  }
+
+  .trayHead,
+  .trayJob {
+    padding-inline: var(--sp-16);
+  }
 }
 
 .trayJob:hover {

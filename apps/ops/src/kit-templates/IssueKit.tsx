@@ -1,4 +1,4 @@
-// Issuing a kit, once, to technicians who have none (docs/decisions/0374-tools-and-kits.md): a template's items, each
+// Issuing a kit, once, to technicians who have none (docs/decisions/0376-tools-and-kits.md): a template's items, each
 // against what the place sends from holds, changed for this kit alone. Each technician's is sent as theirs.
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";

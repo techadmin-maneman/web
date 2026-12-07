@@ -19,6 +19,7 @@ import { ButtonLink } from "@maneman/ui/Button";
 import { CLIENT_ICONS, GLYPHS } from "@maneman/brand/icons";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { dayMonth, hourInIndia, monthInIndia, shortDate, todayInIndia, weekdayName } from "@maneman/web-kit/dates";
+import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { documentUrl, type Me, type OneVisitPrice, type VisitSummary } from "../api.ts";
 import { BOOKING_URL, home, messages, ONE_VISIT, VISIT_TYPES, visits, windowText } from "../content.ts";
 import { apiNow } from "@maneman/web-kit/clock";
@@ -187,7 +188,7 @@ function Consultation(props: {
           <h2 className={styles.eyebrow} id="consultation">
             {oneVisit ? copy.labelOneVisit : copy.label}
           </h2>
-          <p className={styles.date}>{`${weekdayName(props.date)} ${dayMonth(props.date)}`}</p>
+          <p className={styles.date}>{keptWhole(`${weekdayName(props.date)} ${dayMonth(props.date)}`)}</p>
           {!begun && <p className={styles.away}>{home.away(daysAway(props.date))}</p>}
           <ul className={styles.facts}>
             <Fact icon={GLYPHS.clock}>

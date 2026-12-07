@@ -4,6 +4,7 @@
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Field, Select, TextInput } from "@maneman/ui/Field";
 import { TextButton } from "@maneman/ui/TextLink";
+import { classes } from "@maneman/ui/classes";
 import form from "@maneman/ui/forms.module.css";
 import type { ReactNode } from "react";
 import { notWhole } from "./whole.ts";
@@ -31,7 +32,7 @@ export function ItemLine(props: {
   readonly children?: ReactNode;
 }) {
   return (
-    <div className={styles.line}>
+    <div className={classes(form.fields, styles.line)}>
       <Field label={props.words.item} className={form.field}>
         {(control) => (
           <Select

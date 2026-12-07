@@ -1,7 +1,7 @@
-// Settings: everything the console is set up with, a page each, by group (route.ts, SETTINGS_PAGES), as the redesign
-// draws it: the groups beneath Settings in the navigation (a tab each on a phone), the open group's pages a tab each,
-// and a search across the pages and every rule beside them, what it finds above the page. A page of policies draws
-// its rule groups; every other page is its own screen, loaded the first time it opens.
+// Settings: everything the console is set up with, a page each, by group (route.ts, SETTINGS_PAGES). The groups stand
+// beneath Settings in the navigation, as tabs where it is not drawn, and on a phone as the list Settings opens on; then
+// the open group's pages as tabs, beside a search across every page and rule. A page of policies draws its rule groups;
+// every other page is its own screen, loaded the first time it opens.
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
@@ -17,6 +17,7 @@ import { Suspense, useEffect, useState, type ComponentType } from "react";
 import type { OpsSetting } from "./api.ts";
 import { settings as copy } from "./content/settings.ts";
 import { useMayCall } from "./lib/access.ts";
+import { useIsPhone } from "./lib/media.ts";
 import {
   mayOpenSetting,
   rulePageOf,
@@ -27,7 +28,9 @@ import {
   SETTINGS_GROUPS,
   SETTINGS_PAGE_NAMES,
   SETTINGS_PAGES,
+  type MayCall,
   type ScreenTab,
+  type SettingsGroup,
   type SettingsPage,
   type SettingsTab,
 } from "./route.ts";
@@ -147,33 +150,61 @@ function Matches({ typed, onClear }: { typed: string; onClear: () => void }) {
   );
 }
 
-/** The open page's group's pages, a tab each, and the search across every page, as the redesign draws Settings. */
-function SettingsBar({ tab, typed, onTyped }: { tab: SettingsTab; typed: string; onTyped: (typed: string) => void }) {
+/** A group's pages the person may open, in order. */
+const pagesOf = (mayCall: MayCall, group: SettingsGroup): readonly SettingsPage[] =>
+  SETTINGS_PAGES.filter((page) => page.group === group && mayOpenSetting(mayCall, page.tab));
+
+/** The open page's group's pages, a tab each. */
+function PageTabs({ tab }: { tab: SettingsTab }) {
   const mayCall = useMayCall();
   const { group } = settingsPageOf(tab);
-  const pages = SETTINGS_PAGES.filter((page) => page.group === group && mayOpenSetting(mayCall, page.tab));
   return (
-    <div className={styles.bar}>
-      <Tabs label={SETTINGS_GROUP_NAMES[group]}>
-        {pages.map((page) => (
-          <Link key={page.tab} className={TAB} to={settingsPath(page.tab)} current={page.tab === tab}>
-            {SETTINGS_PAGE_NAMES[page.tab]}
-          </Link>
-        ))}
-      </Tabs>
-      <SearchInput label={copy.find} value={typed} maxLength={80} onChange={onTyped} className={styles.find} />
-    </div>
+    <Tabs label={SETTINGS_GROUP_NAMES[group]}>
+      {pagesOf(mayCall, group).map((page) => (
+        <Link key={page.tab} className={TAB} to={settingsPath(page.tab)} current={page.tab === tab}>
+          {SETTINGS_PAGE_NAMES[page.tab]}
+        </Link>
+      ))}
+    </Tabs>
   );
 }
 
-/** On a phone, where the navigation is not drawn, Settings' groups, a tab each, opening each on its first page. */
+/** A page's name as one of several on a line, never broken inside it. */
+const wholeName = (name: string): string => name.replaceAll(" ", "\u00a0");
+
+/**
+ * What Settings opens on at a phone, as the mobile design draws it: its groups, a row each over the pages it holds,
+ * opening on the first the person may open.
+ */
+function GroupList() {
+  const mayCall = useMayCall();
+  return (
+    <ListRows label={copy.groups}>
+      {SETTINGS_GROUPS.map((group) => {
+        const pages = pagesOf(mayCall, group);
+        const [first] = pages;
+        return first === undefined ? null : (
+          <ListRow
+            key={group}
+            title={SETTINGS_GROUP_NAMES[group]}
+            meta={pages.map((page) => wholeName(SETTINGS_PAGE_NAMES[page.tab])).join(", ")}
+            to={settingsPath(first.tab)}
+            chevron
+          />
+        );
+      })}
+    </ListRows>
+  );
+}
+
+/** Short of a desk, where the navigation is not drawn, Settings' groups, a tab each, opening each on its first page. */
 function GroupTabs({ tab }: { tab: SettingsTab }) {
   const mayCall = useMayCall();
   const { group: open } = settingsPageOf(tab);
   return (
     <Tabs label={copy.groups} className={styles.groups}>
       {SETTINGS_GROUPS.map((group) => {
-        const first = SETTINGS_PAGES.find((page) => page.group === group && mayOpenSetting(mayCall, page.tab));
+        const [first] = pagesOf(mayCall, group);
         return first === undefined ? null : (
           <Link key={group} className={TAB} to={settingsPath(first.tab)} current={group === open}>
             {SETTINGS_GROUP_NAMES[group]}
@@ -191,13 +222,18 @@ function Page({ tab }: { tab: SettingsTab }) {
   return <Screen />;
 }
 
-export function SettingsScreen({ tab }: { tab: SettingsTab }) {
+/** Settings' page, or on a phone its groups where none is open. */
+export function SettingsScreen({ tab }: { tab: SettingsTab | null }) {
   const [typed, setTyped] = useState("");
+  const phone = useIsPhone();
   const query = typed.trim().toLocaleLowerCase("en-IN");
   return (
     <SettingsLayout>
-      <GroupTabs tab={tab} />
-      <SettingsBar tab={tab} typed={typed} onTyped={setTyped} />
+      {tab !== null && !phone && <GroupTabs tab={tab} />}
+      <div className={styles.bar}>
+        {tab !== null && <PageTabs tab={tab} />}
+        <SearchInput label={copy.find} value={typed} maxLength={80} onChange={setTyped} className={styles.find} />
+      </div>
       {query !== "" && (
         <Matches
           typed={query}
@@ -206,9 +242,13 @@ export function SettingsScreen({ tab }: { tab: SettingsTab }) {
           }}
         />
       )}
-      <Suspense fallback={<PanelLoading />}>
-        <Page tab={tab} />
-      </Suspense>
+      {tab === null ? (
+        <GroupList />
+      ) : (
+        <Suspense fallback={<PanelLoading />}>
+          <Page tab={tab} />
+        </Suspense>
+      )}
     </SettingsLayout>
   );
 }

@@ -1,5 +1,5 @@
 /* What ./SettingsHub.tsx alone draws: the group's pages as tabs with the search at their right, as the redesign draws
-   Settings, and the groups' own tabs on a phone, where the navigation is not drawn. */
+   Settings, and the groups' own tabs short of a desk, where the navigation is not drawn. */
 
 .bar {
   display: flex;
@@ -24,7 +24,7 @@
   display: none;
 }
 
-/* With the navigation folded, its groups are not drawn beneath Settings: they stand as tabs, as on a phone. */
+/* With the navigation folded, its groups are not drawn beneath Settings: they stand as tabs, as they do short of a desk. */
 :global(body:has(#console-nav[data-folded="true"])) .groups {
   display: flex;
 }
@@ -38,5 +38,11 @@
     --search-width: 100%;
 
     flex: 1 1 100%;
+  }
+}
+
+@media (max-width: 600px) {
+  .find {
+    margin-bottom: 0;
   }
 }

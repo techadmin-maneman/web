@@ -139,10 +139,10 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 - [hr_sync_marks](#hr_sync_marks): How far the hourly Frappe HR pass has read each kind of change it applies (docs/hr).
 - [idempotency](#idempotency): The stored answer to each `Idempotency-Key`, so a request sent again gets its first answer (ADR 0011).
 - [job_events](#job_events): The technician app's writes, each once by the ID the phone gave it, and whether it has reached FSM (ADR 0038, ADR 0065).
-- [kit_deliveries](#kit_deliveries): Each sending to a technician: their kit, once, when they join, and items after; its items are stock_transfers rows (ADR 0374).
-- [kit_requests](#kit_requests): A technician's request of ops for items, with why, open until ops send or decline it or they take it back (ADR 0249, ADR 0374).
-- [kit_template_lines](#kit_template_lines): Each tool and consumable a kit template holds, in SKUs (ADR 0374).
-- [kit_templates](#kit_templates): What fills a technician's kit in one go, by name, such as one for each clipper (ADR 0374).
+- [kit_deliveries](#kit_deliveries): Each sending to a technician: their kit, once, when they join, and items after; its items are stock_transfers rows (ADR 0376).
+- [kit_requests](#kit_requests): A technician's request of ops for items, with why, open until ops send or decline it or they take it back (ADR 0249, ADR 0376).
+- [kit_template_lines](#kit_template_lines): Each tool and consumable a kit template holds, in SKUs (ADR 0376).
+- [kit_templates](#kit_templates): What fills a technician's kit in one go, by name, such as one for each clipper (ADR 0376).
 - [last_visits](#last_visits): Each client's last first fit, service or replacement done, and last consultation done, kept from the view `last_visits_now` by each write that changes their visits (src/domain/visits/visit-upkeep.ts); the Tasks board's At-risk client and First fit to book read it (ADR 0086), the second along `last_visits_unfitted`, the clients not fitted since their consultation.
 - [lead_alert_pushes](#lead_alert_pushes): Each lead's wait already pushed to Care on shift, kept a week, so a lead is pushed once (ADR 0323).
 - [leads](#leads): Each booking, waitlist sign-up and try-on claim as the CRM receives it, and whether it has reached the CRM and FSM (ADR 0011, ADR 0012).
@@ -240,7 +240,7 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 - [task_snoozes](#task_snoozes): A task on the Tasks board snoozed until a moment, off the board and its counts until then, by the task's group, its row's id and its episode (ADR 0303).
 - [task_spans](#task_spans): Each task the Tasks board has held, by its group, row and episode: the client's city, when it opened and the night it was first found gone, from which the reporting copy counts Care cases (ADR 0147).
 - [tech_alert_kinds_off](#tech_alert_kinds_off): The kinds of alert a technician turned off; every kind is on until then (ADR 0250).
-- [tech_alerts](#tech_alerts): A technician's alerts, the inbox the phone reads over the last seven days: time to leave, the day ahead, a job moved, called off or given to another, running over, and a kit or items sent or a request declined; when each was pushed and read (ADR 0250, ADR 0374).
+- [tech_alerts](#tech_alerts): A technician's alerts, the inbox the phone reads over the last seven days: time to leave, the day ahead, a job moved, called off or given to another, running over, and a kit or items sent or a request declined; when each was pushed and read (ADR 0250, ADR 0376).
 - [technician_devices](#technician_devices): The phones technicians work from, each bound to a session and revocable by ops (ADR 0052).
 - [technician_grades](#technician_grades): A technician's pay grade from a day on, so each visit is paid on the grade held on its day (ADR 0311).
 - [technician_hours](#technician_hours): A technician's own week: a row for each day they work, with its hours. One with no rows works their city's hours every day (ADR 0210).
@@ -1930,7 +1930,7 @@ Indexes:
 
 ## kit_deliveries
 
-Each sending to a technician: their kit, once, when they join, and items after; its items are stock_transfers rows (ADR 0374).
+Each sending to a technician: their kit, once, when they join, and items after; its items are stock_transfers rows (ADR 0376).
 
 Made by `0264_tools_and_kits.sql`.
 
@@ -1952,7 +1952,7 @@ Indexes:
 
 ## kit_requests
 
-A technician's request of ops for items, with why, open until ops send or decline it or they take it back (ADR 0249, ADR 0374).
+A technician's request of ops for items, with why, open until ops send or decline it or they take it back (ADR 0249, ADR 0376).
 
 Made by `0208_kit_and_reschedule_requests.sql`; changed by `0264_tools_and_kits.sql`.
 
@@ -1975,7 +1975,7 @@ Indexes:
 
 ## kit_template_lines
 
-Each tool and consumable a kit template holds, in SKUs (ADR 0374).
+Each tool and consumable a kit template holds, in SKUs (ADR 0376).
 
 Made by `0264_tools_and_kits.sql`.
 
@@ -1991,7 +1991,7 @@ Indexes:
 
 ## kit_templates
 
-What fills a technician's kit in one go, by name, such as one for each clipper (ADR 0374).
+What fills a technician's kit in one go, by name, such as one for each clipper (ADR 0376).
 
 Made by `0264_tools_and_kits.sql`.
 
@@ -4280,7 +4280,7 @@ Made by `0209_tech_alerts.sql`.
 
 ## tech_alerts
 
-A technician's alerts, the inbox the phone reads over the last seven days: time to leave, the day ahead, a job moved, called off or given to another, running over, and a kit or items sent or a request declined; when each was pushed and read (ADR 0250, ADR 0374).
+A technician's alerts, the inbox the phone reads over the last seven days: time to leave, the day ahead, a job moved, called off or given to another, running over, and a kit or items sent or a request declined; when each was pushed and read (ADR 0250, ADR 0376).
 
 Made by `0209_tech_alerts.sql`; changed by `0265_kit_alerts.sql`.
 

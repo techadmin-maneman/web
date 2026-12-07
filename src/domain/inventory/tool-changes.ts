@@ -1,4 +1,4 @@
-// What changes a technicians' tool (docs/decisions/0374-tools-and-kits.md): one added, in repair or back in use, moved,
+// What changes a technicians' tool (docs/decisions/0376-tools-and-kits.md): one added, in repair or back in use, moved,
 // lost and found again, or retired; and its technician saying they have it.
 
 import { type Refusal, refusal } from "../../lib/refusal.ts";

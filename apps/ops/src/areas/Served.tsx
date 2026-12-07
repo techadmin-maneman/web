@@ -55,7 +55,7 @@ const COLUMNS: readonly Column<ServedPincode>[] = [
   { label: SERVED, sort: servedWord, choice: servedWord, width: "state" },
   { label: LAUNCH, sort: (row) => row.launch_on ?? "", width: "short" },
   { label: CLIENTS, figure: true, width: "count" },
-  { label: WAITING, sort: (row) => row.waiting, width: "count" },
+  { label: WAITING, sort: (row) => row.waiting, figure: true, width: "count" },
 ];
 
 /** A city's pincodes, narrowed and sorted as ops ask; where ops may change them, each with a box to choose it. */

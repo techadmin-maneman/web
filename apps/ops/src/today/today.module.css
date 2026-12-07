@@ -14,6 +14,13 @@
   }
 }
 
+/* On a phone, a step further beneath the tiles than the tiles are beneath the cities. */
+@media (max-width: 600px) {
+  .panels {
+    margin-top: var(--sp-4);
+  }
+}
+
 /* How many are open, beside the way to Tasks in Needs you's head. */
 .open {
   font-size: var(--fs-13);
