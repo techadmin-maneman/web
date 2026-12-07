@@ -113,6 +113,8 @@
   --row-lead-colour: var(--ink-900);
   --row-lead-wrap: normal;
   --row-lead-align: flex-start;
+  --row-lead-width: auto;
+  --choice-rule-top: var(--hairline) solid var(--line-200);
   --row-title-text: var(--fs-16);
   --row-title-weight: var(--weight-medium);
   --row-meta-text: var(--fs-14);
