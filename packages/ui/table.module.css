@@ -1,9 +1,9 @@
 /*
  * The console's table (./Table.tsx), at the boards' density: each row
- * --table-row-height high (the console's --ops-row), its rule included, since the apps size boxes border-box.
- * A cell's padding above and below, with the table's own close leading, is what lets a 14 px line fit inside that;
- * the body's leading would make every row 40.
- * A row grows past 34 px only when its words wrap. A screen's own
+ * --table-row-height high, its rule included, since the apps size boxes border-box.
+ * A cell's padding above and below, with the table's own close leading, is what lets a 14 px line fit inside that, and
+ * a cell with a button or a link takes less, so a row with one is no taller than a row without.
+ * A row grows past its height only when its words wrap. A screen's own
  * class sets a column's width and its padding at the sides.
  */
 
@@ -37,6 +37,11 @@
     vertical-align: middle;
   }
 
+  .table :where(tbody > tr) > th:where(:has(a, button)),
+  .table :where(tbody > tr) > td:where(:has(a, button)) {
+    padding-block: var(--sp-4);
+  }
+
   /* The first and last columns sit in from the panel's edge, as its title does. */
   .table th:first-child,
   .table td:first-child {
@@ -59,6 +64,23 @@
     font-size: var(--fs-13);
     color: var(--ui-text-muted);
     white-space: nowrap;
+    /* Each head's ground reaches over its neighbours' edges: at a scaled screen's part pixels, the panel would show
+       between them as faint lines. */
+    box-shadow:
+      var(--hairline) 0 0 var(--ui-ground),
+      calc(-1 * var(--hairline)) 0 0 var(--ui-ground);
+  }
+
+  .table thead th:first-child {
+    box-shadow: var(--hairline) 0 0 var(--ui-ground);
+  }
+
+  .table thead th:last-child {
+    box-shadow: calc(-1 * var(--hairline)) 0 0 var(--ui-ground);
+  }
+
+  .table thead th:only-child {
+    box-shadow: none;
   }
 
   /* A head over a column of figures stands right, over them (Table.tsx's alignHeads). */
@@ -266,7 +288,7 @@
   }
 
   /* Rows of controls (./Table.tsx's `controls`): the boxes and buttons in them make each row's height. */
-  .controls {
+  :not(.scroll) > .controls {
     margin-top: var(--sp-8);
   }
 
@@ -325,10 +347,10 @@
   background:
     linear-gradient(to right, var(--ui-raised) 50%, transparent) left / var(--sp-24) 100% no-repeat local,
     linear-gradient(to left, var(--ui-raised) 50%, transparent) right / var(--sp-24) 100% no-repeat local,
-    radial-gradient(farthest-side at 0 50%, var(--ui-line-control), transparent) left / var(--sp-12) 100% no-repeat
-      scroll,
-    radial-gradient(farthest-side at 100% 50%, var(--ui-line-control), transparent) right / var(--sp-12) 100% no-repeat
-      scroll;
+    radial-gradient(farthest-side at 0 50%, var(--ui-line-control), transparent) left var(--hairline) top / var(--sp-12)
+      100% no-repeat scroll,
+    radial-gradient(farthest-side at 100% 50%, var(--ui-line-control), transparent) right var(--hairline) top /
+      var(--sp-12) 100% no-repeat scroll;
 }
 
 /* Its ring is drawn inside: the region runs to the edges of what holds it, where a ring outside would be cut. */

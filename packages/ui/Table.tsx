@@ -1,4 +1,4 @@
-// The ops console's table: rows of --ops-row, the head's names small and muted over a rule and held in view as the
+// The ops console's table: rows of one height, the head's names small and muted over a rule and held in view as the
 // rows scroll, a row marked under the pointer, and a figure set right in figures of one width. A row opens where its
 // name does, a page or a drawer. Each column's head says how wide it is by what it holds (ColumnWidth). On a phone each
 // row is a card, every value beside its column's name (./table.module.css).
