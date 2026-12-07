@@ -94,6 +94,16 @@ describe("a closed Care thread, quiet a year", () => {
     ]);
   });
 
+  it("still tells the WhatsApp menu's messages and buttons from words", async () => {
+    await env.DB.prepare(
+      "UPDATE chat_messages SET menu = CASE direction WHEN 'in' THEN 'english' ELSE 'menu' END WHERE direction <> 'note'",
+    ).run();
+    await archiveQuietThreads(env.DB, env.BACKUPS, NOW);
+    const ops = appFor("local", fakeDependencies(), {}, "ops");
+    const opened = await (await request(ops, `/api/conversations/${QUIET}`)).json<{ items: object[] }>();
+    expect(opened.items).toMatchObject([{ kind: "press", button: "english" }, { kind: "auto" }, { kind: "note" }]);
+  });
+
   it("is archived again once quiet a year after the client wrote again, its file holding both", async () => {
     await archiveQuietThreads(env.DB, env.BACKUPS, NOW);
     await said(QUIET, "in", "And on Monday?", "2025-09-01T05:00:00.000Z");

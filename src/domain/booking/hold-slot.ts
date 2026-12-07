@@ -100,10 +100,10 @@ export interface HoldInput {
   moves?: { readonly visit: Moving; readonly kind: "move" | "replace" };
   /**
    * Where it is held. In the app the client's other unpaid holds are let go. The site lets none of theirs go,
-   * and books its free consultation at once, so its hold is confirmed as it is made. Ops let none go either, and
-   * confirm a hold nothing is paid for as they book it.
+   * and books its free consultation at once, so its hold is confirmed as it is made; so is the form's inside WhatsApp.
+   * Ops let none go either, and confirm a hold nothing is paid for as they book it.
    */
-  from?: "app" | "site" | "ops";
+  from?: "app" | "site" | "whatsapp" | "ops";
   /** Only this technician may take it: the one ops chose. */
   technicianId?: string;
   /** Paid for by a payment link ops send, rather than at the app's Checkout. */
@@ -282,7 +282,7 @@ function holdRow(
   },
 ): Record<string, SqlValue> {
   const { personId, service, date, window, price, moves, useCredit = false, oneVisit = false, from = "app" } = input;
-  const confirmedAt = from === "site" ? hold.at : null;
+  const confirmedAt = from === "site" || from === "whatsapp" ? hold.at : null;
   return {
     id: hold.id,
     person_id: personId,

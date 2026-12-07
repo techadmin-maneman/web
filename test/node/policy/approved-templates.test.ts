@@ -4,14 +4,20 @@ import {
   approvedParams,
   approvedTemplate,
   AWAITING_APPROVAL,
+  SUBMITTED_TEMPLATES,
 } from "../../../src/config/approved-templates.ts";
+import { HINDI_APPROVED, HINDI_TEXTS } from "../../../src/config/hindi-templates.ts";
 import { COHORT_TEMPLATES, sendsToApp, TEMPLATES } from "../../../src/config/message-templates.ts";
 
 const VARIABLES = /\{\{(\d+)\}\}/g;
+/** Every template submitted, in both languages, but the login code: WhatsApp writes its words. */
+const WRITTEN = [...SUBMITTED_TEMPLATES.en, ...SUBMITTED_TEMPLATES.hi].filter(
+  (each) => each.category !== "authentication",
+);
 
 describe("the templates submitted to WhatsApp", () => {
   it("number their variables from 1 in the order the text uses them, each once", () => {
-    for (const template of APPROVED_TEMPLATES.filter((each) => each.category !== "authentication")) {
+    for (const template of WRITTEN) {
       const order = [...template.body.matchAll(VARIABLES)].map((match) => Number(match[1]));
       const firsts = order.filter((value, index) => order.indexOf(value) === index);
       expect(firsts, template.name).toEqual(firsts.map((_value, index) => index + 1));
@@ -19,15 +25,16 @@ describe("the templates submitted to WhatsApp", () => {
     }
   });
 
-  it("neither start nor end on a variable, which WhatsApp refuses", () => {
-    for (const template of APPROVED_TEMPLATES.filter((each) => each.category !== "authentication")) {
+  it("neither start nor end on a variable, nor have two side by side, which WhatsApp refuses", () => {
+    for (const template of WRITTEN) {
       expect(template.body, template.name).not.toMatch(/^\{\{\d+\}\}/);
       expect(template.body, template.name).not.toMatch(/\{\{\d+\}\}$/);
+      expect(template.body, template.name).not.toMatch(/\}\}\s*\{\{/);
     }
   });
 
   it("carry no link in the text: a link is a button", () => {
-    for (const template of APPROVED_TEMPLATES) expect(template.body, template.name).not.toMatch(/https?:\/\//);
+    for (const template of WRITTEN) expect(template.body, template.name).not.toMatch(/https?:\/\//);
   });
 
   it("put our params where the renumbered text takes them", () => {
@@ -106,5 +113,35 @@ describe("the templates submitted to WhatsApp", () => {
     expect(approvedTemplate("cohort_app_v1")).toMatchObject({ category: "marketing", takes: [1] });
     expect(approvedTemplate("cohort_app_v1")?.buttons.map((button) => button.kind)).toEqual(["app", "stop"]);
     for (const name of COHORT_TEMPLATES) expect(AWAITING_APPROVAL.has(name), name).toBe(false);
+  });
+});
+
+describe("the templates submitted in Hindi", () => {
+  const pairs = SUBMITTED_TEMPLATES.hi.map((hindi) => ({ hindi, english: approvedTemplate(hindi.name) }));
+
+  it("are every text that has Hindi words, and each one sent in Hindi is among them", () => {
+    expect(pairs.map(({ hindi }) => hindi.name).sort()).toEqual(Object.keys(HINDI_TEXTS).sort());
+    for (const name of HINDI_APPROVED) expect(approvedTemplate(name, "hi"), name).not.toBeNull();
+  });
+
+  it("take the params their English takes, in the same category, with the same buttons", () => {
+    const kinds = (template: (typeof pairs)[number]["english"]) => template?.buttons.map((button) => button.kind);
+    for (const { hindi, english } of pairs) {
+      expect([...hindi.takes].sort(), hindi.name).toEqual([...(english?.takes ?? [])].sort());
+      expect(hindi.category, hindi.name).toBe(english?.category);
+      expect(hindi.imageHeader, hindi.name).toBe(english?.imageHeader);
+      expect(kinds(hindi), hindi.name).toEqual(kinds(english));
+    }
+  });
+
+  it("have their words and buttons in Hindi, each button within WhatsApp's 25 characters", () => {
+    for (const { hindi } of pairs) {
+      expect(hindi.body, hindi.name).toMatch(/^नमस्ते \{\{1\}\}, /);
+      for (const button of hindi.buttons) {
+        if (!("label" in button)) continue;
+        expect(button.label, hindi.name).toMatch(/[ऀ-ॿ]/);
+        expect(button.label.length, hindi.name).toBeLessThanOrEqual(25);
+      }
+    }
   });
 });

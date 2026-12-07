@@ -20,6 +20,9 @@ import {
   type Wording,
 } from "../config/message-templates.ts";
 import { messageWording } from "../domain/words/message-wording.ts";
+import type { ChatLanguage } from "../config/whatsapp-menu.ts";
+import { inTheirLanguage } from "../domain/messages/message-language.ts";
+import type { HindiParams } from "../policy/hindi-messages.ts";
 import type { ImageType } from "../lib/image-bytes.ts";
 import { MAX_SEND_ATTEMPTS } from "../config/pipeline.ts";
 import { type MessagingSettings } from "../config/settings.ts";
@@ -174,6 +177,9 @@ interface MessageRow {
 export interface Sendable {
   readonly template: TemplateName;
   readonly params: string[];
+  /** What its params say in Hindi, on a message that may go in it (docs/decisions/0377-messages-in-hindi.md). */
+  readonly hindi?: HindiParams;
+  readonly language?: ChatLanguage;
   readonly media?: { readonly url: () => Promise<string>; readonly type: ImageType };
   readonly stopLink?: string;
   /** The words the Words page set for the text and its stop line (docs/decisions/0128-messages-with-the-words-set.md). */
@@ -364,7 +370,7 @@ export async function sendMessage({
 
   const wording = await messageWording(db, content.template, stopLink !== undefined);
   const result = await sendContent(deps, row.mobile_e164, {
-    ...content,
+    ...(messaging.msg91 === null ? content : await inTheirLanguage(db, row.person_id, content)),
     stopLink,
     ...(sendsToApp(content.template) ? { appLink: CLIENT_ORIGIN[config.environment] } : {}),
     ...(wording === undefined ? {} : { wording }),
@@ -438,6 +444,7 @@ async function sendContent(deps: Dependencies, to: string, content: Sendable): P
       to,
       template: content.template,
       params: content.params,
+      ...(content.language === undefined ? {} : { language: content.language }),
       ...(media === undefined ? {} : { media }),
       ...(content.stopLink === undefined ? {} : { stopLink: content.stopLink }),
       ...(content.wording === undefined ? {} : { wording: content.wording }),

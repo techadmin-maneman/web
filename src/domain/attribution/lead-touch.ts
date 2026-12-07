@@ -49,6 +49,8 @@ interface FormTouch {
   readonly leadId: string | null;
   readonly personId: string;
   readonly visit: VisitContext;
+  /** How it reached us, the site unless it says otherwise. */
+  readonly via?: "site" | "whatsapp";
   readonly attribution: PageTouch;
   /** The version of the notice on Google and Meta the form showed, where it showed one. */
   readonly adNotice?: string | null;
@@ -69,7 +71,7 @@ export async function touchForLead(db: D1Database, lead: FormTouch, log: Logger)
     ]);
     const { statement, recorded } = touchStatement(db, {
       at: lead.now,
-      via: "site",
+      via: lead.via ?? "site",
       visitorId: visit.visitorId,
       personId: lead.personId,
       mobileE164: null,

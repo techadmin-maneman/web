@@ -24,6 +24,8 @@ export const CODE_WORDS = {
   app_share_sheet: "Sharing from the app",
   referral_landing: "An invite's page",
   site_waitlist: "The site's waitlist",
+  whatsapp: "WhatsApp",
+  whatsapp_booking: "The booking form on WhatsApp",
   try_on: "Try-on",
   tryon_look_shared: "Your try-on look reached your WhatsApp",
   lapsed: "Paid after the slot's hold ran out",

@@ -47,14 +47,15 @@ export function isTransactional(template: string): boolean {
 
 /**
  * Every place a consent is given, kept on its row, one for each screen or page:
- * the site's booking form, its waitlist and an invite's page; the site's try-on; the app's booking, profile and share
- * sheet; the technician, where nothing asks for one yet; and the withdrawals: an erasure's, the link a reminder or
- * alert ends with, and a STOP reply on WhatsApp.
+ * the site's booking form, its waitlist and an invite's page; the booking form inside WhatsApp; the site's try-on; the
+ * app's booking, profile and share sheet; the technician, where nothing asks for one yet; and the withdrawals: an
+ * erasure's, the link a reminder or alert ends with, and a STOP reply on WhatsApp.
  */
 export const CONSENT_SOURCES = [
   "site_booking",
   "site_waitlist",
   "referral_landing",
+  "whatsapp_booking",
   "try_on",
   "app_booking",
   "app_profile",

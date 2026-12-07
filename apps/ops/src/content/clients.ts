@@ -944,6 +944,7 @@ export const clients = {
       site_booking: "Site",
       site_waitlist: "Waitlist",
       referral_landing: "Invite",
+      whatsapp_booking: "WhatsApp",
       try_on: "Try-on",
       app_booking: "Booking",
       app_profile: "Profile",

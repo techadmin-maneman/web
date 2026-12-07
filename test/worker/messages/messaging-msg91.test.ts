@@ -57,6 +57,21 @@ describe("MSG91", () => {
     });
   });
 
+  it("sends a message in Hindi as the Hindi template, its variables in the order its own text uses them", async () => {
+    const http = fakeFetch({ [SEND_URL]: accepted });
+    const msg91 = createMsg91Messaging(settings, { fetch: http.fetch, log });
+    const params = ["Arjun", "कंसल्टेशन", "गुरु 24 सितंबर", "दोपहर 12 से 12:30"];
+    await msg91.send({ to: "+919810000001", template: "consultation_exists_v2", language: "hi", params });
+    const { template, components } = sent(http);
+    expect(template).toMatchObject({ name: "consultation_exists_v2", language: { code: "hi" } });
+    expect(components).toEqual({
+      body_1: { type: "text", value: "Arjun" },
+      body_2: { type: "text", value: "गुरु 24 सितंबर" },
+      body_3: { type: "text", value: "दोपहर 12 से 12:30" },
+      body_4: { type: "text", value: "कंसल्टेशन" },
+    });
+  });
+
   it("sends a login code as an authentication template, the code also behind its copy button", async () => {
     const http = fakeFetch({ [SEND_URL]: accepted });
     const msg91 = createMsg91Messaging(settings, { fetch: http.fetch, log });
@@ -193,6 +208,32 @@ describe("MSG91", () => {
       type: "cta_url",
       body: { text: "Free." },
       action: { name: "cta_url", parameters: { display_text: "Book", url: "https://maneman.in/book" } },
+    });
+  });
+
+  it("sends a form that opens inside the chat", async () => {
+    const http = fakeFetch({ [REPLY_URL]: () => json({ status: "success", data: { message_uuid: "f1" } }) });
+    const msg91 = createMsg91Messaging(settings, { fetch: http.fetch, log });
+    const opens = { formId: "form-en", token: "a-token", screen: "AREA", data: { name: "Karan Bhatia" } };
+    const buttons = { kind: "form", title: "Book consultation", ...opens } as const;
+    expect(await msg91.buttons?.("+919810000001", { text: "Free.", buttons })).toMatchObject({ ok: true });
+    expect(JSON.parse(http.calls[0]?.body ?? "")).toMatchObject({
+      content_type: "interactive",
+      interactive: {
+        type: "flow",
+        body: { text: "Free." },
+        action: {
+          name: "flow",
+          parameters: {
+            flow_message_version: "3",
+            flow_id: "form-en",
+            flow_token: "a-token",
+            flow_cta: "Book consultation",
+            flow_action: "navigate",
+            flow_action_payload: { screen: "AREA", data: { name: "Karan Bhatia" } },
+          },
+        },
+      },
     });
   });
 

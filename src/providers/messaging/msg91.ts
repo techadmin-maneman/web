@@ -21,7 +21,7 @@ import {
   type ApprovedButton,
   type ApprovedTemplate,
 } from "../../config/approved-templates.ts";
-import { MSG91_TEMPLATE_LANGUAGE, type Msg91Settings } from "../../config/msg91.ts";
+import type { Msg91Settings } from "../../config/msg91.ts";
 import type { ButtonsMessage, Connection, MessagingProvider, OutboundMessage, SendResult } from "./index.ts";
 import { vendorFetch, VendorUnreachable, type VendorFetchDependencies } from "../vendor-fetch.ts";
 
@@ -73,6 +73,17 @@ function interactiveOf({ text, picture, buttons }: ButtonsMessage): object {
     const parameters = { display_text: buttons.title, url: buttons.url };
     return { type: "cta_url", body, action: { name: "cta_url", parameters } };
   }
+  if (buttons.kind === "form") {
+    const parameters = {
+      flow_message_version: "3",
+      flow_id: buttons.formId,
+      flow_token: buttons.token,
+      flow_cta: buttons.title,
+      flow_action: "navigate",
+      flow_action_payload: { screen: buttons.screen, data: buttons.data },
+    };
+    return { type: "flow", body, action: { name: "flow", parameters } };
+  }
   return {
     type: "button",
     ...(picture === undefined ? {} : { header: { type: "image", image: { link: picture } } }),
@@ -103,7 +114,7 @@ export function createMsg91Messaging(settings: Msg91Settings, deps: VendorFetchD
   };
   return {
     async send(message): Promise<SendResult> {
-      const template = approvedTemplate(message.template);
+      const template = approvedTemplate(message.template, message.language);
       const values = template === null ? null : approvedParams(template, message.params);
       const components = template === null || values === null ? null : componentsOf(template, values, message);
       if (template === null || components === null) {
@@ -117,7 +128,7 @@ export function createMsg91Messaging(settings: Msg91Settings, deps: VendorFetchD
           type: "template",
           template: {
             name: template.name,
-            language: { code: MSG91_TEMPLATE_LANGUAGE, policy: "deterministic" },
+            language: { code: template.language, policy: "deterministic" },
             namespace: null,
             to_and_components: [{ to: [message.to.replace(/\D/g, "")], components }],
           },

@@ -85,6 +85,7 @@ describe("what follows a visit", () => {
     expect(await compose("consultation_follow_up", consulted)).toEqual({
       template: "consultation_follow_up_v3",
       params: ["Rohit"],
+      hindi: {},
     });
     expect(await compose("fit_aftercare", fitted)).toEqual({
       template: "fit_aftercare_v4",

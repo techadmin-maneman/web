@@ -9,6 +9,7 @@ import { createEvolutionMessaging } from "./evolution.ts";
 import { createMsg91Messaging } from "./msg91.ts";
 import { createStubMessaging } from "./stub.ts";
 import type { MessagingSettings } from "../../config/settings.ts";
+import type { ChatLanguage } from "../../config/whatsapp-menu.ts";
 
 export type SendResult =
   | { readonly ok: true; readonly providerMessageId: string | null }
@@ -32,6 +33,8 @@ export interface OutboundMessage {
   readonly template: TemplateName;
   /** The template's {{1}}, {{2}}, …, in order. */
   readonly params: readonly string[];
+  /** The language it goes in, English where left out. MSG91 alone sends Hindi: the bridge has the English words only. */
+  readonly language?: ChatLanguage;
   /** An image to send with the text: a publicly reachable link to it, and its type. */
   readonly media?: { readonly url: string; readonly type: ImageType };
   /** The link that stops messages of this kind, which the text ends with. */
@@ -47,7 +50,8 @@ export interface OutboundMessage {
 
 /**
  * A message with buttons, to someone who wrote to us (docs/decisions/0375-the-whatsapp-menu.md): up to three they press
- * to answer, with a picture above the words where it has one; or one that opens a page.
+ * to answer, with a picture above the words where it has one; or one that opens a page, or a form inside WhatsApp
+ * (docs/decisions/0376-booking-inside-whatsapp.md).
  */
 export interface ButtonsMessage {
   readonly text: string;
@@ -55,7 +59,17 @@ export interface ButtonsMessage {
   readonly picture?: string;
   readonly buttons:
     | { readonly kind: "replies"; readonly replies: readonly { readonly id: string; readonly title: string }[] }
-    | { readonly kind: "link"; readonly title: string; readonly url: string };
+    | { readonly kind: "link"; readonly title: string; readonly url: string }
+    | {
+        readonly kind: "form";
+        readonly title: string;
+        /** The form WhatsApp holds, and the token it gives back with everything pressed in it. */
+        readonly formId: string;
+        readonly token: string;
+        /** The screen it opens on, and what that fills in. */
+        readonly screen: string;
+        readonly data: Readonly<Record<string, unknown>>;
+      };
 }
 
 /** Why the bridge cannot reach WhatsApp. Each has its own fix (src/scheduled/whatsapp-bridge.ts). */

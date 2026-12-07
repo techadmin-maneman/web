@@ -1,9 +1,11 @@
 // Booking a free consultation, and joining the waitlist where we do not come yet
-// (docs/decisions/0051-booking-from-the-site.md). Two pages do this, and they do
-// it the same way: the public site's /book, and a friend's invite at /r/:code.
-// The only difference is the invite, which the landing passes always and the site
-// only when the visitor's browser remembers one they opened, and the form said
-// who is told of the fit beside it (docs/decisions/0089-an-invite-is-not-lost.md).
+// (docs/decisions/0051-booking-from-the-site.md). Three forms do this, and they do
+// it the same way: the public site's /book, a friend's invite at /r/:code, and the
+// one inside WhatsApp (docs/decisions/0376-booking-inside-whatsapp.md), which needs
+// no code or Turnstile, since WhatsApp has proved the number. The pages differ only
+// in the invite, which the landing passes always and the site only when the
+// visitor's browser remembers one they opened, and the form said who is told of the
+// fit beside it (docs/decisions/0089-an-invite-is-not-lost.md).
 // A waitlist entry carries no invite for someone who has had, booked or asked for
 // a visit: a form anyone can fill in with a number never attributes a client.
 //
@@ -92,9 +94,12 @@ export type FormRefusalCode = "invalid_request" | "turnstile_failed" | "rate_lim
  */
 export type Refusal<Code extends RefusalCode = RefusalCode> = DomainRefusal<Code>;
 
-/** The person a form is from, checked: their number as E.164 and their address's salted hash; or why not. */
+/**
+ * The person a form is from, checked: their number as E.164 and their address's salted hash, null for a form inside
+ * WhatsApp, which says no address; or why not.
+ */
 export type Checked =
-  { readonly ok: true; readonly mobile: string; readonly ipHash: string } | Refusal<FormRefusalCode>;
+  { readonly ok: true; readonly mobile: string; readonly ipHash: string | null } | Refusal<FormRefusalCode>;
 
 /** What booking from a form needs of the request it arrived in. */
 export interface FormRequest {
@@ -121,6 +126,8 @@ export interface FormRequest {
   readonly drives: DriveCheck | null;
   /** The visitor the site's cookie names, and their address and browser, for the lead's touch (ADR 0288). */
   readonly visit: VisitContext;
+  /** Where the form is: on the site, or inside WhatsApp. */
+  readonly via: "site" | "whatsapp";
 }
 
 /** Attributes the person to the invite they came with, a client's or a partner's, after what the form booked stands. */
@@ -215,6 +222,7 @@ export async function recordLead(
       leadId,
       personId: input.personId,
       visit: form.visit,
+      via: form.via,
       attribution: input.attribution,
       adNotice: input.adNotice ?? null,
       now: input.now,

@@ -21,6 +21,9 @@ const IN_BRACKETS = new RegExp(String.raw`\(\s*code${BETWEEN}${CODE}\s*\)`, "i")
 /** "Ref M7K2Q9XP", the line before it, which a page opened before the change still sends. */
 const AS_BEFORE = new RegExp(String.raw`\bref${BETWEEN}${CODE}\b`, "i");
 
+/** A message without the reference at its end: what its sender has to say. */
+export const withoutRef = (text: string): string => text.replace(IN_BRACKETS, "").trim();
+
 /** The reference a message carries, in capitals, or null; a client who retypes it in small letters is still read. */
 export function refIn(text: string): string | null {
   const upper = text.toUpperCase();

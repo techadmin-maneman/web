@@ -1,4 +1,4 @@
-# The reminder's, the nudges' and a cohort's WhatsApp templates
+# The reminder's, the nudges', a cohort's and the Hindi WhatsApp templates
 
 The five templates of [ADR 0359](decisions/0359-reminder-and-nudges.md) (the reminder and four nudges), submitted to
 WhatsApp through MSG91 and approved by 3 December 2026; and the two a cohort is sent
@@ -18,6 +18,20 @@ WhatsApp through MSG91 and approved by 3 December 2026; and the two a cohort is 
 3. **Check:** `--status` lists each one's state. Once one is `APPROVED`, a pull request takes it out of
    `AWAITING_APPROVAL`; its messages start from the next pass. The four nudges too: the launch alert's consent covers
    them ([ADR 0359](decisions/0359-reminder-and-nudges.md)).
+
+## The Hindi ones
+
+The texts of `src/config/hindi-templates.ts`, sent to someone who chose Hindi from the menu
+([ADR 0377](decisions/0377-messages-in-hindi.md)).
+
+1. **Read:** someone who reads Hindi reads every one, as `node scripts/ops/whatsapp-templates.ts --language hi` prints
+   them. None is submitted before that.
+2. **Submit:** `node --env-file=.env.msg91 scripts/ops/whatsapp-templates.ts --submit --language hi --origin
+https://maneman.in`. Each goes under its English template's name, as that template's Hindi.
+3. **Send:** `--status --language hi` lists each one's state. Once one is `APPROVED`, a pull request adds it to
+   `HINDI_APPROVED`; until then it goes in English.
+
+## The English ones
 
 Each body's `{{n}}` is WhatsApp's own numbering. "Stop these messages" is a URL button to
 `https://maneman.in/{{1}}`, sample `https://maneman.in/stop`; "Open the Mane Man app" a static URL button to

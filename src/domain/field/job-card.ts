@@ -269,7 +269,7 @@ export async function jobDetail(
 }
 
 /** Where a visit was made: the first hold booked as it, by where it was held. */
-export const BOOKED_VIA = ["app", "site", "ops"] as const;
+export const BOOKED_VIA = ["app", "site", "whatsapp", "ops"] as const;
 type BookedVia = (typeof BOOKED_VIA)[number];
 
 async function bookedViaOf(db: D1Database, visitId: string): Promise<BookedVia | null> {

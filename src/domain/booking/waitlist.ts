@@ -15,6 +15,7 @@ import { consentGiven, latestConsentSql } from "../privacy/consents.ts";
 import { joinPacedLine } from "../messages/paced-line.ts";
 import { reachBinding, withinReach } from "../clients/places.ts";
 import { firstNameOf } from "../../lib/names.ts";
+import { hindiPlace } from "../../policy/hindi-messages.ts";
 
 interface WaitlistArea {
   readonly pincode: string;
@@ -217,6 +218,7 @@ export async function composeLaunchAlert(
   return {
     template: "launch_alert_v1",
     params: [firstNameOf(row.name), row.area ?? row.city ?? pincode, `${PUBLIC_ORIGIN[environment]}/book`],
+    hindi: { 2: hindiPlace(row.area ?? row.city, pincode) },
   };
 }
 
@@ -269,5 +271,6 @@ export async function composeWaitlistConfirmation(
   return {
     template: told ? "waitlist_listed_alert_v1" : "waitlist_listed_v1",
     params: [firstNameOf(row.name), waitedFor(row.area, row.pincode)],
+    hindi: { 2: hindiPlace(row.area, row.pincode) },
   };
 }

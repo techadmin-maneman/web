@@ -36,6 +36,7 @@ export const SENSITIVE_PATHS = [
   "src/queues/",
   "src/dependencies",
   "src/http/book-hold",
+  "src/http/whatsapp-form",
   "src/domain/booking/holds",
   "src/domain/booking/booked-hold",
   "src/domain/booking/bookings",
@@ -83,6 +84,7 @@ export const SENSITIVE_PATHS = [
   "src/policy/personal-data",
   "src/policy/retention",
   "src/config/notices",
+  "src/config/booking-photo-lines",
   "src/routes/ops/erasure",
   "src/routes/client/data",
   // Health data

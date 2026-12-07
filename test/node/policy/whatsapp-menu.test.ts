@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { LANGUAGE_BUTTONS, MENU_PRESSES, MENU_WORDS, buttonId } from "../../../src/config/whatsapp-menu.ts";
 import { CARE_HOURS } from "../../../src/policy/care-hours.ts";
-import { careHoursWords, hindiAfterHours, menuAnswer, pressOf } from "../../../src/policy/whatsapp-menu.ts";
+import { cameFor, careHoursWords, hindiAfterHours, menuAnswer, pressOf } from "../../../src/policy/whatsapp-menu.ts";
 
 describe("the WhatsApp menu's buttons", () => {
   const titles = [
@@ -15,19 +15,28 @@ describe("the WhatsApp menu's buttons", () => {
     expect(title.length).toBeLessThanOrEqual(20);
   });
 
+  const ours = { withCare: false, menuSent: true };
+  const cares = { withCare: true, menuSent: true };
+
   it("are read by their ID, or by their words in either language", () => {
-    for (const press of MENU_PRESSES) expect(pressOf({ text: "anything", button: buttonId(press) })).toBe(press);
-    expect(pressOf({ text: "Book consultation" })).toBe("book");
-    expect(pressOf({ text: "हमसे बात करें " })).toBe("talk");
-    expect(pressOf({ text: "LANGUAGE" })).toBe("language");
-    expect(pressOf({ text: "I want to book a consultation", button: null })).toBeNull();
-    expect(pressOf({ text: "Confirm", button: "someone-elses" })).toBeNull();
+    for (const press of MENU_PRESSES) expect(pressOf({ text: "anything", button: buttonId(press) }, ours)).toBe(press);
+    expect(pressOf({ text: "Book consultation" }, ours)).toBe("book");
+    expect(pressOf({ text: "हमसे बात करें " }, ours)).toBe("talk");
+    expect(pressOf({ text: "LANGUAGE" }, ours)).toBe("language");
+    expect(pressOf({ text: "I want to book a consultation", button: null }, ours)).toBeNull();
+    expect(pressOf({ text: "Confirm", button: "someone-elses" }, ours)).toBeNull();
+  });
+
+  it("are only words before the menu has sent one, unless their ID says otherwise", () => {
+    const before = { withCare: false, menuSent: false };
+    for (const text of [...titles, "Language"]) expect(pressOf({ text }, before)).toBeNull();
+    expect(pressOf({ text: "Book consultation", button: buttonId("book") }, before)).toBe("book");
   });
 
   it("are read by their ID alone in a chat Care have, where their words may answer Care", () => {
-    expect(pressOf({ text: "English", button: buttonId("english") }, true)).toBe("english");
-    for (const title of titles) expect(pressOf({ text: title }, true)).toBeNull();
-    expect(pressOf({ text: "भाषा" }, true)).toBe("language");
+    expect(pressOf({ text: "English", button: buttonId("english") }, cares)).toBe("english");
+    for (const title of titles) expect(pressOf({ text: title }, cares)).toBeNull();
+    expect(pressOf({ text: "भाषा" }, cares)).toBe("language");
   });
 });
 
@@ -40,7 +49,34 @@ describe("what the WhatsApp menu answers", () => {
     ["Book", { press: "book", language: "en", withCare: true }, "book"],
     ["Language, typed", { press: "language", language: "en", withCare: false }, "language"],
   ] as const)("answers %s", (_what, written, answer) => {
-    expect(menuAnswer(written)).toBe(answer);
+    expect(menuAnswer({ ...written, cameFor: null })).toBe(answer);
+  });
+
+  it.each([
+    ["words, with no language chosen", { press: null, language: null, withCare: false }, "language"],
+    ["the language pressed next", { press: "english", language: null, withCare: false }, "book"],
+    ["words, with one chosen", { press: null, language: "hi", withCare: false }, "book"],
+    ["words, once Care have the chat", { press: null, language: "hi", withCare: true }, null],
+    ["another button", { press: "talk", language: "en", withCare: false }, "talk"],
+  ] as const)("answers %s, from someone who wrote that they came to book", (_what, written, answer) => {
+    expect(menuAnswer({ ...written, cameFor: "book" })).toBe(answer);
+  });
+
+  it.each([
+    ["Hi, I’d like to book a consultation.", "book"],
+    ["hi, i'd like to book a consultation.", "book"],
+    ["Hi, I’d like to book a consultation. (code M7K2Q9XP)", "book"],
+    ["Hi, I’d like to see my new look.", "look"],
+    ["कंसल्टेशन बुक करें", "book"],
+    ["Book consultation (code M7K2Q9XP)", "book"],
+    ["Talk to us", null],
+    ["English", null],
+    ["Hi, I’d like to know more.", null],
+    ["Can I book a consultation in Delhi?", null],
+    ["", null],
+    [null, null],
+  ])("reads what someone came for from %j: %j", (text, reason) => {
+    expect(cameFor(text)).toBe(reason);
   });
 
   it("says Care's hours as each language does", () => {

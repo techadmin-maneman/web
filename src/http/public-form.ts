@@ -56,5 +56,6 @@ export function formRequest(c: Context<AppEnv>): FormRequest {
     bookHold: (holdId) => bookHold(c, holdId),
     drives: driveCheckOf(c),
     visit: visitContextOf(c),
+    via: "site",
   };
 }

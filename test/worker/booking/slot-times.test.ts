@@ -156,8 +156,8 @@ describe("a day under a change of times", () => {
   it("gives each window the hours ops set for that day, where every surface reads them", async () => {
     await set(EARLIEST);
     const schedule = await loadSlotSchedule(env.DB);
-    expect(hoursOfWindow("2026-11-05", "afternoon", schedule)).toBe("12–4 pm");
-    expect(hoursOfWindow(EARLIEST, "afternoon", schedule)).toBe("12:30–5 pm");
-    expect(hoursOfWindow(EARLIEST, "morning", schedule)).toBe("10 am–12:30 pm");
+    expect(hoursOfWindow("2026-11-05", "afternoon", schedule)).toEqual({ start: "12:00", end: "16:00" });
+    expect(hoursOfWindow(EARLIEST, "afternoon", schedule)).toEqual({ start: "12:30", end: "17:00" });
+    expect(hoursOfWindow(EARLIEST, "morning", schedule)).toEqual({ start: "10:00", end: "12:30" });
   });
 });

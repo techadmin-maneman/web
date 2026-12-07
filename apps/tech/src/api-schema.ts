@@ -6371,7 +6371,7 @@ export interface components {
             /** @description The technician's open ask that ops move the visit, until it is settled; null for none. */
             reschedule_asked: components["schemas"]["TechnicianRescheduleAsked"] | null;
             /** @description Where the visit was booked: the client's app, the site, or ops in the console. Null until the day before the visit, and for one booked before this was kept. */
-            booked_via: ("app" | "site" | "ops") | null;
+            booked_via: ("app" | "site" | "whatsapp" | "ops") | null;
             /** @description A one visit whose client pays in the app before the fit (ADR 0358). */
             pay_before_fit: boolean;
             /** @description That approval; null before it is asked. */

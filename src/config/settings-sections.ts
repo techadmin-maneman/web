@@ -23,6 +23,7 @@ import { fromBase64Url } from "../lib/base64url.ts";
 import { toE164 } from "../lib/mobile.ts";
 import type { VapidKeys } from "./web-push.ts";
 import type { Msg91Settings, Msg91SmsSettings } from "./msg91.ts";
+import { BOOKING_FORMS, type WhatsappFormSettings } from "./whatsapp-forms.ts";
 
 /**
  * The most GEOCODE_DAILY_CEILING may be set to. Google's India price list gives
@@ -383,6 +384,17 @@ function readStagingPhones(read: Reader, environment: EnvironmentName | undefine
   return numbers.length === 0 || token === null ? null : { numbers, token };
 }
 
+/**
+ * The forms inside WhatsApp; null, so the menu opens the site's pages, while either secret is missing. Nothing wrong
+ * with them is a problem, which would stop production: a key that cannot be read fails the form alone.
+ */
+function readWhatsappForms(read: Reader, environment: EnvironmentName | undefined): WhatsappFormSettings | null {
+  const privateKey = read.optionalText("WHATSAPP_FORM_PRIVATE_KEY");
+  const appSecret = read.optionalText("META_APP_SECRET");
+  if (privateKey === null || appSecret === null || environment === undefined) return null;
+  return { privateKey, appSecret, booking: BOOKING_FORMS[environment] };
+}
+
 /** MSG91's WhatsApp Business Platform, when MESSAGING_PROVIDER is msg91. */
 function readMsg91(
   read: Reader,
@@ -395,6 +407,7 @@ function readMsg91(
     integratedNumber: read.text("MSG91_INTEGRATED_NUMBER").replace(/\D/g, ""),
     webhookToken: read.optionalText("MSG91_WEBHOOK_TOKEN"),
     staging: readStagingPhones(read, environment),
+    forms: readWhatsappForms(read, environment),
   };
   if (msg91.webhookToken !== null && msg91.webhookToken.length < 32) {
     read.problems.push("MSG91_WEBHOOK_TOKEN must be at least 32 characters");

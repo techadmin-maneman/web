@@ -47185,6 +47185,7 @@ Request body:
                   "site_booking",
                   "site_waitlist",
                   "referral_landing",
+                  "whatsapp_booking",
                   "try_on",
                   "app_booking",
                   "app_profile",
