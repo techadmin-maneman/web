@@ -301,7 +301,7 @@ export function Shell({ route, flush = false, note = null, children }: Props) {
               />
               {phone && (
                 <div className={styles.phoneTools}>
-                  <PhoneSearch />
+                  <PhoneSearch edged />
                   <Account />
                 </div>
               )}

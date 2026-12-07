@@ -9,3 +9,8 @@
 .chips > * {
   flex-shrink: 0;
 }
+
+/* A line of chips' room, while they are read. */
+.reading {
+  min-height: var(--control-height);
+}

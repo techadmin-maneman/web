@@ -203,8 +203,11 @@ function SearchSheet({ onClose }: { readonly onClose: () => void }) {
   );
 }
 
-/** The phone's search button, and the sheet it opens, which closes as a result's page opens. */
-export function PhoneSearch() {
+/**
+ * The phone's search button, and the sheet it opens, which closes as a result's page opens. On a page's head it is the
+ * field the phone's frames draw, a white square with a control's edge; in the bar of a narrow window, its icon alone.
+ */
+export function PhoneSearch({ edged = false }: { readonly edged?: boolean }) {
   const [open, setOpen] = useState(false);
   const path = usePath();
   useEffect(() => {
@@ -220,6 +223,8 @@ export function PhoneSearch() {
       <IconButton
         d={ACTION_ICONS.search}
         size="md"
+        edged={edged}
+        className={edged ? styles.field : undefined}
         label={shell.search}
         onClick={() => {
           setOpen(true);
