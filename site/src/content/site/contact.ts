@@ -1,7 +1,7 @@
 // How a visitor reaches the business.
 
 import { CALL_DISPLAY, CALL_NUMBER, callLink, WHATSAPP_DISPLAY, WHATSAPP_NUMBER } from "@maneman/web-kit/whatsapp";
-import { pageDescriptions } from "./pages.ts";
+import { serviceArea } from "../service.ts";
 
 /** The business WhatsApp number: the footer's, the legal pages', and every wa.me link. */
 export const whatsapp = {
@@ -59,7 +59,7 @@ export const islandFailed = {
 /** The business as search engines read it (LocalBusiness). Only published facts. */
 export const business = {
   name: "Mane Man",
-  description: pageDescriptions.home,
+  description: `Hair systems in 100% real human hair, fitted at your home across ${serviceArea}. The consultation is free.`,
   /**
    * The cities a build that reads none from the console names: a local one, for its tests. A deploy's build names the
    * cities ops serve (site/src/lib/served-cities.ts).

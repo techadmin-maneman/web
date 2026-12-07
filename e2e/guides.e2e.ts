@@ -61,7 +61,7 @@ test("a guide tells search engines it is an article, dated, by the company, with
   const trail = data.find((block) => block["@type"] === "BreadcrumbList");
   expect(trail?.itemListElement).toHaveLength(3);
   await expect(page.locator('meta[property="og:type"]')).toHaveAttribute("content", "article");
-  await expect(page).toHaveTitle(`${first.title} — Mane Man`);
+  await expect(page).toHaveTitle(first.searchTitle ?? `${first.title} — Mane Man`);
 
   const related = page.getByRole("navigation", { name: guideCopy.guidesPage.related });
   await expect(related.getByRole("link", { name: second.title })).toHaveAttribute("href", `/guides/${second.slug}`);
