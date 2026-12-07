@@ -401,7 +401,7 @@ export function Consultation(props: ConsultationProps) {
       {/* With nothing open in the fortnight, there is no visit to go on from: WhatsApp is offered instead. */}
       {!(stage === "visit" && nothingOpen) && (
         <Send
-          failure={form.failure ?? (open.failed ? referral.errors.network : null)}
+          failure={open.failed ? referral.errors.network : form.failure}
           marked={open.failed ? 0 : marked}
           sending={form.sending || numberCode.checking || times.waiting}
           label={stage === "visit" ? booking.next : submitLabel(plan, codeWaiting)}

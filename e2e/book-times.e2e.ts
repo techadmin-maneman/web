@@ -25,6 +25,9 @@ import {
 } from "./book-fixtures.ts";
 import { bookWithCode, expect, test, visit } from "./support.ts";
 
+/** Longer than the page ignores taps for as the times come. */
+const SETTLED_MS = 800;
+
 // The form drew the morning, the afternoon and the evening to book by until the times loaded, or where they never did.
 test("times that fail to load say why, and Continue asks for them again", async ({ page }) => {
   const requests = await mockApi(page);
@@ -65,6 +68,7 @@ test("times that fail to load say why, and Continue asks for them again", async 
   expect(asked).toBe(3);
   expect(await axeViolations(page)).toEqual([]);
 
+  await page.waitForTimeout(SETTLED_MS);
   await continueAndBook(page);
   await expect(page.getByText(referral.booked.label, { exact: true })).toBeVisible();
   expect(requests[0]?.postDataJSON()).toMatchObject({ starts_at: "2026-10-03T03:30:00.000Z" });
@@ -96,6 +100,89 @@ test("a Continue pressed while the times load waits for them, and times that nev
   await expect(page.getByText(referral.consultation.plan.oneVisitInAppNote)).toBeVisible();
   await expect(page.getByText(referral.errors.network)).toHaveCount(0);
   expect(asked).toBe(2);
+});
+
+// The tap meant for the wait went on past the times as they came, with the day's first one chosen.
+test("a second tap as the times come does not go on past them", async ({ page }) => {
+  await mockApi(page);
+  let answer: () => void = () => undefined;
+  const held = new Promise<void>((resolve) => (answer = resolve));
+  await page.route(OPEN_WINDOWS, async (route) => {
+    await held;
+    return route.fallback();
+  });
+  await openForm(page);
+  await page.getByRole("button", { name: bookingWords.next }).click();
+  const tapped = page.evaluate(
+    () =>
+      new Promise<string | null>((resolve) => {
+        const tapOnceShown = () => {
+          if (document.querySelector('input[name="start"]:checked') === null) {
+            requestAnimationFrame(tapOnceShown);
+            return;
+          }
+          setTimeout(() => {
+            const button = [...document.querySelectorAll<HTMLButtonElement>('form button[type="submit"]')].at(-1);
+            button?.click();
+            resolve(button?.textContent ?? null);
+          }, 150);
+        };
+        tapOnceShown();
+      }),
+  );
+  answer();
+  expect(await tapped).toBe(bookingWords.next);
+  await expect(startTimes(page).getByRole("radio", { name: "9 am" })).toBeFocused();
+  await expect(page.getByText("Step 2 · Your visit")).toBeVisible();
+
+  await page.waitForTimeout(SETTLED_MS);
+  await toAddress(page);
+});
+
+// The first asking's failure ended the wait for the second, and said we could not be reached.
+test("times asked for again wait for the last asking, whatever an earlier one comes to", async ({ page }) => {
+  await mockApi(page);
+  let lose: () => void = () => undefined;
+  let answer: () => void = () => undefined;
+  const lost = new Promise<void>((resolve) => (lose = resolve));
+  const held = new Promise<void>((resolve) => (answer = resolve));
+  let asked = 0;
+  await page.route(OPEN_WINDOWS, async (route) => {
+    if (route.request().url().includes("one_visit")) return route.fallback();
+    asked += 1;
+    if (asked === 1) {
+      await lost;
+      return route.abort("internetdisconnected");
+    }
+    await held;
+    return route.fallback();
+  });
+  await openForm(page);
+  await page.getByRole("radio", { name: "Consultation and fit" }).check();
+  await page.getByRole("radio", { name: "Consultation · 60 minutes" }).check();
+  await expect.poll(() => asked).toBe(2);
+  await page.getByRole("button", { name: bookingWords.next }).click();
+  const failed = page.waitForEvent("requestfailed", (request) => OPEN_WINDOWS.test(request.url()));
+  lose();
+  await failed;
+  await expect(page.getByRole("button", { name: bookingWords.saving })).toBeVisible();
+  await expect(page.getByText(referral.errors.network)).toHaveCount(0);
+  answer();
+  await expect(startTimes(page).getByRole("radio", { name: "9 am" })).toBeFocused();
+});
+
+// "That time isn't available. Pick another." stayed, with no times to pick from.
+test("after a time is found taken, the other plan's times failing to load say why", async ({ page }) => {
+  await mockApi(page, { consultation: { status: 409, body: { error: { code: "taken", request_id: "r" } } } });
+  await page.route(OPEN_WINDOWS, (route) =>
+    route.request().url().includes("one_visit") ? route.abort("internetdisconnected") : route.fallback(),
+  );
+  await openForm(page);
+  await continueAndBook(page);
+  await expect(page.getByText(referral.errors.taken)).toBeVisible();
+  await page.getByRole("radio", { name: "Consultation and fit" }).check();
+  await expect(page.getByText(referral.errors.network)).toBeVisible();
+  await expect(page.getByText(referral.errors.taken)).toHaveCount(0);
 });
 
 // Forward goes to the address past a plan changed at the visit, whose times are still loading.
@@ -261,6 +348,7 @@ test("on an invite, Book before the times load sends no code, says why, and show
   expect(sent.filter((path) => path.startsWith("/api/"))).not.toContain("/api/number-code");
   expect(booking).toBeNull();
 
+  await page.waitForTimeout(SETTLED_MS);
   await bookWithCode(page);
   await expect(page.getByText(referral.booked.label, { exact: true })).toBeVisible();
   expect(booking).toMatchObject({ starts_at: "2026-10-03T03:30:00.000Z" });

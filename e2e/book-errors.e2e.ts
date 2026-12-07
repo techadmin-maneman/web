@@ -236,6 +236,26 @@ test("a time found taken on booking says so back at the visit, and the strip is 
   await expect(page.getByText(referralCopy.referral.errors.taken)).toHaveCount(0);
 });
 
+// The refusal went back from the visit too, to the first step, which says nothing of the time.
+test("a time found taken after Back says so at the visit", async ({ page }) => {
+  await mockApi(page);
+  let refuse: () => void = () => undefined;
+  const held = new Promise<void>((resolve) => (refuse = resolve));
+  await page.route("**/api/consultation", async (route) => {
+    await held;
+    return route.fulfill({ status: 409, json: { error: { code: "taken", request_id: "r" } } });
+  });
+  await openForm(page);
+  const sent = page.waitForRequest("**/api/consultation");
+  await continueAndBook(page);
+  await sent;
+  await page.goBack();
+  await expect(page.getByText("Step 2 · Your visit")).toBeVisible();
+  refuse();
+  await expect(page.getByText(referralCopy.referral.errors.taken)).toBeVisible();
+  await expect(page.getByText("Step 2 · Your visit")).toBeVisible();
+});
+
 test("too many tries says so, and offers WhatsApp and a call", async ({ page }) => {
   await mockApi(page, { consultation: { status: 429, body: { error: { code: "rate_limited", request_id: "r" } } } });
   await bookHere(page);
