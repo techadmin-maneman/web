@@ -13,6 +13,9 @@ import { isServed } from "../clients/service-area.ts";
 import { bookableTypes, liveVisitOf, type LiveVisit } from "./availability.ts";
 import { loadSlotSchedule } from "./slot-times.ts";
 import { arrivalHours, hoursOfWindow, NO_VISITS_CONSENT, type Composed } from "../messages/visit-message-text.ts";
+import { hindiDate } from "../../policy/hindi-dates.ts";
+import { hindiHours, hindiVisit } from "../../policy/hindi-messages.ts";
+import { timeRange } from "../../lib/time-range.ts";
 import { isOneOf } from "../../lib/one-of.ts";
 import { queueMessage, queueMessageOnce } from "../messages/queued-messages.ts";
 import { readOpsInputs } from "../platform/ops-settings.ts";
@@ -64,11 +67,9 @@ async function nameOf(db: D1Database, personId: string): Promise<string | null> 
 }
 
 /** A consultation and fit in one visit is the client's first fit as well as their consultation, at the same time. */
-async function visitName(db: D1Database, personId: string, consultation: LiveVisit, now: Date): Promise<string> {
+async function isOneVisit(db: D1Database, personId: string, consultation: LiveVisit, now: Date): Promise<boolean> {
   const fit = await liveVisitOf(db, personId, { type: "first_fit", now });
-  const oneVisit =
-    fit !== null && fit.date === consultation.date && fit.startsAt?.getTime() === consultation.startsAt?.getTime();
-  return oneVisit ? "consultation and fit" : "consultation";
+  return fit !== null && fit.date === consultation.date && fit.startsAt?.getTime() === consultation.startsAt?.getTime();
 }
 
 async function consultationExists(db: D1Database, person: Person, now: Date): Promise<Composed> {
@@ -79,26 +80,29 @@ async function consultationExists(db: D1Database, person: Person, now: Date): Pr
     live.startsAt === null
       ? hoursOfWindow(live.date, live.window, await loadSlotSchedule(db))
       : arrivalHours(live.startsAt, (await readOpsInputs(db, now)).bookingRules.arrival);
-  const params = [firstName, await visitName(db, personId, live, now), shortDate(live.date), hours];
-  return { template: "consultation_exists_v2", params };
+  const oneVisit = await isOneVisit(db, personId, live, now);
+  const visit = oneVisit ? "consultation and fit" : "consultation";
+  const params = [firstName, visit, shortDate(live.date), timeRange(hours.start, hours.end)];
+  const hindi = { 2: hindiVisit(oneVisit), 3: hindiDate(live.date), 4: hindiHours(hours) };
+  return { template: "consultation_exists_v2", params, hindi };
 }
 
 async function bookInApp(db: D1Database, person: Person, now: Date): Promise<Composed> {
   const { personId, firstName } = person;
   if ((await bookableTypes(db, personId, now)).includes("consultation")) return { skip: "may book from the site now" };
-  return { template: "book_in_app_v4", params: [firstName] };
+  return { template: "book_in_app_v4", params: [firstName], hindi: {} };
 }
 
 async function addressOnAccount(db: D1Database, personId: string, firstName: string): Promise<Composed> {
   if ((await currentAddress(db, personId)) === null) return { skip: "no address on the account" };
-  return { template: "address_on_account_v1", params: [firstName] };
+  return { template: "address_on_account_v1", params: [firstName], hindi: {} };
 }
 
 async function addressNotServed(db: D1Database, personId: string, firstName: string): Promise<Composed> {
   const address = await currentAddress(db, personId);
   if (address === null) return { skip: "no address on the account" };
   if (await isServed(db, address.pincode)) return { skip: "we come to the address on the account now" };
-  return { template: "address_not_served_v3", params: [firstName, address.pincode] };
+  return { template: "address_not_served_v3", params: [firstName, address.pincode], hindi: {} };
 }
 
 /** What a queued notice says, as the person stands now; or why it is not sent. */

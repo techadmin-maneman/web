@@ -26,8 +26,9 @@ sent back to the same chat. The owner approved booking without leaving WhatsApp,
 4. **What it agrees to.** The line above Book is the site's own, or the same in Hindi. The terms' acceptance is kept as
    `site_booking`: its table is append-only and its check names the site's three places, and these are the site's words.
    Tell me when you are is its own agreement, under the words beside it, and accepts no terms.
-5. **A number that books nothing** is told why on the last screen, and in the chat as well where `/book` would: it has a
-   consultation already, its visits are booked in the app, or we do not come to the address on its account.
+5. **A number that books nothing** is told why on the last screen, and in the chat as well where `/book` would, once an hour at
+   most: it has a consultation already, its visits are booked in the app, or we do not come to the address on its
+   account.
 6. **The lock.** WhatsApp encrypts every press with our public key and signs it with the Meta app's secret. The endpoint,
    `POST /api/hooks/whatsapp-forms`, answers nothing it cannot verify, and logs no number and nothing filled in. One number
    has one key, so staging and production hold the same private one.

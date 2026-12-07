@@ -1,33 +1,37 @@
-// node scripts/ops/whatsapp-templates.ts [--origin https://maneman.in]
-// node --env-file=.env.msg91 scripts/ops/whatsapp-templates.ts --submit | --status [--origin https://maneman.in]
+// node scripts/ops/whatsapp-templates.ts [--language hi] [--origin https://maneman.in]
+// node --env-file=.env.msg91 scripts/ops/whatsapp-templates.ts --submit | --status [--language hi] [--origin …]
 //
 // Prints every WhatsApp template as it is submitted for approval in MSG91's dashboard (WhatsApp → Templates): its name,
 // category, language, body with sample values, image header and buttons. A button's address is the origin followed by
-// {{1}}, the suffix each message adds. docs/provisioning.md, "WhatsApp through MSG91", says how to submit them.
+// {{1}}, the suffix each message adds. English unless --language says hi (docs/decisions/0377-messages-in-hindi.md).
+// docs/provisioning.md, "WhatsApp through MSG91", says how to submit them.
 //
 // --submit sends each template MSG91 does not hold yet to its API for approval, on MSG91_INTEGRATED_NUMBER with
 // MSG91_AUTH_KEY; --status lists each template's state there. Neither prints the key.
 
 import { parseArgs } from "node:util";
 import {
-  APPROVED_TEMPLATES,
   approvedParams,
+  SUBMITTED_TEMPLATES,
   type ApprovedButton,
   type ApprovedTemplate,
 } from "../../src/config/approved-templates.ts";
 import { CLIENT_ORIGIN } from "../../src/config/environments.ts";
-import { MSG91_TEMPLATE_LANGUAGE } from "../../src/config/msg91.ts";
 import { GOOGLE_REVIEW_LINK } from "../../src/config/reviews.ts";
 import { samplesOf } from "./whatsapp-template-samples.ts";
 
 const { values } = parseArgs({
   options: {
     origin: { type: "string", default: "https://maneman.in" },
+    language: { type: "string", default: "en" },
     submit: { type: "boolean", default: false },
     status: { type: "boolean", default: false },
   },
 });
 const origin = values.origin.replace(/\/+$/, "");
+const { language } = values;
+if (language !== "en" && language !== "hi") throw new Error("--language is en or hi");
+const templates = SUBMITTED_TEMPLATES[language];
 
 const MSG91 = "https://control.msg91.com/api/v5/whatsapp";
 /** How long a login code lasts, which its template says (login_code_v1). */
@@ -55,7 +59,7 @@ function buttonOf(button: ApprovedButton, samples: readonly string[]) {
 
 /** The template as MSG91's API takes it: WhatsApp's own words for a login code, else our body and its samples. */
 function payloadOf(template: ApprovedTemplate, integratedNumber: string) {
-  const head = { integrated_number: integratedNumber, template_name: template.name, language: MSG91_TEMPLATE_LANGUAGE };
+  const head = { integrated_number: integratedNumber, template_name: template.name, language: template.language };
   if (template.category === "authentication") {
     return {
       ...head,
@@ -67,7 +71,7 @@ function payloadOf(template: ApprovedTemplate, integratedNumber: string) {
       ],
     };
   }
-  const samples = samplesOf(template.name);
+  const samples = samplesOf(template.name, template.language);
   const ordered = approvedParams(template, samples) ?? [];
   const components: object[] = [];
   if (template.imageHeader)
@@ -93,7 +97,7 @@ function msg91Settings(): { authKey: string; integratedNumber: string } {
   return { authKey, integratedNumber };
 }
 
-/** Each template MSG91 holds for the number, by name, with its state: APPROVED, PENDING or REJECTED. */
+/** Each template MSG91 holds for the number in the language, by name, with its state: APPROVED, PENDING or REJECTED. */
 async function heldTemplates(authKey: string, integratedNumber: string): Promise<Map<string, string>> {
   const answer = await fetch(`${MSG91}/get-template-client/${integratedNumber}`, {
     headers: { authkey: authKey, accept: "application/json" },
@@ -101,9 +105,12 @@ async function heldTemplates(authKey: string, integratedNumber: string): Promise
   const body = await answer.json<{ hasError?: boolean; errors?: unknown; data?: unknown }>();
   if (!answer.ok || body.hasError === true) throw new Error(`MSG91 refused the list: ${JSON.stringify(body.errors)}`);
   const held = new Map<string, string>();
-  const list = Array.isArray(body.data) ? (body.data as { name?: string; languages?: { status?: string }[] }[]) : [];
+  const list = Array.isArray(body.data)
+    ? (body.data as { name?: string; languages?: { language?: string; status?: string }[] }[])
+    : [];
   for (const template of list) {
-    if (template.name !== undefined) held.set(template.name, template.languages?.[0]?.status ?? "UNKNOWN");
+    const inIt = template.languages?.find((each) => each.language === language);
+    if (template.name !== undefined && inIt !== undefined) held.set(template.name, inIt.status ?? "UNKNOWN");
   }
   return held;
 }
@@ -111,7 +118,7 @@ async function heldTemplates(authKey: string, integratedNumber: string): Promise
 async function submit(): Promise<void> {
   const { authKey, integratedNumber } = msg91Settings();
   const held = await heldTemplates(authKey, integratedNumber);
-  for (const template of APPROVED_TEMPLATES) {
+  for (const template of templates) {
     if (held.has(template.name)) {
       console.log(`${template.name}: held, ${held.get(template.name) ?? ""}`);
       continue;
@@ -137,13 +144,12 @@ async function submit(): Promise<void> {
 async function status(): Promise<void> {
   const { authKey, integratedNumber } = msg91Settings();
   const held = await heldTemplates(authKey, integratedNumber);
-  for (const template of APPROVED_TEMPLATES)
-    console.log(`${template.name}: ${held.get(template.name) ?? "not submitted"}`);
+  for (const template of templates) console.log(`${template.name}: ${held.get(template.name) ?? "not submitted"}`);
 }
 
 function print(): void {
-  for (const template of APPROVED_TEMPLATES) {
-    console.log(`\n${template.name}  [${template.category}, ${MSG91_TEMPLATE_LANGUAGE}]`);
+  for (const template of templates) {
+    console.log(`\n${template.name}  [${template.category}, ${template.language}]`);
     if (template.category === "authentication") {
       console.log("  Body: WhatsApp's authentication text, with the code and a copy-code button");
       continue;

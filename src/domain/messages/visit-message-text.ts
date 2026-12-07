@@ -23,6 +23,7 @@ import { codeOnVisit } from "../money/discount-code-uses.ts";
 import type { SlotSchedule } from "../booking/slot-times.ts";
 import { windowTimesOf } from "../../policy/slot-times.ts";
 import { tooEarlyToArrive } from "../../policy/phone-clock.ts";
+import { hindiVisitParams, type HindiParams } from "../../policy/hindi-messages.ts";
 import type { OneVisitState } from "../../policy/one-visit.ts";
 import type { AppointmentStatus } from "../visits/visit-status.ts";
 import { visitBegun } from "../visits/visit-begun.ts";
@@ -71,26 +72,34 @@ function waivedTemplate(paid: PaidAhead["kind"], waiver: Waiver, credit: VisitCr
 
 const stillTrue = (kind: VisitMessageKind, status: AppointmentStatus): boolean =>
   STILL_TRUE_WHILE[kind] === "any" || STILL_TRUE_WHILE[kind].includes(status);
-/**
- * "11:30 am–12 pm": when the technician arrives, from the visit's start to the end of its arrival window, as the app
- * writes it (docs/decisions/0210-booking-by-start-time.md).
- */
-export function arrivalHours(start: Date, arrivalMinutes: number): string {
-  return timeRange(indiaTime(start), indiaTime(new Date(start.getTime() + arrivalMinutes * MINUTE_MS)));
+
+/** From one time to another, as "11:30" and "12:00". */
+interface Hours {
+  readonly start: string;
+  readonly end: string;
 }
 
-/** "12–4 pm" for a day's window, by the times in force that day. */
-export function hoursOfWindow(date: string, window: BookingWindow, schedule: SlotSchedule): string {
-  const { start, end } = windowTimesOf(schedule.on(date))[window];
-  return timeRange(start, end);
-}
+/**
+ * When the technician arrives, from the visit's start to the end of its arrival window
+ * (docs/decisions/0210-booking-by-start-time.md).
+ */
+export const arrivalHours = (start: Date, arrivalMinutes: number): Hours => ({
+  start: indiaTime(start),
+  end: indiaTime(new Date(start.getTime() + arrivalMinutes * MINUTE_MS)),
+});
+
+/** A day's window, by the times in force that day. */
+export const hoursOfWindow = (date: string, window: BookingWindow, schedule: SlotSchedule): Hours =>
+  windowTimesOf(schedule.on(date))[window];
 
 /** What a message calls a consultation and fit in one visit while it is still to happen (ADR 0105). */
 const ONE_VISIT_WORDS = ONE_VISIT_NAME.toLowerCase();
 /** Where a refund goes back to, by the payment's method, as a message names it. */
 export const DESTINATIONS: Readonly<Record<string, string>> = { upi: "UPI", card: "card", netbanking: "bank account" };
 
-export type Composed = { readonly template: TemplateName; readonly params: string[] } | { readonly skip: string };
+export type Composed =
+  | { readonly template: TemplateName; readonly params: string[]; readonly hindi?: HindiParams }
+  | { readonly skip: string };
 /** Why a message about a visit was skipped when the client never agreed to them; the no-show queue reads it back. */
 export const NO_VISITS_CONSENT = "no consent to WhatsApp about visits";
 /**
@@ -175,17 +184,37 @@ async function composeVisitText(
   if (!stillTrue(kind, visit.status)) return { skip: "the visit is no longer booked" };
 
   const start = new Date(visit.window_start);
+  const oneVisit = visit.one_visit === "booked";
+  const hours = arrivalHours(start, (await readOpsInputs(db, start)).bookingRules.arrival);
   const params = [
     firstNameOf(visit.name),
-    visit.one_visit === "booked" ? ONE_VISIT_WORDS : VISIT_TYPE_NAMES[visit.type].toLowerCase(),
+    oneVisit ? ONE_VISIT_WORDS : VISIT_TYPE_NAMES[visit.type].toLowerCase(),
     shortDate(indiaDate(start)),
-    arrivalHours(start, (await readOpsInputs(db, start)).bookingRules.arrival),
+    timeRange(hours.start, hours.end),
     visit.technician === null ? "our technician" : firstNameOf(visit.technician),
     "",
     "",
     "",
   ];
+  const composed = await textOf(db, kind, { ...visit, id: appointmentId, start }, params);
+  if ("skip" in composed || (!oneVisit && visit.type !== "consultation")) return composed;
+  const { technician } = visit;
+  return { ...composed, hindi: hindiVisitParams({ oneVisit, date: indiaDate(start), hours, technician }) };
+}
 
+/** What a message of its kind says of the visit, with a visit's params. */
+async function textOf(
+  db: D1Database,
+  kind: VisitMessageKind,
+  visit: {
+    readonly id: string;
+    readonly one_visit: OneVisitState | null;
+    readonly technician_id: string | null;
+    readonly start: Date;
+  },
+  params: string[],
+): Promise<Composed> {
+  const { id: appointmentId, start } = visit;
   if (kind === "consultation_confirmation") {
     // A one visit's paid in the app instead where PAY_BEFORE_FIT is on: paidInApp.
     return { template: visit.one_visit === null ? "consultation_booked_v1" : "one_visit_booked_v1", params };

@@ -9,6 +9,7 @@ import { createEvolutionMessaging } from "./evolution.ts";
 import { createMsg91Messaging } from "./msg91.ts";
 import { createStubMessaging } from "./stub.ts";
 import type { MessagingSettings } from "../../config/settings.ts";
+import type { ChatLanguage } from "../../config/whatsapp-menu.ts";
 
 export type SendResult =
   | { readonly ok: true; readonly providerMessageId: string | null }
@@ -32,6 +33,8 @@ export interface OutboundMessage {
   readonly template: TemplateName;
   /** The template's {{1}}, {{2}}, …, in order. */
   readonly params: readonly string[];
+  /** The language it goes in, English where left out. MSG91 alone sends Hindi: the bridge has the English words only. */
+  readonly language?: ChatLanguage;
   /** An image to send with the text: a publicly reachable link to it, and its type. */
   readonly media?: { readonly url: string; readonly type: ImageType };
   /** The link that stops messages of this kind, which the text ends with. */

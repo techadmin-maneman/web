@@ -2,7 +2,7 @@
 
 Every decision this repository was built on, oldest first. A record says what was decided and why, and is not rewritten to say something else: a later record changes it, and says so in its own header (ADR 0001). **Changed by** gathers those later records, from either side, so an old record's reader knows to read on. How each part of the business works today, with the few records that still govern it, is on its page in [how it works](../how-it-works/README.md).
 
-This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0377. 0090 and 0091 and 0356 were taken for records never written, and stay unused.
+This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0378. 0090 and 0091 and 0356 were taken for records never written, and stay unused.
 
 ## By topic
 
@@ -276,6 +276,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 - [0359](0359-reminder-and-nudges.md) A reminder before a consultation, and the nudges
 - [0375](0375-the-whatsapp-menu.md) The WhatsApp menu
 - [0376](0376-booking-inside-whatsapp.md) Booking inside WhatsApp
+- [0377](0377-messages-in-hindi.md) Messages in Hindi
 
 ### Referrals
 
@@ -524,7 +525,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0111](0111-a-technician-never-takes-two-visits-in-a-row.md) | A technician never takes two visits in a row | 2026-10-05 | accepted, on the owner's ruling of 5 October 2026 | [0118](0118-booking-never-dead-ends.md) |
 | [0112](0112-workers-paid.md) | Workers Paid | 2026-10-06 | accepted, on the owner's purchase of 6 October 2026 |  |
 | [0113](0113-fsms-columns-go.md) | FSM's columns go | 2026-10-06 | accepted | [0199](0199-derived-state-in-the-domain.md) |
-| [0114](0114-whatsapp-business-platform-through-msg91.md) | The WhatsApp Business Platform through MSG91 | 2026-10-11 | accepted | [0197](0197-one-inbound-port.md) |
+| [0114](0114-whatsapp-business-platform-through-msg91.md) | The WhatsApp Business Platform through MSG91 | 2026-10-11 | accepted | [0197](0197-one-inbound-port.md), [0377](0377-messages-in-hindi.md) |
 | [0115](0115-a-move-to-another-day-waits-for-the-client.md) | A move to another day waits for the client | 2026-10-11 | accepted |  |
 | [0116](0116-book-asks-for-the-name-and-number-first.md) | /book asks for the name and number first | 2026-10-11 | accepted | [0214](0214-from-the-site-into-the-app.md), [0363](0363-the-number-proved-and-the-area-first.md) |
 | [0117](0117-a-technician-takes-visits-in-their-own-city.md) | A technician takes visits in their own city | 2026-10-11 | accepted | [0118](0118-booking-never-dead-ends.md), [0223](0223-reach-from-home.md) |
@@ -786,3 +787,4 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0374](0374-the-consoles-phone-screens.md) | The console's phone screens | 2026-12-07 | accepted, on the owner's rulings of 7 December 2026 |  |
 | [0375](0375-the-whatsapp-menu.md) | The WhatsApp menu | 2026-12-07 | accepted, on the owner's approval of 7 December 2026 | [0376](0376-booking-inside-whatsapp.md) |
 | [0376](0376-booking-inside-whatsapp.md) | Booking inside WhatsApp | 2026-12-07 | accepted, on the owner's approval of 7 December 2026 |  |
+| [0377](0377-messages-in-hindi.md) | Messages in Hindi | 2026-12-07 | accepted, on the owner's approval of 7 December 2026 |  |

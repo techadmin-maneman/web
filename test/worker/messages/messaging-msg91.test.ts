@@ -57,6 +57,21 @@ describe("MSG91", () => {
     });
   });
 
+  it("sends a message in Hindi as the Hindi template, its variables in the order its own text uses them", async () => {
+    const http = fakeFetch({ [SEND_URL]: accepted });
+    const msg91 = createMsg91Messaging(settings, { fetch: http.fetch, log });
+    const params = ["Arjun", "कंसल्टेशन", "गुरु 24 सितंबर", "दोपहर 12 से 12:30"];
+    await msg91.send({ to: "+919810000001", template: "consultation_exists_v2", language: "hi", params });
+    const { template, components } = sent(http);
+    expect(template).toMatchObject({ name: "consultation_exists_v2", language: { code: "hi" } });
+    expect(components).toEqual({
+      body_1: { type: "text", value: "Arjun" },
+      body_2: { type: "text", value: "गुरु 24 सितंबर" },
+      body_3: { type: "text", value: "दोपहर 12 से 12:30" },
+      body_4: { type: "text", value: "कंसल्टेशन" },
+    });
+  });
+
   it("sends a login code as an authentication template, the code also behind its copy button", async () => {
     const http = fakeFetch({ [SEND_URL]: accepted });
     const msg91 = createMsg91Messaging(settings, { fetch: http.fetch, log });

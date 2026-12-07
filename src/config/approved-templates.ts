@@ -3,7 +3,9 @@
 // message ("{{5}} is at your door for your {{2}}"). So each is renumbered here, and a send maps our params onto it.
 // A link a text ends with becomes a button, since a template may not end on a variable.
 
+import { HINDI_BUTTONS, HINDI_TEXTS } from "./hindi-templates.ts";
 import { RESULT_TEMPLATE, sendsToApp, TEMPLATES, type TemplateName } from "./message-templates.ts";
+import type { ChatLanguage } from "./whatsapp-menu.ts";
 
 /**
  * How WhatsApp prices and polices a template: a login code, a message about something the person has, or one that
@@ -26,6 +28,7 @@ export type ApprovedButton =
 
 export interface ApprovedTemplate {
   readonly name: TemplateName;
+  readonly language: ChatLanguage;
   readonly category: TemplateCategory;
   /** The body as it is submitted, its variables renumbered from 1. Empty for a login code, whose words WhatsApp sets. */
   readonly body: string;
@@ -116,21 +119,26 @@ function positionsIn(text: string): number[] {
   return seen;
 }
 
+/** A text with its variables renumbered from 1, and the position of our param each takes. */
+function renumbered(text: string): Pick<ApprovedTemplate, "body" | "takes"> {
+  const takes = positionsIn(text);
+  const body = text.replace(PARAM, (_match, position: string) => `{{${String(takes.indexOf(Number(position)) + 1)}}}`);
+  return { body, takes };
+}
+
 function approved(name: TemplateName): ApprovedTemplate {
   if (name === "login_code_v1") {
     // WhatsApp writes an authentication template's words itself; we give the code, which its button copies.
     const copy: ApprovedButton = { kind: "copy_code" };
-    return { name, category: "authentication", body: "", takes: [1], imageHeader: false, buttons: [copy] };
+    const login = { name, language: "en", category: "authentication", body: "", takes: [1] } as const;
+    return { ...login, imageHeader: false, buttons: [copy] };
   }
   const differs = DIFFERS[name];
-  const text = differs?.text ?? TEMPLATES[name];
-  const takes = positionsIn(text);
-  const body = text.replace(PARAM, (_match, position: string) => `{{${String(takes.indexOf(Number(position)) + 1)}}}`);
   return {
     name,
+    language: "en",
     category: MARKETING.has(name) ? "marketing" : "utility",
-    body,
-    takes,
+    ...renumbered(differs?.text ?? TEMPLATES[name]),
     imageHeader: name === RESULT_TEMPLATE,
     // A message that sends the client to the app has its button, after any of its own; a nudge's comes first, as what
     // it asks the client to do.
@@ -140,14 +148,30 @@ function approved(name: TemplateName): ApprovedTemplate {
   };
 }
 
-/** Every template to submit for approval, in the order TEMPLATES lists them. */
+/** Every template to submit for approval in English, in the order TEMPLATES lists them. */
 export const APPROVED_TEMPLATES: readonly ApprovedTemplate[] = (Object.keys(TEMPLATES) as TemplateName[])
   .filter((name) => !NOT_SUBMITTED.has(name))
   .map(approved);
 
-/** The approved form of a template; null for one never submitted. */
-export function approvedTemplate(name: TemplateName): ApprovedTemplate | null {
-  return APPROVED_TEMPLATES.find((template) => template.name === name) ?? null;
+/** An English template's Hindi: the same but for its words. Empty for one with no Hindi text. */
+function inHindi(template: ApprovedTemplate): ApprovedTemplate[] {
+  const text = HINDI_TEXTS[template.name];
+  if (text === undefined) return [];
+  const buttons = template.buttons.map((button) =>
+    button.kind === "copy_code" || button.kind === "review" ? button : { ...button, label: HINDI_BUTTONS[button.kind] },
+  );
+  return [{ ...template, language: "hi", ...renumbered(text), buttons }];
+}
+
+/** Every template to submit for approval, by language. */
+export const SUBMITTED_TEMPLATES: Readonly<Record<ChatLanguage, readonly ApprovedTemplate[]>> = {
+  en: APPROVED_TEMPLATES,
+  hi: APPROVED_TEMPLATES.flatMap(inHindi),
+};
+
+/** The approved form of a template in a language; null for one never submitted in it. */
+export function approvedTemplate(name: TemplateName, language: ChatLanguage = "en"): ApprovedTemplate | null {
+  return SUBMITTED_TEMPLATES[language].find((template) => template.name === name) ?? null;
 }
 
 /** Our params in the approved template's order; null when one it takes is missing. */

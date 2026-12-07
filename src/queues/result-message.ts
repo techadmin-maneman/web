@@ -44,6 +44,7 @@ export async function resultContent(
     template: RESULT_TEMPLATE,
     // Greeted by first name, and sent on to book the consultation that shows it for real.
     params: [firstNameOf(row.name), `${PUBLIC_ORIGIN[config.environment]}/book`],
+    hindi: {},
     // The provider fetches the image when it sends, declared as what the render stored.
     media: {
       url: async () => {
