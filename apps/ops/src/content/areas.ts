@@ -232,7 +232,7 @@ export const areas = {
       keptWhole(`${String(waiting)} waiting · ${String(looked)} checked in 90 days`),
     recentTitle: "Last 30 days",
     recentNone: "Nothing launched in the last 30 days.",
-    /** Each "·" held to its neighbours and the date kept whole, so a narrow screen breaks neither. */
+    /** Each "·" held to the word before it and the date kept whole, so a narrow screen breaks neither. */
     recent: (pincode: string, area: string, city: string, day: string) =>
       keptWhole(`${pincode} ${area}\u00a0· ${city}\u00a0· ${day.replaceAll(" ", "\u00a0")}`),
     recentFigures: (told: number, booked: number) => keptWhole(`${String(told)} told · ${String(booked)} booked`),

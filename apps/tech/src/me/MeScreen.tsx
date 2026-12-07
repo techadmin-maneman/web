@@ -37,6 +37,7 @@ type Leaving = "asking" | "going" | "stayed" | null;
 function SignOutSheet(props: { readonly unsent: number; readonly onLeave: () => void; readonly onStay: () => void }) {
   return (
     <ConfirmSheet
+      onPaper
       quietYes
       title={copy.sheet.title}
       body={props.unsent === 0 ? copy.sheet.uploaded : copy.sheet.lost(props.unsent)}

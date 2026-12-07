@@ -50,6 +50,26 @@ test("opens a job from anywhere on its block, a short one from a thumb's 44 px, 
   expect((drive?.y ?? 0) + (drive?.height ?? 0)).toBeLessThanOrEqual(top + 1);
 });
 
+// A drive shorter than its line wrote the line over the visits on either side, and took their taps.
+test("a drive too short for its line takes no tap from the visit before it", async ({ page }) => {
+  const fake = await fakeTech(page);
+  // The first job ends ten minutes before the next.
+  fake.firstMinutes = 110;
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await tab(page, techCopy.tabs.schedule).click();
+  await expect(page.getByText(/^20\smin · leave /)).toBeAttached();
+  const block = await page.locator(`a[href="/jobs/${JOB_ID}"]`).locator("..").boundingBox();
+  const { x, y, width, height } = block ?? { x: 0, y: 0, width: 0, height: 0 };
+  expect(height).toBeGreaterThan(100);
+  const opens = await page.evaluate(
+    ({ across, foot }) =>
+      across.map((at) => document.elementFromPoint(at, foot)?.closest("a")?.getAttribute("href") ?? null),
+    { across: [0.1, 0.3, 0.5, 0.9].map((part) => x + width * part), foot: y + height - 2 },
+  );
+  expect(opens).toEqual(Array(4).fill(`/jobs/${JOB_ID}`));
+});
+
 test("opens tomorrow's job, its card open since 6 pm, from Schedule, and goes back to that day", async ({ page }) => {
   const fake = await fakeTech(page);
   fake.tomorrow = true;

@@ -82,12 +82,12 @@ function ConsumableTable(props: {
   /** The first column's name: "Consumable", "Hair system". */
   first: string;
   none: string;
+  /** Whether it draws a state column. */
+  stated: boolean;
   onOpen: (code: string) => void;
 }) {
   const view = useTableView(props.rows, COLUMNS(props.first), { search: (row) => row.name });
   const phone = useIsPhone();
-  // A list with no retirement to say gives the state's room to its names.
-  const stated = props.rows.some((row) => row.retired_from !== null);
   if (props.rows.length === 0) return <EmptyState look="panel" line={props.none} />;
   if (phone) {
     return (
@@ -119,7 +119,7 @@ function ConsumableTable(props: {
         <thead>
           <tr>
             <SortHeads view={view} />
-            {stated && (
+            {props.stated && (
               <th scope="col">
                 <VisuallyHidden>{copy.stateColumn}</VisuallyHidden>
               </th>
@@ -131,7 +131,7 @@ function ConsumableTable(props: {
             <ConsumableRow
               key={consumable.code}
               consumable={consumable}
-              stated={stated}
+              stated={props.stated}
               onOpen={() => {
                 props.onOpen(consumable.code);
               }}
@@ -160,17 +160,19 @@ function ItemPanel(props: {
 }) {
   const inUse = props.rows.filter((each) => each.offered);
   const retired = props.rows.filter((each) => !each.offered);
+  // Both lists alike, so they line up; with no retirement to say in either, the names take the state's room.
+  const stated = props.rows.some((each) => each.retired_from !== null);
   return (
     <>
       <Panel titleId={props.titleId} title={props.title}>
         {(inUse.length > 0 || retired.length === 0) && (
-          <ConsumableTable rows={inUse} first={props.first} none={props.none} onOpen={props.onOpen} />
+          <ConsumableTable rows={inUse} first={props.first} none={props.none} stated={stated} onOpen={props.onOpen} />
         )}
         {props.children}
       </Panel>
       {retired.length > 0 && (
         <Apart id={`${props.titleId}-retired`} title={props.retiredTitle} count={retired.length}>
-          <ConsumableTable rows={retired} first={props.first} none="" onOpen={props.onOpen} />
+          <ConsumableTable rows={retired} first={props.first} none="" stated={stated} onOpen={props.onOpen} />
         </Apart>
       )}
     </>
