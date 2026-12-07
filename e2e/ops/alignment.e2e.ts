@@ -55,6 +55,24 @@ test("a button beside a box is level with it, and a form's boxes end at its colu
   expect(new Set(boxes.map((each) => each.right)).size).toBeLessThanOrEqual(2);
 });
 
+test("a long table's heads stay at the top of the page as it scrolls, no row above them", async ({ page }) => {
+  const [group] = TASKS.groups;
+  const [task] = group?.tasks ?? [];
+  if (group === undefined || task === undefined) throw new Error("there is no task");
+  const many = Array.from({ length: 40 }, (_, at) => ({
+    ...task,
+    id: `91000000-0000-4000-8000-${String(at).padStart(12, "0")}`,
+  }));
+  await openTasks(page, { ...TASKS, groups: [{ ...group, count: many.length, tasks: many }] });
+  const head = page.getByRole("columnheader").last();
+  await expect(head).toBeVisible();
+  const main = page.getByRole("main");
+  await main.evaluate((each) => {
+    each.scrollTop = each.scrollHeight / 2;
+  });
+  expect((await placeOf(head)).y).toBeCloseTo((await placeOf(main)).y, 0);
+});
+
 test("a mobile number's box is the same as the boxes beside it", async ({ page }) => {
   await page.goto("/clients");
   await page.getByRole("button", { name: foundUs.call.open }).click();
@@ -79,6 +97,17 @@ test("a label on two lines keeps its box level with its neighbour's", async ({ p
   const short = [one, two].find((each) => Math.abs((each?.y ?? 0) - (long?.y ?? 0)) < 40);
   if (short === undefined || long === undefined) throw new Error("the long label has no neighbour");
   expect(short.middle).toBeCloseTo(long.middle, 0);
+});
+
+test("a name longer than its column runs on beneath, clear of the figure beside it", async ({ page }) => {
+  const [item, ...items] = STOCK.consumables;
+  if (item === undefined) throw new Error("there is no item");
+  const name = "Mane Man Essential · 8 × 10 in · #1B · 20% grey · 100% density";
+  await answer(page, { "GET /api/stock": json({ ...STOCK, consumables: [{ ...item, name }, ...items] }) });
+  await page.goto("/stock");
+  const cell = page.getByRole("rowheader", { name });
+  await expect(cell).toBeVisible();
+  expect(await cell.evaluate((each) => each.scrollWidth - each.clientWidth)).toBeLessThanOrEqual(0);
 });
 
 test("a place's name sits in its row as every other does", async ({ page }) => {

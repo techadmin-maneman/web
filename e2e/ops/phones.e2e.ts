@@ -7,6 +7,7 @@ import {
   answer,
   BOARD,
   CLIENT,
+  fails,
   HAIR_PROFILE,
   HELD,
   json,
@@ -251,9 +252,12 @@ test("opens Settings on its groups, each naming its pages, and comes back to the
   await expect(page).toHaveURL(/\/more$/);
 });
 
-test("opens Settings on its first page at a desk", async ({ page }) => {
+test("opens Settings on its first page at a desk, one whose sign-in could not be read too", async ({ page }) => {
   await page.goto("/settings");
   await expect(page).toHaveURL(/\/settings\/cities$/);
+  await answer(page, { "GET /api/whoami": fails(503, "unavailable") });
+  await page.goto("/settings");
+  await expect(page.getByRole("heading", { level: 1, name: settingsPageNames.cities })).toBeVisible();
 });
 
 // A page's one button had a line of its own under the title.
@@ -291,4 +295,25 @@ test("reads a client's visits as a list's rows, how each stands at its end", asy
   await expect(visits.getByRole("table")).toHaveCount(0);
   expect(await pageWidth(page)).toBeLessThanOrEqual(PHONE.width);
   expect(await axeViolations(page)).toEqual([]);
+});
+
+// Crossing from a phone's rows to a desk's table drew each row anew, and the form it had opened went with it.
+test("keeps a visit's form open, and what was typed in it, as the phone is turned", async ({ page }) => {
+  await page.setViewportSize(PHONE);
+  const upcoming = RECORD.visits.upcoming.map((each) => ({ ...each, price_open: true }));
+  await openClient(page, `/clients/${CLIENT.id}/visits`, {
+    [READ_RECORD]: json({
+      ...RECORD,
+      visits: { ...RECORD.visits, upcoming },
+    } satisfies OpsReply<"/api/clients/{id}">),
+  });
+  const { code } = opsCopy.clients.visits;
+  await page.getByRole("button", { name: /^Enter a discount code/ }).click();
+  const box = page.getByRole("dialog").getByLabel(code.label);
+  await box.fill("WEDDNG25");
+  await page.setViewportSize({ width: PHONE.height, height: PHONE.width });
+  await expect(page.getByRole("table").first()).toBeAttached();
+  await expect(box).toHaveValue("WEDDNG25");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
 });

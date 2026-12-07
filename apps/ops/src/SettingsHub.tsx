@@ -1,8 +1,7 @@
-// Settings: everything the console is set up with, a page each, by group (route.ts, SETTINGS_PAGES), as the redesign
-// draws it: the groups beneath Settings in the navigation (a tab each where it is not drawn, and on a phone the list
-// Settings opens on), the open group's pages a tab each, and a search across the pages and every rule beside them, what
-// it finds above the page. A page of policies draws its rule groups; every other page is its own screen, loaded the
-// first time it opens.
+// Settings: everything the console is set up with, a page each, by group (route.ts, SETTINGS_PAGES). The groups stand
+// beneath Settings in the navigation, as tabs where it is not drawn, and on a phone as the list Settings opens on; then
+// the open group's pages as tabs, beside a search across every page and rule. A page of policies draws its rule groups;
+// every other page is its own screen, loaded the first time it opens.
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
@@ -223,12 +222,11 @@ function Page({ tab }: { tab: SettingsTab }) {
   return <Screen />;
 }
 
-/** Settings' page, or on a phone its groups where none is open; a desk leaves for its first page (redirectOf). */
+/** Settings' page, or on a phone its groups where none is open. */
 export function SettingsScreen({ tab }: { tab: SettingsTab | null }) {
   const [typed, setTyped] = useState("");
   const phone = useIsPhone();
   const query = typed.trim().toLocaleLowerCase("en-IN");
-  if (tab === null && !phone) return null;
   return (
     <SettingsLayout>
       {tab !== null && !phone && <GroupTabs tab={tab} />}

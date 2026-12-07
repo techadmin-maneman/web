@@ -16,7 +16,7 @@
   align-items: baseline;
   justify-content: space-between;
   gap: var(--sp-8);
-  padding: var(--sp-12) var(--sp-16);
+  padding: var(--sp-12) var(--sp-32);
   border-bottom: var(--hairline) solid var(--ui-line);
 }
 
@@ -36,7 +36,8 @@
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(var(--ops-tray), 1fr));
   margin: 0;
-  padding: 0;
+  /* Its jobs' words in line with the board above. */
+  padding: 0 var(--sp-16);
   list-style: none;
 }
 
@@ -92,6 +93,26 @@
 
 .trayTop + .trayLine {
   margin-top: var(--sp-4);
+}
+
+/* On a phone the jobs are one list down the page, which scrolls: the tray is as tall as they are. */
+@media (max-width: 600px) {
+  .tray {
+    max-height: none;
+    overflow-y: visible;
+  }
+
+  .trayHead {
+    padding-inline: var(--sp-16);
+  }
+
+  .trayList {
+    padding: 0;
+  }
+
+  .trayJob {
+    border-right: 0;
+  }
 }
 
 .trayJob:hover {

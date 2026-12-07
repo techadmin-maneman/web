@@ -194,3 +194,38 @@ test("says there is nobody to choose where the board has no technician, and what
   await expect(page.getByRole("main").getByRole("alert")).toBeVisible();
   await expect(technicianSelect(page)).toHaveCount(0);
 });
+
+// "Today, Fri 19 Sep" touched both arrows' rules at 360 px, and a wider day ran over them.
+test("keeps the longest day clear of its arrows on the narrowest phone", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2025-09-24T06:30:00.000Z"));
+  await open(page, "day");
+  await page.setViewportSize({ width: 360, height: 740 });
+  const day = page.getByRole("button", { name: "Today, Wed 24 Sep" });
+  const room = await day.evaluate((button) => {
+    const words = document.createRange();
+    words.selectNodeContents(button);
+    return (button.getBoundingClientRect().width - words.getBoundingClientRect().width) / 2;
+  });
+  expect(room).toBeGreaterThanOrEqual(4);
+  expect(await pageWidth(page)).toBeLessThanOrEqual(360);
+});
+
+test("offers no technician of another city's when the city chosen cannot be read", async ({ page }) => {
+  await open(page, "day", {
+    [READ_BOARD]: (route) =>
+      (new URL(route.request().url()).searchParams.get("city") === "Delhi" ? fails(503, "unavailable") : json(BOARD))(
+        route,
+      ),
+  });
+  await citySelect(page).selectOption("Delhi");
+  await expect(page.getByRole("main").getByRole("alert")).toBeVisible();
+  await expect(technicianSelect(page)).toHaveCount(0);
+  await citySelect(page).selectOption("Noida");
+  await expect(technicianSelect(page)).toBeEnabled();
+});
+
+test("lists every visit nobody is on down the page, none of them cut short", async ({ page }) => {
+  await open(page, "day");
+  const tray = page.getByRole("complementary", { name: dispatch.tray.title });
+  expect(await tray.evaluate((box) => box.scrollHeight - box.clientHeight)).toBe(0);
+});

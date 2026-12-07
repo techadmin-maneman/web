@@ -428,6 +428,13 @@ export function mayOpenRoute(mayCall: MayCall, route: Route): boolean {
   return mayOpen(mayCall, route.page);
 }
 
+/** What is drawn at a path: the page it names; but at a desk, Settings' first the person may open for Settings itself. */
+export function shownRoute(path: string, mayCall: MayCall, phone: boolean): Route {
+  const route = routeOf(path);
+  const groups = route.page === "settings" && route.tab === null;
+  return groups && !phone ? { page: "settings", tab: firstSetting(mayCall) } : route;
+}
+
 /** Whether a link leads to a page the person may open, its query and anchor aside. */
 export const mayFollow = (mayCall: MayCall, to: string): boolean =>
   mayOpenRoute(mayCall, routeOf(to.split(/[?#]/)[0] ?? to));

@@ -53,11 +53,13 @@
   @media (max-width: 600px) {
     .title {
       min-height: var(--tap);
-      align-content: center;
+      padding-top: calc((var(--tap) - 1lh) / 2);
       font-size: var(--fs-28);
     }
 
     .lead {
+      --initials-size: var(--tap);
+
       align-items: flex-start;
     }
   }

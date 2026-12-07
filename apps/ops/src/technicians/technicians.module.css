@@ -299,7 +299,9 @@
 
 /* A tab's panel, its title not shown again: what it holds starts a step in from the panel's top, as from its sides. */
 .tabBody {
-  --note-inset: 0; /* its notes sit at its edge, which is in from the panel's already */
+  /* Its notes, its loading shape and its failure sit at its edge, which is in from the panel's already. */
+  --note-inset: 0;
+  --state-inset: 0;
 
   margin: 0 var(--form-inset);
   padding: var(--sp-16) 0 var(--sp-4);

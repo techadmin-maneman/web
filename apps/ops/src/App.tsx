@@ -20,7 +20,7 @@ import {
   mayOpenRoute,
   redirect,
   redirectOf,
-  routeOf,
+  shownRoute,
   titleOf,
   usePath,
   type PlainPage,
@@ -156,9 +156,9 @@ function Page({ route }: { route: Route }) {
 
 export function App() {
   const path = usePath();
-  const route = routeOf(path);
   const mayCall = useMayCall();
   const phone = useIsPhone();
+  const route = shownRoute(path, mayCall, phone);
   useScreenTitle(titleOf(route));
   // A page read again in place is drawn anew under its key, and the frame says why until ops move on.
   const [read, setRead] = useState({ path, round: 0, note: null as string | null });

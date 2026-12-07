@@ -17,6 +17,7 @@ import {
   NAV_NAMES,
   redirectOf,
   routeOf,
+  shownRoute,
   rulePath,
   SECTION_NAMES,
   SECTIONS,
@@ -249,6 +250,14 @@ describe("what the console shows the person signed in", () => {
     expect(redirectOf("/settings", careViewer, "", true)).toBeNull();
     expect(redirectOf("/settings", null, "#no_show_wait_min", true)).toBe("/settings/field#no_show_wait_min");
     expect(redirectOf("/settings", new Set(["GET /api/whoami", "GET /api/no-shows"]), "", true)).toBe("/payments");
+    expect(shownRoute("/settings", careViewer, true)).toEqual({ page: "settings", tab: null });
+  });
+
+  // While who is signed in was read, and where it could not be, a desk at Settings drew nothing.
+  it("draws Settings' first page at a desk before its path is its own", () => {
+    expect(shownRoute("/settings", null, false)).toEqual({ page: "settings", tab: "cities" });
+    expect(shownRoute("/settings", careViewer, false)).toEqual({ page: "settings", tab: "care-team" });
+    expect(shownRoute("/settings/words", careViewer, false)).toEqual({ page: "settings", tab: "words" });
   });
 
   it("opens on Today, or for one who may not open it, the first page they may", () => {

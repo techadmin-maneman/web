@@ -14,6 +14,7 @@ import { dispatch } from "../content.ts";
 import { dayKey, NO_BLOCKS, NO_GHOSTS, waitingOn, type Days, type Ghost } from "./days.ts";
 import { windowWord, type Job } from "./job.ts";
 import { kindOfBlock } from "./kinds.ts";
+import styles from "./phone.module.css";
 
 type Open = (job: Job, from: HTMLElement) => void;
 
@@ -155,7 +156,9 @@ export function DayVisits(
     <>
       {leave !== null && <EmptyState look="line" line={leave} />}
       {empty && !days.away.has(key) && (
-        <EmptyState look={none} line={noneLine(inTraining(day.row.training_until, day.date), narrowed)} />
+        <div className={none === "panel" ? styles.none : undefined}>
+          <EmptyState look={none} line={noneLine(inTraining(day.row.training_until, day.date), narrowed)} />
+        </div>
       )}
       {!empty && <VisitRows {...day} visits={visits} ghosts={ghosts} />}
     </>

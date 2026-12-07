@@ -145,7 +145,7 @@ export const packagesCopy = {
     upcoming: (price: string, from: string) => keptWhole(`${price} from ${from}`),
     takeBack: (from: string) => keptWhole(`Withdraw the price from ${from}`),
     withdraw: "Withdraw",
-    /** "Rs. 29,800 incl. 18% GST", which may break before its GST. */
+    /** A price and the GST in it, which may break before the GST. */
     gstOf: (rupees: string, gst: number) =>
       gst === 0 ? keptWhole(rupees) : `${keptWhole(rupees)} ${keptWhole(`incl.\u00a0${String(gst)}% GST`)}`,
   },

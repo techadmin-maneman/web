@@ -12,6 +12,7 @@ import { clients } from "../content.ts";
 import { useAccess } from "../lib/access.ts";
 import { FormDrawer } from "@maneman/ui/FormDrawer";
 import { Refused } from "@maneman/ui/Refusal";
+import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import styles from "./clients.module.css";
 import { clientsApi } from "./clients-api.ts";
 
@@ -31,74 +32,75 @@ export function LostReasonLine({ visit }: { visit: ClientVisit }) {
 const choicesFor = (reasons: readonly Reason[], kept: Reason | null): readonly Reason[] =>
   kept === null || reasons.some((reason) => reason.code === kept.code) ? reasons : [...reasons, kept];
 
-export function LostReason({
+/** The way to set or change a closed consultation's reason, for who may. */
+export function LostReasonButton({
   visit,
   reasons,
-  onChanged,
+  onOpen,
 }: {
   visit: ClientVisit;
   /** The job sheet's list; null where the reason is only shown, as on an erased client's page. */
   reasons: readonly Reason[] | null;
-  onChanged: () => void;
+  onOpen: (from: HTMLElement) => void;
 }) {
-  const access = useAccess();
-  const [failure, setFailure] = useState<Failure | null>(null);
-  const [choosing, setChoosing] = useState(false);
-  const kept = visit.lost_reason;
-  const mayChange =
-    reasons !== null &&
-    visit.type === "consultation" &&
-    visit.outcome !== null &&
-    access.mayCall("POST /api/visits/{id}/lost-reason");
-  if (!mayChange) return null;
-
-  const set = async (code: string) => {
-    setFailure(null);
-    const answer = await clientsApi.setLostReason(visit.id, { lost_reason: code === "" ? null : code });
-    if (!answer.ok) {
-      setFailure({ code: answer.code, fields: answer.fields });
-      return;
-    }
-    setChoosing(false);
-    onChanged();
-  };
+  const mayChange = useAccess().mayCall("POST /api/visits/{id}/lost-reason");
+  if (!mayChange || reasons === null || visit.type !== "consultation" || visit.outcome === null) return null;
   return (
-    <>
-      <RowButton
-        icon={ACTION_ICONS.pencil}
-        onClick={() => {
-          setChoosing(true);
-        }}
-      >
-        {kept === null ? copy.label : copy.change}
-      </RowButton>
-      {choosing && (
-        <FormDrawer
-          title={copy.label}
-          onClose={() => {
-            setChoosing(false);
-          }}
-        >
-          <Field label={copy.label} labelHidden error={boxError(copy.errors, failure, "lost_reason")}>
-            {(control) => (
-              <Select
-                {...control}
-                width="choice"
-                value={kept?.code ?? ""}
-                onChange={(event) => void set(event.target.value)}
-              >
-                <option value="">{visit.going_ahead === true ? copy.goingAhead : copy.notSaid}</option>
-                {choicesFor(reasons, kept).map((reason) => (
-                  <option key={reason.code} value={reason.code}>
-                    {reason.label}
-                  </option>
-                ))}
-              </Select>
-            )}
-          </Field>
-          <Refused failed={failure} errors={copy.errors} boxes={["lost_reason"]} />
-        </FormDrawer>
-      )}
-    </>
+    <RowButton
+      icon={ACTION_ICONS.pencil}
+      onClick={(event) => {
+        onOpen(event.currentTarget);
+      }}
+    >
+      {visit.lost_reason === null ? copy.label : copy.change}
+    </RowButton>
+  );
+}
+
+/** The panel the reason is chosen in. */
+export function LostReason({
+  visit,
+  reasons,
+  onChanged,
+  onClose,
+}: {
+  visit: ClientVisit;
+  reasons: readonly Reason[];
+  onChanged: () => void;
+  onClose: () => void;
+}) {
+  const [failure, setFailure] = useState<Failure | null>(null);
+  const kept = visit.lost_reason;
+
+  const [busy, once] = useOneAtATime();
+
+  const set = (code: string) =>
+    once(async () => {
+      setFailure(null);
+      const answer = await clientsApi.setLostReason(visit.id, { lost_reason: code === "" ? null : code });
+      if (answer.ok) onChanged();
+      else setFailure({ code: answer.code, fields: answer.fields });
+    });
+  return (
+    <FormDrawer title={copy.label} busy={busy} onClose={onClose}>
+      <Field label={copy.label} labelHidden error={boxError(copy.errors, failure, "lost_reason")}>
+        {(control) => (
+          <Select
+            {...control}
+            width="choice"
+            value={kept?.code ?? ""}
+            onChange={(event) => void set(event.target.value)}
+          >
+            <option value="">{visit.going_ahead === true ? copy.goingAhead : copy.notSaid}</option>
+            {choicesFor(reasons, kept).map((reason) => (
+              <option key={reason.code} value={reason.code}>
+                {reason.label}
+              </option>
+            ))}
+          </Select>
+        )}
+      </Field>
+      <Refused failed={failure} errors={copy.errors} boxes={["lost_reason"]} />
+    </FormDrawer>
   );
 }

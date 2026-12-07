@@ -43,6 +43,18 @@
   gap: var(--sp-8);
 }
 
+/* A day with none, or leave, said 8 px under the day's name as its visits are. */
+.section > p,
+.section > div > p:only-child {
+  padding: 0;
+}
+
+/* The day's visits being none, in the box they would be in. */
+.none {
+  border: var(--hairline) solid var(--ui-line);
+  background: var(--ui-raised);
+}
+
 .label {
   margin: 0;
   font-size: var(--fs-15);

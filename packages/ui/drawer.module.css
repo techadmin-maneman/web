@@ -111,6 +111,7 @@
     --form-inset: 0;
     --row-inset: calc(0 * var(--sp-20));
     --state-inset: 0;
+    --heads-top: 0;
     --setting-label-width: 40%;
 
     padding: var(--sp-16) var(--sp-20) var(--sp-20);

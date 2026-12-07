@@ -209,6 +209,8 @@
     --row-inset: var(--sp-20);
     /* How far in a panel's loading shape or failure stands (./states.module.css). */
     --state-inset: var(--sp-24);
+    /* Where a long table's heads stay as it scrolls: over the room above, where what scrolls has some (./Table.tsx). */
+    --heads-top: 0;
     /* A setting's label beside its box (./SettingRow.tsx), and a fact's name beside its value (./DescriptionList.tsx). */
     --setting-label-width: 40%;
     /* Settings' own menu (./SettingsLayout.tsx). */
@@ -254,6 +256,8 @@
     --segmented-track: var(--ui-tint);
     --segmented-weight: inherit;
     --segmented-pad: var(--sp-12);
+    /* What of a control's height its edge takes: none, so it stands a hairline past a button, unless the app levels them. */
+    --segmented-edge-room: calc(0 * var(--hairline));
     --segmented-on: var(--ui-raised);
     --segmented-on-edge: var(--ui-line);
     --segmented-on-text: var(--ui-text);

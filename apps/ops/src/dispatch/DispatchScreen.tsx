@@ -332,8 +332,8 @@ function useInHand(move: Move | null, choosing: boolean, rooms: Moving["rooms"])
 /** What is drawn of the board: what the search keeps of it, its days, and on a phone the one technician listed. */
 function useDrawn(data: ReturnType<typeof useBoard>, { query, find, kind }: ReturnType<typeof useAsked>) {
   const board = data.loaded.state === "loaded" ? data.loaded.value : null;
-  // While another week or city is read, a phone's list of technicians keeps the last one's.
-  const read = board ?? data.last;
+  // While another week or city is read, a phone's list of technicians keeps the last one's; one that failed has none.
+  const read = data.loaded.state === "failed" ? null : (board ?? data.last);
   const search = useSearch(read, find);
   const days = useDays(board, query.from);
   const technicians = usePhoneTechnicians(read?.technicians ?? [], search.rows, kind, days.day);

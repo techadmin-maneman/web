@@ -14,7 +14,8 @@ import { errorText } from "@maneman/web-kit/refusal";
 import { TextButton } from "@maneman/ui/TextLink";
 
 import { rupees } from "@maneman/web-kit/money";
-import { useState, type ReactNode } from "react";
+import { useOneAtATime } from "@maneman/ui/useOneAtATime";
+import { useState } from "react";
 import { type ClientVisit, type VisitDiscountCode } from "../api.ts";
 import { clients } from "../content.ts";
 import { FormActions } from "@maneman/ui/FormActions";
@@ -26,40 +27,12 @@ import { clientsApi } from "./clients-api.ts";
 
 const copy = clients.visits.code;
 
-type Step = "showing" | "entering" | "applying" | "removing";
+/** What ops have made of visits' codes since the page was read, by visit. */
+export type CodesSince = Readonly<Record<string, VisitDiscountCode | null>>;
 
-/** A visit's code with the way to take it off beside it, or the one the client asked for; nothing where there is none. */
-function CodeLines(props: {
-  code: VisitDiscountCode | null;
-  requested: string | null;
-  when: string;
-  mayRemove: boolean;
-  removing: boolean;
-  onRemove: () => void;
-}) {
-  const { code, requested } = props;
-  if (code === null)
-    return requested === null ? null : <span className={shared.closedLine}>{copy.requested(requested)}</span>;
-  const off = code.amount_off === null ? null : rupees(code.amount_off);
-  return (
-    <span className={styles.codeLine}>
-      <span>
-        {copy.applied(code.code, off)} · {copy.givenBy[code.given_by]}
-      </span>
-      {props.mayRemove && (
-        <TextButton
-          icon={ACTION_ICONS.x}
-          compact
-          aria-label={copy.removeLabel(props.when)}
-          disabled={props.removing}
-          onClick={props.onRemove}
-        >
-          {props.removing ? copy.removing : copy.remove}
-        </TextButton>
-      )}
-    </span>
-  );
-}
+/** The code a visit carries now; null where it has none. */
+export const codeOf = (visit: ClientVisit, since: CodesSince): VisitDiscountCode | null =>
+  visit.id in since ? (since[visit.id] ?? null) : visit.discount_code;
 
 /** A refusal in the console's words. */
 const said = (code: string): string => errorText(copy.errors, { code });
@@ -68,130 +41,114 @@ const said = (code: string): string => errorText(copy.errors, { code });
 export const takesACode = (visit: ClientVisit): boolean =>
   visit.price_open && visit.type !== null && visit.type !== "consultation";
 
-/** The panel a code is typed in: its box, and the two buttons. */
-function EnterCode(props: {
-  when: string;
-  typed: string;
-  failure: string | null;
-  busy: boolean;
-  onType: (typed: string) => void;
-  onApply: () => void;
-  onClose: () => void;
-}) {
+interface OnVisit {
+  readonly visit: ClientVisit;
+  readonly onCode: (code: VisitDiscountCode | null) => void;
+}
+
+/** A visit's code with the way to take it off beside it, or the one the client asked for; nothing where there is none. */
+export function CodeLines({ visit, code, onCode }: OnVisit & { readonly code: VisitDiscountCode | null }) {
+  const [failure, setFailure] = useState<string | null>(null);
+  const [removing, once] = useOneAtATime();
+  const mayRemove = useAccess().mayCall("POST /api/visits/{id}/discount-code/remove") && visit.price_open;
+  if (code === null) {
+    const requested = visit.requested_code;
+    return requested === null ? null : <span className={shared.closedLine}>{copy.requested(requested)}</span>;
+  }
+
+  const remove = () =>
+    once(async () => {
+      setFailure(null);
+      const answer = await clientsApi.removeVisitCode(visit.id);
+      if (answer.ok) onCode(null);
+      else setFailure(said(answer.code));
+    });
+  const off = code.amount_off === null ? null : rupees(code.amount_off);
   return (
-    <FormDrawer title={copy.drawerTitle(props.when)} onClose={props.onClose}>
+    <>
+      <span className={styles.codeLine}>
+        <span>
+          {copy.applied(code.code, off)} · {copy.givenBy[code.given_by]}
+        </span>
+        {mayRemove && (
+          <TextButton
+            icon={ACTION_ICONS.x}
+            compact
+            aria-label={copy.removeLabel(plainDate(visit.date))}
+            disabled={removing}
+            onClick={() => void remove()}
+          >
+            {removing ? copy.removing : copy.remove}
+          </TextButton>
+        )}
+      </span>
+      {failure !== null && <Refusal said={failure} />}
+    </>
+  );
+}
+
+/** The way to enter a code, where the visit takes one and has none. */
+export function EnterCodeButton(props: {
+  readonly visit: ClientVisit;
+  readonly code: VisitDiscountCode | null;
+  readonly onOpen: (from: HTMLElement) => void;
+}) {
+  const mayEnter = useAccess().mayCall("POST /api/visits/{id}/discount-code");
+  if (!mayEnter || props.code !== null || !takesACode(props.visit)) return null;
+  return (
+    <RowButton
+      icon={ACTION_ICONS.ticketPercent}
+      aria-label={copy.enterLabel(plainDate(props.visit.date))}
+      onClick={(event) => {
+        props.onOpen(event.currentTarget);
+      }}
+    >
+      {copy.enter}
+    </RowButton>
+  );
+}
+
+/** The panel a code is typed in, starting from the one the client asked for: its box, and the two buttons. */
+export function EnterCode({ visit, onCode, onClose }: OnVisit & { readonly onClose: () => void }) {
+  const [typed, setTyped] = useState(visit.requested_code ?? "");
+  const [failure, setFailure] = useState<string | null>(null);
+  const [busy, once] = useOneAtATime();
+  const apply = () =>
+    once(async () => {
+      setFailure(null);
+      const answer = await clientsApi.enterVisitCode(visit.id, typed.trim());
+      if (answer.ok) {
+        onCode(answer.body);
+        onClose();
+      } else setFailure(said(answer.code));
+    });
+  return (
+    <FormDrawer title={copy.drawerTitle(plainDate(visit.date))} busy={busy} onClose={onClose}>
       <form
         onSubmit={(event) => {
           event.preventDefault();
-          props.onApply();
+          void apply();
         }}
       >
-        <Field label={copy.label} error={props.failure} announce>
+        <Field label={copy.label} error={failure} announce>
           {(control) => (
             <TextInput
               {...control}
               className={styles.codeInput}
               autoCapitalize="characters"
-              value={props.typed}
+              value={typed}
               onChange={(event) => {
-                props.onType(event.target.value);
+                setTyped(event.target.value);
+                setFailure(null);
               }}
             />
           )}
         </Field>
         <FormActions>
-          <SubmitButton disabled={props.typed.trim() === "" || props.busy}>
-            {props.busy ? copy.applying : copy.apply}
-          </SubmitButton>
-          <CancelButton disabled={props.busy} onClick={props.onClose} />
+          <SubmitButton disabled={typed.trim() === "" || busy}>{busy ? copy.applying : copy.apply}</SubmitButton>
+          <CancelButton disabled={busy} onClick={onClose} />
         </FormActions>
       </form>
     </FormDrawer>
   );
-}
-
-/** A visit's code as its row draws it: its lines, and the button that enters one with the panel it opens. */
-export function useVisitCode(visit: ClientVisit): { readonly lines: ReactNode; readonly enter: ReactNode } {
-  const [code, setCode] = useState<VisitDiscountCode | null>(visit.discount_code);
-  const [step, setStep] = useState<Step>("showing");
-  const [typed, setTyped] = useState("");
-  const [failure, setFailure] = useState<string | null>(null);
-  const access = useAccess();
-  const when = plainDate(visit.date);
-  const mayEnter = takesACode(visit) && access.mayCall("POST /api/visits/{id}/discount-code");
-  const mayRemove = visit.price_open && access.mayCall("POST /api/visits/{id}/discount-code/remove");
-
-  const apply = async () => {
-    setStep("applying");
-    const answer = await clientsApi.enterVisitCode(visit.id, typed.trim());
-    if (!answer.ok) {
-      setFailure(said(answer.code));
-      setStep("entering");
-      return;
-    }
-    setCode(answer.body);
-    setTyped("");
-    setStep("showing");
-  };
-
-  const remove = async () => {
-    setStep("removing");
-    const answer = await clientsApi.removeVisitCode(visit.id);
-    setStep("showing");
-    if (!answer.ok) {
-      setFailure(said(answer.code));
-      return;
-    }
-    setCode(null);
-  };
-
-  const requested = code === null ? visit.requested_code : null;
-  return {
-    lines: (
-      <>
-        <CodeLines
-          code={code}
-          requested={requested}
-          when={when}
-          mayRemove={mayRemove}
-          removing={step === "removing"}
-          onRemove={() => void remove()}
-        />
-        {failure !== null && step === "showing" && <Refusal said={failure} />}
-      </>
-    ),
-    enter: (
-      <>
-        {mayEnter && code === null && (
-          <RowButton
-            icon={ACTION_ICONS.ticketPercent}
-            aria-label={copy.enterLabel(when)}
-            onClick={() => {
-              setTyped(requested ?? "");
-              setStep("entering");
-            }}
-          >
-            {copy.enter}
-          </RowButton>
-        )}
-        {(step === "entering" || step === "applying") && (
-          <EnterCode
-            when={when}
-            typed={typed}
-            failure={failure}
-            busy={step === "applying"}
-            onType={(next) => {
-              setTyped(next);
-              setFailure(null);
-            }}
-            onApply={() => void apply()}
-            onClose={() => {
-              setStep("showing");
-              setFailure(null);
-            }}
-          />
-        )}
-      </>
-    ),
-  };
 }

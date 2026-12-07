@@ -23,6 +23,7 @@
   --action-text: var(--fs-14);
   --control-height: calc(var(--sp-32) + var(--sp-2));
   --control-text: var(--fs-14);
+  --segmented-edge-room: calc(2 * var(--hairline));
   --small-height: var(--sp-28);
   --small-text: var(--fs-14);
   --small-pad: var(--sp-12);
@@ -49,6 +50,7 @@
     --stat-min: var(--ops-tile-phone);
     --action-height: var(--tap);
     --control-height: var(--tap);
+    --segmented-edge-room: calc(0 * var(--hairline));
     --small-height: var(--tap);
     --compact-height: var(--tap);
     --field-height: var(--tap);

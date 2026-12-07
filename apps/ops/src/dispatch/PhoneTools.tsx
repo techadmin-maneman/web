@@ -1,6 +1,6 @@
 // What the board shows on a phone, over its visits (./DispatchScreen.tsx): the day or week on one row with Day or Week,
-// then three lists, the city, the kind of visit and the technician (the owner, 7 December 2026), where a desk has the
-// header's city, a chip for each kind and every technician's row.
+// then three lists, the city, the kind of visit and the technician, where a desk has the header's city, a chip for each
+// kind and every technician's row.
 
 import { ChoiceOptions, Field, Select, type Choice } from "@maneman/ui/Field";
 import { Toolbar } from "@maneman/ui/Toolbar";
@@ -14,7 +14,7 @@ import styles from "./phone.module.css";
 const KINDS: readonly Choice[] = BOARD_KINDS.map((kind) => [kind, dispatch.kinds[kind]]);
 
 interface Props {
-  /** The day or week and its steps, and Day or Week; null until the week is known, its row's room held. */
+  /** The day or week and its steps, and Day or Week; none until the week is known, its row's room held while it is read. */
   readonly controls: ReactNode;
   readonly kind: BoardKind;
   readonly onKind: (kind: BoardKind) => void;
@@ -30,7 +30,7 @@ interface Props {
 export function PhoneTools({ controls, kind, onKind, rows, shown, onTechnician, reading }: Props) {
   return (
     <div className={styles.tools}>
-      <div className={styles.when}>{controls}</div>
+      {(reading || Boolean(controls)) && <div className={styles.when}>{controls}</div>}
       <Toolbar label={dispatch.tools.label} className={styles.choices}>
         <CitySelect className={styles.choice} />
         <Field label={dispatch.kinds.label} labelHidden className={styles.kind}>

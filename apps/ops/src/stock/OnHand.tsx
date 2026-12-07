@@ -2,7 +2,7 @@
 // time, as it is picked: its figure, marked when it is low or out, the soonest of its lots to expire and when it was
 // last counted, each in a column of its own. With a handful of places, every place side by side as well.
 
-import { keptWhole } from "@maneman/web-kit/kept-whole";
+import { dotsKept, keptWhole } from "@maneman/web-kit/kept-whole";
 import { Badge } from "@maneman/ui/Badge";
 import { ToggleButton } from "@maneman/ui/ToggleButton";
 import { ChoiceOptions, Field, Select } from "@maneman/ui/Field";
@@ -135,7 +135,7 @@ function ToItems() {
 function ItemName({ consumable }: { consumable: Stock["consumables"][number] }) {
   return (
     <RowHead>
-      {keptWhole(consumable.name)}
+      {dotsKept(keptWhole(consumable.name))}
       {consumable.retired && <span className={styles.retired}>{copy.retired}</span>}
     </RowHead>
   );
@@ -225,7 +225,7 @@ function phoneRowOf(stock: Stock, place: string, year: number, consumable: Consu
   const word = state?.word ?? (enough ? copy.enough : null);
   return {
     key: consumable.code,
-    title: keptWhole(consumable.name),
+    title: dotsKept(keptWhole(consumable.name)),
     meta: [
       word === null ? null : amount,
       level === null ? null : copy.phone.reorderAt(copy.held(level, unit)),

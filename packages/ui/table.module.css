@@ -26,6 +26,11 @@
     table-layout: fixed;
   }
 
+  /* So a name longer than its column runs on beneath, not over the column beside it. */
+  .fixed tbody th[scope="row"] {
+    white-space: normal;
+  }
+
   .table th,
   .table td {
     height: var(--table-row-height);
@@ -52,7 +57,7 @@
      the names in the muted ink. The head stays in view as a long table scrolls under it. */
   .table thead th {
     position: sticky;
-    top: 0;
+    top: var(--heads-top);
     z-index: var(--z-sticky);
     height: var(--sp-40);
     background: var(--ui-ground);
