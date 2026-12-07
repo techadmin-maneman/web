@@ -45,9 +45,9 @@ test.describe(() => {
 });
 
 const ROUTES = [
-  { path: "/", title: "Mane Man — hair systems, fitted at your home across Delhi NCR" },
-  { path: "/try", title: "See your new look — Mane Man" },
-  { path: "/book", title: "Book a free consultation — Mane Man" },
+  { path: "/", title: "Hair systems, fitted at home in Gurgaon — Mane Man" },
+  { path: "/try", title: "Try on a hair system with one photo — Mane Man" },
+  { path: "/book", title: "Book a free home consultation — Mane Man" },
   { path: "/privacy", title: "Privacy — Mane Man" },
   { path: "/terms", title: "Terms — Mane Man" },
 ];

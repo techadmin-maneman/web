@@ -82,7 +82,7 @@ test("a guide tells search engines it is an article, dated, by the company, with
   const trail = data.find((block) => block["@type"] === "BreadcrumbList");
   expect(trail?.itemListElement).toHaveLength(3);
   await expect(page.locator('meta[property="og:type"]')).toHaveAttribute("content", "article");
-  await expect(page).toHaveTitle(`${first.title} — Mane Man`);
+  await expect(page).toHaveTitle(first.searchTitle ?? `${first.title} — Mane Man`);
 
   const related = page.getByRole("navigation", { name: guideCopy.guidesPage.related });
   await expect(related.getByRole("link", { name: second.title })).toHaveAttribute("href", `/guides/${second.slug}`);
@@ -103,6 +103,11 @@ test("each city has its full page, linked from /areas, its areas left for the Wo
   await cities.getByRole("link", { name: title }).click();
   await expect(page).toHaveURL(/\/areas\/gurgaon$/);
   await expect(page).toHaveTitle(guideCopy.cityPage.pageTitle.replace("{city}", city));
+  // A search may call the city by its other name.
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute(
+    "content",
+    guideCopy.cityPage.description.replace("{searchCity}", "Gurgaon (Gurugram)"),
+  );
   await expect(page.getByText(guideCopy.cityPage.area.replace("{city}", city), { exact: true })).toBeVisible();
   // Built hidden and empty: the Worker lists the areas served there, and shows them.
   const areas = page.locator(`[data-city-areas="${city}"]`);
@@ -122,6 +127,10 @@ test("gives a city with no footage of its own the home page's hero, naming it, a
   page,
 }) => {
   await page.goto("/areas/noida");
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute(
+    "content",
+    guideCopy.cityPage.description.replace("{searchCity}", "Noida"),
+  );
   await expect(page.getByText(guideCopy.cityPage.area.replace("{city}", "Noida"), { exact: true })).toBeVisible();
   await expect(page.locator("[data-hero-video]")).toHaveAttribute("data-phone-film", /fit-film-phone/);
   await expect(page.locator('[data-section="films"]')).toHaveCount(0);

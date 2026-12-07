@@ -14,7 +14,7 @@ import GuaranteeFounder from "../../components/home/GuaranteeFounder.astro";
 import Hero from "../../components/home/Hero.astro";
 import HowItWorks from "../../components/home/HowItWorks.astro";
 import TryOnTeaser from "../../components/home/TryOnTeaser.astro";
-import { areasPage, cityPage, guidesPage } from "../../content/guides.ts";
+import { areasPage, cityOtherNames, cityPage, guidesPage } from "../../content/guides.ts";
 import { cityMedia, founderFilm } from "../../content/site.ts";
 import Site from "../../layouts/Site.astro";
 import { isShown } from "../../lib/build.ts";
@@ -33,7 +33,9 @@ interface Props {
 }
 
 const { city } = Astro.props;
-const words = (text: string) => fill(text, { city });
+const otherName = cityOtherNames[city];
+const searchCity = otherName === undefined ? city : `${city} (${otherName})`;
+const words = (text: string) => fill(text, { city, searchCity });
 const media = cityMedia[city];
 const trail = [
   { name: guidesPage.home, path: "/" },

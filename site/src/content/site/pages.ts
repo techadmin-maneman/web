@@ -1,7 +1,7 @@
 // The other pages: /book, the stop page, the page not found, and each page's title and description.
 
 import { plainSpaces } from "@maneman/web-kit/kept-whole";
-import { capitalised, serviceArea, visitLength } from "../service.ts";
+import { capitalised, visitLength } from "../service.ts";
 import { tryOnTeaser } from "./home.ts";
 
 /** What /book says once the code entered no longer proves the number, said the same in both places. */
@@ -102,9 +102,10 @@ export const stopMessages = {
 };
 
 export const pageTitles = {
-  home: `Mane Man — hair systems, fitted at your home across ${serviceArea}`,
-  tryOn: "See your new look — Mane Man",
-  book: "Book a free consultation — Mane Man",
+  // Gurgaon, the one city ops serve; the next city goes here when it opens.
+  home: "Hair systems, fitted at home in Gurgaon — Mane Man",
+  tryOn: "Try on a hair system with one photo — Mane Man",
+  book: "Book a free home consultation — Mane Man",
   privacy: "Privacy — Mane Man",
   terms: "Terms — Mane Man",
   aftercare: "Aftercare — Mane Man",
@@ -119,10 +120,12 @@ export const pageTitles = {
 /** Each page's description, for search results and shared links: plain spaces, as it leaves the page. */
 export const pageDescriptions = {
   home: plainSpaces(
-    `Hair systems in 100% real human hair, fitted at your home across ${serviceArea}. The consultation is free.`,
+    "Non-surgical hair replacement in Gurgaon (Gurugram). A hair system in 100% real human hair, fitted at your home by a trained technician. Free consultation.",
   ),
-  tryOn: plainSpaces(tryOnTeaser.body),
-  book: plainSpaces(booking.intro.join(" ")),
+  tryOn: plainSpaces(`See a hair system on your own photo before you book. ${tryOnTeaser.body} No visit needed.`),
+  book: plainSpaces(
+    `A free consultation at home in Gurgaon, ${visitLength.consultation} long. A technician measures, colour-matches and maps the hairline. You owe nothing if it isn’t for you.`,
+  ),
   privacy: "What Mane Man keeps about you, who processes it, how long it is kept, and how to have it erased.",
   terms: "The terms of Mane Man’s hair system service.",
   aftercare: "How to look after a Mane Man hair system between visits, and what the fitting guarantee asks of you.",

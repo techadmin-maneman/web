@@ -240,14 +240,14 @@ describe("content", () => {
     expect(said).not.toMatch(/\b(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|twelve)\b[^.]*\bmonths?\b/i);
   });
 
-  // The site serves Delhi NCR, and the landing said Gurgaon. The wording is still open
-  // (open point 14); until then every page says what the home page does.
-  it("names one service area on every page", () => {
+  // The pages say Delhi NCR, and the landing said Gurgaon. The wording is still open (open point 14); until then
+  // every page says the same. Search results name the city ops serve.
+  it("names one service area on every page, and the city served in search results", () => {
     const pages = JSON.stringify(site) + JSON.stringify(referral);
     expect(pages).not.toContain("Gurgaon only");
     expect(site.footer.area).toBe("Delhi NCR · home service only");
-    expect(site.pageTitles.home).toContain("across Delhi NCR");
-    expect(site.pageDescriptions.home).toContain("across Delhi NCR");
+    expect(site.pageTitles.home).toContain("in Gurgaon");
+    expect(site.pageDescriptions.home).toContain("Gurgaon (Gurugram)");
     expect(referral.waitlist.body).toBe("Delhi NCR only, for now.");
     expect(referral.preview.description).toMatch(/^Home-fitted hair systems across Delhi NCR\./);
   });
@@ -283,7 +283,7 @@ describe("the second copy round", () => {
   it("calls the hair 100% real human hair in the hero, and claims nowhere that it is undetectable", () => {
     expect(site.hero.sequence).toContain("100% real human hair.");
     expect(pages).not.toMatch(/undetectable/i);
-    expect(site.pageDescriptions.home).toMatch(/^Hair systems in 100% real human hair/);
+    expect(site.pageDescriptions.home).toContain("100% real human hair");
     expect(referral.arrival.title).toBe("A hair system, fitted at home. The consultation is free.");
   });
 
@@ -296,7 +296,9 @@ describe("the second copy round", () => {
   // /book and its search snippet opened "He measures your scalp", with nobody for "He" to be.
   it("names who comes on /book and in the try-on before anything is said of them", () => {
     expect(plain(site.booking.intro[0] ?? "")).toMatch(/^In just 60 minutes, a specialist measures/);
-    expect(site.pageDescriptions.book).toBe(plain(site.booking.intro.join(" ")));
+    expect(site.pageDescriptions.book).toMatch(
+      /^A free consultation at home in Gurgaon, 60 minutes long\. A technician measures/,
+    );
     expect(JSON.stringify(site.tryOn)).not.toMatch(/\bHe\b/);
   });
 

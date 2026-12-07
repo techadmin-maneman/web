@@ -104,7 +104,7 @@ describe("the site Worker at /r/:code", () => {
   // A code we do not know is headed as /book is, so its tab does not say there is an invite.
   it("titles a code we do not know as the booking page", async () => {
     const page = await open(() => Response.json(UNKNOWN));
-    expect(page.title).toBe("Book a free consultation — Mane Man");
+    expect(page.title).toBe("Book a free home consultation — Mane Man");
     expect(page.description).not.toContain("service visits");
   });
 
