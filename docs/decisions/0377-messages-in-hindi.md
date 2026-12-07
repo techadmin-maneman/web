@@ -29,5 +29,6 @@ Someone could choose Hindi from the WhatsApp menu ([0375](0375-the-whatsapp-menu
 
 ## Consequences
 
-- Someone who changes their number is messaged in English until they choose a language from the new one.
+- Someone who changes their number is messaged in English from then on: the menu, where a language is chosen, is only for
+  people who have not booked.
 - Changed Hindi words are approved again, as changed English ones are.

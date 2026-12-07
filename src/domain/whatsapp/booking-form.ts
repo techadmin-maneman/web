@@ -5,7 +5,7 @@
 
 import { z } from "zod";
 import { isPersonName } from "@maneman/web-kit/names";
-import { WHATSAPP_FORM_NOTICES } from "../../config/notices.ts";
+import { WHATSAPP_FORM_NOTICES } from "../../config/notices-in-whatsapp.ts";
 import { FORM_MARK, FORM_WORDS, type BookingScreen } from "../../config/whatsapp-forms.ts";
 import { indiaDate, indiaInstant } from "../../lib/india-time.ts";
 import {
@@ -29,18 +29,16 @@ import { loadSlotSchedule } from "../booking/slot-times.ts";
 import { pincodeOf, takesNewClientsOn, type Pincode } from "../clients/service-area.ts";
 import type { AlertOnce } from "../platform/alerts.ts";
 import { readOpsInputs } from "../platform/ops-settings.ts";
-import type { FormHolder } from "./booking-form-token.ts";
+import { FormText, withError, type FormAnswer, type OncePerPress } from "./form-answer.ts";
+import type { FormHolder } from "./form-token.ts";
 
-/** What the form shows next: a screen with what it fills in, or nothing more, once it is done. */
-export interface FormAnswer {
-  readonly screen: BookingScreen | "SUCCESS";
-  readonly data: Readonly<Record<string, unknown>>;
-}
+/** What the form shows next: one of its screens, or nothing more, once it is done. */
+type BookingAnswer = FormAnswer<BookingScreen | "SUCCESS">;
 
-/** What a press that books or lists came to: done, and whether it booked a visit; or the screen that says why not. */
+/** What a press that books or lists came to: done, the visit it booked named; or the screen that says why not. */
 type FormOutcome =
-  | { readonly ok: true; readonly body: { readonly visit: boolean } }
-  | { readonly ok: false; readonly answer: FormAnswer };
+  | { readonly ok: true; readonly body: { readonly visit: string | null } }
+  | { readonly ok: false; readonly answer: BookingAnswer };
 
 export interface BookingFormContext {
   /** The request, as the site's booking takes one. */
@@ -50,44 +48,31 @@ export interface BookingFormContext {
   readonly alertOnce: AlertOnce;
   /** The one visit's fit is paid for in the app before it starts (docs/decisions/0358-the-fit-is-paid-before-it-starts.md). */
   readonly paysInApp: boolean;
-  /**
-   * Runs the work once, however often the same press comes; `again` where an earlier press did it. Null while the first
-   * is still at it.
-   */
-  readonly once: (
-    asked: object,
-    work: () => Promise<FormOutcome>,
-  ) => Promise<{ readonly outcome: FormOutcome; readonly again: boolean } | null>;
+  readonly once: OncePerPress<FormOutcome>;
   /** Says something in the chat. */
   readonly say: (text: string) => Promise<void>;
 }
 
-/** What a field holds: words, or, for a number's field, a number; a field left empty may not come at all. */
-const Text = z
-  .union([z.string(), z.number()])
-  .nullish()
-  .transform((value) => String(value ?? ""))
-  .pipe(z.string().trim().max(300));
-const Area = { pincode: Text, name: Text };
+const Area = { pincode: FormText, name: FormText };
 /** Once the first screen has checked the pincode. */
-const Place = { ...Area, pincode: Text.pipe(z.string().regex(PINCODE)) };
-const Choice = { ...Place, plan: z.enum(PLANS), date: Text };
-const Visit = { ...Choice, time: Text };
+const Place = { ...Area, pincode: FormText.pipe(z.string().regex(PINCODE)) };
+const Choice = { ...Place, plan: z.enum(PLANS), date: FormText };
+const Visit = { ...Choice, time: FormText };
 const Address = {
   ...Visit,
   // Checked when the visit was chosen, and read as a date and a time from here on.
   date: z.iso.date(),
   time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
-  flat: Text,
-  building: Text,
-  locality: Text,
-  landmark: Text,
+  flat: FormText,
+  building: FormText,
+  locality: FormText,
+  landmark: FormText,
 };
 
 /** A press, as the form sends it (scripts/lib/booking-form.ts). */
 export const Asked = z.discriminatedUnion("step", [
   z.object({ step: z.literal("area"), ...Area }),
-  z.object({ step: z.literal("waitlist"), ...Place, typed: Text }),
+  z.object({ step: z.literal("waitlist"), ...Place, typed: FormText }),
   z.object({ step: z.literal("plan"), ...Choice }),
   z.object({ step: z.literal("date"), ...Choice }),
   z.object({ step: z.literal("visit"), ...Visit }),
@@ -98,10 +83,7 @@ type Asked = z.infer<typeof Asked>;
 type Of<Step extends Asked["step"]> = Extract<Asked, { step: Step }>;
 
 /** The form as it opens. */
-export const formOpens = (name: string): FormAnswer => ({ screen: "AREA", data: { name } });
-
-const withError = (answer: FormAnswer, error: string | null): FormAnswer =>
-  error === null ? answer : { ...answer, data: { ...answer.data, error_message: error } };
+export const bookingFormOpens = (name: string): BookingAnswer => ({ screen: "AREA", data: { name } });
 
 const wordsOf = (context: BookingFormContext) => FORM_WORDS[context.holder.language];
 
@@ -125,9 +107,9 @@ async function placeAt({ form: { db, now } }: BookingFormContext, pincode: strin
   return { place, takesNew: takesNewClientsOn(place, indiaDate(now)) };
 }
 
-/** That no one new may book at a pincode, as the form says it; null where they may. */
-const notThere = (context: BookingFormContext, { place, takesNew }: Awaited<ReturnType<typeof placeAt>>) =>
-  takesNew ? null : notThereWords(place?.area ?? null, context.holder.language);
+/** That no one new may book at the pincode any more, as the form says it; null where they may. */
+const notThere = (context: BookingFormContext, { takesNew }: { readonly takesNew: boolean }): string | null =>
+  takesNew ? null : wordsOf(context).area.gone;
 
 /** What may be booked at a pincode in the fortnight, ops told where no consultation is left. */
 async function offerAt(context: BookingFormContext, pincode: string) {
@@ -153,7 +135,7 @@ function visitScreen(
   context: BookingFormContext,
   days: Readonly<Record<Plan, OpenDays>>,
   asked: { readonly name: string; readonly plan: Plan; readonly date: string },
-): FormAnswer {
+): BookingAnswer {
   const offered = leftIn(days);
   const plan = offered.includes(asked.plan) ? asked.plan : (offered[0] ?? asked.plan);
   const all = days[plan];
@@ -172,7 +154,7 @@ function visitScreen(
 }
 
 /** The screen of a pincode where no one new may book yet. */
-const offScreen = (context: BookingFormContext, place: Pincode | null, name: string): FormAnswer => ({
+const offScreen = (context: BookingFormContext, place: Pincode | null, name: string): BookingAnswer => ({
   screen: "OFF",
   data: {
     heading: notThereWords(place?.area ?? null, context.holder.language),
@@ -182,13 +164,13 @@ const offScreen = (context: BookingFormContext, place: Pincode | null, name: str
 });
 
 /** The pincode: on to the visit, or to the list where we do not come yet. */
-async function takeArea(context: BookingFormContext, asked: Of<"area">): Promise<FormAnswer> {
+async function takeArea(context: BookingFormContext, asked: Of<"area">): Promise<BookingAnswer> {
   const words = wordsOf(context);
-  if (!PINCODE.test(asked.pincode)) return withError(formOpens(asked.name), words.area.invalid);
+  if (!PINCODE.test(asked.pincode)) return withError(bookingFormOpens(asked.name), words.area.invalid);
   const { place, takesNew } = await placeAt(context, asked.pincode);
   if (!takesNew) return offScreen(context, place, asked.name);
   const { days } = await offerAt(context, asked.pincode);
-  if (leftIn(days).length === 0) return withError(formOpens(asked.name), words.visit.full);
+  if (leftIn(days).length === 0) return withError(bookingFormOpens(asked.name), words.visit.full);
   return visitScreen(context, days, { name: asked.name, plan: "consultation", date: "" });
 }
 
@@ -207,13 +189,13 @@ function choiceProblem(
 }
 
 /** What to book, or the day, picked: that day's times. */
-async function takeChoice(context: BookingFormContext, asked: Of<"plan" | "date">): Promise<FormAnswer> {
+async function takeChoice(context: BookingFormContext, asked: Of<"plan" | "date">): Promise<BookingAnswer> {
   const offer = await offerAt(context, asked.pincode);
   return withError(visitScreen(context, offer.days, asked), choiceProblem(context, offer, asked));
 }
 
 /** The visit chosen: on to the address, where its time is still open. */
-async function takeVisit(context: BookingFormContext, asked: Of<"visit">): Promise<FormAnswer> {
+async function takeVisit(context: BookingFormContext, asked: Of<"visit">): Promise<BookingAnswer> {
   const { visit } = wordsOf(context);
   const offer = await offerAt(context, asked.pincode);
   const problem = choiceProblem(context, offer, asked);
@@ -235,7 +217,7 @@ function addressProblem(context: BookingFormContext, asked: Of<"address" | "book
 }
 
 /** The last screen: the visit, when and where, and its button. */
-async function checkScreen(context: BookingFormContext, asked: Of<"address" | "book">): Promise<FormAnswer> {
+async function checkScreen(context: BookingFormContext, asked: Of<"address" | "book">): Promise<BookingAnswer> {
   const { db, now } = context.form;
   const { language } = context.holder;
   const [place, inputs] = await Promise.all([pincodeOf(db, asked.pincode), readOpsInputs(db, now)]);
@@ -250,41 +232,55 @@ async function checkScreen(context: BookingFormContext, asked: Of<"address" | "b
 }
 
 /** The address: on to the last screen. */
-async function takeAddress(context: BookingFormContext, asked: Of<"address">): Promise<FormAnswer> {
+async function takeAddress(context: BookingFormContext, asked: Of<"address">): Promise<BookingAnswer> {
   const problem = addressProblem(context, asked);
-  if (problem !== null) return withError({ screen: "ADDRESS", data: { name: asked.name } }, problem);
-  return checkScreen(context, asked);
+  const stays: BookingAnswer = { screen: "ADDRESS", data: { name: asked.name } };
+  return problem === null ? checkScreen(context, asked) : withError(stays, problem);
 }
 
-const done = (visit: boolean): FormOutcome => ({ ok: true, body: { visit } });
+const LISTED: FormOutcome = { ok: true, body: { visit: null } };
+const booked = (): FormOutcome => ({ ok: true, body: { visit: crypto.randomUUID() } });
 
 /** The form is done, and WhatsApp closes it. */
-const closes = (context: BookingFormContext): FormAnswer => ({
+const closes = (context: BookingFormContext): BookingAnswer => ({
   screen: "SUCCESS",
   data: { extension_message_response: { params: { flow_token: context.token, [FORM_MARK]: "booking" } } },
 });
 
-/** Whether the number has a consultation still to come. */
-async function isBooked({ form: { db, now }, holder }: BookingFormContext): Promise<boolean> {
-  const personId = await personWithMobile(db, holder.mobileE164);
-  return personId !== null && (await liveVisitOf(db, personId, { type: "consultation", now })) !== null;
+/** Whether the number's consultation is still at the time asked for. */
+async function isBookedAt(context: BookingFormContext, asked: Of<"book">): Promise<boolean> {
+  const { db, now } = context.form;
+  const personId = await personWithMobile(db, context.holder.mobileE164);
+  const visit = personId === null ? null : await liveVisitOf(db, personId, { type: "consultation", now });
+  return visit?.startsAt?.getTime() === indiaInstant(asked.date, asked.time).getTime();
 }
 
 /**
- * Runs what books or lists, once, and answers with what it came to. The same press runs again where the visit it booked
- * has been cancelled since.
+ * Runs what books or lists, once. The same press runs once more where the visit an earlier one booked, named `after`,
+ * has been moved or cancelled since.
  */
+async function runOnce(
+  context: BookingFormContext,
+  asked: Of<"book" | "waitlist">,
+  work: () => Promise<FormOutcome>,
+  after: string | null = null,
+): ReturnType<BookingFormContext["once"]> {
+  const run = await context.once({ ...asked, after }, work);
+  const earlier = run?.again === true && run.outcome.ok ? run.outcome.body.visit : null;
+  if (earlier === null || asked.step === "waitlist" || (await isBookedAt(context, asked))) return run;
+  return runOnce(context, asked, work, earlier);
+}
+
+/** Runs what books or lists, and answers with what it came to. */
 async function finish(
   context: BookingFormContext,
   asked: Of<"book" | "waitlist">,
-  stays: (error: string) => Promise<FormAnswer>,
+  stays: (error: string) => Promise<BookingAnswer>,
   work: () => Promise<FormOutcome>,
-): Promise<FormAnswer> {
-  const run = await context.once(asked, work);
+): Promise<BookingAnswer> {
+  const run = await runOnce(context, asked, work);
   if (run === null) return stays(wordsOf(context).failed);
-  const cancelled = run.again && run.outcome.ok && run.outcome.body.visit && !(await isBooked(context));
-  const outcome = cancelled ? await work() : run.outcome;
-  return outcome.ok ? closes(context) : outcome.answer;
+  return run.outcome.ok ? closes(context) : run.outcome.answer;
 }
 
 /** The booking, in the window its time falls in. */
@@ -333,31 +329,32 @@ async function book(context: BookingFormContext, asked: Of<"book">): Promise<Boo
 const GONE: readonly string[] = ["taken", "not_bookable", "no_product", "invalid_request"];
 
 /** All of it checked, and Book pressed. */
-async function takeBooking(context: BookingFormContext, asked: Of<"book">): Promise<FormAnswer> {
+async function takeBooking(context: BookingFormContext, asked: Of<"book">): Promise<BookingAnswer> {
   const words = wordsOf(context);
   const problem = addressProblem(context, asked);
   const stays = async (error: string) => withError(await checkScreen(context, asked), error);
   if (problem !== null) return stays(problem);
   return finish(context, asked, stays, async () => {
-    const booked = await book(context, asked);
-    if (booked.ok && booked.state === "not_booked") {
+    const made = await book(context, asked);
+    if (made.ok && made.state === "not_booked") {
       const { arrival } = (await readOpsInputs(context.form.db, context.form.now)).bookingRules;
-      const why = notBookedWords(booked.reason, booked.consultation, arrival, context.holder.language);
+      const why = notBookedWords(made.reason, made.consultation, arrival, context.holder.language);
       return { ok: false, answer: await stays(why) };
     }
-    if (booked.ok) {
-      if (booked.state === "requested") await context.say(words.requested);
-      return done(booked.state !== "requested");
+    if (made.ok) {
+      if (made.state === "booked") return booked();
+      await context.say(words.requested);
+      return LISTED;
     }
-    if (booked.code === "rate_limited") return { ok: false, answer: await stays(words.tooMany) };
-    if (!GONE.includes(booked.code)) return { ok: false, answer: await stays(words.failed) };
+    if (made.code === "rate_limited") return { ok: false, answer: await stays(words.tooMany) };
+    if (!GONE.includes(made.code)) return { ok: false, answer: await stays(words.failed) };
     const gone = notThere(context, await placeAt(context, asked.pincode)) ?? words.check.taken;
     return { ok: false, answer: await stays(gone) };
   });
 }
 
 /** Tell me when you are, pressed where we do not come yet. */
-async function takeWaitlist(context: BookingFormContext, asked: Of<"waitlist">): Promise<FormAnswer> {
+async function takeWaitlist(context: BookingFormContext, asked: Of<"waitlist">): Promise<BookingAnswer> {
   const words = wordsOf(context);
   const { form, holder } = context;
   const { place } = await placeAt(context, asked.pincode);
@@ -378,13 +375,13 @@ async function takeWaitlist(context: BookingFormContext, asked: Of<"waitlist">):
       source: "whatsapp_booking",
       notices: WHATSAPP_FORM_NOTICES[holder.language].waitlist,
     });
-    if (listed.ok) return done(false);
+    if (listed.ok) return LISTED;
     return { ok: false, answer: await stays(listed.code === "rate_limited" ? words.tooMany : words.failed) };
   });
 }
 
 /** Answers a press in the form; null for one that cannot be read. */
-export async function answerBookingForm(context: BookingFormContext, pressed: unknown): Promise<FormAnswer | null> {
+export async function answerBookingForm(context: BookingFormContext, pressed: unknown): Promise<BookingAnswer | null> {
   const { data: asked } = Asked.safeParse(pressed);
   if (asked === undefined) return null;
   switch (asked.step) {

@@ -27,6 +27,10 @@ export const webhookRefusedKey = (hook: Webhook): string => `webhook_refused:${h
 export const CHECKOUT_FAILING_KEY = "checkout_failing";
 /** Clients whose Checkout did not load within a quarter of an hour before ops are told: one is a client's own signal. */
 export const CHECKOUT_FAILING_AFTER = 3;
+/** Cloudflare Images failing on the photographs sent in WhatsApp's try-on form, so nobody there gets a look. */
+export const LOOK_PHOTOS_FAILING_KEY = "look_photos_failing";
+/** Photographs it failed on in a row before we are told: one can be a spoilt file, three are Images. */
+export const LOOK_PHOTOS_FAILING_AFTER = 3;
 /** A Razorpay event that keeps failing to apply, from its second try. */
 export const razorpayEventFailingKey = (eventId: string): string => `razorpay_event_failing:${eventId}`;
 /** No try-on can run: YouCam refuses the key, or is out of units. */

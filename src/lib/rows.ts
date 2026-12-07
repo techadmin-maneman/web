@@ -2213,6 +2213,7 @@ export interface Rows {
     readonly ga_session_id: string | null;
     readonly gate_notice: string | null;
     readonly ad_consent: string | null;
+    readonly whatsapp_language: string | null;
   };
   readonly tryon_sessions: {
     readonly id: string;

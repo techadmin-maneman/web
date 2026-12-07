@@ -37,11 +37,36 @@ describe("where a consent was given", () => {
 
 // A person who replied "stop" kept getting messages.
 describe("a WhatsApp reply that asks us to stop", () => {
-  it.each(["STOP", "stop", "Stop.", " STOP! ", "stop all", "Unsubscribe"])("is %j", (text) => {
+  it.each([
+    "STOP",
+    "stop",
+    "Stop.",
+    " STOP! ",
+    "stop all",
+    "Unsubscribe",
+    "बंद करें",
+    "बंद करें।",
+    "बन्द करें",
+    "बंद करो 🙏",
+    "बंद करो ❤️",
+    "ये मैसेज बंद करें",
+    "स्टॉप!",
+  ])("is %j", (text) => {
     expect(isStopReply(text)).toBe(true);
   });
 
-  it.each(["Please stop by at 5", "Don't stop", "stopped", "", "OK"])("is not %j", (text) => {
+  it.each([
+    "Please stop by at 5",
+    "Don't stop",
+    "stopped",
+    "",
+    "OK",
+    "Booking बंद करें",
+    "9 AM visit बंद करें",
+    "12 बंद करो",
+    "बुकिंग बंद करें",
+    "बंद मत करो",
+  ])("is not %j", (text) => {
     expect(isStopReply(text)).toBe(false);
   });
 });

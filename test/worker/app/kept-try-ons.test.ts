@@ -54,7 +54,8 @@ async function sweepNow(): Promise<void> {
     RENDER_QUEUE: fakeQueue(),
     MESSAGE_QUEUE: fakeQueue(),
   };
-  await sweep(bindings, fakeDependencies(), createLogger(), { budget: createCallBudget(Infinity) });
+  const config = { settings: LOCAL_SETTINGS };
+  await sweep(bindings, fakeDependencies(), createLogger(), { budget: createCallBudget(Infinity), config });
 }
 
 /** A try-on whose photograph, small copy and look are in their buckets, as the site and the render left them. */

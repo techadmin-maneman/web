@@ -18,7 +18,7 @@ import { MAX_COPY_BYTES, MAX_UPLOAD_BYTES, TRYON_UPLOAD_LINK_TTL_MS } from "../.
 import { withinCeiling } from "../../domain/platform/ceilings.ts";
 import { takeOne } from "../../domain/sign-in/rate-limit.ts";
 import { loadJob } from "../../domain/try-on/tryon.ts";
-import { cappedBody } from "../../http/capped-body.ts";
+import { cappedBody } from "../../lib/capped-body.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
 import { lookCookieJob } from "../../http/look-cookie.ts";
 import { checkTurnstile, visitorOf } from "../../http/visitor.ts";

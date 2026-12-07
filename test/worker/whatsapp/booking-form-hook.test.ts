@@ -98,6 +98,13 @@ describe("the forms' endpoint", () => {
     }
   });
 
+  it("opens the try-on's again the same way, asking for a name", async () => {
+    for (const action of ["INIT", "BACK"]) {
+      const answer = await says(lock, { action, flow_token: await tokenFor({ form: "look" }) });
+      expect(answer).toEqual({ status: 200, said: { screen: "PHOTO", data: { name: "", ask_name: true } } });
+    }
+  });
+
   it("keeps the number and what is filled in out of the log", async () => {
     const data = { step: "area", pincode: "110001", name: "Karan Bhatia" };
     await says(lock, { action: "data_exchange", flow_token: await tokenFor(), data });

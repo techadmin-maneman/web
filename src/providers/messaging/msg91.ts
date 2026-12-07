@@ -160,16 +160,25 @@ export function createMsg91Messaging(settings: Msg91Settings, deps: VendorFetchD
   };
 }
 
+/** Nothing said of a send MSG91 may have taken. */
+const UNCONFIRMED: SendResult = {
+  ok: false,
+  transient: false,
+  unconfirmed: true,
+  detail: "no reply in time: delivery unconfirmed",
+};
+
 /** What MSG91's answer to a send means. */
 async function resultOf(response: Response | VendorUnreachable): Promise<SendResult> {
   // No answer in time: MSG91 may have taken it, and sending again would send it twice.
-  if (response instanceof VendorUnreachable && response.timedOut) {
-    return { ok: false, transient: false, detail: "no reply in time: delivery unconfirmed" };
-  }
+  if (response instanceof VendorUnreachable && response.timedOut) return UNCONFIRMED;
   if (response instanceof VendorUnreachable) {
     return { ok: false, transient: true, detail: `unreachable: ${response.reason}` };
   }
-  const reply = jsonOf(await response.text());
+  const body = await response.text().catch(() => null);
+  // Taken, but its answer stopped short, so sending again may send it twice.
+  if (body === null && response.ok) return UNCONFIRMED;
+  const reply = jsonOf(body ?? "");
   if (response.ok && Accepted.safeParse(reply).success) return { ok: true, providerMessageId: requestIdOf(reply) };
   return refusal(response.status, reply);
 }

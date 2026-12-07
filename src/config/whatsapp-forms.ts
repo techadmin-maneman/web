@@ -22,11 +22,12 @@ export const BOOKING_FORMS: Readonly<Record<EnvironmentName, Readonly<Record<Cha
   production: null,
 };
 
-/** What a WhatsApp form needs: our half of its lock, and the secret WhatsApp signs each request with. */
+/** What our forms inside WhatsApp need: our half of their lock, the secret WhatsApp signs each request with, and their IDs. */
 export interface WhatsappFormSettings {
   readonly privateKey: string;
   readonly appSecret: string;
   readonly booking: Readonly<Record<ChatLanguage, string>> | null;
+  readonly look: Readonly<Record<ChatLanguage, string>> | null;
 }
 
 /** A finished form's answer carries this, so the chat's own report of it is told from a message. */
@@ -40,6 +41,8 @@ interface FormWords {
     readonly pincode: string;
     readonly check: string;
     readonly invalid: string;
+    /** Further on, where we have since stopped coming to the pincode. */
+    readonly gone: string;
   };
   readonly off: {
     /** "{area}" is the area's name. */
@@ -113,6 +116,7 @@ export const FORM_WORDS: Readonly<Record<ChatLanguage, FormWords>> = {
       pincode: "Pincode",
       check: "Check",
       invalid: "That isn’t a 6-digit Indian pincode.",
+      gone: "We don’t come to this pincode yet. Go back and try another.",
     },
     off: {
       heading: "We’re not in {area} yet",
@@ -176,6 +180,7 @@ export const FORM_WORDS: Readonly<Record<ChatLanguage, FormWords>> = {
       pincode: "पिनकोड",
       check: "चेक करें",
       invalid: "यह 6 अंकों का भारतीय पिनकोड नहीं है।",
+      gone: "हम अभी इस पिनकोड पर नहीं आते। पीछे जाकर दूसरा डालें।",
     },
     off: {
       heading: "हम अभी {area} में नहीं हैं",

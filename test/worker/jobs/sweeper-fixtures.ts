@@ -3,7 +3,7 @@
 import { env } from "cloudflare:workers";
 import { createCallBudget } from "../../../src/lib/call-budget.ts";
 import { type SweepEnv } from "../../../src/scheduled/sweeper.ts";
-import { NOW, fakeQueue } from "../helpers.ts";
+import { LOCAL_SETTINGS, NOW, fakeQueue } from "../helpers.ts";
 
 export const minutesAgo = (minutes: number) => new Date(NOW.getTime() - minutes * 60_000).toISOString();
 
@@ -23,4 +23,4 @@ export function sweepEnv() {
   return { bindings, queues };
 }
 
-export const OPTIONS = { budget: createCallBudget(Infinity) };
+export const OPTIONS = { budget: createCallBudget(Infinity), config: { settings: LOCAL_SETTINGS } };

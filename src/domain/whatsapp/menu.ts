@@ -18,6 +18,7 @@ import {
   type MenuPress,
 } from "../../config/whatsapp-menu.ts";
 import type { CareHours } from "../../policy/care-hours.ts";
+import { noLookWords } from "../../policy/look-words.ts";
 import { isMessageHeldBack } from "../../policy/staging-test-records.ts";
 import {
   cameFor,
@@ -32,6 +33,8 @@ import { DAY_MS } from "../../lib/durations.ts";
 import type { ButtonsMessage, MessagingProvider, SendResult } from "../../providers/messaging/index.ts";
 import { keepAutoReply } from "../care/after-hours.ts";
 import { careHaveIt } from "../care/chat-opened.ts";
+import { bookingFormOpens } from "./booking-form.ts";
+import { lookFormOpens } from "./look-form.ts";
 
 /** What the menu needs: the database, the time, whether ops have it on, and the way to answer. */
 export interface MenuContext {
@@ -42,11 +45,22 @@ export interface MenuContext {
   readonly messagingSettings: MessagingSettings;
   readonly careHours: () => Promise<CareHours>;
   readonly menuOn: () => Promise<boolean>;
-  /** The booking form inside WhatsApp and the token to send it with; null where there is none for them. */
-  readonly bookingForm: (
-    mobileE164: string,
-    language: ChatLanguage,
-  ) => Promise<{ readonly id: string; readonly token: string } | null>;
+  /** The booking form inside WhatsApp; null where there is none for them. */
+  readonly bookingForm: (mobileE164: string, language: ChatLanguage) => Promise<MenuForm | null>;
+  /** The try-on form inside WhatsApp, or why they get no look now; null where there is neither. */
+  readonly lookForm: (mobileE164: string, language: ChatLanguage) => Promise<MenuForm | NoLook | null>;
+}
+
+/** A form inside WhatsApp, by its ID, and the token to send it with. */
+interface MenuForm {
+  readonly id: string;
+  readonly token: string;
+}
+
+/** Why a number gets no look now, and the days between one look and the next. */
+interface NoLook {
+  readonly noLook: "sent" | "on_its_way" | "too_many";
+  readonly days: number;
 }
 
 /** What the menu makes of a message from someone it is for. */
@@ -139,20 +153,31 @@ async function messageOf(
   return { text: words[answer], buttons: { kind: "link", title: words.buttons[answer], url } };
 }
 
-/** Book's answer as the form inside WhatsApp, with their name filled in; null where there is no form for them. */
-async function formMessage(
+/**
+ * Book's or See your new look's answer inside WhatsApp: its form, with their name filled in; or why they get no look now.
+ * Null where there is neither, and the answer is the site's page.
+ */
+async function insideMessage(
   context: MenuContext,
-  { mobileE164, name }: { readonly mobileE164: string; readonly name: string | null },
+  { mobileE164, name }: Pick<MenuSend, "mobileE164" | "name">,
+  answer: "book" | "look",
   language: ChatLanguage,
 ): Promise<ButtonsMessage | null> {
-  const form = await context.bookingForm(mobileE164, language);
+  const form = await (answer === "book" ? context.bookingForm : context.lookForm)(mobileE164, language);
   if (form === null) return null;
-  const { book, onComputer, buttons } = MENU_WORDS[language];
-  const page = `${PUBLIC_ORIGIN[context.environment]}${MENU_PAGES.book}`.replace(/^https?:\/\//, "");
-  const text = `${book}\n${onComputer.replace("{page}", page)}`;
+  if ("noLook" in form) {
+    const { text, replies } = noLookWords(form.noLook, form.days, language);
+    return { text, buttons: { kind: "replies", replies } };
+  }
+  const words = MENU_WORDS[language];
+  const page = `${PUBLIC_ORIGIN[context.environment]}${MENU_PAGES[answer]}`.replace(/^https?:\/\//, "");
+  const text = `${words[answer]}\n${words.onComputer.replace("{page}", page)}`;
   const known = name !== null && isPersonName(name) ? name.trim() : "";
-  const opens = { formId: form.id, token: form.token, screen: "AREA", data: { name: known } };
-  return { text, buttons: { kind: "form", title: buttons.book, ...opens } };
+  const opens = answer === "book" ? bookingFormOpens(known) : lookFormOpens(known);
+  return {
+    text,
+    buttons: { kind: "form", title: words.buttons[answer], formId: form.id, token: form.token, ...opens },
+  };
 }
 
 /** Says something in a chat, and keeps it there as automatic. */
@@ -168,13 +193,14 @@ export async function sayInChat(context: MenuContext, mobileE164: string, text: 
   await keepAutoReply(db, { conversationId: chat.id, text, result, at: context.now });
 }
 
-/** One of the menu's messages sent: Book's as its form, or, where WhatsApp refuses that, as the page it opened before. */
+/** One of the menu's messages sent: as a form inside WhatsApp, or, where WhatsApp refuses that, as the site's page. */
 async function send(context: MenuContext, menu: MenuSend): Promise<{ text: string; result: SendResult | undefined }> {
   const { messaging } = context;
   const { mobileE164, answer, language } = menu;
-  const form = answer === "book" ? await formMessage(context, menu, language ?? "en") : null;
-  const sent = form === null ? undefined : await messaging.buttons?.(mobileE164, form);
-  if (form !== null && sent?.ok === true) return { text: form.text, result: sent };
+  const opensForm = answer === "book" || answer === "look";
+  const inside = opensForm ? await insideMessage(context, menu, answer, language ?? "en") : null;
+  const sent = inside === null ? undefined : await messaging.buttons?.(mobileE164, inside);
+  if (inside !== null && sent?.ok === true) return { text: inside.text, result: sent };
   const { text, picture, buttons } = await messageOf(context, answer, language);
   const result =
     buttons === undefined

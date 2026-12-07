@@ -18,7 +18,7 @@ import { isSpent, takeOne } from "../../domain/sign-in/rate-limit.ts";
 import { isTestNumber } from "../../domain/platform/test-records.ts";
 import { testRecordAtCreation } from "../../policy/staging-test-records.ts";
 import { loadJob, type JobRow } from "../../domain/try-on/tryon.ts";
-import { hadLookSince, leadOfOwnClaim, recordClaim, reserveJob } from "../../domain/try-on/tryon-claims.ts";
+import { leadOfOwnClaim, lookSince, recordClaim, reserveJob } from "../../domain/try-on/tryon-claims.ts";
 import { errorResponse } from "../../http/errors.ts";
 import { answerKeyed, IdempotencyKeyHeaderSchema, onceForKey } from "../../http/idempotency.ts";
 import { provedNumber } from "../../http/number-proof.ts";
@@ -165,7 +165,7 @@ async function claim(c: Context<AppEnv>, request: z.infer<typeof ClaimRequestSch
   if (job.lead_id !== null) return claimAgain(c, job, mobileE164);
   if (!claimable(job)) return { ok: false, code: "job_not_claimable" };
   const { tryonLookDays } = await opsInputs(c);
-  if (await hadLookSince(db, mobileE164, new Date(now.getTime() - tryonLookDays * DAY_MS))) {
+  if ((await lookSince(db, mobileE164, new Date(now.getTime() - tryonLookDays * DAY_MS))) !== null) {
     return { ok: false, code: "look_limit_reached" };
   }
 
@@ -202,6 +202,7 @@ async function claim(c: Context<AppEnv>, request: z.infer<typeof ClaimRequestSch
     mobileE164,
     name: request.name,
     testRecord: testRecordAtCreation(c.var.config.environment, request.name),
+    source: "try_on",
     gateNotice,
     attribution: request.attribution ?? {},
     // GA4's IDs are kept only for a visitor who did not decline the cookie bar.

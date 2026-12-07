@@ -376,6 +376,9 @@ export const ALERT_WORDS = {
   checkout_failing: (a: { readonly times: number }) =>
     `Check that Razorpay Checkout loads in the client app now (runbook, "Checkout failing to load"): it failed to load ` +
     `for ${String(a.times)} clients within a quarter of an hour, so nobody can pay for a booking.`,
+  look_photos_failing: (a: { readonly times: number }) =>
+    `Check Cloudflare Images (runbook, "WhatsApp's try-on cannot read photos"): it failed on the last ` +
+    `${String(a.times)} photos sent there, so nobody gets a look in WhatsApp. The month's free transformations may be spent.`,
   razorpay_event_failing: (a: { readonly event: string; readonly name: string; readonly attempts: number }) =>
     `Look into Razorpay event ${a.event} (${a.name}) now (runbook, "A queue gave up"): it failed to apply ` +
     `${String(a.attempts)} times and is being tried again, later each time; until it applies, the payment or refund it ` +

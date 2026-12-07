@@ -2,6 +2,8 @@
 // request is locked with a one-time AES key, the key itself with our public RSA key, and the answer goes back locked
 // with the same AES key and the request's nonce, every bit of it turned over.
 
+import { fromBase64, toBase64 } from "./base64.ts";
+
 /** A request as WhatsApp posts it, each part base64. */
 export interface FormEnvelope {
   readonly encrypted_flow_data: string;
@@ -16,15 +18,6 @@ export interface OpenedForm {
 }
 
 const encoder = new TextEncoder();
-
-/** Bytes as base64, a piece at a time, since a long answer is more arguments than one call takes. */
-function toBase64(bytes: Uint8Array): string {
-  let text = "";
-  for (let at = 0; at < bytes.length; at += 8192) text += String.fromCharCode(...bytes.subarray(at, at + 8192));
-  return btoa(text);
-}
-
-const fromBase64 = (text: string): Uint8Array => Uint8Array.from(atob(text), (char) => char.charCodeAt(0));
 
 /** Our private key, from the PKCS #8 file's text; rejects where it is not one. */
 export async function formKey(pem: string): Promise<CryptoKey> {

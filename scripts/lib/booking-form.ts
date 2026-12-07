@@ -4,17 +4,22 @@
 
 import { FORM_WORDS, type BookingScreen } from "../../src/config/whatsapp-forms.ts";
 import type { ChatLanguage } from "../../src/config/whatsapp-menu.ts";
-
-const VERSION = "7.3";
-const DATA_API_VERSION = "3.0";
+import {
+  ASK_NAME,
+  button,
+  FORM_VERSION,
+  LONGEST_NAME,
+  NAME,
+  nameWhereAsked,
+  screenOf,
+  sends,
+  text,
+  type Part,
+  type ScreenOf,
+} from "./form-parts.ts";
 
 /** The longest each part of an address may be, as the booking takes it. */
-const LONGEST = { name: 60, flat: 40, building: 120, locality: 80, landmark: 120 } as const;
-
-type Part = Readonly<Record<string, unknown>>;
-
-/** What a screen is given, with an example of each, which Meta asks for. */
-const text = (example: string): Part => ({ type: "string", __example__: example });
+const LONGEST = { name: LONGEST_NAME, flat: 40, building: 120, locality: 80, landmark: 120 } as const;
 
 const choices = (example: readonly Part[]): Part => ({
   type: "array",
@@ -30,17 +35,7 @@ const choices = (example: readonly Part[]): Part => ({
   __example__: example,
 });
 
-/** A press: the step, and what goes with it. */
-const sends = (step: string, payload: Part): Part => ({ name: "data_exchange", payload: { step, ...payload } });
-
-const button = (label: string, action: Part): Part => ({ type: "Footer", label, "on-click-action": action });
-
-const screen = (id: BookingScreen, title: string, rest: Part, children: readonly Part[]): Part => ({
-  id,
-  title,
-  ...rest,
-  layout: { type: "SingleColumnLayout", children },
-});
+const screen: ScreenOf<BookingScreen> = screenOf;
 
 /** A line of the last screen: what it is, small, and what it says. */
 const line = (caption: string, body: string): Part[] => [
@@ -60,8 +55,6 @@ const ADDRESS = ["name", "flat", "building", "locality", "landmark"] as const;
 const addressOn = (from: string): Part => Object.fromEntries(ADDRESS.map((field) => [field, `\${${from}.${field}}`]));
 
 type Words = (typeof FORM_WORDS)[ChatLanguage];
-
-const NAME = text("Rohan Sharma");
 
 const areaScreen = ({ area }: Words): Part =>
   screen("AREA", area.title, { data: { name: NAME } }, [
@@ -84,19 +77,12 @@ const offScreen = ({ area, off, address }: Words): Part =>
     area.title,
     {
       terminal: true,
-      data: { heading: text(off.headingUnnamed), name: NAME, ask_name: { type: "boolean", __example__: false } },
+      data: { heading: text(off.headingUnnamed), name: NAME, ask_name: ASK_NAME },
     },
     [
       { type: "TextHeading", text: "${data.heading}" },
       { type: "TextBody", text: off.body },
-      {
-        type: "TextInput",
-        name: "typed",
-        label: address.name,
-        "max-chars": String(LONGEST.name),
-        required: "${data.ask_name}",
-        visible: "${data.ask_name}",
-      },
+      nameWhereAsked(address.name),
       button(off.join, sends("waitlist", { ...AREA, name: "${data.name}", typed: "${form.typed}" })),
     ],
   );
@@ -188,8 +174,7 @@ const checkScreen = ({ check }: Words): Part =>
 export function bookingForm(language: ChatLanguage): Part {
   const words = FORM_WORDS[language];
   return {
-    version: VERSION,
-    data_api_version: DATA_API_VERSION,
+    ...FORM_VERSION,
     routing_model: { AREA: ["VISIT", "OFF"], OFF: [], VISIT: ["ADDRESS"], ADDRESS: ["CHECK"], CHECK: [] },
     screens: [areaScreen, offScreen, visitScreen, addressScreen, checkScreen].map((make) => make(words)),
   };

@@ -171,6 +171,7 @@ describe("GET /api/photos's try-ons", () => {
       mobileE164: MOBILE,
       name: "Rohit Malhotra",
       testRecord: false,
+      source: "try_on",
       gateNotice: "gate-v1",
       attribution: {},
       ga: null,

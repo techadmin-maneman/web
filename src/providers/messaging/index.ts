@@ -22,6 +22,8 @@ export type SendResult =
        * The message is not at fault, so it waits for the bridge rather than failing.
        */
       readonly bridgeDown?: boolean;
+      /** No answer came in time, so it may have gone: nothing else is sent in its place. */
+      readonly unconfirmed?: boolean;
       /** The provider's status and code. Never the number or the message. */
       readonly detail: string;
     };

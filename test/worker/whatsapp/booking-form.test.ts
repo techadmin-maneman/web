@@ -245,7 +245,7 @@ describe("the form's visit", () => {
     await env.DB.prepare("UPDATE serviceable_pincodes SET served = 0").run();
     const { screen, data } = await pressed(step, VISIT);
     expect(screen).toBe("VISIT");
-    expect(data.error_message).toBe("We’re not in Gurgaon South City II yet");
+    expect(data.error_message).toBe("We don’t come to this pincode yet. Go back and try another.");
   });
 
   it("says so where the one visit has gone since, and leaves the consultation", async () => {
@@ -376,6 +376,29 @@ describe("Book, in the form", () => {
     ]);
   });
 
+  it("books it again once, where that is pressed twice at the same moment", async () => {
+    await aTechnician({ id: "t2" });
+    await pressed("book", ADDRESS);
+    await env.DB.prepare("UPDATE appointments SET status = 'cancelled'").run();
+    await Promise.all([pressed("book", ADDRESS), pressed("book", ADDRESS)]);
+    expect(await rows("SELECT 1 FROM appointments WHERE status = 'scheduled'")).toHaveLength(1);
+    // And once more after a second cancel.
+    await env.DB.prepare("UPDATE appointments SET status = 'cancelled'").run();
+    expect(await pressed("book", ADDRESS)).toMatchObject(DONE);
+    expect(await rows("SELECT 1 FROM appointments WHERE status = 'scheduled'")).toHaveLength(1);
+  });
+
+  it("says when the visit is now, where it has been moved since", async () => {
+    await pressed("book", ADDRESS);
+    await env.DB.prepare(
+      "UPDATE appointments SET window_start = '2026-09-24T06:00:00.000Z', window_end = '2026-09-24T07:00:00.000Z'",
+    ).run();
+    const { screen, data } = await pressed("book", ADDRESS);
+    expect(screen).toBe("CHECK");
+    expect(data.error_message).toBe("You’re already booked: Thu 24 Sep, 11:30 am–12 noon. We haven’t booked another.");
+    expect(await rows("SELECT 1 FROM appointments")).toHaveLength(1);
+  });
+
   it("books once where it is pressed twice at the same moment", async () => {
     const both = await Promise.all([pressed("book", ADDRESS), pressed("book", ADDRESS)]);
     expect(both).toContainEqual(expect.objectContaining({ screen: "SUCCESS" }));
@@ -470,7 +493,7 @@ describe("Book, in the form", () => {
     await env.DB.prepare("UPDATE serviceable_pincodes SET served = 0").run();
     const { screen, data } = await pressed("book", ADDRESS);
     expect(screen).toBe("CHECK");
-    expect(data.error_message).toBe("We’re not in Gurgaon South City II yet");
+    expect(data.error_message).toBe("We don’t come to this pincode yet. Go back and try another.");
     await expectNothingWritten();
   });
 

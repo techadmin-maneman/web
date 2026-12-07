@@ -31,6 +31,8 @@ import {
   type ExpiringTryOn,
 } from "../domain/try-on/kept-try-ons.ts";
 import { failJob } from "../domain/try-on/tryon.ts";
+import { tellLookFailed } from "../domain/whatsapp/look-in-chat.ts";
+import type { Settings } from "../config/settings.ts";
 import type { CallBudget } from "../lib/call-budget.ts";
 import { addDays, indiaDate } from "../lib/india-time.ts";
 import type { Logger } from "../log.ts";
@@ -95,6 +97,11 @@ interface SweepContext {
   readonly budget: CallBudget;
 }
 
+/** What the try-ons' step is given besides: the settings, for a look that fails and is told. */
+interface TryonSweepContext extends SweepContext {
+  readonly config: { readonly settings: Settings };
+}
+
 /** One step's run: where it writes, what it calls, and the moment it counts from. */
 interface SweepRun {
   readonly env: SweepEnv;
@@ -124,9 +131,9 @@ export async function sweep(
   env: SweepEnv,
   deps: Dependencies,
   log: Logger,
-  options: { readonly budget: CallBudget },
+  options: Pick<TryonSweepContext, "budget" | "config">,
 ): Promise<SweepSummary> {
-  const context: SweepContext = { env, deps, log, budget: options.budget };
+  const context: TryonSweepContext = { env, deps, log, ...options };
   const leads = await requeueLeads(context);
   const erasures = await requeueCrmErasures(context);
   await requeueContactUpdates(context);
@@ -232,7 +239,7 @@ export async function requeueMessages(context: SweepContext): Promise<string[]> 
 
 /** Try-on renders and downloads whose queue message was lost, sent to render again; ones past saving failed. */
 export async function requeueTryons(
-  context: SweepContext,
+  context: TryonSweepContext,
 ): Promise<{ renders: string[]; abandoned: string[]; downloads: string[]; lost: string[] }> {
   const { db, env, now, before, deps, log } = sweepRun(context);
   // The four lookups go in one round trip: each trip to D1 costs the cron run CPU time.
@@ -273,11 +280,16 @@ export async function requeueTryons(
       .prepare("SELECT id FROM tryon_jobs WHERE state = 'downloading' AND provider_result_expires_at <= ?1 LIMIT ?2")
       .bind(now.toISOString(), BATCH_LIMIT),
   ]);
-  for (const id of abandoned)
-    await failJob({ db, jobId: id, code: "render_failed", detail: "submit did not finish", now });
+  const told = { db, messaging: deps.messaging, settings: context.config.settings, log, now };
+  for (const id of abandoned) {
+    if (await failJob({ db, jobId: id, code: "render_failed", detail: "submit did not finish", now })) {
+      await tellLookFailed(told, id);
+    }
+  }
   for (const id of lost) {
     if (await failJob({ db, jobId: id, code: "render_failed", detail: "result URL expired before download", now })) {
       await deps.alert(`Try-on job ${id}: its result was billed but never downloaded, and its URL has expired.`);
+      await tellLookFailed(told, id);
     }
   }
   await sendAll(

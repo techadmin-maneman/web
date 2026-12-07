@@ -6,7 +6,7 @@ import { opsRoute } from "../../http/session-routes.ts";
 import { z } from "@hono/zod-openapi";
 import { MAX_STOCK_PHOTO_BYTES, stockPhoto, storeStockPhoto } from "../../domain/inventory/stock-photos.ts";
 import { mayUpload } from "../../domain/platform/storage-meter.ts";
-import { cappedBody } from "../../http/capped-body.ts";
+import { cappedBody } from "../../lib/capped-body.ts";
 import type { App } from "../../http/context.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";

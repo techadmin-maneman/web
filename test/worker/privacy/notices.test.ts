@@ -11,6 +11,7 @@ import {
   findNotice,
   switchNotice,
 } from "../../../src/config/notices.ts";
+import { WHATSAPP_FORM_NOTICES } from "../../../src/config/notices-in-whatsapp.ts";
 import { sha256Hex } from "../../../src/lib/hash.ts";
 import { KEEPING_NOTICES } from "../../../src/policy/kept-try-ons.ts";
 
@@ -95,7 +96,27 @@ describe("consent notices", () => {
       ...(findNotice("gate-v8")?.text.slice(1) ?? []),
     ]);
     expect(findNotice("photo-v8")?.line).toEqual(findNotice("photo-v7")?.line);
-    expect(AD_SHARING_GATE_NOTICES).toEqual(["gate-v8"]);
+    expect(AD_SHARING_GATE_NOTICES).toEqual(["gate-v8", "whatsapp-look-v1", "whatsapp-look-hi-v1"]);
+  });
+
+  // Our form inside WhatsApp has the photo's line alone, so it is the agreement to the look being sent as well.
+  it("records the try-on form's line, in each language, with the section it links to", () => {
+    const photo = findNotice("photo-v8");
+    expect(WHATSAPP_FORM_NOTICES.en.look.photo).toBe(CURRENT_NOTICE.tryon_photo);
+    expect(findNotice("whatsapp-look-v1")).toMatchObject({ purpose: "result_delivery", text: photo?.text });
+    for (const [version, purpose] of [
+      [WHATSAPP_FORM_NOTICES.hi.look.photo, "tryon_photo"],
+      [WHATSAPP_FORM_NOTICES.hi.look.gate, "result_delivery"],
+    ] as const) {
+      expect(findNotice(version)).toMatchObject({
+        purpose,
+        text: ["यह फ़ोटो इस्तेमाल करके आप हमारे ट्राई-ऑन नोटिस से सहमत होते हैं।", ...(photo?.text.slice(1) ?? [])],
+      });
+    }
+    for (const { look } of Object.values(WHATSAPP_FORM_NOTICES)) {
+      expect(KEEPING_NOTICES).toContain(look.photo);
+      expect(AD_SHARING_GATE_NOTICES).toContain(look.gate);
+    }
   });
 
   it("records a consent given by booking on its own purpose's notice, and names a referrer on each card notice that says so", () => {

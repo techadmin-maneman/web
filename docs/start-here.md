@@ -219,7 +219,7 @@ this map, or when the map names something that no longer exists.
 
 ### The try-on
 
-- **Database work** (`src/domain/try-on/`): `tryon-uploads` (a photograph's one write, claimed), `tryon`, `tryon-claims`, `client-try-ons`, `kept-try-ons`, `refused-looks` (a look WhatsApp refused, shown once in the app),
+- **Database work** (`src/domain/try-on/`): `tryon-uploads` (a photograph's one write, claimed), `tryon`, `tryon-claims`, `start-look` (its render asked for), `whatsapp-look` (a look asked for inside WhatsApp), `daily-tries` (how many a number has there in a day), `client-try-ons`, `kept-try-ons`, `refused-looks` (a look WhatsApp refused, shown once in the app),
   `photo`
 - **Rules** (`src/policy/`): `tryon-delivery`, `kept-try-ons`
 - **Data** (`src/config/`): `tryon`
@@ -253,14 +253,15 @@ this map, or when the map names something that no longer exists.
 - **Screens:** `site/src/pages/stop.astro`
 - **Tests:** `test/worker/messages/`
 
-### The WhatsApp menu, and the booking form it opens
+### The WhatsApp menu, and the forms it opens
 
-- **Database work** (`src/domain/whatsapp/`): `menu` (who gets it, what it answers, and sending it), `booking-form` (what each press in the form is answered with), `booking-form-token` (whose form it is)
-- **Rules** (`src/policy/`): `whatsapp-menu`, `booking-form`, `hindi-dates`
-- **Data** (`src/config/`): `whatsapp-menu`, `whatsapp-forms` (their words, in English and Hindi)
-- **Routes** (`src/routes/`): `hooks/msg91`, `hooks/whatsapp-forms` (the form's presses)
-- **Scripts** (`scripts/`): `ops/whatsapp-forms` (gives WhatsApp the form), `lib/booking-form` (the form itself)
-- **Tests:** `test/worker/whatsapp/`, `test/node/policy/whatsapp-menu.test.ts`, `test/node/policy/booking-form.test.ts`, `test/node/tooling/whatsapp-booking-form.test.ts`
+- **Database work** (`src/domain/whatsapp/`): `menu` (who gets it, what it answers, and sending it), `booking-form` and `look-form` (what each press in a form is answered with), `form-answer`, `form-token` (whose form it is), `look-in-chat` (a look, or why there is none, back in the chat)
+- **Rules** (`src/policy/`): `whatsapp-menu`, `booking-form`, `look-words`, `hindi-dates`
+- **Data** (`src/config/`): `whatsapp-menu`, `whatsapp-forms`, `look-form` (their words, in English and Hindi)
+- **Vendor** (`src/providers/`): `form-photos` (a photograph sent in a form)
+- **Routes** (`src/routes/`): `hooks/msg91`, `hooks/whatsapp-forms` (the forms' presses)
+- **Scripts** (`scripts/`): `ops/whatsapp-forms` (gives WhatsApp the forms), `lib/booking-form`, `lib/look-form` (the forms themselves)
+- **Tests:** `test/worker/whatsapp/`, `test/node/policy/whatsapp-menu.test.ts`, `test/node/policy/booking-form.test.ts`, `test/node/tooling/whatsapp-booking-form.test.ts`, `test/node/tooling/whatsapp-look-form.test.ts`
 
 ### The Care inbox
 

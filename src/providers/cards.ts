@@ -20,7 +20,7 @@ export interface CardComposer {
 const overlay = Uint8Array.from(atob(CARD_OVERLAY_PNG), (char) => char.charCodeAt(0));
 
 /** An image's bytes as the binding reads them, once. */
-const streamOf = (bytes: Uint8Array) =>
+export const streamOf = (bytes: Uint8Array) =>
   new ReadableStream<Uint8Array>({
     start(controller) {
       controller.enqueue(bytes);

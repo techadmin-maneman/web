@@ -2,6 +2,8 @@
 // one write the photograph gets, and the one its copy for the client's own look gets, each claimed before it is made
 // and let go if the write fails, so a second press is refused and a failed one may be tried again.
 
+import type { ChatLanguage } from "../../config/whatsapp-menu.ts";
+
 /** A job waiting for its photograph, under the notice the visitor agreed to. */
 export async function newUploadJob(
   db: D1Database,
@@ -11,15 +13,25 @@ export async function newUploadJob(
     readonly noticeVersion: string;
     readonly ipHash: string;
     readonly requestId: string;
+    /** The language of our form inside WhatsApp, where the photograph was sent in it. */
+    readonly whatsappLanguage?: ChatLanguage;
   },
 ): Promise<void> {
   await db
     .prepare(
       `INSERT INTO tryon_jobs (id, created_at, upload_key, state, photo_consent_version, photo_consent_at, ip_hash,
-         request_id)
-       VALUES (?1, ?2, ?3, 'awaiting_upload', ?4, ?2, ?5, ?6)`,
+         request_id, whatsapp_language)
+       VALUES (?1, ?2, ?3, 'awaiting_upload', ?4, ?2, ?5, ?6, ?7)`,
     )
-    .bind(job.id, job.now.toISOString(), `uploads/${job.id}`, job.noticeVersion, job.ipHash, job.requestId)
+    .bind(
+      job.id,
+      job.now.toISOString(),
+      `uploads/${job.id}`,
+      job.noticeVersion,
+      job.ipHash,
+      job.requestId,
+      job.whatsappLanguage ?? null,
+    )
     .run();
 }
 

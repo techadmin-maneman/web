@@ -95,7 +95,29 @@ describe("a consultation's messages, in Hindi", () => {
       .bind(VISIT, NOW.toISOString())
       .run();
     expect(hindi(await composeTechnicianUpdate(env.DB, "u1", PERSON, NOW))).toBe(
-      "नमस्ते Rohit, Imran रास्ते में हैं, करीब 20 मिनट में पहुंचेंगे।",
+      "नमस्ते Rohit, Imran रास्ते में हैं, पहुंचने में करीब 20 मिनट लगेंगे।",
+    );
+  });
+
+  it.each([
+    ["charged", ""],
+    ["waived", " आपको कुछ नहीं देना है।"],
+  ])("say no one was home, and that nothing is owed where ops rule so (%s)", async (decision, owed) => {
+    await visit({ status: "terminated" });
+    await env.DB.batch([
+      env.DB.prepare(
+        `INSERT INTO checkins (id, appointment_id, technician_id, at, lat, lng, radius_m, passed, created_at)
+         VALUES ('c1', ?1, 't1', ?2, 28.4, 77.0, 200, 1, ?2)`,
+      ).bind(VISIT, "2026-09-24T06:35:00.000Z"),
+      env.DB.prepare(
+        `INSERT INTO no_show_cases (id, checkin_id, appointment_id, wait_started_at, wait_ends_at, closed_at, decision,
+           created_at)
+         VALUES ('n1', 'c1', ?1, '2026-09-24T06:35:00.000Z', ?2, ?2, ?3, ?2)`,
+      ).bind(VISIT, "2026-09-24T06:50:00.000Z", decision),
+    ]);
+    expect(await visitMessage("no_show_decided")).toBe(
+      `नमस्ते Rohit, आपसे मुलाकात नहीं हो पाई।
+गुरु 24 सितंबर को आपके कंसल्टेशन के लिए Imran ने 15 मिनट इंतज़ार किया, पर आपसे बात नहीं हो पाई।${owed}`,
     );
   });
 

@@ -1,6 +1,7 @@
 // The try-on's result as a message (docs/decisions/0104-the-try-ons-look-on-whatsapp-only.md): the person's look,
-// within the daily cap on result messages to one number, linked fresh for each try. The messaging consumer sends it
-// (./messaging.ts).
+// within the daily cap on result messages to one number, linked fresh for each try. One asked for in our form inside
+// WhatsApp goes in the same chat, with buttons (docs/decisions/0379-the-try-on-inside-whatsapp.md). The messaging consumer
+// sends it (./messaging.ts).
 
 import { PUBLIC_ORIGIN } from "../config/environments.ts";
 import { RESULT_TEMPLATE } from "../config/message-templates.ts";
@@ -8,6 +9,7 @@ import { RESULT_LINK_MESSAGE_TTL_MS } from "../config/tryon.ts";
 import type { StaticConfig } from "../guard.ts";
 import { mobileHashOf } from "../domain/clients/number-codes.ts";
 import { takeOne } from "../domain/sign-in/rate-limit.ts";
+import { lookInChat } from "../domain/whatsapp/look-in-chat.ts";
 import { typeOfKey } from "../lib/image-bytes.ts";
 import { firstNameOf } from "../lib/names.ts";
 import { signToken } from "../lib/signed-token.ts";
@@ -40,8 +42,10 @@ export async function resultContent(
     if (!withinCap) return { skip: "daily message limit reached" };
   }
   const resultKey = job.result_key;
+  const inChat = await lookInChat(db, row.subject_id, now);
   return {
     template: RESULT_TEMPLATE,
+    ...(inChat === null ? {} : { inChat }),
     // Greeted by first name, and sent on to book the consultation that shows it for real.
     params: [firstNameOf(row.name), `${PUBLIC_ORIGIN[config.environment]}/book`],
     hindi: {},

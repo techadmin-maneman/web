@@ -21,9 +21,11 @@ import {
   SUBMIT_ATTEMPTS,
 } from "../config/pipeline.ts";
 import { findPreset, type Preset } from "../config/presets.ts";
+import type { Settings } from "../config/settings.ts";
 import type { Dependencies } from "../dependencies.ts";
 import { checkPhoto } from "../domain/try-on/photo.ts";
 import { failJob, loadJob, type JobRow } from "../domain/try-on/tryon.ts";
+import { tellLookFailed } from "../domain/whatsapp/look-in-chat.ts";
 import { fileExtension, inspectImage } from "../lib/image-bytes.ts";
 import type { Logger } from "../log.ts";
 import type { DownloadResult, RenderFailure } from "../providers/image/index.ts";
@@ -44,6 +46,8 @@ export type RenderEnv = Pick<Env, "DB" | "UPLOADS" | "RESULTS" | "MESSAGE_QUEUE"
 interface RenderOptions {
   /** Days a result is kept once ready (RESULT_RETENTION_DAYS). */
   readonly resultRetentionDays: number;
+  /** For a look that fails, told in the chat it was asked for in. */
+  readonly settings: Settings;
 }
 
 type Next = Settle;
@@ -351,7 +355,7 @@ async function storeResult(
 }
 
 async function fail(step: Step, failure: RenderFailure): Promise<Next> {
-  const { env, deps, log, job } = step;
+  const { env, deps, log, job, options } = step;
   const changed = await failJob({
     db: env.DB,
     jobId: job.id,
@@ -365,6 +369,8 @@ async function fail(step: Step, failure: RenderFailure): Promise<Next> {
     const message = `Try-on job ${job.id} failed (${failure.reason ?? failure.code}): ${failure.detail}`;
     if (failure.urgentKey !== undefined) await deps.alertOnce({ key: failure.urgentKey, message });
     else if (failure.alert) await deps.alert(message);
+    const { messaging, now } = deps;
+    await tellLookFailed({ db: env.DB, messaging, settings: options.settings, log, now: now() }, job.id);
   }
   return DONE;
 }

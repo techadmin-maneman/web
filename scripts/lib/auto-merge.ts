@@ -84,7 +84,9 @@ export const SENSITIVE_PATHS = [
   "src/policy/personal-data",
   "src/policy/retention",
   "src/config/notices",
+  "src/config/notice-sections",
   "src/config/booking-photo-lines",
+  "src/config/look-form",
   "src/routes/ops/erasure",
   "src/routes/client/data",
   // Health data

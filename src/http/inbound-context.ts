@@ -3,7 +3,8 @@
 
 import type { Context } from "hono";
 import type { InboundContext } from "../domain/messages/inbound.ts";
-import { bookingFormToken } from "../domain/whatsapp/booking-form-token.ts";
+import { whyNoLook } from "../domain/try-on/whatsapp-look.ts";
+import { formToken, type FormHolder } from "../domain/whatsapp/form-token.ts";
 import { toE164 } from "../lib/mobile.ts";
 import type { AppEnv } from "./context.ts";
 import { opsInputs } from "./ops-inputs.ts";
@@ -12,6 +13,15 @@ import { queueMessage } from "./queue-message.ts";
 /** The secret a provider's hook sends as "Authorization: Bearer <token>", kept out of every URL a proxy logs. */
 export const bearerToken = (c: Context<AppEnv>): string =>
   c.req.header("Authorization")?.replace(/^Bearer\s+/i, "") ?? "";
+
+/** Our forms take an Indian number alone, as the site's do. */
+const isIndian = (mobileE164: string): boolean => toE164(mobileE164) !== null;
+
+/** A form to send: its ID, and a token that says whose it is. */
+const sentForm = async (c: Context<AppEnv>, id: string, holder: FormHolder) => ({
+  id,
+  token: await formToken(c.var.config.settings.tryon.linkSigningKey, holder, c.var.deps.now()),
+});
 
 export function inboundContext(c: Context<AppEnv>): InboundContext {
   return {
@@ -25,11 +35,18 @@ export function inboundContext(c: Context<AppEnv>): InboundContext {
     menuOn: async () => (await opsInputs(c)).whatsappMenu === "on",
     bookingForm: async (mobileE164, language) => {
       const { settings } = c.var.config;
-      const form = settings.messaging.msg91?.forms?.booking?.[language];
-      // A visit is booked for an Indian number, as on the site.
-      if (form === undefined || !settings.selfServeConsultations || toE164(mobileE164) === null) return null;
-      const holder = { mobileE164, language };
-      return { id: form, token: await bookingFormToken(settings.tryon.linkSigningKey, holder, c.var.deps.now()) };
+      const id = settings.messaging.msg91?.forms?.booking?.[language];
+      if (id === undefined || !settings.selfServeConsultations || !isIndian(mobileE164)) return null;
+      return sentForm(c, id, { form: "book", mobileE164, language });
+    },
+    lookForm: async (mobileE164, language) => {
+      const { settings } = c.var.config;
+      const id = settings.messaging.msg91?.forms?.look?.[language];
+      if (id === undefined || !isIndian(mobileE164)) return null;
+      const days = (await opsInputs(c)).tryonLookDays;
+      const why = await whyNoLook({ db: c.env.DB, settings, now: c.var.deps.now(), lookDays: days }, mobileE164);
+      if (why === "unavailable") return null;
+      return why === null ? sentForm(c, id, { form: "look", mobileE164, language }) : { noLook: why, days };
     },
     queue: (messageId) => queueMessage(c, messageId),
     log: c.var.log,

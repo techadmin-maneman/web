@@ -251,6 +251,26 @@ describe("MSG91", () => {
     });
   });
 
+  it("says a message may have gone where no answer comes in time", async () => {
+    const fetch = () => Promise.reject(new DOMException("The operation was aborted due to timeout", "TimeoutError"));
+    const msg91 = createMsg91Messaging(settings, { fetch, log });
+    const buttons = { kind: "replies", replies: [{ id: "menu_book", title: "Book consultation" }] } as const;
+    expect(await msg91.buttons?.("+919810000001", { text: "Here’s your new look", buttons })).toMatchObject({
+      ok: false,
+      transient: false,
+      unconfirmed: true,
+    });
+  });
+
+  it("says a message may have gone where MSG91 takes it and its answer stops short", async () => {
+    const cutShort = (status: number) => () =>
+      Promise.resolve(new Response(new ReadableStream({ pull: () => Promise.reject(new Error("cut")) }), { status }));
+    const reply = (status: number) =>
+      createMsg91Messaging(settings, { fetch: cutShort(status), log }).reply?.("+919810000001", "On the way.");
+    expect(await reply(200)).toMatchObject({ ok: false, transient: false, unconfirmed: true });
+    expect(await reply(503)).toEqual({ ok: false, transient: true, detail: "HTTP 503" });
+  });
+
   it("has nothing to keep open, so it is always reachable", async () => {
     const http = fakeFetch({});
     expect(await createMsg91Messaging(settings, { fetch: http.fetch, log }).connection()).toEqual({ open: true });

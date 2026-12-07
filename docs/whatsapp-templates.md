@@ -26,7 +26,9 @@ The texts of `src/config/hindi-templates.ts`, sent to someone who chose Hindi fr
 
 1. **Read:** someone who reads Hindi reads every one, as `node scripts/ops/whatsapp-templates.ts --language hi` prints
    them. None is submitted before that.
-2. **Submit:** `node --env-file=.env.msg91 scripts/ops/whatsapp-templates.ts --submit --language hi --origin
+2. **Submit:** first run `--status`, in English, which must show each template's state: if it does not, the script is
+   misreading a template's languages, and would submit what WhatsApp holds already. Then
+   `node --env-file=.env.msg91 scripts/ops/whatsapp-templates.ts --submit --language hi --origin
 https://maneman.in`. Each goes under its English template's name, as that template's Hindi.
 3. **Send:** `--status --language hi` lists each one's state. Once one is `APPROVED`, a pull request adds it to
    `HINDI_APPROVED`; until then it goes in English.

@@ -98,6 +98,13 @@ const GATE_LINE = {
   section: "try-on",
 } as const;
 
+/** The photo's line in Hindi, on the try-on form inside WhatsApp (docs/decisions/0379-the-try-on-inside-whatsapp.md). */
+const PHOTO_LINE_HINDI = {
+  says: "यह फ़ोटो इस्तेमाल करके आप हमारे ट्राई-ऑन नोटिस से सहमत होते हैं।",
+  link: "ट्राई-ऑन नोटिस",
+  section: "try-on",
+} as const;
+
 export const NOTICES = [
   {
     // The booking form's consent checkbox.
@@ -400,6 +407,10 @@ export const NOTICES = [
   oneLine("gate-v8", "result_delivery", GATE_LINE),
   // photo-v7's line, recording the section's rows as gate-v8 shows them, so the photo and the gate agree to one text.
   oneLine("photo-v8", "tryon_photo", PHOTO_LINE),
+  // The try-on form inside WhatsApp: the photo's line is its only one, so it is the agreement to the look being sent too.
+  oneLine("whatsapp-look-v1", "result_delivery", PHOTO_LINE),
+  oneLine("whatsapp-photo-hi-v1", "tryon_photo", PHOTO_LINE_HINDI),
+  oneLine("whatsapp-look-hi-v1", "result_delivery", PHOTO_LINE_HINDI),
   oneLine("photos-referral-cards-v3", "photos_referral_cards", {
     says: "Your before and after goes on the card your friends see, with your first name.",
     link: null,
@@ -408,7 +419,7 @@ export const NOTICES = [
 ] as const satisfies readonly Notice[];
 
 /** A notice's version: a misspelt one is a type error, never a consent recorded on words nobody was shown. */
-type NoticeVersion = (typeof NOTICES)[number]["version"];
+export type NoticeVersion = (typeof NOTICES)[number]["version"];
 
 /** The lines the referral landing shows, by what they are given for. */
 export const LANDING_NOTICES = {
@@ -421,18 +432,6 @@ export interface WaitlistNotices {
   readonly contact: NoticeVersion;
   readonly launches: NoticeVersion;
 }
-
-/** The booking form inside WhatsApp, in each language: what booking agrees to, and what asking to be told does. */
-export const WHATSAPP_FORM_NOTICES = {
-  en: {
-    booking: LANDING_LINE.version,
-    waitlist: { contact: "whatsapp-waitlist-v1", launches: "whatsapp-waitlist-alert-v1" },
-  },
-  hi: {
-    booking: "booking-line-hi-v1",
-    waitlist: { contact: "whatsapp-waitlist-hi-v1", launches: "whatsapp-waitlist-alert-hi-v1" },
-  },
-} as const satisfies Readonly<Record<string, { readonly booking: NoticeVersion; readonly waitlist: WaitlistNotices }>>;
 
 /**
  * The line under /book's first button (docs/decisions/0288-attribution-and-conversions.md): what the details are used
@@ -449,7 +448,7 @@ export const AD_NOTICE = {
 export const CONSULTATION_NOTICES = {
   site_booking: "site-consultation-v2",
   referral_landing: LANDING_NOTICES.consultation,
-  whatsapp_booking: WHATSAPP_FORM_NOTICES.en.booking,
+  whatsapp_booking: LANDING_LINE.version,
 } as const satisfies Readonly<Record<string, NoticeVersion>>;
 
 /**
@@ -479,7 +478,7 @@ export const CURRENT_NOTICE: Readonly<Record<NoticePurpose, NoticeVersion>> = {
  * The gate's notices that tell of a look shared going to Meta and Google for our ads: a try-on's look is told to them
  * only under one of these. A new gate notice that says it is added here by name.
  */
-export const AD_SHARING_GATE_NOTICES: readonly NoticeVersion[] = ["gate-v8"];
+export const AD_SHARING_GATE_NOTICES: readonly NoticeVersion[] = ["gate-v8", "whatsapp-look-v1", "whatsapp-look-hi-v1"];
 
 /** The booking sheet's reminder box, a yes to WhatsApp about visits in words of its own. */
 export const REMINDER_NOTICE: NoticeVersion = "whatsapp-visits-booking-v2";

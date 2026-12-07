@@ -28,6 +28,13 @@ The sweeper reads YouCam's balance once an hour and alerts once when it is below
 
 `node --env-file=<secrets> scripts/staging/youcam-probe.ts units` reads the balance by hand.
 
+## WhatsApp's try-on cannot read photos
+
+`look_photos_failing`: Cloudflare Images failed on three photographs in a row sent in WhatsApp's try-on form, so the form says to try again and nobody gets a look there. The try-on on the site does not use Images and goes on.
+
+- **The month's free transformations are spent** (5,000; two go on each photograph). See the count in Cloudflare's dashboard, Images. They come back on the 1st; until then see a look on the site, or have Images' paid plan turned on, which the owner decides.
+- **Cloudflare is down.** Check https://www.cloudflarestatus.com. Nothing to do: the first photograph read closes the alert.
+
 ## A ceiling was reached
 
 The alert names the ceiling: the try-on's (`upload`, `render`, `result_read`), the codes' (`login_code`, `tech_code`, `form_code`), the address search's (`geocode`) or the dispatch board's (`route`, `route_map`). What it covers answers `503 busy` until midnight IST, and the alert fires at most once a day per ceiling, with one at 80% before it. The result-read ceiling also counts a client opening their try-on's photograph or look in the app (ADR 0082), so past it the app's Photos tab shows those two as blank blocks until midnight.
