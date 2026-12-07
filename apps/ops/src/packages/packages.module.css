@@ -26,6 +26,11 @@
   border-top: 0;
 }
 
+/* A price's GST goes under it, rather than scroll the drawer's table sideways. */
+.price {
+  white-space: normal;
+}
+
 /* A hair system's own rows, in a box as wide as the table it opened from, set in from the box's edge. */
 .hairSystem {
   --row-inset: var(--sp-20);

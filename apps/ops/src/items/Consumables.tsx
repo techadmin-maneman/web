@@ -155,24 +155,30 @@ function ItemPanel(props: {
   rows: readonly Consumable[];
   first: string;
   none: string;
+  /** Whether its tables draw a state column. */
+  stated: boolean;
   onOpen: (code: string) => void;
   children?: ReactNode;
 }) {
   const inUse = props.rows.filter((each) => each.offered);
   const retired = props.rows.filter((each) => !each.offered);
-  // Both lists alike, so they line up; with no retirement to say in either, the names take the state's room.
-  const stated = props.rows.some((each) => each.retired_from !== null);
   return (
     <>
       <Panel titleId={props.titleId} title={props.title}>
         {(inUse.length > 0 || retired.length === 0) && (
-          <ConsumableTable rows={inUse} first={props.first} none={props.none} stated={stated} onOpen={props.onOpen} />
+          <ConsumableTable
+            rows={inUse}
+            first={props.first}
+            none={props.none}
+            stated={props.stated}
+            onOpen={props.onOpen}
+          />
         )}
         {props.children}
       </Panel>
       {retired.length > 0 && (
         <Apart id={`${props.titleId}-retired`} title={props.retiredTitle} count={retired.length}>
-          <ConsumableTable rows={retired} first={props.first} none="" stated={stated} onOpen={props.onOpen} />
+          <ConsumableTable rows={retired} first={props.first} none="" stated={props.stated} onOpen={props.onOpen} />
         </Apart>
       )}
     </>
@@ -211,6 +217,8 @@ export function Consumables() {
   if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
   const current = consumables ?? loaded.value;
   const opened = current.consumables.find((each) => each.code === open);
+  // Every list alike, so they line up; with no retirement to say in any, the names take the state's room.
+  const stated = current.consumables.some((each) => each.retired_from !== null);
   const close = () => {
     setOpen(null);
   };
@@ -240,6 +248,7 @@ export function Consumables() {
             rows={current.consumables.filter((each) => each.hair_system === null)}
             first={copy.consumableColumn}
             none={copy.none}
+            stated={stated}
             onOpen={opening}
           >
             {said !== null && <Toast>{said}</Toast>}
@@ -267,6 +276,7 @@ export function Consumables() {
             rows={current.consumables.filter((each) => each.hair_system !== null)}
             first={copy.hairSystemColumn}
             none={copy.noHairSystems}
+            stated={stated}
             onOpen={opening}
           />
         </div>

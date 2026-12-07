@@ -7,6 +7,7 @@ import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Badge } from "@maneman/ui/Badge";
 import { Button } from "@maneman/ui/Button";
 import { EmptyState } from "@maneman/ui/EmptyState";
+import { classes } from "@maneman/ui/classes";
 import { columnWidth, type ColumnWidth, FIGURE, Table, TableScroll } from "@maneman/ui/Table";
 import { TextButton } from "@maneman/ui/TextLink";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
@@ -184,7 +185,9 @@ function HairSystemTable(props: {
                   {copy.size(piece)}
                 </TextButton>
               </RowHead>
-              <td className={FIGURE}>{piece.price === null ? packagesCopy.unpriced : priceText(piece.price)}</td>
+              <td className={classes(FIGURE, styles.price)}>
+                {piece.price === null ? packagesCopy.unpriced : priceText(piece.price)}
+              </td>
               <td className={FIGURE}>{rupees(piece.unit_cost)}</td>
               <td>
                 <Badge tone={piece.offered ? "done" : "neutral"}>{piece.offered ? copy.offered : copy.retired}</Badge>

@@ -18,7 +18,7 @@
 
 /* Every list on Items at the same widths, the hair systems' long names room to breathe. */
 .table th:nth-child(1) {
-  width: 38%;
+  width: 34%;
 }
 
 .table th:nth-child(2) {
@@ -29,9 +29,9 @@
   width: 18%;
 }
 
-/* Room for "In use until 1 Oct 2027" at half a desk's width. */
+/* Room for "Retired from 30 Sep 2027" at half a desk's width. */
 .table th:nth-child(4) {
-  width: 32%;
+  width: 36%;
 }
 
 /* A hair system's long name wraps within its column at half a desk's width, rather than running into the next. */
