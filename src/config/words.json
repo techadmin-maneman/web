@@ -3308,8 +3308,8 @@
     "surface": "site",
     "group": "Guides",
     "where": "guides",
-    "text": "100% real human hair on a fine base, bonded to the skin. What a hair system is made of, and why it isn’t a wig.",
-    "reviewed": true
+    "text": "100% real human hair on a fine base, bonded to the skin. What a hair system is made of, and how it stays on for weeks.",
+    "reviewed": false
   },
   {
     "key": "site:guides/guides.1.lead",
@@ -4078,14 +4078,6 @@
     "where": "areasPage",
     "text": "City by city",
     "reviewed": true
-  },
-  {
-    "key": "site:guides/cityOtherNames.Gurgaon",
-    "surface": "site",
-    "group": "Guides",
-    "where": "cityOtherNames",
-    "text": "Gurugram",
-    "reviewed": false
   },
   {
     "key": "site:guides/cityPage.pageTitle",

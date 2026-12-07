@@ -61,8 +61,12 @@ const PAGES: Readonly<Record<string, string>> = {
   "guides/areasPage": "Areas",
 };
 
-/** Exports that hold no copy to change: structured details, and the staging-only placeholder tag. */
-const LOCKED_EXPORTS: ReadonlySet<string> = new Set(["contact/business", "home/placeholderTag"]);
+/** Exports that hold no copy to change: structured details, a city's other name, and the staging-only placeholder tag. */
+const LOCKED_EXPORTS: ReadonlySet<string> = new Set([
+  "contact/business",
+  "guides/cityOtherNames",
+  "home/placeholderTag",
+]);
 
 /** Lines a console setting says, so the Words page lists none of them: the one visit's length (Settings › Booking). */
 const SETTING_LINES: ReadonlySet<string> = new Set(["site:service/visitLength.oneVisit"]);

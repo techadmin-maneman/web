@@ -102,7 +102,7 @@ export const guides: readonly Guide[] = [
     title: "What a hair system is",
     searchTitle: "What is a hair system? Non-surgical hair replacement",
     description:
-      "100% real human hair on a fine base, bonded to the skin. What a hair system is made of, and why it isn’t a wig.",
+      "100% real human hair on a fine base, bonded to the skin. What a hair system is made of, and how it stays on for weeks.",
     lead: "100% real human hair, a fine base, and a hairline that passes a close look.",
     sections: [
       {
