@@ -40,7 +40,7 @@ function ProvedPerson(props: { fields: PersonFields; onChange: () => void }) {
           term: referral.form.mobile,
           details: (
             <>
-              <span class={NOT_RECORDED}>{`+91 ${props.fields.mobile}`}</span>
+              <span class={`${NOT_RECORDED} ${styles.number}`}>{`+91 ${props.fields.mobile}`}</span>
               <Icon d={ICONS.tick} size="md" />
               <span class={styles.confirmed}>{`${booking.confirmed} ·`}</span>
               <TextButton aria-label={booking.changeYouLabel} onClick={props.onChange}>

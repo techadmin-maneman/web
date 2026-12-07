@@ -293,7 +293,10 @@ export async function analyticsEvents(page: Page): Promise<[string, Record<strin
  * tags, or the address any tag would read.
  */
 export async function expectNoPersonalData(page: Page, personal: readonly string[]): Promise<void> {
-  const sent = plainSpaces(JSON.stringify(await analyticsCommands(page)) + page.url());
+  // An address writes a space as %20, or + in its query: read both as it was typed.
+  const address = page.url();
+  const typed = decodeURIComponent(address.replaceAll("+", " "));
+  const sent = plainSpaces(JSON.stringify(await analyticsCommands(page)) + address + typed);
   for (const value of [...personal, "blob:", "/api/result", "/api/tryon/upload"]) {
     expect(sent, `analytics carried "${value}"`).not.toContain(value);
   }
