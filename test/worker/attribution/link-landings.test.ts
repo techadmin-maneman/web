@@ -75,9 +75,11 @@ describe("a campaign link's landing", () => {
     });
     const book = await made(society("book"));
     const home = await made(society("home"));
+    const active = await made(society("active"));
 
     expect(await landingOf("s", book.slug)).toContain("&pincode=122002");
     expect(await landingOf("s", home.slug)).not.toContain("pincode");
+    expect(await landingOf("s", active.slug)).toMatch(/^\/hair-systems\/active\?(?!.*pincode)/);
   });
 
   it("sends a retired link's visitor to its page alone", async () => {

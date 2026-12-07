@@ -125,6 +125,7 @@ describe("POST /api/hooks/msg91", () => {
       inbound({ uuid: "3", contentType: "image", content: JSON.stringify({ caption: "And here" }) }),
       inbound({ uuid: "4", contentType: undefined, messages: whatsapps("image", { caption: "And at the back" }) }),
       inbound({ uuid: "5", contentType: "image", text: "Its words in text" }),
+      inbound({ uuid: "11", contentType: "image", content: JSON.stringify({ text: "", caption: "No words in text" }) }),
       inbound({ uuid: "6", messages: whatsapps("audio", {}) }),
       inbound({ uuid: "7", contentType: "video" }),
       inbound({ uuid: "8", contentType: "document", filename: "private.pdf" }),
@@ -138,6 +139,7 @@ describe("POST /api/hooks/msg91", () => {
       "Sent a photo: And here",
       "Sent a photo: And at the back",
       "Sent a photo: Its words in text",
+      "Sent a photo: No words in text",
       "Sent a voice note",
       "Sent a video",
       "Sent a document",
@@ -148,12 +150,16 @@ describe("POST /api/hooks/msg91", () => {
     expect(JSON.stringify(logs.lines())).not.toContain("private");
   });
 
-  it("stops our messages on a photo whose caption is STOP", async () => {
+  it.each([
+    { caption: "STOP" },
+    { content: JSON.stringify({ text: "", caption: "STOP" }) },
+    { text: "IMG_0001.jpg", caption: "STOP" },
+  ])("stops our messages on a photo whose caption is STOP: %j", async (fields) => {
     await env.DB.prepare(
       `INSERT INTO consents (id, person_id, purpose, notice_version, granted, created_at, source)
        VALUES ('c1', 'p1', 'whatsapp_visits', 'v1', 1, '2026-09-01T00:00:00Z', 'app_profile')`,
     ).run();
-    await post(inbound({ contentType: "image", caption: "STOP" }));
+    await post(inbound({ contentType: "image", ...fields }));
     expect(
       await env.DB.prepare(
         "SELECT granted FROM consents WHERE purpose = 'whatsapp_visits' ORDER BY created_at DESC LIMIT 1",

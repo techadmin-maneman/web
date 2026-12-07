@@ -127,12 +127,13 @@ function fileLineOf(event: Msg91Event): string | undefined {
   const kind = first?.type ?? event.contentType;
   const line = FILE_LINES.get(kind);
   if (line === undefined) return undefined;
-  const caption = [event, parsedJson(event.content), first?.[String(kind)]]
-    .map((field) => Captioned.safeParse(field).data?.caption)
-    .find((words) => words !== undefined);
-  const words = wordsOf(event) ?? caption;
-  if (words === undefined) return line;
-  return isStopReply(words) ? words : `${line}: ${words}`;
+  const captions = [event, parsedJson(event.content), first?.[String(kind)]].map(
+    (field) => Captioned.safeParse(field).data?.caption,
+  );
+  const said = [wordsOf(event), ...captions].filter((words) => words !== undefined);
+  const stop = said.find((words) => isStopReply(words));
+  const caption = said.find((words) => words !== "");
+  return stop ?? (caption === undefined ? line : `${line}: ${caption}`);
 }
 
 /**
