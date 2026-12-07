@@ -31,7 +31,14 @@ const receiveRoute = techRoute({
         z
           .object({
             not_received: z
-              .array(z.object({ transfer_id: z.string().min(1).max(64), quantity: Skus }).strict())
+              .array(
+                z
+                  .object({
+                    transfer_id: z.string().min(1).max(64),
+                    quantity: z.number().int().min(1).max(CONSUMABLE_BOUNDS.maxQuantity),
+                  })
+                  .strict(),
+              )
               .max(500)
               .openapi({ description: "What did not come, as the delivery's lines count it." }),
           })

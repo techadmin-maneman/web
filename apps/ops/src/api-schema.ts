@@ -37895,7 +37895,7 @@ export interface components {
             state: "held" | "in_transit" | "fitted" | "returned" | "written_off" | "missing";
             /** @description Where it is now, or is going to in transit; null once it has left the stock. */
             place_id: string | null;
-            /** @description Every change, oldest first. */
+            /** @description Every change in the caller's cities, oldest first. */
             history: {
                 /** Format: date-time */
                 at: string;

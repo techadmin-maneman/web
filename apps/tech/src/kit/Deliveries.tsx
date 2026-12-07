@@ -67,7 +67,8 @@ function SentLine(props: {
       </div>
       {came !== undefined && line.quantity > 1 && (
         <div className={styles.beneath}>
-          <p className={styles.note}>{copy.came(line.quantity)}</p>
+          {/* The figure stays with the word before it. */}
+          <p className={styles.note}>{copy.came(line.quantity).replace(/ (?=\d)/, "\u00a0")}</p>
           <Stepper
             value={came}
             max={line.quantity - 1}

@@ -115,6 +115,19 @@ export async function placeAreas(db: D1Database): Promise<{ zones: string[]; cit
 export const isPlaceWithin = (within: ReadonlySet<Place> | null, place: Place): boolean =>
   within === null || within.has(place);
 
+/** The lines of a piece's history in the places within reach: one that names no place is where the one before it was. */
+export function historyWithin<Line>(
+  within: ReadonlySet<Place> | null,
+  history: readonly Line[],
+  placeOf: (line: Line) => Place | null,
+): readonly Line[] {
+  let at: Place | null = null;
+  return history.filter((line) => {
+    at = placeOf(line) ?? at;
+    return within === null || (at !== null && within.has(at));
+  });
+}
+
 type PlaceAdded = { readonly ok: true; readonly id: Place } | Refusal<"invalid_request">;
 
 export type PlaceChanged = PlaceAdded | Refusal<"not_found">;

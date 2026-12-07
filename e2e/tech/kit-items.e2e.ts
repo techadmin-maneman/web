@@ -1,7 +1,7 @@
 // What ops send a technician, and what the technician asks for (docs/decisions/0376-tools-and-kits.md): a kit or items
 // received, with what did not come marked; items requested, in place of the request open; and the tools checked.
 
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { holds, named } from "../holds.ts";
@@ -69,6 +69,18 @@ const withADelivery = (fake: Fake, kind: "kit" | "items" = "kit"): void => {
 const region = (page: Page, name: string) => page.getByRole("region", { name });
 const line = (page: Page, section: string, name: string) =>
   region(page, section).getByRole("listitem").filter({ hasText: name });
+
+/** How wide each is drawn. */
+const widths = (all: readonly Locator[]) =>
+  Promise.all(all.map(async (each) => Math.round((await each.boundingBox())?.width ?? 0)));
+
+/** How many lines its words take. */
+const linesOf = (words: Locator) =>
+  words.evaluate((each) => {
+    const range = document.createRange();
+    range.selectNodeContents(each);
+    return new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size;
+  });
 
 test.describe("what ops sent", () => {
   test("is received whole in one tap, and says so", async ({ page }) => {
@@ -228,6 +240,11 @@ test.describe("items asked for", () => {
     await expect(page.getByText(copy.request.leftWrong)).toBeVisible();
     await expect(page.getByRole("button", { name: copy.request.send(2) })).toBeDisabled();
     await left.fill("20");
+    // Two boxes alike are told apart by their items.
+    await more("Solvent", "bottle").click();
+    await expect(left.first()).toHaveAccessibleDescription("Bonding glue");
+    await expect(left.last()).toHaveAccessibleDescription("Solvent");
+    await page.getByRole("button", { name: techCopy.steps.consumables.less("Solvent", 1, "bottle") }).click();
     await page.getByLabel(copy.request.note).fill("Two long refits");
     expect(await axeViolations(page)).toEqual([]);
     await page.getByRole("button", { name: copy.request.send(2) }).click();
@@ -354,7 +371,10 @@ test.describe("the tools", () => {
     await tools.getByRole("button", { name: copy.tools.check }).click();
     // One in repair is not there to find.
     await expect(tools.getByRole("listitem")).toHaveCount(2);
-    await expect(tools.getByRole("button", { name: copy.tools.confirm(2, 0) })).toBeVisible();
+    const confirm = tools.getByRole("button", { name: copy.tools.confirm(2, 0) });
+    await expect(confirm).toBeVisible();
+    const [one, other] = await widths([confirm, tools.getByRole("button", { name: copy.tools.cancel })]);
+    expect(one).toBe(other);
     await line(page, copy.tools.title, "Hair dryer").getByRole("button", { name: copy.tools.missing }).click();
     expect(await axeViolations(page)).toEqual([]);
     await tools.getByRole("button", { name: copy.tools.confirm(2, 1) }).click();
@@ -396,6 +416,16 @@ for (const language of ["en", "hi"] as const) {
         { ...SOLVENT, code: "cleanser", name: "Cleanser", need: 80, have: 0, coming: 100 },
       ],
     };
+    await page.goto("/kit");
+    const rows = page.getByRole("table").getByRole("row");
+    await expect(rows).toHaveCount(4);
+    for (const width of [360, 390]) {
+      await page.setViewportSize({ width, height: 844 });
+      for (const at of [1, 2, 3]) {
+        const standing = rows.nth(at).getByRole("cell").last();
+        expect(await linesOf(standing), `how item ${String(at)} stands, at ${String(width)} px`).toBe(1);
+      }
+    }
     for (const path of ["/kit", "/kit/request"]) {
       await page.goto(path);
       await expect(page.getByText(long.name).first()).toBeVisible();

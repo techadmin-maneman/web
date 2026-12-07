@@ -1,12 +1,13 @@
 // Labels, behind Access (docs/decisions/0161-pieces-as-units.md).
 //
 // The units keep to the caller's cities, as the place does; a piece that has left the stock, by the last place it was.
+// So does its history.
 
 import { opsRoute } from "../../http/session-routes.ts";
 import { z } from "@hono/zod-openapi";
 import type { Context } from "hono";
 import { auditStatement } from "../../domain/platform/audit.ts";
-import { isPlaceWithin, placesWithin } from "../../domain/inventory/stock-places.ts";
+import { historyWithin, isPlaceWithin, placesWithin } from "../../domain/inventory/stock-places.ts";
 import {
   heldUnits,
   labelledAs,
@@ -128,7 +129,7 @@ const UnitFoundSchema = z
           })
           .strict(),
       )
-      .openapi({ description: "Every change, oldest first." }),
+      .openapi({ description: "Every change in the caller's cities, oldest first." }),
   })
   .strict()
   .openapi("StockUnitFound");
@@ -220,7 +221,7 @@ export function registerOpsStockUnits(app: App): void {
         expires_on: found.expiresOn,
         state: found.state,
         place_id: found.place,
-        history: found.history.map((line) => ({
+        history: historyWithin(within, found.history, (line) => line.place).map((line) => ({
           at: line.at,
           state: line.state,
           place_id: line.place,

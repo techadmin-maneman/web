@@ -106,7 +106,7 @@ export async function toolsWith(db: D1Database, technicianId: string): Promise<T
 export const TOOL_EVENTS = ["in_repair", "repaired", "checked", "not_found"] as const;
 
 /** One line of a tool's history. */
-export interface ToolEvent {
+interface ToolEvent {
   readonly at: string;
   readonly what: string;
   /** Where it then was, or was going. */

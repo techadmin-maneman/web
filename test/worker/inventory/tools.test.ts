@@ -3,11 +3,13 @@
 //
 // What these hold: each piece of a tool has its own label, cost and history; it is spare, in use, in repair, on its way,
 // missing, lost or retired as it is moved, checked and settled; its technician says once a quarter that they have it;
-// and no job, count or expected use counts it.
+// and no job, count or expected use takes it in.
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
-import { markDatabase } from "../helpers.ts";
+import { raiseCountTasks } from "../../../src/domain/inventory/cycle-counts.ts";
+import { classDaysOf, CYCLE_COUNTS } from "../../../src/policy/cycle-counts.ts";
+import { markDatabase, NOW } from "../helpers.ts";
 import { IMRAN, JOB, SAMEER, working, type Working } from "../job-fixtures.ts";
 
 let job: Working;
@@ -92,16 +94,55 @@ describe("a tool added", () => {
     expect(await ahead.json()).toMatchObject({ error: { fields: ["bought_on"] } });
   });
 
-  it("is in no count, and not among what a kit uses up", async () => {
+  it("is not among what a kit uses up", async () => {
     await inImransKit();
     expect((await kit()).held).toEqual([]);
     expect((await kit()).tools).toMatchObject([{ status: "in_use" }]);
-    const counted = await job.opsPost("/api/count-tasks", { place_id: IMRAN });
-    expect(await counted.text()).not.toContain("clipper");
+  });
+});
+
+describe("a tool beside what is used up", () => {
+  beforeEach(async () => {
+    await inImransKit();
+    await job.opsPost("/api/consumables", { name: "Glue", unit: "ml", sku_cost: 100 });
+  });
+
+  it("is in no count: none is raised for it, started of it, or set for it", async () => {
+    const raised = () => raiseCountTasks(env.DB, "2026-09-21", NOW, classDaysOf(CYCLE_COUNTS));
+    const start = (code: string) => job.opsPost("/api/count-tasks", { place_id: IMRAN, consumable_code: code });
+    const listed = async () =>
+      (await job.opsGet("/api/count-tasks")).json<{
+        tasks: { id: string; place_id: string }[];
+        classes: { consumable_code: string }[];
+      }>();
+    // The warehouse and Imran's kit hold a tool each, and nothing else.
+    expect(await raised()).toBe(0);
+    const refused = await start("clipper");
+    expect(refused.status).toBe(400);
+    expect(await refused.json()).toMatchObject({ error: { fields: ["consumable_code"] } });
+
+    await job.opsPost("/api/stock/counts", { consumable_code: "glue", place_id: IMRAN, counted: 100 });
+    expect(await raised()).toBe(1);
+    const { tasks, classes } = await listed();
+    const task = await job.opsGet(`/api/count-tasks/${tasks[0]?.id ?? ""}`);
+    expect(await task.json()).toMatchObject({ items: [{ consumable_code: "glue" }] });
+    expect(classes.map((item) => item.consumable_code)).toEqual(["glue"]);
+    expect((await start("glue")).status).toBe(201);
+  });
+
+  it("is what no service is expected to use, and no job is offered", async () => {
+    const expected = (code: string) =>
+      job.opsPost("/api/service-usage", { visit_type: "service", tier: "standard", items: [{ code, quantity: 1 }] });
+    const refused = await expected("clipper");
+    expect(refused.status).toBe(400);
+    expect(await refused.json()).toMatchObject({ error: { fields: ["items.0.code"] } });
+    expect((await expected("glue")).status).toBe(200);
+
+    const card = await (await job.get(`/api/tech/jobs/${JOB}`)).json<{ consumables: { code: string }[] }>();
+    expect(card.consumables.map((item) => item.code)).toEqual(["glue"]);
   });
 
   it("is used up by no job", async () => {
-    await inImransKit();
     await job.workTo("consumables");
     const used = { items: [{ code: "clipper", quantity: 1 }], short_reason: "other" };
     const refused = await job.post(`/api/tech/jobs/${JOB}/consumables`, used, "event-consumables-tool");
@@ -152,6 +193,16 @@ describe("a tool moved", () => {
     expect(await first()).toMatchObject({ status: "in_use", place: { id: IMRAN } });
     expect((await toolsOf(await move("central")))[0]).toMatchObject({ status: "spare", place: { id: "central" } });
     expect((await move("central")).status).toBe(400);
+  });
+});
+
+describe("a tool sent to a technician", () => {
+  it("is sent once, the same move tried again", async () => {
+    const move = { to: IMRAN, delivery_id: crypto.randomUUID() };
+    expect((await change("/move", move)).status).toBe(200);
+    expect((await change("/move", move)).status).toBe(409);
+    expect(await history()).toEqual(["held", "in_transit"]);
+    expect(await env.DB.prepare("SELECT COUNT(*) AS sent FROM stock_transfers").first<number>("sent")).toBe(1);
   });
 });
 

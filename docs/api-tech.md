@@ -13860,7 +13860,7 @@ One of the client's try-on looks, under the card's own unlock, never cached
           "quantity": {
             "type": "integer",
             "minimum": 1,
-            "maximum": 999
+            "maximum": 999999
           }
         },
         "required": [

@@ -35,6 +35,16 @@ test("keeps a tool's long name inside the page on a narrow screen", async ({ pag
   expect(await main.evaluate((each) => each.scrollWidth - each.clientWidth), "scrolls sideways").toBe(0);
 });
 
+test("sets those lost or retired under their panel's title, on a phone", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page);
+  const title = page.getByText(copy.gone, { exact: true });
+  await title.click();
+  const name = page.getByText("T-0007");
+  await expect(name).toBeVisible();
+  expect((await name.boundingBox())?.x).toBe((await title.boundingBox())?.x);
+});
+
 test("lists every tool by its label, with whom, where it stands and what it cost, those lost or retired apart", async ({
   page,
 }) => {

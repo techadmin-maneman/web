@@ -86,9 +86,13 @@
   text-align: end;
 }
 
-/* Need and Have, each a figure's width; the item and how it stands take the rest. */
+/* Need and Have, each a figure's width; how an item stands, a line's; its name takes the rest. */
 .figureHead {
   width: var(--tech-column-figure);
+}
+
+.statusHead {
+  width: var(--tech-column-status);
 }
 
 .forecast tbody th,

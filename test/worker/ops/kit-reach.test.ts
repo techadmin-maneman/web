@@ -15,6 +15,7 @@ import { enforce, listStaff, opsAs, person, post } from "./staff-fixtures.ts";
 
 interface Tool {
   id: string;
+  label: string;
   status: string;
   place: { id: string } | null;
   cost: number | null;
@@ -74,6 +75,16 @@ const items = (from: string) => ({
   from,
   lines: [GLUE],
 });
+
+/** Where the stock finds a tool by its label. */
+const unitPath = async (id: string): Promise<string> => {
+  const { tool } = await read<Record>(job.ops, `/api/tools/${id}`);
+  return `/api/stock/units/${tool.label}`;
+};
+
+/** Where a piece has been, as the stock's answer to its label says. */
+const placesOf = async (app: App, path: string) =>
+  (await read<{ history: { place_id: string | null }[] }>(app, path)).history.map((line) => line.place_id);
 
 const patch = (app: App, path: string, body: object) =>
   request(app, path, {
@@ -239,6 +250,26 @@ describe("what one city's staff read", () => {
       { what: "in_transit", place: { id: IMRAN } },
       { what: "held", place: { id: IMRAN } },
     ]);
+  });
+
+  it("is no more of it by its label, in the stock", async () => {
+    const id = await imransTool();
+    const path = await unitPath(id);
+    expect(await placesOf(job.ops, path)).toEqual(["central", IMRAN, IMRAN]);
+    expect(await placesOf(await staffIn("Gurgaon"), path)).toEqual([IMRAN, IMRAN]);
+    expect((await request(await staffIn("Delhi"), path)).status).toBe(404);
+  });
+
+  it("is nothing of the city it came from", async () => {
+    const id = await imransTool();
+    for (const to of ["central", SAMEER]) {
+      const moved = await job.opsPost(`/api/tools/${id}/move`, { to, delivery_id: crypto.randomUUID() });
+      expect(moved.status, to).toBe(200);
+    }
+    const path = await unitPath(id);
+    const delhi = await staffIn("Delhi");
+    expect(await placesOf(delhi, path)).toEqual([SAMEER]);
+    expect((await read<Record>(delhi, `/api/tools/${id}`)).history).toMatchObject([{ place: { id: SAMEER } }]);
   });
 
   it("is put right by those who read it: a cost is not theirs to change", async () => {

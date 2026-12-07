@@ -6,7 +6,8 @@
 - Amends [0087](0087-consumables-and-stock.md): a tool is a stock code too, which no job uses up
 - Amends [0158](0158-transfers-in-transit.md): transfers to a technician are grouped in a delivery, and what they did not
   receive is settled by ops
-- Amends [0161](0161-pieces-as-units.md): each piece of a tool is a labelled unit
+- Amends [0161](0161-pieces-as-units.md): each piece of a tool is a labelled unit, and staff of one city read a piece's
+  history only in their city
 - Amends [0164](0164-the-kit-screen.md): a delivery is received in one go, saying what did not come
 - Amends [0168](0168-bills-in-books.md): a tool's line of a bill posts to fixed assets
 - Amends [0185](0185-cycle-counts.md): a count leaves tools out

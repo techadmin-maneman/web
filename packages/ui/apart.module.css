@@ -4,6 +4,8 @@
 
 @layer ui {
   .apart {
+    --row-pad-x: var(--sp-20);
+
     border: var(--hairline) solid var(--ui-line);
     background: var(--ui-raised);
   }

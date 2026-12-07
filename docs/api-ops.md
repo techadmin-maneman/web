@@ -70722,7 +70722,7 @@ Request body:
         ],
         "additionalProperties": false
       },
-      "description": "Every change, oldest first."
+      "description": "Every change in the caller's cities, oldest first."
     }
   },
   "required": [

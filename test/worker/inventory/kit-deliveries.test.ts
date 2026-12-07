@@ -119,14 +119,29 @@ describe("a kit template", () => {
     expect((await job.opsPost(path, undefined, "DELETE")).status).toBe(404);
   });
 
-  it("takes no hair system, nor an item named twice", async () => {
+  it("takes no hair system, nor an item unknown or named twice", async () => {
+    await env.DB.prepare(
+      `INSERT INTO services (kind, tier, name, minutes, sort, updated_by, updated_at)
+       VALUES ('first_fit', 'essential', 'Mane Man Essential', 120, 1, 'test', '2026-09-21T06:30:00.000Z')`,
+    ).run();
+    const hair = await job.opsPost("/api/hair-systems", {
+      product: "essential",
+      base_width_in: 8,
+      base_length_in: 10,
+      colour: "1B",
+      grey_percent: 20,
+      density_percent: 100,
+      unit_cost: 1_200_000,
+    });
+    const { code } = await hair.json<{ code: string }>();
     const twice = await job.opsPost("/api/kit-templates", { name: "Odd", lines: [LINES[0], LINES[0]] });
     expect(twice.status).toBe(400);
-    const unknown = await job.opsPost("/api/kit-templates", {
-      name: "Odd",
-      lines: [{ consumable_code: "nothing", quantity: 1 }],
-    });
-    expect(await unknown.json()).toMatchObject({ error: { fields: ["lines"] } });
+    for (const wrong of [code, "nothing"]) {
+      const lines = [{ consumable_code: wrong, quantity: 1 }];
+      const refused = await job.opsPost("/api/kit-templates", { name: "Odd", lines });
+      expect(await refused.json(), wrong).toMatchObject({ error: { fields: ["lines"] } });
+      expect((await send({ lines })).status, wrong).toBe(400);
+    }
   });
 
   it("says what there is to send, in whole SKUs, and who has no kit", async () => {
@@ -335,6 +350,25 @@ describe("what did not come", () => {
     ]);
   });
 
+  it("is counted in the item's unit where its SKU's size changed on the way", async () => {
+    await send({ lines: [{ consumable_code: "glue", quantity: 4 }] });
+    await env.DB.prepare("UPDATE consumables SET sku_size = 7 WHERE code = 'glue'").run();
+    const [line] = (await kit()).deliveries[0]?.lines ?? [];
+    expect(line).toMatchObject({ quantity: 600, sku: "ml" });
+    expect((await receive([{ transfer_id: line?.transfer_id ?? "", quantity: 150 }])).status).toBe(200);
+    expect((await kit()).held).toMatchObject([{ code: "glue", quantity: 450 }]);
+    expect((await sentTo()).not_received).toMatchObject([{ code: "glue", quantity: 150 }]);
+  });
+
+  it("may be all of a delivery counted in so many units", async () => {
+    await job.opsPost("/api/stock/deliveries", { consumable_code: "glue", quantity: 900 });
+    await send({ lines: [{ consumable_code: "glue", quantity: 10 }] });
+    await env.DB.prepare("UPDATE consumables SET sku_size = 7 WHERE code = 'glue'").run();
+    const [line] = (await kit()).deliveries[0]?.lines ?? [];
+    expect((await receive([{ transfer_id: line?.transfer_id ?? "", quantity: 1500 }])).status).toBe(200);
+    expect((await sentTo()).not_received).toMatchObject([{ code: "glue", quantity: 1500 }]);
+  });
+
   it("is never more than was sent, nor another technician's delivery", async () => {
     await send();
     const line = (await kit()).deliveries[0]?.lines[1];
@@ -431,6 +465,18 @@ describe("a request for items", () => {
     await send({ kind: "items", request_id: again.id, lines: LINES.slice(0, 1) });
     const late = await ask({ replaces: again.id, reason: "other", items: LINES_ASKED });
     expect(late.status).toBe(409);
+  });
+
+  it("may give no reason, from a phone before one was asked", async () => {
+    await env.DB.prepare(
+      `INSERT INTO kit_requests (id, technician_id, items, requested_at)
+       VALUES ('before', ?1, '[{"code":"glue","quantity":150}]', '2026-09-20T06:00:00.000Z')`,
+    )
+      .bind(IMRAN)
+      .run();
+    expect((await sentTo()).request).toMatchObject({ id: "before", reason: null, note: null });
+    expect((await tasksOf("kit_request"))[0]?.facts).toMatchObject({ reason: null });
+    expect((await kit()).asked).toMatchObject({ id: "before" });
   });
 
   it("is taken back by its technician", async () => {

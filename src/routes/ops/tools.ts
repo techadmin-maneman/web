@@ -9,9 +9,15 @@ import { z } from "@hono/zod-openapi";
 import type { Context } from "hono";
 import { CONSUMABLE_BOUNDS } from "../../config/consumables.ts";
 import { allConsumables, isOffered } from "../../domain/inventory/consumables.ts";
-import { allPlaces, isPlaceWithin, placesWithin, type Place } from "../../domain/inventory/stock-places.ts";
+import {
+  allPlaces,
+  historyWithin,
+  isPlaceWithin,
+  placesWithin,
+  type Place,
+} from "../../domain/inventory/stock-places.ts";
 import { addTools, changeTool, findTool, foundAt, loseTool, moveTool } from "../../domain/inventory/tool-changes.ts";
-import { allTools, toolById, toolRecord, type Tool, type ToolEvent } from "../../domain/inventory/tools.ts";
+import { allTools, toolById, toolRecord, type Tool } from "../../domain/inventory/tools.ts";
 import { written } from "../../http/audit.ts";
 import type { App, AppEnv } from "../../http/context.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
@@ -221,16 +227,6 @@ const within = async (c: Context<AppEnv>): Promise<ReadonlySet<Place> | null> =>
 const isWithin = (places: ReadonlySet<Place> | null, tool: Tool): boolean =>
   places === null || (tool.place !== null && places.has(tool.place.id));
 
-/** What happened to a tool in the places given: an event of no place, where the one before it was. */
-function eventsWithin(places: ReadonlySet<Place> | null, history: readonly ToolEvent[]): readonly ToolEvent[] {
-  if (places === null) return history;
-  let at: Place | null = null;
-  return history.filter((event) => {
-    at = event.place?.id ?? at;
-    return at !== null && places.has(at);
-  });
-}
-
 /** GET's answer, which every write answers too. */
 async function answer(c: Context<AppEnv>) {
   const today = indiaDate(c.var.deps.now());
@@ -274,7 +270,7 @@ export function registerOpsTools(app: App): void {
     const record = await toolRecord(c.env.DB, c.req.valid("param").id);
     const [places, costs] = await Promise.all([within(c), readsCosts(c)]);
     if (record === null || !isWithin(places, record.tool)) return refuse(c, "not_found");
-    const history = eventsWithin(places, record.history).map((event) => ({
+    const history = historyWithin(places, record.history, (event) => event.place?.id ?? null).map((event) => ({
       at: event.at,
       what: event.what,
       place: event.place === null ? null : placeRef(event.place),

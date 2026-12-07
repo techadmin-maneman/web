@@ -77,7 +77,9 @@ export function Forecast({ kit }: { readonly kit: Kit }) {
               <th scope="col" className={styles.figureHead}>
                 {copy.have}
               </th>
-              <th scope="col">{copy.status}</th>
+              <th scope="col" className={styles.statusHead}>
+                {copy.status}
+              </th>
             </tr>
           </thead>
           <tbody>

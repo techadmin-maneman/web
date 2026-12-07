@@ -2,9 +2,9 @@
 // Monday 21 September 2026, 12 noon in India.
 //
 // What these hold: each supplier with a receipt becomes a vendor once, and each receipt a bill once, of what the
-// supplier invoiced at the price ordered, a hair system's lines on the cost of goods sold and a consumable's on raw
-// materials and consumables; a bill whose answer never came is found by its reference, not made twice; Books' refusal
-// reaches ops; and without both accounts no bill is made.
+// supplier invoiced at the price ordered, a hair system's lines on the cost of goods sold, a consumable's on raw
+// materials and consumables and a tool's on fixed assets, and so is a credit; a bill whose answer never came is found by
+// its reference, not made twice; Books' refusal reaches ops; and without the accounts no bill is made.
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -45,10 +45,18 @@ function pass(books: StubBooks, now = NOW, accounts: typeof ACCOUNTS | null = AC
   });
 }
 
-/** An order to a supplier in USD for a hair system and solvent, sent and then received with an invoice number. */
-async function received(): Promise<void> {
+interface Arriving {
+  readonly code: string;
+  readonly price: number;
+  readonly received: number;
+  readonly failed?: number;
+  readonly failedPoints?: readonly string[];
+}
+
+/** An order to a supplier in USD, sent and then received with an invoice number: all of it, but for what failed its check. */
+async function received(name: string, invoice: string, items: readonly Arriving[]): Promise<void> {
   const added = await job.opsPost("/api/suppliers", {
-    name: "Lumina Hair Co",
+    name,
     gstin: null,
     country: "CN",
     currency: "USD",
@@ -58,15 +66,13 @@ async function received(): Promise<void> {
     payment_terms_days: 30,
     warranty_days: 90,
   });
-  const supplier = (await added.json<{ suppliers: { id: string }[] }>()).suppliers[0]?.id ?? "";
-  for (const [code, price] of [
-    [hair, 12_000],
-    ["solvent", 250],
-  ] as const) {
+  const { suppliers } = await added.json<{ suppliers: { id: string; name: string }[] }>();
+  const supplier = suppliers.find((each) => each.name === name)?.id ?? "";
+  for (const item of items) {
     await job.opsPost(`/api/suppliers/${supplier}/items`, {
-      consumable_code: code,
+      consumable_code: item.code,
       their_code: null,
-      unit_price: price,
+      unit_price: item.price,
       pack_size: 1,
       minimum_order: 1,
       lead_time_days: 14,
@@ -74,33 +80,31 @@ async function received(): Promise<void> {
   }
   const drafted = await job.opsPost("/api/purchase-orders", {
     supplier_id: supplier,
-    lines: [
-      { consumable_code: hair, quantity: 2 },
-      { consumable_code: "solvent", quantity: 10 },
-    ],
+    lines: items.map((item) => ({ consumable_code: item.code, quantity: item.received + (item.failed ?? 0) })),
     expected_on: null,
     note: null,
   });
-  const order = (await drafted.json<{ orders: { id: string; lines: { id: string }[] }[] }>()).orders[0];
+  const { orders } = await drafted.json<{
+    orders: { id: string; supplier_id: string; lines: { id: string; consumable_code: string }[] }[];
+  }>();
+  const order = orders.find((each) => each.supplier_id === supplier);
   const id = order?.id ?? "";
   await env.DB.prepare(
     "UPDATE purchase_orders SET state = 'sent', approved_by = 'a@maneman.in', second_approved_by = 'b@maneman.in' WHERE id = ?1",
   )
     .bind(id)
     .run();
-  const [hairLine, solventLine] = order?.lines ?? [];
-  const line = (lineId: string | undefined, received: number, qcFailed = 0) => ({
-    po_line_id: lineId ?? "",
-    received,
-    damaged: 0,
-    qc_failed: qcFailed,
-    ...(qcFailed > 0 && lineId === hairLine?.id ? { qc_failed_points: ["density"] } : {}),
-    lot_code: null,
-    expires_on: null,
-  });
   const answer = await job.opsPost(`/api/purchase-orders/${id}/receipts`, {
-    lines: [line(hairLine?.id, 1, 1), line(solventLine?.id, 10)],
-    supplier_invoice: "LUM-2209",
+    lines: items.map((item) => ({
+      po_line_id: order?.lines.find((line) => line.consumable_code === item.code)?.id ?? "",
+      received: item.received,
+      damaged: 0,
+      qc_failed: item.failed ?? 0,
+      ...(item.failedPoints === undefined ? {} : { qc_failed_points: item.failedPoints }),
+      lot_code: null,
+      expires_on: null,
+    })),
+    supplier_invoice: invoice,
     rupee_rate: 8325,
     freight_paise: 0,
     duty_paise: 0,
@@ -131,7 +135,10 @@ beforeEach(async () => {
     unit_cost: 1_200_000,
   });
   hair = (await added.json<{ code: string }>()).code;
-  await received();
+  await received("Lumina Hair Co", "LUM-2209", [
+    { code: hair, price: 12_000, received: 1, failed: 1, failedPoints: ["density"] },
+    { code: "solvent", price: 250, received: 10 },
+  ]);
 });
 
 /** The order's number as ops and Books read it. */
@@ -224,7 +231,7 @@ describe("a receipt in Books", () => {
     expect(books.made.bills).toHaveLength(1);
   });
 
-  it("tells ops when Books refuses it, and waits for both accounts before making any", async () => {
+  it("tells ops when Books refuses it, and waits for the accounts before making any", async () => {
     const idle = createStubBooks();
     expect(await pass(idle, NOW, null)).toMatchObject({ vendors: 0, bills: 0 });
     expect(idle.made.vendors).toEqual([]);
@@ -271,5 +278,26 @@ describe("a receipt in Books", () => {
       },
     ]);
     expect(await pass(books, new Date(later.getTime() + RECHECK_AFTER_MS + 1000))).toMatchObject({ credits: 0 });
+  });
+
+  it("posts a tool to fixed assets, and so its credit", async () => {
+    await job.opsPost("/api/consumables", { name: "Clipper", tool: true, sku_cost: 650_000 });
+    await received("Sharp Tools Co", "ST-31", [{ code: "clipper", price: 4_000, received: 2, failed: 1 }]);
+    const books = createStubBooks();
+    expect(await pass(books)).toMatchObject({ bills: 2 });
+    const bill = books.made.bills.find((each) => each.billNumber === "ST-31");
+    expect(bill?.lines).toMatchObject([{ accountId: "acc-tools", unitPrice: 4_000, quantity: 3 }]);
+
+    const claim = await env.DB.prepare(
+      "SELECT id FROM supplier_claims WHERE consumable_code = 'clipper'",
+    ).first<string>("id");
+    await job.opsPost(`/api/supplier-claims/${claim ?? ""}/send`, { note: null, photo_id: null });
+    const credit = { outcome: "credit", credit_amount: 4_000, note: null };
+    await job.opsPost(`/api/supplier-claims/${claim ?? ""}/decide`, credit);
+    const later = new Date(NOW.getTime() + RECHECK_AFTER_MS + 1000);
+    expect(await pass(books, later)).toMatchObject({ credits: 1 });
+    expect(books.made.credits).toMatchObject([
+      { reference: claim, lines: [{ accountId: "acc-tools", unitPrice: 4_000 }] },
+    ]);
   });
 });

@@ -16,7 +16,7 @@ import {
   REQUEST_REASONS,
   type RequestReason,
 } from "@rules/config/kit-requests.ts";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { api, type ItemRequest, type Kit } from "../api.ts";
 import { CardFrame } from "../frame/CardFrame.tsx";
 import { Failed, Loading } from "../frame/States.tsx";
@@ -97,6 +97,7 @@ function ItemRow(props: {
   readonly onDraft: (draft: Draft) => void;
 }) {
   const { item, draft } = props;
+  const nameId = useId();
   const name = sayKnown(item.name);
   const count = draft.counts[item.code] ?? 0;
   const left = draft.left[item.code] ?? "";
@@ -104,7 +105,7 @@ function ItemRow(props: {
     <li className={styles.item}>
       <div className={styles.line}>
         <div className={styles.what}>
-          <p className={styles.name}>
+          <p className={styles.name} id={nameId}>
             <ItemName name={item.name} />
           </p>
           <p className={styles.note}>{props.holds}</p>
@@ -130,6 +131,7 @@ function ItemRow(props: {
           {(control) => (
             <TextInput
               {...control}
+              aria-describedby={[nameId, control["aria-describedby"]].filter(Boolean).join(" ")}
               className={styles.leftBox}
               inputMode="numeric"
               autoComplete="off"
