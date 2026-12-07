@@ -265,14 +265,13 @@ export const ALERT_WORDS = {
     `Use first, move or write off on the Stock page what expires in ${a.place} within ${String(a.days)} days: ` +
     `${a.lots}.`,
   transfer_overdue: (a: {
-    readonly quantity: number;
-    readonly unit: string;
+    readonly amount: string;
     readonly item: string;
     readonly from: string;
     readonly to: string;
     readonly day: string;
   }) =>
-    `Receive or send back on the Stock page the ${amountOf(a.quantity, a.unit)} of ${a.item} sent from ${a.from} ` +
+    `Receive or send back on the Stock page the ${a.amount} of ${a.item} sent from ${a.from} ` +
     `to ${a.to} on ${a.day}: it has not arrived.`,
   count_differs: (a: { readonly place: string; readonly lines: number }) =>
     `Sign off ${a.place}'s count on Counts: it still differs on ${String(a.lines)} after a recount.`,
