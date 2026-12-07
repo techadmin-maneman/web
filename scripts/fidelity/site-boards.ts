@@ -165,16 +165,16 @@ export type TryBoardState = "photo" | "look" | "send" | "sent" | "error";
 
 /**
  * Walks the try-on's board to a state, as a visitor would: a photo chosen and used, a look chosen, and on to where the
- * look is sent; its photo error is the board's own link to it.
+ * look is sent; its photo error is the board's own link to it, beside the photo chosen.
  */
 export async function tryBoardAt(page: Page, state: TryBoardState): Promise<void> {
   if (state === "photo") return;
   const board = page.locator(".mm:visible").first();
+  await board.getByRole("button", { name: "Choose a photo" }).click();
   if (state === "error") {
     await board.getByRole("button", { name: "see a photo error" }).click();
     return;
   }
-  await board.getByRole("button", { name: "Choose a photo" }).click();
   await board.getByRole("button", { name: "Use photo" }).click();
   if (state === "look") return;
   await board.locator(".look").first().click();

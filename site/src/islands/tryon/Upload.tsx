@@ -16,18 +16,23 @@ import { LegalLinks } from "../LegalLinks.tsx";
 import { Title, type HeadingRef } from "./Title.tsx";
 import styles from "./upload.module.css";
 
-/** False once the device is known to have no camera, so Take a photo is not offered. */
-function useHasCamera(): boolean {
-  const [has, setHas] = useState(true);
+/** Whether the device has a camera, as far as it says, so that Take a photo is offered; null until it has said. */
+function useHasCamera(): boolean | null {
+  const [has, setHas] = useState<boolean | null>(null);
   useEffect(() => {
     const devices = navigator.mediaDevices as MediaDevices | undefined;
-    if (devices?.enumerateDevices === undefined) return;
+    if (devices?.enumerateDevices === undefined) {
+      setHas(true);
+      return;
+    }
     devices
       .enumerateDevices()
       .then((found) => {
         setHas(found.some((device) => device.kind === "videoinput"));
       })
-      .catch(() => undefined);
+      .catch(() => {
+        setHas(true);
+      });
   }, []);
   return has;
 }
@@ -141,33 +146,47 @@ function Teaser(props: TeaserProps) {
   );
 }
 
-/** A button pressed before the try-on woke, which the page drew busy (site/src/pages/try.astro), is pressed now. */
-function useEarlyPress(within: { readonly current: HTMLElement | null }): void {
+/**
+ * A button pressed before the try-on woke, which the page drew busy (site/src/pages/try.astro), is pressed now: once
+ * the buttons are `ready`, the device having said whether Take a photo is one of them.
+ */
+function useEarlyPress(within: { readonly current: HTMLElement | null }, ready: boolean): void {
   useEffect(() => {
+    if (!ready) return;
     const pressed = within.current?.querySelector<HTMLButtonElement>("button[aria-busy]");
     pressed?.removeAttribute("aria-busy");
     pressed?.click();
-  }, [within]);
+  }, [within, ready]);
 }
 
+/** The blocked camera's message, which Take a photo reads out as the focus comes back to it. */
+const BLOCKED_ID = "try-camera-blocked";
+
 /** The ways to a photograph, and what becomes of it. */
-function Ways(props: { hasCamera: boolean; blocked: boolean; onCamera: () => void; onFiles: () => void }) {
+function Ways(props: { hasCamera: boolean | null; blocked: boolean; onCamera: () => void; onFiles: () => void }) {
   const ways = useRef<HTMLDivElement>(null);
-  useEarlyPress(ways);
+  useEarlyPress(ways, props.hasCamera !== null);
+  const offersCamera = props.hasCamera !== false;
   return (
     <div ref={ways} class={styles.ways}>
       {props.blocked && (
-        <InlineMessage tone="note" className={styles.blocked}>
+        <InlineMessage tone="note" id={BLOCKED_ID} className={styles.blocked}>
           {tryOn.upload.blocked}
         </InlineMessage>
       )}
       <div class={styles.actions}>
-        {props.hasCamera && (
-          <Button variant="primary" size="action" icon={CLIENT_ICONS.camera} onClick={props.onCamera}>
+        {offersCamera && (
+          <Button
+            variant="primary"
+            size="action"
+            icon={CLIENT_ICONS.camera}
+            aria-describedby={props.blocked ? BLOCKED_ID : undefined}
+            onClick={props.onCamera}
+          >
             {tryOn.upload.camera}
           </Button>
         )}
-        <Button variant={props.hasCamera ? "outline" : "primary"} size="action" onClick={props.onFiles}>
+        <Button variant={offersCamera ? "outline" : "primary"} size="action" onClick={props.onFiles}>
           {tryOn.upload.choose}
         </Button>
       </div>

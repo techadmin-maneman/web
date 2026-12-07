@@ -7,7 +7,7 @@
 import type { Page } from "@playwright/test";
 import sharp from "sharp";
 import { axeViolations } from "./a11y.ts";
-import { drawnHeadPhoto, expect, fakeTurnstile, test, TINY_JPEG } from "./support.ts";
+import { drawnHeadPhoto, expect, fakeTurnstile, test, TINY_JPEG, visit } from "./support.ts";
 import * as siteCopy from "../site/src/content/site.ts";
 import { referral } from "../site/src/content/referral.ts";
 
@@ -104,6 +104,13 @@ async function refusedCamera(page: Page): Promise<void> {
   });
 }
 
+async function noCamera(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const devices = { enumerateDevices: () => Promise.resolve([]) };
+    Object.defineProperty(navigator, "mediaDevices", { value: devices, configurable: true });
+  });
+}
+
 const cameraIn = (page: Page) => page.getByRole("dialog", { name: capture.title });
 
 /** The screens the first step is read on: from the smallest phone, in an app's own browser, to a wide monitor. */
@@ -171,7 +178,7 @@ test.describe("the first screen", () => {
     await expect(page).toHaveURL(/\/$/);
   });
 
-  // It wakes once the page is idle (site/src/pages/try.astro).
+  // It wakes once its photographs are drawn (site/src/pages/try.astro).
   test("answers a button pressed before it has woken, as it wakes", async ({ page }) => {
     await fakeCamera(page);
     let wake: () => void = () => undefined;
@@ -183,6 +190,11 @@ test.describe("the first screen", () => {
       await route.continue();
     });
     await page.goto("/try");
+    const slider = page.getByRole("slider", { name: siteCopy.tryOnTeaser.sliderLabel });
+    const divider = () =>
+      slider.evaluate((range) => getComputedStyle(range.parentElement as Element).getPropertyValue("--at"));
+    await slider.press("End");
+    expect(await divider()).toBe("100%");
     const take = page.getByRole("button", { name: siteCopy.tryOn.upload.camera });
     await page.getByRole("button", { name: siteCopy.tryOn.upload.choose }).click();
     await take.click();
@@ -193,13 +205,36 @@ test.describe("the first screen", () => {
     await page.keyboard.press("Escape");
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(page.locator("[data-first-screen] [aria-busy]")).toHaveCount(0);
+    await slider.press("ArrowLeft");
+    expect(await divider()).toBe("99%");
+  });
+
+  test("a Take a photo pressed before it has woken, on a device with no camera, is not called blocked", async ({
+    page,
+  }) => {
+    await noCamera(page);
+    let wake: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => {
+      wake = resolve;
+    });
+    await page.route("**/_astro/TryOn.*.js", async (route) => {
+      await held;
+      await route.continue();
+    });
+    await page.goto("/try");
+    const take = page.getByRole("button", { name: siteCopy.tryOn.upload.camera });
+    await take.click();
+    wake();
+    await expect(take).toHaveCount(0);
+    await expect(page.getByText(siteCopy.tryOn.upload.blocked)).toHaveCount(0);
+    await expect(page.getByRole("dialog")).toHaveCount(0);
   });
 
   test.describe("with the cookie bar to answer", () => {
     test.use({ consentBarAsks: true });
 
     test("is left clear: the bar asks at the next step, and goes again on the way back", async ({ page }) => {
-      await page.goto("/try?state=upload");
+      await visit(page, "/try?state=upload");
       const bar = page.getByRole("region", { name: siteCopy.consentBar.label });
       await page
         .locator('input[type="file"]')
@@ -265,23 +300,28 @@ test.describe("upload", () => {
     expect(new URL(page.url()).pathname).toBe("/try");
   });
 
-  test("a camera the browser blocks says so, and Take a photo then asks for the phone’s own", async ({ page }) => {
+  test("a camera the browser blocks says so, and Take a photo then asks for the phone’s own", async ({
+    page,
+  }, testInfo) => {
     await refusedCamera(page);
     await open(page, "upload");
     const take = page.getByRole("button", { name: siteCopy.tryOn.upload.camera });
     await take.click();
     await expect(page.getByText(siteCopy.tryOn.upload.blocked)).toBeVisible();
     await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(take).toHaveAccessibleDescription(siteCopy.tryOn.upload.blocked);
+    for (const size of SIZES[testInfo.project.name === "390" ? "phone" : "laptop"]) {
+      const [width = 0, height = 0] = size.split("x").map(Number);
+      await page.setViewportSize({ width, height });
+      expect(await overrun(page), size).toEqual({ down: 0, across: 0 });
+    }
     const chooser = page.waitForEvent("filechooser");
     await take.click();
     expect(await (await chooser).element().getAttribute("capture")).toBe("user");
   });
 
   test("a device with no camera is offered only the photo it has", async ({ page }) => {
-    await page.addInitScript(() => {
-      const devices = { enumerateDevices: () => Promise.resolve([]) };
-      Object.defineProperty(navigator, "mediaDevices", { value: devices, configurable: true });
-    });
+    await noCamera(page);
     await open(page, "upload");
     await expect(page.getByRole("button", { name: siteCopy.tryOn.upload.choose })).toBeVisible();
     await expect(page.getByRole("button", { name: siteCopy.tryOn.upload.camera })).toHaveCount(0);

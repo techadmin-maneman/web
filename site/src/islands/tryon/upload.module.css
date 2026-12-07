@@ -38,9 +38,11 @@
   height: auto;
 }
 
-/* Higher than the home page frames it: a short screen still shows the hair, whole. */
+/* Higher than the home page frames it: a short screen still shows the hair, whole. Its ground shows until it loads, so
+   the after photograph is never seen under "Before". */
 .photo {
   object-position: 50% 16%;
+  background: var(--compare-ground);
 }
 
 .ways {

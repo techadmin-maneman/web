@@ -19,7 +19,7 @@ and no questions or founder's note. They approved the screen on 7 December 2026:
 1. **One screen.** Under the site's header: "Try-on", the title, the home teaser's line, the teaser's before and after,
    Take a photo, Choose a photo, "Free. Deleted after 14 days. Never used to train AI." and the Terms line. There is no
    footer.
-2. **Nothing to scroll.** On a phone the before and after takes the height the rest leaves it, never under 150 px. On a
+2. **Nothing to scroll.** On a phone the before and after takes the height the rest leaves it, never under 120 px. On a
    screen 620 px tall or less, as in an app's own browser, the two buttons share a row. A laptop sets it beside the
    words, up to 600 px tall. Only a screen too short for all that, such as a phone on its side, scrolls.
 3. **The tips go.** The camera still says when a photo is too dark.
@@ -30,9 +30,12 @@ and no questions or founder's note. They approved the screen on 7 December 2026:
 
 ## Consequences
 
-- The first step's largest paint is now a photograph. The try-on wakes once the page is idle, as a city page's form does
-  (ADR 0364, point 9), so its scripts don't queue ahead of it: woken at once, Lighthouse's phone read 2.7 to 2.9 s, over
-  the site's 2.5 s. A photo button pressed before it wakes is drawn busy, and answered as it wakes.
+- The first step's largest paint is now a photograph. The try-on wakes once both are drawn (`client:drawn`,
+  `site/src/lib/client-drawn.ts`), so its scripts don't queue ahead of them. Woken at once, Lighthouse's phone read 2.7 to
+  2.9 s against the site's 2.5 s; woken once idle, as a city page's form is (ADR 0364, point 9), 1.9 to 2.6 s, since the
+  browser is idle before its first paint too; woken once drawn, 1.8 to 1.9 s.
+- Before it wakes, the slider moves, and a photo button pressed is drawn busy and answered as it wakes. A browser that
+  will not open the photo picker so long after the press (Chrome, 5 seconds) leaves the button for another.
 - The island draws the photographs from their addresses (`site/src/lib/island-picture.ts`). Handed the page's own, it
   could not draw them again on the way back: Trusted Types (ADR 0206) refuses their HTML, and the try-on crashed.
 - A browser without `:has()` (before Chrome 105, Safari 15.4 or Firefox 121) shows the first step with no header on a

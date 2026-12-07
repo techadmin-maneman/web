@@ -122,9 +122,10 @@
 }
 
 /* A phone's booking pages have no fixed header, and pin the step's button at the foot: whatever the page scrolls to,
-   a focused control above all, stops clear of the button and its line, and of the cookie bar while it asks. */
+   a focused control above all, stops clear of the button and its line, and of the cookie bar while it asks. The
+   try-on's first step has the header, and no such button (ADR 0371). */
 @media (max-width: 760px) {
-  html:has(> body.app-look) {
+  html:has(> body.app-look):not(:has([data-first-screen])) {
     scroll-padding-top: 0;
     scroll-padding-bottom: calc(var(--bar-h) + var(--sp-48) + var(--site-safe-bottom) + var(--consent-reserve));
   }
