@@ -227,7 +227,8 @@ export const purchasing = {
     withdraw: "Withdraw",
     why: "Reason",
     confirmWithdraw: "Withdraw the claim",
-    credit: (currency: string) => keptWhole(`Credit before GST, ${currency}`),
+    /** Only a supplier in rupees may charge GST. */
+    credit: (currency: string) => keptWhole(`Credit${currency === "INR" ? " before GST" : ""}, ${currency}`),
     credited: "Record credit",
     replaced: "Replaced",
     rejected: "Rejected",
