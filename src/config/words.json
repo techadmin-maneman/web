@@ -1000,6 +1000,14 @@
     "reviewed": false
   },
   {
+    "key": "site:home/range.more",
+    "surface": "site",
+    "group": "Home",
+    "where": "range",
+    "text": "See each one",
+    "reviewed": false
+  },
+  {
     "key": "site:home/range.products.0.name",
     "surface": "site",
     "group": "Home",
@@ -3596,14 +3604,6 @@
     "surface": "site",
     "group": "Guides",
     "where": "guides",
-    "text": "Indian remy hair, on Mane Man Celebrity: every hair runs the same way, root to tip, so it tangles less and holds its shine longer.",
-    "reviewed": false
-  },
-  {
-    "key": "site:guides/guides.2.sections.4.paragraphs.2",
-    "surface": "site",
-    "group": "Guides",
-    "where": "guides",
     "text": "Matched to you: colour, grey and wave matched to your own hair in daylight, at the consultation.",
     "reviewed": false
   },
@@ -4078,6 +4078,1846 @@
     "where": "cityPage",
     "text": "Check your pincode",
     "reviewed": true
+  },
+  {
+    "key": "site:hairSystems/rangePage.pageTitle",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "rangePage",
+    "text": "Four hair systems, side by side — Mane Man",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/rangePage.description",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "rangePage",
+    "text": "Essential, Active, Natural and Celebrity: four hair systems in 100% real human hair, compared by base, hairline, airflow and life.",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/rangePage.sideBySide",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "rangePage",
+    "text": "Side by side",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/rangePage.which.title",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "rangePage",
+    "text": "Which one is for you?",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/rangePage.which.lead",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "rangePage",
+    "text": "Confirmed with your technician at the consultation.",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystemPage.made",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystemPage",
+    "text": "How it’s made",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystemPage.details.title",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystemPage",
+    "text": "The details",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystemPage.details.more",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystemPage",
+    "text": "What each part means",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystemPage.details.labels.base",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystemPage",
+    "text": "Base",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystemPage.details.labels.hairline",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystemPage",
+    "text": "Hairline",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystemPage.details.labels.knots",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystemPage",
+    "text": "Knots",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystemPage.details.labels.rim",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystemPage",
+    "text": "Rim",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystemPage.details.labels.density",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystemPage",
+    "text": "Density",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystemPage.details.labels.hair",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystemPage",
+    "text": "Hair",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystemPage.details.labels.tied",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystemPage",
+    "text": "Tied",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystemPage.details.labels.colour",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystemPage",
+    "text": "Colour",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystemPage.details.labels.length",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystemPage",
+    "text": "Length",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystemPage.details.labels.wave",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystemPage",
+    "text": "Wave",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystemPage.details.labels.weight",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystemPage",
+    "text": "Weight",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystemPage.details.everyOne.hairline",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystemPage",
+    "text": "Lace front, knots bleached",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystemPage.details.everyOne.hair",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystemPage",
+    "text": "100% real human hair",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystemPage.details.everyOne.tied",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystemPage",
+    "text": "By hand",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystemPage.details.everyOne.colour",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystemPage",
+    "text": "Matched to forty samples, grey included",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystemPage.details.everyOne.length",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystemPage",
+    "text": "5 to 6 inches, cut to you",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystemPage.details.everyOne.wave",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystemPage",
+    "text": "Slight and natural",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystemPage.chooseIf",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystemPage",
+    "text": "Choose it if",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystemPage.lookAt",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystemPage",
+    "text": "Look at another if",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystemPage.others",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystemPage",
+    "text": "Against the others",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/givesAway.title",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "givesAway",
+    "text": "What gives a hair system away",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/givesAway.lead",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "givesAway",
+    "text": "Check any hair system for these.",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/givesAway.poor",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "givesAway",
+    "text": "A poor one",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/givesAway.hairline.label",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "givesAway",
+    "text": "The hairline",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/givesAway.hairline.poor",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "givesAway",
+    "text": "A hard edge, or a row of dark dots",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/givesAway.hairline.ours",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "givesAway",
+    "text": "Lace, its knots bleached until they disappear",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/givesAway.knots.label",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "givesAway",
+    "text": "The knots",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/givesAway.knots.poor",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "givesAway",
+    "text": "Thick at the root, or loose enough to shed",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/givesAway.knots.ours",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "givesAway",
+    "text": "Every hair tied in by hand",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/givesAway.hair.label",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "givesAway",
+    "text": "The hair",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/givesAway.hair.poor",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "givesAway",
+    "text": "Synthetic, with a shine in sunlight",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/givesAway.hair.ours",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "givesAway",
+    "text": "100% real human hair",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/givesAway.density.label",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "givesAway",
+    "text": "How much of it",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/givesAway.density.poor",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "givesAway",
+    "text": "Too much for a man’s age",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/givesAway.density.ours",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "givesAway",
+    "text": "Matched to the hair at your sides",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/givesAway.edge.label",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "givesAway",
+    "text": "The edge",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/givesAway.fit.label",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "givesAway",
+    "text": "The fit",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/givesAway.fit.poor",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "givesAway",
+    "text": "One size, posted in a box",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/givesAway.fit.ours",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "givesAway",
+    "text": "Measured, cut and fitted at your home",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.0.name",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "Essential",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.0.pageTitle",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "Essential: fine mono hair system — Mane Man",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.0.description",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "Mane Man Essential: a fine mono hair system with a bleached lace front, made for everyday wear. 100% real human hair, fitted at your home.",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.0.madeFor",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "Made for everyday wear",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.0.lead",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "The strongest base we fit, and the one that lasts longest.",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.0.picture.alt",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "The base of Mane Man Essential: a fine mono top, a clear rim and a lace front",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.0.parts.0.alt",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "A mono base stretched between two hands",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.0.parts.0.title",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "Fine mono",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.0.parts.0.body",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "A fine, tough mesh. It breathes, takes the most hair, and outlasts every other base.",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.0.parts.0.meta",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "The base",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.0.parts.1.alt",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "A lace hairline laid along a finger, the hair starting from the skin",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.0.parts.1.title",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "A bleached lace front",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.0.parts.1.body",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "Up to an inch of lace along the hairline, its knots lightened until they disappear.",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.0.parts.1.meta",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "The hairline",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.0.parts.2.alt",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "The knots on the inside of a mono base, up close",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.0.parts.2.title",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "Double-knotted",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.0.parts.2.body",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "Each hair tied twice at the sides and back, where a hair system works hardest.",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.0.parts.2.meta",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "The knots",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.0.against.knots.poor",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "Loose, so the hair sheds",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.0.against.knots.ours",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "Tied by hand, twice at the sides and back",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.0.against.edge.poor",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "Glue on the mesh itself",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.0.against.edge.ours",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "A PU rim, so tape never touches the mesh",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.0.details.knots",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "Double, at the sides and back",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.0.details.rim",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "PU, where the tape holds",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.0.details.density",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "100% or 120%, to match yours",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.0.details.weight",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "From 43 g",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.0.short.knots",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "Double",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.0.short.rim",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "PU",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.0.short.density",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "100% or 120%",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.0.chooseIf.0",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "It’s your first hair system.",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.0.chooseIf.1",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "You want the one that lasts longest.",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.0.chooseIf.2",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "You wear your hair forward.",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.0.lookAt.0.reason",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "You train, play or work outdoors.",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.0.lookAt.1.reason",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "Your hairline is seen up close.",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.0.pick",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "Everyday wear that lasts",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.0.questions.0.q",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "What does Essential give up?",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.0.questions.0.a",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "Airflow, against Active. A parting that shows scalp, against Natural and Celebrity.",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.0.questions.1.q",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "Why double knots?",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.0.questions.1.a",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "They hold harder, so the hair sheds less. At the hairline, the knots are bleached until they disappear.",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.0.questions.2.q",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "Can I part my hair?",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.0.questions.2.a",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "Yes, but up close a parting can show the mesh. Natural and Celebrity show scalp.",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.0.questions.3.q",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "Can I swim, shower and sleep in it?",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.0.questions.3.a",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "Yes to all three. Chlorine and sea salt shorten its life, so rinse it in fresh water after a swim.",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.0.questions.4.q",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "When do I hear the price?",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.0.questions.4.a",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "At the free consultation, before anything is fitted.",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.1.name",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "Active",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.1.pageTitle",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "Active: French lace hair system — Mane Man",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.1.description",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "Mane Man Active: a French lace hair system, single-knotted, made for the gym and sport. 100% real human hair, fitted at your home.",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.1.madeFor",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "Made for the gym and sport",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.1.lead",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "A French lace top. Nothing we fit breathes better.",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.1.picture.alt",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "The base of Mane Man Active: a French lace top, a lace front and a clear rim",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.1.parts.0.alt",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "Steam passing through a French lace base",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.1.parts.0.title",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "French lace",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.1.parts.0.body",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "The finest, softest mesh, and the most breathable. Air passes straight through.",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.1.parts.0.meta",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "The base",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.1.parts.1.alt",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "A lace hairline against the skin, up close",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.1.parts.1.title",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "A bleached lace front",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.1.parts.1.body",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "Up to an inch of lace along the hairline, its knots lightened until they disappear.",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.1.parts.1.meta",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "The hairline",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.1.parts.2.alt",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "The mesh of a lace base, up close",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.1.parts.2.title",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "Single-knotted",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.1.parts.2.body",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "One small knot for each hair. Fine and flat, so the lace stays soft.",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.1.parts.2.meta",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "The knots",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.1.against.knots.poor",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "Thick, and dark at the root",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.1.against.knots.ours",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "One small knot for each hair, tied by hand",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.1.against.edge.poor",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "Glue on the mesh itself",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.1.against.edge.ours",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "A clear PU rim, so tape never touches the mesh",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.1.details.knots",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "Single",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.1.details.rim",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "Clear PU, unseen at the temples",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.1.details.density",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "100% or 120%, to match yours",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.1.details.weight",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "From 42 g",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.1.short.knots",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "Single",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.1.short.rim",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "Clear PU",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.1.short.density",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "100% or 120%",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.1.chooseIf.0",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "You train, play or work outdoors.",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.1.chooseIf.1",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "You feel the Delhi summer.",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.1.chooseIf.2",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "You want a natural hairline on one visit a month.",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.1.lookAt.0.reason",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "You wear a parting.",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.1.lookAt.1.reason",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "Your hairline is seen up close.",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.1.pick",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "I train, swim or sweat",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.1.questions.0.q",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "Can I train in it every day?",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.1.questions.0.a",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "Yes. Lace lets the most air through, and the tape holds the rim, never the mesh.",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.1.questions.1.q",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "What is single knotting?",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.1.questions.1.a",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "Each hair is tied into the base by hand, with one small knot. It lies finer and flatter than a double knot.",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.1.questions.2.q",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "Can I swim, shower and sleep in it?",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.1.questions.2.a",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "Yes to all three. Chlorine and sea salt shorten its life, so rinse it in fresh water after a swim.",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.1.questions.3.q",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "Can I part my hair?",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.1.questions.3.a",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "Yes, but up close a parting can show the mesh. Natural and Celebrity show scalp.",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.1.questions.4.q",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "Is lace delicate?",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.1.questions.4.a",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "It wants a gentle wash and no rubbing. Your technician does the rest at each visit.",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.1.questions.5.q",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "When do I hear the price?",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.1.questions.5.a",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "At the free consultation, before anything is fitted.",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.2.name",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "Natural",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.2.pageTitle",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "Natural: silk over lace hair system — Mane Man",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.2.description",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "Mane Man Natural: a silk over lace hair system with every knot hidden, so a parting shows scalp. 100% real human hair, fitted at your home.",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.2.madeFor",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "Made for a visible parting",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.2.lead",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "Silk over lace, every knot hidden. Part it, and you see scalp.",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.2.picture.alt",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "The inside of Mane Man Natural: a silk top, a lace front and a rim at the sides",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.2.parts.0.alt",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "The inside of a silk over lace base, up close",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.2.parts.0.title",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "Silk over lace",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.2.parts.0.body",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "Hair is knotted onto lace, then drawn up through silk, so every knot sits hidden.",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.2.parts.0.meta",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "The base and the knots",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.2.parts.1.alt",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "A lace front lifted over a finger, the hairline along its edge",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.2.parts.1.title",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "A bleached lace front",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.2.parts.1.body",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "Up to an inch of lace along the hairline, its knots lightened until they disappear.",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.2.parts.1.meta",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "The hairline",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.2.parts.2.alt",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "A parting up close, with scalp between the hairs",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.2.parts.2.title",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "A parting like your own",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.2.parts.2.body",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "Part it across the silk, and it shows scalp, not mesh.",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.2.parts.2.meta",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "The parting",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.2.against.knots.poor",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "On show at every parting",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.2.against.knots.ours",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "Hidden between two layers",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.2.against.edge.poor",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "Glue on the mesh itself",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.2.against.edge.ours",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "An NPU rim, so tape never touches the mesh",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.2.details.knots",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "Hidden between the layers",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.2.details.rim",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "NPU, reinforced with mesh",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.2.details.density",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "100%",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.2.short.knots",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "Hidden",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.2.short.rim",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "NPU",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.2.short.density",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "100%",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.2.chooseIf.0",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "You wear a parting.",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.2.chooseIf.1",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "You want it to last longer than Celebrity.",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.2.chooseIf.2",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "You want one visit a month.",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.2.lookAt.0.reason",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "You sweat most days.",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.2.lookAt.1.reason",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "Your hairline is seen up close.",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.2.pick",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "I wear a parting",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.2.questions.0.q",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "Does the parting look real?",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.2.questions.0.a",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "Yes. The knots sit between two layers, so a parting shows scalp, not mesh.",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.2.questions.1.q",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "Natural or Celebrity?",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.2.questions.1.a",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "Natural lasts longer, on one visit a month. Celebrity has the better hairline.",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.2.questions.2.q",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "Will it be hot?",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.2.questions.2.a",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "It breathes as well as Essential, and less than Active.",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.2.questions.3.q",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "Can I swim, shower and sleep in it?",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.2.questions.3.a",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "Yes to all three. Chlorine and sea salt shorten its life, so rinse it in fresh water after a swim.",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.2.questions.4.q",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "When do I hear the price?",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.2.questions.4.a",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "At the free consultation, before anything is fitted.",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.3.name",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "Celebrity",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.3.pageTitle",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "Celebrity: thin skin hair system — Mane Man",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.3.description",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "Mane Man Celebrity: a thin skin hair system with a bleached lace front, made for a close look. 100% real human hair, fitted at your home.",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.3.madeFor",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "Made for a close look",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.3.lead",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "A base so thin, the hair seems to grow from your scalp.",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.3.picture.alt",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "The base of Mane Man Celebrity: a clear, thin skin top and a lace front",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.3.parts.0.alt",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "A clear, thin skin base held in two hands",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.3.parts.0.title",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "Thin skin",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.3.parts.0.body",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "A clear film, 0.08 to 0.10 mm thin: about the width of a hair. No mesh to see.",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.3.parts.0.meta",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "The base",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.3.parts.1.alt",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "A lace hairline laid along two fingers, the hair starting from the skin",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.3.parts.1.title",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "A bleached lace front",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.3.parts.1.body",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "Up to an inch of lace along the hairline, its knots lightened until they disappear.",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.3.parts.1.meta",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "The hairline",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.3.parts.2.alt",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "Hair rising from a thin skin base, up close",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.3.parts.2.title",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "Single-knotted",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.3.parts.2.body",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "One small knot for each hair, so it seems to grow from the scalp.",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.3.parts.2.meta",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "The knots",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.3.against.knots.poor",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "Thick, and dark at the root",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.3.against.knots.ours",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "One small knot for each hair, tied by hand",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.3.against.edge.poor",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "Thick, with a shine",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.3.against.edge.ours",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "A clear film, 0.08 to 0.10 mm thin",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.3.details.base",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "Thin skin, 0.08 to 0.10 mm",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.3.details.knots",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "Single",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.3.details.density",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "100%",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.3.details.weight",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "About 52 g",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.3.short.knots",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "Single",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.3.short.rim",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "None",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.3.short.density",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "100%",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.3.chooseIf.0",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "Your hairline is seen up close, or on camera.",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.3.chooseIf.1",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "You want our best hairline.",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.3.chooseIf.2",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "Two visits a month suit you.",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.3.lookAt.0.reason",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "You wear a parting, and want it to last longer.",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.3.lookAt.1.reason",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "You sweat most days.",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.3.pick",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "My hairline is seen up close",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.3.questions.0.q",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "Why two visits a month?",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.3.questions.0.a",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "Skin holds oil against the scalp, so the bond lifts sooner. Two visits keep it flat.",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.3.questions.1.q",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "What is single knotting?",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.3.questions.1.a",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "Each hair is tied into the base by hand, with one small knot. It lies finer and flatter than a double knot.",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.3.questions.2.q",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "Why four months?",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.3.questions.2.a",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "The thinner the base, the better it looks and the sooner it wears.",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.3.questions.3.q",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "Can I train in it?",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.3.questions.3.a",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "Yes, but it breathes the least of the four. If you train most days, look at Active.",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.3.questions.4.q",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "Can I swim, shower and sleep in it?",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.3.questions.4.a",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "Yes to all three. Chlorine and sea salt shorten its life, so rinse it in fresh water after a swim.",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.3.questions.5.q",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "When do I hear the price?",
+    "reviewed": false
+  },
+  {
+    "key": "site:hairSystems/hairSystems.3.questions.5.a",
+    "surface": "site",
+    "group": "Hair systems",
+    "where": "hairSystems",
+    "text": "At the free consultation, before anything is fitted.",
+    "reviewed": false
   },
   {
     "key": "site:referral/rewardWords.serviceVisit",

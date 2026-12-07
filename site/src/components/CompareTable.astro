@@ -18,7 +18,7 @@ interface Props {
 
 const { label, columns, rows, yes, no, ours = false } = Astro.props;
 const last = columns.length - 1;
-const across = columns.length === 4 ? "four" : "three";
+const across = columns.length === 4 ? "four" : columns.length === 2 ? "two" : "three";
 const isMark = (cell: ComparisonCell): cell is boolean => typeof cell === "boolean";
 ---
 
@@ -51,6 +51,9 @@ const isMark = (cell: ComparisonCell): cell is boolean => typeof cell === "boole
   .table {
     display: none;
     margin-top: var(--site-gap-list);
+  }
+  .two {
+    --columns: 2;
   }
   .three {
     --columns: 3;

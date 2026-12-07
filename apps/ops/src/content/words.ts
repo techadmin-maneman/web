@@ -20,6 +20,12 @@ export const words = {
     closing: "Last section",
     booking: "Booking form",
     notFound: "Page not found",
+    // Each hair system's lines, in the range's order (site/src/content/hair-systems.ts).
+    "hairSystems.0": "Essential",
+    "hairSystems.1": "Active",
+    "hairSystems.2": "Natural",
+    "hairSystems.3": "Celebrity",
+    hairSystemPage: "Every hair system",
     pageTitles: "Page title",
     pageDescriptions: "Search result text",
     nav: "Menu link",

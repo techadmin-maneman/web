@@ -8,6 +8,7 @@ import { describe, expect, it } from "vitest";
 import { booking as appBooking, change as appChange } from "../../../apps/app/src/content.ts";
 import { DESIGN_PLACEHOLDERS, type PlaceholderBlockName } from "../../../site/src/content/design-placeholders.ts";
 import { guides } from "../../../site/src/content/guides.ts";
+import * as hairSystems from "../../../site/src/content/hair-systems.ts";
 import { referral } from "../../../site/src/content/referral.ts";
 import * as site from "../../../site/src/content/site.ts";
 import { siteEnvironment } from "../../../site/src/lib/environment.ts";
@@ -89,7 +90,7 @@ describe("content", () => {
       ...own
     } = site;
     const { whatsapp: _number, privacy: _privacy, terms: _terms, ...blocks } = BLOCKS;
-    const copy = JSON.stringify({ ...own, ...blocks }) + JSON.stringify(referral) + JSON.stringify(guides);
+    const copy = [{ ...own, ...blocks }, referral, guides, hairSystems].map((page) => JSON.stringify(page)).join("");
     const months = "January|February|March|April|May|June|July|August|September|October|November|December";
     const units = "minutes?|hours?|days?|weeks?|months?|years?|am|pm|km|mm|lakh";
     // Each with the words before it, so a failure says where.
@@ -112,7 +113,7 @@ describe("content", () => {
   });
 
   it("refers only to images and footage that exist in site/src/assets or design/assets", () => {
-    const files = filesIn(site);
+    const files = filesIn([site, hairSystems]);
     expect(files.length).toBeGreaterThan(20);
     for (const file of files) expect(assetPath(file), file).not.toBeNull();
   });
@@ -206,8 +207,10 @@ describe("content", () => {
 
   // The home page's copy (ADR 0103): "hair system, not hair patch", and "100% real human hair".
   it("says hair system, never hair patch, and calls the hair 100% real human hair", () => {
-    const pages = JSON.stringify(site) + JSON.stringify(referral);
+    const pages = JSON.stringify([site, referral, guides, hairSystems]);
     expect(pages).not.toMatch(/hair patch/i);
+    // Nowhere is it Remy hair (ADR 0373).
+    expect(pages).not.toMatch(/\bremy\b/i);
     expect(site.whatItIs.body).toContain("100% real human hair");
     expect(site.range.intro).toContain("100% real human hair");
     expect(site.whatItIs.body).toMatch(/bonded to the skin\. It is not a wig\.$/);
@@ -233,8 +236,9 @@ describe("content", () => {
 
   // The product guide marks the multi-layer base "Test before promising" and measures no life of its own: the site
   // promises no life in months for any base we fit.
-  // The range table gives the guide's own figures (ADR 0215); nowhere else says one.
-  it("promises no life in months for a base we fit, outside the range table", () => {
+  // The range table gives the guide's own figures (ADR 0215), and so does each hair system's page (ADR 0373); nowhere
+  // else says one.
+  it("promises no life in months for a base we fit, outside the range table and the hair systems' pages", () => {
     const materials = guides.find((guide) => guide.slug === "hair-system-materials");
     const fitted = materials?.sections.filter((section) => section.heading !== "What we do not fit, and why");
     expect(fitted).toHaveLength(5);

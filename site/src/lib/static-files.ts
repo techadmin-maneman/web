@@ -177,6 +177,23 @@ export function unreferencedAssets(assets: readonly string[], texts: readonly st
   return assets.filter((asset) => !texts.some((text) => text.includes(asset)));
 }
 
+const STYLESHEET_LINK = /<link rel="stylesheet" href="\/_astro\/([^"]+\.css)">/g;
+
+/** The stylesheets a built page links, in the order they apply. */
+export function linkedStylesheets(html: string): string[] {
+  return [...html.matchAll(STYLESHEET_LINK)].map(([, file = ""]) => file);
+}
+
+/** The page with one stylesheet where its first was, and no other. */
+export function withOneStylesheet(html: string, file: string): string {
+  let first = true;
+  return html.replace(STYLESHEET_LINK, (link, linked: string) => {
+    if (!first) return "";
+    first = false;
+    return link.replace(linked, file);
+  });
+}
+
 export function sitemapFile(paths: readonly string[]): string {
   const urls = paths.map((path) => `  <url><loc>${SITE_ORIGIN}${path}</loc></url>`);
   return [

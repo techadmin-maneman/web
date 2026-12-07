@@ -1,0 +1,53 @@
+---
+// A hair system's page (src/content/hair-systems.ts), at /hair-systems/<slug>: what it is, how it's made, what a poor one
+// gives away against it, its details, who it is for, the other three and its questions, with the home page's own
+// sections between (docs/decisions/0373-the-hair-system-pages.md).
+import { getImage } from "astro:assets";
+import Details from "../../components/hair-systems/Details.astro";
+import GivesAway from "../../components/hair-systems/GivesAway.astro";
+import HowMade from "../../components/hair-systems/HowMade.astro";
+import Others from "../../components/hair-systems/Others.astro";
+import Top from "../../components/hair-systems/Top.astro";
+import WhoFor from "../../components/hair-systems/WhoFor.astro";
+import Closing from "../../components/home/Closing.astro";
+import Faq from "../../components/home/Faq.astro";
+import GuaranteeFounder from "../../components/home/GuaranteeFounder.astro";
+import TryOnTeaser from "../../components/home/TryOnTeaser.astro";
+import { guidesPage } from "../../content/guides.ts";
+import { hairSystems, type HairSystem } from "../../content/hair-systems.ts";
+import { range } from "../../content/site.ts";
+import Site from "../../layouts/Site.astro";
+import { fullName, hairSystemPath } from "../../lib/hair-systems.ts";
+import { designImage } from "../../lib/images.ts";
+import { breadcrumbs, faqPage, hairSystemProduct } from "../../lib/structured-data.ts";
+
+export function getStaticPaths() {
+  return hairSystems.map((system) => ({ params: { slug: system.slug }, props: { system } }));
+}
+
+interface Props {
+  system: HairSystem;
+}
+
+const { system } = Astro.props;
+const trail = [
+  { name: guidesPage.home, path: "/" },
+  { name: range.title, path: "/hair-systems" },
+  { name: fullName(system), path: hairSystemPath(system.slug) },
+];
+const picture = await getImage({ src: designImage(system.picture.file), format: "jpeg" });
+const structuredData = [hairSystemProduct(system, picture.src), faqPage(system.questions), breadcrumbs(trail)];
+---
+
+<Site title={system.pageTitle} description={system.description} structuredData={structuredData} sections={["faq"]} home>
+  <Top system={system} />
+  <HowMade system={system} />
+  <GivesAway system={system} />
+  <Details system={system} />
+  <TryOnTeaser />
+  <WhoFor system={system} />
+  <Others system={system} />
+  <GuaranteeFounder />
+  <Faq items={system.questions} />
+  <Closing />
+</Site>

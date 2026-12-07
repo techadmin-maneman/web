@@ -65,6 +65,10 @@
   .choices {
     display: none;
   }
+  /* The toggles' own edge stands over the first row; without them, a line does. */
+  .list {
+    border-top: var(--hairline) solid var(--site-line);
+  }
 }
 
 /* An option's name over its rows, where the toggles are not drawn. */

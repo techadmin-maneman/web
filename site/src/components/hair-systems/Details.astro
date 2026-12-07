@@ -1,0 +1,73 @@
+---
+// A hair system's details, on white: each part's name and what it is, beside the title on a laptop, as the questions
+// stand (../home/Faq.astro).
+import { textLinkLook } from "@maneman/ui/TextLink";
+import { hairSystemPage, type HairSystem } from "../../content/hair-systems.ts";
+import { detailsOf } from "../../lib/hair-systems.ts";
+
+interface Props {
+  system: HairSystem;
+}
+
+const { system } = Astro.props;
+const { title, more } = hairSystemPage.details;
+---
+
+<section class="band ground-white" data-section="details">
+  <div class="container details">
+    <div>
+      <h2 class="section-title">{title}</h2>
+      <p class="lead">
+        <a class={textLinkLook({ tone: "muted", tight: true })} href="/guides/hair-system-materials">
+          {more}
+        </a>
+      </p>
+    </div>
+    <dl class="list">
+      {detailsOf(system).map((detail) => (
+        <div class="row">
+          <dt>{detail.label}</dt>
+          <dd>{detail.value}</dd>
+        </div>
+      ))}
+    </dl>
+  </div>
+</section>
+
+<style>
+  .details {
+    display: grid;
+    gap: var(--site-gap-list);
+  }
+  .list {
+    margin: 0;
+    border-top: var(--hairline) solid var(--site-line);
+  }
+  .row {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--sp-16);
+    padding: var(--sp-12) 0;
+    border-bottom: var(--hairline) solid var(--site-line);
+    font-size: var(--site-fs-body);
+    line-height: var(--lh-145);
+  }
+  .row dt {
+    flex: none;
+    color: var(--site-text-muted);
+  }
+  .row dd {
+    margin: 0;
+    text-align: right;
+    text-wrap: balance;
+    font-weight: var(--weight-semibold);
+    color: var(--site-navy);
+  }
+  @media (min-width: 761px) {
+    .details {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+      gap: var(--site-columns-gap);
+      align-items: start;
+    }
+  }
+</style>

@@ -1,0 +1,100 @@
+---
+// A hair system's hero, on navy: what it is made for, its name and a line about it, its picture, and the two ways on.
+// It stands as the try-on's teaser does (../home/TryOnTeaser.astro): on a phone the buttons follow the picture; on a
+// laptop they sit beneath the words, beside it. The cookie bar, which would cover Book on a small phone, waits until the
+// hero has gone (data-hero-books, ../ConsentBar.astro).
+import { buttonLook } from "@maneman/ui/Button";
+import type { HairSystem } from "../../content/hair-systems.ts";
+import { hero } from "../../content/site.ts";
+import { fullName } from "../../lib/hair-systems.ts";
+import { closeUpQuality } from "../../lib/images.ts";
+import DesignPicture from "../DesignPicture.astro";
+
+interface Props {
+  system: HairSystem;
+}
+
+const { system } = Astro.props;
+---
+
+<section class="top ground-navy" data-section="hero" data-hero-books>
+  <div class="container inner">
+    <div class="words">
+      <p class="eyebrow">{system.madeFor}</p>
+      <h1 class="section-title">{fullName(system)}</h1>
+      <p class="lead">{system.lead}</p>
+    </div>
+    <div class="frame picture">
+      <DesignPicture
+        file={system.picture.file}
+        alt={system.picture.alt}
+        sizes="(min-width: 761px) 560px, calc(100vw - 40px)"
+        widths={[390, 588, 680, 1060, 1240]}
+        quality={closeUpQuality(system.picture.file)}
+        priority
+      />
+    </div>
+    <div class="ways">
+      <a class={buttonLook({ variant: "goldOnNavy", size: "action" })} href="/book">
+        {hero.book}
+      </a>
+      <a class={buttonLook({ variant: "outlineOnNavy", size: "action" })} href="/try">
+        {hero.tryOn}
+      </a>
+    </div>
+  </div>
+</section>
+
+<style>
+  .top {
+    padding: var(--site-teaser-pad-top) 0 var(--site-teaser-pad-bottom);
+  }
+  .inner {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "words" "picture" "ways";
+  }
+  .words {
+    grid-area: words;
+  }
+  /* No word left alone on the last line. */
+  .lead {
+    text-wrap: pretty;
+  }
+  .eyebrow {
+    margin-bottom: var(--sp-12);
+  }
+  .picture {
+    grid-area: picture;
+    aspect-ratio: 4 / 3;
+    margin-top: var(--sp-20);
+  }
+  .ways {
+    grid-area: ways;
+    display: grid;
+    gap: var(--sp-12);
+    margin-top: var(--sp-20);
+  }
+  @media (min-width: 761px) {
+    .inner {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+      grid-template-rows: 1fr auto auto 1fr;
+      grid-template-areas: ". picture" "words picture" "ways picture" ". picture";
+      column-gap: var(--site-columns-gap);
+    }
+    .picture {
+      align-self: center;
+      margin-top: 0;
+    }
+    /* Side by side at their own widths, or, where the column is too narrow for both, stacked at one. */
+    .ways {
+      display: flex;
+      flex-wrap: wrap;
+      width: fit-content;
+      margin-top: var(--sp-32);
+    }
+    .ways > :global(*) {
+      flex: 1 1 auto;
+    }
+  }
+</style>

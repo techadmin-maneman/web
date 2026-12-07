@@ -1,0 +1,22 @@
+---
+// What gives a poor hair system away, on the cool ground, against ours: one hair system, on its own page, or all four.
+import { givesAway, type HairSystem } from "../../content/hair-systems.ts";
+import { business } from "../../content/site.ts";
+import { fullName, givesAwayRows } from "../../lib/hair-systems.ts";
+import Compare from "../Compare.astro";
+
+interface Props {
+  system?: HairSystem;
+}
+
+const { system } = Astro.props;
+const columns = [givesAway.poor, system === undefined ? business.name : fullName(system)];
+---
+
+<section class="band ground-cool" data-section="gives-away">
+  <div class="container">
+    <h2 class="section-title">{givesAway.title}</h2>
+    <p class="lead">{givesAway.lead}</p>
+    <Compare label={givesAway.title} columns={columns} rows={givesAwayRows(system)} ours />
+  </div>
+</section>

@@ -2,7 +2,8 @@
 // option chosen beside the last column, the hair system, a row at a time; otherwise each row is the chosen option's
 // value. The page draws the toggles and every option's rows; where scripts run, the options not chosen are hidden from
 // the first paint, so the page does not shrink when this runs; where they never run, every option's rows show one
-// after another, each under its name, and the toggles are not drawn.
+// after another, each under its name, and the toggles are not drawn. Against one option alone there is nothing to
+// toggle, so none are drawn and the page does not run this at all (components/Compare.astro).
 
 import "../refs-as-props.ts";
 import { Segmented } from "@maneman/ui/Segmented";
@@ -41,15 +42,17 @@ export default function CompareToggle(props: {
 
   return (
     <div class={styles.toggle}>
-      <div class={styles.choices}>
-        <Segmented
-          pressed
-          label={props.label}
-          options={choices.map((choice, index) => [String(index), choice] as const)}
-          value={at}
-          onChange={setAt}
-        />
-      </div>
+      {choices.length > 1 && (
+        <div class={styles.choices}>
+          <Segmented
+            pressed
+            label={props.label}
+            options={choices.map((choice, index) => [String(index), choice] as const)}
+            value={at}
+            onChange={setAt}
+          />
+        </div>
+      )}
       {choices.map((name, chosen) => {
         const isChosen = String(chosen) === at;
         const shown = { "data-chosen": String(isChosen), hidden: running && !isChosen };

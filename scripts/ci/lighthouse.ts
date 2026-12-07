@@ -79,6 +79,8 @@ const PAGES: readonly { name: string; url: string; budget: Budget }[] = [
   // A city's page, where its search and its paid ads land: a 4G phone's largest paint within the site's budget
   // (docs/decisions/0326-one-page-per-city.md).
   { name: "gurgaon", url: `${SITE}/areas/gurgaon`, budget: SITE_BUDGET },
+  { name: "hair-systems", url: `${SITE}/hair-systems`, budget: SITE_BUDGET },
+  { name: "hair-system", url: `${SITE}/hair-systems/natural`, budget: SITE_BUDGET },
   { name: "try", url: `${SITE}/try`, budget: SITE_BUDGET },
   { name: "book", url: `${SITE}/book`, budget: SITE_BUDGET },
   // Every invite is the same page (docs/decisions/0027-referral-landing.md); the local API does not know this

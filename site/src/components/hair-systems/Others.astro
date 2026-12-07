@@ -1,0 +1,31 @@
+---
+// A hair system against the other three, on the cool ground: the range's table with it last and standing out, then a
+// link to each of the others.
+import { hairSystemPage, hairSystems, type HairSystem } from "../../content/hair-systems.ts";
+import { againstOthers, fullName, hairSystemPath } from "../../lib/hair-systems.ts";
+import Compare from "../Compare.astro";
+import LinkRows from "../LinkRows.astro";
+
+interface Props {
+  system: HairSystem;
+}
+
+const { system } = Astro.props;
+const others = hairSystems.filter((each) => each !== system);
+---
+
+<section class="band ground-cool" data-section="others">
+  <div class="container">
+    <h2 class="section-title">{hairSystemPage.others}</h2>
+    <Compare label={hairSystemPage.others} {...againstOthers(system)} ours />
+    <div class="links">
+      <LinkRows rows={others.map((each) => ({ href: hairSystemPath(each.slug), title: fullName(each) }))} ruled />
+    </div>
+  </div>
+</section>
+
+<style>
+  .links {
+    margin-top: var(--sp-40);
+  }
+</style>

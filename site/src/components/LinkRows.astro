@@ -21,12 +21,14 @@ interface Props {
    * larger than the page's words; or, beneath a guide or a city, the others, closer together.
    */
   look?: "guides" | "cities" | "others";
+  /** A line above the first row too, where no heading's rule or list's line stands above it. */
+  ruled?: boolean;
 }
 
-const { rows, look = "others" } = Astro.props;
+const { rows, look = "others", ruled = look === "guides" } = Astro.props;
 ---
 
-<ul class:list={["rows", look]}>
+<ul class:list={["rows", look, { ruled }]}>
   {rows.map((row) => (
     <li data-city={row.city}>
       <a class={textLinkLook({ quiet: true, className: "row" })} href={row.href}>
@@ -50,6 +52,8 @@ const { rows, look = "others" } = Astro.props;
   }
   .guides {
     margin-top: var(--sp-28);
+  }
+  .ruled {
     border-top: var(--hairline) solid var(--site-line);
   }
   .cities {

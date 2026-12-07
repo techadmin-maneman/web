@@ -1,5 +1,5 @@
 // What the build writes beside the pages: the security headers, robots.txt
-// and the sitemap (site/src/lib/static-files.ts).
+// and the sitemap, and the one stylesheet it gives each page (site/src/lib/static-files.ts).
 
 import { describe, expect, it } from "vitest";
 import { SCRIPT_ORIGINS } from "../../../packages/web-kit/script-origins.ts";
@@ -10,10 +10,12 @@ import {
   HEADER_LINE_LIMIT,
   headersFile,
   inlineCode,
+  linkedStylesheets,
   pagePath,
   robotsFile,
   securityTxt,
   sitemapFile,
+  withOneStylesheet,
 } from "../../../site/src/lib/static-files.ts";
 
 const NO_TAGS: AnalyticsIds = { ga4: null, googleAds: null, metaPixel: null };
@@ -176,6 +178,21 @@ describe("the sitemap", () => {
     expect(pagePath("guides/hair-system-or-transplant.html")).toBe("/guides/hair-system-or-transplant");
     expect(sitemapFile(["/guides/hair-system-or-transplant"])).toContain(
       "<loc>https://maneman.in/guides/hair-system-or-transplant</loc>",
+    );
+  });
+});
+
+describe("a page's stylesheets", () => {
+  const link = (file: string) => `<link rel="stylesheet" href="/_astro/${file}">`;
+  const page = `<head>${link("Faq.a1.css")}${link("Site.b2.css")}<link rel="icon" href="/favicon.ico">${link("Field.c3.css")}</head>`;
+
+  it("are read in the order they apply", () => {
+    expect(linkedStylesheets(page)).toEqual(["Faq.a1.css", "Site.b2.css", "Field.c3.css"]);
+  });
+
+  it("become one, where the first was", () => {
+    expect(withOneStylesheet(page, "page.d4.css")).toBe(
+      `<head>${link("page.d4.css")}<link rel="icon" href="/favicon.ico"></head>`,
     );
   });
 });

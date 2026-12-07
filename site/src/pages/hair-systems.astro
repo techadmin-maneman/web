@@ -1,0 +1,141 @@
+---
+// The range, at /hair-systems: the four hair systems, each a link to its own page, side by side, and which one is for
+// whom (docs/decisions/0373-the-hair-system-pages.md).
+import { textLinkLook } from "@maneman/ui/TextLink";
+import Compare from "../components/Compare.astro";
+import DesignPicture from "../components/DesignPicture.astro";
+import GivesAway from "../components/hair-systems/GivesAway.astro";
+import LinkRows from "../components/LinkRows.astro";
+import Closing from "../components/home/Closing.astro";
+import GuaranteeFounder from "../components/home/GuaranteeFounder.astro";
+import { guidesPage } from "../content/guides.ts";
+import { hairSystems, rangePage } from "../content/hair-systems.ts";
+import { range } from "../content/site.ts";
+import Site from "../layouts/Site.astro";
+import { hairSystemPath, rangeRows } from "../lib/hair-systems.ts";
+import { closeUpQuality } from "../lib/images.ts";
+import { breadcrumbs } from "../lib/structured-data.ts";
+
+const trail = [
+  { name: guidesPage.home, path: "/" },
+  { name: range.title, path: "/hair-systems" },
+];
+// The most asked for first: a hairline seen up close, then sport, a parting, and everyday wear.
+const [essential, active, natural, celebrity] = hairSystems;
+const picks = [celebrity, active, natural, essential].filter((system) => system !== undefined);
+---
+
+<Site title={rangePage.pageTitle} description={rangePage.description} structuredData={[breadcrumbs(trail)]} home>
+  <section class="band ground-white" data-section="hero">
+    <div class="container">
+      <h1 class="section-title">{range.title}</h1>
+      <p class="lead">{range.intro}</p>
+      <ul class="cards">
+        {hairSystems.map((system) => (
+          <li>
+            <a class={textLinkLook({ quiet: true, className: "card" })} href={hairSystemPath(system.slug)}>
+              <span class="frame photo">
+                <DesignPicture
+                  file={system.picture.file}
+                  alt=""
+                  sizes="(min-width: 761px) 280px, calc(50vw - 28px)"
+                  widths={[280, 320, 390, 588]}
+                  quality={closeUpQuality(system.picture.file)}
+                  priority
+                />
+              </span>
+              <span class="name">{system.name}</span>
+              <span class="made-for">{system.madeFor}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+  <section class="band ground-cool" data-section="side-by-side">
+    <div class="container">
+      <h2 class="section-title">{rangePage.sideBySide}</h2>
+      <Compare label={rangePage.sideBySide} columns={hairSystems.map((system) => system.name)} rows={rangeRows()} />
+    </div>
+  </section>
+  <section class="band ground-white" data-section="which">
+    <div class="container which">
+      <div>
+        <h2 class="section-title">{rangePage.which.title}</h2>
+        <p class="lead">{rangePage.which.lead}</p>
+      </div>
+      <LinkRows
+        look="guides"
+        rows={picks.map((system) => ({
+          href: hairSystemPath(system.slug),
+          title: system.pick,
+          summary: system.name,
+        }))}
+      />
+    </div>
+  </section>
+  <GivesAway />
+  <GuaranteeFounder />
+  <Closing />
+</Site>
+
+<style>
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--sp-24) var(--sp-16);
+    margin: var(--site-gap-list) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .card {
+    display: block;
+  }
+  .photo {
+    display: block;
+    aspect-ratio: 4 / 3;
+    background: var(--site-band);
+  }
+  .name,
+  .made-for {
+    display: block;
+  }
+  .name {
+    margin-top: var(--sp-8);
+    font-size: var(--site-fs-body);
+    font-weight: var(--weight-semibold);
+    color: var(--site-navy);
+  }
+  .made-for {
+    margin-top: var(--sp-2);
+    font-size: var(--site-fs-label);
+    color: var(--site-text-muted);
+  }
+  /* Pointed at, a card underlines its name alone. */
+  @media (hover: hover) {
+    .card:hover {
+      text-decoration-line: none;
+    }
+    .card:hover .name {
+      text-decoration-line: underline;
+      text-underline-offset: var(--sp-4);
+    }
+  }
+  .which :global(.guides) {
+    margin-top: var(--site-gap-list);
+  }
+  @media (min-width: 761px) {
+    .cards {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+    .which {
+      display: grid;
+      grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+      gap: var(--site-columns-gap);
+      align-items: start;
+    }
+    .which :global(.guides) {
+      margin-top: 0;
+    }
+  }
+</style>
