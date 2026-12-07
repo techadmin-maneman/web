@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "preact/hooks";
 import { fetchOpenWindows, type OpenWindows } from "../../lib/api.ts";
 import { withoutRefused, type OpenDays, type Slot } from "../../lib/open-windows.ts";
 import { focusInSight, type FormRef } from "../useInvalidFocus.ts";
+import { useLatest } from "../useLatest.ts";
 
 type Plan = OpenWindows["plan"];
 
@@ -53,10 +54,16 @@ export function useOpenWindows(pincode: string, plan: Plan) {
 }
 
 /**
+ * How long the page takes to settle as the form goes back for the times: the browser scrolls to where the visitor left
+ * them, and the second of two taps on Book, which would land on whatever is there now, is ignored.
+ */
+const SETTLE_MS = 600;
+
+/**
  * Nothing is booked at a time the visitor was never shown: `start` is the one chosen, once they have been, and null
  * until then. Going on without it waits for the times instead, asked for again where they could not be had: `waiting`
- * until they come, or cannot. Once they have, the start chosen is focused, or, with none open, the line that says so.
- * `toTimes` goes to where the form shows its times; null while it does.
+ * until they come, or cannot. Once they have, the form goes to them, by `toTimes` where it shows them elsewhere (null
+ * while it does not), and the start chosen is focused, or, with none open, the line that says so.
  */
 export function useTimesFirst(
   visit: { readonly open: ReturnType<typeof useOpenWindows>; readonly slot: Slot },
@@ -68,32 +75,54 @@ export function useTimesFirst(
   const chosen = visit.slot.start;
   // The plan whose times are waited for: another plan chosen meanwhile ends the wait.
   const [waitedFor, setWaitedFor] = useState<Plan | null>(null);
-  const loading = open.days === null && !open.failed;
-  const waiting = waitedFor === plan && loading;
+  const waiting = waitedFor === plan && open.days === null && !open.failed;
+  const ended = waitedFor !== null && !waiting;
+  const came = ended && waitedFor === plan && !open.failed;
   const shown = toTimes === null;
   const [seen, setSeen] = useState<string | null>(null);
+  const [settling, setSettling] = useState(false);
+  const goToTimes = useLatest(toTimes);
 
   useEffect(() => {
     if (shown) setSeen(chosen);
   }, [shown, chosen]);
 
   useEffect(() => {
-    if (waitedFor === null || waiting || !shown) return;
+    if (!came || shown) return;
+    setSettling(true);
+    goToTimes.current?.("time");
+  }, [came, shown, goToTimes]);
+
+  useEffect(() => {
+    if (!settling) return;
+    const ignore = (event: Event) => {
+      event.preventDefault();
+      event.stopPropagation();
+    };
+    addEventListener("click", ignore, true);
+    const timer = setTimeout(() => {
+      setSettling(false);
+    }, SETTLE_MS);
+    return () => {
+      removeEventListener("click", ignore, true);
+      clearTimeout(timer);
+    };
+  }, [settling]);
+
+  useEffect(() => {
+    if (!ended || (came && (!shown || settling))) return;
     setWaitedFor(null);
-    if (waitedFor !== plan || open.failed) return;
+    if (!came) return;
     const found = form.current?.querySelector<HTMLElement>(`input[name="start"]:checked, #${NONE_OPEN}`) ?? null;
     if (found !== null) focusInSight(found);
-  }, [waitedFor, waiting, shown, plan, open.failed, form]);
+  }, [ended, came, shown, settling, form]);
 
   return {
     start: shown || seen === chosen ? chosen : null,
     waiting,
     wait: () => {
-      // A second tap, which would go back a second step.
-      if (waitedFor === plan) return;
       setWaitedFor(plan);
       if (open.failed) void open.refresh();
-      toTimes?.("time");
     },
   };
 }

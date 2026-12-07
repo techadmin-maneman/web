@@ -401,7 +401,7 @@ export function Consultation(props: ConsultationProps) {
       {!(stage === "visit" && nothingOpen) && (
         <Send
           failure={form.failure ?? (open.failed ? referral.errors.network : null)}
-          marked={marked}
+          marked={open.failed ? 0 : marked}
           sending={form.sending || numberCode.checking || times.waiting}
           label={stage === "visit" ? booking.next : submitLabel(plan, codeWaiting)}
           sendingLabel={workingLabel(times.waiting, numberCode.checking)}

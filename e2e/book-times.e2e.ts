@@ -20,6 +20,7 @@ import {
   openForm,
   SERVED,
   startTimes,
+  timesShown,
   toAddress,
 } from "./book-fixtures.ts";
 import { bookWithCode, expect, test, visit } from "./support.ts";
@@ -113,13 +114,51 @@ test("an address reached with no time chosen goes back to the visit for one", as
   await page.getByRole("radio", { name: "Consultation and fit" }).check();
   await expect(startTimes(page).getByRole("radio")).toHaveCount(0);
   await page.goForward();
-  // Tapped twice, it still goes back one step.
+  // It waits here; tapped twice, it still goes back one step.
   await page.getByRole("button", { name: referral.consultation.submitOneVisit }).dblclick();
-
-  await expect(page.getByText("Step 2 · Your visit")).toBeVisible();
+  await expect(page.getByRole("button", { name: bookingWords.saving })).toBeVisible();
+  await expect(page.getByText("Step 3 · Your address")).toBeVisible();
   answer();
+  await expect(page.getByText("Step 2 · Your visit")).toBeVisible();
   await expect(startTimes(page).getByRole("radio", { name: "9 am" })).toBeFocused();
   expect(requests).toHaveLength(0);
+});
+
+// Forward during a wait left Book doing nothing, and a load that failed after it had gone back said why out of sight.
+test("an address with no time says why there, and asks again, through Back and Forward", async ({ page }) => {
+  await mockApi(page);
+  let asked = 0;
+  let lose: () => void = () => undefined;
+  const lost = new Promise<void>((resolve) => (lose = resolve));
+  // The plan chosen and Book each lost, then Continue's held until the test loses it, then Book's answered.
+  await page.route(OPEN_WINDOWS, async (route) => {
+    if (!route.request().url().includes("one_visit")) return route.fallback();
+    asked += 1;
+    if (asked === 3) await lost;
+    return asked < 4 ? route.abort("internetdisconnected") : route.fallback();
+  });
+  await openForm(page);
+  await toAddress(page);
+  await page.goBack();
+  await page.getByRole("radio", { name: "Consultation and fit" }).check();
+  const why = page.getByText(referral.errors.network);
+  await expect(why).toBeVisible();
+  await page.goForward();
+  const book = page.getByRole("button", { name: referral.consultation.submitOneVisit });
+  await book.click();
+  await expect.poll(() => asked).toBe(2);
+  await expect(why).toBeInViewport();
+  await expect(book).toBeFocused();
+
+  await page.goBack();
+  await page.getByRole("button", { name: bookingWords.next }).click();
+  await expect(page.getByRole("button", { name: bookingWords.saving })).toBeVisible();
+  await page.goForward();
+  lose();
+  await expect(why).toBeVisible();
+  await book.click();
+  await expect(startTimes(page).getByRole("radio", { name: "9 am" })).toBeFocused();
+  expect(asked).toBe(4);
 });
 
 // The page opens at the address again, with the day's first time chosen for a visitor who may have chosen another.
@@ -129,7 +168,20 @@ test("a reload at the address goes back to the visit for the time before it book
   await toAddress(page);
   await page.reload();
   await fillAddress(page);
+  // The second of two taps on Book lands on Continue, in its place, as the visit opens.
+  const secondTap = page.evaluate(
+    () =>
+      new Promise<string | null>((resolve) => {
+        const tap = () => {
+          const button = [...document.querySelectorAll<HTMLButtonElement>('form button[type="submit"]')].at(-1);
+          button?.click();
+          resolve(button?.textContent ?? null);
+        };
+        addEventListener("popstate", () => setTimeout(tap, 100), { once: true });
+      }),
+  );
   await page.getByRole("button", { name: referral.consultation.submit }).click();
+  expect(await secondTap).toBe(bookingWords.next);
   await expect(startTimes(page).getByRole("radio", { name: "9 am" })).toBeFocused();
   expect(requests).toHaveLength(0);
 
@@ -154,6 +206,24 @@ test("with nothing open, a wait for the times ends at the line that says so", as
   answer();
   await expect(page.getByText(referral.consultation.noneOpen)).toBeFocused();
   await expect(page.getByRole("button", { name: bookingWords.saving })).toHaveCount(0);
+});
+
+// Three or more fields marked are counted by the button, where the line would be.
+test("on an invite with its fields marked, times that fail to load still say why", async ({ page }) => {
+  await mockApi(page);
+  await page.route(`**/api/r/${CODE}`, (route) => route.fulfill({ json: INVITE }));
+  await page.route(OPEN_WINDOWS, (route) =>
+    route.request().url().includes("one_visit") ? route.abort("internetdisconnected") : route.fallback(),
+  );
+  await visit(page, `/r/${CODE}`);
+  await checkPincode(page, SERVED.pincode);
+  await timesShown(page);
+  await page.getByRole("button", { name: referral.consultation.submit }).click();
+  const marked = page.getByText(/^Check the \d fields/);
+  await expect(marked).toBeVisible();
+  await page.getByRole("radio", { name: "Consultation and fit" }).check();
+  await expect(page.getByText(referral.errors.network)).toBeVisible();
+  await expect(marked).toHaveCount(0);
 });
 
 // The invite's form asks for everything at once, so its button is pressed with everything filled in.
