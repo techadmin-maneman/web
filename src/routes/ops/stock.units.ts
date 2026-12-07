@@ -17,11 +17,13 @@ import {
   UNIT_STATES,
   unitFound,
 } from "../../domain/inventory/stock-units.ts";
+import { toolById } from "../../domain/inventory/tools.ts";
 import { actorOf } from "../../http/audit.ts";
 import type { App, AppEnv } from "../../http/context.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
 import { routeReach } from "../../http/staff-access.ts";
+import { TOOL_STATUSES } from "../../policy/tools.ts";
 import { PlaceId } from "../schemas/stock.ts";
 import { refusal, type Refusal } from "../../lib/refusal.ts";
 
@@ -113,6 +115,9 @@ const UnitFoundSchema = z
     lot_code: z.union([z.string(), z.null()]),
     expires_on: z.union([z.iso.date(), z.null()]),
     state: z.enum(UNIT_STATES),
+    tool_status: z.union([z.enum(TOOL_STATUSES), z.null()]).openapi({
+      description: "How a tool stands, as on its record; null for a hair system's piece.",
+    }),
     place_id: z.union([PlaceId, z.null()]).openapi({
       description: "Where it is now, or is going to in transit; null once it has left the stock.",
     }),
@@ -213,6 +218,7 @@ export function registerOpsStockUnits(app: App): void {
     if (found === null || last === null || !isPlaceWithin(within, last)) {
       return refuse(c, "not_found");
     }
+    const tool = await toolById(c.env.DB, found.id);
     return c.json(
       {
         code: found.code,
@@ -220,6 +226,7 @@ export function registerOpsStockUnits(app: App): void {
         lot_code: found.lotCode,
         expires_on: found.expiresOn,
         state: found.state,
+        tool_status: tool?.status ?? null,
         place_id: found.place,
         history: historyWithin(within, found.history, (line) => line.place).map((line) => ({
           at: line.at,

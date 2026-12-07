@@ -421,6 +421,7 @@ export async function lotLabel(db: D1Database, lotId: string): Promise<string | 
 }
 /** A unit by its label, with its history, as a scan of the label finds it. */
 export interface UnitFound {
+  readonly id: string;
   readonly code: string;
   readonly consumableCode: string;
   readonly lotCode: string | null;
@@ -465,6 +466,7 @@ export async function unitFound(db: D1Database, label: string): Promise<UnitFoun
     .bind(unit.id, JSON.stringify(UNIT_STATES))
     .all<{ at: string; state: UnitState; place: string | null; actor: string }>();
   return {
+    id: unit.id,
     code: unit.code,
     consumableCode: unit.consumable_code,
     lotCode: unit.lot_code,

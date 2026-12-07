@@ -37905,6 +37905,8 @@ export interface components {
             expires_on: string | null;
             /** @enum {string} */
             state: "held" | "in_transit" | "fitted" | "returned" | "written_off" | "missing";
+            /** @description How a tool stands, as on its record; null for a hair system's piece. */
+            tool_status: ("spare" | "in_use" | "in_repair" | "on_its_way" | "not_received" | "missing" | "lost" | "retired") | null;
             /** @description Where it is now, or is going to in transit; null once it has left the stock. */
             place_id: string | null;
             /** @description Every change in the caller's cities, oldest first. */

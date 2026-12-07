@@ -35,6 +35,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { promisify } from "node:util";
 import { sqlLiteral, sqlRow } from "../../scripts/lib/sql-literal.ts";
+import { clearStock } from "../../scripts/lib/technician-tester.ts";
 import { addDays, indiaDate } from "../../src/lib/india-time.ts";
 import { EVERY_VISIT_UPKEEP } from "../../scripts/lib/every-visit-upkeep.ts";
 
@@ -241,10 +242,7 @@ export async function clearStaging(fixture: StagingFixture): Promise<void> {
   }
 
   await execute([
-    // A job's use and what was used point at its events, and the kit's stock at the technician. A
-    // transfer goes with both its rows, so the central store holds what it held before it.
-    `DELETE FROM stock_movements WHERE appointment_id IN (${ids}) OR technician_id = ${sqlLiteral(fixture.technicianId)}
-       OR transfer_id IN (SELECT transfer_id FROM stock_movements WHERE technician_id = ${sqlLiteral(fixture.technicianId)});`,
+    ...clearStock(sqlLiteral(fixture.technicianId)),
     `DELETE FROM consumables_used WHERE appointment_id IN (${ids});`,
     `DELETE FROM job_events WHERE appointment_id IN (${ids});`,
     `DELETE FROM no_show_cases WHERE appointment_id IN (${ids});`,
@@ -255,10 +253,6 @@ export async function clearStaging(fixture: StagingFixture): Promise<void> {
     `DELETE FROM visit_positions WHERE technician_id = ${sqlLiteral(fixture.technicianId)};`,
     `DELETE FROM sos_alerts WHERE technician_id = ${sqlLiteral(fixture.technicianId)};`,
     `DELETE FROM kit_requests WHERE technician_id = ${sqlLiteral(fixture.technicianId)};`,
-    // What they were sent (docs/decisions/0376-tools-and-kits.md), which the stock's own transfers name.
-    `UPDATE stock_transfers SET delivery_id = NULL WHERE delivery_id IN
-       (SELECT id FROM kit_deliveries WHERE technician_id = ${sqlLiteral(fixture.technicianId)});`,
-    `DELETE FROM kit_deliveries WHERE technician_id = ${sqlLiteral(fixture.technicianId)};`,
     `DELETE FROM reschedule_requests WHERE technician_id = ${sqlLiteral(fixture.technicianId)};`,
     // Their alerts, which the cron and a change to the jobs write, and their phone's pushes (ADR 0250).
     `DELETE FROM tech_alerts WHERE technician_id = ${sqlLiteral(fixture.technicianId)} OR appointment_id IN (${ids});`,

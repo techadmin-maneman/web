@@ -59,9 +59,11 @@ test("adds a template of tools and consumables, a box each, saying what it still
   await form.getByRole("button", { name: copy.save }).click();
   await expect(form).toContainText(copy.errors.unnamed);
   await form.getByLabel(copy.name, { exact: true }).fill("Barber kit");
+  await expect(form).not.toContainText(copy.errors.unnamed);
   await form.getByRole("button", { name: copy.save }).click();
   await expect(form).toContainText(copy.errors.lines);
   await form.getByLabel("Cordless clipper").fill("1");
+  await expect(form).not.toContainText(copy.errors.lines);
   await form.getByLabel(copy.box("Bonding glue", "bottle")).fill("1.5");
   await expect(form).toContainText(copy.upTo(999));
   await form.getByLabel(copy.box("Bonding glue", "bottle")).fill("3");

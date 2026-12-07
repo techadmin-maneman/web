@@ -78,6 +78,7 @@ export function TemplateForm(props: {
               value={name}
               onChange={(event) => {
                 setName(event.target.value);
+                setUnready(null);
               }}
             />
           )}
@@ -91,6 +92,7 @@ export function TemplateForm(props: {
         }))}
         onChange={(code, typed) => {
           setDraft({ ...draft, [code]: typed });
+          setUnready(null);
         }}
       />
       <FormActions>

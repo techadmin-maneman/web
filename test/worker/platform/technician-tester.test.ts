@@ -7,11 +7,13 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { clearTester } from "../../../scripts/lib/technician-tester.ts";
 import { reportProblem } from "../../../src/domain/care/app-reports.ts";
 import { deliveriesTo, receiveDelivery, sendDelivery } from "../../../src/domain/inventory/kit-deliveries.ts";
-import { addTools, loseTool } from "../../../src/domain/inventory/tool-changes.ts";
+import { addTools, loseTool, moveTool } from "../../../src/domain/inventory/tool-changes.ts";
 import { allTools, toolsWith } from "../../../src/domain/inventory/tools.ts";
+import { aTechnician } from "../fixtures/index.ts";
 import { markDatabase, NOW } from "../helpers.ts";
 
 const TECHNICIAN = "44444444-4444-4444-8444-444444444444";
+const OTHER = "55555555-5555-4555-8555-555555555555";
 const CLIENT = "11111111-1111-4111-8111-111111111111";
 const JOB = "22222222-2222-4222-8222-222222222222";
 
@@ -118,9 +120,14 @@ describe("clearing the technician tester", () => {
         "INSERT INTO kit_requests (id, technician_id, items, requested_at) VALUES ('request-1', ?1, '[]', ?2)",
       ).bind(TECHNICIAN, at),
     ]);
+    await aTechnician({ id: OTHER, name: "Other Technician", initials: "OT" });
     const written = { actor: { kind: "staff", id: "ops@maneman.in" }, requestId: "r-1", now: NOW } as const;
-    const bought = { code: "clipper", quantity: 3, cost: 450_000, boughtOn: "2026-09-01" };
+    const bought = { code: "clipper", quantity: 5, cost: 450_000, boughtOn: "2026-09-01" };
     expect(await addTools(env.DB, bought, written)).toEqual({ ok: true });
+    const receiveFirst = async (kit: string) => {
+      const [first] = await deliveriesTo(env.DB, kit);
+      await receiveDelivery(env.DB, { kit, id: first?.id ?? "", notReceived: [] }, written);
+    };
     for (const kind of ["kit", "items"] as const) {
       const sent = await sendDelivery(
         env.DB,
@@ -131,32 +138,41 @@ describe("clearing the technician tester", () => {
           templateId: null,
           requestId: null,
           from: "central",
-          lines: [{ code: "clipper", quantity: kind === "kit" ? 2 : 1 }],
+          lines: [{ code: "clipper", quantity: kind === "kit" ? 4 : 1 }],
         },
         written,
       );
       expect(sent).toMatchObject({ ok: true });
-      const [first] = await deliveriesTo(env.DB, TECHNICIAN);
       // The kit is received, and the items are still on their way.
-      if (kind === "kit")
-        await receiveDelivery(env.DB, { kit: TECHNICIAN, id: first?.id ?? "", notReceived: [] }, written);
+      if (kind === "kit") await receiveFirst(TECHNICIAN);
     }
-    const [lost] = await toolsWith(env.DB, TECHNICIAN);
+    const [lost, ...passedOn] = (await toolsWith(env.DB, TECHNICIAN)).slice(0, 3);
     await loseTool(env.DB, lost?.id ?? "", { as: "lost", note: "Left in an auto" }, written);
-    expect((await allTools(env.DB)).map((tool) => tool.status).sort()).toEqual(["in_use", "lost", "on_its_way"]);
+    // Two are sent on to someone else, who receives the first.
+    for (const tool of passedOn) {
+      const sent = await moveTool(env.DB, tool.id, { to: OTHER, deliveryId: crypto.randomUUID() }, written);
+      expect(sent).toMatchObject({ ok: true });
+      if (tool === passedOn[0]) await receiveFirst(OTHER);
+    }
+    expect((await allTools(env.DB)).map(({ status, place }) => [status, place?.name]).sort()).toEqual([
+      ["in_use", "Other Technician"],
+      ["in_use", "Test Technician"],
+      ["lost", "Test Technician"],
+      ["on_its_way", "Other Technician"],
+      ["on_its_way", "Test Technician"],
+    ]);
 
     await clear();
 
-    for (const table of ["kit_requests", "kit_deliveries", "stock_transfers", "technicians"])
-      expect(await left(table), table).toBe(0);
-    expect((await allTools(env.DB)).map(({ status, place }) => [status, place?.id])).toEqual([
-      ["spare", "central"],
-      ["spare", "central"],
-      ["spare", "central"],
-    ]);
-    expect(await env.DB.prepare("SELECT quantity FROM stock_balances WHERE place = 'central'").first()).toEqual({
-      quantity: 3,
-    });
+    for (const table of ["kit_requests", "kit_deliveries", "stock_transfers"]) expect(await left(table), table).toBe(0);
+    expect(await env.DB.prepare("SELECT id FROM technicians").all()).toMatchObject({ results: [{ id: OTHER }] });
+    expect((await allTools(env.DB)).map(({ status, place }) => [status, place?.id])).toEqual(
+      Array.from({ length: 5 }, () => ["spare", "central"]),
+    );
+    const { results: held } = await env.DB.prepare(
+      "SELECT place, quantity FROM stock_balances WHERE quantity <> 0",
+    ).all();
+    expect(held).toEqual([{ place: "central", quantity: 5 }]);
   });
 
   // A hair profile is never deleted (docs/decisions/0106-a-clients-hair-profile.md), so what it points at stays.

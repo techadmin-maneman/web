@@ -10,6 +10,7 @@ import { expectFingerLines } from "./finger-lines.ts";
 import { stock } from "../../apps/ops/src/content/stock.ts";
 import { stockTransit } from "../../apps/ops/src/content/stock-transit.ts";
 import { stockLabels } from "../../apps/ops/src/content/stock-labels.ts";
+import { tools as toolsCopy } from "../../apps/ops/src/content/tools.ts";
 import { review } from "../../apps/ops/src/content/common.ts";
 
 const HAIR = {
@@ -233,6 +234,7 @@ test("finds the piece a label names, where it is and its history", async ({ page
     lot_code: "HS-1",
     expires_on: "2028-03-31",
     state: "held",
+    tool_status: null,
     place_id: IMRAN,
     history: [
       { at: "2026-09-14T06:30:00.000Z", state: "held", place_id: "central", by: "ops@maneman.in" },
@@ -251,6 +253,38 @@ test("finds the piece a label names, where it is and its history", async ({ page
   await expect(labels.getByRole("list", { name: stockLabels.history }).getByRole("listitem")).toHaveCount(2);
   expect(await axeViolations(page)).toEqual([]);
 });
+
+/** A tool as it stands, its states up to then, and each as its history says it. */
+const TOOLS_FOUND = [
+  ["not_received", ["in_transit", "missing"], [toolsCopy.statuses.on_its_way, toolsCopy.statuses.not_received]],
+  ["missing", ["in_transit", "held"], [toolsCopy.statuses.on_its_way, stockLabels.states.held]],
+  ["lost", ["held", "missing"], [stockLabels.states.held, toolsCopy.statuses.lost]],
+  ["retired", ["held", "written_off"], [stockLabels.states.held, toolsCopy.statuses.retired]],
+] as const;
+
+for (const [status, states, said] of TOOLS_FOUND) {
+  test(`finds a tool ${status} by its label, in the words of its own record`, async ({ page }) => {
+    const found = {
+      code: "T-0001",
+      consumable_code: CLIPPER.code,
+      lot_code: null,
+      expires_on: null,
+      state: states[1],
+      tool_status: status,
+      place_id: null,
+      history: states.map((state) => ({ at: "2026-09-14T06:30:00.000Z", state, place_id: IMRAN, by: IMRAN })),
+    } satisfies OpsReply<"/api/stock/units/{code}">;
+    await open(page, { "GET /api/stock": json(withTool), "GET /api/stock/units/{code}": json(found) });
+    await showView(page, stock.views.names.labels);
+    const labels = page.getByRole("region", { name: stockLabels.title });
+    await labels.getByLabel(stockLabels.find).fill("T-0001");
+    await labels.getByLabel(stockLabels.find).press("Enter");
+    await expect(labels.getByRole("status").getByText(toolsCopy.statuses[status], { exact: true })).toBeVisible();
+    await expect(labels.getByRole("listitem")).toContainText(
+      said.map((state) => stockLabels.where(state, "Imran Qureshi")),
+    );
+  });
+}
 
 test("says so when no camera opens, leaving the label to be typed", async ({ page }) => {
   await open(page, { "GET /api/stock": json(withPieces) });

@@ -339,6 +339,7 @@ Asked on the same day about a separate consent to the history, **the owner ruled
      - `--tech-time-today`, 4.6 em: the redesign prototype's 68 px time column on Today at its 15 px, in em so it grows with a technician's larger text size rather than break a time over two lines.
      - `--tech-reach-ops`, 10 em: the narrowest Call ops and WhatsApp ops stand side by side with "WhatsApp ops" on one line, as the prototype draws them at 390 px; in em, so with larger text, or at 360 px, they stand one above the other rather than break a label.
      - `--tech-column-figure`, 4.5 em: a figure's column in the kit's forecast, Need and Have, on the owner's ruling of 6 December 2026 (the UI polish pass); in em, so it grows with a technician's larger text size.
+     - `--tech-column-status`, 9 em: how an item stands in the kit's forecast, "2 bottles short" on one line; in em, so it grows with a technician's larger text size.
      - `--tech-count-label`, 7 em: the least a consumable's name takes beside its stepper; in em, so with larger text the stepper goes under the name rather than squeeze it.
 
 A new size starts as a scale token; one that cannot is added to this list and the test's together.

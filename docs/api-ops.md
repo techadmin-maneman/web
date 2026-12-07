@@ -70702,6 +70702,27 @@ Request body:
         "missing"
       ]
     },
+    "tool_status": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "spare",
+            "in_use",
+            "in_repair",
+            "on_its_way",
+            "not_received",
+            "missing",
+            "lost",
+            "retired"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "How a tool stands, as on its record; null for a hair system's piece."
+    },
     "place_id": {
       "anyOf": [
         {
@@ -70771,6 +70792,7 @@ Request body:
     "lot_code",
     "expires_on",
     "state",
+    "tool_status",
     "place_id",
     "history"
   ],

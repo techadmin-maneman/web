@@ -100,7 +100,6 @@ export const ROUTE_NEEDS: Readonly<Record<string, RouteNeed | typeof SIGNED_IN>>
   "POST /api/technicians/{id}/leave/{leave}/cancel": inOwnPlaces("dispatch", "act"),
   "POST /api/technicians/{id}/devices/{device}/revoke": inOwnPlaces("dispatch", "act"),
   "POST /api/technicians/{id}/allow-sign-in": inOwnPlaces("dispatch", "act"),
-  // The central store is in no city, so a delivery into it needs a role given nationally.
   // A technician's kit, the tools in it, and what fills it (docs/decisions/0376-tools-and-kits.md). Tools are added at the
   // warehouse, and a template is the same everywhere, so both need a role given nationally.
   "GET /api/technicians/{id}/kit": inOwnPlaces("supply_chain", "view"),
@@ -119,6 +118,7 @@ export const ROUTE_NEEDS: Readonly<Record<string, RouteNeed | typeof SIGNED_IN>>
   "POST /api/tools/{id}/lost": inOwnPlaces("supply_chain", "act"),
   "POST /api/tools/{id}/found": inOwnPlaces("supply_chain", "act"),
   "POST /api/tools/{id}/retire": inOwnPlaces("supply_chain", "act"),
+  // The central store is in no city, so a delivery into it needs a role given nationally.
   "GET /api/stock": inOwnPlaces("supply_chain", "view"),
   "GET /api/stock/demand": inOwnPlaces("supply_chain", "view"),
   "GET /api/stock/units": inOwnPlaces("supply_chain", "view"),

@@ -239,9 +239,23 @@ describe("a tool lost, found or retired", () => {
   });
 });
 
-describe("a technician's check of their tools", () => {
-  const check = (body: object) => job.post("/api/tech/kit/tools/check", body, crypto.randomUUID());
+const check = (body: object) => job.post("/api/tech/kit/tools/check", body, crypto.randomUUID());
 
+describe("a tool found by its label", () => {
+  it("stands as its own record says", async () => {
+    const { label } = await first();
+    const status = async () =>
+      (await (await job.opsGet(`/api/stock/units/${label}`)).json<{ tool_status: string }>()).tool_status;
+    expect(await status()).toBe("spare");
+    await inImransKit();
+    await check({ have: [], missing: [label] });
+    expect(await status()).toBe("missing");
+    await change("/lost", { note: "Left in an auto" });
+    expect(await status()).toBe("lost");
+  });
+});
+
+describe("a technician's check of their tools", () => {
   it("is due by the quarter's end for tools held since before it", async () => {
     await inImransKit();
     expect((await kit()).check_by).toBeNull();
