@@ -1,10 +1,12 @@
 // A paid custom order's purchase order (docs/decisions/0174-custom-orders.md): the stock code made to its spec, found
 // or added as ops add one, then a purchase order of its own to its supplier, one piece at the supplier's price, whose
-// line names the custom order. It is drafted, and approved and sent as any order is (./purchase-orders.ts). Drafted
-// once: a second word of the same payment finds the order drafted already.
+// line names the custom order, at the GST the supplier charges on what it lists. It is drafted, and approved and sent
+// as any order is (./purchase-orders.ts). Drafted once: a second word of the same payment finds the order drafted
+// already.
 
 import { failedUniqueOn } from "../../lib/d1-errors.ts";
 import { drawnNumbers, freshNumber } from "../../lib/references.ts";
+import { chargesGst } from "../../policy/suppliers.ts";
 import { addHairSystem, hairSystemSpecs, matchingCode } from "../inventory/hair-systems.ts";
 import type { Written } from "../platform/audit.ts";
 
@@ -18,6 +20,9 @@ type PaidRow = {
   density_percent: number;
   supplier_id: string;
   currency: string;
+  gstin: string | null;
+  country: string;
+  gst_percent: number;
   supplier_price: number;
   promised_on: string | null;
   po_id: string | null;
@@ -59,7 +64,8 @@ export async function draftCustomOrderPo(db: D1Database, orderId: string, writte
   const order = await db
     .prepare(
       `SELECT k.number, k.product, k.base_width_in, k.base_length_in, k.colour, k.grey_percent, k.density_percent,
-         k.supplier_id, s.currency, k.supplier_price, k.promised_on, k.po_id
+         k.supplier_id, s.currency, s.gstin, s.country, k.supplier_price, k.promised_on, k.po_id,
+         COALESCE((SELECT MAX(i.gst_percent) FROM supplier_items i WHERE i.supplier_id = s.id), 0) AS gst_percent
        FROM custom_orders k JOIN suppliers s ON s.id = k.supplier_id WHERE k.id = ?1 AND k.state = 'paid'`,
     )
     .bind(orderId)
@@ -92,10 +98,10 @@ export async function draftCustomOrderPo(db: D1Database, orderId: string, writte
       ),
     db
       .prepare(
-        `INSERT INTO po_lines (id, po_id, consumable_code, quantity, unit_price, custom_order_id)
-         SELECT ?1, ?2, ?3, 1, ?4, ?5 WHERE EXISTS (SELECT 1 FROM purchase_orders WHERE id = ?2)`,
+        `INSERT INTO po_lines (id, po_id, consumable_code, quantity, unit_price, custom_order_id, gst_percent)
+         SELECT ?1, ?2, ?3, 1, ?4, ?5, ?6 WHERE EXISTS (SELECT 1 FROM purchase_orders WHERE id = ?2)`,
       )
-      .bind(crypto.randomUUID(), poId, code, order.supplier_price, orderId),
+      .bind(crypto.randomUUID(), poId, code, order.supplier_price, orderId, chargesGst(order) ? order.gst_percent : 0),
     db
       .prepare(
         `UPDATE custom_orders SET consumable_code = ?2, po_id = ?3, updated_at = ?4

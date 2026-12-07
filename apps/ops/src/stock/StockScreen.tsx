@@ -20,6 +20,7 @@ import { recordedBy } from "../lib/who.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import { Narrowing, SortHeads, TableEnd } from "@maneman/ui/TableTools";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
+import { skuOf } from "./holdings.ts";
 import { placeName } from "./StockForm.tsx";
 import { RecordMovement } from "./RecordMovement.tsx";
 import { UploadMovements } from "./UploadMovements.tsx";
@@ -96,7 +97,7 @@ function Movements({ stock }: { stock: Stock }) {
                     <td>{place(movement)}</td>
                     {/* What left a place in the error's red, as the redesign draws it. */}
                     <td className={classes(FIGURE, movement.quantity < 0 && styles.taken)}>
-                      {words.change(movement.quantity)}
+                      {words.change(movement.quantity, skuOf(stock, movement.consumable_code))}
                     </td>
                     <td>{why(movement)}</td>
                     <td>{who(movement)}</td>

@@ -176,6 +176,8 @@ describe("what a technician's kit is short of, in words", () => {
     expect(kit.shortItem("Tape strips", 1, "strip")).toBe("1 tape strip");
     expect(kit.shortItem("Solvent", 30, "ml")).toBe("30 ml of solvent");
     expect(kit.shortItem("Shampoo sachet", 6, "sachet")).toBe("6 shampoo sachets");
+    expect(kit.shortItem("Cutting comb", 2, "piece")).toBe("2 cutting combs");
+    expect(kit.shortItem("Cutting comb", 1, "piece")).toBe("1 cutting comb");
   });
 
   it("finds the unit only as the name's last word", () => {

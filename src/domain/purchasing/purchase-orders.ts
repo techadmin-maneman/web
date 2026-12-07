@@ -1,20 +1,29 @@
-// Purchase orders (docs/decisions/0166-purchase-orders.md): drafted from a supplier's list, each line at the price the
-// supplier lists it at; approved by an Operations manager, and by a second one above the amount ops set or in another
-// currency (src/policy/purchasing.ts); marked sent once ops have sent it; or cancelled before anything arrives.
-// Receipts move it on from sent (src/domain/purchasing/receipts.ts), and one part received may be closed short.
+// Purchase orders (docs/decisions/0166-purchase-orders.md): drafted from a supplier's list, each line in SKUs at the
+// price and GST the supplier lists them at (docs/decisions/0372-skus-and-supplier-gst.md); approved by an Operations
+// manager, and by a second one above the amount ops set or in another currency (src/policy/purchasing.ts); marked sent
+// once ops have sent it; or cancelled before anything arrives. Receipts move it on from sent
+// (src/domain/purchasing/receipts.ts), and one part received may be closed short.
 //
 // Each change is a conditional write with its audit entry, so two managers approving at once approve once.
 
+import { gstOn } from "../../config/gst.ts";
 import { drawnNumbers, freshNumber } from "../../lib/references.ts";
+import type { Rows } from "../../lib/rows.ts";
 import { needsSecondApproval, ownApprovalNeedsSecond, CANCELLABLE, type PoState } from "../../policy/purchasing.ts";
 import { auditStatement, auditStatementWhen, type AuditAction, type Written, opsEntry } from "../platform/audit.ts";
 import { type Refusal, refusal } from "../../lib/refusal.ts";
+import { chargesGst } from "../../policy/suppliers.ts";
 
 interface PoLine {
   readonly id: string;
   readonly code: string;
+  /** In SKUs, as is what is received of it. */
   readonly quantity: number;
+  /** How many of the stock code's units one SKU held when it was drafted. */
+  readonly skuSize: number;
+  /** One SKU's, before GST. */
   readonly unitPrice: number;
+  readonly gstPercent: number;
   readonly received: number;
   /** A hair system, whose pieces are checked against ops' points as they arrive. */
   readonly hairSystem: boolean;
@@ -28,6 +37,8 @@ export interface PurchaseOrder {
   readonly state: PoState;
   readonly expectedOn: string | null;
   readonly note: string | null;
+  /** The GST in the total. */
+  readonly gst: number;
   readonly total: number;
   readonly lines: readonly PoLine[];
   readonly draftedBy: string;
@@ -73,7 +84,9 @@ type LineRow = {
   po_id: string;
   consumable_code: string;
   quantity: number;
+  sku_size: number;
   unit_price: number;
+  gst_percent: number;
   received_quantity: number;
   hair_system: number;
 };
@@ -101,7 +114,7 @@ function customOrderOf(written: string | null): CustomOrderOf | null {
 async function withLines(db: D1Database, rows: readonly OrderRow[]): Promise<PurchaseOrder[]> {
   const lines = await db
     .prepare(
-      `SELECT id, po_id, consumable_code, quantity, unit_price, received_quantity,
+      `SELECT id, po_id, consumable_code, quantity, sku_size, unit_price, gst_percent, received_quantity,
          EXISTS (SELECT 1 FROM hair_systems h WHERE h.code = po_lines.consumable_code) AS hair_system
        FROM po_lines WHERE po_id IN (SELECT value FROM json_each(?1)) ORDER BY rowid`,
     )
@@ -114,10 +127,13 @@ async function withLines(db: D1Database, rows: readonly OrderRow[]): Promise<Pur
         id: line.id,
         code: line.consumable_code,
         quantity: line.quantity,
+        skuSize: line.sku_size,
         unitPrice: line.unit_price,
+        gstPercent: line.gst_percent,
         received: line.received_quantity,
         hairSystem: line.hair_system === 1,
       }));
+    const gst = own.reduce((sum, line) => sum + gstOn(line.quantity * line.unitPrice, line.gstPercent), 0);
     return {
       id: row.id,
       number: row.number,
@@ -126,7 +142,8 @@ async function withLines(db: D1Database, rows: readonly OrderRow[]): Promise<Pur
       state: row.state,
       expectedOn: row.expected_on,
       note: row.note,
-      total: own.reduce((sum, line) => sum + line.quantity * line.unitPrice, 0),
+      gst,
+      total: own.reduce((sum, line) => sum + line.quantity * line.unitPrice, gst),
       lines: own,
       draftedBy: row.drafted_by,
       draftedAt: row.drafted_at,
@@ -163,9 +180,12 @@ const entry = (written: Written, action: AuditAction, id: string, detail: Record
 
 type Refused = Refusal<"invalid_request">;
 
+type ListedRow = Pick<Rows["supplier_items"], "consumable_code" | "unit_price" | "gst_percent" | "minimum_order"> &
+  Pick<Rows["consumables"], "sku_size">;
+
 /**
- * A new order to an active supplier, each line of a stock code it lists, at its listed price, of at least its minimum
- * order. Refused, naming the field, otherwise.
+ * A new order to an active supplier, each line of a stock code it lists, in SKUs, at its listed price and GST, of at
+ * least its minimum order. Refused, naming the field, otherwise.
  */
 export async function draftOrder(
   db: D1Database,
@@ -178,14 +198,17 @@ export async function draftOrder(
   written: Written,
 ): Promise<{ readonly ok: true; readonly id: string } | Refused> {
   const supplier = await db
-    .prepare("SELECT currency FROM suppliers WHERE id = ?1 AND retired_at IS NULL")
+    .prepare("SELECT currency, gstin, country FROM suppliers WHERE id = ?1 AND retired_at IS NULL")
     .bind(draft.supplierId)
-    .first<{ currency: string }>();
+    .first<Pick<Rows["suppliers"], "currency" | "gstin" | "country">>();
   if (supplier === null) return refusal("invalid_request", ["supplier_id"]);
   const { results: listed } = await db
-    .prepare("SELECT consumable_code, unit_price, minimum_order FROM supplier_items WHERE supplier_id = ?1")
+    .prepare(
+      `SELECT i.consumable_code, i.unit_price, i.gst_percent, i.minimum_order, c.sku_size
+       FROM supplier_items i JOIN consumables c ON c.code = i.consumable_code WHERE i.supplier_id = ?1`,
+    )
     .bind(draft.supplierId)
-    .all<{ consumable_code: string; unit_price: number; minimum_order: number }>();
+    .all<ListedRow>();
   const priced = draft.lines.map((line) => ({ line, item: listed.find((each) => each.consumable_code === line.code) }));
   const refused = priced.findIndex(({ line, item }) => item === undefined || line.quantity < item.minimum_order);
   if (refused >= 0) return refusal("invalid_request", [`lines.${String(refused)}`]);
@@ -214,8 +237,19 @@ export async function draftOrder(
       ),
     ...priced.map(({ line, item }) =>
       db
-        .prepare("INSERT INTO po_lines (id, po_id, consumable_code, quantity, unit_price) VALUES (?1, ?2, ?3, ?4, ?5)")
-        .bind(crypto.randomUUID(), id, line.code, line.quantity, item?.unit_price ?? 0),
+        .prepare(
+          `INSERT INTO po_lines (id, po_id, consumable_code, quantity, unit_price, sku_size, gst_percent)
+           VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)`,
+        )
+        .bind(
+          crypto.randomUUID(),
+          id,
+          line.code,
+          line.quantity,
+          item?.unit_price ?? 0,
+          item?.sku_size ?? 1,
+          chargesGst(supplier) ? (item?.gst_percent ?? 0) : 0,
+        ),
     ),
   ]);
   return { ok: true, id };

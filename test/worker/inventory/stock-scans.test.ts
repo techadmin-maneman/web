@@ -65,7 +65,7 @@ describe("a transfer or a loss naming pieces", () => {
     expect(await fieldsOf(await job.opsPost("/api/stock/transfers", { ...transfer, units: [third] }))).toEqual([
       "units",
     ]);
-    await job.opsPost("/api/consumables", { name: "Solvent", unit: "ml", unit_cost: 50 });
+    await job.opsPost("/api/consumables", { name: "Solvent", unit: "ml", sku_cost: 50 });
     await job.opsPost("/api/stock/deliveries", { consumable_code: "solvent", quantity: 10 });
     const solvent = { ...transfer, consumable_code: "solvent", units: [first] };
     expect(await fieldsOf(await job.opsPost("/api/stock/transfers", solvent))).toEqual(["units"]);

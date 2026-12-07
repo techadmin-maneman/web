@@ -23,3 +23,7 @@ export const SUPPLIER_BOUNDS = {
   /** One unit's price, in the currency's smallest unit. */
   unitPrice: 100_000_000,
 } as const;
+
+/** Whether a supplier's invoices carry GST: one registered in India. */
+export const chargesGst = (supplier: { readonly gstin: string | null; readonly country: string }): boolean =>
+  supplier.gstin !== null && supplier.country === "IN";

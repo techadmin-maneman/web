@@ -1,10 +1,12 @@
-// One count task (docs/decisions/0185-cycle-counts.md): counted blind, item by item; what differed counted again; and
-// a recount that still differs signed off by a manager, who alone sees what the ledger held.
+// One count task (docs/decisions/0185-cycle-counts.md): counted blind, item by item, in SKUs and what is loose of an
+// open one; what differed counted again; and a recount that still differs signed off by a manager, who alone sees what
+// the ledger held.
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { FormDrawer } from "@maneman/ui/FormDrawer";
 import { Toast } from "@maneman/ui/Toast";
 import type { Success } from "@maneman/web-kit/api";
+import { pluralOf } from "@maneman/web-kit/figures";
 import { Button } from "@maneman/ui/Button";
 import { classes } from "@maneman/ui/classes";
 import { Field, TextInput } from "@maneman/ui/Field";
@@ -32,11 +34,30 @@ type Task = Success<paths["/api/count-tasks/{id}"]["get"]>;
 
 type Item = Task["items"][number];
 
+/** What was typed and scanned for one item. */
+interface Found {
+  /** How many SKUs; of a labelled item, how many pieces with no label. */
+  readonly figure: string;
+  /** What is in an open SKU, in the item's unit. */
+  readonly loose: string;
+  readonly labels: readonly string[];
+}
+
+const NOT_FOUND: Found = { figure: "", loose: "", labels: [] };
+
+const WHOLE = /^\d+$/;
+
+/** Whether an item is counted: a whole figure in either box, or none in a labelled item's, all of its labels scanned. */
+function counted(item: Item, found: Found): boolean {
+  const typed = [found.figure, found.loose].filter((figure) => figure !== "");
+  return (item.labelled || typed.length > 0) && typed.every((figure) => WHOLE.test(figure));
+}
+
 /** What one item's line sends: its figure, and the labels scanned where the place holds it under labels. */
-function lineOf(item: Item, figure: string, labels: readonly string[]) {
-  if (!item.labelled) return { consumable_code: item.consumable_code, counted: Number(figure) };
-  const unlabelled = figure === "" ? 0 : Number(figure);
-  return { consumable_code: item.consumable_code, counted: labels.length + unlabelled, labels: [...labels] };
+function lineOf(item: Item, found: Found) {
+  const { consumable_code } = item;
+  if (!item.labelled) return { consumable_code, counted: Number(found.figure) * item.sku_size + Number(found.loose) };
+  return { consumable_code, counted: found.labels.length + Number(found.figure), labels: [...found.labels] };
 }
 
 type Answer =
@@ -50,7 +71,65 @@ function stepWords(recount: boolean, items: number): { readonly note: string; re
   return { note: copy.countNote, save: copy.saveCount };
 }
 
-/** Each item's box, blind: the figure typed, never the ledger's. */
+function Figure(props: { readonly label: string; readonly value: string; readonly onChange: (text: string) => void }) {
+  return (
+    <Field label={props.label} className={form.field}>
+      {(control) => (
+        <TextInput
+          {...control}
+          width="figure"
+          inputMode="numeric"
+          value={props.value}
+          onChange={(event) => {
+            props.onChange(event.target.value);
+          }}
+        />
+      )}
+    </Field>
+  );
+}
+
+/** One item's boxes: its labels to scan, or its SKUs and what is loose. */
+function ItemCount({ item, found, onFound }: { item: Item; found: Found; onFound: (found: Found) => void }) {
+  const figure = (label: string) => (
+    <Figure
+      label={label}
+      value={found.figure}
+      onChange={(text) => {
+        onFound({ ...found, figure: text });
+      }}
+    />
+  );
+  if (item.labelled) {
+    return (
+      <div className={form.group}>
+        <Note>{copy.scanEach(item.name)}</Note>
+        <PieceScans
+          units={found.labels}
+          onUnits={(labels) => {
+            onFound({ ...found, labels });
+          }}
+        />
+        {figure(copy.unlabelled(item.name))}
+      </div>
+    );
+  }
+  if (item.sku_size === 1) return <div className={form.group}>{figure(copy.counted(item.name))}</div>;
+  return (
+    <div className={form.group}>
+      {figure(stock.record.inUnit(copy.counted(item.name), pluralOf(item.sku)))}
+      <Figure
+        label={stock.record.inUnit(copy.loose(item.name), pluralOf(item.unit))}
+        value={found.loose}
+        onChange={(loose) => {
+          onFound({ ...found, loose });
+        }}
+      />
+    </div>
+  );
+}
+
+/** Each item's boxes, blind: the figure typed, never the ledger's. */
 function Counting({
   task,
   onAnswer,
@@ -60,14 +139,11 @@ function Counting({
 }) {
   const recount = task.task.state === "recount";
   const items = task.items.filter((item) => item.state === (recount ? "recount" : "to_count"));
-  const [figures, setFigures] = useState<Readonly<Record<string, string>>>({});
-  const [scans, setScans] = useState<Readonly<Record<string, readonly string[]>>>({});
-  // A labelled item's figure counts only its pieces with no label, and may be left empty.
-  const ready = items.every((item) => /^\d+$/.test(figures[item.consumable_code] ?? (item.labelled ? "0" : "")));
+  const [found, setFound] = useState<Readonly<Record<string, Found>>>({});
+  const foundOf = (item: Item) => found[item.consumable_code] ?? NOT_FOUND;
+  const ready = items.every((item) => counted(item, foundOf(item)));
   const save = async () => {
-    const body = {
-      lines: items.map((item) => lineOf(item, figures[item.consumable_code] ?? "", scans[item.consumable_code] ?? [])),
-    };
+    const body = { lines: items.map((item) => lineOf(item, foundOf(item))) };
     const answer = recount
       ? await countsApi.askRecount(task.task.id, body)
       : await countsApi.recordCounts(task.task.id, body);
@@ -78,32 +154,14 @@ function Counting({
     <div className={form.group}>
       <Note>{words.note}</Note>
       {items.map((item) => (
-        <div key={item.consumable_code} className={form.group}>
-          {item.labelled && (
-            <>
-              <Note>{copy.scanEach(item.name)}</Note>
-              <PieceScans
-                units={scans[item.consumable_code] ?? []}
-                onUnits={(units) => {
-                  setScans((was) => ({ ...was, [item.consumable_code]: units }));
-                }}
-              />
-            </>
-          )}
-          <Field label={item.labelled ? copy.unlabelled(item.name) : copy.counted(item.name)} className={form.field}>
-            {(control) => (
-              <TextInput
-                {...control}
-                width="figure"
-                inputMode="numeric"
-                value={figures[item.consumable_code] ?? ""}
-                onChange={(event) => {
-                  setFigures((was) => ({ ...was, [item.consumable_code]: event.target.value }));
-                }}
-              />
-            )}
-          </Field>
-        </div>
+        <ItemCount
+          key={item.consumable_code}
+          item={item}
+          found={foundOf(item)}
+          onFound={(now) => {
+            setFound((was) => ({ ...was, [item.consumable_code]: now }));
+          }}
+        />
       ))}
       <FormActions>
         <Button icon={ACTION_ICONS.check} variant="primary" size="small" disabled={!ready} onClick={() => void save()}>
@@ -137,9 +195,9 @@ function SignOff({ task, onAnswer }: { task: Task; onAnswer: (answer: Answer, sa
           {loaded.value.lines.map((line) => (
             <tr key={line.consumable_code}>
               <RowHead>{keptWhole(line.name)}</RowHead>
-              <td className={FIGURE}>{stock.held(line.held, line.unit)}</td>
-              <td className={FIGURE}>{stock.held(line.counted, line.unit)}</td>
-              <td className={FIGURE}>{line.recounted === null ? "" : stock.held(line.recounted, line.unit)}</td>
+              <td className={FIGURE}>{stock.held(line.held, line)}</td>
+              <td className={FIGURE}>{stock.held(line.counted, line)}</td>
+              <td className={FIGURE}>{line.recounted === null ? "" : stock.held(line.recounted, line)}</td>
             </tr>
           ))}
         </tbody>

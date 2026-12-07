@@ -23,137 +23,11 @@ import type { App, AppEnv } from "../../http/context.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
 import { opsInputs } from "../../http/ops-inputs.ts";
-import { needsSecondApproval, ownApprovalNeedsSecond, PO_STATES } from "../../policy/purchasing.ts";
+import { needsSecondApproval, ownApprovalNeedsSecond } from "../../policy/purchasing.ts";
 import { checkedPoints } from "../../domain/purchasing/qc-points.ts";
-import { CIN, GSTIN } from "../../policy/suppliers.ts";
+import { chargesGst, CIN, GSTIN } from "../../policy/suppliers.ts";
+import { ORDERS } from "./purchasing.schemas.ts";
 
-const Text = z.string();
-const MaybeText = z.union([z.string(), z.null()]);
-
-const OrdersSchema = z
-  .object({
-    orders: z.array(
-      z
-        .object({
-          id: Text,
-          number: z.number().int().openapi({ description: "Shown as PO-0001." }),
-          supplier_id: Text,
-          currency: Text,
-          state: z.enum(PO_STATES),
-          expected_on: z.union([z.iso.date(), z.null()]),
-          note: MaybeText,
-          total: z.number().int().openapi({ description: "In the order's currency, its smallest unit." }),
-          lines: z.array(
-            z
-              .object({
-                id: Text,
-                consumable_code: Text,
-                quantity: z.number().int(),
-                unit_price: z.number().int(),
-                received: z.number().int(),
-                hair_system: z.boolean().openapi({ description: "Its pieces are checked against receipt_checks." }),
-              })
-              .strict(),
-          ),
-          drafted_by: Text,
-          drafted_at: z.iso.datetime(),
-          approved_by: MaybeText,
-          approved_by_name: MaybeText,
-          second_approved_by: MaybeText,
-          sent_at: z.union([z.iso.datetime(), z.null()]),
-          cancel_reason: MaybeText,
-          needs_second_approval: z.boolean(),
-          custom_order: z
-            .object({
-              id: Text,
-              number: z.number().int(),
-              person_id: Text,
-              person_name: MaybeText.openapi({ description: "The client's name; null once they are erased." }),
-            })
-            .strict()
-            .nullable()
-            .openapi({
-              description: "The custom order this was drafted for, and its client; null for an order of stock.",
-            }),
-          receipts: z.array(
-            z
-              .object({
-                id: Text,
-                received_by: Text,
-                received_at: z.iso.datetime(),
-                supplier_invoice: MaybeText,
-                lines: z.array(
-                  z
-                    .object({
-                      po_line_id: Text,
-                      received: z.number().int(),
-                      damaged: z.number().int(),
-                      qc_failed: z.number().int(),
-                      lot_code: MaybeText,
-                      expires_on: z.union([z.iso.date(), z.null()]),
-                      landed_unit_paise: z.number().int().openapi({ description: "What one cost landed, in paise." }),
-                    })
-                    .strict(),
-                ),
-              })
-              .strict(),
-          ),
-        })
-        .strict(),
-    ),
-    suppliers: z
-      .array(
-        z
-          .object({
-            id: Text,
-            name: Text,
-            currency: Text,
-            payment_terms_days: z.number().int(),
-            items: z.array(
-              z
-                .object({
-                  consumable_code: Text,
-                  their_code: MaybeText.openapi({
-                    description: "The supplier's own code for it, which the order prints.",
-                  }),
-                  unit_price: z.number().int(),
-                  pack_size: z.number().int(),
-                  minimum_order: z.number().int(),
-                  lead_time_days: z.number().int(),
-                })
-                .strict(),
-            ),
-          })
-          .strict(),
-      )
-      .openapi({
-        description:
-          "Every supplier, retired ones too, so an order names its supplier; only active ones are drafted to.",
-      }),
-    consumables: z.array(
-      z
-        .object({
-          code: Text,
-          name: Text,
-          unit: Text,
-          unit_cost: z.number().int().openapi({ description: "What Settings say one unit costs, in paise." }),
-        })
-        .strict(),
-    ),
-    second_approval_above_rupees: z.number().int(),
-    receipt_checks: z.array(z.object({ id: z.string(), name: z.string() }).strict()).openapi({
-      description: "The points ops check a hair system against as it arrives, in order.",
-    }),
-    letterhead: z
-      .object({ legal_name: Text, registered_office: MaybeText, cin: MaybeText, gstin: MaybeText, deliver_to: Text })
-      .strict()
-      .nullable()
-      .openapi({ description: "What a printed order says of us; null until ops set it." }),
-  })
-  .strict()
-  .openapi("PurchaseOrders");
-
-export const ORDERS = { description: "The purchase orders", ...json(OrdersSchema) };
 export const orderPath = { params: z.object({ id: z.string().min(1).max(64) }) };
 const ACCESS = errorResponse("access_required");
 const MISSING = errorResponse("not_found: no such order");
@@ -180,6 +54,7 @@ const supplierJson = (supplier: Supplier) => ({
           consumable_code: item.code,
           their_code: item.theirCode,
           unit_price: item.unitPrice,
+          gst_percent: chargesGst(supplier) ? item.gstPercent : 0,
           pack_size: item.packSize,
           minimum_order: item.minimumOrder,
           lead_time_days: item.leadTimeDays,
@@ -222,7 +97,7 @@ const letterheadRoute = opsRoute({
 const draftRoute = opsRoute({
   method: "post",
   path: "/api/purchase-orders",
-  summary: "A new order, drafted from a supplier's list at its prices",
+  summary: "A new order in SKUs, drafted from a supplier's list at its prices",
   request: {
     body: {
       required: true,
@@ -314,12 +189,11 @@ export async function ordersAnswer(c: Context<AppEnv>) {
   const [orders, suppliers, consumables, inputs, letterhead] = await Promise.all([
     purchaseOrders(c.env.DB),
     allSuppliers(c.env.DB),
-    c.env.DB.prepare("SELECT code, name, unit, unit_cost FROM consumables ORDER BY name COLLATE NOCASE").all<{
-      code: string;
-      name: string;
-      unit: string;
-      unit_cost: number;
-    }>(),
+    c.env.DB.prepare(
+      `SELECT code, name, unit, COALESCE(sku, unit) AS sku, sku_size,
+         COALESCE(sku_cost_paise, unit_cost * sku_size) AS sku_cost
+       FROM consumables ORDER BY name COLLATE NOCASE`,
+    ).all<{ code: string; name: string; unit: string; sku: string; sku_size: number; sku_cost: number }>(),
     opsInputs(c),
     poLetterhead(c.env.DB),
   ]);
@@ -337,12 +211,15 @@ export async function ordersAnswer(c: Context<AppEnv>) {
       state: order.state,
       expected_on: order.expectedOn,
       note: order.note,
+      gst: order.gst,
       total: order.total,
       lines: order.lines.map((line) => ({
         id: line.id,
         consumable_code: line.code,
         quantity: line.quantity,
+        sku_size: line.skuSize,
         unit_price: line.unitPrice,
+        gst_percent: line.gstPercent,
         received: line.received,
         hair_system: line.hairSystem,
       })),

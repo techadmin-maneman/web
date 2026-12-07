@@ -5633,7 +5633,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** A proposal approved at a quantity: its transfer sent, or its order drafted */
+        /** A proposal approved at a quantity of SKUs: its transfer sent, or its order drafted */
         post: {
             parameters: {
                 query?: never;
@@ -23820,7 +23820,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Rename a consumable, or change its unit, its cost, its reorder levels or its shelf life. Only the fields sent change */
+        /** Rename a consumable, or change its unit, its SKU, its cost, its reorder levels or its shelf life. Only the fields sent change */
         post: {
             parameters: {
                 query?: never;
@@ -26701,7 +26701,7 @@ export interface paths {
             };
         };
         put?: never;
-        /** A new order, drafted from a supplier's list at its prices */
+        /** A new order in SKUs, drafted from a supplier's list at its prices */
         post: {
             parameters: {
                 query?: never;
@@ -32271,12 +32271,19 @@ export interface components {
                 name: string;
                 /** @description What one is counted in: strip, ml, sachet. */
                 unit: string;
+                /** @description What it is sent and ordered in: bottle, pack, roll. */
+                sku: string;
+                /** @description How many units one SKU holds. */
+                sku_size: number;
                 city: string | null;
                 from: string | null;
                 to: string | null;
                 supplier: string | null;
+                /** @description In SKUs. */
                 proposed: number;
+                /** @description In SKUs, as approved. */
                 quantity: number | null;
+                /** @description In units, as are need and safety. */
                 usable: number;
                 need: number;
                 safety: number;
@@ -32376,6 +32383,10 @@ export interface components {
             items: {
                 consumable_code: string;
                 name: string;
+                /** @description What one is counted in: strip, ml, piece. */
+                unit: string;
+                sku: string;
+                sku_size: number;
                 /** @enum {string} */
                 state: "to_count" | "recount" | "sign_off" | "settled";
                 /** @description Held there under labels, which are scanned to count it. */
@@ -32394,6 +32405,8 @@ export interface components {
                 name: string;
                 /** @description What one is counted in: strip, ml, piece. */
                 unit: string;
+                sku: string;
+                sku_size: number;
                 held: number;
                 counted: number;
                 recounted: number | null;
@@ -32472,6 +32485,8 @@ export interface components {
                 name: string;
                 /** @description What one of the lot's item is counted in: strip, ml, piece. */
                 unit: string;
+                sku: string;
+                sku_size: number;
                 reason: string;
                 raised_at: string;
                 closed_at: string | null;
@@ -32492,6 +32507,8 @@ export interface components {
             name: string;
             /** @description What one of the lot's item is counted in: strip, ml, piece. */
             unit: string;
+            sku: string;
+            sku_size: number;
             reason: string;
             raised_at: string;
             closed_at: string | null;
@@ -35764,8 +35781,12 @@ export interface components {
             code: string;
             name: string;
             unit: string;
-            /** @description In paise, for one unit. Ours alone: no invoice carries it. */
-            unit_cost: number;
+            /** @description What it is bought and sent in: bottle, pack, roll. */
+            sku: string;
+            /** @description How many of its units one SKU holds. */
+            sku_size: number;
+            /** @description In paise, for one SKU. Ours alone: no invoice carries it. */
+            sku_cost: number;
             /** @description A kit is low at or below this, in the consumable's unit; null for no level. */
             reorder_kit: number | null;
             /** @description The warehouse is low at or below this; null for no level. */
@@ -35811,8 +35832,12 @@ export interface components {
             name: string;
             /** @description strip, ml, sachet: at most 20 letters. */
             unit: string;
+            /** @description Its unit where none is given. */
+            sku?: string;
+            /** @default 1 */
+            sku_size: number;
             /** @description In paise. */
-            unit_cost: number;
+            sku_cost: number;
             reorder_kit?: number | null;
             reorder_central?: number | null;
             reorder_store?: number | null;
@@ -35823,8 +35848,11 @@ export interface components {
             name?: string;
             /** @description strip, ml, sachet: at most 20 letters. */
             unit?: string;
+            /** @description What it is bought and sent in: bottle, pack, roll. */
+            sku?: string;
+            sku_size?: number;
             /** @description In paise. */
-            unit_cost?: number;
+            sku_cost?: number;
             reorder_kit?: number | null;
             reorder_central?: number | null;
             reorder_store?: number | null;
@@ -35975,6 +36003,10 @@ export interface components {
                 code: string;
                 name: string;
                 unit: string;
+                /** @description What it is bought and sent in: bottle, pack. */
+                sku: string;
+                /** @description How many of its unit one SKU holds. */
+                sku_size: number;
                 /** @description No longer offered, and still held somewhere. */
                 retired: boolean;
                 /** @description A hair system, whose pieces are each labelled. */
@@ -36153,6 +36185,10 @@ export interface components {
                 code: string;
                 name: string;
                 unit: string;
+                /** @description What it is bought and sent in: bottle, pack. */
+                sku: string;
+                /** @description How many of its unit one SKU holds. */
+                sku_size: number;
                 /** @description No longer offered, and still held somewhere. */
                 retired: boolean;
                 /** @description A hair system, whose pieces are each labelled. */
@@ -36396,8 +36432,9 @@ export interface components {
                 items: {
                     consumable_code: string;
                     their_code: string | null;
-                    /** @description In the supplier's currency, its smallest unit. */
+                    /** @description One SKU's, before GST, in the supplier's currency, its smallest unit. */
                     unit_price: number;
+                    gst_percent: number;
                     pack_size: number;
                     minimum_order: number;
                     lead_time_days: number;
@@ -36408,7 +36445,11 @@ export interface components {
                 code: string;
                 name: string;
                 unit: string;
+                sku: string;
+                sku_size: number;
             }[];
+            /** @description The GST rates an item may carry, in percent. */
+            gst_rates: number[];
         };
         SupplierFields: {
             name: string;
@@ -36429,8 +36470,13 @@ export interface components {
         SupplierItem: {
             consumable_code: string;
             their_code: string | null;
-            /** @description One unit's price in the supplier's currency, in its smallest unit: paise for rupees. */
+            /** @description One SKU's price before GST, in the supplier's currency, in its smallest unit: paise for rupees. */
             unit_price: number;
+            /**
+             * @description The GST charged on it, one of gst_rates; charged only by a supplier with a GSTIN.
+             * @default 0
+             */
+            gst_percent: number;
             pack_size: number;
             minimum_order: number;
             /** @description As the supplier promises. */
@@ -36447,13 +36493,20 @@ export interface components {
                 state: "drafted" | "approved" | "sent" | "part_received" | "received" | "closed" | "cancelled";
                 expected_on: string | null;
                 note: string | null;
-                /** @description In the order's currency, its smallest unit. */
+                /** @description The GST in the total. */
+                gst: number;
+                /** @description With GST, in the order's currency, its smallest unit. */
                 total: number;
                 lines: {
                     id: string;
                     consumable_code: string;
+                    /** @description In SKUs, as is received. */
                     quantity: number;
+                    /** @description How many units one SKU held when drafted. */
+                    sku_size: number;
+                    /** @description One SKU's, before GST. */
                     unit_price: number;
+                    gst_percent: number;
                     received: number;
                     /** @description Its pieces are checked against receipt_checks. */
                     hair_system: boolean;
@@ -36504,6 +36557,8 @@ export interface components {
                     /** @description The supplier's own code for it, which the order prints. */
                     their_code: string | null;
                     unit_price: number;
+                    /** @description Nought where the supplier charges none. */
+                    gst_percent: number;
                     pack_size: number;
                     minimum_order: number;
                     lead_time_days: number;
@@ -36513,8 +36568,10 @@ export interface components {
                 code: string;
                 name: string;
                 unit: string;
-                /** @description What Settings say one unit costs, in paise. */
-                unit_cost: number;
+                sku: string;
+                sku_size: number;
+                /** @description What one SKU costs us, in paise. */
+                sku_cost: number;
             }[];
             second_approval_above_rupees: number;
             /** @description The points ops check a hair system against as it arrives, in order. */

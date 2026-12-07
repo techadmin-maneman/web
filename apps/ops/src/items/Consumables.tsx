@@ -10,11 +10,12 @@ import { PageActions } from "../frame/PageHead.tsx";
 import { Badge } from "@maneman/ui/Badge";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Panel } from "@maneman/ui/Panel";
-import { FIGURE, Table } from "@maneman/ui/Table";
+import { columnWidth, FIGURE, Table } from "@maneman/ui/Table";
 import { ViewRows } from "@maneman/ui/ListRow";
 import { useIsPhone } from "../lib/media.ts";
 import { TextButton } from "@maneman/ui/TextLink";
 import { useLoad } from "@maneman/ui/useLoad";
+import { skuName } from "@maneman/web-kit/figures";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { rupees } from "@maneman/web-kit/money";
 import { useState, type ReactNode } from "react";
@@ -24,6 +25,7 @@ import { FormDrawer } from "@maneman/ui/FormDrawer";
 import { Narrowing, SortHeads, TableEnd } from "@maneman/ui/TableTools";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
+import { WholeWords } from "@maneman/ui/WholeWords";
 import { RowHead } from "@maneman/ui/RowHead";
 import { settings } from "../content/settings.ts";
 import { useAccess } from "../lib/access.ts";
@@ -37,14 +39,23 @@ import { itemsApi } from "./items-api.ts";
 
 const copy = settings.consumables;
 
-const cost = (consumable: Consumable) => consumable.unit_cost;
+const cost = (consumable: Consumable) => consumable.sku_cost;
 
-/** Each list's columns: what it is, what it is counted in, and what one costs us; each sorts. */
+const isHairSystem = (consumable: Consumable) => consumable.hair_system !== null;
+
+/** Each list's columns: what it is, a consumable's SKU, and what one costs us; each sorts. */
 const COLUMNS = (first: string): readonly Column<Consumable>[] => [
   { label: first, sort: (row) => row.name },
-  { label: copy.unitColumn, sort: (row) => row.unit, choice: (row) => row.unit },
-  { label: copy.costColumn, sort: cost, figure: true },
+  ...(first === copy.hairSystemColumn ? [] : [{ label: copy.skuColumn, sort: skuName, width: "short" as const }]),
+  { label: copy.costColumn, sort: cost, figure: true, width: "short" },
 ];
+
+/** A phone row's line beneath the name: the SKU, and a retirement, still to come or past. */
+const metaOf = (consumable: Consumable): string =>
+  [
+    ...(isHairSystem(consumable) ? [] : [skuName(consumable)]),
+    ...(consumable.retired_from === null ? [] : [stateWords(consumable)]),
+  ].join(" · ");
 
 function ConsumableRow({
   consumable,
@@ -60,11 +71,11 @@ function ConsumableRow({
     <tr>
       <RowHead>
         <TextButton compact aria-label={copy.open(consumable.name)} onClick={onOpen}>
-          {keptWhole(consumable.name)}
+          <WholeWords text={keptWhole(consumable.name)} />
         </TextButton>
       </RowHead>
-      <td>{consumable.unit}</td>
-      <td className={FIGURE}>{consumable.unit_cost === 0 ? copy.noCost : rupees(consumable.unit_cost)}</td>
+      {!isHairSystem(consumable) && <td>{skuName(consumable)}</td>}
+      <td className={FIGURE}>{consumable.sku_cost === 0 ? copy.noCost : rupees(consumable.sku_cost)}</td>
       {stated && (
         <td>
           {/* In use says nothing: only a retirement, still to come or past, is a state worth a word. */}
@@ -99,8 +110,8 @@ function ConsumableTable(props: {
           row={(consumable) => ({
             key: consumable.code,
             title: keptWhole(consumable.name),
-            meta: consumable.retired_from === null ? consumable.unit : `${consumable.unit} · ${stateWords(consumable)}`,
-            end: consumable.unit_cost === 0 ? copy.noCost : rupees(consumable.unit_cost),
+            meta: metaOf(consumable),
+            end: consumable.sku_cost === 0 ? copy.noCost : rupees(consumable.sku_cost),
             endTone: "plain",
             label: copy.open(consumable.name),
             onClick: () => {
@@ -115,12 +126,12 @@ function ConsumableTable(props: {
   return (
     <>
       <Narrowing view={view} label={copy.find} />
-      <Table fixed className={styles.table}>
+      <Table className={styles.table}>
         <thead>
           <tr>
             <SortHeads view={view} />
             {props.stated && (
-              <th scope="col">
+              <th scope="col" className={columnWidth("state")}>
                 <VisuallyHidden>{copy.stateColumn}</VisuallyHidden>
               </th>
             )}
@@ -146,7 +157,7 @@ function ConsumableTable(props: {
 
 /**
  * One list's panel of what is in use, and beneath it, folded in a panel of its own, what is retired: an item retiring
- * later is still in use until then. The page's tables share their widths, so the lists line up.
+ * later is still in use until then.
  */
 function ItemPanel(props: {
   titleId: string;
@@ -237,7 +248,7 @@ export function Consumables() {
             titleId="consumables"
             title={copy.title}
             retiredTitle={copy.retiredConsumables}
-            rows={current.consumables.filter((each) => each.hair_system === null)}
+            rows={current.consumables.filter((each) => !isHairSystem(each))}
             first={copy.consumableColumn}
             none={copy.none}
             onOpen={opening}
@@ -264,7 +275,7 @@ export function Consumables() {
             titleId="hair-systems"
             title={copy.hairSystems}
             retiredTitle={copy.retiredHairSystems}
-            rows={current.consumables.filter((each) => each.hair_system !== null)}
+            rows={current.consumables.filter(isHairSystem)}
             first={copy.hairSystemColumn}
             none={copy.noHairSystems}
             onOpen={opening}

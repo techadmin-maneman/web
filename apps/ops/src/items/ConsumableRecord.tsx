@@ -1,7 +1,8 @@
-// A consumable's record (docs/decisions/0087-consumables-and-stock.md, 0157-lots-and-expiry.md): its name, unit, cost,
+// A consumable's record (docs/decisions/0372-skus-and-supplier-gst.md, 0157-lots-and-expiry.md): its name, SKU, cost,
 // the levels each kind of place is low at, and its shelf life, each changed where it reads and sent alone. An empty
 // level is no level, never a nought. Retiring, restoring and deleting sit at its foot.
 
+import { amountOf } from "@maneman/web-kit/figures";
 import { paiseFromRupees, rupees } from "@maneman/web-kit/money";
 import { errorText } from "@maneman/web-kit/refusal";
 import { type Consumable, type ConsumableChange, type Consumables } from "../api.ts";
@@ -28,9 +29,11 @@ interface Props {
   readonly onSaved: (consumables: Consumables) => void;
 }
 
+type Save = ReturnType<typeof useSave>;
+
 /** What the record's rows do: send the one value changed, and hand on the list it came back as. */
 function useSave({ consumable, consumables, onSaved }: Props) {
-  const errors = { ...copy.errors, unit_cost: copy.unitCostUpTo(rupees(consumables.max_unit_cost)) };
+  const errors = { ...copy.errors, sku_cost: copy.costUpTo(rupees(consumables.max_unit_cost)) };
   const send = async (change: ConsumableChange) => {
     const answer = await itemsApi.changeConsumable(consumable.code, change);
     if (!answer.ok) return errorText(errors, answer);
@@ -41,8 +44,14 @@ function useSave({ consumable, consumables, onSaved }: Props) {
     send,
     cost: (typed: string) => {
       const paise = paiseFromRupees(typed);
-      if (!RUPEES.test(typed.trim()) || paise > consumables.max_unit_cost) return Promise.resolve(errors.unit_cost);
-      return send({ unit_cost: paise });
+      if (!RUPEES.test(typed.trim()) || paise > consumables.max_unit_cost) return Promise.resolve(errors.sku_cost);
+      return send({ sku_cost: paise });
+    },
+    size: (typed: string) => {
+      const size = figureOrNone(typed);
+      return size === undefined || size === null || size < 1
+        ? Promise.resolve(copy.wholeSize)
+        : send({ sku_size: size });
     },
     figure: (field: Level | "shelf_life_days") => (typed: string) => {
       const figure = figureOrNone(typed);
@@ -52,7 +61,37 @@ function useSave({ consumable, consumables, onSaved }: Props) {
   };
 }
 
-const levelShown = (level: number | null) => (level === null ? <NoValue /> : String(level));
+const levelShown = (level: number | null, unit: string) => (level === null ? <NoValue /> : amountOf(level, unit));
+
+/** What one SKU is and holds, in which unit: a hair system is one piece, so its record has none of these. */
+function SkuRows({ consumable, mayChange, save }: Pick<Props, "consumable"> & { mayChange: boolean; save: Save }) {
+  return (
+    <>
+      <TextRow
+        label={rows.sku}
+        value={consumable.sku}
+        maxLength={20}
+        mayChange={mayChange}
+        save={(typed) => save.send({ sku: typed.trim() })}
+      />
+      <FigureRow
+        label={rows.size}
+        value={consumable.sku_size}
+        shown={amountOf(consumable.sku_size, consumable.unit)}
+        unit={consumable.unit}
+        mayChange={mayChange}
+        save={save.size}
+      />
+      <TextRow
+        label={rows.unit}
+        value={consumable.unit}
+        maxLength={20}
+        mayChange={mayChange}
+        save={(typed) => save.send({ unit: typed.trim() })}
+      />
+    </>
+  );
+}
 
 export function ConsumableRecord(props: Props & { readonly onDeleted: (consumables: Consumables) => void }) {
   const { consumable } = props;
@@ -74,20 +113,14 @@ export function ConsumableRecord(props: Props & { readonly onDeleted: (consumabl
           mayChange={mayChange}
           save={(typed) => save.send({ name: typed.trim() })}
         />
-        <TextRow
-          label={rows.unit}
-          value={consumable.unit}
-          maxLength={20}
-          mayChange={mayChange}
-          save={(typed) => save.send({ unit: typed.trim() })}
-        />
-        <MoneyRow label={rows.cost} paise={consumable.unit_cost} mayChange={mayChange} save={save.cost} />
+        {consumable.hair_system === null && <SkuRows consumable={consumable} mayChange={mayChange} save={save} />}
+        <MoneyRow label={rows.cost} paise={consumable.sku_cost} mayChange={mayChange} save={save.cost} />
         {levels.map(([field, label]) => (
           <FigureRow
             key={field}
             label={label}
             value={consumable[field]}
-            shown={levelShown(consumable[field])}
+            shown={levelShown(consumable[field], consumable.unit)}
             mayChange={mayChange}
             save={save.figure(field)}
           />

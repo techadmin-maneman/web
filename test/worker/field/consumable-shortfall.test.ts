@@ -26,8 +26,8 @@ beforeEach(async () => {
   await markDatabase();
   job = await working();
   for (const consumable of [
-    { name: "Tape strips", unit: "strip", unit_cost: 1200 },
-    { name: "Solvent", unit: "ml", unit_cost: 50 },
+    { name: "Tape strips", unit: "strip", sku_cost: 1200 },
+    { name: "Solvent", unit: "ml", sku_cost: 50 },
   ]) {
     expect((await job.opsPost("/api/consumables", consumable)).status).toBe(200);
   }

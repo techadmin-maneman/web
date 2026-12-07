@@ -19,11 +19,27 @@
 /* A line's boxes, on the form's grid (@maneman/ui/forms.module.css), a rule between two lines. */
 .line {
   min-width: 0;
+  margin-top: 0;
 }
 
 .line + .line {
   padding-top: var(--sp-12);
   border-top: var(--hairline) solid var(--ui-line);
+}
+
+/* How many, its line's removal at the far end, level with the box. */
+.quantity {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sp-12);
+}
+
+.remove {
+  display: flex;
+  align-items: center;
+  height: var(--field-height);
+  margin-top: calc(var(--fs-14) * var(--lh-145) + var(--sp-8));
 }
 
 /* The letterhead not yet set: a line above the orders, its way to the form beside it. */

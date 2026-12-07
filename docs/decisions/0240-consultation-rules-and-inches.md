@@ -25,7 +25,7 @@ is rolled back.
 1. **A consultation's steps are its before photographs, its checklist and its outcome** (`src/policy/in-job-steps.ts`).
    A consultation and fit in one visit keeps every step, since it fits a piece. What a consultation was expected to use
    is deleted (migration 0202), and the console neither lists a consultation among the services that use the kit nor
-   sets one (`src/domain/inventory/consumables.ts`), so the kit's checks and forecast count none for it. The deletion
+   sets one (`src/domain/inventory/expected-use.ts`), so the kit's checks and forecast count none for it. The deletion
    runs in the same release as the code, as a contract step: the Worker still running reads a consultation's list as
    empty, and asks no reason of a consultation that used nothing (ADR 0222).
 2. **A consultation's consumables step from a phone of the build before is answered as landed and ignored:** nothing

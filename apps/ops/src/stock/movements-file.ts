@@ -1,9 +1,10 @@
-// Stock movements from a file (docs/decisions/0349-stock-movements-from-a-file.md): the template, a row for each place
-// and item with its unit and what the place holds now, and the file read back as movements in its order. Each row is
-// checked as Record a movement checks it, against what each place will hold by then; a row with no movement is passed
-// over. Hair systems move by their labels, so the file leaves them out.
+// Stock movements from a file (docs/decisions/0349-stock-movements-from-a-file.md): the template, with a row for each
+// place and item, and the file read back as movements, its quantities in SKUs. Each row is checked as Record a movement
+// checks it, against what its place will hold by then; a row with no movement is passed over. Hair systems move by their
+// labels, so the file leaves them out.
 
 import type { Sent } from "@maneman/web-kit/api";
+import { skuName, type Sku } from "@maneman/web-kit/figures";
 import { MAX_NOTE } from "@rules/config/consumables.ts";
 import type { paths } from "../api-schema.ts";
 import type { Stock } from "../api.ts";
@@ -23,9 +24,10 @@ const ORDER: readonly Head[] = [
   "place",
   "itemCode",
   "item",
-  "unit",
+  "sku",
   "onHand",
   "quantity",
+  "loose",
   "toPlace",
   "lot",
   "expires",
@@ -57,7 +59,7 @@ type Place = Stock["places"][number];
 
 /**
  * The template: each place in use the caller may record at, the warehouse first, with each item not a hair system,
- * its unit and what it holds.
+ * its SKU and what it holds.
  */
 export function movementsTemplate(stock: Stock): string {
   const items = stock.consumables.filter((each) => !each.hair_system && !each.retired);
@@ -71,8 +73,8 @@ export function movementsTemplate(stock: Stock): string {
         place: placeName(stock, place.id),
         itemCode: item.code,
         item: item.name,
-        unit: item.unit,
-        onHand: String(holdingOf(stock, item.code, place.id)?.quantity ?? 0),
+        sku: skuName(item),
+        onHand: copy.held(holdingOf(stock, item.code, place.id)?.quantity ?? 0, item),
       };
       return ORDER.map((head) => filled[head] ?? "");
     }),
@@ -142,13 +144,19 @@ const setHeld = (reading: Reading, code: string, place: string, quantity: number
   reading.held.set(`${code} ${place}`, quantity);
 };
 
+/** How many of the item's unit a row moves or counts: its SKUs, and what is loose, either left empty for none. */
+function amountOf(stock: Stock, kind: MovementLine["kind"], item: Sku, cell: (head: Head) => string) {
+  const [skus, loose] = [cell("quantity"), cell("loose")];
+  if (loose !== "" && !WHOLE.test(loose)) return "loose";
+  if (skus === "" ? loose === "" : !WHOLE.test(skus)) return "quantity";
+  const amount = Number(skus) * item.sku_size + Number(loose);
+  return amount < (kind === "count" ? 0 : 1) || amount > stock.max_quantity ? "quantity" : amount;
+}
+
 /** A row's figures, each checked as Record a movement checks it; why not, where one is wrong. */
-function figuresOf(stock: Stock, kind: MovementLine["kind"], cell: (head: Head) => string) {
-  const quantityText = cell("quantity");
-  const quantity = Number(quantityText);
-  if (!WHOLE.test(quantityText) || quantity < (kind === "count" ? 0 : 1) || quantity > stock.max_quantity) {
-    return "quantity";
-  }
+function figuresOf(stock: Stock, kind: MovementLine["kind"], item: Sku, cell: (head: Head) => string) {
+  const quantity = amountOf(stock, kind, item, cell);
+  if (typeof quantity === "string") return quantity;
   const note = cell("note");
   if (note.length > MAX_NOTE) return "noteLong";
   if (/\p{Cc}/u.test(note)) return "noteChars";
@@ -201,7 +209,7 @@ function rowOf(reading: Reading, cell: (head: Head) => string): MovementLine | W
   const item = stock.consumables.find((each) => each.code === cell("itemCode"));
   if (item === undefined) return "item";
   if (item.hair_system) return "hairSystem";
-  const figures = figuresOf(stock, kind, cell);
+  const figures = figuresOf(stock, kind, item, cell);
   if (typeof figures === "string") return figures;
   const { quantity, note, lot } = figures;
   const code = item.code;
@@ -229,6 +237,8 @@ export function readMovements(text: string, stock: Stock, deliveries: boolean): 
   const head = csvFields(lines[0] ?? "").map(headKey);
   const at = (name: Head) => head.indexOf(headKey(HEADS[name]));
   if (at("movement") < 0 || at("itemCode") < 0 || at("quantity") < 0) return { ok: false, reason: "header" };
+  // A template from before SKUs, whose quantities are in the unit it names.
+  if (head.includes("unit")) return { ok: false, reason: "header" };
   const reading: Reading = { stock, deliveries, held: new Map() };
   const rows: FileRow[] = [];
   const refused: Refused[] = [];

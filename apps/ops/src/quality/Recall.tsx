@@ -148,7 +148,7 @@ export function RecallDetail({
       ) : (
         <Rows
           columns={copy.heldColumns}
-          rows={recall.held.map((each) => [each.place, stock.held(each.quantity, recall.unit)] as const)}
+          rows={recall.held.map((each) => [each.place, stock.held(each.quantity, recall)] as const)}
         />
       )}
       <h3 className={form.ruleTitle}>{copy.worn}</h3>

@@ -11,6 +11,9 @@ export const UnitCost = z
   .max(CONSUMABLE_BOUNDS.maxUnitCost)
   .openapi({ description: "In paise." });
 
+/** How many units one SKU holds. */
+export const SkuSize = z.number().int().min(1).max(CONSUMABLE_BOUNDS.maxSkuSize);
+
 export const Level = z.union([z.number().int().min(0).max(CONSUMABLE_BOUNDS.maxReorderLevel), z.null()]);
 
 /** Days from delivery to expiry; null for a stock code that does not expire. Five years at most. */

@@ -1,10 +1,19 @@
 // What we buy, in Zoho Books (docs/decisions/0168-bills-in-books.md): each supplier a vendor, found again by its name,
 // each receipt a bill of what the supplier invoiced, and each claim credited a vendor credit, each found again by our
-// reference before another is made. Calls under ZohoBooks.contacts, .bills and .debitnotes (docs/provisioning.md).
+// reference before another is made. A registered supplier's lines carry their GST, so it is claimed back
+// (docs/decisions/0372-skus-and-supplier-gst.md). Calls under ZohoBooks.contacts, .bills and .debitnotes
+// (docs/provisioning.md).
 
 import { minorUnitDigits } from "../../config/currencies.ts";
 import { z } from "zod";
-import type { BooksBill, BooksProvider, NewBooksBill, NewBooksVendor, NewBooksVendorCredit } from "./index.ts";
+import type {
+  BooksBill,
+  BooksGst,
+  BooksProvider,
+  NewBooksBill,
+  NewBooksVendor,
+  NewBooksVendorCredit,
+} from "./index.ts";
 import type { BooksApi } from "./zoho.ts";
 
 const VendorsFound = z.object({
@@ -29,14 +38,29 @@ const creditOf = (credit: z.infer<typeof Credit>): BooksBill => ({
   reference: referenceOf(credit.reference_number),
 });
 
-/** A bill's or a credit's lines as Books takes them: each price in the currency's main unit, whatever its decimals. */
-const lineItems = (lines: NewBooksBill["lines"], currency: string) =>
-  lines.map((line) => ({
-    description: line.description,
-    account_id: line.accountId,
-    rate: line.unitPrice / 10 ** minorUnitDigits(currency),
-    quantity: line.quantity,
-  }));
+type TaxOf = (gst: BooksGst) => Promise<string>;
+
+/**
+ * A bill's or a credit's lines as Books takes them, each price in the currency's main unit, whatever its decimals; and
+ * where its supplier charges GST, each line's tax and the states it is supplied from and to.
+ */
+async function documentBody(document: Pick<NewBooksBill, "lines" | "currency" | "supply">, taxOf: TaxOf) {
+  const items = [];
+  for (const line of document.lines) {
+    items.push({
+      description: line.description,
+      account_id: line.accountId,
+      rate: line.unitPrice / 10 ** minorUnitDigits(document.currency),
+      quantity: line.quantity,
+      ...(line.tax === null ? {} : { tax_id: await taxOf(line.tax) }),
+    });
+  }
+  const { supply } = document;
+  return {
+    line_items: items,
+    ...(supply === null ? {} : { source_of_supply: supply.source, destination_of_supply: supply.destination }),
+  };
+}
 
 /** A vendor's GST treatment, as Books names it: registered, unregistered, or overseas. */
 function gstTreatment(vendor: NewBooksVendor): string {
@@ -46,7 +70,7 @@ function gstTreatment(vendor: NewBooksVendor): string {
 
 type PurchaseCalls = "upsertVendor" | "findBill" | "createBill" | "findVendorCredit" | "createVendorCredit";
 
-export function purchaseCalls(api: BooksApi): Pick<BooksProvider, PurchaseCalls> {
+export function purchaseCalls(api: BooksApi, taxOf: TaxOf): Pick<BooksProvider, PurchaseCalls> {
   const { at, read } = api;
   /** Books' ID for a currency it has enabled; null for rupees, its own, or one it has not. */
   async function currencyId(code: string): Promise<string | null> {
@@ -92,12 +116,15 @@ export function purchaseCalls(api: BooksApi): Pick<BooksProvider, PurchaseCalls>
       });
       return made.contact_id;
     },
-    ...documentCalls(api),
+    ...documentCalls(api, taxOf),
   };
 }
 
 /** Bills and vendor credits, each found by our reference before one is made. */
-function documentCalls({ at, read }: BooksApi): Pick<BooksProvider, Exclude<PurchaseCalls, "upsertVendor">> {
+function documentCalls(
+  { at, read }: BooksApi,
+  taxOf: TaxOf,
+): Pick<BooksProvider, Exclude<PurchaseCalls, "upsertVendor">> {
   return {
     async findBill(reference) {
       const query = `&reference_number=${encodeURIComponent(reference)}`;
@@ -121,7 +148,7 @@ function documentCalls({ at, read }: BooksApi): Pick<BooksProvider, Exclude<Purc
             date: bill.date,
             due_date: bill.dueDate,
             exchange_rate: bill.exchangeRate,
-            line_items: lineItems(bill.lines, bill.currency),
+            ...(await documentBody(bill, taxOf)),
           },
         },
       });
@@ -154,7 +181,7 @@ function documentCalls({ at, read }: BooksApi): Pick<BooksProvider, Exclude<Purc
             reference_number: credit.reference,
             date: credit.date,
             exchange_rate: credit.exchangeRate,
-            line_items: lineItems(credit.lines, credit.currency),
+            ...(await documentBody(credit, taxOf)),
           },
         },
       });

@@ -6,8 +6,10 @@
 // staging's label, and none of its bills reaches a real supplier's.
 //
 // The freight, duty and clearing are in the landed cost, not on the supplier's bill: they come from the forwarder or
-// the customs broker on bills of their own. GST on the bill waits on the CA (INV-2).
+// the customs broker on bills of their own. A supplier registered in India charges GST, which each line carries so it
+// is claimed back (docs/decisions/0372-skus-and-supplier-gst.md): CGST and SGST within our state, IGST from another.
 
+import { stateOfGstin, type GstRegistration } from "../../config/gst.ts";
 import { MICRO_PER_RUPEE } from "../../config/currencies.ts";
 import { addDays, indiaDate } from "../../lib/india-time.ts";
 import { closeFailures, tellFailure, type Pass } from "./books-pass.ts";
@@ -98,6 +100,22 @@ export async function receiptsToBill(pass: Pass): Promise<string[]> {
   return results.map((row) => row.id);
 }
 
+/** A supplier's GST, as its bills and credits carry it: the states supplied from and to, and whether they are one. */
+export interface SupplierGst {
+  readonly supply: { readonly source: string; readonly destination: string };
+  readonly intraState: boolean;
+}
+
+/** Null where the supplier charges none, or GST is off in Books, which then refuses a tax. */
+export function supplierGst(
+  supplier: { readonly gstin: string | null; readonly country: string },
+  ours: GstRegistration,
+): SupplierGst | null {
+  const source = supplier.gstin === null || supplier.country !== "IN" ? null : stateOfGstin(supplier.gstin);
+  if (source === null || ours.gstin === null || ours.stateCode === null) return null;
+  return { supply: { source, destination: ours.stateCode }, intraState: source === ours.stateCode };
+}
+
 /** How many receipts one pass bills at most; the next pass takes the rest. */
 const BILLS_PER_PASS = 5;
 
@@ -109,9 +127,11 @@ type BillRow = {
   number: number;
   vendor_id: string;
   payment_terms_days: number;
+  gstin: string | null;
+  country: string;
 };
 
-type BillLineRow = { name: string; unit_price: number; invoiced: number; hair_system: number };
+type BillLineRow = { name: string; unit_price: number; gst_percent: number; invoiced: number; hair_system: number };
 
 /** The receipt made a bill, its ID kept. Whether it went through. */
 export async function billReceipt(pass: Pass, receiptId: string, accounts: BillAccounts): Promise<boolean> {
@@ -119,7 +139,7 @@ export async function billReceipt(pass: Pass, receiptId: string, accounts: BillA
     .prepare(
       `SELECT r.received_at, r.supplier_invoice, COALESCE(r.rate_micro, r.rupee_rate * 10000) AS rate_micro,
          o.currency, o.number, s.books_vendor_id AS vendor_id,
-         s.payment_terms_days
+         s.payment_terms_days, s.gstin, s.country
        FROM receipts r JOIN purchase_orders o ON o.id = r.po_id JOIN suppliers s ON s.id = o.supplier_id
        WHERE r.id = ?1`,
     )
@@ -128,13 +148,14 @@ export async function billReceipt(pass: Pass, receiptId: string, accounts: BillA
   if (receipt === null) return false;
   const { results: lines } = await pass.db
     .prepare(
-      `SELECT c.name, p.unit_price, l.received + l.damaged + l.qc_failed AS invoiced,
+      `SELECT c.name, p.unit_price, p.gst_percent, l.received + l.damaged + l.qc_failed AS invoiced,
          EXISTS (SELECT 1 FROM hair_systems h WHERE h.code = p.consumable_code) AS hair_system
        FROM receipt_lines l JOIN po_lines p ON p.id = l.po_line_id JOIN consumables c ON c.code = p.consumable_code
        WHERE l.receipt_id = ?1 AND l.received + l.damaged + l.qc_failed > 0 ORDER BY l.rowid`,
     )
     .bind(receiptId)
     .all<BillLineRow>();
+  const gst = supplierGst(receipt, pass.options.gst);
   const order = `PO-${String(receipt.number).padStart(4, "0")}`;
   const record = {
     kind: "bill",
@@ -161,7 +182,9 @@ export async function billReceipt(pass: Pass, receiptId: string, accounts: BillA
           accountId: line.hair_system === 1 ? accounts.hairSystems : accounts.consumables,
           unitPrice: line.unit_price,
           quantity: line.invoiced,
+          tax: gst === null ? null : { percent: line.gst_percent, intraState: gst.intraState },
         })),
+        supply: gst?.supply ?? null,
       }));
     await pass.db.prepare("UPDATE receipts SET books_bill_id = ?2 WHERE id = ?1").bind(receiptId, bill.id).run();
     await closeFailures(pass, record);

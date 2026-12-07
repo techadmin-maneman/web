@@ -104,7 +104,7 @@ describe("failure rates", () => {
 
 describe("value at risk", () => {
   it("values what a place will not use before each lot expires, writing off the expired and moving the rest", async () => {
-    await job.opsPost("/api/consumables", { name: "Solvent", unit: "ml", unit_cost: 50 });
+    await job.opsPost("/api/consumables", { name: "Solvent", unit: "ml", sku_cost: 50 });
     await job.opsPost("/api/stock/deliveries", {
       consumable_code: "solvent",
       quantity: 100,
@@ -160,7 +160,7 @@ describe("value at risk", () => {
   });
 
   it("has the place that holds a lot use it first where no other place lets it go", async () => {
-    await job.opsPost("/api/consumables", { name: "Tape", unit: "strip", unit_cost: 20 });
+    await job.opsPost("/api/consumables", { name: "Tape", unit: "strip", sku_cost: 20 });
     await job.opsPost("/api/stock/deliveries", {
       consumable_code: "tape",
       quantity: 10,

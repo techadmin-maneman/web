@@ -1,6 +1,6 @@
 // Settings: the rules, the services and their prices, discount codes, the consumables, the job sheet and staff.
 
-import { amountOf, quantity } from "@maneman/web-kit/figures";
+import { amountOf, pluralOf, quantity } from "@maneman/web-kit/figures";
 import { rupees } from "@maneman/web-kit/money";
 import { changed, FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
 import { placePhrasing } from "./settings-shell.ts";
@@ -23,6 +23,12 @@ function figureWords(value: number, unit: string): string {
   const noun = value === 1 ? unit.replace(ONE_OF, (word) => word.slice(0, -1)) : unit;
   return `${quantity(value)} ${noun}`;
 }
+
+/** A low level's label, in the item's unit once it has one: "Kit low at, ml (optional)". */
+const lowAt = (place: string) => (unit: string) =>
+  keptWhole(unit === "" ? `${place} low at (optional)` : `${place} low at, ${pluralOf(unit)} (optional)`);
+
+const perSkuPrice = (sku: string, gst: boolean) => (gst ? `Price per ${sku} before GST` : `Price per ${sku}`);
 
 /** Bytes as Cloudflare counts them, a thousand to the next: under a gigabyte in whole megabytes, else to one place. */
 const size = (bytes: number): string =>
@@ -669,22 +675,26 @@ export const settings = {
       allListed: "Every item is listed.",
       consumable: "Item",
       theirCode: "Their code (optional)",
-      /** "Price per ml, INR": the price of one unit, never of a pack. */
-      price: (currency: string, unit: string) => keptWhole(`Price per ${unit}, ${currency}`),
-      pack: (unit: string) => keptWhole(`Pack size, ${unit}`),
-      /** "INR 5.00 per ml" */
-      perUnit: (price: string, unit: string) => keptWhole(`${price} per ${unit}`),
-      /** "250 ml" */
-      amount: (figure: number, unit: string) => amountOf(figure, unit),
-      /** "Pack 250 ml", as an item's line reads it. */
+      /** "Price per bottle before GST, INR": the price of one SKU, never of a pack. */
+      price: (currency: string, sku: string, gst: boolean) => keptWhole(`${perSkuPrice(sku, gst)}, ${currency}`),
+      gst: "GST",
+      gstRate: (percent: number) => keptWhole(`${String(percent)}%`),
+      pack: (sku: string) => keptWhole(`Pack size, ${pluralOf(sku)}`),
+      /** "INR 650 per bottle" */
+      perSku: (price: string, sku: string) => keptWhole(`${price} per ${sku}`),
+      plusGst: (percent: number) => keptWhole(` + ${String(percent)}% GST`),
+      /** "12 bottles" */
+      amount: (figure: number, sku: string) => amountOf(figure, sku),
+      /** "Pack 12 bottles", as an item's line reads it. */
       packOf: (amount: string) => keptWhole(`Pack ${amount}`),
       minimum: "Minimum order",
+      minimumOf: (sku: string) => keptWhole(`Minimum order, ${pluralOf(sku)}`),
       lead: "Lead time, days",
       days: (days: number) => keptWhole(`${String(days)} days`),
       /** An item's values, a line each. */
       rows: {
         theirCode: "Their code",
-        price: (unit: string) => keptWhole(`Price per ${unit}`),
+        price: (sku: string, gst: boolean) => keptWhole(perSkuPrice(sku, gst)),
         pack: "Pack size",
         lead: "Lead time",
       },
@@ -733,7 +743,7 @@ export const settings = {
     consumableColumn: "Consumable",
     hairSystemColumn: "Hair system",
     costColumn: "Cost each",
-    unitColumn: "Unit",
+    skuColumn: "SKU",
     /** The column a retirement shows in, named aloud only: in use, it is empty. */
     stateColumn: "Retirement",
     none: "No consumables yet.",
@@ -750,6 +760,8 @@ export const settings = {
     /** Its record's values, a line each. */
     rows: {
       name: "Name",
+      sku: "SKU",
+      size: "Size",
       unit: "Unit",
       cost: "Cost each",
       kit: "Kit low at",
@@ -774,11 +786,13 @@ export const settings = {
       addTitle: "Add a consumable",
       changeTitle: (name: string) => keptWhole(`Change ${name}`),
       name: "Name",
+      sku: "SKU",
+      size: "Size",
       unit: "Unit",
       cost: "Cost each, Rs.",
-      kit: "Kit low at (optional)",
-      store: "Hub or stockroom low at (optional)",
-      central: "Warehouse low at (optional)",
+      kit: lowAt("Kit"),
+      store: lowAt("Hub or stockroom"),
+      central: lowAt("Warehouse"),
       shelf: "Shelf life, days (optional)",
       add: "Add",
       added: "Added.",
@@ -801,14 +815,18 @@ export const settings = {
       none: "None",
       whole: "A whole number up to 999, or blank.",
     },
+    /** A size typed that is not a figure, or is none. */
+    wholeSize: "A whole number, 1 or more.",
     /** The cost refused, with the most the API takes. */
-    unitCostUpTo: (most: string) => keptWhole(`Enter whole rupees, up to ${most}.`),
+    costUpTo: (most: string) => keptWhole(`Enter whole rupees, up to ${most}.`),
     /** A refusal, said of the box it names (src/routes/ops/consumables.ts). */
     errors: {
       not_permitted: NOT_PERMITTED,
       name: "That name is taken, or doesn’t start with a letter or digit.",
+      sku: "Letters only: bottle, pack.",
+      sku_size: "A supplier sells it in this size. Add another size as a new item.",
       unit: "Letters only: strip, ml, sachet.",
-      unit_cost: "Enter the cost in whole rupees.",
+      sku_cost: "Enter the cost in whole rupees.",
       reorder_kit: "A whole number, or blank.",
       reorder_store: "A whole number, or blank.",
       reorder_central: "A whole number, or blank.",

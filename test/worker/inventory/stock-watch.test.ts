@@ -29,7 +29,7 @@ const open = () =>
 beforeEach(async () => {
   await markDatabase();
   job = await working();
-  await job.opsPost("/api/consumables", { name: "Solvent", unit: "ml", unit_cost: 50 });
+  await job.opsPost("/api/consumables", { name: "Solvent", unit: "ml", sku_cost: 50 });
   await job.opsPost("/api/stock/deliveries", {
     consumable_code: "solvent",
     quantity: 300,

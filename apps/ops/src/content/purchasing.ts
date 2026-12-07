@@ -1,9 +1,16 @@
 // Operations · Purchasing (docs/decisions/0166-purchase-orders.md, 0169-supplier-claims.md). No design draws it;
 // every word here is ours. Only the Purchasing page reads it, loaded when it opens.
 
-import { amountOf } from "@maneman/web-kit/figures";
+import { amountOf, pluralOf } from "@maneman/web-kit/figures";
 import { changed, FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
+
+/** "Rs. 650 a bottle"; a piece's, "Rs. 8,900 each". */
+const priceOfOne = (price: string, sku: string) =>
+  sku === "piece" ? `${price} each` : `${price} ${/^[aeiou]/.test(sku) ? "an" : "a"} ${sku}`;
+
+/** "Quantity (bottles)"; of pieces, "Quantity". */
+const inSku = (label: string, sku: string) => keptWhole(sku === "piece" ? label : `${label} (${pluralOf(sku)})`);
 
 export const purchasing = {
   title: "Purchasing",
@@ -34,7 +41,9 @@ export const purchasing = {
   open: (number: string) => keptWhole(`Open ${number}`),
   order: {
     lines: ["Item", "Quantity", "Price each", "Line total"],
-    total: "Total",
+    /** "Rs. 27,800 + Rs. 5,004 GST. Total Rs. 32,804", or the total alone where no GST is charged. */
+    total: (before: string, gst: string | null, total: string) =>
+      keptWhole(gst === null ? `Total ${total}` : `${before} + ${gst} GST. Total ${total}`),
     expected: (date: string) => keptWhole(`Expected ${date}`),
     approve: "Approve",
     secondApprove: "Give second approval",
@@ -54,21 +63,23 @@ export const purchasing = {
     title: "New order",
     supplier: "Supplier",
     item: "Item",
-    quantity: "Quantity",
+    quantity: (sku: string) => inSku("Quantity", sku),
     addLine: "Add a line",
     remove: "Remove",
     removeLine: (name: string) => keptWhole(`Remove ${name}`),
-    /** "Minimum 1,000 ml, packs of 250 ml · Rs. 5 per ml" */
-    minimum: (minimum: number, pack: number, unit: string, price: string) =>
-      keptWhole(`Minimum ${amountOf(minimum, unit)}, packs of ${amountOf(pack, unit)} · ${price} per ${unit}`),
-    /** A price far above what Settings say the item costs: most often a pack's price typed as one unit's. */
-    farAbove: (price: string, unit: string, times: number, cost: string) =>
+    /** "At least 24, in packs of 12. Rs. 650 a bottle." */
+    minimum: (minimum: number, pack: number, sku: string, price: string) => {
+      const packs = pack > 1 ? `, in packs of ${String(pack)}` : "";
+      const least = minimum > 1 || pack > 1 ? `At least ${String(minimum)}${packs}. ` : "";
+      return keptWhole(`${least}${priceOfOne(price, sku)}.`);
+    },
+    /** A price far above what Items say one costs: most often a pack's price typed as one's. */
+    farAbove: (price: string, sku: string, times: number, cost: string) =>
       keptWhole(
-        `${price} per ${unit} is ${String(times)} times what Settings say one costs (${cost}). Check the supplier’s price is per ${unit}, not per pack.`,
+        `${priceOfOne(price, sku)} is ${String(times)} times what Items say one costs (${cost}). Check it’s the price of one.`,
       ),
     expected: "Expected on (optional)",
     note: "Note (optional)",
-    total: (total: string) => keptWhole(`Total ${total}`),
     send: "Draft order",
     drafted: "Drafted.",
     noItems: "This supplier lists nothing yet. Add its items in Settings, Suppliers.",
@@ -83,12 +94,15 @@ export const purchasing = {
     registeredOffice: "Registered office",
     cin: (cin: string) => keptWhole(`CIN ${cin}`),
     deliverTo: "Deliver to",
-    /** "24 strips (2 packs of 12)" */
-    quantity: (quantity: number, unit: string, pack: number | null) =>
+    /** "24 bottles (2 packs of 12)" */
+    quantity: (quantity: number, sku: string, pack: number | null) =>
       pack === null || pack <= 1 || quantity % pack !== 0
-        ? amountOf(quantity, unit)
-        : `${amountOf(quantity, unit)} (${amountOf(quantity / pack, "pack")} of ${String(pack)})`,
+        ? amountOf(quantity, sku)
+        : `${amountOf(quantity, sku)} (${amountOf(quantity / pack, "pack")} of ${String(pack)})`,
     columns: ["Their code", "Item", "Quantity", "Price each", "Line total"],
+    /** Before the line's total, on an order with GST: "18%". */
+    gst: "GST",
+    gstRate: (percent: number) => keptWhole(`${String(percent)}%`),
     payment: (days: number) => keptWhole(days === 0 ? "Payment: on delivery" : `Payment: ${String(days)} days`),
     approvedBy: (who: string) => keptWhole(`Approved by ${who}`),
   },
@@ -149,7 +163,7 @@ export const purchasing = {
   receive: {
     open: "Receive",
     title: "What arrived",
-    received: "Accepted",
+    received: (sku: string) => inSku("Accepted", sku),
     damaged: "Damaged",
     failed: "Failed check",
     /** Over the checks a hair system's failed pieces failed. */
@@ -162,7 +176,7 @@ export const purchasing = {
     rate: (currency: string) => keptWhole(`Rupees to one ${currency}`),
     freight: "Freight, Rs.",
     // The IGST paid on an import is claimed back as input credit, so only customs duty goes into the stock's cost.
-    duty: "Customs duty, without IGST, Rs.",
+    duty: "Duty, without IGST, Rs.",
     clearing: "Clearing, Rs.",
     send: "Record receipt",
     done: "Received. Print the labels on the Stock page.",
@@ -213,7 +227,7 @@ export const purchasing = {
     withdraw: "Withdraw",
     why: "Reason",
     confirmWithdraw: "Withdraw the claim",
-    credit: (currency: string) => keptWhole(`Credit, ${currency}`),
+    credit: (currency: string) => keptWhole(`Credit before GST, ${currency}`),
     credited: "Record credit",
     replaced: "Replaced",
     rejected: "Rejected",

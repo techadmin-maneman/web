@@ -2,7 +2,7 @@
 
 Every decision this repository was built on, oldest first. A record says what was decided and why, and is not rewritten to say something else: a later record changes it, and says so in its own header (ADR 0001). **Changed by** gathers those later records, from either side, so an old record's reader knows to read on. How each part of the business works today, with the few records that still govern it, is on its page in [how it works](../how-it-works/README.md).
 
-This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0372. 0090 and 0091 and 0356 were taken for records never written, and stay unused.
+This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0373. 0090 and 0091 and 0356 were taken for records never written, and stay unused.
 
 ## By topic
 
@@ -191,6 +191,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 - [0311](0311-dated-technician-grades.md) Dated technician grades
 - [0339](0339-frappe-hr-sync.md) Frappe HR: people and leave kept in step with the console
 - [0349](0349-stock-movements-from-a-file.md) Stock movements from a file
+- [0372](0372-skus-and-supplier-gst.md) Consumables are bought and sent in SKUs, and supplier bills carry GST
 
 ### Money and Books
 
@@ -494,7 +495,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0084](0084-a-clients-try-on-is-kept.md) | A client's try-on is kept | 2026-09-27 | accepted, on the owner's ruling of 27 September 2026 | [0093](0093-the-storage-meter.md), [0104](0104-the-try-ons-look-on-whatsapp-only.md) |
 | [0085](0085-services-ops-can-edit.md) | Services ops can edit | 2026-09-27 | accepted, on the owner's rulings of 27 September 2026 | [0211](0211-packages.md) |
 | [0086](0086-the-next-visit-is-offered.md) | The next visit is offered, and the client books it | 2026-09-27 | accepted | [0085](0085-services-ops-can-edit.md), [0105](0105-a-consultation-and-fit-in-one-visit.md), [0211](0211-packages.md), [0253](0253-replacement-when-due-and-change-of-hair-system.md) |
-| [0087](0087-consumables-and-stock.md) | Consumables and their stock, and the job sheet, set in the console | 2026-09-27 | accepted, on the owner's rulings of 27 September 2026 | [0085](0085-services-ops-can-edit.md), [0222](0222-consumables-short-of-expected.md) |
+| [0087](0087-consumables-and-stock.md) | Consumables and their stock, and the job sheet, set in the console | 2026-09-27 | accepted, on the owner's rulings of 27 September 2026 | [0085](0085-services-ops-can-edit.md), [0222](0222-consumables-short-of-expected.md), [0372](0372-skus-and-supplier-gst.md) |
 | [0088](0088-every-policy-in-the-console.md) | Every policy in the console | 2026-09-28 | accepted, on the owner's standing rule of 27 September 2026 | [0095](0095-a-booking-fsm-refuses-is-held.md), [0096](0096-a-no-shows-charge-and-its-dispute.md), [0119](0119-blackouts-by-city-and-trained-fitters.md) |
 | [0089](0089-an-invite-is-not-lost.md) | An invite is not lost when the friend books away from its page | 2026-09-28 | accepted |  |
 | [0092](0092-task-owners.md) | Whose each task is, a visit ops close without a follow-up, and an address given to ops | 2026-09-28 | accepted | [0282](0282-tasks-chosen-together.md) |
@@ -570,13 +571,13 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0162](0162-scanning-labels.md) | Scanning labels | 2026-10-12 | accepted | [0271](0271-the-technician-follow-ups.md) |
 | [0163](0163-pieces-scanned-from-the-kit.md) | Pieces scanned from the kit | 2026-10-12 | accepted | [0291](0291-pieces-without-labels.md) |
 | [0164](0164-the-kit-screen.md) | The kit screen | 2026-10-12 | accepted |  |
-| [0165](0165-suppliers.md) | Suppliers | 2026-10-12 | accepted |  |
-| [0166](0166-purchase-orders.md) | Purchase orders | 2026-10-12 | accepted |  |
+| [0165](0165-suppliers.md) | Suppliers | 2026-10-12 | accepted | [0372](0372-skus-and-supplier-gst.md) |
+| [0166](0166-purchase-orders.md) | Purchase orders | 2026-10-12 | accepted | [0372](0372-skus-and-supplier-gst.md) |
 | [0167](0167-receipts-and-landed-cost.md) | Receipts and landed cost | 2026-10-12 | accepted |  |
-| [0168](0168-bills-in-books.md) | Bills in Books | 2026-10-12 | accepted |  |
+| [0168](0168-bills-in-books.md) | Bills in Books | 2026-10-12 | accepted | [0372](0372-skus-and-supplier-gst.md) |
 | [0169](0169-supplier-claims.md) | Supplier claims | 2026-10-12 | accepted | [0270](0270-the-design-checks-api-side.md), [0273](0273-why-a-hair-system-failed.md), [0283](0283-changed-and-deleted-while-unused.md) |
 | [0170](0170-stock-photos.md) | Photographs of stock | 2026-10-12 | accepted |  |
-| [0171](0171-vendor-credits.md) | Vendor credits | 2026-10-12 | accepted |  |
+| [0171](0171-vendor-credits.md) | Vendor credits | 2026-10-12 | accepted | [0372](0372-skus-and-supplier-gst.md) |
 | [0172](0172-supplier-scorecard.md) | Supplier scorecard | 2026-10-12 | accepted |  |
 | [0173](0173-matching-a-client-to-stock.md) | Matching a client to stock | 2026-10-12 | accepted |  |
 | [0174](0174-custom-orders.md) | Custom orders | 2026-10-12 | accepted |  |
@@ -585,7 +586,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0177](0177-custom-orders-in-the-app.md) | Custom orders in the app | 2026-10-12 | accepted |  |
 | [0178](0178-stock-at-risk.md) | Stock at risk | 2026-10-12 | accepted |  |
 | [0179](0179-demand-forecast.md) | Demand forecast | 2026-10-12 | accepted |  |
-| [0180](0180-supply-plan.md) | Supply plan | 2026-10-12 | accepted |  |
+| [0180](0180-supply-plan.md) | Supply plan | 2026-10-12 | accepted | [0372](0372-skus-and-supplier-gst.md) |
 | [0181](0181-tomorrows-kits.md) | Tomorrow's kits | 2026-10-12 | accepted |  |
 | [0182](0182-the-events-calendar.md) | The events calendar and the forecast on the Supply plan | 2026-10-12 | accepted |  |
 | [0183](0183-forecast-accuracy.md) | Forecast accuracy | 2026-10-12 | accepted |  |
@@ -754,7 +755,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0346](0346-the-sites-visit-lengths.md) | The site's visit lengths are its own | 2026-12-01 | accepted, on the owner's ruling of 1 December 2026 |  |
 | [0347](0347-a-pincodes-neighbourhoods.md) | A pincode's neighbourhoods | 2026-12-01 | accepted, on the owner's ruling of 1 December 2026 |  |
 | [0348](0348-a-replacement-is-a-new-hair-system.md) | A replacement is priced as a new hair system | 2026-12-01 | accepted, on the owner's ruling of 1 December 2026 | [0361](0361-prices-after-the-consultation.md) |
-| [0349](0349-stock-movements-from-a-file.md) | Stock movements from a file | 2026-12-01 | accepted, on the owner's ruling of 1 December 2026 |  |
+| [0349](0349-stock-movements-from-a-file.md) | Stock movements from a file | 2026-12-01 | accepted, on the owner's ruling of 1 December 2026 | [0372](0372-skus-and-supplier-gst.md) |
 | [0350](0350-the-consoles-speed.md) | The console's speed | 2026-12-02 | accepted, on the owner's ruling of 2 December 2026 |  |
 | [0351](0351-a-campaign-links-landing.md) | A campaign link's landing | 2026-12-02 | accepted, on the owner's ruling of 2 December 2026 |  |
 | [0352](0352-metas-cookies-as-sent.md) | Meta's cookies when sent, and what Google Ads imports | 2026-12-02 | accepted, on the owner's ruling of 2 December 2026 |  |
@@ -776,3 +777,4 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0369](0369-glyphs-from-lucide.md) | Glyphs from Lucide: four in the house set, and the console's navigation | 2026-12-06 | accepted, on the owner's brief of 6 December 2026 and their rulings that day |  |
 | [0370](0370-the-site-books-only-a-start-time.md) | The site books only a start time | 2026-12-07 | accepted, on the owner's approval of 6 December 2026 |  |
 | [0371](0371-the-try-on-opens-on-one-screen.md) | The try-on opens on one screen | 2026-12-07 | accepted, on the owner's approval of 7 December 2026 |  |
+| [0372](0372-skus-and-supplier-gst.md) | Consumables are bought and sent in SKUs, and supplier bills carry GST | 2026-12-07 | accepted, on the owner's approval of 7 December 2026 |  |

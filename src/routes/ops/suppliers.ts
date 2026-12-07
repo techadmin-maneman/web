@@ -13,6 +13,7 @@ import {
   setSupplierItem,
 } from "../../domain/purchasing/suppliers.ts";
 import { written } from "../../http/audit.ts";
+import { GST_RATES } from "../../config/gst.ts";
 import type { App, AppEnv } from "../../http/context.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
@@ -52,8 +53,13 @@ const ItemSchema = z
     consumable_code: z.string().min(1).max(64),
     their_code: Words(40).nullable(),
     unit_price: z.number().int().min(0).max(SUPPLIER_BOUNDS.unitPrice).openapi({
-      description: "One unit's price in the supplier's currency, in its smallest unit: paise for rupees.",
+      description: "One SKU's price before GST, in the supplier's currency, in its smallest unit: paise for rupees.",
     }),
+    gst_percent: z
+      .number()
+      .refine((percent) => GST_RATES.includes(percent))
+      .default(0)
+      .openapi({ description: "The GST charged on it, one of gst_rates; charged only by a supplier with a GSTIN." }),
     pack_size: z.number().int().min(1).max(SUPPLIER_BOUNDS.packSize),
     minimum_order: z.number().int().min(1).max(SUPPLIER_BOUNDS.minimumOrder),
     lead_time_days: Days(SUPPLIER_BOUNDS.leadTimeDays).openapi({ description: "As the supplier promises." }),
@@ -84,7 +90,10 @@ const SuppliersSchema = z
               .object({
                 consumable_code: Text,
                 their_code: MaybeText,
-                unit_price: z.number().int().openapi({ description: "In the supplier's currency, its smallest unit." }),
+                unit_price: z.number().int().openapi({
+                  description: "One SKU's, before GST, in the supplier's currency, its smallest unit.",
+                }),
+                gst_percent: z.number().int(),
                 pack_size: z.number().int(),
                 minimum_order: z.number().int(),
                 lead_time_days: z.number().int(),
@@ -95,8 +104,13 @@ const SuppliersSchema = z
         .strict(),
     ),
     consumables: z
-      .array(z.object({ code: z.string(), name: z.string(), unit: z.string() }).strict())
+      .array(
+        z
+          .object({ code: z.string(), name: z.string(), unit: z.string(), sku: z.string(), sku_size: z.number().int() })
+          .strict(),
+      )
       .openapi({ description: "Every stock code, by name, for a supplier's items to name." }),
+    gst_rates: z.array(z.number()).openapi({ description: "The GST rates an item may carry, in percent." }),
   })
   .strict()
   .openapi("Suppliers");
@@ -159,11 +173,9 @@ const removeRoute = opsRoute({
 async function suppliersAnswer(c: Context<AppEnv>) {
   const [suppliers, consumables] = await Promise.all([
     allSuppliers(c.env.DB),
-    c.env.DB.prepare("SELECT code, name, unit FROM consumables ORDER BY name COLLATE NOCASE").all<{
-      code: string;
-      name: string;
-      unit: string;
-    }>(),
+    c.env.DB.prepare(
+      "SELECT code, name, unit, COALESCE(sku, unit) AS sku, sku_size FROM consumables ORDER BY name COLLATE NOCASE",
+    ).all<{ code: string; name: string; unit: string; sku: string; sku_size: number }>(),
   ]);
   return {
     suppliers: suppliers.map((supplier) => ({
@@ -182,12 +194,14 @@ async function suppliersAnswer(c: Context<AppEnv>) {
         consumable_code: item.code,
         their_code: item.theirCode,
         unit_price: item.unitPrice,
+        gst_percent: item.gstPercent,
         pack_size: item.packSize,
         minimum_order: item.minimumOrder,
         lead_time_days: item.leadTimeDays,
       })),
     })),
     consumables: consumables.results,
+    gst_rates: [...GST_RATES],
   };
 }
 
@@ -231,6 +245,7 @@ export function registerOpsSuppliers(app: App): void {
     const item = {
       theirCode: body.their_code,
       unitPrice: body.unit_price,
+      gstPercent: body.gst_percent,
       packSize: body.pack_size,
       minimumOrder: body.minimum_order,
       leadTimeDays: body.lead_time_days,

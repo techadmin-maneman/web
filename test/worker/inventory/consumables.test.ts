@@ -22,7 +22,7 @@ interface Consumable {
   code: string;
   name: string;
   unit: string;
-  unit_cost: number;
+  sku_cost: number;
   reorder_kit: number | null;
   reorder_central: number | null;
   reorder_store: number | null;
@@ -47,12 +47,12 @@ const listed = async (): Promise<Consumables> => (await request(ops, "/api/consu
 const TAPE = {
   name: "Tape strips",
   unit: "strip",
-  unit_cost: 1200,
+  sku_cost: 1200,
   reorder_kit: 10,
   reorder_central: 100,
   reorder_store: 30,
 };
-const SOLVENT = { name: "Solvent", unit: "ml", unit_cost: 50 };
+const SOLVENT = { name: "Solvent", unit: "ml", sku_cost: 50 };
 
 async function add(body: Record<string, unknown>): Promise<Consumables> {
   const answer = await post("/api/consumables", body);
@@ -79,7 +79,9 @@ describe("the catalogue", () => {
         code: "tape_strips",
         name: "Tape strips",
         unit: "strip",
-        unit_cost: 1200,
+        sku: "strip",
+        sku_size: 1,
+        sku_cost: 1200,
         reorder_kit: 10,
         reorder_central: 100,
         reorder_store: 30,
@@ -105,7 +107,7 @@ describe("the catalogue", () => {
   it("refuses a name that opens as a formula, a cost past its bound, and a unit that is not a word", async () => {
     for (const body of [
       { ...TAPE, name: "=HYPERLINK(1)" },
-      { ...TAPE, unit_cost: 10_000_001 },
+      { ...TAPE, sku_cost: 10_000_001 },
       { ...TAPE, unit: "1 ml" },
     ]) {
       expect((await post("/api/consumables", body)).status, JSON.stringify(body)).toBe(400);
@@ -113,19 +115,55 @@ describe("the catalogue", () => {
     expect((await listed()).consumables).toEqual([]);
   });
 
+  it("is bought in its own SKU, whose cost is shared over the units it holds", async () => {
+    const { consumables } = await add({ name: "Solvent", unit: "ml", sku: " Bottle", sku_size: 250, sku_cost: 65_000 });
+    expect(consumables[0]).toMatchObject({ unit: "ml", sku: "bottle", sku_size: 250, sku_cost: 65_000 });
+    const perUnit = () => env.DB.prepare("SELECT unit_cost FROM consumables").first<number>("unit_cost");
+    expect(await perUnit()).toBe(260);
+
+    const changed = await post("/api/consumables/solvent", { sku_size: 500 });
+    expect((await changed.json<Consumables>()).consumables[0]).toMatchObject({ sku_size: 500, sku_cost: 65_000 });
+    expect(await perUnit()).toBe(130);
+    const [entry] = (await auditFor("consumable.change")).results;
+    expect(JSON.parse(entry?.detail ?? "{}")).toEqual({ sku_size_from: 250, sku_size_to: 500 });
+
+    for (const size of [0, 1.5, 100_001]) {
+      expect((await post("/api/consumables/solvent", { sku_size: size })).status, String(size)).toBe(400);
+    }
+  });
+
+  it("keeps the size a supplier prices, and a hair system's one piece: another size is another consumable", async () => {
+    await add({ name: "Solvent", unit: "ml", sku: "bottle", sku_size: 250, sku_cost: 65_000 });
+    await env.DB.batch([
+      env.DB.prepare(
+        `INSERT INTO suppliers (id, name, country, currency, payment_terms_days, warranty_days, created_at, updated_at)
+         VALUES ('s-1', 'Kesh Supplies', 'IN', 'INR', 0, 0, '2026-09-01T00:00:00.000Z', '2026-09-01T00:00:00.000Z')`,
+      ),
+      env.DB.prepare(
+        `INSERT INTO supplier_items (supplier_id, consumable_code, unit_price, pack_size, minimum_order, lead_time_days,
+           updated_at)
+         VALUES ('s-1', 'solvent', 60000, 1, 1, 7, '2026-09-01T00:00:00.000Z')`,
+      ),
+    ]);
+    const refused = await post("/api/consumables/solvent", { sku_size: 500 });
+    expect(await refused.json()).toMatchObject({ error: { code: "invalid_request", fields: ["sku_size"] } });
+    // The size it already has is no change, and its name and cost change as ever.
+    expect((await post("/api/consumables/solvent", { sku_size: 250, sku_cost: 70_000 })).status).toBe(200);
+  });
+
   it("renames it and changes its cost, keeping its code, with each before and after audited", async () => {
     await add(TAPE);
-    const answer = await post("/api/consumables/tape_strips", { name: "Contour tape", unit_cost: 1500 });
+    const answer = await post("/api/consumables/tape_strips", { name: "Contour tape", sku_cost: 1500 });
 
     expect(answer.status).toBe(200);
     const [tape] = (await answer.json<Consumables>()).consumables;
-    expect(tape).toMatchObject({ code: "tape_strips", name: "Contour tape", unit_cost: 1500, unit: "strip" });
+    expect(tape).toMatchObject({ code: "tape_strips", name: "Contour tape", sku_cost: 1500, unit: "strip" });
     const [entry] = (await auditFor("consumable.change")).results;
     expect(JSON.parse(entry?.detail ?? "{}")).toEqual({
       name_from: "Tape strips",
       name_to: "Contour tape",
-      unit_cost_from: 1200,
-      unit_cost_to: 1500,
+      sku_cost_from: 1200,
+      sku_cost_to: 1500,
     });
   });
 
@@ -144,7 +182,7 @@ describe("the catalogue", () => {
     const clash = await post("/api/consumables/solvent", { name: "tape strips" });
     expect(clash.status).toBe(400);
     expect(await clash.json()).toMatchObject({ error: { fields: ["name"] } });
-    expect((await post("/api/consumables/glue", { unit_cost: 1 })).status).toBe(404);
+    expect((await post("/api/consumables/glue", { sku_cost: 1 })).status).toBe(404);
   });
 
   it("retires one from a day, still offered until then, and restores it", async () => {

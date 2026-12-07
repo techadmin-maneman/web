@@ -90,6 +90,9 @@ const TASK = {
           z.object({
             consumable_code: z.string(),
             name: z.string(),
+            unit: z.string().openapi({ description: "What one is counted in: strip, ml, piece." }),
+            sku: z.string(),
+            sku_size: z.number().int(),
             state: z.enum(["to_count", "recount", "sign_off", "settled"]),
             labelled: z.boolean().openapi({ description: "Held there under labels, which are scanned to count it." }),
             unknown_labels: z
@@ -193,6 +196,8 @@ const differencesRoute = opsRoute({
                 consumable_code: z.string(),
                 name: z.string(),
                 unit: z.string().openapi({ description: "What one is counted in: strip, ml, piece." }),
+                sku: z.string(),
+                sku_size: z.number().int(),
                 held: z.number().int(),
                 counted: z.number().int(),
                 recounted: z.number().int().nullable(),
@@ -297,6 +302,9 @@ async function taskAnswer(c: Context<AppEnv>, task: CountTask) {
     items: items.map((item) => ({
       consumable_code: item.code,
       name: item.name,
+      unit: item.unit,
+      sku: item.sku,
+      sku_size: item.skuSize,
       state: item.state,
       labelled: item.labelled,
       unknown_labels: [...item.unknown],
@@ -353,6 +361,8 @@ export function registerOpsCountTasks(app: App): void {
           consumable_code: line.code,
           name: line.name,
           unit: line.unit,
+          sku: line.sku,
+          sku_size: line.skuSize,
           held: line.held,
           counted: line.counted,
           recounted: line.recounted,

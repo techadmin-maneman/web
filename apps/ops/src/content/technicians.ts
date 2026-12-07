@@ -1,6 +1,6 @@
 // Technicians: the roster, a technician's page, their leave and phones, and the waiting list's line.
 
-import { amountOf, quantity } from "@maneman/web-kit/figures";
+import { amountOf, pluralOf, quantity } from "@maneman/web-kit/figures";
 import { changed, FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 
@@ -171,23 +171,24 @@ export const technicians = {
     title: "Kit",
     columns: { item: "Item", held: "On hand", status: "Status", counted: "Last counted", actions: "Actions" },
     none: "Kit is empty.",
-    /** A row's state where the visits already allotted need more than it holds: "Short by 17 strips". */
-    shortBy: (amount: string) => keptWhole(`Short by ${amount}`),
+    /** A row's state where the visits already allotted need more than it holds: "1 bottle short". */
+    shortBy: (amount: string) => keptWhole(`${amount} short`),
     /**
-     * Above the kit, what it is short of, the amount first: "17 tape strips" (or "1 tape strip", "6 shampoo sachets")
-     * where the name ends in its unit, else "30 g of bonding glue". A name with a capital past its first letter is a
-     * brand's, and keeps its case: "30 ml of Walker Ultra hold". Only visits allotted at the evening's lock count, so
-     * it is for the days just ahead.
+     * Above the kit, what it is short of, in SKUs: "17 tape strips" (or "1 tape strip", "6 shampoo sachets") where the
+     * name ends in its SKU, "2 cutting combs" where one is a piece, else "1 bottle of bonding glue". A name with a
+     * capital past its first letter is a brand's, and keeps its case: "1 bottle of Walker Ultra hold". Only visits
+     * allotted at the evening's lock count, so it is for the days just ahead.
      */
-    shortItem: (name: string, by: number, unit: string) => {
+    shortItem: (name: string, by: number, sku: string) => {
       const named = /[A-Z]/.test(name.slice(1)) ? name : name.charAt(0).toLowerCase() + name.slice(1);
+      if (sku === "piece") return amountOf(by, named);
       const words = named.split(" ");
       const last = (words.pop() ?? "").toLowerCase();
-      const units = amountOf(2, unit).slice(2);
-      if (unit === "" || (last !== unit.toLowerCase() && last !== units.toLowerCase())) {
-        return `${amountOf(by, unit)} of ${named}`;
+      const skus = pluralOf(sku);
+      if (sku === "" || (last !== sku.toLowerCase() && last !== skus.toLowerCase())) {
+        return `${amountOf(by, sku)} of ${named}`;
       }
-      return [quantity(by), ...words, by === 1 ? unit : units].join(" ");
+      return [quantity(by), ...words, by === 1 ? sku : skus].join(" ");
     },
     /** Hair systems short, together, as the redesign counts them: "1 hair system". Each is named in its row. */
     shortSystems: (count: number) => keptWhole(`${quantity(count)} ${count === 1 ? "hair system" : "hair systems"}`),

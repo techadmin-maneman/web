@@ -3,6 +3,7 @@
 // left can send it back before it arrives. A hair system's pieces that arrived are scanned, and those not scanned
 // went missing on the way (docs/decisions/0162-scanning-labels.md).
 
+import { pluralOf } from "@maneman/web-kit/figures";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Panel } from "@maneman/ui/Panel";
@@ -24,7 +25,8 @@ import { classes } from "@maneman/ui/classes";
 import { useAccess } from "../lib/access.ts";
 import { PieceScans } from "./PieceScans.tsx";
 import { placeName } from "./StockForm.tsx";
-import { unitOf } from "./holdings.ts";
+import { stock as words } from "../content/stock.ts";
+import { skuOf } from "./holdings.ts";
 import { FormRefusal, Refusal } from "@maneman/ui/Refusal";
 import { RowHead } from "@maneman/ui/RowHead";
 import { FormActions } from "@maneman/ui/FormActions";
@@ -32,17 +34,24 @@ import { stockApi } from "./stock-api.ts";
 
 type Transfer = Stock["in_transit"][number];
 
+interface ReceivingProps {
+  readonly stock: Stock;
+  readonly transfer: Transfer;
+  readonly onDone: (stock: Stock | null) => void;
+}
+
 /** What arrived of one transfer, and a word on it, before it is recorded. */
-function Receiving(props: { stock: Stock; transfer: Transfer; onDone: (stock: Stock | null) => void }) {
-  const { stock, transfer } = props;
-  const [typed, setArrived] = useState(String(transfer.quantity));
+function Receiving({ stock, transfer, onDone }: ReceivingProps) {
+  const item = skuOf(stock, transfer.consumable_code);
+  // Whole SKUs sent are counted in as SKUs; a part of one, in its unit.
+  const each = transfer.quantity % item.sku_size === 0 ? item.sku_size : 1;
+  const [typed, setArrived] = useState(String(transfer.quantity / each));
   const [units, setUnits] = useState<readonly string[]>([]);
   const [note, setNote] = useState("");
   const [failure, setFailure] = useState<Failure | null>(null);
   const consumable = stock.consumables.find((each) => each.code === transfer.consumable_code);
-  const unit = consumable?.unit ?? "";
   const arrived = units.length > 0 ? String(units.length) : typed;
-  const figure = Number(arrived);
+  const figure = Number(arrived) * each;
   const ready = /^\d{1,6}$/.test(arrived.trim()) && figure <= transfer.quantity;
   const refused = (box: string) => boxError(copy.errors, failure, box);
   const record = async () => {
@@ -52,14 +61,18 @@ function Receiving(props: { stock: Stock; transfer: Transfer; onDone: (stock: St
       ...(note.trim() === "" ? {} : { note: note.trim() }),
     };
     const answer = await stockApi.receiveTransfer(transfer.id, body);
-    if (answer.ok) props.onDone(answer.body);
+    if (answer.ok) onDone(answer.body);
     else setFailure({ code: answer.code, fields: answer.fields });
   };
   return (
     <div className={form.group}>
       {consumable?.hair_system === true && <PieceScans units={units} onUnits={setUnits} />}
       <div className={form.fields}>
-        <Field label={`${copy.arrived} (${unit})`} className={form.field} error={refused("received")}>
+        <Field
+          label={words.record.inUnit(copy.arrived, pluralOf(each === 1 ? item.unit : item.sku))}
+          className={form.field}
+          error={refused("received")}
+        >
           {(control) => (
             <NumberInput
               {...control}
@@ -88,7 +101,7 @@ function Receiving(props: { stock: Stock; transfer: Transfer; onDone: (stock: St
           )}
         </Field>
       </div>
-      {ready && figure < transfer.quantity && <Note>{copy.short(transfer.quantity - figure, unit)}</Note>}
+      {ready && figure < transfer.quantity && <Note>{copy.short(words.held(transfer.quantity - figure, item))}</Note>}
       <FormActions>
         <Button
           icon={ACTION_ICONS.check}
@@ -101,7 +114,7 @@ function Receiving(props: { stock: Stock; transfer: Transfer; onDone: (stock: St
         </Button>
         <CancelButton
           onClick={() => {
-            props.onDone(null);
+            onDone(null);
           }}
         />
       </FormActions>
@@ -115,15 +128,12 @@ function TransferRow(props: { stock: Stock; transfer: Transfer; onReceive: () =>
   const access = useAccess();
   const what =
     stock.consumables.find((each) => each.code === transfer.consumable_code)?.name ?? transfer.consumable_code;
-  const unit = unitOf(stock, transfer.consumable_code);
   const from = placeName(stock, transfer.from);
   const to = placeName(stock, transfer.to);
   return (
     <tr>
       <RowHead>{keptWhole(what)}</RowHead>
-      <td className={FIGURE}>
-        {transfer.quantity} {unit}
-      </td>
+      <td className={FIGURE}>{words.held(transfer.quantity, skuOf(stock, transfer.consumable_code))}</td>
       <td>{from}</td>
       <td>{to}</td>
       <td>{shortDate(indiaDate(transfer.sent_at))}</td>

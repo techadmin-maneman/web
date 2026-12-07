@@ -1,6 +1,6 @@
 // What arrived of an order at the warehouse (docs/decisions/0167-receipts-and-landed-cost.md): for each line how many
-// were accepted, damaged or failed their check, its lot and expiry; and the receipt's supplier invoice, rupee rate for an
-// order in another currency, and its freight, duty and clearing, which the landed cost shares out.
+// SKUs were accepted, damaged or failed their check, its lot and expiry; and the receipt's supplier invoice, rupee rate
+// for an order in another currency, and its freight, duty and clearing, which the landed cost shares out.
 
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
@@ -13,6 +13,7 @@ import { microRupeesFromRupees, paiseFromRupees } from "@maneman/web-kit/money";
 import { useState } from "react";
 import { purchasing as copy } from "../content/purchasing.ts";
 import form from "@maneman/ui/forms.module.css";
+import { lineName } from "./order-words.ts";
 import type { Order, Orders } from "./types.ts";
 import styles from "./purchasing.module.css";
 import { FormRefusal } from "@maneman/ui/Refusal";
@@ -117,6 +118,7 @@ function FailedPoints(props: { checks: readonly Check[]; draft: LineDraft; onDra
 
 function LineFields(props: {
   name: string;
+  sku: string;
   draft: LineDraft;
   /** The checks ops make, for a hair system's line; null for any other. */
   checks: readonly Check[] | null;
@@ -129,10 +131,10 @@ function LineFields(props: {
     onDraft({ ...draft, [field]: text });
   };
   return (
-    <Fieldset className={styles.line} legend={keptWhole(props.name)}>
+    <Fieldset legend={keptWhole(props.name)}>
       <div className={form.fields}>
         <ReceiptEntry
-          label={copy.receive.received}
+          label={copy.receive.received(props.sku)}
           value={draft.received}
           onChange={set("received")}
           error={refused(LINE_BOXES.received)}
@@ -280,7 +282,6 @@ export function ReceiveForm(props: {
   const foreign = order.currency !== "INR";
   // A hair system's failed pieces name what they failed while ops check any point.
   const checking = orders.receipt_checks.length > 0;
-  const named = (code: string) => orders.consumables.find((each) => each.code === code)?.name ?? code;
   const ready =
     lines.every((line) => [line.received, line.damaged, line.failed].every((figure) => WHOLE.test(figure.trim()))) &&
     lines.every(
@@ -297,24 +298,30 @@ export function ReceiveForm(props: {
   };
   return (
     <div className={form.group} role="group" aria-label={copy.receive.title}>
-      {order.lines.map((line, index) => (
-        <LineFields
-          key={line.id}
-          name={named(line.consumable_code)}
-          draft={lines[index] ?? EMPTY_LINE}
-          checks={line.hair_system && checking ? orders.receipt_checks : null}
-          onDraft={(draft) => {
-            setLines(lines.map((each, at) => (at === index ? draft : each)));
-          }}
-          refused={(box) => boxError(copy.errors, failure, `lines.${String(index)}.${box}`)}
-        />
-      ))}
-      <ExtrasFields
-        order={order}
-        extras={extras}
-        onExtras={setExtras}
-        refused={(box) => boxError(copy.errors, failure, box)}
-      />
+      <div className={styles.lines}>
+        {order.lines.map((line, index) => (
+          <div key={line.id} className={styles.line}>
+            <LineFields
+              name={lineName(orders, line)}
+              sku={orders.consumables.find((each) => each.code === line.consumable_code)?.sku ?? ""}
+              draft={lines[index] ?? EMPTY_LINE}
+              checks={line.hair_system && checking ? orders.receipt_checks : null}
+              onDraft={(draft) => {
+                setLines(lines.map((each, at) => (at === index ? draft : each)));
+              }}
+              refused={(box) => boxError(copy.errors, failure, `lines.${String(index)}.${box}`)}
+            />
+          </div>
+        ))}
+        <div className={styles.line}>
+          <ExtrasFields
+            order={order}
+            extras={extras}
+            onExtras={setExtras}
+            refused={(box) => boxError(copy.errors, failure, box)}
+          />
+        </div>
+      </div>
       <FormActions>
         <Button
           icon={ACTION_ICONS.packageCheck}

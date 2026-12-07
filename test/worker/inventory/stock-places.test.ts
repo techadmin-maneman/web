@@ -46,7 +46,7 @@ beforeEach(async () => {
   const consumable = {
     name: "Tape strips",
     unit: "strip",
-    unit_cost: 1200,
+    sku_cost: 1200,
     reorder_kit: 5,
     reorder_store: 20,
     reorder_central: 10,

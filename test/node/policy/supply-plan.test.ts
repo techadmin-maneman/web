@@ -3,6 +3,7 @@
 import { describe, expect, it } from "vitest";
 import {
   coverDays,
+  downToSkus,
   lend,
   needOver,
   orderQuantity,
@@ -10,6 +11,7 @@ import {
   shortOf,
   spareOf,
   supplierFor,
+  upToSkus,
 } from "../../../src/policy/supply-plan.ts";
 
 describe("the supply plan", () => {
@@ -33,6 +35,11 @@ describe("the supply plan", () => {
     expect(shortOf(20, 6, 5)).toBe(0);
     expect(spareOf(20, 6, 5)).toBe(9);
     expect(spareOf(3, 6, 5)).toBe(0);
+  });
+
+  it("sends a shortfall as the whole SKUs that cover it, from the whole SKUs to spare", () => {
+    expect([0, 60, 250, 260].map((units) => upToSkus(units, 250))).toEqual([0, 250, 250, 500]);
+    expect([0, 60, 250, 490].map((units) => downToSkus(units, 250))).toEqual([0, 0, 250, 250]);
   });
 
   it("orders at least the shortfall and the minimum, in whole packs", () => {

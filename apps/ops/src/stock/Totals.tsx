@@ -47,10 +47,10 @@ export function Totals({ stock, by }: { stock: Stock; by: Grouping }) {
           {stock.consumables.map((consumable) => (
             <tr key={consumable.code}>
               <RowHead>{keptWhole(consumable.name)}</RowHead>
-              <td className={FIGURE}>{copy.held(sum(consumable.code, null), consumable.unit)}</td>
+              <td className={FIGURE}>{copy.held(sum(consumable.code, null), consumable)}</td>
               {groups.map((group) => (
                 <td className={FIGURE} key={group}>
-                  {copy.held(sum(consumable.code, group), consumable.unit)}
+                  {copy.held(sum(consumable.code, group), consumable)}
                 </td>
               ))}
             </tr>

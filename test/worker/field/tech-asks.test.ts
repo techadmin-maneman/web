@@ -30,7 +30,7 @@ beforeEach(async () => {
 
 describe("a kit request", () => {
   beforeEach(async () => {
-    await job.opsPost("/api/consumables", { name: "Solvent", unit: "ml", unit_cost: 50 });
+    await job.opsPost("/api/consumables", { name: "Solvent", unit: "ml", sku_cost: 50 });
     await job.opsPost("/api/service-usage", {
       visit_type: "service",
       tier: "standard",

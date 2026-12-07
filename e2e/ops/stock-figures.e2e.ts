@@ -60,11 +60,10 @@ const tile = (page: Page, name: string) => page.getByText(name, { exact: true })
 
 test("says what to reorder, the kits short by name, and the stock's value at cost", async ({ page }) => {
   await open(page);
-  const cost = (code: string) => CONSUMABLES.consumables.find((each) => each.code === code)?.unit_cost ?? 0;
-  const value = STOCK.holdings.reduce(
-    (sum, holding) => sum + Math.max(holding.quantity, 0) * cost(holding.consumable_code),
-    0,
-  );
+  const value = STOCK.holdings.reduce((sum, holding) => {
+    const item = CONSUMABLES.consumables.find((each) => each.code === holding.consumable_code);
+    return item === undefined ? sum : sum + (Math.max(holding.quantity, 0) * item.sku_cost) / item.sku_size;
+  }, 0);
   await expect(tile(page, words.kitsShort)).toContainText("1");
   await expect(tile(page, words.kitsShort)).toContainText("Imran Qureshi");
   await expect(tile(page, words.value)).toContainText(roundRupees(value));
@@ -95,12 +94,12 @@ test("reads each item's reorder level for the kind of place, and Enough above it
       .filter({ has: page.getByRole("rowheader", { name }) })
       .getByRole("cell")
       .nth(column);
-  await expect(cell("Tape strips", 1)).toHaveText(stock.held(50, "strip"));
+  await expect(cell("Tape strips", 1)).toHaveText(stock.level(50, "strip"));
   await expect(cell("Tape strips", 2)).toHaveText(stock.enough);
   await expect(cell("Solvent", 1)).toHaveText("—None");
   await page.getByLabel(stock.totalsBy).selectOption(`place:${IMRAN}`);
-  await expect(cell("Tape strips", 1)).toHaveText(stock.held(5, "strip"));
-  await expect(cell("Solvent", 1)).toHaveText(stock.held(50, "ml"));
+  await expect(cell("Tape strips", 1)).toHaveText(stock.level(5, "strip"));
+  await expect(cell("Solvent", 1)).toHaveText(stock.level(50, "ml"));
   await expect(cell("Solvent", 2)).toHaveText(stock.enough);
 });
 

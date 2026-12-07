@@ -36,6 +36,10 @@ export const shortOf = (usable: number, need: number, safety: number): number =>
 export const spareOf = (usable: number, need: number, safety: number): number =>
   Math.max(0, Math.floor(usable - need - safety));
 
+/** An amount in units as the whole SKUs that cover it, and as those it can fill. */
+export const upToSkus = (units: number, skuSize: number): number => Math.ceil(units / skuSize) * skuSize;
+export const downToSkus = (units: number, skuSize: number): number => Math.floor(units / skuSize) * skuSize;
+
 /** An order's quantity: at least the shortfall and the supplier's minimum, in whole packs. */
 export function orderQuantity(short: number, packSize: number, minimum: number): number {
   const wanted = Math.max(short, minimum, 1);

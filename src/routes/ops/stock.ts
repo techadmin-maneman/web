@@ -23,7 +23,14 @@ import { count, receiveStock, tellOfLowStock, writeOff, type Moved } from "../..
 import { hairSystemSpecs } from "../../domain/inventory/hair-systems.ts";
 import { inTransit, sendStock } from "../../domain/inventory/stock-transit.ts";
 import { stockView } from "../../domain/inventory/stock-view.ts";
-import { isPlaceWithin, placeAreas, placesWithin, WAREHOUSE, type Place } from "../../domain/inventory/stock-places.ts";
+import {
+  isPlaceWithin,
+  placeAreas,
+  placesWithin,
+  WAREHOUSE,
+  type Place,
+  type StockPlace,
+} from "../../domain/inventory/stock-places.ts";
 import { written } from "../../http/audit.ts";
 import { opsInputs } from "../../http/ops-inputs.ts";
 import type { App, AppEnv } from "../../http/context.ts";
@@ -172,6 +179,16 @@ const writeOffRoute = opsRoute({
 const supplyPlaces = (c: Context<AppEnv>, level: "view" | "act") =>
   reachOf(c, { level, area: "supply_chain" }).then((reach) => placesWithin(c.env.DB, reach));
 
+const placeJson = (place: StockPlace) => ({
+  id: place.id,
+  kind: place.kind,
+  name: place.name,
+  parent_id: place.parentId,
+  zone: place.zone,
+  city: place.city,
+  active: place.active,
+});
+
 /** GET's answer, which every write here and on the places answers too. */
 export async function stockAnswer(c: Context<AppEnv>) {
   const now = c.var.deps.now();
@@ -188,30 +205,16 @@ export async function stockAnswer(c: Context<AppEnv>) {
       code: consumable.code,
       name: consumable.name,
       unit: consumable.unit,
+      sku: consumable.sku,
+      sku_size: consumable.skuSize,
       retired: consumable.retiredDate !== null && consumable.retiredDate <= today,
       hair_system: hairSystems.has(consumable.code),
       reorder_kit: consumable.reorderKit,
       reorder_central: consumable.reorderCentral,
       reorder_store: consumable.reorderStore,
     })),
-    places: view.places.map((place) => ({
-      id: place.id,
-      kind: place.kind,
-      name: place.name,
-      parent_id: place.parentId,
-      zone: place.zone,
-      city: place.city,
-      active: place.active,
-    })),
-    other_places: view.otherPlaces.map((place) => ({
-      id: place.id,
-      kind: place.kind,
-      name: place.name,
-      parent_id: place.parentId,
-      zone: place.zone,
-      city: place.city,
-      active: place.active,
-    })),
+    places: view.places.map(placeJson),
+    other_places: view.otherPlaces.map(placeJson),
     holdings: view.holdings.map((holding) => ({
       consumable_code: holding.code,
       place_id: holding.place,

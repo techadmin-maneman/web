@@ -236,10 +236,14 @@ export interface NewBooksBill {
   readonly lines: readonly {
     readonly description: string;
     readonly accountId: string;
-    /** One unit's price in the bill's currency, in its smallest unit. */
+    /** One SKU's price before GST, in the bill's currency, in its smallest unit. */
     readonly unitPrice: number;
     readonly quantity: number;
+    /** The GST charged on it, claimed as input credit; null on a bill whose supplier charges none. */
+    readonly tax: BooksGst | null;
   }[];
+  /** The GST codes of the supplier's state and ours; null on a bill whose supplier charges no GST. */
+  readonly supply: { readonly source: string; readonly destination: string } | null;
 }
 
 /**

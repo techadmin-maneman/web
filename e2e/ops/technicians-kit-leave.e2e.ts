@@ -66,7 +66,7 @@ test("lists what their kit holds, marking what is low, with the way to Stock", a
   const tape = main.getByRole("row").filter({ hasText: "Tape strips" });
   await expect(tape).toContainText("3 strips");
   await expect(tape).toContainText(stock.low);
-  await expect(main.getByRole("row").filter({ hasText: "Solvent" })).toContainText("150 ml");
+  await expect(main.getByRole("row").filter({ hasText: "Solvent" })).toContainText("1 bottle + 50 ml");
   await expect(main.getByRole("row").filter({ hasText: "Solvent" })).toContainText("Mon 20 Sep");
   await expect(main.getByText("40 ml")).toBeHidden();
   // A movement is recorded on the tab itself, in the drawer Stock opens, starting at their kit.

@@ -41,7 +41,7 @@ function Cost(props: { readonly piece: PackageHairSystem; readonly refresh: () =
       paise={piece.unit_cost}
       mayChange={useAccess().mayCall("POST /api/consumables/{code}")}
       save={async (typed) => {
-        const answer = await itemsApi.changeConsumable(piece.code, { unit_cost: paiseFromRupees(typed) });
+        const answer = await itemsApi.changeConsumable(piece.code, { sku_cost: paiseFromRupees(typed) });
         if (!answer.ok) return errorText(errors, answer);
         await props.refresh();
         return null;

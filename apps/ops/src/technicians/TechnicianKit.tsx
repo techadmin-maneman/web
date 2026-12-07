@@ -21,6 +21,7 @@ import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { useTableView } from "@maneman/ui/useTableView";
 import { states } from "@maneman/ui/words";
 import { indiaDate, shortDate } from "@maneman/web-kit/dates";
+import { amountOf, skusFor } from "@maneman/web-kit/figures";
 import { errorText } from "@maneman/web-kit/refusal";
 import { firstNameOf } from "@rules/lib/names.ts";
 import { useState } from "react";
@@ -60,6 +61,10 @@ type Asked = { readonly sent: string } | { readonly refused: string };
 const shortBy = (short: KitShort | undefined, held: number): number =>
   short === undefined ? 0 : Math.max(0, short.expected - Math.max(held, 0));
 
+/** How many whole SKUs cover what a kit is short of. */
+const skusShort = (consumable: Stock["consumables"][number] | undefined, by: number): number =>
+  consumable === undefined ? by : skusFor(by, consumable);
+
 function KitRow({
   kitStock,
   holding,
@@ -75,16 +80,17 @@ function KitRow({
   ask: ((code: string) => Promise<void>) | null;
 }) {
   const consumable = kitStock.consumables.find((each) => each.code === holding.consumable_code);
-  const unit = consumable?.unit ?? "";
   const name = consumable?.name ?? holding.consumable_code;
   const by = shortBy(short, holding.quantity);
   return (
     <tr>
       <th scope="row">{name}</th>
-      <td className={FIGURE}>{stock.held(holding.quantity, unit)}</td>
+      <td className={FIGURE}>
+        {consumable === undefined ? holding.quantity : stock.held(holding.quantity, consumable)}
+      </td>
       <td>
         {by > 0 ? (
-          <Badge tone="warning">{copy.shortBy(stock.held(by, unit))}</Badge>
+          <Badge tone="warning">{copy.shortBy(amountOf(skusShort(consumable, by), consumable?.sku ?? ""))}</Badge>
         ) : (
           consumable !== undefined && <StateBadge state={stateOf(kitStock, consumable, place)} />
         )}
@@ -217,7 +223,13 @@ function ShortNotice({
   const items = [
     ...short
       .filter((each) => each.consumable?.hair_system !== true)
-      .map((each) => copy.shortItem(each.consumable?.name ?? each.code, each.by, each.consumable?.unit ?? "")),
+      .map((each) =>
+        copy.shortItem(
+          each.consumable?.name ?? each.code,
+          skusShort(each.consumable, each.by),
+          each.consumable?.sku ?? "",
+        ),
+      ),
     ...(systems.length === 0 ? [] : [copy.shortSystems(systems.reduce((sum, each) => sum + each.by, 0))]),
   ];
   return items.length === 0 ? null : <Notice tone="warning">{copy.shortNotice(items)}</Notice>;

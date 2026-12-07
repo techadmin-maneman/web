@@ -49,7 +49,7 @@ const fieldsOf = async (res: Response) => (await res.json<{ error: { fields?: st
 beforeEach(async () => {
   await markDatabase();
   job = await working();
-  await job.opsPost("/api/consumables", { name: "Solvent", unit: "ml", unit_cost: 50 });
+  await job.opsPost("/api/consumables", { name: "Solvent", unit: "ml", sku_cost: 50 });
 });
 
 describe("a supplier", () => {
@@ -82,8 +82,11 @@ describe("a supplier", () => {
     await job.opsPost(`/api/suppliers/${id}/items`, ITEM);
     const set = await job.opsPost(`/api/suppliers/${id}/items`, { ...ITEM, unit_price: 1300, lead_time_days: 14 });
     expect((await set.json<Suppliers>()).suppliers[0]?.items).toEqual([
-      { ...ITEM, unit_price: 1300, lead_time_days: 14 },
+      { ...ITEM, unit_price: 1300, lead_time_days: 14, gst_percent: 0 },
     ]);
+    const taxed = await job.opsPost(`/api/suppliers/${id}/items`, { ...ITEM, gst_percent: 18 });
+    expect((await taxed.json<Suppliers>()).suppliers[0]?.items).toMatchObject([{ gst_percent: 18 }]);
+    expect((await job.opsPost(`/api/suppliers/${id}/items`, { ...ITEM, gst_percent: 12 })).status).toBe(400);
     const unknown = await job.opsPost(`/api/suppliers/${id}/items`, { ...ITEM, consumable_code: "glue" });
     expect(await fieldsOf(unknown)).toEqual(["consumable_code"]);
 
@@ -95,7 +98,7 @@ describe("a supplier", () => {
     const audit = await env.DB.prepare(
       "SELECT COUNT(*) AS n FROM audit_log WHERE action LIKE 'supplier.%'",
     ).first<number>("n");
-    expect(audit).toBe(4);
+    expect(audit).toBe(5);
     expect((await request(job.ops, "/api/suppliers")).status).toBe(200);
   });
 });
