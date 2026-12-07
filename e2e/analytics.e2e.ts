@@ -110,9 +110,10 @@ test.describe("the cookie bar", () => {
     expect(await clearance(last, bar)).toBeGreaterThanOrEqual(0);
   });
 
-  // The bar's room on a phone's flow lost the foot bar's height it had counted: /try's buttons still clear it.
+  // The bar's room on a phone's flow lost the foot bar's height it had counted: /try's buttons still clear it. It asks
+  // from the try-on's second step (ADR 0371).
   test("leaves the try-on's buttons above it", async ({ page }) => {
-    await page.goto("/try");
+    await page.goto("/try?state=looks");
     const bar = page.getByRole("region", { name: consentBar.label });
     await expect(bar).toBeVisible();
     await toTheEnd(page);

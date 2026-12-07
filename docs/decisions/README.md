@@ -2,7 +2,7 @@
 
 Every decision this repository was built on, oldest first. A record says what was decided and why, and is not rewritten to say something else: a later record changes it, and says so in its own header (ADR 0001). **Changed by** gathers those later records, from either side, so an old record's reader knows to read on. How each part of the business works today, with the few records that still govern it, is on its page in [how it works](../how-it-works/README.md).
 
-This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0371. 0090 and 0091 and 0356 were taken for records never written, and stay unused.
+This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0372. 0090 and 0091 and 0356 were taken for records never written, and stay unused.
 
 ## By topic
 
@@ -327,6 +327,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 - [0353](0353-the-gurgaon-heros-wide-cut.md) The Gurgaon hero's wide cut, and "See your new look"
 - [0360](0360-the-gurgaon-hero-shows-transformations.md) The Gurgaon hero shows transformations
 - [0364](0364-the-form-in-the-city-hero.md) The booking form in a city page's hero
+- [0371](0371-the-try-on-opens-on-one-screen.md) The try-on opens on one screen
 
 ### The ops console
 
@@ -669,7 +670,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0262](0262-the-sites-typeface-and-palette.md) | The site's typeface and palette | 2026-11-17 | accepted | [0266](0266-the-sites-header-book-and-focus-ring.md) |
 | [0263](0263-the-home-pages-order-and-bands.md) | The home page's order and bands | 2026-11-17 | accepted | [0344](0344-call-beside-whatsapp-and-careers.md) |
 | [0264](0264-the-hero-restyled.md) | The hero, restyled | 2026-11-17 | accepted | [0353](0353-the-gurgaon-heros-wide-cut.md) |
-| [0265](0265-book-and-try-on-the-client-apps-look.md) | `/book` and `/try` on the client app's look | 2026-11-17 | accepted | [0269](0269-the-one-visits-note-on-book.md) |
+| [0265](0265-book-and-try-on-the-client-apps-look.md) | `/book` and `/try` on the client app's look | 2026-11-17 | accepted | [0269](0269-the-one-visits-note-on-book.md), [0371](0371-the-try-on-opens-on-one-screen.md) |
 | [0266](0266-the-sites-header-book-and-focus-ring.md) | The site's header Book and focus ring | 2026-11-17 | accepted |  |
 | [0267](0267-the-technician-design-check.md) | The technician app's design check | 2026-11-17 | accepted | [0268](0268-the-visits-design-check.md), [0270](0270-the-design-checks-api-side.md) |
 | [0268](0268-the-visits-design-check.md) | The visit's design check | 2026-11-17 | accepted |  |
@@ -767,10 +768,11 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0361](0361-prices-after-the-consultation.md) | Prices after the consultation, and a first fit in its parts | 2026-12-03 | accepted, on the owner's rulings of 3 December 2026 |  |
 | [0362](0362-tryon-look-shared.md) | A try-on look shared, a retargeting signal and never a lead | 2026-12-03 | accepted, on the owner's rulings of 3 December 2026 |  |
 | [0363](0363-the-number-proved-and-the-area-first.md) | The number proved and the area on /book's first page | 2026-12-06 | accepted, on the owner's approval of 4 December 2026 | [0364](0364-the-form-in-the-city-hero.md) |
-| [0364](0364-the-form-in-the-city-hero.md) | The booking form in a city page's hero | 2026-12-06 | accepted, on the owner's approval of 6 December 2026 |  |
+| [0364](0364-the-form-in-the-city-hero.md) | The booking form in a city page's hero | 2026-12-06 | accepted, on the owner's approval of 6 December 2026 | [0371](0371-the-try-on-opens-on-one-screen.md) |
 | [0365](0365-posthog.md) | PostHog measures the site and the client app | 2026-12-06 | accepted, on the owner's rulings of 6 December 2026 |  |
 | [0366](0366-posthog-cohorts-in-the-console.md) | PostHog's cohorts in the console | 2026-12-06 | accepted, on the owner's rulings of 6 December 2026 |  |
 | [0367](0367-messaging-a-cohort.md) | Messaging a cohort | 2026-12-07 | accepted, on the owner's rulings of 6 December 2026 |  |
 | [0368](0368-console-columns-by-what-they-hold.md) | The console's table columns, as wide as what they hold | 2026-12-06 | accepted, on the owner's ruling of 6 December 2026 |  |
 | [0369](0369-glyphs-from-lucide.md) | Glyphs from Lucide: four in the house set, and the console's navigation | 2026-12-06 | accepted, on the owner's brief of 6 December 2026 and their rulings that day |  |
 | [0370](0370-the-site-books-only-a-start-time.md) | The site books only a start time | 2026-12-07 | accepted, on the owner's approval of 6 December 2026 |  |
+| [0371](0371-the-try-on-opens-on-one-screen.md) | The try-on opens on one screen | 2026-12-07 | accepted, on the owner's approval of 7 December 2026 |  |

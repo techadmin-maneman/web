@@ -17,13 +17,15 @@
 // and no API calls, for the fidelity screenshots and the browser tests
 // (machine.ts lists the kinds each screen takes).
 //
-// It is a flow of its own, on the client app's look (ADR 0265): on a phone under the top bar /book draws
+// Its first step is one screen under the site's header, with nothing to scroll (ADR 0371). From the second it is a flow
+// of its own, on the client app's look (ADR 0265): on a phone under the top bar /book draws
 // (../invite/FlowFrame.tsx), a bar of its three steps over each, the step's buttons pinned at the foot.
 
 import { useEffect, useReducer, useRef } from "preact/hooks";
 import { turnstileWidget, type TurnstileWidget } from "@maneman/web-kit/turnstile";
 import { notices, tryOn, tryOnSendsCopy, tryOnTeaser } from "../../content/site.ts";
 import { track } from "../../lib/analytics.ts";
+import type { IslandPicture } from "../../lib/island-picture.ts";
 import { preparePhoto, type PreparedPhoto } from "../../lib/photo.ts";
 import { onArrival, startUpload, type Arrival, type Outcome, type Uploaded } from "../../lib/tryon.ts";
 import type { Failure } from "../../lib/tryon-errors.ts";
@@ -46,6 +48,9 @@ interface Props {
   allowStateSwitch: boolean;
   /** The look picker's pictures, in the looks' order, or null until every look has one. */
   lookThumbnails: readonly string[] | null;
+  /** The first step's before and after. */
+  before: IslandPicture;
+  after: IslandPicture;
 }
 
 /**
@@ -69,14 +74,14 @@ function usePhotoWidget(screen: Screen, siteKey: string) {
 }
 
 /**
- * The try-on's three steps, and which each screen is at: the sent and error screens stand outside them. The first
- * step's way back is the top bar's close, to the site; the sent screen has none.
+ * The try-on's three steps, and which each screen is at: the first draws no step bar, and the sent and error screens
+ * stand outside them.
  */
 const STEPS = 3;
-const STEP_AT: Partial<Record<Screen, number>> = { upload: 1, looks: 2, gate: 3 };
+const STEP_AT: Partial<Record<Screen, number>> = { looks: 2, gate: 3 };
 
 /** The step's line over its words, "Step 2 of 3", or, on the error screen, what went wrong: "Face not clear". */
-function StepLabel(props: { screen: Exclude<Screen, "sent">; kind: TryOnState["errorKind"] }) {
+function StepLabel(props: { screen: Exclude<Screen, "upload" | "sent">; kind: TryOnState["errorKind"] }) {
   const { screen } = props;
   return (
     <p class={styles.stepLabel}>
@@ -85,7 +90,7 @@ function StepLabel(props: { screen: Exclude<Screen, "sent">; kind: TryOnState["e
   );
 }
 
-function TryOnFlow(props: Props) {
+function TryOnFlow({ before, after, ...props }: Props) {
   const [state, send] = useReducer(step, START);
   const { screen, demo } = state;
   const heading = useRef<HTMLHeadingElement>(null);
@@ -188,17 +193,17 @@ function TryOnFlow(props: Props) {
   const shown = screen === "sent" ? (look ?? state.returnedLook) : null;
   return (
     <div class={styles.flow} data-screen={screen}>
-      <FlowTop title={tryOnTeaser.eyebrow} onBack={onBack} />
+      {screen !== "upload" && <FlowTop title={tryOnTeaser.eyebrow} onBack={onBack} />}
       <div class={styles.stage}>
-        <Picture photo={state.photo} look={shown} />
+        {screen !== "upload" && <Picture photo={state.photo} look={shown} />}
         <div class={styles.column}>
           {(at !== undefined || onBack !== null) && <FlowSteps at={at ?? null} of={STEPS} onBack={onBack} />}
-          {screen !== "sent" && <StepLabel screen={screen} kind={state.errorKind} />}
+          {screen !== "upload" && screen !== "sent" && <StepLabel screen={screen} kind={state.errorKind} />}
 
           {/* Turnstile shows here only if Cloudflare needs the visitor to act: above the step, before its button. */}
           <div ref={turnstileBox} class={styles.turnstile} />
 
-          {screen === "upload" && <Upload heading={heading} onChoose={choosePhoto} />}
+          {screen === "upload" && <Upload heading={heading} before={before} after={after} onChoose={choosePhoto} />}
           {screen === "looks" && (
             <Looks
               look={state.look}
