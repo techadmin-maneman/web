@@ -66,6 +66,10 @@
     color: var(--ui-text);
   }
 
+  .title:last-child {
+    margin-bottom: 0;
+  }
+
   .detail {
     max-width: var(--measure-line);
     margin: 0 auto;

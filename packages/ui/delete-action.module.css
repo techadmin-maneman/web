@@ -39,7 +39,9 @@
     color: var(--ui-text);
   }
 
+  /* Why it was refused takes a line of its own too. */
   .error {
+    flex-basis: 100%;
     margin: var(--sp-8) 0 0;
   }
 }

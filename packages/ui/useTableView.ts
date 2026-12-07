@@ -25,6 +25,8 @@ export interface Column<Row> {
   readonly figure?: boolean;
   /** How wide the column is drawn, by what it holds; the row's name, or a column of free words, has none. */
   readonly width?: ColumnWidth;
+  /** Drawn beneath another column's value, as a member's city is beneath their name: it narrows and sorts, with no head. */
+  readonly beneath?: boolean;
   /** The head's own class, where the table styles its columns. */
   readonly className?: string;
 }

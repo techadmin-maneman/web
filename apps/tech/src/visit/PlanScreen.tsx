@@ -17,10 +17,10 @@ import { CardFrame, nameOf } from "../frame/CardFrame.tsx";
 import { stepLine } from "../guides/index.ts";
 import { kindNameLower } from "../lib/kind.ts";
 import { done, nextStep, sentBackFor } from "../lib/progress.ts";
-import { useMinute } from "../lib/useMinute.ts";
+import { useMinute } from "@maneman/ui/useMinute";
 import { signatureOf, useOutbox } from "../lib/useOutbox.ts";
 import { useJob } from "../lib/useDay.ts";
-import { clock } from "../lib/when.ts";
+import { apiDate, clock } from "../lib/when.ts";
 import { go, stepPath } from "../route.ts";
 import type { Queued } from "../store/outbox.ts";
 import { screensOf, type Screen } from "./engine.ts";
@@ -36,7 +36,7 @@ function startedAt(job: Job, queued: readonly Queued[]): number | null {
 
 /** How much of the visit's time has gone, from Start visit to its booked end, in brass (ADR 0244, decision 3). */
 function TimeGone({ job, started }: { job: Job; started: number | null }) {
-  const now = useMinute();
+  const now = useMinute(apiDate);
   if (job.ends_at === null || started === null) return null;
   const ends = Date.parse(job.ends_at);
   return (

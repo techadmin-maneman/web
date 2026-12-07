@@ -3,6 +3,8 @@
 // Back finds them; before a search, the clients opened this session (lib/client-search.ts), then every client
 // (./ClientList.tsx).
 
+import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { EmptyState } from "@maneman/ui/EmptyState";
 import { SearchInput } from "@maneman/ui/SearchInput";
 import { Badge } from "@maneman/ui/Badge";
 import { Initials } from "@maneman/ui/Initials";
@@ -55,14 +57,14 @@ function standing(client: ClientsFound["clients"][number]): string {
 function Found({ text, found }: { text: string; found: ClientsFound }) {
   if (found.clients.length === 0) {
     return (
-      <p className={styles.note} role="status">
-        {copy.none(text)}
-      </p>
+      <div role="status">
+        <EmptyState look="panel" icon={ACTION_ICONS.search} line={copy.none(text)} />
+      </div>
     );
   }
   return (
-    <section className={styles.found} aria-label={copy.found}>
-      <ul className={styles.foundList}>
+    <section aria-label={copy.found}>
+      <ul className={styles.foundList} data-roomed="">
         {found.clients.map((client) => (
           <li className={styles.foundRow} key={client.id}>
             <span className={styles.foundWho}>
@@ -75,7 +77,7 @@ function Found({ text, found }: { text: string; found: ClientsFound }) {
           </li>
         ))}
       </ul>
-      {found.more && <p className={styles.note}>{copy.more}</p>}
+      {found.more && <p className={styles.foundMore}>{copy.more}</p>}
     </section>
   );
 }

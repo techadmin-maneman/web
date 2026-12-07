@@ -48,19 +48,21 @@ function Reject({
 }) {
   const [reason, setReason] = useState("");
   return (
-    <div className={form.group}>
-      <Field label={copy.why_label} className={form.field}>
-        {(control) => (
-          <TextInput
-            {...control}
-            maxLength={200}
-            value={reason}
-            onChange={(event) => {
-              setReason(event.target.value);
-            }}
-          />
-        )}
-      </Field>
+    <>
+      <div className={form.fields}>
+        <Field label={copy.why_label} className={form.wide}>
+          {(control) => (
+            <TextInput
+              {...control}
+              maxLength={200}
+              value={reason}
+              onChange={(event) => {
+                setReason(event.target.value);
+              }}
+            />
+          )}
+        </Field>
+      </div>
       <FormActions>
         <Button
           icon={ACTION_ICONS.circleX}
@@ -77,7 +79,7 @@ function Reject({
         </Button>
         <CancelButton onClick={onKeep} />
       </FormActions>
-    </div>
+    </>
   );
 }
 
@@ -100,42 +102,46 @@ export function PlanLineSteps({ line, onAnswer }: { line: Line; onAnswer: (answe
     );
   }
   return (
-    <FormActions>
-      <Field label={copy.quantity(line.name)} className={form.field}>
-        {(control) => (
-          <TextInput
-            {...control}
-            inputMode="numeric"
-            value={quantity}
-            onChange={(event) => {
-              setQuantity(event.target.value);
-            }}
-          />
-        )}
-      </Field>
-      <Button
-        icon={ACTION_ICONS.circleCheck}
-        variant="primary"
-        size="small"
-        disabled={!Number.isInteger(count) || count < 1}
-        onClick={() =>
-          void supplyPlanApi.approveLine(line.id, count).then((answer) => {
-            onAnswer(answer, copy.approvedSaid);
-          })
-        }
-      >
-        {copy.approve}
-      </Button>
-      <Button
-        icon={ACTION_ICONS.circleX}
-        variant="outline"
-        size="small"
-        onClick={() => {
-          setRejecting(true);
-        }}
-      >
-        {copy.reject}
-      </Button>
-    </FormActions>
+    <>
+      <div className={form.fields}>
+        <Field label={copy.quantity(line.name)}>
+          {(control) => (
+            <TextInput
+              {...control}
+              inputMode="numeric"
+              value={quantity}
+              onChange={(event) => {
+                setQuantity(event.target.value);
+              }}
+            />
+          )}
+        </Field>
+      </div>
+      <FormActions>
+        <Button
+          icon={ACTION_ICONS.circleCheck}
+          variant="primary"
+          size="small"
+          disabled={!Number.isInteger(count) || count < 1}
+          onClick={() =>
+            void supplyPlanApi.approveLine(line.id, count).then((answer) => {
+              onAnswer(answer, copy.approvedSaid);
+            })
+          }
+        >
+          {copy.approve}
+        </Button>
+        <Button
+          icon={ACTION_ICONS.circleX}
+          variant="outline"
+          size="small"
+          onClick={() => {
+            setRejecting(true);
+          }}
+        >
+          {copy.reject}
+        </Button>
+      </FormActions>
+    </>
   );
 }

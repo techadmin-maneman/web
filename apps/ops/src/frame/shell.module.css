@@ -193,17 +193,17 @@
   }
 
   /* The title's line keeps clear of them; the tabs and lines beneath it take the head's whole width. */
+  .head,
+  .flushHead {
+    --page-head-right: calc(var(--tap) * 2 + var(--sp-8) * 2);
+  }
+
   :is(.head, .flushHead) > :first-child {
-    padding-right: calc(var(--tap) * 2 + var(--sp-8) * 2);
+    padding-right: var(--page-head-right);
   }
 
   .chips {
     display: block;
-  }
-
-  /* On a page drawn to the frame's edges, the chips stand in from them as its head does. */
-  .flushPage .chips {
-    padding: 0 var(--sp-16);
   }
 
   /* The tab bar stands at the foot of the frame's column, beneath the page that scrolls. */
@@ -214,7 +214,29 @@
   }
 
   .page {
+    gap: var(--sp-12);
     padding: var(--sp-16) var(--sp-16) var(--sp-32);
+  }
+
+  /* As far beneath the page as a record's panels are from one another. */
+  .aside {
+    margin-top: var(--sp-8);
+  }
+
+  /* Why the page was read again has no room of its own until it says so. */
+  .live:empty {
+    position: absolute;
+  }
+
+  /* The way back before Settings' title: its arrow at the page's edge, answering a tap beside it too. */
+  .back {
+    width: var(--sp-24);
+  }
+
+  .back::after {
+    position: absolute;
+    inset: 0 calc((var(--sp-24) - var(--tap)) / 2);
+    content: "";
   }
 
   .flushHead {

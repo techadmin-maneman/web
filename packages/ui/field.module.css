@@ -16,6 +16,10 @@
     color: var(--label-text);
   }
 
+  .answer {
+    display: contents;
+  }
+
   .box {
     display: block;
     width: 100%;
@@ -171,6 +175,11 @@
     position: relative;
     display: flex;
     align-items: center;
+  }
+
+  /* With no mark at its end, as a list has, its words stand as far from one end as the other. */
+  .day.pill {
+    padding-right: var(--sp-12);
   }
 
   .day:focus-within {
@@ -329,11 +338,12 @@
     border-color: var(--error-on-ink);
   }
 
+  /* Level with the first line of its words. */
   .check {
     flex-shrink: 0;
     width: var(--radio-size);
     height: var(--radio-size);
-    margin: 0;
+    margin: calc((var(--check-text) * var(--lh-145) - var(--radio-size)) / 2) 0 0;
     accent-color: var(--ui-strong);
   }
 

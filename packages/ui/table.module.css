@@ -270,6 +270,12 @@
     margin-top: var(--sp-8);
   }
 
+  /* Straight under a panel's head, at its rule; under a bar that narrows it, at the bar's own room. */
+  :where([data-panel-head], [role="search"]) + .controls,
+  :where([data-panel-head], [role="search"]) + * > .controls:first-child {
+    margin-top: 0;
+  }
+
   .controls th,
   .controls td {
     padding: 0 var(--sp-8);
@@ -440,6 +446,13 @@
     border-bottom: 0;
   }
 
+  /* A card pointed at is lit whole, its own room included. */
+  @media (hover: hover) {
+    .table[data-cards] tbody tr:hover {
+      background: var(--ui-ground);
+    }
+  }
+
   /* Its name at the left and its value at the right; a value too long for the line runs on to the next, at the right. */
   .table[data-cards] tbody :is(th, td) {
     position: static;
@@ -457,6 +470,11 @@
     overflow-wrap: anywhere;
     white-space: normal;
     text-align: right;
+  }
+
+  /* Words beside a button stand level with its middle. */
+  .table[data-cards] tbody td:not(:first-child):has(> button, > .rowActions) {
+    align-items: center;
   }
 
   /* The buttons' column a desk keeps in view is, on a card, one of its lines: no edge, and the row's ground. */

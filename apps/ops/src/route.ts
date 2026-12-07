@@ -199,6 +199,7 @@ export type StockView = (typeof STOCK_VIEWS)[number];
  *
  *   /clients/:id/:tab       a client's page, a tab at a time
  *   /technicians/:id/:tab   a technician's page: their week, hours, leave, phones and kit
+ *   /settings               on a phone, Settings' groups; at a desk, its first page
  *   /settings/:tab          one of Settings' pages
  *   /more                   on a phone, the navigation the tab bar has no room for
  *
@@ -207,13 +208,15 @@ export type StockView = (typeof STOCK_VIEWS)[number];
 export type Route =
   | { readonly page: PlainPage }
   | { readonly page: "more" }
-  | { readonly page: "settings"; readonly tab: SettingsTab }
+  | { readonly page: "settings"; readonly tab: SettingsTab | null }
   | { readonly page: "clients"; readonly clientId: string | null; readonly tab: ClientTab }
   | { readonly page: "technicians"; readonly technicianId: string | null; readonly tab: TechnicianTab }
   | { readonly page: "stock"; readonly view: StockView };
 
 const TODAY: Route = { page: "today" };
 export const MORE_PATH = "/more";
+/** Settings itself: its groups on a phone; a desk, whose navigation lists them, opens its first page in its place. */
+export const SETTINGS_GROUPS_PATH = "/settings";
 /** A path's tab, one of `tabs`, as a pattern's group; the tabs are words, so none needs escaping. */
 const oneOf = (tabs: readonly string[]): string => `(${tabs.join("|")})`;
 const ID = "([0-9a-f-]{36})";
@@ -255,8 +258,8 @@ function movedTo(path: string): string | null {
 /** The tab a client's path names; Visits without one. */
 const clientTabOf = (named: string | undefined): ClientTab => CLIENT_TABS.find((tab) => tab === named) ?? OPENING_TAB;
 
-const settingsTabOf = (named: string | undefined): SettingsTab =>
-  SETTINGS_PAGES.find((each) => each.tab === named)?.tab ?? SETTINGS_PAGES[0].tab;
+const settingsTabOf = (named: string | undefined): SettingsTab | null =>
+  SETTINGS_PAGES.find((each) => each.tab === named)?.tab ?? null;
 
 const technicianTabOf = (named: string | undefined): TechnicianTab =>
   TECHNICIAN_TABS.find((tab) => tab === named) ?? TECHNICIAN_TABS[0];
@@ -419,7 +422,9 @@ export function firstSetting(mayCall: MayCall): SettingsTab | null {
 /** Whether the person may open any of a route's pages. */
 export function mayOpenRoute(mayCall: MayCall, route: Route): boolean {
   if (route.page === "more") return true;
-  if (route.page === "settings") return mayOpenSetting(mayCall, route.tab);
+  if (route.page === "settings") {
+    return route.tab === null ? firstSetting(mayCall) !== null : mayOpenSetting(mayCall, route.tab);
+  }
   return mayOpen(mayCall, route.page);
 }
 
@@ -443,18 +448,19 @@ function ruleOf(hash: string): OpsSettingName | null {
 
 /**
  * The path to show in place of the one asked for: a moved page's new one; Settings' page holding a rule an old link
- * names; Settings' first page the person may open for Settings itself; or where the console opens for a path it has no
- * page at, once the API has said what the person may open. Null to leave the path as it is.
+ * names; Settings' first page the person may open for Settings itself, which a phone stays on; or where the console
+ * opens for a path it has no page at, once the API has said what the person may open. Null to leave the path as it is.
  */
-export function redirectOf(path: string, mayCall: MayCall, hash = ""): string | null {
+export function redirectOf(path: string, mayCall: MayCall, hash = "", phone = false): string | null {
   const moved = movedTo(path);
   if (moved !== null) return moved;
-  if (path === "/settings") {
+  if (path === SETTINGS_GROUPS_PATH) {
     const rule = ruleOf(hash);
     if (rule !== null) return rulePath(rule);
     if (mayCall === null) return null;
     const first = firstSetting(mayCall);
-    return first === null ? landingPath(mayCall) : settingsPath(first);
+    if (first === null) return landingPath(mayCall);
+    return phone ? null : settingsPath(first);
   }
   if (knownRoute(path) !== null || mayCall === null) return null;
   return landingPath(mayCall);
@@ -475,7 +481,9 @@ export const TECHNICIAN_TAB_NAMES: Readonly<Record<TechnicianTab, string>> = tec
 export function titleOf(route: Route): string {
   if (route.page === "more") return shell.documentTitle([shell.more]);
   if (route.page === "settings") {
-    return shell.documentTitle([SETTINGS_PAGE_NAMES[route.tab], shell.settings]);
+    return shell.documentTitle(
+      route.tab === null ? [shell.settings] : [SETTINGS_PAGE_NAMES[route.tab], shell.settings],
+    );
   }
   const section = SECTION_NAMES[route.page];
   if (route.page === "clients" && route.clientId !== null) {
@@ -495,6 +503,6 @@ export function titleOf(route: Route): string {
 export function keyOf(route: Route): string {
   if (route.page === "clients") return `clients/${route.clientId ?? ""}`;
   if (route.page === "technicians") return `technicians/${route.technicianId ?? ""}`;
-  if (route.page === "settings") return `settings/${route.tab}`;
+  if (route.page === "settings") return `settings/${route.tab ?? ""}`;
   return route.page;
 }

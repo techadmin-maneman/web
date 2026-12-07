@@ -12,6 +12,7 @@ import { errorText } from "@maneman/web-kit/refusal";
 import { Button } from "@maneman/ui/Button";
 import { Drawer } from "@maneman/ui/Drawer";
 import { Checkbox, Field, TextArea } from "@maneman/ui/Field";
+import { FormActions } from "@maneman/ui/FormActions";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { rupees } from "@maneman/web-kit/money";
 import { useCallback, useEffect, useState } from "react";
@@ -114,7 +115,7 @@ function CancelForm({
           />
         )}
       </Field>
-      <div className={styles.actions}>
+      <FormActions>
         <SubmitButton
           variant="danger"
           icon={ACTION_ICONS.calendarX}
@@ -124,7 +125,7 @@ function CancelForm({
         >
           {busy ? copy.cancelling : copy.confirm}
         </SubmitButton>
-      </div>
+      </FormActions>
       <Missing id="cancel-visit-waits" what={reason.trim() === "" ? WAITING_FOR.reason : null} />
       {failed !== null && <Refusal className={styles.error} said={failed} />}
     </form>
@@ -174,15 +175,11 @@ function Body({ visitId, onCancelled }: { visitId: string; onCancelled: (gives: 
       <div>
         <Refusal className={styles.error} said={unreadable.said} />
         {!unreadable.final && (
-          <Button
-            icon={ACTION_ICONS.refreshCw}
-            variant="outline"
-            size="small"
-            className={styles.quiet}
-            onClick={readAgain}
-          >
-            {copy.retry}
-          </Button>
+          <FormActions>
+            <Button icon={ACTION_ICONS.refreshCw} variant="outline" size="small" onClick={readAgain}>
+              {copy.retry}
+            </Button>
+          </FormActions>
         )}
       </div>
     );

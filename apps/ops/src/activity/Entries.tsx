@@ -55,9 +55,11 @@ function Sentence({ entry }: { entry: ActivityEntry }) {
       {sentence.named !== null && <Name named={sentence.named} inline />}
       {sentence.after}
       {sentence.refused && (
-        <Badge tone="error" className={styles.refused}>
-          {copy.columns.refused}
-        </Badge>
+        <>
+          {/* A space the line may break at, so the badge starts a second line at its edge. */}
+          {" "}
+          <Badge tone="error">{copy.columns.refused}</Badge>
+        </>
       )}
     </span>
   );

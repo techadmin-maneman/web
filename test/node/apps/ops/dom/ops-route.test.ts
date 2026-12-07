@@ -242,6 +242,15 @@ describe("what the console shows the person signed in", () => {
     expect(redirectOf("/settings", new Set(["GET /api/whoami", "GET /api/no-shows"]))).toBe("/payments");
   });
 
+  // On a phone Settings is a page of its own, a list of its groups (docs/decisions/0372-the-consoles-phone-screens.md).
+  it("stays on Settings on a phone, but for an old link to a rule, or a person who may open none of it", () => {
+    expect(routeOf("/settings")).toEqual({ page: "settings", tab: null });
+    expect(titleOf(routeOf("/settings"))).toBe("Settings · Mane Man Ops");
+    expect(redirectOf("/settings", careViewer, "", true)).toBeNull();
+    expect(redirectOf("/settings", null, "#no_show_wait_min", true)).toBe("/settings/field#no_show_wait_min");
+    expect(redirectOf("/settings", new Set(["GET /api/whoami", "GET /api/no-shows"]), "", true)).toBe("/payments");
+  });
+
   it("opens on Today, or for one who may not open it, the first page they may", () => {
     expect(landingPath(null)).toBe("/today");
     expect(landingPath(new Set(Object.keys(ROUTE_NEEDS)))).toBe("/today");

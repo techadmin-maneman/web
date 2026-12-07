@@ -53,7 +53,8 @@ test("gives the area the room the figures leave, and each figure its own width",
   await open(page);
   const width = async (name: string) =>
     (await page.getByRole("columnheader", { name, exact: true }).boundingBox())?.width ?? 0;
-  const figures = { Pincode: 76, Waiting: 72, Oldest: 76, Referred: 72, "Opted in": 62 };
+  // The first and the last hold the panel’s 20 px edge too.
+  const figures = { Pincode: 96, Waiting: 72, Oldest: 76, Referred: 72, "Opted in": 82 };
   for (const [name, wide] of Object.entries(figures)) expect(Math.round(await width(name)), name).toBe(wide);
   const table = (await page.getByRole("table").boundingBox())?.width ?? 0;
   const taken = Object.values(figures).reduce((sum, wide) => sum + wide, 0);

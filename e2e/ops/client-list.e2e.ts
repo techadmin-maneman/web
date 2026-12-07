@@ -106,3 +106,15 @@ test("lists those a task waits on, and leaves out their count where the board wa
   await needs.click();
   await expect.poll(() => asked.at(-1)).toBe("?view=needs");
 });
+
+// Its rows stood 4 px left of the search over them.
+test("starts a phone's rows where the search over them starts", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await answer(page, { "GET /api/clients": json(LISTED) });
+  await page.goto("/clients");
+  const main = page.getByRole("main");
+  const search = await main.getByRole("searchbox").boundingBox();
+  const rohit = await main.getByRole("listitem").filter({ hasText: "Rohit Malhotra" }).boundingBox();
+  if (search === null || rohit === null) throw new Error("the list is not drawn");
+  expect(Math.abs(rohit.x - search.x)).toBeLessThanOrEqual(1);
+});

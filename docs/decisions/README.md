@@ -2,7 +2,7 @@
 
 Every decision this repository was built on, oldest first. A record says what was decided and why, and is not rewritten to say something else: a later record changes it, and says so in its own header (ADR 0001). **Changed by** gathers those later records, from either side, so an old record's reader knows to read on. How each part of the business works today, with the few records that still govern it, is on its page in [how it works](../how-it-works/README.md).
 
-This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0371. 0090 and 0091 and 0356 were taken for records never written, and stay unused.
+This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0373. 0090 and 0091 and 0356 and 0371 were taken for records never written, and stay unused.
 
 ## By topic
 
@@ -402,6 +402,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 - [0347](0347-a-pincodes-neighbourhoods.md) A pincode's neighbourhoods
 - [0350](0350-the-consoles-speed.md) The console's speed
 - [0368](0368-console-columns-by-what-they-hold.md) The console's table columns, as wide as what they hold
+- [0372](0372-the-consoles-phone-screens.md) The console's phone screens
 
 ## Every decision, oldest first
 
@@ -717,7 +718,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0310](0310-the-growth-and-reports-screens-to-the-22-november-redesign.md) | The Growth and Reports screens, to the 22 November redesign | 2026-11-24 | accepted |  |
 | [0311](0311-dated-technician-grades.md) | Dated technician grades | 2026-11-24 | accepted |  |
 | [0312](0312-the-consoles-favicon-everywhere.md) | The console's favicon, everywhere | 2026-11-24 | accepted, on the owner's ruling of 24 November 2026 |  |
-| [0313](0313-the-settings-screens-to-the-22-november-redesign.md) | The Settings screens, to the 22 November redesign | 2026-11-24 | accepted |  |
+| [0313](0313-the-settings-screens-to-the-22-november-redesign.md) | The Settings screens, to the 22 November redesign | 2026-11-24 | accepted | [0372](0372-the-consoles-phone-screens.md) |
 | [0314](0314-change-everywhere-and-forms-in-a-grid.md) | Change everywhere, and forms in a grid | 2026-11-24 | accepted | [0316](0316-every-console-action-an-icon.md) |
 | [0315](0315-a-remedy-past-the-limit-given-by-one-who-may-approve-it.md) | A remedy past the limit, given by one who may approve it | 2026-11-24 | accepted |  |
 | [0316](0316-every-console-action-an-icon.md) | Every console action an icon | 2026-11-25 | accepted, on the owner's ruling of 24 November 2026 |  |
@@ -774,3 +775,4 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0368](0368-console-columns-by-what-they-hold.md) | The console's table columns, as wide as what they hold | 2026-12-06 | accepted, on the owner's ruling of 6 December 2026 |  |
 | [0369](0369-glyphs-from-lucide.md) | Glyphs from Lucide: four in the house set, and the console's navigation | 2026-12-06 | accepted, on the owner's brief of 6 December 2026 and their rulings that day |  |
 | [0370](0370-the-site-books-only-a-start-time.md) | The site books only a start time | 2026-12-07 | accepted, on the owner's approval of 6 December 2026 |  |
+| [0372](0372-the-consoles-phone-screens.md) | The console's phone screens | 2026-12-07 | accepted, on the owner's rulings of 7 December 2026 |  |

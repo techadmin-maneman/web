@@ -26,7 +26,12 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--sp-8);
-  padding: var(--sp-8) var(--sp-20) var(--sp-12);
+  padding: var(--sp-12) var(--sp-20);
+}
+
+/* Ruled off from the last of its rows, which draws no rule of its own. */
+:not([data-roomed]) + .standard {
+  border-top: var(--hairline) solid var(--ui-line);
 }
 
 .wasReset {
@@ -42,6 +47,23 @@
   gap: var(--sp-8);
   padding: var(--sp-12) var(--sp-20);
   border-top: var(--hairline) solid var(--ui-line);
+}
+
+/* Its boxes have no label over them, so none of the room under one. */
+.addKey > input {
+  margin-top: 0;
+}
+
+/* On a phone the key takes a line, and its figure the next, up to the button. */
+@media (max-width: 600px) {
+  .addKey > input {
+    flex: 1;
+    max-width: none;
+  }
+
+  .addKey > input:first-child {
+    flex-basis: 100%;
+  }
 }
 
 /* What storage and the database hold, a meter each under the console's heading, ruled off from any rule beneath. */

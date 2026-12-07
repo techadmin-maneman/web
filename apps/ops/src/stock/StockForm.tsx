@@ -17,7 +17,6 @@ import form from "@maneman/ui/forms.module.css";
 import { LotFields } from "./LotFields.tsx";
 import { PieceScans } from "./PieceScans.tsx";
 import { holdingOf, unitOf } from "./holdings.ts";
-import styles from "./stock-form.module.css";
 import { FormRefusal } from "@maneman/ui/Refusal";
 import { FormActions } from "@maneman/ui/FormActions";
 import { NoteBox, Quantity, StockChoice, stockBoxes, type Refused } from "./StockBoxes.tsx";
@@ -256,7 +255,7 @@ function WhatMoved(props: {
   const edit = props.onEdit;
   return (
     <>
-      <ChoiceGroup className={styles.kinds} legend={copy.record.what} inline>
+      <ChoiceGroup legend={copy.record.what} inline>
         {kinds.map((kind) => (
           <Radio
             key={kind}
@@ -373,12 +372,12 @@ export function StockForm({
   };
 
   return (
-    <div className={styles.record}>
+    <div>
       <WhatMoved stock={stock} draft={draft} kinds={kinds} places={places} onEdit={edit} refused={refused} />
       <LotFields stock={stock} draft={draft} onEdit={edit} refused={refused} />
       {scans(stock, draft) && <PieceScans units={draft.units} onUnits={scan} />}
-      <WaitForScan stock={stock} draft={draft} onDraft={setDraft} />
       <div className={form.fields}>
+        <WaitForScan stock={stock} draft={draft} onDraft={setDraft} />
         <HowMany draft={draft} unit={unit} onEdit={edit} refused={refused} />
         {draft.kind !== "transfer" && (
           <NoteBox lost={draft.kind === "write_off"} note={draft.note} onNote={edit("note")} error={refused("note")} />

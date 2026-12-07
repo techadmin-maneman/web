@@ -26,7 +26,6 @@
 .search {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-8);
 }
 
 .error {

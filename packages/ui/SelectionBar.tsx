@@ -1,7 +1,7 @@
 // Over a list with rows chosen (./useRowSelection.ts): how many, what can be done to them all, and a way to let them go.
 //
 //   <SelectionBar count={3} onClear={selection.clear}>
-//     <Button size="small" onClick={takeAll}>{copy.take(3)}</Button>
+//     <Button size="control" onClick={takeAll}>{copy.take(3)}</Button>
 //   </SelectionBar>
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";

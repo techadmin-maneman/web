@@ -129,7 +129,7 @@ function AlertList({ access, onCount }: { access: Access; onCount: (count: numbe
       {[...groups].map(([title, kind]) => (
         <section key={title} className={styles.group} aria-label={title}>
           <h3 className={styles.groupTitle}>{copy.group(title, kind.length)}</h3>
-          <ul className={shared.tasks}>
+          <ul className={shared.tasks} data-roomed="">
             {kind.map((alert) => (
               <AlertRow
                 key={alert.id}

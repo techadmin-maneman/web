@@ -7,6 +7,7 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--sp-8) var(--sp-16);
+  margin-bottom: var(--sp-12);
   padding: var(--sp-8) var(--sp-32);
   border-bottom: var(--hairline) solid var(--ui-line);
   font-size: var(--fs-14);

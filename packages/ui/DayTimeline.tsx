@@ -1,7 +1,8 @@
 // A day along the hours, a row for each person down: a column for each step of the day, what fills a stretch spanning
 // the steps it holds, and a start someone may take a step of its own. A row's name may carry a line and how much of
 // its day is booked; a row may warn, as the visits with nobody on them do; a visit wears its kind; leave is a band; and
-// the step it is now is marked down the day. The table lays it out, so nothing is placed by hand.
+// a line down the day stands at the minute it is now. Every step is as wide as the next, so the line falls at its time
+// in each row, whatever the row holds there.
 //
 //   <DayTimeline label="Thursday's visits" labelledBy="day-title" steps={steps} rows={rows} />
 
@@ -57,23 +58,24 @@ export function KindSwatch({ kind }: { readonly kind: TimelineKind }) {
   return <span className={classes(styles.swatch, KINDS[kind])} aria-hidden="true" />;
 }
 
-/**
- * The row's cells with the step it is now starting a cell of its own: an empty stretch across it is cut there, so the
- * mark falls on the step. A visit across it keeps the mark beneath it.
- */
-function cutAtNow(cells: readonly TimelineCell[], now: number | null): { cell: TimelineCell; atNow: boolean }[] {
-  if (now === null) return cells.map((cell) => ({ cell, atNow: false }));
+/** The row's cells, each with how far across it the line at now stands, in percent; null where now is outside it. */
+function withNow(cells: readonly TimelineCell[], now: number | null): { cell: TimelineCell; nowAt: number | null }[] {
   let at = 0;
-  return cells.flatMap((cell) => {
+  return cells.map((cell) => {
     const from = at;
     at += cell.span;
-    if (cell.look === "idle" && now > from && now < at)
-      return [
-        { cell: { ...cell, span: now - from }, atNow: false },
-        { cell: { ...cell, key: `${cell.key}/now`, span: at - now }, atNow: true },
-      ];
-    return [{ cell, atNow: from === now }];
+    return { cell, nowAt: now !== null && now >= from && now < at ? ((now - from) / cell.span) * 100 : null };
   });
+}
+
+/** The row's part of the line at now, `at` percent across its cell: over a visit's words, and in the way of no tap. */
+function NowLine({ at }: { readonly at: number }) {
+  const x = `${String(at)}%`;
+  return (
+    <svg className={styles.now} aria-hidden="true" focusable="false">
+      <line x1={x} x2={x} y1="0" y2="100%" />
+    </svg>
+  );
 }
 
 /** The key to a day's visits: each kind's look beside its name, and the look of one nobody is on. */
@@ -140,10 +142,9 @@ export function DayTimeline({
   readonly rows: readonly TimelineRow[];
   /** The step to bring into view along the day, as the start chosen; the chosen cell's own where none is given. */
   readonly at?: string | null;
-  /** The step it is now, marked down the day; null on another day. */
-  readonly now?: string | null;
+  /** How many steps into the day it is now, part of one counted, as 5.5; null on another day, or outside its hours. */
+  readonly now?: number | null;
 }) {
-  const nowStep = now === null ? -1 : steps.findIndex((step) => step.key === now);
   const table = useRef<HTMLTableElement>(null);
   const chosen =
     at ??
@@ -168,6 +169,10 @@ export function DayTimeline({
   return (
     <TableScroll labelledBy={labelledBy}>
       <table ref={table} className={styles.timeline} aria-label={label}>
+        <colgroup>
+          <col className={styles.names} />
+          <col className={styles.hours} span={steps.length} />
+        </colgroup>
         <thead>
           <tr>
             <td className={styles.corner} />
@@ -182,18 +187,14 @@ export function DayTimeline({
           {rows.map((row) => (
             <tr key={row.key}>
               <RowHead row={row} />
-              {cutAtNow(row.cells, nowStep < 0 ? null : nowStep).map(({ cell, atNow }) => (
+              {withNow(row.cells, now).map(({ cell, nowAt }) => (
                 <td
                   key={cell.key}
                   colSpan={cell.span}
-                  className={classes(
-                    styles.cell,
-                    styles[cell.look],
-                    cell.kind !== undefined && KINDS[cell.kind],
-                    atNow && styles.now,
-                  )}
+                  className={classes(styles.cell, styles[cell.look], cell.kind !== undefined && KINDS[cell.kind])}
                 >
                   {cell.children}
+                  {nowAt !== null && <NowLine at={nowAt} />}
                 </td>
               ))}
             </tr>

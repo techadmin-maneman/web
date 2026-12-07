@@ -124,8 +124,19 @@ for (const size of [
     await expect(drawer.getByRole("row").filter({ hasText: "Asha Rao" })).toContainText(copy.members.reach.whatsapp);
     await expect(drawer.getByRole("row").filter({ hasText: "Ravi Kumar" })).toContainText(copy.members.reach.call);
     await expect(drawer.getByRole("row").filter({ hasText: "Meera Shah" })).toContainText(copy.members.reach.none);
-    await expect(drawer.getByRole("link", { name: "Asha Rao" })).toHaveAttribute("href", `/clients/${ASHA}/visits`);
+    const asha = drawer.getByRole("link", { name: "Asha Rao" });
+    await expect(asha).toHaveAttribute("href", `/clients/${ASHA}/visits`);
     expect(await axeViolations(page)).toEqual([]);
+
+    // Their city under their name, and still a way to narrow them.
+    const name = await asha.boundingBox();
+    const city = await drawer.getByRole("row").getByText("Gurgaon").boundingBox();
+    if (name === null || city === null) throw new Error("the member is not drawn");
+    expect(city.x).toBeCloseTo(name.x, 0);
+    expect(city.y).toBeGreaterThan(name.y);
+    await drawer.getByRole("combobox", { name: copy.members.columns.city }).selectOption("Gurgaon");
+    await expect(drawer.getByRole("row").filter({ hasText: "Meera Shah" })).toHaveCount(0);
+    await expect(asha).toBeVisible();
   });
 
   test(`sends a cohort a WhatsApp message once its check is confirmed, and lists who to call, at ${String(size.width)}`, async ({

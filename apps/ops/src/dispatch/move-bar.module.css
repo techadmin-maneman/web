@@ -6,6 +6,7 @@
   align-items: flex-end;
   justify-content: space-between;
   gap: var(--sp-8) var(--sp-16);
+  margin-bottom: var(--sp-12);
   padding: var(--sp-8) var(--sp-32);
   border-bottom: var(--hairline) solid var(--ui-line);
   background: var(--ui-raised);
@@ -29,6 +30,7 @@
 }
 
 .barNote {
+  align-self: center;
   margin: 0;
   font-size: var(--fs-13);
   color: var(--ui-text-muted);

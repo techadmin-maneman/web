@@ -140,7 +140,6 @@ function Fields({
       />
       {more}
       <Checkbox
-        className={styles.check}
         label={copy.fitsTrained}
         checked={typed.fitsTrained}
         onChange={(event) => {

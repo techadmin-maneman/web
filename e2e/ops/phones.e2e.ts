@@ -1,11 +1,23 @@
 // The console on a phone: it ran the desk's tables off the edge, a figure to a row on Today, and a task squeezed into a
 // column a few words wide.
 
-import type { Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
-import { answer, BOARD, CLIENT, HAIR_PROFILE, HELD, json, REFERRERS, TASKS, TASKS_READ_ON } from "./fixtures.ts";
-import { READ_HAIR_PROFILE, openClient } from "./clients-fixtures.ts";
+import {
+  answer,
+  BOARD,
+  CLIENT,
+  HAIR_PROFILE,
+  HELD,
+  json,
+  RECORD,
+  REFERRERS,
+  TASKS,
+  TASKS_READ_ON,
+  type OpsReply,
+} from "./fixtures.ts";
+import { READ_HAIR_PROFILE, READ_RECORD, openClient } from "./clients-fixtures.ts";
+import { pageWidth } from "./page-width.ts";
 import { open as openTechnicians } from "./technicians-fixtures.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
 import { ROUTE_NEEDS } from "../../src/policy/console-routes.ts";
@@ -13,10 +25,9 @@ import { EDITING, tables } from "../../packages/ui/words.ts";
 import { today } from "../../apps/ops/src/content/today.ts";
 import { quality } from "../../apps/ops/src/content/quality.ts";
 import { partners } from "../../apps/ops/src/content/partners.ts";
+import { settingsGroupNames, settingsPageNames } from "../../apps/ops/src/content/settings-shell.ts";
 
 const PHONE = { width: 390, height: 844 };
-
-const pageWidth = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth);
 
 // The roster ran as cards, each value beside its column's name, under a wrapped line of heads.
 test("reads the roster as a list's rows, the order chosen in the bar", async ({ page }) => {
@@ -218,4 +229,66 @@ test("keeps each of a client's hair profile values whole, and its Change, inside
     edge,
   );
   expect(past).toEqual([]);
+});
+
+// Settings opened on its first page, under two rows of tabs (docs/decisions/0372-the-consoles-phone-screens.md).
+test("opens Settings on its groups, each naming its pages, and comes back to them from a page", async ({ page }) => {
+  await page.setViewportSize(PHONE);
+  await page.goto("/more");
+  await page.getByRole("main").getByRole("link", { name: opsCopy.shell.settings }).click();
+  await expect(page).toHaveURL(/\/settings$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(opsCopy.shell.settings);
+  const business = page.getByRole("main").getByRole("link", { name: new RegExp(`^${settingsGroupNames.business}`) });
+  await expect(business).toContainText(settingsPageNames.areas);
+  expect(await pageWidth(page)).toBeLessThanOrEqual(PHONE.width);
+  expect(await axeViolations(page)).toEqual([]);
+
+  await business.click();
+  await expect(page).toHaveURL(/\/settings\/cities$/);
+  await page.getByRole("link", { name: opsCopy.shell.settings, exact: true }).click();
+  await expect(page).toHaveURL(/\/settings$/);
+  await page.getByRole("main").getByRole("link", { name: opsCopy.shell.more, exact: true }).click();
+  await expect(page).toHaveURL(/\/more$/);
+});
+
+test("opens Settings on its first page at a desk", async ({ page }) => {
+  await page.goto("/settings");
+  await expect(page).toHaveURL(/\/settings\/cities$/);
+});
+
+// A page's one button had a line of its own under the title.
+test("stands a page's one button on its title's row, beside the search", async ({ page }) => {
+  await page.setViewportSize(PHONE);
+  await page.clock.setFixedTime(TASKS_READ_ON);
+  await answer(page, { "GET /api/tasks": json(TASKS) });
+  await page.goto("/tasks");
+  const main = page.getByRole("main");
+  const add = await main.getByRole("button", { name: opsCopy.tasks.write.open }).boundingBox();
+  const search = await main.getByRole("button", { name: opsCopy.shell.search }).boundingBox();
+  if (add === null || search === null) throw new Error("the head is not drawn");
+  expect(add.y + add.height / 2).toBeCloseTo(search.y + search.height / 2, 0);
+  expect(add.x + add.width).toBeLessThanOrEqual(search.x);
+});
+
+// Each visit was a card, a value to a line under its column's name.
+test("reads a client's visits as a list's rows, how each stands at its end", async ({ page }) => {
+  await page.setViewportSize(PHONE);
+  const code = { code: "WEDDNG25", amount_off: 50_000, given_by: "technician" as const };
+  const upcoming = RECORD.visits.upcoming.map((each) => ({ ...each, price_open: true, discount_code: code }));
+  await openClient(page, `/clients/${CLIENT.id}/visits`, {
+    [READ_RECORD]: json({
+      ...RECORD,
+      visits: { ...RECORD.visits, upcoming },
+    } satisfies OpsReply<"/api/clients/{id}">),
+  });
+  const visits = page.getByRole("region", { name: opsCopy.clients.tabs[0].label });
+  await expect(visits.getByText(/WEDDNG25/)).toBeVisible();
+  const done = visits.getByRole("listitem").filter({ hasText: opsCopy.clients.visits.outcomes.done }).first();
+  const badge = await done.getByText(opsCopy.clients.visits.outcomes.done, { exact: true }).boundingBox();
+  const row = await done.boundingBox();
+  if (badge === null || row === null) throw new Error("the visit is not drawn");
+  expect(badge.x).toBeGreaterThan(row.x + row.width / 2);
+  await expect(visits.getByRole("table")).toHaveCount(0);
+  expect(await pageWidth(page)).toBeLessThanOrEqual(PHONE.width);
+  expect(await axeViolations(page)).toEqual([]);
 });

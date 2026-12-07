@@ -19,7 +19,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: end;
-  gap: var(--sp-12) var(--sp-24);
+  gap: var(--sp-12) var(--sp-8);
   margin: var(--sp-16) var(--sp-20) var(--sp-8);
 }
 

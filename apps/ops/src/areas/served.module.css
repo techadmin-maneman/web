@@ -2,6 +2,8 @@
 
 /* The launch panel where Served opens it, inside the table's own panel. */
 .inPanel {
+  --form-inset: 0;
+
   margin: var(--sp-16) var(--sp-20) 0;
 }
 

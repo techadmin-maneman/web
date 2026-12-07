@@ -14,14 +14,6 @@
   color: var(--ui-text-muted);
 }
 
-/* "Trained to fit", a box beside its words, in the form's run of fields. */
-.check {
-  display: flex;
-  gap: var(--sp-8);
-  align-items: center;
-  min-height: var(--tap);
-}
-
 /* A technician with no city takes no bookings until ops set one: said in words, in oxblood, in its column. */
 .city.noCity {
   color: var(--status-warning);
@@ -89,7 +81,12 @@
   flex-wrap: wrap;
   align-items: flex-start;
   gap: 0 var(--sp-8);
-  margin: var(--sp-12) var(--form-inset) var(--sp-16);
+  margin: var(--sp-12) var(--form-inset) 0;
+}
+
+/* Switch off level with Delete, which stands this far down (@maneman/ui/DeleteAction). */
+.recordActions .actions {
+  margin-top: var(--sp-8);
 }
 
 /* The city's choice, drawn as the text fields beside it are. */
@@ -138,7 +135,7 @@
 .actions {
   display: flex;
   gap: var(--sp-8);
-  margin-top: var(--sp-8);
+  margin-top: var(--sp-12);
 }
 
 /* The roster's buttons (packages/ui/Button.tsx, 44 px), in the drawer's smaller words. */
@@ -191,7 +188,7 @@
 
 .leaveRow {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: var(--sp-12);
   padding: var(--sp-8) 0;
 }
@@ -316,6 +313,5 @@
 
 /* A training's day when changed: its words over its box (./Training.tsx). */
 .trainingBox {
-  display: grid;
-  gap: var(--sp-4);
+  flex: 1 1 100%;
 }

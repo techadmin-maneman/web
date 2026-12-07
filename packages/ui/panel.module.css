@@ -7,14 +7,24 @@
     --note-inset: var(--sp-20);
     --form-inset: var(--sp-20);
     --row-inset: var(--sp-20);
+    --row-pad-x: var(--sp-20);
+    --state-inset: var(--sp-20);
 
     min-width: 0;
     border: var(--hairline) solid var(--ui-line);
     background: var(--ui-raised);
   }
 
-  /* Room beneath what it holds, so words and buttons never sit on its foot; a table at its foot runs to it. */
-  .panel:not(:has(> :last-child:is(table, [data-table]))) {
+  /* Room beneath what it holds, so words and buttons never sit on its foot; a table at its foot runs to it, and so does
+     what has room of its own (data-roomed), straight in the panel or last in what stands in it. */
+  .panel:not(
+    :has(
+      > :last-child:is(table, [data-table], [data-roomed]),
+      > :last-child > [data-roomed]:last-child,
+      > :last-child > :last-child > [data-roomed]:last-child,
+      > :last-child > :last-child > :last-child > [data-roomed]:last-child
+    )
+  ) {
     padding-bottom: var(--sp-16);
   }
 
@@ -29,8 +39,8 @@
     border-bottom: var(--hairline) solid var(--ui-line);
   }
 
-  /* A choice in the head, its label read and not shown, sits on the head's line. */
-  .head :is(input, select) {
+  /* A choice in the head, its label read and not shown, sits on the head's line; so does a day, its box over its input. */
+  .head :is(input, select, :has(> input)) {
     margin-top: 0;
   }
 

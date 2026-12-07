@@ -39,7 +39,6 @@
   flex-wrap: wrap;
   gap: var(--sp-8);
   align-items: center;
-  margin-top: var(--sp-16);
 }
 
 .drawerSteps {
@@ -92,8 +91,15 @@
 .storyWhat {
   display: flex;
   flex-direction: column;
+  flex: 1;
   align-items: flex-start;
   gap: var(--sp-8);
+  min-width: 0;
+}
+
+/* Why it goes back, as wide as the step. */
+.storyWhat > form {
+  width: 100%;
 }
 
 .storyBy,
@@ -117,7 +123,6 @@
 .dayVisitWhat {
   font-size: var(--fs-13);
   color: var(--ui-text-muted);
-  white-space: nowrap;
 }
 
 /* The head's right: a step back and on with the day or week between, then Day or Week. */
@@ -141,6 +146,8 @@
 
 .stepper > * {
   height: var(--control-height);
+  border: 0;
+  border-radius: 0;
 }
 
 .stepper > * + * {
@@ -150,6 +157,25 @@
 /* On a narrow window the stepper and the views wrap as two, each on one line. */
 .controls {
   flex-wrap: wrap;
+}
+
+/* On a phone they share the row: the stepper takes what Day or Week leaves, its day or week at the middle. */
+@media (max-width: 600px) {
+  .controls {
+    flex-wrap: nowrap;
+    gap: var(--sp-8);
+  }
+
+  .stepper {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .stepper > :nth-child(2) {
+    flex: 1;
+    min-width: 0;
+    padding-inline: 0;
+  }
 }
 
 /* Who could take a visit nobody is on (./Suggestions.tsx): the choices one over another in from the panel's edges,

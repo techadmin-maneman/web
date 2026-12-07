@@ -3,22 +3,21 @@
  * sheet never shows on screen.
  */
 
-/* A new order, in the drawer New order opens: its parts one under another. */
-.draft {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-16);
-}
-
 .lines {
   display: grid;
-  gap: var(--sp-8);
-  margin: var(--sp-12) 0 0;
+  gap: var(--sp-12);
+  margin: var(--sp-16) 0 0;
 }
 
 /* A line's boxes, on the form's grid (@maneman/ui/forms.module.css), a rule between two lines. */
 .line {
   min-width: 0;
+  margin-top: 0;
+}
+
+/* The way to take the line off, as wide as its words. */
+.line > button {
+  justify-self: start;
 }
 
 .line + .line {

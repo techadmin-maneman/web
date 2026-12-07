@@ -26,4 +26,22 @@
     align-items: center;
     gap: var(--sp-8);
   }
+
+  /* A box beside the buttons, its words before it rather than over it, so the bar's one line stays level. */
+  .actions > div:has(> label) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sp-8);
+  }
+
+  /* What a button waits for, level with it. */
+  .actions > p {
+    margin: 0;
+  }
+
+  .actions :is(input, select) {
+    width: auto;
+    margin-top: 0;
+  }
 }

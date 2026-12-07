@@ -1,14 +1,14 @@
 /* What ./PlacesPanel.tsx alone draws; what it shares is in ./stock.module.css. */
 
-/* A place under another, set in by how deep it sits in the tree. */
+/* A place under another, its name set in from the column's start by how deep it sits in the tree. */
 .depth1 {
-  padding-left: var(--sp-16);
+  margin-left: var(--sp-16);
 }
 
 .depth2 {
-  padding-left: calc(var(--sp-16) * 2);
+  margin-left: calc(var(--sp-16) * 2);
 }
 
 .depth3 {
-  padding-left: calc(var(--sp-16) * 3);
+  margin-left: calc(var(--sp-16) * 3);
 }

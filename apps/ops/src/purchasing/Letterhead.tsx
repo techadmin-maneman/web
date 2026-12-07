@@ -3,6 +3,7 @@
 // Once set, each line changes where it reads (docs/decisions/0212-editing-in-place.md), the rest sent as they stand.
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { classes } from "@maneman/ui/classes";
 import { Notice } from "@maneman/ui/Notice";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
 import { PageActions } from "../frame/PageHead.tsx";
@@ -30,12 +31,19 @@ function LetterheadEntry(props: {
   readonly maxLength: number;
   readonly lines?: number;
   readonly capitals?: boolean;
+  /** A line on a row of its own. */
+  readonly wide?: boolean;
 }) {
   const given = (value: string) => {
     props.onValue(props.capitals === true ? value.toUpperCase() : value);
   };
   return (
-    <Field label={props.label} hint={props.hint} box={props.box} className={form.field}>
+    <Field
+      label={props.label}
+      hint={props.hint}
+      box={props.box}
+      className={classes(form.field, props.wide === true && form.wide)}
+    >
       {(control) =>
         props.lines === undefined ? (
           <TextInput
@@ -73,8 +81,9 @@ const ENTRIES: readonly {
   readonly maxLength: number;
   readonly lines?: number;
   readonly capitals?: boolean;
+  readonly wide?: boolean;
 }[] = [
-  { field: "legal_name", label: copy.legalName, maxLength: 120 },
+  { field: "legal_name", label: copy.legalName, maxLength: 120, wide: true },
   { field: "registered_office", label: copy.registeredOffice, maxLength: 400, lines: 3 },
   { field: "cin", label: copy.cin, maxLength: 21, capitals: true },
   { field: "gstin", label: copy.gstin, maxLength: 15, capitals: true },
@@ -116,17 +125,19 @@ function SetLetterhead({ onSaved }: { onSaved: (next: Orders, said: string) => v
       }}
       onCancel={null}
     >
-      {ENTRIES.map(({ field, ...entry }) => (
-        <LetterheadEntry
-          key={field}
-          {...entry}
-          box={field}
-          value={draft[field]}
-          onValue={(value) => {
-            setDraft({ ...draft, [field]: value });
-          }}
-        />
-      ))}
+      <div className={form.fields}>
+        {ENTRIES.map(({ field, ...entry }) => (
+          <LetterheadEntry
+            key={field}
+            {...entry}
+            box={field}
+            value={draft[field]}
+            onValue={(value) => {
+              setDraft({ ...draft, [field]: value });
+            }}
+          />
+        ))}
+      </div>
     </AddForm>
   );
 }

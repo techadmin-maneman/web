@@ -16,6 +16,11 @@
   color: var(--ui-text-muted);
 }
 
+/* The service whose figures are set, clear of the first of them. */
+.service {
+  margin-bottom: var(--sp-8);
+}
+
 /* Every list on Items at the same widths, the hair systems' long names room to breathe. */
 .table th:nth-child(1) {
   width: 34%;

@@ -13,7 +13,8 @@ import { useId, useState } from "react";
 import { type HandClose } from "../api.ts";
 import { clients, CLOSE } from "../content.ts";
 import shared from "./visit-dialog.module.css";
-import styles from "./close-visit.module.css";
+import { FormActions } from "@maneman/ui/FormActions";
+import form from "@maneman/ui/forms.module.css";
 import { FormRefusal } from "@maneman/ui/Refusal";
 import { clientsApi } from "./clients-api.ts";
 
@@ -33,7 +34,7 @@ const BOXES = ["started_at", "ended_at", "reason"];
 function OutcomeChoice({ outcome, onChoose }: { outcome: Outcome; onChoose: (outcome: Outcome) => void }) {
   const id = useId();
   return (
-    <ChoiceGroup className={styles.choices} legend={copy.outcome}>
+    <ChoiceGroup legend={copy.outcome}>
       {OUTCOMES.map((each) => (
         <Radio
           key={each}
@@ -46,6 +47,31 @@ function OutcomeChoice({ outcome, onChoose }: { outcome: Outcome; onChoose: (out
         />
       ))}
     </ChoiceGroup>
+  );
+}
+
+/** When the work began or ended, on the visit's day. */
+function WorkTime(props: {
+  label: string;
+  error: string | null;
+  value: string;
+  busy: boolean;
+  onTime: (time: string) => void;
+}) {
+  return (
+    <Field label={props.label} error={props.error}>
+      {(control) => (
+        <TextInput
+          {...control}
+          type="time"
+          value={props.value}
+          disabled={props.busy}
+          onChange={(event) => {
+            props.onTime(event.target.value);
+          }}
+        />
+      )}
+    </Field>
   );
 }
 
@@ -86,53 +112,45 @@ function ClosingForm({ visitId, date, onClosed }: ClosingProps) {
       }}
     >
       <OutcomeChoice outcome={outcome} onChoose={setOutcome} />
-      <div className={styles.times} hidden={!timed}>
-        <Field className={shared.field} label={copy.started} error={boxError(ERRORS, failure, "started_at")}>
-          {(control) => (
-            <TextInput
-              {...control}
-              type="time"
+      <div className={form.fields}>
+        {timed && (
+          <>
+            <WorkTime
+              label={copy.started}
+              error={boxError(ERRORS, failure, "started_at")}
               value={started}
-              disabled={busy}
-              onChange={(event) => {
-                setStarted(event.target.value);
-              }}
+              busy={busy}
+              onTime={setStarted}
             />
-          )}
-        </Field>
-        <Field className={shared.field} label={copy.ended} error={boxError(ERRORS, failure, "ended_at")}>
-          {(control) => (
-            <TextInput
-              {...control}
-              type="time"
+            <WorkTime
+              label={copy.ended}
+              error={boxError(ERRORS, failure, "ended_at")}
               value={ended}
+              busy={busy}
+              onTime={setEnded}
+            />
+          </>
+        )}
+        <Field label={copy.reason} error={boxError(ERRORS, failure, "reason")}>
+          {(control) => (
+            <TextArea
+              {...control}
+              className={shared.reason}
+              maxLength={REASON_MAX_CHARS}
+              value={reason}
               disabled={busy}
               onChange={(event) => {
-                setEnded(event.target.value);
+                setReason(event.target.value);
               }}
             />
           )}
         </Field>
       </div>
-      <Field className={shared.field} label={copy.reason} error={boxError(ERRORS, failure, "reason")}>
-        {(control) => (
-          <TextArea
-            {...control}
-            className={shared.reason}
-            maxLength={REASON_MAX_CHARS}
-            value={reason}
-            disabled={busy}
-            onChange={(event) => {
-              setReason(event.target.value);
-            }}
-          />
-        )}
-      </Field>
-      <div className={shared.actions}>
-        <SubmitButton className={shared.primary} busy={busy} disabled={!ready}>
+      <FormActions>
+        <SubmitButton busy={busy} disabled={!ready}>
           {busy ? copy.closing : copy.confirm}
         </SubmitButton>
-      </div>
+      </FormActions>
       <FormRefusal className={shared.error} errors={ERRORS} failure={failure} boxes={BOXES} />
     </form>
   );

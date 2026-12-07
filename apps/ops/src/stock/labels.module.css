@@ -11,12 +11,21 @@
 
 /* Each batch of pieces labelled together, ticked to print, and its Print beneath, apart from the table of pieces. */
 .batches {
-  display: grid;
-  gap: var(--sp-12);
   margin: var(--sp-8) 0 var(--sp-16);
 }
 
 /* The batches inset as the panel's search, its Print and its table are. */
 .batchList {
   padding: 0 var(--form-inset);
+}
+
+/* On a phone the item and the place each take the head's width, beneath its title. */
+@media (max-width: 600px) {
+  .choice {
+    flex-basis: 100%;
+  }
+
+  .choice select {
+    width: 100%;
+  }
 }

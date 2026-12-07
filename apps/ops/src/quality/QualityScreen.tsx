@@ -31,6 +31,7 @@ import styles from "./quality.module.css";
 import { RaiseRecall, RecallDetail, type Answer, type Quality, type Detail } from "./Recall.tsx";
 import { Refusal } from "@maneman/ui/Refusal";
 import { RowHead } from "@maneman/ui/RowHead";
+import { dotted } from "@maneman/web-kit/kept-whole";
 import { qualityApi } from "./quality-api.ts";
 
 const loadRecalls = () => qualityApi.recalls();
@@ -64,7 +65,7 @@ function Recalls({ quality, opener, onOpen }: { quality: Quality; opener: RowOpe
           row={(recall) => ({
             key: recall.id,
             title: keptWhole(`${copy.number(recall.number)} · ${recall.name}`),
-            meta: `${recall.lot_code} · ${plainDate(indiaDate(recall.raised_at))}`,
+            meta: dotted(recall.lot_code, plainDate(indiaDate(recall.raised_at))),
             end: standingOf(recall),
             endTone: recall.closed_at === null ? "attention" : "muted",
             label: copy.view(copy.number(recall.number)),

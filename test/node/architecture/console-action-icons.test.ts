@@ -46,6 +46,7 @@ const KEEPS_WORDS: Readonly<Record<string, number>> = {
   "dispatch/BoardControls.tsx": 1,
   "dispatch/DayBoard.tsx": 3,
   "dispatch/Grid.tsx": 1,
+  "dispatch/PhoneWeek.tsx": 1,
   // A quick reply's title, and a placeholder put into the reply.
   "care/QuickReplies.tsx": 2,
 };

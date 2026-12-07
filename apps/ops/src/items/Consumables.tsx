@@ -15,7 +15,7 @@ import { ViewRows } from "@maneman/ui/ListRow";
 import { useIsPhone } from "../lib/media.ts";
 import { TextButton } from "@maneman/ui/TextLink";
 import { useLoad } from "@maneman/ui/useLoad";
-import { keptWhole } from "@maneman/web-kit/kept-whole";
+import { dotsKept, dotted, keptWhole } from "@maneman/web-kit/kept-whole";
 import { rupees } from "@maneman/web-kit/money";
 import { useState, type ReactNode } from "react";
 import { type Consumable, type Consumables as ConsumableList } from "../api.ts";
@@ -46,6 +46,9 @@ const COLUMNS = (first: string): readonly Column<Consumable>[] => [
   { label: copy.costColumn, sort: cost, figure: true },
 ];
 
+/** An item's name as drawn, its sizes whole and no line of it starting with a dot. */
+const nameOf = (consumable: Consumable): string => dotsKept(keptWhole(consumable.name));
+
 function ConsumableRow({
   consumable,
   stated,
@@ -60,7 +63,7 @@ function ConsumableRow({
     <tr>
       <RowHead>
         <TextButton compact aria-label={copy.open(consumable.name)} onClick={onOpen}>
-          {keptWhole(consumable.name)}
+          {nameOf(consumable)}
         </TextButton>
       </RowHead>
       <td>{consumable.unit}</td>
@@ -98,8 +101,8 @@ function ConsumableTable(props: {
           label={props.first}
           row={(consumable) => ({
             key: consumable.code,
-            title: keptWhole(consumable.name),
-            meta: consumable.retired_from === null ? consumable.unit : `${consumable.unit} · ${stateWords(consumable)}`,
+            title: nameOf(consumable),
+            meta: consumable.retired_from === null ? consumable.unit : dotted(consumable.unit, stateWords(consumable)),
             end: consumable.unit_cost === 0 ? copy.noCost : rupees(consumable.unit_cost),
             endTone: "plain",
             label: copy.open(consumable.name),
@@ -253,7 +256,7 @@ export function Consumables() {
           >
             {said !== null && <Toast>{said}</Toast>}
             {opened !== undefined && (
-              <FormDrawer title={keptWhole(opened.name)} onClose={close}>
+              <FormDrawer title={nameOf(opened)} onClose={close}>
                 <ConsumableRecord
                   consumable={opened}
                   consumables={current}

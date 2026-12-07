@@ -28,6 +28,8 @@
   --small-pad: var(--sp-12);
   --field-height: calc(var(--sp-32) + var(--sp-2));
   --field-text: var(--fs-14);
+  --mobile-text: var(--field-text);
+  --mobile-pad: var(--sp-8);
   --filled-edge: var(--hairline);
   --message-size: var(--fs-14);
   --nav-width: var(--ops-nav);

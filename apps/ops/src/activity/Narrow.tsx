@@ -2,7 +2,6 @@
 // the days one period, applied when Show is pressed. A client or a visit is narrowed to from a link to it (../route.ts,
 // activityPath), and shown beside them as a filter to take off; pages opened are shown by a box of their own.
 
-import { SubmitButton } from "@maneman/ui/SubmitButton";
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
 import { Field, Select, TextInput } from "@maneman/ui/Field";
@@ -117,11 +116,13 @@ export function Narrow({ filters, onApply }: { filters: Filters; onApply: (filte
         onTo={box("to").onChange}
       />
       <div className={styles.apply}>
-        <SubmitButton icon={ACTION_ICONS.funnel}>{copy.show}</SubmitButton>
+        <Button icon={ACTION_ICONS.funnel} variant="primary" size="control" type="submit">
+          {copy.show}
+        </Button>
         <Button
           icon={ACTION_ICONS.x}
           variant="outline"
-          size="small"
+          size="control"
           onClick={() => {
             const kept = { person: filters.person, visit: filters.visit, reads: filters.reads };
             setDraft(kept);

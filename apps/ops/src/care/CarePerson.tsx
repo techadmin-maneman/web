@@ -6,6 +6,8 @@ import { Toast } from "@maneman/ui/Toast";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { Button } from "@maneman/ui/Button";
 import { Field, Select } from "@maneman/ui/Field";
+import { FormActions } from "@maneman/ui/FormActions";
+import form from "@maneman/ui/forms.module.css";
 import { useLoad } from "@maneman/ui/useLoad";
 import { boxError, type Failure } from "@maneman/web-kit/refusal";
 import { useCallback, useState } from "react";
@@ -46,35 +48,38 @@ function MoveTo(props: {
       props.onMoved({ email: moved, name: props.team.find((member) => member.email === moved)?.name ?? null });
     });
   return (
-    <div className={styles.closing}>
-      <Field label={words.moveTo} error={boxError(words.errors, failure, "email")}>
-        {(control) => (
-          <Select
-            {...control}
-            width="choice"
-            value={email}
-            onChange={(event) => {
-              setEmail(event.target.value);
-            }}
-          >
-            {props.team.map((member) => (
-              <option key={member.email} value={member.email}>
-                {words.member(member.name ?? member.email)}
-              </option>
-            ))}
-          </Select>
-        )}
-      </Field>
-      <Button
-        icon={ACTION_ICONS.arrowRightLeft}
-        variant="outline"
-        size="small"
-        narrow
-        disabled={busy || email === "" || email === props.now}
-        onClick={() => void move()}
-      >
-        {busy ? words.moving : words.move}
-      </Button>
+    <div className={styles.sideForm}>
+      <div className={form.fields}>
+        <Field label={words.moveTo} error={boxError(words.errors, failure, "email")}>
+          {(control) => (
+            <Select
+              {...control}
+              value={email}
+              onChange={(event) => {
+                setEmail(event.target.value);
+              }}
+            >
+              {props.team.map((member) => (
+                <option key={member.email} value={member.email}>
+                  {words.member(member.name ?? member.email)}
+                </option>
+              ))}
+            </Select>
+          )}
+        </Field>
+      </div>
+      <FormActions>
+        <Button
+          icon={ACTION_ICONS.arrowRightLeft}
+          variant="outline"
+          size="small"
+          narrow
+          disabled={busy || email === "" || email === props.now}
+          onClick={() => void move()}
+        >
+          {busy ? words.moving : words.move}
+        </Button>
+      </FormActions>
       <Refused failed={failure} errors={words.errors} boxes={["email"]} />
     </div>
   );

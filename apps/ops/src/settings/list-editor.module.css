@@ -114,7 +114,8 @@
 /* A list in its own panel (./ListEditor.tsx): what it holds as far in as the panel's notes, a step beneath its head. */
 .body {
   --note-inset: 0;
+  --form-inset: 0;
 
-  margin: 0 var(--form-inset);
-  padding: var(--sp-12) 0 var(--sp-16);
+  margin: 0 var(--sp-20);
+  padding-top: var(--sp-12);
 }

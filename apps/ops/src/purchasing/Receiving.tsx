@@ -1,18 +1,17 @@
 // An order's receipts (docs/decisions/0167-receipts-and-landed-cost.md): each one's lines with what one cost landed;
-// receiving more while the order is sent or part received; and closing it short once part received.
+// receiving more while the order is sent or part received; and closing it short once part received. Their buttons stand
+// with the order's other steps (./OrderPanel.tsx).
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
 import { Note } from "@maneman/ui/Note";
 import { roundRupees } from "@maneman/web-kit/money";
 import { indiaDate, shortDate } from "@maneman/web-kit/dates";
-import { useState } from "react";
 import { purchasing as copy } from "../content/purchasing.ts";
 import form from "@maneman/ui/forms.module.css";
 import { useAccess } from "../lib/access.ts";
 import { ReceiveForm } from "./ReceiveForm.tsx";
 import type { Order, Orders } from "./types.ts";
-import { FormActions } from "@maneman/ui/FormActions";
 import { purchasingApi } from "./purchasing-api.ts";
 
 function ReceiptList({ orders, order }: { orders: Orders; order: Order }) {
@@ -45,17 +44,19 @@ function ReceiptList({ orders, order }: { orders: Orders; order: Order }) {
   );
 }
 
-export function Receiving({
-  orders,
+type OnChanged = (orders: Orders, said: string) => void;
+
+/** Receive, and close short, where the order can be and the person may. */
+export function ReceiveButtons({
   order,
+  onReceive,
   onChanged,
 }: {
-  orders: Orders;
   order: Order;
-  onChanged: (orders: Orders, said: string) => void;
+  onReceive: () => void;
+  onChanged: OnChanged;
 }) {
   const access = useAccess();
-  const [receiving, setReceiving] = useState(false);
   const receivable = order.state === "sent" || order.state === "part_received";
   const close = async () => {
     const answer = await purchasingApi.closeOrder(order.id);
@@ -63,39 +64,42 @@ export function Receiving({
   };
   return (
     <>
+      {receivable && access.mayCall("POST /api/purchase-orders/{id}/receipts") && (
+        <Button icon={ACTION_ICONS.packageCheck} variant="primary" size="small" onClick={onReceive}>
+          {copy.receive.open}
+        </Button>
+      )}
+      {order.state === "part_received" && access.mayCall("POST /api/purchase-orders/{id}/close") && (
+        <Button icon={ACTION_ICONS.packageX} variant="outline" size="small" onClick={() => void close()}>
+          {copy.receive.close}
+        </Button>
+      )}
+    </>
+  );
+}
+
+/** What the order has received, and the form to receive more while it is open. */
+export function Receiving(props: {
+  orders: Orders;
+  order: Order;
+  receiving: boolean;
+  onDone: () => void;
+  onChanged: OnChanged;
+}) {
+  const { orders, order, onDone } = props;
+  return (
+    <>
       <ReceiptList orders={orders} order={order} />
-      {receiving ? (
+      {props.receiving && (
         <ReceiveForm
           orders={orders}
           order={order}
           onReceived={(next, said) => {
-            setReceiving(false);
-            onChanged(next, said);
+            onDone();
+            props.onChanged(next, said);
           }}
-          onCancel={() => {
-            setReceiving(false);
-          }}
+          onCancel={onDone}
         />
-      ) : (
-        <FormActions>
-          {receivable && access.mayCall("POST /api/purchase-orders/{id}/receipts") && (
-            <Button
-              icon={ACTION_ICONS.packageCheck}
-              variant="primary"
-              size="small"
-              onClick={() => {
-                setReceiving(true);
-              }}
-            >
-              {copy.receive.open}
-            </Button>
-          )}
-          {order.state === "part_received" && access.mayCall("POST /api/purchase-orders/{id}/close") && (
-            <Button icon={ACTION_ICONS.packageX} variant="outline" size="small" onClick={() => void close()}>
-              {copy.receive.close}
-            </Button>
-          )}
-        </FormActions>
       )}
     </>
   );

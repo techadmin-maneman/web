@@ -97,9 +97,9 @@ export function useNavLines(route: Route): NavLine[] {
 }
 
 /** Settings' groups beneath it while one of its pages is open, each opening on its first page the person may open. */
-function SettingsGroups({ tab }: { readonly tab: SettingsTab }) {
+function SettingsGroups({ tab }: { readonly tab: SettingsTab | null }) {
   const mayCall = useMayCall();
-  const open = settingsPageOf(tab).group;
+  const open = tab === null ? null : settingsPageOf(tab).group;
   return (
     <NavSubItems label={shell.settings}>
       {SETTINGS_GROUPS.map((group) => {

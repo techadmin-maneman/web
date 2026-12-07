@@ -34,10 +34,3 @@
   font-size: var(--fs-13);
   color: var(--ui-text-muted);
 }
-
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-4);
-  margin-top: var(--sp-8);
-}
