@@ -18,6 +18,7 @@ import { Narrowing, SortHeads, TableEnd } from "@maneman/ui/TableTools";
 import { useTableView, type Column, type TableView } from "@maneman/ui/useTableView";
 import { words as copy } from "../content/words.ts";
 import { useAccess } from "../lib/access.ts";
+import { useSaid } from "../lib/said.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import { placeOf, WordRecord } from "./WordForm.tsx";
 import { LastPublished, PublishCheck } from "./WordsPublish.tsx";
@@ -106,7 +107,7 @@ function Words() {
   const [changed, setChanged] = useState<ReadonlyMap<string, Word>>(new Map());
   const [open, setOpen] = useState<string | null>(null);
   const [publishing, setPublishing] = useState(false);
-  const [said, setSaid] = useState<string | null>(null);
+  const [said, say] = useSaid();
   const access = useAccess();
   const rows = loaded.state === "loaded" ? loaded.value.words.map((word) => changed.get(word.key) ?? word) : [];
   const view = useTableView(rows, TABLE_COLUMNS, { search: searchedFor });
@@ -130,7 +131,7 @@ function Words() {
               variant="primary"
               size="small"
               onClick={() => {
-                setSaid(null);
+                say(null);
                 setPublishing(true);
               }}
             >
@@ -145,7 +146,7 @@ function Words() {
             onDone={() => {
               setPublishing(false);
               setChanged(new Map());
-              setSaid(copy.publish.done);
+              say(copy.publish.done);
               retry();
             }}
             onBack={() => {
@@ -153,11 +154,11 @@ function Words() {
             }}
           />
         )}
-        {said !== null && <Toast>{said}</Toast>}
+        {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
         <WordsTable
           view={view}
           onOpen={(key) => {
-            setSaid(null);
+            say(null);
             setOpen(key);
           }}
         />

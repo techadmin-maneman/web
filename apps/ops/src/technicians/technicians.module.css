@@ -17,7 +17,6 @@
 /* A technician with no city takes no bookings until ops set one: said in words, in oxblood, in its column. */
 .city.noCity {
   color: var(--status-warning);
-  white-space: nowrap;
 }
 
 /* A technician who runs over the length their visits were planned for, in the oxblood the board letters it in. */
@@ -25,10 +24,11 @@
   color: var(--status-warning);
 }
 
-/* What the average is of, when the phone timed fewer jobs than were finished: on a line beneath it, within the row. */
+/* What the average is of, when the phone timed fewer jobs than were finished: beneath it, on two lines where the column
+   is narrow, though a figure's cell keeps to one. */
 .base {
   display: block;
-  white-space: nowrap;
+  white-space: normal;
   font-size: var(--fs-13);
   color: var(--ui-text-muted);
 }

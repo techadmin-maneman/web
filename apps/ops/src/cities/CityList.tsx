@@ -22,6 +22,7 @@ import { RowHead } from "@maneman/ui/RowHead";
 import { dotted } from "@maneman/web-kit/kept-whole";
 import { cities as words } from "../content/cities.ts";
 import { useAccess } from "../lib/access.ts";
+import { useSaid } from "../lib/said.ts";
 import { AddCity } from "./CityForm.tsx";
 import { CityRecord } from "./CityRecord.tsx";
 import type { Cities, City } from "./types.ts";
@@ -142,7 +143,7 @@ export function CityList({ cities, reread }: { cities: Cities; reread: () => Pro
   const [open, setOpen] = useState<string | null>(null);
   /** The name a city open had before it was renamed, until the list is read again under the new one. */
   const [was, setWas] = useState<string | null>(null);
-  const [said, setSaid] = useState<string | null>(null);
+  const [said, say] = useSaid();
   const opened = cities.cities.find((city) => city.name === open) ?? cities.cities.find((city) => city.name === was);
   return (
     <>
@@ -153,7 +154,7 @@ export function CityList({ cities, reread }: { cities: Cities; reread: () => Pro
               <AddCity
                 zones={cities.zones}
                 onAdded={async () => {
-                  setSaid(words.form.added);
+                  say(words.form.added);
                   close();
                   await reread();
                 }}
@@ -168,12 +169,12 @@ export function CityList({ cities, reread }: { cities: Cities; reread: () => Pro
         <CityTable
           cities={cities}
           onOpen={(name) => {
-            setSaid(null);
+            say(null);
             setWas(null);
             setOpen(name);
           }}
         />
-        {said !== null && <Toast>{said}</Toast>}
+        {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
         {opened !== undefined && (
           <FormDrawer
             title={opened.name}
@@ -193,7 +194,7 @@ export function CityList({ cities, reread }: { cities: Cities; reread: () => Pro
               onDeleted={() => {
                 setOpen(null);
                 setWas(null);
-                setSaid(words.form.deleted);
+                say(words.form.deleted);
                 void reread();
               }}
             />

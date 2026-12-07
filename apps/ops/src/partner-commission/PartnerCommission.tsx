@@ -24,6 +24,7 @@ import { DeleteAction } from "@maneman/ui/DeleteAction";
 import { partnerCommission } from "../content/partner-commission.ts";
 import { useAccess } from "../lib/access.ts";
 import { saveFile } from "../lib/save-file.ts";
+import { useSaid } from "../lib/said.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import { monthCsv, statementCsv } from "./partner-commission-csv.ts";
 import { PayoutForm } from "./PayoutForm.tsx";
@@ -253,7 +254,7 @@ export function PartnerCommission() {
   /** The month as the last change left it, so the page follows a change without reading it again. */
   const [changed, setChanged] = useState<PartnerStatements | null>(null);
   const [acting, setActing] = useState<Acting>(null);
-  const [said, setSaid] = useState<string | null>(null);
+  const [said, say] = useSaid();
   const mayPay = useAccess().mayCall("POST /api/partner-statements/{id}/payouts");
   // Beside the page's title, the month shown, as the redesign says it: "November 2026, so far" while it runs.
   const shown = changed ?? (loaded.state === "loaded" ? loaded.value : null);
@@ -266,19 +267,19 @@ export function PartnerCommission() {
     mayPay,
     acting,
     onAct: (next) => {
-      setSaid(null);
+      say(null);
       setActing(next);
     },
     onDone: (next, words) => {
       setActing(null);
-      setSaid(words);
+      say(words);
       setChanged(next);
     },
   };
   const choose = (next: string) => {
     setChanged(null);
     setActing(null);
-    setSaid(null);
+    say(null);
     setMonth(next);
   };
   return (
@@ -303,7 +304,7 @@ export function PartnerCommission() {
         </>
       }
     >
-      {said !== null && <Toast>{said}</Toast>}
+      {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
       {statements.statements.length === 0 ? <EmptyState look="panel" line={copy.none} /> : <StatementsTable {...row} />}
     </Panel>
   );

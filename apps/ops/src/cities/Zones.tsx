@@ -20,6 +20,7 @@ import { AddForm } from "@maneman/ui/AddForm";
 import { useState } from "react";
 import { cities as citiesCopy } from "../content/cities.ts";
 import { useAccess } from "../lib/access.ts";
+import { useSaid } from "../lib/said.ts";
 import form from "@maneman/ui/forms.module.css";
 import type { Cities } from "./types.ts";
 import { citiesApi } from "./cities-api.ts";
@@ -153,7 +154,7 @@ const COLUMNS: readonly Column<ZoneRow>[] = [
 /** Each zone, with the cities in it. */
 export function Zones({ cities, reread }: { cities: Cities; reread: () => Promise<void> }) {
   const access = useAccess();
-  const [said, setSaid] = useState<string | null>(null);
+  const [said, say] = useSaid();
   const [opened, setOpened] = useState<string | null>(null);
   const mayChange = access.mayCall("PATCH /api/zones/{name}");
   const rows = cities.zones.map((zone) => ({
@@ -174,7 +175,7 @@ export function Zones({ cities, reread }: { cities: Cities; reread: () => Promis
         access.mayCall("POST /api/zones") && (
           <AddZone
             onAdded={async () => {
-              setSaid(copy.added);
+              say(copy.added);
               await reread();
             }}
           />
@@ -194,7 +195,7 @@ export function Zones({ cities, reread }: { cities: Cities; reread: () => Promis
                 <RowHead>
                   <RowOpener
                     onOpen={() => {
-                      setSaid(null);
+                      say(null);
                       setOpened(row.zone);
                     }}
                   >
@@ -208,7 +209,7 @@ export function Zones({ cities, reread }: { cities: Cities; reread: () => Promis
         </Table>
       </TableScroll>
       <TableEnd view={view} />
-      {said !== null && <Toast>{said}</Toast>}
+      {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
       {opened !== null && cities.zones.includes(opened) && (
         <OpenedZone
           cities={cities}
@@ -223,7 +224,7 @@ export function Zones({ cities, reread }: { cities: Cities; reread: () => Promis
           }}
           onDeleted={async () => {
             setOpened(null);
-            setSaid(copy.deleted);
+            say(copy.deleted);
             await reread();
           }}
         />

@@ -37913,8 +37913,11 @@ export interface components {
             history: {
                 /** Format: date-time */
                 at: string;
-                /** @enum {string} */
-                state: "held" | "in_transit" | "fitted" | "returned" | "written_off" | "missing";
+                /**
+                 * @description The state it moved into, or what else happened to a tool.
+                 * @enum {string}
+                 */
+                state: "held" | "in_transit" | "fitted" | "returned" | "written_off" | "missing" | "in_repair" | "repaired" | "checked" | "not_found";
                 place_id: string | null;
                 /** @description Ops' Access identity, a service token's label, or a technician's ID. */
                 by: string;

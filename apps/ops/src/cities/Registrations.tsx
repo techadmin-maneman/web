@@ -18,6 +18,7 @@ import { AddForm } from "@maneman/ui/AddForm";
 import { DeleteAction } from "@maneman/ui/DeleteAction";
 import { cities } from "../content/cities.ts";
 import { useAccess } from "../lib/access.ts";
+import { useSaid } from "../lib/said.ts";
 import form from "@maneman/ui/forms.module.css";
 import type { Cities } from "./types.ts";
 import { RowHead } from "@maneman/ui/RowHead";
@@ -165,9 +166,9 @@ function RegistrationTable({ cities, onRemoved }: { cities: Cities; onRemoved: (
 
 export function Registrations({ cities, reread }: { cities: Cities; reread: () => Promise<void> }) {
   const access = useAccess();
-  const [said, setSaid] = useState<string | null>(null);
+  const [said, say] = useSaid();
   const saved = (words: string) => async () => {
-    setSaid(words);
+    say(words);
     await reread();
   };
   return (
@@ -196,7 +197,7 @@ export function Registrations({ cities, reread }: { cities: Cities; reread: () =
       ) : (
         <RegistrationTable cities={cities} onRemoved={saved(copy.removed)} />
       )}
-      {said !== null && <Toast>{said}</Toast>}
+      {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
     </Panel>
   );
 }

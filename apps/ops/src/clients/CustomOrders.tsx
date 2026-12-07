@@ -26,6 +26,7 @@ import { useCallback, useEffect, useState } from "react";
 import form from "@maneman/ui/forms.module.css";
 import { customOrders as copy } from "../content/custom-orders.ts";
 import { useAccess } from "../lib/access.ts";
+import { useSaid } from "../lib/said.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import { RaiseCustomOrder, type CustomOrders } from "./RaiseCustomOrder.tsx";
 import { Refusal } from "@maneman/ui/Refusal";
@@ -278,7 +279,7 @@ export function CustomOrders({ clientId }: { clientId: string }) {
   const [loaded, retry] = useLoad(load);
   const [customOrders, setCustomOrders] = useState<CustomOrders | null>(null);
   const [raising, setRaising] = useState(false);
-  const [said, setSaid] = useState<{ readonly text: string; readonly count: number } | null>(null);
+  const [said, say] = useSaid();
   const [failure, setFailure] = useState<Failure | null>(null);
   const access = useAccess();
   const current = customOrders ?? (loaded.state === "loaded" ? loaded.value : null);
@@ -289,7 +290,7 @@ export function CustomOrders({ clientId }: { clientId: string }) {
   }, [said]);
   const changed = (next: CustomOrders, words: string) => {
     setCustomOrders(next);
-    setSaid((last) => ({ text: words, count: (last?.count ?? 0) + 1 }));
+    say(words);
     setFailure(null);
     setRaising(false);
   };
@@ -332,7 +333,7 @@ export function CustomOrders({ clientId }: { clientId: string }) {
             </Button>
           </FormActions>
         )}
-      {said !== null && <Toast>{said.text}</Toast>}
+      {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
       {failure !== null && <Refusal className={form.error} said={errorText(copy.errors, failure)} />}
     </Panel>
   );

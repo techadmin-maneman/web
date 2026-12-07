@@ -26,6 +26,7 @@ import form from "@maneman/ui/forms.module.css";
 import { settings } from "../content/settings.ts";
 import { useAccess } from "../lib/access.ts";
 import { whoWords } from "../lib/who.ts";
+import { useSaid } from "../lib/said.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import { settingsApi } from "./settings-api.ts";
 import styles from "./window-times.module.css";
@@ -201,7 +202,7 @@ function Changes({ times, onWithdrawn }: { times: SlotTimes; onWithdrawn: () => 
 export function WindowTimes() {
   const access = useAccess();
   const [loaded, retry] = useLoad(settingsApi.slotTimes);
-  const [said, setSaid] = useState<string | null>(null);
+  const [said, say] = useSaid();
   if (loaded.state === "loading") return <PanelLoading />;
   if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
   const times = loaded.value;
@@ -215,7 +216,7 @@ export function WindowTimes() {
                 key={times.earliest}
                 times={times}
                 onSet={() => {
-                  setSaid(copy.set);
+                  say(copy.set);
                   close();
                   retry();
                 }}
@@ -226,12 +227,12 @@ export function WindowTimes() {
         )}
       </PageActions>
       <InForce times={times} />
-      {said !== null && <Toast>{said}</Toast>}
+      {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
       <Panel titleId="window-times-changes" title={copy.history}>
         <Changes
           times={times}
           onWithdrawn={() => {
-            setSaid(copy.withdrawn);
+            say(copy.withdrawn);
             retry();
           }}
         />

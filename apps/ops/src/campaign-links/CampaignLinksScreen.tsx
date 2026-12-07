@@ -22,6 +22,7 @@ import form from "@maneman/ui/forms.module.css";
 import { campaignLinks as copy } from "../content/campaign-links.ts";
 import { PageActions, useHeaderSub } from "../frame/PageHead.tsx";
 import { useAccess } from "../lib/access.ts";
+import { useSaid } from "../lib/said.ts";
 import { campaignLinksApi, type CampaignLink, type CampaignLinks } from "./campaign-links-api.ts";
 import { OfferForm, SocietyForm } from "./CampaignLinkForms.tsx";
 import { LinkRecord } from "./LinkRecord.tsx";
@@ -157,7 +158,7 @@ function Making({ list, onMade }: { list: CampaignLinks; onMade: () => void }) {
 export function CampaignLinksScreen() {
   const [loaded, retry] = useLoad(campaignLinksApi.list);
   const [open, setOpen] = useState<string | null>(null);
-  const [said, setSaid] = useState<string | null>(null);
+  const [said, say] = useSaid();
   const access = useAccess();
   const links = loaded.state === "loaded" ? loaded.value.links : [];
   const live = links.filter((link) => link.retired_at === null).length;
@@ -169,14 +170,14 @@ export function CampaignLinksScreen() {
         <Making list={loaded.value} onMade={retry} />
       )}
       <Panel titleId="campaign-links" title={copy.title}>
-        {said !== null && <Toast>{said}</Toast>}
+        {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
         {loaded.state === "loading" && <PanelLoading />}
         {loaded.state === "failed" && <PanelFailed onRetry={retry} requestId={loaded.requestId} />}
         {loaded.state === "loaded" && (
           <LinksTable
             links={links}
             onOpen={(id) => {
-              setSaid(null);
+              say(null);
               setOpen(id);
             }}
           />
@@ -189,7 +190,7 @@ export function CampaignLinksScreen() {
             }}
             onDone={(words) => {
               setOpen(null);
-              setSaid(words);
+              say(words);
               retry();
             }}
           />

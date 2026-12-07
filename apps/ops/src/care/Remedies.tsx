@@ -30,6 +30,7 @@ import { boxError, type Failure } from "@maneman/web-kit/refusal";
 import { useCallback, useState } from "react";
 import { care } from "../content/care.ts";
 import { useAccess } from "../lib/access.ts";
+import { useSaid } from "../lib/said.ts";
 import { Refused } from "@maneman/ui/Refusal";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import { api } from "../api.ts";
@@ -151,16 +152,16 @@ function RemedyFields(props: { personId: string; onGiven: (said: string) => void
 
 /** Free visits given from the chat, in a drawer beside it, and what came of the last. */
 export function RemedyForm({ personId }: { readonly personId: string }) {
-  const [said, setSaid] = useState<string | null>(null);
+  const [said, say] = useSaid();
   return (
     <div className={styles.action}>
-      {said !== null && <Toast>{said}</Toast>}
+      {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
       <DrawerButton icon={ACTION_ICONS.gift} label={copy.open}>
         {(close) => (
           <RemedyFields
             personId={personId}
             onGiven={(words) => {
-              setSaid(words);
+              say(words);
               close();
             }}
             onCancel={close}

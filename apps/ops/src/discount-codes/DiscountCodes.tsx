@@ -21,6 +21,7 @@ import { useCallback, useState, type ReactNode } from "react";
 import { type DiscountCode, type DiscountCodes as DiscountCodeList } from "../api.ts";
 import { settings } from "../content/settings.ts";
 import { useAccess } from "../lib/access.ts";
+import { useSaid } from "../lib/said.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import { FormDrawer } from "@maneman/ui/FormDrawer";
 import { Narrowing, SortHeads, TableEnd } from "@maneman/ui/TableTools";
@@ -277,7 +278,7 @@ export function DiscountCodes() {
   /** The list as it was read again after a change, so what was typed above it stays. */
   const [refreshed, setRefreshed] = useState<DiscountCodeList | null>(null);
   const [open, setOpen] = useState<string | null>(null);
-  const [said, setSaid] = useState<string | null>(null);
+  const [said, say] = useSaid();
   const [view, setView] = useState<View>("live");
 
   const refresh = async () => {
@@ -285,7 +286,7 @@ export function DiscountCodes() {
     if (answer.ok) setRefreshed(answer.body);
   };
   const opening = (id: string) => {
-    setSaid(null);
+    say(null);
     setOpen(id);
   };
 
@@ -311,7 +312,7 @@ export function DiscountCodes() {
       <Figures totals={codes.totals} />
       <CodesOrUses today={codes.today}>
         <Panel titleId="discount-codes" title={copy.title}>
-          {said !== null && <Toast>{said}</Toast>}
+          {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
           {codes.codes.length === 0 ? (
             <>
               <div className={styles.tools}>{findForm}</div>
@@ -339,7 +340,7 @@ export function DiscountCodes() {
               }}
               onDone={async (words) => {
                 setOpen(null);
-                setSaid(words);
+                say(words);
                 await refresh();
               }}
             />

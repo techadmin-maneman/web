@@ -17,6 +17,7 @@ import { boxError, type Failure } from "@maneman/web-kit/refusal";
 import { useState } from "react";
 import { care } from "../content/care.ts";
 import { Refused } from "@maneman/ui/Refusal";
+import { useSaid } from "../lib/said.ts";
 import { careApi } from "./care-api.ts";
 import styles from "./care.module.css";
 
@@ -77,16 +78,16 @@ function MatterFields(props: { conversationId: string; onSent: (city: string) =>
 }
 
 export function CityMatter({ conversationId }: { readonly conversationId: string }) {
-  const [sentTo, setSentTo] = useState<string | null>(null);
+  const [said, say] = useSaid();
   return (
     <div className={styles.action}>
-      {sentTo !== null && <Toast>{copy.sent(sentTo)}</Toast>}
+      {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
       <DrawerButton icon={ACTION_ICONS.send} label={copy.open}>
         {(close) => (
           <MatterFields
             conversationId={conversationId}
             onSent={(city) => {
-              setSentTo(city);
+              say(copy.sent(city));
               close();
             }}
             onCancel={close}

@@ -12,6 +12,7 @@ import { useLoad } from "@maneman/ui/useLoad";
 import { boxError, type Failure } from "@maneman/web-kit/refusal";
 import { useCallback, useState } from "react";
 import { useAccess } from "../lib/access.ts";
+import { useSaid } from "../lib/said.ts";
 import { care as copy } from "../content/care.ts";
 import { Refused } from "@maneman/ui/Refusal";
 import { careApi, type CareMember } from "./care-api.ts";
@@ -109,18 +110,18 @@ export function CareMove(props: {
   readonly now: Named | null;
   readonly onMoved: (moved: Named) => void;
 }) {
-  const [said, setSaid] = useState<string | null>(null);
+  const [said, say] = useSaid();
   const mayMove = useAccess().mayCall("POST /api/clients/{id}/care-person");
   if (!mayMove) return null;
   return (
     <>
-      {said !== null && <Toast>{said}</Toast>}
+      {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
       <Team
         personId={props.personId}
         now={props.now?.email ?? null}
         onMoved={(moved) => {
           props.onMoved(moved);
-          setSaid(words.moved(nameOf(moved)));
+          say(words.moved(nameOf(moved)));
         }}
       />
     </>

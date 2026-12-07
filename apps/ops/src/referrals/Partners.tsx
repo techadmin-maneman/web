@@ -23,6 +23,7 @@ import { FormDrawer } from "@maneman/ui/FormDrawer";
 import { BOOKING_URL } from "../content/common.ts";
 import { partners as copy } from "../content/partners.ts";
 import { useAccess } from "../lib/access.ts";
+import { useSaid } from "../lib/said.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import { AddPartner } from "./PartnerForm.tsx";
 import { PartnerRecord } from "./PartnerRecord.tsx";
@@ -142,7 +143,7 @@ export function Partners() {
   /** The list as the last change left it, so the panel follows a change without reading it again. */
   const [changed, setChanged] = useState<PartnerList | null>(null);
   const [open, setOpen] = useState<string | null>(null);
-  const [said, setSaid] = useState<string | null>(null);
+  const [said, say] = useSaid();
   const mayAdd = useAccess().mayCall("POST /api/referral-channels");
   if (loaded.state === "loading") return <PanelLoading />;
   if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
@@ -158,7 +159,7 @@ export function Partners() {
                 limits={list.limits}
                 onAdded={(next) => {
                   setChanged(next);
-                  setSaid(copy.added);
+                  say(copy.added);
                   close();
                 }}
                 onCancel={close}
@@ -168,7 +169,7 @@ export function Partners() {
         )}
       </PageActions>
       <Panel titleId="partners" title={copy.title}>
-        {said !== null && <Toast>{said}</Toast>}
+        {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
         {list.channels.length === 0 ? (
           <EmptyState look="panel" line={copy.none} />
         ) : (
@@ -176,7 +177,7 @@ export function Partners() {
             list={list}
             onOpen={(id) => {
               setOpen(id);
-              setSaid(null);
+              say(null);
             }}
           />
         )}

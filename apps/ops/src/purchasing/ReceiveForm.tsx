@@ -7,7 +7,6 @@ import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { Checkbox, ChoiceGroup, Field, Fieldset, TextInput } from "@maneman/ui/Field";
-import { Refusal } from "@maneman/ui/Refusal";
 import { boxError, type Failure } from "@maneman/web-kit/refusal";
 import { microRupeesFromRupees, paiseFromRupees } from "@maneman/web-kit/money";
 import { useState } from "react";
@@ -79,9 +78,13 @@ const EXTRA_BOXES = {
   duty: "duty_paise",
   clearing: "clearing_paise",
 };
-/** Every box the form draws, each line's by its place in the list: lines.2.lot_code. */
-const boxesOf = (order: Order): string[] => [
-  ...order.lines.flatMap((_, index) => Object.values(LINE_BOXES).map((box) => `lines.${String(index)}.${box}`)),
+/** Every box the form draws, each line's by its place in the list: lines.2.lot_code. `checking` as in receiptBody. */
+const boxesOf = (order: Order, checking: boolean): string[] => [
+  ...order.lines.flatMap((line, index) =>
+    Object.values(LINE_BOXES)
+      .filter((box) => box !== LINE_BOXES.points || (line.hair_system && checking))
+      .map((box) => `lines.${String(index)}.${box}`),
+  ),
   ...Object.values(EXTRA_BOXES).filter((box) => box !== EXTRA_BOXES.rate || order.currency !== "INR"),
 ];
 
@@ -92,13 +95,19 @@ type Refused = (box: string) => string | null;
 type Check = Orders["receipt_checks"][number];
 
 /** The checks a hair system's failed pieces failed, each ticked: those ops make, in their order. */
-function FailedPoints(props: { checks: readonly Check[]; draft: LineDraft; onDraft: (draft: LineDraft) => void }) {
+function FailedPoints(props: {
+  checks: readonly Check[];
+  draft: LineDraft;
+  onDraft: (draft: LineDraft) => void;
+  error: string | null;
+}) {
   const { draft, onDraft } = props;
   return (
     <ChoiceGroup
       legend={copy.receive.failedPoints}
       ruled
       hint={draft.points.length === 0 ? copy.receive.tickOne : undefined}
+      error={props.error}
     >
       {props.checks.map((point) => (
         <Checkbox
@@ -127,7 +136,6 @@ function LineFields(props: {
   refused: Refused;
 }) {
   const { draft, onDraft, refused } = props;
-  const pointsRefused = refused(LINE_BOXES.points);
   const set = (field: keyof LineDraft) => (text: string) => {
     onDraft({ ...draft, [field]: text });
   };
@@ -153,9 +161,8 @@ function LineFields(props: {
           error={refused(LINE_BOXES.failed) ?? notWhole(draft.failed)}
         />
         {props.checks !== null && namesPoints(draft, true) && (
-          <FailedPoints checks={props.checks} draft={draft} onDraft={onDraft} />
+          <FailedPoints checks={props.checks} draft={draft} onDraft={onDraft} error={refused(LINE_BOXES.points)} />
         )}
-        {pointsRefused !== null && <Refusal className={form.error} said={pointsRefused} />}
         <ReceiptEntry
           label={copy.receive.lot}
           value={draft.lot}
@@ -335,7 +342,7 @@ export function ReceiveForm(props: {
         </Button>
         <CancelButton onClick={props.onCancel} />
       </FormActions>
-      <FormRefusal className={form.error} errors={copy.errors} failure={failure} boxes={boxesOf(order)} />
+      <FormRefusal className={form.error} errors={copy.errors} failure={failure} boxes={boxesOf(order, checking)} />
     </div>
   );
 }

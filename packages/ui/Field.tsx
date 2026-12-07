@@ -409,6 +409,7 @@ export function ChoiceGroup({
   legend,
   legendLook = "label",
   hint,
+  error: given,
   box,
   disabled,
   ruled = false,
@@ -423,6 +424,8 @@ export function ChoiceGroup({
   /** The choices side by side, wrapping, where they are few and short. */
   readonly inline?: boolean;
   readonly hint?: ReactNode;
+  /** What is wrong with the choice, said once it is; null or absent while nothing is. */
+  readonly error?: ReactNode;
   /** The name the API refuses the choice by, under a form that sets RefusedBoxes, as a Field's `box`. */
   readonly box?: string;
   readonly disabled?: boolean;
@@ -431,7 +434,7 @@ export function ChoiceGroup({
 }) {
   const id = useId();
   const refusedOf = useContext(RefusedBoxes);
-  const error = box === undefined ? null : refusedOf(box);
+  const error = given ?? (box === undefined ? null : refusedOf(box));
   const hintId = hint === undefined ? null : `${id}-hint`;
   const errorId = error === null ? null : `${id}-error`;
   return (
