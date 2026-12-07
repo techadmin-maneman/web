@@ -198,20 +198,22 @@ test.describe("without scripts", () => {
 test.describe("on a first visit", () => {
   test.use({ consentBarAsks: true });
 
-  // On a small phone the bar would cover Book.
-  test("asks about cookies once the hero has scrolled away, never over its buttons", async ({ page }) => {
-    const bar = page.locator("[data-consent-bar]");
-    await page.goto("/");
-    await expect(bar).toBeVisible();
+  // On a small phone the bar would cover Book, or two of the range's hair systems.
+  for (const path of ["/hair-systems", "/hair-systems/active"]) {
+    test(`asks about cookies on ${path} once the hero has scrolled away, never over it`, async ({ page }) => {
+      const bar = page.locator("[data-consent-bar]");
+      await page.goto("/");
+      await expect(bar).toBeVisible();
 
-    await page.goto("/hair-systems/active");
-    await page.waitForLoadState("load");
-    await expect(bar).toBeHidden();
-    await page.locator("[data-section=hero]").evaluate((hero) => {
-      window.scrollBy(0, hero.getBoundingClientRect().bottom + 1);
+      await page.goto(path);
+      await page.waitForLoadState("load");
+      await expect(bar).toBeHidden();
+      await page.locator("[data-section=hero]").evaluate((hero) => {
+        window.scrollBy(0, hero.getBoundingClientRect().bottom + 1);
+      });
+      await expect(bar).toBeVisible();
     });
-    await expect(bar).toBeVisible();
-  });
+  }
 });
 
 test("a phone's bar waits for the top to go by, and gives way to a section's own button", async ({ page }) => {

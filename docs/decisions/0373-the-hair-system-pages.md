@@ -35,7 +35,7 @@ and enough detail (the knots, the rim, the hair) to stand apart from poorly made
 7. **Every row has a line above and beneath it,** a list of links under a table included (`LinkRows`' `ruled`). One has
    none above, as on the home page: the first beneath a phone's toggles, whose own edge stands over it.
 8. **The cookie bar waits for the hero,** as on a city's page (ADR 0364, point 8): on a phone under about 740 px tall it
-   covered Book.
+   covered Book, and on `/hair-systems` two of the four hair systems.
 9. **The home page keeps its table,** with a link beside its intro. The header, the footer and every guide link in too.
 
 ## Consequences
