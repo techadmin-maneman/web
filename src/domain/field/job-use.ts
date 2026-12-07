@@ -7,7 +7,8 @@
 
 import type { VisitType } from "../../config/visit-types.ts";
 import { useStillToRecord } from "../../policy/stock.ts";
-import { allConsumables, serviceOfJob, type Consumable } from "../inventory/consumables.ts";
+import { allConsumables, type Consumable } from "../inventory/consumables.ts";
+import { serviceOfJob } from "../inventory/expected-use.ts";
 import { hairSystemSpecs } from "../inventory/hair-systems.ts";
 import { givenBackToLots, lotMoves, soonestFirst, type LotTake } from "../inventory/stock-lots.ts";
 import { usedLinesOf, type UsedLine } from "./job-event-bodies.ts";

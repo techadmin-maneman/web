@@ -5,6 +5,7 @@
 // off, the transfer received or sent back.
 
 import { fullDate } from "@maneman/web-kit/dates";
+import { inSkus, type Sku } from "@maneman/web-kit/figures";
 import { MINUTE_MS } from "../../lib/durations.ts";
 import { addDays, indiaDate } from "../../lib/india-time.ts";
 import type { AlertOnce, ResolveAlert } from "../platform/alerts.ts";
@@ -13,12 +14,14 @@ import { ALERT_WORDS } from "../../config/alert-words.ts";
 const EXPIRING_KEY = "stock_expiring:";
 const OVERDUE_KEY = "transfer_overdue:";
 
-interface ExpiringRow {
+/** What an item is counted and bought in, in SQL. */
+const SKU = "c.unit, COALESCE(c.sku, c.unit) AS sku, c.sku_size";
+
+interface ExpiringRow extends Sku {
   readonly place: string;
   readonly kind: string;
   readonly name: string | null;
   readonly item: string;
-  readonly unit: string;
   readonly lot_code: string;
   readonly expires_on: string;
   readonly quantity: number;
@@ -37,7 +40,7 @@ export async function tellOfExpiring(
 ): Promise<void> {
   const { results } = await db
     .prepare(
-      `SELECT b.place, p.kind, p.name, c.name AS item, c.unit, l.lot_code, l.expires_on, b.quantity
+      `SELECT b.place, p.kind, p.name, c.name AS item, ${SKU}, l.lot_code, l.expires_on, b.quantity
        FROM stock_lot_balances b INDEXED BY stock_lot_balances_held
        JOIN stock_lots l ON l.id = b.lot_id
        JOIN consumables c ON c.code = l.consumable_code
@@ -53,7 +56,7 @@ export async function tellOfExpiring(
     if (first === undefined) continue;
     const lots = rows.map(
       (row) =>
-        `${row.item} lot ${row.lot_code}, ${String(row.quantity)} ${row.unit}, ` +
+        `${row.item} lot ${row.lot_code}, ${inSkus(row.quantity, row)}, ` +
         `${row.expires_on < today ? "expired" : "expires"} ${fullDate(row.expires_on)}`,
     );
     await deps.alertOnce({
@@ -79,28 +82,19 @@ export async function tellOfOverdue(
   const sentBy = new Date(now.getTime() - overdueDays * 24 * 60 * MINUTE_MS).toISOString();
   const { results } = await db
     .prepare(
-      `SELECT t.id, c.name AS item, c.unit, t.quantity, t.sent_at, ${PLACE_WORDS("f")} AS from_place,
+      `SELECT t.id, c.name AS item, ${SKU}, t.quantity, t.sent_at, ${PLACE_WORDS("f")} AS from_place,
          ${PLACE_WORDS("o")} AS to_place
        FROM stock_transfers t JOIN consumables c ON c.code = t.consumable_code
        JOIN stock_places f ON f.id = t.from_place JOIN stock_places o ON o.id = t.to_place
        WHERE t.state = 'in_transit' AND t.sent_at <= ?1`,
     )
     .bind(sentBy)
-    .all<{
-      id: string;
-      item: string;
-      unit: string;
-      quantity: number;
-      from_place: string;
-      to_place: string;
-      sent_at: string;
-    }>();
+    .all<Sku & { id: string; item: string; quantity: number; from_place: string; to_place: string; sent_at: string }>();
   for (const row of results) {
     await deps.alertOnce({
       key: `${OVERDUE_KEY}${row.id}`,
       message: ALERT_WORDS.transfer_overdue({
-        quantity: row.quantity,
-        unit: row.unit,
+        amount: inSkus(row.quantity, row),
         item: row.item,
         from: row.from_place,
         to: row.to_place,

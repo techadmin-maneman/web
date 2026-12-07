@@ -243,7 +243,7 @@ describe("what the console shows the person signed in", () => {
     expect(redirectOf("/settings", new Set(["GET /api/whoami", "GET /api/no-shows"]))).toBe("/payments");
   });
 
-  // On a phone Settings is a page of its own, a list of its groups (docs/decisions/0372-the-consoles-phone-screens.md).
+  // On a phone Settings is a page of its own, a list of its groups (docs/decisions/0374-the-consoles-phone-screens.md).
   it("stays on Settings on a phone, but for an old link to a rule, or a person who may open none of it", () => {
     expect(routeOf("/settings")).toEqual({ page: "settings", tab: null });
     expect(titleOf(routeOf("/settings"))).toBe("Settings · Mane Man Ops");

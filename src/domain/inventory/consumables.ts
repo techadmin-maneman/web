@@ -1,8 +1,5 @@
-// The consumables ops keep in the console, and what each service is expected to
-// use (docs/decisions/0087-consumables-and-stock.md). Both are set in the
-// console, that the technician app
-// reads them with the job, and that a job's use is internal: kept in our
-// records, never as a line of the client's invoice.
+// The consumables ops keep in the console (docs/decisions/0087-consumables-and-stock.md). What each service is expected
+// to use of them is in ./expected-use.ts.
 //
 // A consumable is named by a code made from its first name and never changed,
 // so a rename, a phone's queued step and the stock ledger all keep to it.
@@ -10,19 +7,21 @@
 // the ledger stay, and restoring it offers it again.
 
 import { failedForeignKey } from "../../lib/d1-errors.ts";
-import { STANDARD_TIER, type VisitType } from "../../config/visit-types.ts";
 import { auditStatement, auditStatementIfDeleted, type Written } from "../platform/audit.ts";
-import { allServices, serviceOf } from "../booking/services.ts";
 import { freshCode } from "../../lib/slug.ts";
 import { insertRow } from "../../lib/sql.ts";
 import { type Refusal, refusal } from "../../lib/refusal.ts";
-import { takesStep } from "../../policy/in-job-steps.ts";
 
 export interface Consumable {
   readonly code: string;
   readonly name: string;
   readonly unit: string;
-  /** In paise, for one unit. Ours alone: it reaches no invoice. */
+  /** What it is bought and sent in, "bottle", and how many units one holds (docs/decisions/0372-skus-and-supplier-gst.md). */
+  readonly sku: string;
+  readonly skuSize: number;
+  /** In paise, for one SKU. Ours alone: it reaches no invoice. */
+  readonly skuCost: number;
+  /** In paise, for one unit: the SKU's cost shared over what it holds. */
   readonly unitCost: number;
   readonly reorderKit: number | null;
   readonly reorderCentral: number | null;
@@ -38,6 +37,9 @@ interface ConsumableRow {
   code: string;
   name: string;
   unit: string;
+  sku: string | null;
+  sku_size: number;
+  sku_cost_paise: number | null;
   unit_cost: number;
   reorder_kit: number | null;
   reorder_central: number | null;
@@ -46,13 +48,16 @@ interface ConsumableRow {
   shelf_life_days: number | null;
 }
 
-const COLUMNS =
-  "code, name, unit, unit_cost, reorder_kit, reorder_central, reorder_store, retired_date, shelf_life_days";
+const COLUMNS = `code, name, unit, sku, sku_size, sku_cost_paise, unit_cost, reorder_kit, reorder_central, reorder_store,
+  retired_date, shelf_life_days`;
 
 const consumableOf = (row: ConsumableRow): Consumable => ({
   code: row.code,
   name: row.name,
   unit: row.unit,
+  sku: row.sku ?? row.unit,
+  skuSize: row.sku_size,
+  skuCost: row.sku_cost_paise ?? row.unit_cost * row.sku_size,
   unitCost: row.unit_cost,
   reorderKit: row.reorder_kit,
   reorderCentral: row.reorder_central,
@@ -93,10 +98,16 @@ async function namedAlready(db: D1Database, name: string, except: string | null)
   return row?.code ?? null;
 }
 
+/** One unit's cost, in paise, of a SKU's. */
+const unitCostOf = (item: { readonly skuCost: number; readonly skuSize: number }): number =>
+  Math.round(item.skuCost / item.skuSize);
+
 interface NewConsumable {
   readonly name: string;
   readonly unit: string;
-  readonly unitCost: number;
+  readonly sku: string;
+  readonly skuSize: number;
+  readonly skuCost: number;
   readonly reorderKit: number | null;
   readonly reorderCentral: number | null;
   readonly reorderStore?: number | null;
@@ -118,7 +129,7 @@ export async function addConsumable(db: D1Database, added: NewConsumable, writte
         action: "consumable.add",
         subject: { kind: "consumable", id: code },
         requestId: written.requestId,
-        detail: { unit: added.unit, unit_cost: added.unitCost },
+        detail: { unit: added.unit, sku: added.sku, sku_size: added.skuSize, sku_cost: added.skuCost },
       },
       written.now,
     ),
@@ -126,7 +137,10 @@ export async function addConsumable(db: D1Database, added: NewConsumable, writte
       code,
       name: added.name,
       unit: added.unit,
-      unit_cost: added.unitCost,
+      sku: added.sku,
+      sku_size: added.skuSize,
+      sku_cost_paise: added.skuCost,
+      unit_cost: unitCostOf(added),
       reorder_kit: added.reorderKit,
       reorder_central: added.reorderCentral,
       reorder_store: added.reorderStore ?? null,
@@ -144,43 +158,35 @@ export async function addConsumable(db: D1Database, added: NewConsumable, writte
 interface ConsumableChange {
   readonly name?: string | undefined;
   readonly unit?: string | undefined;
-  readonly unitCost?: number | undefined;
+  readonly sku?: string | undefined;
+  readonly skuSize?: number | undefined;
+  readonly skuCost?: number | undefined;
   readonly reorderKit?: number | null | undefined;
   readonly reorderCentral?: number | null | undefined;
   readonly reorderStore?: number | null | undefined;
   readonly shelfLifeDays?: number | null | undefined;
 }
 
-/**
- * Renames it, or changes its unit, its cost, its levels or its shelf life, with the audit
- * entry naming each before and after.
- */
-export async function changeConsumable(
-  db: D1Database,
-  code: string,
-  change: ConsumableChange,
-  written: Written,
-): Promise<Saved | null> {
-  const was = await consumableCoded(db, code);
-  if (was === null) return null;
-  if (change.name !== undefined && (await namedAlready(db, change.name, code)) !== null) {
-    return refusal("invalid_request", ["name"]);
-  }
-  const now: Consumable = {
-    ...was,
-    name: change.name ?? was.name,
-    unit: change.unit ?? was.unit,
-    unitCost: change.unitCost ?? was.unitCost,
-    reorderKit: change.reorderKit === undefined ? was.reorderKit : change.reorderKit,
-    reorderCentral: change.reorderCentral === undefined ? was.reorderCentral : change.reorderCentral,
-    reorderStore: change.reorderStore === undefined ? was.reorderStore : change.reorderStore,
-    shelfLifeDays: change.shelfLifeDays === undefined ? was.shelfLifeDays : change.shelfLifeDays,
-  };
+/** Whether its SKU may hold another number of units: not a hair system's one piece, nor one a supplier prices. */
+async function maySizeChange(db: D1Database, code: string): Promise<boolean> {
+  const kept = await db
+    .prepare(
+      `SELECT 1 FROM supplier_items WHERE consumable_code = ?1
+       UNION ALL SELECT 1 FROM hair_systems WHERE code = ?1 LIMIT 1`,
+    )
+    .bind(code)
+    .first();
+  return kept === null;
+}
+
+/** What changed, each field's before and after, for the audit entry. */
+function changesOf(was: Consumable, now: Consumable): Record<string, string | number> {
   const detail: Record<string, string | number> = {};
   if (now.name !== was.name) Object.assign(detail, { name_from: was.name, name_to: now.name });
   if (now.unit !== was.unit) Object.assign(detail, { unit_from: was.unit, unit_to: now.unit });
-  if (now.unitCost !== was.unitCost)
-    Object.assign(detail, { unit_cost_from: was.unitCost, unit_cost_to: now.unitCost });
+  if (now.sku !== was.sku) Object.assign(detail, { sku_from: was.sku, sku_to: now.sku });
+  if (now.skuSize !== was.skuSize) Object.assign(detail, { sku_size_from: was.skuSize, sku_size_to: now.skuSize });
+  if (now.skuCost !== was.skuCost) Object.assign(detail, { sku_cost_from: was.skuCost, sku_cost_to: now.skuCost });
   // -1 for no level, which no level can be.
   if (now.reorderKit !== was.reorderKit) {
     Object.assign(detail, { reorder_kit_from: was.reorderKit ?? -1, reorder_kit_to: now.reorderKit ?? -1 });
@@ -197,6 +203,42 @@ export async function changeConsumable(
   if (now.shelfLifeDays !== was.shelfLifeDays) {
     Object.assign(detail, { shelf_life_from: was.shelfLifeDays ?? -1, shelf_life_to: now.shelfLifeDays ?? -1 });
   }
+  return detail;
+}
+
+/**
+ * Renames it, or changes its unit, its SKU, its cost, its levels or its shelf life, with the audit entry naming each
+ * before and after. A SKU's size is refused once a supplier prices it: another size is another consumable.
+ */
+export async function changeConsumable(
+  db: D1Database,
+  code: string,
+  change: ConsumableChange,
+  written: Written,
+): Promise<Saved | null> {
+  const was = await consumableCoded(db, code);
+  if (was === null) return null;
+  if (change.name !== undefined && (await namedAlready(db, change.name, code)) !== null) {
+    return refusal("invalid_request", ["name"]);
+  }
+  if (change.skuSize !== undefined && change.skuSize !== was.skuSize && !(await maySizeChange(db, code))) {
+    return refusal("invalid_request", ["sku_size"]);
+  }
+  const sku = { skuSize: change.skuSize ?? was.skuSize, skuCost: change.skuCost ?? was.skuCost };
+  const now: Consumable = {
+    ...was,
+    ...sku,
+    name: change.name ?? was.name,
+    unit: change.unit ?? was.unit,
+    // An item sold by its unit goes on being, whatever the unit is called.
+    sku: change.sku ?? (was.sku === was.unit ? change.unit : undefined) ?? was.sku,
+    unitCost: unitCostOf(sku),
+    reorderKit: change.reorderKit === undefined ? was.reorderKit : change.reorderKit,
+    reorderCentral: change.reorderCentral === undefined ? was.reorderCentral : change.reorderCentral,
+    reorderStore: change.reorderStore === undefined ? was.reorderStore : change.reorderStore,
+    shelfLifeDays: change.shelfLifeDays === undefined ? was.shelfLifeDays : change.shelfLifeDays,
+  };
+  const detail = changesOf(was, now);
   if (Object.keys(detail).length === 0) return { ok: true, consumable: was };
 
   await db.batch([
@@ -215,7 +257,7 @@ export async function changeConsumable(
     db
       .prepare(
         `UPDATE consumables SET name = ?2, unit = ?3, unit_cost = ?4, reorder_kit = ?5, reorder_central = ?6,
-           updated_at = ?7, shelf_life_days = ?8, reorder_store = ?9
+           updated_at = ?7, shelf_life_days = ?8, reorder_store = ?9, sku = ?10, sku_size = ?11, sku_cost_paise = ?12
          WHERE code = ?1`,
       )
       .bind(
@@ -228,6 +270,9 @@ export async function changeConsumable(
         written.now.toISOString(),
         now.shelfLifeDays,
         now.reorderStore,
+        now.sku,
+        now.skuSize,
+        now.skuCost,
       ),
   ]);
   return { ok: true, consumable: now };
@@ -304,170 +349,4 @@ export async function deleteConsumable(
     throw error;
   }
   return (await consumableCoded(db, code)) === null ? "deleted" : "in_use";
-}
-
-/** A service, as the console keeps it: a kind of visit at a tier (docs/decisions/0085-services-ops-can-edit.md). */
-interface Service {
-  readonly visitType: VisitType;
-  readonly tier: string;
-}
-
-/** A service whose expected use ops set: with its name, and the day it is retired from, where it is. */
-interface UsageService extends Service {
-  readonly name: string;
-  readonly retiredDate: string | null;
-}
-
-/**
- * Every service the console holds that uses the kit, in its order, retired ones too: a visit sold before its service
- * was retired is still done, and its technician's steppers still start at what the service uses. A consultation uses
- * nothing (docs/decisions/0240-consultation-rules-and-inches.md). A service's expected use is checked against these
- * rows; consumable_usage has no foreign key to them, since its table came first (migrations 0049 and 0050).
- */
-export async function servicesForUse(db: D1Database): Promise<UsageService[]> {
-  const usingKit = (await allServices(db)).filter((service) => takesStep("consumables", service.kind));
-  return usingKit.map((service) => ({
-    visitType: service.kind,
-    tier: service.tier,
-    name: service.name,
-    retiredDate: service.retired_date,
-  }));
-}
-
-/**
- * The service a job was sold as: its visit's own (appointments.tier), from the hold that booked it; its kind's
- * standard one where the visit names no other.
- */
-export async function serviceOfJob(
-  db: D1Database,
-  job: { readonly id: string; readonly type: VisitType },
-): Promise<Service> {
-  const row = await db
-    .prepare("SELECT tier FROM appointments WHERE id = ?1")
-    .bind(job.id)
-    .first<{ tier: string | null }>();
-  return { visitType: job.type, tier: row?.tier ?? STANDARD_TIER };
-}
-
-/** One consumable a service is expected to use, and how many of its unit. */
-interface Expected {
-  readonly visitType: VisitType;
-  readonly tier: string;
-  readonly code: string;
-  readonly quantity: number;
-}
-
-/** What every service is expected to use. */
-export async function expectedUse(db: D1Database): Promise<Expected[]> {
-  const { results } = await db
-    .prepare(
-      `SELECT u.visit_type, u.tier, u.consumable_code, u.quantity FROM consumable_usage u
-       JOIN consumables c ON c.code = u.consumable_code
-       ORDER BY u.visit_type, u.tier, c.name COLLATE NOCASE`,
-    )
-    .all<{ visit_type: VisitType; tier: string; consumable_code: string; quantity: number }>();
-  return results.map((row) => ({
-    visitType: row.visit_type,
-    tier: row.tier,
-    code: row.consumable_code,
-    quantity: row.quantity,
-  }));
-}
-
-/**
- * Sets what one service is expected to use, the whole list at once, with its
- * audit entry: a consumable left out is expected no more. Refused for a
- * consultation, which uses nothing, a service the console does not hold, a
- * consumable nobody added, or one named twice, each by the field a form can
- * point at. A retired service may still be
- * set: a visit sold before it was retired is still done.
- */
-export async function setExpectedUse(
-  db: D1Database,
-  input: { readonly service: Service; readonly items: readonly { code: string; quantity: number }[] } & Written,
-): Promise<{ readonly ok: true } | Refusal<"invalid_request">> {
-  const { service, items } = input;
-  if (!takesStep("consumables", service.visitType)) return refusal("invalid_request", ["visit_type"]);
-  if ((await serviceOf(db, service.visitType, service.tier)) === null) return refusal("invalid_request", ["tier"]);
-  // A hair system is fitted to the client, not used by the service: the piece step takes it (piece-use.ts).
-  const { results } = await db
-    .prepare("SELECT code FROM consumables WHERE code NOT IN (SELECT code FROM hair_systems)")
-    .all<{ code: string }>();
-  const known = new Set(results.map((row) => row.code));
-  const seen = new Set<string>();
-  const fields = items.flatMap((item, index) => {
-    const wrong = !known.has(item.code) || seen.has(item.code);
-    seen.add(item.code);
-    return wrong ? [`items.${String(index)}.code`] : [];
-  });
-  if (fields.length > 0) return refusal("invalid_request", fields);
-
-  const at = input.now.toISOString();
-  const codes = JSON.stringify(items.map((item) => item.code));
-  await db.batch([
-    auditStatement(
-      db,
-      {
-        surface: "ops",
-        actor: input.actor,
-        action: "consumable.usage",
-        subject: { kind: "service", id: `${service.visitType}/${service.tier}` },
-        requestId: input.requestId,
-        detail: Object.fromEntries(items.map((item) => [item.code, item.quantity])),
-      },
-      input.now,
-    ),
-    db
-      .prepare(
-        `DELETE FROM consumable_usage
-         WHERE visit_type = ?1 AND tier = ?2 AND consumable_code NOT IN (SELECT value FROM json_each(?3))`,
-      )
-      .bind(service.visitType, service.tier, codes),
-    ...items.map((item) =>
-      db
-        .prepare(
-          `INSERT INTO consumable_usage (visit_type, tier, consumable_code, quantity, set_by, set_at)
-           VALUES (?1, ?2, ?3, ?4, ?5, ?6)
-           ON CONFLICT (visit_type, tier, consumable_code) DO UPDATE SET
-             quantity = excluded.quantity, set_by = excluded.set_by, set_at = excluded.set_at`,
-        )
-        .bind(service.visitType, service.tier, item.code, item.quantity, input.actor.id, at),
-    ),
-  ]);
-  return { ok: true };
-}
-
-/** A consumable as the technician's step offers it: its words, its unit, and what this job's service expects. */
-interface Offered {
-  readonly code: string;
-  readonly name: string;
-  readonly unit: string;
-  /** How many the service is expected to use; nought for one it lists no use for. */
-  readonly expected: number;
-  /** How many the technician's kit holds, by its ledger; below nought where more was used than it held. */
-  readonly in_kit: number;
-}
-
-/**
- * Every consumable the technician may record on a job, those its service
- * expects first, each with the quantity its stepper starts at. Nothing
- * retired by the job's day is offered, and no hair system: the piece step takes the one fitted.
- */
-export async function offeredForJob(
-  db: D1Database,
-  service: Service,
-  job: { readonly today: string; readonly kit: string },
-): Promise<Offered[]> {
-  const { results } = await db
-    .prepare(
-      `SELECT c.code, c.name, c.unit, COALESCE(u.quantity, 0) AS expected,
-         COALESCE((SELECT b.quantity FROM stock_balances b WHERE b.consumable_code = c.code AND b.place = ?4), 0) AS in_kit
-       FROM consumables c
-       LEFT JOIN consumable_usage u ON u.consumable_code = c.code AND u.visit_type = ?1 AND u.tier = ?2
-       WHERE (c.retired_date IS NULL OR c.retired_date > ?3) AND c.code NOT IN (SELECT code FROM hair_systems)
-       ORDER BY expected = 0, c.name COLLATE NOCASE`,
-    )
-    .bind(service.visitType, service.tier, job.today, job.kit)
-    .all<Offered>();
-  return results;
 }

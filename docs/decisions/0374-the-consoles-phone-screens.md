@@ -1,4 +1,4 @@
-# 0372. The console's phone screens
+# 0374. The console's phone screens
 
 - Status: accepted, on the owner's rulings of 7 December 2026 (the UI polish pass)
 - Date: 2026-12-07

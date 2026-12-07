@@ -29,7 +29,15 @@ const BOOK = {
     { consumable_code: "hs-1", name: "Essential 8×10", count_class: "weekly", set: false, hair_system: true },
   ],
 };
-const PIECE = { consumable_code: "hs-1", name: "Essential 8×10", labelled: false, unknown_labels: [] };
+const PIECE = {
+  consumable_code: "hs-1",
+  name: "Essential 8×10",
+  unit: "piece",
+  sku: "piece",
+  sku_size: 1,
+  labelled: false,
+  unknown_labels: [],
+};
 
 let page: HTMLDivElement;
 let root: Root;
@@ -89,6 +97,8 @@ beforeEach(() => {
               consumable_code: PIECE.consumable_code,
               name: PIECE.name,
               unit: "piece",
+              sku: "piece",
+              sku_size: 1,
               held: 2,
               counted: 1,
               recounted: 1,

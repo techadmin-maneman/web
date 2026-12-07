@@ -104,7 +104,7 @@ export function PlanLineSteps({ line, onAnswer }: { line: Line; onAnswer: (answe
   return (
     <>
       <div className={form.fields}>
-        <Field label={copy.quantity(line.name)}>
+        <Field label={copy.quantity(line.name, line.sku)}>
           {(control) => (
             <TextInput
               {...control}

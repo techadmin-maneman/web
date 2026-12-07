@@ -39,7 +39,7 @@ beforeEach(async () => {
   )
     .bind(at)
     .run();
-  await job.opsPost("/api/consumables", { name: "Solvent", unit: "ml", unit_cost: 50 });
+  await job.opsPost("/api/consumables", { name: "Solvent", unit: "ml", sku_cost: 50 });
   const added = await job.opsPost("/api/suppliers", {
     name: "Kesh Supplies",
     gstin: null,
@@ -83,6 +83,28 @@ describe("the supply plan", () => {
       expect.objectContaining({ kind: "transfer", from: "National warehouse", to: "Gurgaon stockroom", proposed: 5 }),
       expect.objectContaining({ kind: "order", supplier: "Kesh Supplies", proposed: 24 }),
     ]);
+  });
+
+  it("lends, sends and orders in whole SKUs, counting those on order, and approves in them", async () => {
+    await env.DB.prepare("UPDATE consumables SET sku = 'bottle', sku_size = 4 WHERE code = 'solvent'").run();
+    // Gurgaon is 15 ml short, 4 bottles: Delhi spares 5 ml, 1 bottle; the warehouse's 5 ml, 1 more; 2 are ordered.
+    await draftPlan(env.DB, "run-1", NOW, 7);
+    const [loan, send, order] = (await plan()).lines;
+    expect(loan).toMatchObject({ kind: "transfer", from: "Delhi stockroom", proposed: 1, sku: "bottle", sku_size: 4 });
+    expect(send).toMatchObject({ kind: "transfer", from: "National warehouse", proposed: 1, need: 10, safety: 5 });
+    expect(order).toMatchObject({ kind: "order", proposed: 24, usable: 1 });
+
+    await job.opsPost(`/api/supply-plan/lines/${loan?.id ?? ""}/approve`, { quantity: 1 });
+    expect(await env.DB.prepare("SELECT quantity FROM stock_transfers").first<number>("quantity")).toBe(4);
+    const ordered = await job.opsPost(`/api/supply-plan/lines/${order?.id ?? ""}/approve`, { quantity: 24 });
+    expect((await ordered.json<Plan>()).lines.find((line) => line.id === order?.id)).toMatchObject({ quantity: 24 });
+    const line = env.DB.prepare("SELECT quantity, sku_size FROM po_lines");
+    expect(await line.first()).toEqual({ quantity: 24, sku_size: 4 });
+
+    // Once approved, the 96 ml on order cover what is still short.
+    await env.DB.prepare("UPDATE purchase_orders SET state = 'approved'").run();
+    await draftPlan(env.DB, "run-1", NOW, 7);
+    expect((await plan()).lines.filter((each) => each.kind === "order" && each.state === "proposed")).toEqual([]);
   });
 
   it("sends an approved loan and drafts an approved order, once each, and keeps why a line was rejected", async () => {

@@ -1,6 +1,7 @@
 // Suppliers (docs/decisions/0165-suppliers.md): who we buy stock from, on what terms, and for each stock code they
-// supply their code, price, pack, minimum order and the lead time they promise. Each change is written with its audit
-// entry in one batch. A supplier is retired, never deleted, since orders and bills will name it.
+// supply their code, price, GST, pack, minimum order and the lead time they promise, its price and amounts per SKU
+// (docs/decisions/0372-skus-and-supplier-gst.md). Each change is written with its audit entry in one batch. A supplier
+// is retired, never deleted, since orders and bills will name it.
 
 import { auditStatement, type AuditAction, type Written, opsEntry } from "../platform/audit.ts";
 import { type Refusal, refusal } from "../../lib/refusal.ts";
@@ -8,8 +9,10 @@ import { type Refusal, refusal } from "../../lib/refusal.ts";
 export interface SupplierItem {
   readonly code: string;
   readonly theirCode: string | null;
-  /** In the supplier's currency, in its smallest unit. */
+  /** One SKU's price before GST, in the supplier's currency, in its smallest unit. */
   readonly unitPrice: number;
+  /** The GST charged on it; nought for none. */
+  readonly gstPercent: number;
   readonly packSize: number;
   readonly minimumOrder: number;
   readonly leadTimeDays: number;
@@ -52,6 +55,7 @@ type ItemRow = {
   consumable_code: string;
   their_code: string | null;
   unit_price: number;
+  gst_percent: number;
   pack_size: number;
   minimum_order: number;
   lead_time_days: number;
@@ -60,7 +64,8 @@ type ItemRow = {
 const SUPPLIER_COLUMNS = `id, name, gstin, country, currency, contact_name, contact_phone, contact_email,
   payment_terms_days, warranty_days, retired_at`;
 
-const ITEM_COLUMNS = "supplier_id, consumable_code, their_code, unit_price, pack_size, minimum_order, lead_time_days";
+const ITEM_COLUMNS =
+  "supplier_id, consumable_code, their_code, unit_price, pack_size, minimum_order, lead_time_days, gst_percent";
 
 /** Every supplier, by name, each with what it supplies. */
 export async function allSuppliers(db: D1Database): Promise<Supplier[]> {
@@ -86,6 +91,7 @@ export async function allSuppliers(db: D1Database): Promise<Supplier[]> {
         code: item.consumable_code,
         theirCode: item.their_code,
         unitPrice: item.unit_price,
+        gstPercent: item.gst_percent,
         packSize: item.pack_size,
         minimumOrder: item.minimum_order,
         leadTimeDays: item.lead_time_days,
@@ -181,7 +187,11 @@ export async function setSupplierItem(
   const known = await db.prepare("SELECT 1 FROM consumables WHERE code = ?1").bind(set.code).first();
   if (known === null) return refusal("invalid_request", ["consumable_code"]);
   const action = set.item === null ? "supplier.item_remove" : "supplier.item_set";
-  const audit = auditStatement(db, entry(written, action, set.supplierId, { consumable: set.code }), written.now);
+  const detail = {
+    consumable: set.code,
+    ...(set.item === null ? {} : { unit_price: set.item.unitPrice, gst_percent: set.item.gstPercent }),
+  };
+  const audit = auditStatement(db, entry(written, action, set.supplierId, detail), written.now);
   if (set.item === null) {
     await db.batch([
       audit,
@@ -196,10 +206,10 @@ export async function setSupplierItem(
     audit,
     db
       .prepare(
-        `INSERT INTO supplier_items (${ITEM_COLUMNS}, updated_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
+        `INSERT INTO supplier_items (${ITEM_COLUMNS}, updated_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)
          ON CONFLICT (supplier_id, consumable_code) DO UPDATE SET their_code = excluded.their_code,
            unit_price = excluded.unit_price, pack_size = excluded.pack_size, minimum_order = excluded.minimum_order,
-           lead_time_days = excluded.lead_time_days, updated_at = excluded.updated_at`,
+           lead_time_days = excluded.lead_time_days, gst_percent = excluded.gst_percent, updated_at = excluded.updated_at`,
       )
       .bind(
         set.supplierId,
@@ -209,6 +219,7 @@ export async function setSupplierItem(
         item.packSize,
         item.minimumOrder,
         item.leadTimeDays,
+        item.gstPercent,
         written.now.toISOString(),
       ),
   ]);

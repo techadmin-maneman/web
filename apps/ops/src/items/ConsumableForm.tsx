@@ -1,6 +1,6 @@
-// Adding a consumable: its name, unit, cost, the levels each kind of place is low at, and its shelf life
-// (docs/decisions/0087-consumables-and-stock.md, 0157-lots-and-expiry.md). Every box holds text, so an empty level is
-// no level, never a nought. Once added, each changes where it reads in its record.
+// Adding a consumable: its name, SKU, what one holds in which unit, what one costs, the levels each kind of place is
+// low at, and its shelf life (docs/decisions/0372-skus-and-supplier-gst.md, 0157-lots-and-expiry.md). Every box holds
+// text, so an empty level is no level, never a nought. Once added, each changes where it reads in its record.
 
 import { Field, TextInput } from "@maneman/ui/Field";
 import { paiseFromRupees, rupees } from "@maneman/web-kit/money";
@@ -10,6 +10,7 @@ import { AddForm } from "@maneman/ui/AddForm";
 import { figureOrNone } from "@maneman/ui/RecordRows";
 import form from "@maneman/ui/forms.module.css";
 import { settings } from "../content/settings.ts";
+import { CONSUMABLE_BOUNDS } from "@rules/config/consumables.ts";
 import { itemsApi } from "./items-api.ts";
 
 const copy = settings.consumables;
@@ -17,6 +18,8 @@ const formWords = copy.form;
 
 interface Draft {
   readonly name: string;
+  readonly sku: string;
+  readonly size: string;
   readonly unit: string;
   readonly cost: string;
   readonly kit: string;
@@ -25,7 +28,7 @@ interface Draft {
   readonly shelf: string;
 }
 
-const BLANK: Draft = { name: "", unit: "", cost: "", kit: "", store: "", central: "", shelf: "" };
+const BLANK: Draft = { name: "", sku: "", size: "", unit: "", cost: "", kit: "", store: "", central: "", shelf: "" };
 
 /** A box of the form, by the field it fills and the name the API refuses it by. */
 function ConsumableEntry(props: {
@@ -55,12 +58,34 @@ function ConsumableEntry(props: {
   );
 }
 
+const FIGURE_BOX = { width: "figure", numeric: true, maxLength: 6 } as const;
+
+/** What it is, what one holds and what one costs, each field with its box. */
+const NAMED = [
+  ["name", { box: "name", width: "area", maxLength: 60 }],
+  ["sku", { box: "sku", width: "area", maxLength: 20 }],
+  ["size", { box: "sku_size", ...FIGURE_BOX }],
+  ["unit", { box: "unit", width: "figure", maxLength: 20 }],
+  ["cost", { box: "sku_cost", width: "amount", numeric: true, maxLength: 10 }],
+] as const;
+
 const LEVELS = [
   ["kit", "reorder_kit"],
   ["store", "reorder_store"],
   ["central", "reorder_central"],
-  ["shelf", "shelf_life_days"],
 ] as const;
+
+const FIGURES = [...LEVELS, ["shelf", "shelf_life_days"]] as const;
+
+/** Whether a figure typed is a size the API takes. */
+export const isSize = (size: number | null | undefined): size is number =>
+  typeof size === "number" && size >= 1 && size <= CONSUMABLE_BOUNDS.maxSkuSize;
+
+/** The box whose figure is not one the API takes; null where every one is. */
+function unwhole(draft: Draft): string | null {
+  if (!isSize(figureOrNone(draft.size))) return "sku_size";
+  return FIGURES.find(([field]) => figureOrNone(draft[field]) === undefined)?.[1] ?? null;
+}
 
 export function AddConsumable(props: {
   readonly maxUnitCost: number;
@@ -72,20 +97,22 @@ export function AddConsumable(props: {
     setDraft({ ...draft, [field]: text });
   };
   const figure = (text: string) => figureOrNone(text) ?? null;
-  const unwhole = LEVELS.find(([field]) => figureOrNone(draft[field]) === undefined);
+  const refused = unwhole(draft);
   return (
     <AddForm
       title={formWords.addTitle}
       words={formWords}
-      errors={{ ...copy.errors, unit_cost: copy.unitCostUpTo(rupees(props.maxUnitCost)) }}
-      boxes={["name", "unit", "unit_cost", ...LEVELS.map(([, box]) => box)]}
+      errors={{ ...copy.errors, sku_size: copy.wholeSize, sku_cost: copy.costUpTo(rupees(props.maxUnitCost)) }}
+      boxes={["name", "sku", "sku_size", "unit", "sku_cost", ...FIGURES.map(([, box]) => box)]}
       send={() =>
-        unwhole !== undefined
-          ? Promise.resolve({ ok: false as const, code: "invalid_request", fields: [unwhole[1]] })
+        refused !== null
+          ? Promise.resolve({ ok: false as const, code: "invalid_request", fields: [refused] })
           : itemsApi.addConsumable({
               name: draft.name.trim(),
+              sku: draft.sku.trim(),
+              sku_size: Number(draft.size),
               unit: draft.unit.trim(),
-              unit_cost: paiseFromRupees(draft.cost),
+              sku_cost: paiseFromRupees(draft.cost),
               reorder_kit: figure(draft.kit),
               reorder_store: figure(draft.store),
               reorder_central: figure(draft.central),
@@ -96,45 +123,34 @@ export function AddConsumable(props: {
       onCancel={props.onCancel}
     >
       <div className={form.fields}>
-        <ConsumableEntry
-          label={formWords.name}
-          box="name"
-          width="area"
-          maxLength={60}
-          value={draft.name}
-          onChange={edit("name")}
-        />
-        <ConsumableEntry
-          label={formWords.unit}
-          box="unit"
-          width="figure"
-          maxLength={20}
-          value={draft.unit}
-          onChange={edit("unit")}
-        />
-        <ConsumableEntry
-          label={formWords.cost}
-          box="unit_cost"
-          width="amount"
-          numeric
-          maxLength={10}
-          value={draft.cost}
-          onChange={edit("cost")}
-        />
+        {NAMED.map(([field, entry]) => (
+          <ConsumableEntry
+            key={field}
+            label={formWords[field]}
+            {...entry}
+            value={draft[field]}
+            onChange={edit(field)}
+          />
+        ))}
       </div>
       <div className={form.fields}>
         {LEVELS.map(([field, box]) => (
           <ConsumableEntry
             key={field}
-            label={formWords[field]}
+            label={formWords[field](draft.unit.trim())}
             box={box}
-            width="figure"
-            numeric
-            maxLength={6}
+            {...FIGURE_BOX}
             value={draft[field]}
             onChange={edit(field)}
           />
         ))}
+        <ConsumableEntry
+          label={formWords.shelf}
+          box="shelf_life_days"
+          {...FIGURE_BOX}
+          value={draft.shelf}
+          onChange={edit("shelf")}
+        />
       </div>
     </AddForm>
   );

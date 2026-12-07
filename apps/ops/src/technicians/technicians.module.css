@@ -1,5 +1,5 @@
 /*
- * The roster, across the page's width: one 34 px row a technician, with Leave where the board draws Skill (its columns
+ * The roster, across the page's width: one row a technician, with Leave where the board draws Skill (its columns
  * in ./technicians-screen.module.css). A technician's own page puts their details over their tabs, as a client's page
  * does. A revoke stays quiet until it is asked for, since it ends a session and makes the phone drop its cached jobs.
  */

@@ -105,7 +105,7 @@ this map, or when the map names something that no longer exists.
 - **Database work** (`src/domain/inventory/`): `stock`, `kit-requests` (a technician's ask for what the kit is short of), `stock-places`, `stock-lots`, `stock-units`, `stock-transit`,
   `stock-view`, `stock-photos`, `stock-match`, `stock-risks`, `stock-usage`, `stock-quality`, `stock-watch`,
   `stock-gap`, `low-stock`, `pieces`, `piece-use`, `made-labels` (the label a piece fitted with none is recorded under), `piece-failures`, `piece-returns`, `returned-pieces`, `kit`, `kit-check`, `kit-week`,
-  `cycle-counts`, `count-tasks`, `count-labels`, `recalls`, `recall-notice`, `consumables`, `hair-systems`,
+  `cycle-counts`, `count-tasks`, `count-labels`, `recalls`, `recall-notice`, `consumables`, `expected-use`, `hair-systems`,
   `hair-system-names`
 - **Rules** (`src/policy/`): `stock`
 - **Data** (`src/config/`): `consumables`
@@ -122,8 +122,8 @@ this map, or when the map names something that no longer exists.
 - **Database work** (`src/domain/purchasing/`): `suppliers`, `purchase-orders`, `letterhead`, `receipts`, `qc-points` (the checks on a hair system that arrives), `supplier-claims`,
   `supplier-scorecard`, `custom-orders`, `custom-order-po`, `forecast`, `forecast-layers`, `forecast-accuracy`,
   `supply-plan`, `supply-plan-lines`, `lead-horizon` (lead times past the forecast), `demand-events`, `stock-demand`, `kit-shortfalls` (each kit short for its technician's allotted visits)
-- **Routes** (`src/routes/`): `ops/suppliers`, `ops/purchasing`, `ops/purchasing.receipts`, `ops/purchasing.claims`,
-  `ops/purchasing.photos`, `ops/purchasing.scorecard`, `ops/custom-orders`, `client/custom-orders`,
+- **Routes** (`src/routes/`): `ops/suppliers`, `ops/purchasing`, `ops/purchasing.schemas`, `ops/purchasing.receipts`,
+  `ops/purchasing.claims`, `ops/purchasing.photos`, `ops/purchasing.scorecard`, `ops/custom-orders`, `client/custom-orders`,
   `ops/stock-forecast`, `ops/supply-plan`, `ops/demand-events`
 - **Screens:** `apps/ops/src/purchasing/`, `apps/ops/src/suppliers/`, `apps/ops/src/supply-plan/`
 - **Tests:** `test/worker/ops/`, `e2e/ops/purchasing.e2e.ts`, `e2e/ops/supply-plan.e2e.ts`

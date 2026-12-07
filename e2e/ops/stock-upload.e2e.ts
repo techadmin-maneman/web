@@ -42,8 +42,8 @@ test("downloads a template of each place in use and each item, with what each ho
   expect(download.suggestedFilename()).toBe(words.templateName);
   const lines = (await readFile(await download.path(), "utf8")).trimEnd().split("\n");
   expect(lines[0]).toBe(TEMPLATE_HEAD);
-  expect(lines).toContain(",central,National warehouse,tape_strips,Tape strips,strip,120,,,,,");
-  expect(lines).toContain(`,${IMRAN},Imran Qureshi,solvent,Solvent,ml,150,,,,,`);
+  expect(lines).toContain(",central,National warehouse,tape_strips,Tape strips,Strip,120 strips,,,,,,");
+  expect(lines).toContain(`,${IMRAN},Imran Qureshi,solvent,Solvent,"Bottle, 100 ml",1 bottle + 50 ml,,,,,,`);
   // Sameer's kit is no longer in use, so it is left out.
   expect(lines.filter((line) => line.includes("Sameer"))).toEqual([]);
 });

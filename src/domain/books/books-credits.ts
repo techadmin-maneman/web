@@ -1,11 +1,12 @@
 // Claims credited, as vendor credits in Zoho Books (docs/decisions/0171-vendor-credits.md), a step of the Books sync
 // (./books-sync.ts) after bills: each claim a supplier settled as a credit becomes a vendor credit on its vendor, of
-// the amount credited, on the account its receipt's bill line used. It waits for that bill, so the credit sits beside
-// it; Books applies it to the bill, or to the next, when ops pay. Looked for by our claim's ID before one is made.
+// the amount credited and its GST, on the account its receipt's bill line used. It waits for that bill, so the credit
+// sits beside it; Books applies it to the bill, or to the next, when ops pay. Looked for by our claim's ID before one
+// is made.
 
 import { MICRO_PER_RUPEE } from "../../config/currencies.ts";
 import { indiaDate } from "../../lib/india-time.ts";
-import type { BillAccounts } from "./books-bills.ts";
+import { supplierGst, type BillAccounts } from "./books-bills.ts";
 import { closeFailures, tellFailure, type Pass } from "./books-pass.ts";
 
 /** How many claims one pass credits at most; the next pass takes the rest. */
@@ -37,6 +38,9 @@ type CreditRow = {
   rate_micro: number;
   currency: string;
   vendor_id: string | null;
+  gstin: string | null;
+  country: string;
+  gst_percent: number;
   hair_system: number;
 };
 
@@ -46,17 +50,18 @@ export async function creditClaim(pass: Pass, claimId: string, accounts: BillAcc
     .prepare(
       `SELECT k.number, o.number AS order_number, c.name, k.credit_amount, k.decided_at,
          COALESCE(r.rate_micro, r.rupee_rate * 10000) AS rate_micro, o.currency,
-         s.books_vendor_id AS vendor_id,
+         s.books_vendor_id AS vendor_id, s.gstin, s.country, p.gst_percent,
          EXISTS (SELECT 1 FROM hair_systems h WHERE h.code = k.consumable_code) AS hair_system
        FROM supplier_claims k JOIN consumables c ON c.code = k.consumable_code
          JOIN receipt_lines l ON l.id = k.receipt_line_id JOIN receipts r ON r.id = l.receipt_id
-         JOIN purchase_orders o ON o.id = r.po_id JOIN suppliers s ON s.id = k.supplier_id
+         JOIN po_lines p ON p.id = l.po_line_id JOIN purchase_orders o ON o.id = r.po_id JOIN suppliers s ON s.id = k.supplier_id
        WHERE k.id = ?1`,
     )
     .bind(claimId)
     .first<CreditRow>();
   const vendorId = claim?.vendor_id ?? null;
   if (claim === null || vendorId === null) return false;
+  const gst = supplierGst(claim, pass.options.gst);
   const number = `CL-${String(claim.number).padStart(4, "0")}`;
   const order = `PO-${String(claim.order_number).padStart(4, "0")}`;
   const record = {
@@ -83,8 +88,10 @@ export async function creditClaim(pass: Pass, claimId: string, accounts: BillAcc
             accountId: claim.hair_system === 1 ? accounts.hairSystems : accounts.consumables,
             unitPrice: claim.credit_amount,
             quantity: 1,
+            tax: gst === null ? null : { percent: claim.gst_percent, intraState: gst.intraState },
           },
         ],
+        supply: gst?.supply ?? null,
       }));
     await pass.db
       .prepare("UPDATE supplier_claims SET books_credit_id = ?2 WHERE id = ?1")

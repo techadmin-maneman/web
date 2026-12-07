@@ -23,7 +23,16 @@ import {
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { fieldDigits, formatMobileField, mobileDigits, typedDigits } from "../../../packages/web-kit/mobile.ts";
-import { distance, quantity } from "../../../packages/web-kit/figures.ts";
+import {
+  amountOf,
+  distance,
+  inSkus,
+  pluralOf,
+  quantity,
+  sizedName,
+  skuName,
+  skusFor,
+} from "../../../packages/web-kit/figures.ts";
 import { areaWhole, dotsKept, dotted, keptWhole, plainSpaces } from "../../../packages/web-kit/kept-whole.ts";
 import { roundRupees, rupees } from "../../../packages/web-kit/money.ts";
 import {
@@ -40,6 +49,38 @@ describe("web-kit figures", () => {
     expect(quantity(1234.56)).toBe("1,234.6");
     expect(quantity(100000)).toBe("1,00,000");
     expect(quantity(3)).toBe("3");
+  });
+
+  it("takes a plural only for a thing counted", () => {
+    expect(["bottle", "box", "pouch", "ml", ""].map(pluralOf)).toEqual(["bottles", "boxes", "pouches", "ml", ""]);
+    expect([amountOf(1, "box"), amountOf(0, "strip"), amountOf(5, "ml")]).toEqual(["1 box", "0 strips", "5 ml"]);
+  });
+
+  const BOTTLE = { unit: "ml", sku: "bottle", sku_size: 250 };
+  const STRIP = { unit: "strip", sku: "strip", sku_size: 1 };
+
+  it("says an amount in whole SKUs and what is over, and less than one in its unit", () => {
+    expect([0, 60, 250, 810, 500].map((amount) => inSkus(amount, BOTTLE))).toEqual([
+      "0 bottles",
+      "60 ml",
+      "1 bottle",
+      "3 bottles + 60 ml",
+      "2 bottles",
+    ]);
+    expect([-20, -250, -270].map((amount) => inSkus(amount, BOTTLE))).toEqual(["-20 ml", "-1 bottle", "-270 ml"]);
+    expect([1, 12].map((amount) => inSkus(amount, STRIP))).toEqual(["1 strip", "12 strips"]);
+  });
+
+  it("takes as many SKUs as cover an amount", () => {
+    expect([0, 1, 250, 251].map((amount) => skusFor(amount, BOTTLE))).toEqual([0, 1, 1, 2]);
+  });
+
+  it("names a SKU by what it holds, unless it holds one", () => {
+    expect([skuName(BOTTLE), skuName(STRIP)]).toEqual(["Bottle, 250 ml", "Strip"]);
+    expect([sizedName("Solvent", BOTTLE), sizedName("Tape strips", STRIP)]).toEqual([
+      "Solvent (250 ml)",
+      "Tape strips",
+    ]);
   });
 
   it("says a distance in metres under a kilometre, else in kilometres", () => {

@@ -1,13 +1,14 @@
-// What each place holds of each item, and each item's unit, looked up by key rather than searched for: the stock
+// What each place holds of each item, and each item's SKU, looked up by key rather than searched for: the stock
 // table asks once a cell, and a list of every holding read once a cell grows with places times items.
 
+import type { Sku } from "@maneman/web-kit/figures";
 import type { Stock } from "../api.ts";
 
 type Holding = Stock["holdings"][number];
 
 interface Index {
   readonly holdings: ReadonlyMap<string, Holding>;
-  readonly units: ReadonlyMap<string, string>;
+  readonly items: ReadonlyMap<string, Stock["consumables"][number]>;
 }
 
 /** Each answer's index, made the first time it is asked and let go with the answer. */
@@ -20,7 +21,7 @@ function indexOf(stock: Stock): Index {
   if (known !== undefined) return known;
   const index = {
     holdings: new Map(stock.holdings.map((each) => [keyOf(each.consumable_code, each.place_id), each])),
-    units: new Map(stock.consumables.map((each) => [each.code, each.unit])),
+    items: new Map(stock.consumables.map((each) => [each.code, each])),
   };
   indexes.set(stock, index);
   return index;
@@ -30,5 +31,7 @@ function indexOf(stock: Stock): Index {
 export const holdingOf = (stock: Stock, code: string, place: string): Holding | undefined =>
   indexOf(stock).holdings.get(keyOf(code, place));
 
-/** The unit an item is counted in; "" for an item the answer does not name. */
-export const unitOf = (stock: Stock, code: string): string => indexOf(stock).units.get(code) ?? "";
+const UNNAMED: Sku = { unit: "", sku: "", sku_size: 1 };
+
+/** An item's unit and SKU; none for an item the answer does not name. */
+export const skuOf = (stock: Stock, code: string): Sku => indexOf(stock).items.get(code) ?? UNNAMED;

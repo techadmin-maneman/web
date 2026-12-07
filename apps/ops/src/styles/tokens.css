@@ -51,7 +51,7 @@
   /* What a drawer or a dialog dims the page with: the paper's veil would barely darken the dark canvas. */
   --console-dark-scrim: rgba(5, 8, 15, 0.6);
 
-  --ops-row: 34px; /* a table row: dense but not cramped */
+  --ops-row: 34px; /* a list's row: dense but not cramped */
   --ops-figure: 76px; /* a column of figures, right aligned */
   --ops-panel: 484px; /* a panel the boards draw on its own, such as the launch confirmation */
   --ops-list: none; /* a page's width: the frame's own, so a wide screen holds more, not more margin */
@@ -94,7 +94,7 @@
 
   /* The shared parts' room, as the console draws them. */
   --drawer-width: var(--ops-panel);
-  --table-row-height: var(--ops-row);
+  --table-row-height: var(--sp-40); /* room for a row's buttons */
   /* A table's columns by what each holds (packages/ui/Table.tsx's ColumnWidth). */
   --table-column-count: var(--ops-column-narrow);
   --table-column-short: var(--ops-column);

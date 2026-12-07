@@ -64,10 +64,10 @@ const WINDOWS = {
  */
 function consumables(now: string): string[] {
   const kept = [
-    ["tape_strips", "Tape strips", "strip", 1200, 5, 50, 4],
-    ["bonding_glue", "Bonding glue", "ml", 90, 20, 200, 3],
-    ["solvent", "Solvent", "ml", 50, 50, 500, 10],
-    ["shampoo_sachet", "Shampoo sachet", "sachet", 800, 2, 20, 0],
+    ["tape_strips", "Tape strips", "strip", 1200, 5, 50, 4, "strip", 1],
+    ["bonding_glue", "Bonding glue", "ml", 90, 20, 200, 3, "bottle", 100],
+    ["solvent", "Solvent", "ml", 50, 50, 500, 10, "bottle", 250],
+    ["shampoo_sachet", "Shampoo sachet", "sachet", 800, 2, 20, 0, "sachet", 1],
   ] as const;
   // Four times the store's level delivered, and three times the kit's level moved into the technician's kit.
   const moved = kept.flatMap(([code, , , , kit, central]) => [
@@ -98,8 +98,8 @@ function consumables(now: string): string[] {
     ),
   ]);
   return [
-    `INSERT OR IGNORE INTO consumables (code, name, unit, unit_cost, reorder_kit, reorder_central, created_at,
-       updated_at) VALUES ${kept.map(([code, name, unit, cost, kit, central]) => sqlRow(code, name, unit, cost, kit, central, now, now)).join(", ")};`,
+    `INSERT OR IGNORE INTO consumables (code, name, unit, unit_cost, reorder_kit, reorder_central, sku, sku_size,
+       created_at, updated_at) VALUES ${kept.map(([code, name, unit, cost, kit, central, , sku, size]) => sqlRow(code, name, unit, cost, kit, central, sku, size, now, now)).join(", ")};`,
     `INSERT OR IGNORE INTO consumable_usage (visit_type, tier, consumable_code, quantity, set_by, set_at) VALUES
        ${kept.flatMap(([code, , , , , , expected]) => (expected > 0 ? [sqlRow("service", "standard", code, expected, "seed", now)] : [])).join(", ")};`,
     `INSERT OR IGNORE INTO stock_movements (id, consumable_code, location, technician_id, quantity, reason, transfer_id,

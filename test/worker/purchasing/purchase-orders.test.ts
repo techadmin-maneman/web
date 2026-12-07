@@ -37,8 +37,8 @@ const firstOrder = async (res: Response) => (await res.json<Orders>()).orders[0]
 beforeEach(async () => {
   await markDatabase();
   job = await working();
-  await job.opsPost("/api/consumables", { name: "Solvent", unit: "ml", unit_cost: 50 });
-  await job.opsPost("/api/consumables", { name: "Tape strips", unit: "strip", unit_cost: 1200 });
+  await job.opsPost("/api/consumables", { name: "Solvent", unit: "ml", sku_cost: 50 });
+  await job.opsPost("/api/consumables", { name: "Tape strips", unit: "strip", sku_cost: 1200 });
   const added = await job.opsPost("/api/suppliers", {
     name: "Kesh Supplies",
     gstin: null,
@@ -85,6 +85,51 @@ describe("drafting an order", () => {
     expect((await fieldsOf(await draft([{ consumable_code: "solvent", quantity: 24 }]))).fields).toEqual([
       "supplier_id",
     ]);
+  });
+});
+
+describe("an order in SKUs, with GST", () => {
+  const ITEM = { consumable_code: "solvent", their_code: null, unit_price: 65_000, lead_time_days: 7 };
+  const listed = () =>
+    job.opsPost(`/api/suppliers/${supplier}/items`, { ...ITEM, pack_size: 1, minimum_order: 1, gst_percent: 18 });
+  const registered = (gstin: string | null) =>
+    job.opsPost(`/api/suppliers/${supplier}`, {
+      name: "Kesh Supplies",
+      gstin,
+      country: "IN",
+      currency: "INR",
+      contact_name: null,
+      contact_phone: null,
+      contact_email: null,
+      payment_terms_days: 15,
+      warranty_days: 0,
+    });
+
+  it("keeps the size and the GST it was drafted at, and its total takes the GST", async () => {
+    await env.DB.prepare("UPDATE consumables SET sku = 'bottle', sku_size = 250 WHERE code = 'solvent'").run();
+    await registered("07AABCK1234M1Z5");
+    await listed();
+    const drafted = await firstOrder(await draft([{ consumable_code: "solvent", quantity: 3 }]));
+    const line = { quantity: 3, sku_size: 250, unit_price: 65_000, gst_percent: 18 };
+    expect(drafted).toMatchObject({ gst: 35_100, total: 230_100, lines: [line] });
+
+    await job.opsPost(`/api/suppliers/${supplier}/items`, { ...ITEM, pack_size: 1, minimum_order: 1, gst_percent: 5 });
+    const { orders } = await (await request(job.ops, "/api/purchase-orders")).json<Orders>();
+    expect(orders[0]).toMatchObject({ total: 230_100, lines: [line] });
+  });
+
+  it("carries no GST from a supplier without a GSTIN", async () => {
+    await listed();
+    const drafted = await firstOrder(await draft([{ consumable_code: "solvent", quantity: 3 }]));
+    expect(drafted).toMatchObject({ gst: 0, total: 195_000, lines: [{ gst_percent: 0 }] });
+  });
+
+  it("needs a second approver where the GST takes it over the amount ops set", async () => {
+    await registered("07AABCK1234M1Z5");
+    await listed();
+    await job.opsPost("/api/settings/po_second_approval_above_rupees", { value: 2000 });
+    const drafted = await firstOrder(await draft([{ consumable_code: "solvent", quantity: 3 }]));
+    expect(drafted).toMatchObject({ needs_second_approval: true });
   });
 });
 

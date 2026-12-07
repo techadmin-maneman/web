@@ -81,9 +81,9 @@ export const PURPOSES: Readonly<Record<string, string>> = {
   suppliers:
     "Each supplier we buy stock from: its terms, currency and warranty, retired rather than deleted (ADR 0165).",
   supplier_items:
-    "What each supplier supplies of a stock code: their code, price in their currency, pack, minimum order and lead time (ADR 0165).",
+    "What each supplier supplies of a stock code: their code, price of one SKU in their currency and its GST, pack, minimum order and lead time (ADR 0165, ADR 0372).",
   consumables:
-    "The consumables ops keep: name, unit, what one costs, the reorder levels, the day it is retired from, and FSM's part for it (ADR 0087).",
+    "The consumables ops keep: name, unit, SKU, what one costs, the reorder levels, the day it is retired from, and FSM's part for it (ADR 0087).",
   hair_systems:
     "Each hair system kept in stock: its product, base size, colour, grey and density, matched exactly to a client's profile; its stock code is a row of `consumables`, counted in pieces (ADR 0156).",
   consumable_shortfalls:

@@ -20,6 +20,8 @@ const DETAIL = {
   consumable_code: "hs-1",
   name: "Essential 8x10",
   unit: "piece",
+  sku: "piece",
+  sku_size: 1,
   reason: "Supplier warned of shedding",
   raised_at: "2026-09-21T06:30:00.000Z",
   closed_at: null,

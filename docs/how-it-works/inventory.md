@@ -6,6 +6,8 @@ Where hair systems and consumables are, how they move, and how more are bought.
 
 Stock is kept in a tree of places: the national warehouse at the top, a hub for a zone, a stockroom in a city, and each technician's kit, every place under one above it (`src/domain/inventory/stock-places.ts`). What each place holds is a ledger of movements, never a figure typed over (`src/domain/inventory/stock.ts`). A delivery brings a lot with the supplier's lot and its expiry, and what leaves a place leaves from the lot that expires soonest (`src/domain/inventory/stock-lots.ts`).
 
+A consumable is kept and used in its unit, such as ml, and bought and sent in its SKU, such as a bottle of 250 ml (`src/domain/inventory/consumables.ts`).
+
 A hair system has a stock code for each product, base size, colour, grey and density (`src/domain/inventory/hair-systems.ts`), and every piece received is a unit with its own label and QR code; each movement moves the units it takes (`src/domain/inventory/stock-units.ts`). Stock sent between places leaves when it is sent and arrives only when the other end scans it in (`src/domain/inventory/stock-transit.ts`).
 
 ## Matching a client to stock
@@ -27,7 +29,7 @@ Each evening the kit check holds each technician's kit against their visits tomo
 
 ## Buying
 
-Suppliers, their terms and their price for each stock code are on the Suppliers page (`src/domain/purchasing/suppliers.ts`). A purchase order is drafted from a supplier's list and approved by an Operations manager, and by a second one above the amount ops set (`src/domain/purchasing/purchase-orders.ts`). A receipt takes what arrived into stock, each piece labelled, at its landed cost in rupees whatever currency the supplier bills in (`src/domain/purchasing/receipts.ts`, `src/config/currencies.ts`). Damage, a failed check or a piece failing inside warranty becomes a claim on the supplier (`src/domain/purchasing/supplier-claims.ts`), and each supplier has a scorecard (`src/domain/purchasing/supplier-scorecard.ts`).
+Suppliers, their terms and their price for each stock code are on the Suppliers page (`src/domain/purchasing/suppliers.ts`). A purchase order is drafted from a supplier's list and approved by an Operations manager, and by a second one above the amount ops set (`src/domain/purchasing/purchase-orders.ts`). A receipt takes what arrived into stock, each piece labelled, at its landed cost in rupees whatever currency the supplier bills in (`src/domain/purchasing/receipts.ts`, `src/config/currencies.ts`). Each receipt becomes a bill in Books, with the supplier's GST (`src/domain/books/books-bills.ts`). Damage, a failed check or a piece failing inside warranty becomes a claim on the supplier (`src/domain/purchasing/supplier-claims.ts`), and each supplier has a scorecard (`src/domain/purchasing/supplier-scorecard.ts`).
 
 ## Planning
 
@@ -42,4 +44,5 @@ Levels, warning days, count periods and tolerances, kit checks, approval amounts
 - [0155, the stock place tree](../decisions/0155-the-stock-place-tree.md) and [0157, lots and expiry](../decisions/0157-lots-and-expiry.md).
 - [0161, pieces as units](../decisions/0161-pieces-as-units.md) and [0173, matching a client to stock](../decisions/0173-matching-a-client-to-stock.md).
 - [0166, purchase orders](../decisions/0166-purchase-orders.md) and [0167, receipts and landed cost](../decisions/0167-receipts-and-landed-cost.md).
+- [0372, SKUs and supplier GST](../decisions/0372-skus-and-supplier-gst.md).
 - [0179, the demand forecast](../decisions/0179-demand-forecast.md) and [0180, the supply plan](../decisions/0180-supply-plan.md).

@@ -1,4 +1,4 @@
-// Dispatch on a phone (docs/decisions/0372-the-consoles-phone-screens.md): the city, the kind of visit and the
+// Dispatch on a phone (docs/decisions/0374-the-consoles-phone-screens.md): the city, the kind of visit and the
 // technician chosen from three lists, the day and the week one technician's visits in a list. Every name is made up.
 
 import type { Page } from "@playwright/test";

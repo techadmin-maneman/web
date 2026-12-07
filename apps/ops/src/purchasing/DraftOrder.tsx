@@ -1,6 +1,6 @@
-// A new purchase order (docs/decisions/0166-purchase-orders.md): a supplier, and lines of what it lists, each at least
-// its minimum, at the price it lists; the total shown before it is drafted. Drafting sends nothing to the supplier: an
-// order goes out only once approved and marked sent.
+// A new purchase order (docs/decisions/0166-purchase-orders.md): a supplier, and lines of what it lists, in SKUs, each
+// at least its minimum, at the price it lists; the total with its GST shown before it is drafted. Drafting sends
+// nothing to the supplier: an order goes out only once approved and marked sent.
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
@@ -8,9 +8,12 @@ import { TextButton } from "@maneman/ui/TextLink";
 import { Field, Select, TextInput } from "@maneman/ui/Field";
 import { Note } from "@maneman/ui/Note";
 import { boxError, type Failure } from "@maneman/web-kit/refusal";
+import { sizedName } from "@maneman/web-kit/figures";
 import { inCurrency } from "@maneman/web-kit/money";
+import { gstOn } from "@rules/config/gst.ts";
 import { useState } from "react";
 import { purchasing as copy } from "../content/purchasing.ts";
+import { notWhole } from "../lib/whole.ts";
 import form from "@maneman/ui/forms.module.css";
 import { classes } from "@maneman/ui/classes";
 import type { Orders } from "./types.ts";
@@ -18,6 +21,7 @@ import styles from "./purchasing.module.css";
 import { FormRefusal, Refusal } from "@maneman/ui/Refusal";
 import { FormActions } from "@maneman/ui/FormActions";
 import { purchasingApi } from "./purchasing-api.ts";
+import { totalWords } from "./order-words.ts";
 
 interface Line {
   readonly code: string;
@@ -28,6 +32,46 @@ const WHOLE = /^\d{1,7}$/;
 
 /** How many times over Settings' cost a supplier's price must be to be questioned. */
 const FAR_ABOVE = 5;
+
+/** How many of a line's SKUs, with its least and its price beneath, and the line's removal. */
+function QuantityBox(props: {
+  label: string;
+  hint: string | undefined;
+  value: string;
+  onChange: (quantity: string) => void;
+  removeLabel: string;
+  onRemove: () => void;
+}) {
+  return (
+    <div className={styles.quantity}>
+      <Field label={props.label} hint={props.hint} className={form.field} error={notWhole(props.value)}>
+        {(control) => (
+          <TextInput
+            {...control}
+            width="figure"
+            inputMode="numeric"
+            maxLength={7}
+            value={props.value}
+            onChange={(event) => {
+              props.onChange(event.target.value);
+            }}
+          />
+        )}
+      </Field>
+      <span className={styles.remove}>
+        <TextButton
+          icon={ACTION_ICONS.trash}
+          compact
+          tone="danger"
+          aria-label={props.removeLabel}
+          onClick={props.onRemove}
+        >
+          {copy.draft.remove}
+        </TextButton>
+      </span>
+    </div>
+  );
+}
 
 function LineBoxes(props: {
   line: Line;
@@ -40,15 +84,18 @@ function LineBoxes(props: {
   const { line, items, currency, consumable } = props;
   const item = items.find((each) => each.consumable_code === line.code);
   const listed = consumable(line.code);
-  const unit = listed?.unit ?? "";
-  const named = (code: string) => consumable(code)?.name ?? code;
+  const sku = listed?.sku ?? "";
+  const named = (code: string) => {
+    const each = consumable(code);
+    return each === undefined ? code : sizedName(each.name, each);
+  };
   const times =
-    item === undefined || listed === undefined || listed.unit_cost === 0 ? 0 : item.unit_price / listed.unit_cost;
+    item === undefined || listed === undefined || listed.sku_cost === 0 ? 0 : item.unit_price / listed.sku_cost;
   const questioned = currency === "INR" && times >= FAR_ABOVE && item !== undefined && listed !== undefined;
   const minimum =
     item === undefined
       ? undefined
-      : copy.draft.minimum(item.minimum_order, item.pack_size, unit, inCurrency(item.unit_price, currency));
+      : copy.draft.minimum(item.minimum_order, item.pack_size, sku, inCurrency(item.unit_price, currency));
   return (
     <div className={classes(form.fields, styles.line)}>
       <Field label={copy.draft.item} className={form.field}>
@@ -69,37 +116,24 @@ function LineBoxes(props: {
           </Select>
         )}
       </Field>
-      <Field label={copy.draft.quantity} hint={minimum} className={form.field}>
-        {(control) => (
-          <TextInput
-            {...control}
-            width="figure"
-            inputMode="numeric"
-            maxLength={7}
-            value={line.quantity}
-            onChange={(event) => {
-              props.onLine({ ...line, quantity: event.target.value });
-            }}
-          />
-        )}
-      </Field>
-      <TextButton
-        icon={ACTION_ICONS.trash}
-        compact
-        tone="danger"
-        aria-label={copy.draft.removeLine(named(line.code))}
-        onClick={props.onRemove}
-      >
-        {copy.draft.remove}
-      </TextButton>
+      <QuantityBox
+        label={copy.draft.quantity(sku)}
+        hint={minimum}
+        value={line.quantity}
+        onChange={(quantity) => {
+          props.onLine({ ...line, quantity });
+        }}
+        removeLabel={copy.draft.removeLine(named(line.code))}
+        onRemove={props.onRemove}
+      />
       {questioned && (
         <Refusal
           className={form.error}
           said={copy.draft.farAbove(
             inCurrency(item.unit_price, currency),
-            unit,
+            sku,
             Math.round(times),
-            inCurrency(listed.unit_cost, "INR"),
+            inCurrency(listed.sku_cost, "INR"),
           )}
         />
       )}
@@ -225,6 +259,18 @@ function WhenAndNote(props: {
   );
 }
 
+/** What the lines come to, but one whose quantity is not a figure: before GST, the GST, and both. */
+function OrderTotal({ supplier, lines }: { supplier: Supplier; lines: readonly Line[] }) {
+  const amounts = lines.map((line) => {
+    const item = supplier.items.find((each) => each.consumable_code === line.code);
+    const before = (item?.unit_price ?? 0) * (WHOLE.test(line.quantity.trim()) ? Number(line.quantity) : 0);
+    return { before, gst: gstOn(before, item?.gst_percent ?? 0) };
+  });
+  const before = amounts.reduce((sum, line) => sum + line.before, 0);
+  const gst = amounts.reduce((sum, line) => sum + line.gst, 0);
+  return <Note>{totalWords(before, gst, supplier.currency)}</Note>;
+}
+
 export function DraftOrder({
   orders,
   onDrafted,
@@ -250,8 +296,6 @@ export function DraftOrder({
     setLines(item === undefined ? [] : [{ code: item.consumable_code, quantity: String(item.minimum_order) }]);
   };
   const consumable = (code: string) => orders.consumables.find((each) => each.code === code);
-  const priceOf = (code: string) => supplier.items.find((each) => each.consumable_code === code)?.unit_price ?? 0;
-  const total = lines.reduce((sum, line) => sum + priceOf(line.code) * Number(line.quantity), 0);
   const ready =
     lines.length > 0 && lines.every((line) => WHOLE.test(line.quantity.trim()) && Number(line.quantity) > 0);
   const draft = async () => {
@@ -289,7 +333,7 @@ export function DraftOrder({
         onNote={setNote}
         refused={(box) => boxError(copy.errors, failure, box)}
       />
-      <Note>{copy.draft.total(inCurrency(total, supplier.currency))}</Note>
+      <OrderTotal supplier={supplier} lines={lines} />
       <FormActions>
         <Button icon={ACTION_ICONS.filePlus} variant="primary" size="small" disabled={!ready} onClick={sendDraft}>
           {copy.draft.send}

@@ -7,9 +7,9 @@ import type { Page } from "@playwright/test";
 import { DISMISS } from "../../packages/ui/words.ts";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
-import { answer, fails, IMRAN, json, STOCK, type Answers, type OpsReply } from "./fixtures.ts";
+import { answer, fails, IMRAN, json, STOCK, type OpsReply } from "./fixtures.ts";
+import { NO_DEMAND, open, posted, recording, ROOM, showView, viewTabs, withLot, withRoom } from "./stock-fixtures.ts";
 import { expectNoBoxInATable } from "./no-box-in-a-table.ts";
-import { expectFingerLines } from "./finger-lines.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
 import { stock } from "../../apps/ops/src/content/stock.ts";
 import { stockPlaces } from "../../apps/ops/src/content/stock-places.ts";
@@ -21,28 +21,7 @@ import { activity } from "../../apps/ops/src/content/activity.ts";
 
 const WAREHOUSE = "National warehouse";
 
-/** Nothing booked ahead uses stock. */
-const NO_DEMAND = { days: 28, demand: [], at_risk: [], kits_short: [] };
-
-async function open(page: Page, extra: Answers = {}): Promise<void> {
-  await answer(page, { "GET /api/stock": json(STOCK), "GET /api/stock/demand": json(NO_DEMAND), ...extra });
-  await page.goto("/stock");
-  await expect(page.getByRole("heading", { level: 1, name: stock.title })).toBeVisible();
-}
-
-/** Stock's views, tabs of their own on a desk with the navigation open; one opened by its tab. */
-const viewTabs = (page: Page) => page.getByRole("navigation", { name: stock.title, exact: true });
-const showView = (page: Page, name: string) => viewTabs(page).getByRole("link", { name, exact: true }).click();
-
-const posted = (page: Page, path: string) =>
-  page.waitForRequest((request) => request.url().endsWith(path) && request.method() === "POST");
-
 const onHand = (page: Page) => page.getByRole("region", { name: stock.onHand });
-/** The form that records a movement, opened from the page's head. */
-async function recording(page: Page) {
-  await page.getByRole("button", { name: stock.record.title }).click();
-  return page.getByRole("dialog", { name: stock.record.title });
-}
 
 test("is a section of its own beside the technicians, titled by what it is, on On hand", async ({ page }) => {
   await open(page);
@@ -105,6 +84,8 @@ test("says how many of a place's hair systems are reserved for a client's custom
     code: "hs-natural-9x7",
     name: "Natural 9 x 7",
     unit: "piece",
+    sku: "piece",
+    sku_size: 1,
     retired: false,
     hair_system: true,
     reorder_kit: null,
@@ -205,26 +186,20 @@ test("records a delivery into the store, showing what it holds before and after"
   await expect(form.getByRole("status")).toHaveText(stock.recorded);
 });
 
-test("takes a delivery’s supplier lot and its expiry", async ({ page }) => {
+test("takes a delivery in SKUs, with its supplier lot and its expiry", async ({ page }) => {
   await open(page, { "POST /api/stock/deliveries": json(STOCK) });
   const form = await recording(page);
   await form.getByLabel(stock.record.consumable).selectOption({ label: "Solvent" });
-  await form.getByLabel(stock.record.quantity).fill("500");
+  await form.getByLabel(stock.record.inUnit(stock.record.quantity, "bottles")).fill("5");
+  // A delivery is whole bottles.
+  await expect(form.getByLabel(stock.record.inUnit(stock.record.loose, "ml"))).toHaveCount(0);
   await form.getByLabel(stock.record.lot).fill("SV-2611");
   await form.getByLabel(stock.record.expires).fill("2027-11-30");
   await form.getByRole("button", { name: stock.record.check }).click();
   const sent = posted(page, "/api/stock/deliveries");
   await form.getByRole("button", { name: review.send }).click();
-  expect((await sent).postDataJSON()).toMatchObject({ lot_code: "SV-2611", expires_on: "2027-11-30" });
+  expect((await sent).postDataJSON()).toMatchObject({ quantity: 500, lot_code: "SV-2611", expires_on: "2027-11-30" });
 });
-
-const LOT = { id: "lot-1", lot_code: "TS-0901", expires_on: "2027-10-31", quantity: 120 };
-const withLot = {
-  ...STOCK,
-  holdings: STOCK.holdings.map((holding) =>
-    holding.consumable_code === "tape_strips" && holding.place_id === "central" ? { ...holding, lots: [LOT] } : holding,
-  ),
-};
 
 test("says when the soonest lot a place holds expires, and writes off the lot named", async ({ page }) => {
   await answer(page, {
@@ -258,7 +233,8 @@ test("a transfer shows both places, and says when the store would hold less than
   await form.getByLabel(stock.record.consumable).selectOption({ label: "Solvent" });
   await form.getByLabel(stock.record.from, { exact: true }).selectOption({ label: WAREHOUSE });
   await form.getByLabel(stock.record.to, { exact: true }).selectOption({ label: "Imran Qureshi" });
-  await form.getByLabel(stock.record.quantity).fill("10");
+  await form.getByLabel(stock.record.inUnit(stock.record.quantity, "bottles")).fill("1");
+  await form.getByLabel(stock.record.inUnit(stock.record.loose, "ml")).fill("20");
   await form.getByRole("button", { name: stock.record.check }).click();
   const check = form.getByRole("group", { name: review.title });
   await expect(check).toContainText(stock.confirm.onItsWay("Imran Qureshi"));
@@ -267,14 +243,14 @@ test("a transfer shows both places, and says when the store would hold less than
   // Handed over in person, it arrives at once.
   await form.getByLabel(stock.record.waitForScan).uncheck();
   await form.getByRole("button", { name: stock.record.check }).click();
-  await expect(check).toContainText(`${WAREHOUSE}: -20 ml → -30 ml`);
-  await expect(check).toContainText("Imran Qureshi: 150 ml → 160 ml");
+  await expect(check).toContainText(`${WAREHOUSE}: -20 ml → -140 ml`);
+  await expect(check).toContainText("Imran Qureshi: 1 bottle + 50 ml → 2 bottles + 70 ml");
   await expect(check).toContainText(`${WAREHOUSE} would go below zero`);
   const sent = posted(page, "/api/stock/transfers");
   await check.getByRole("button", { name: review.send }).click();
   expect((await sent).postDataJSON()).toEqual({
     consumable_code: "solvent",
-    quantity: 10,
+    quantity: 120,
     from: "central",
     to: IMRAN,
     wait_for_scan: false,
@@ -317,6 +293,35 @@ test("a count shows the figure it finds, and one that agrees says it records onl
   });
 });
 
+test("counts whole bottles and what is loose in an open one, either alone", async ({ page }) => {
+  await open(page, { "POST /api/stock/counts": json(STOCK) });
+  const form = await recording(page);
+  await form.getByLabel(stock.record.kinds.count).check();
+  await form.getByLabel(stock.record.consumable).selectOption({ label: "Solvent" });
+  await form.getByLabel(stock.record.place).selectOption({ label: "Imran Qureshi" });
+  const bottles = form.getByLabel(stock.record.inUnit(stock.record.counted, "bottles"));
+  const loose = form.getByLabel(stock.record.inUnit(stock.record.loose, "ml"));
+  const check = form.getByRole("button", { name: stock.record.check });
+  await expect(check).toBeDisabled();
+  await bottles.fill("1");
+  await loose.fill("50");
+  await check.click();
+  await expect(form.getByRole("group", { name: review.title })).toContainText(stock.confirm.same);
+
+  await form.getByRole("button", { name: DISMISS.back }).click();
+  await loose.fill("2.5");
+  await expect(check).toBeDisabled();
+  await bottles.fill("");
+  await loose.fill("30");
+  await check.click();
+  await expect(form.getByRole("group", { name: review.title })).toContainText(
+    "Imran Qureshi: 1 bottle + 50 ml → 30 ml",
+  );
+  const sent = posted(page, "/api/stock/counts");
+  await form.getByRole("button", { name: review.send }).click();
+  expect((await sent).postDataJSON()).toMatchObject({ consumable_code: "solvent", place_id: IMRAN, counted: 30 });
+});
+
 test("a loss needs its words, and a refusal names what was wrong", async ({ page }) => {
   await open(page, { "POST /api/stock/write-offs": fails(400, "invalid_request", ["place_id"]) });
   const form = await recording(page);
@@ -336,7 +341,7 @@ test("lists the latest movements, a job’s use under the technician who recorde
   const movements = page.getByRole("region", { name: stock.movements.title });
   const used = movements.getByRole("row").filter({ hasText: stock.movements.reasons.used });
   await expect(used).toContainText("Tape strips");
-  await expect(used).toContainText("-4");
+  await expect(used).toContainText("-4 strips");
   await expect(used.getByRole("cell").last()).toHaveText("Imran Qureshi");
   await expect(movements.getByRole("row").filter({ hasText: stock.movements.reasons.received })).toContainText("+100");
 });
@@ -388,23 +393,6 @@ test("sorts the movements by a column, and narrows them by a list or a search", 
   await movements.getByLabel(opsCopy.tables.search).fill("nothing like it");
   await expect(movements.getByText(opsCopy.tables.none)).toBeVisible();
 });
-
-const ROOM = "e2e00000-0000-4000-8000-0000000000aa";
-const withRoom = {
-  ...STOCK,
-  places: [
-    ...STOCK.places,
-    {
-      id: ROOM,
-      kind: "stockroom",
-      name: "Gurgaon stockroom",
-      parent_id: "central",
-      zone: "NCR",
-      city: "Gurgaon",
-      active: true,
-    },
-  ],
-} satisfies OpsReply<"/api/stock">;
 
 test("adds a stockroom under the warehouse, and closes it again", async ({ page }) => {
   await open(page, { "POST /api/stock/places": json(withRoom), [`POST /api/stock/places/${ROOM}`]: json(STOCK) });
@@ -458,16 +446,20 @@ test("receives a transfer short, saying what was lost on the way", async ({ page
     "POST /api/stock/transfers/{id}/send-back": json(withRoom),
   });
   const panel = page.getByRole("region", { name: stockTransit.title });
+  await expect(panel.getByRole("row").filter({ hasText: "2 bottles" })).toHaveCount(1);
+  await expect(panel.getByRole("row").filter({ hasText: "50 ml" })).toHaveCount(1);
   await panel
     .getByRole("button", { name: stockTransit.receiveLabel("Solvent", "Gurgaon stockroom") })
     .first()
     .click();
-  await panel.getByLabel(`${stockTransit.arrived} (ml)`).fill("180");
-  await expect(panel).toContainText(stockTransit.short(20, "ml"));
+  const arrived = panel.getByLabel(stock.record.inUnit(stockTransit.arrived, "bottles"));
+  await expect(arrived).toHaveValue("2");
+  await arrived.fill("1");
+  await expect(panel).toContainText(stockTransit.short("1 bottle"));
   expect(await axeViolations(page)).toEqual([]);
   const received = posted(page, "/api/stock/transfers/tr-1/receive");
   await panel.getByRole("button", { name: stockTransit.confirm }).click();
-  expect((await received).postDataJSON()).toEqual({ received: 180 });
+  expect((await received).postDataJSON()).toEqual({ received: 100 });
 });
 
 test("adds up every place, and each city, and lists the lots that expire soon", async ({ page }) => {
@@ -509,7 +501,9 @@ test("shows what the next four weeks will use beside what each city holds, and t
   } satisfies OpsReply<"/api/stock/demand">;
   await open(page, { "GET /api/stock/demand": json(ahead) });
   const panel = page.getByRole("region", { name: stockViews.demand.title(28) });
-  await expect(panel.getByRole("row").filter({ hasText: "Solvent" })).toContainText(stockViews.demand.short("6 ml"));
+  await expect(panel.getByRole("row").filter({ hasText: "Solvent" })).toContainText(
+    stockViews.demand.short("1 bottle"),
+  );
   await expect(panel).toContainText(stockViews.demand.fit("Fri 24 Sep", "Gurgaon", stockViews.demand.noProfile));
 });
 
@@ -539,217 +533,10 @@ test("names a kit short for its technician's allotted visits beside the city's s
   await open(page, { "GET /api/stock/demand": json(ahead) });
   const panel = page.getByRole("region", { name: stockViews.demand.title(28) });
   const solvent = panel.getByRole("row").filter({ hasText: "Solvent" });
-  await expect(solvent).toContainText(stockViews.demand.send("15 ml", "Imran"));
-  await expect(solvent).toContainText(stockViews.demand.short("6 ml"));
+  await expect(solvent).toContainText(stockViews.demand.send("1 bottle", "Imran"));
+  await expect(solvent).toContainText(stockViews.demand.short("1 bottle"));
   await expect(solvent).not.toContainText(stockViews.demand.enough);
   await expect(panel.getByRole("row").filter({ hasText: "Tape strips" })).toContainText(stockViews.demand.enough);
-});
-
-const HAIR = {
-  code: "hs_essential",
-  name: "Mane Man Essential · 8 × 10 in · #1B · 20% grey · 100% density",
-  unit: "piece",
-  retired: false,
-  hair_system: true,
-  reorder_kit: 1,
-  reorder_central: null,
-  reorder_store: null,
-};
-const withPieces = { ...STOCK, consumables: [...STOCK.consumables, HAIR] };
-const UNITS = {
-  consumable_code: HAIR.code,
-  place_id: "central",
-  units: [
-    { code: "MM-ESS-0000003-D", lot_code: "HS-1", expires_on: "2028-03-31", labelled_at: "2026-09-21T06:30:00.000Z" },
-    { code: "MM-ESS-0000002-C", lot_code: "HS-1", expires_on: "2028-03-31", labelled_at: "2026-09-21T06:30:00.000Z" },
-    { code: "MM-ESS-0000001-B", lot_code: null, expires_on: null, labelled_at: "2026-09-14T06:30:00.000Z" },
-  ],
-  unlabelled: 0,
-  max_labelled: 500,
-} satisfies OpsReply<"/api/stock/units">;
-
-/** Stands in for the print dialog: what the sheet held when it printed, after which the dialog closes. */
-async function catchPrints(page: Page): Promise<() => Promise<string[]>> {
-  await page.evaluate(() => {
-    const printed: string[] = [];
-    Object.assign(window, { printed });
-    window.print = () => {
-      // Each label's kept-whole spaces read as plain ones.
-      for (const label of document.querySelectorAll("#label-sheet > div"))
-        printed.push(label.textContent.replaceAll("\u00a0", " "));
-      window.dispatchEvent(new Event("afterprint"));
-    };
-  });
-  return () => page.evaluate(() => (window as unknown as { printed: string[] }).printed);
-}
-
-/** Stock opened, and a delivery of two of the hair system recorded from its head. */
-async function deliverTwo(page: Page): Promise<void> {
-  await open(page, {
-    "GET /api/stock": json(withPieces),
-    "POST /api/stock/deliveries": json(withPieces),
-    "GET /api/stock/units": json(UNITS),
-  });
-  const form = await recording(page);
-  await form.getByLabel(stock.record.consumable).selectOption({ label: HAIR.name });
-  await form.getByLabel(stock.record.quantity).fill("2");
-  await form.getByRole("button", { name: stock.record.check }).click();
-  await form.getByRole("button", { name: review.send }).click();
-}
-
-test("opens a hair system’s labels after its delivery, the latest batch ticked, and prints them", async ({ page }) => {
-  await deliverTwo(page);
-  const printed = await catchPrints(page);
-
-  await showView(page, stock.views.names.labels);
-  const labels = page.getByRole("region", { name: stockLabels.title });
-  await expect(labels.getByLabel(stockLabels.item)).toHaveValue(HAIR.code);
-  await expect(labels.getByLabel(stockLabels.place)).toHaveValue("central");
-  await expect(labels.getByRole("checkbox", { name: stockLabels.batch("Mon 21 Sep, 12 pm", 2) })).toBeChecked();
-  await expect(labels.getByRole("checkbox", { name: stockLabels.batch("Mon 14 Sep, 12 pm", 1) })).not.toBeChecked();
-  await labels.getByRole("button", { name: stockLabels.print(2) }).click();
-  await expect
-    .poll(printed)
-    .toEqual([
-      `MM-ESS-0000003-D${HAIR.name}HS-1 · Exp 31 Mar 2028`,
-      `MM-ESS-0000002-C${HAIR.name}HS-1 · Exp 31 Mar 2028`,
-    ]);
-  // A piece a row, its own label printed again from its row (docs/decisions/0308-the-inventory-screens-to-the-22-november-redesign.md).
-  await labels.getByRole("button", { name: stockLabels.printOneLabel("MM-ESS-0000002-C") }).click();
-  await expect.poll(printed).toContain(`MM-ESS-0000002-C${HAIR.name}HS-1 · Exp 31 Mar 2028`);
-  expect(await axeViolations(page)).toEqual([]);
-});
-
-test("labels the pieces a place held before labels", async ({ page }) => {
-  const before = { ...UNITS, units: [], unlabelled: 4 };
-  await open(page, {
-    "GET /api/stock": json(withPieces),
-    "GET /api/stock/units": json(before),
-    "POST /api/stock/units": json(UNITS),
-  });
-  await showView(page, stock.views.names.labels);
-  const labels = page.getByRole("region", { name: stockLabels.title });
-  await labels.getByLabel(stockLabels.item).selectOption({ label: HAIR.name });
-  await expect(labels).toContainText(stockLabels.unlabelled(4));
-  const sent = posted(page, "/api/stock/units");
-  await labels.getByRole("button", { name: stockLabels.labelThem(4) }).click();
-  expect((await sent).postDataJSON()).toEqual({ consumable_code: HAIR.code, place_id: "central", quantity: 4 });
-  await expect(labels.getByRole("button", { name: stockLabels.print(2) })).toBeVisible();
-});
-
-test("prints a lot’s label for each of its boxes", async ({ page }) => {
-  await open(page, {
-    "GET /api/stock": json(withLot),
-    "POST /api/stock/lots/{id}/label": json({ label: "MM-LT-0000001-B" }),
-  });
-  const printed = await catchPrints(page);
-  await showView(page, stock.views.names.labels);
-  const labels = page.getByRole("region", { name: stockLabels.title });
-  await labels.getByLabel(stockLabels.item).selectOption({ label: "Tape strips" });
-  await labels.getByLabel(stockLabels.copies).fill("3");
-  await labels.getByRole("button", { name: stockLabels.print(3) }).click();
-  await expect
-    .poll(printed)
-    .toEqual(Array.from({ length: 3 }, () => "MM-LT-0000001-BTape stripsTS-0901 · Exp 31 Oct 2027"));
-});
-
-test("names a hair system’s pieces by their labels, as a scanner types them, and counts them", async ({ page }) => {
-  await open(page, { "GET /api/stock": json(withPieces), "POST /api/stock/transfers": json(withPieces) });
-  const form = await recording(page);
-  await form.getByRole("radio", { name: stock.record.kinds.transfer }).check();
-  await form.getByLabel(stock.record.consumable).selectOption({ label: HAIR.name });
-  const scan = form.getByLabel(stockLabels.scan.label, { exact: true });
-  for (const typed of ["mm-ess-0000001-b", "MM-ESS-0000002-C", "MM-ESS-0000002-C"]) {
-    await scan.fill(typed);
-    await scan.press("Enter");
-  }
-  await expect(form).toContainText(stockLabels.scanned(2));
-  await expect(form.getByLabel(/^How many/)).toHaveCount(0);
-  await form.getByRole("button", { name: stockLabels.removeLabel("MM-ESS-0000001-B") }).click();
-  await expect(form).toContainText(stockLabels.scanned(1));
-  await form.getByRole("button", { name: stock.record.check }).click();
-  const sent = posted(page, "/api/stock/transfers");
-  await form.getByRole("button", { name: review.send }).click();
-  expect((await sent).postDataJSON()).toEqual({
-    consumable_code: HAIR.code,
-    quantity: 1,
-    from: "central",
-    to: IMRAN,
-    units: ["MM-ESS-0000002-C"],
-    wait_for_scan: true,
-  });
-});
-
-test("receives a hair system’s transfer by the pieces scanned, the rest missing", async ({ page }) => {
-  const onTheWay = {
-    ...withRoom,
-    consumables: [...withRoom.consumables, HAIR],
-    in_transit: [
-      {
-        id: "tr-9",
-        consumable_code: HAIR.code,
-        quantity: 2,
-        from: "central",
-        to: ROOM,
-        sent_at: "2027-09-20T06:00:00.000Z",
-        sent_by: "ops@maneman.in",
-      },
-    ],
-  } satisfies OpsReply<"/api/stock">;
-  await open(page, {
-    "GET /api/stock": json(onTheWay),
-    "POST /api/stock/transfers/{id}/receive": json(withRoom),
-  });
-  const panel = page.getByRole("region", { name: stockTransit.title });
-  await panel.getByRole("button", { name: stockTransit.receiveLabel(HAIR.name, "Gurgaon stockroom") }).click();
-  const scan = panel.getByLabel(stockLabels.scan.label, { exact: true });
-  await scan.fill("MM-ESS-0000001-B");
-  await scan.press("Enter");
-  await expect(panel.getByLabel(`${stockTransit.arrived} (piece)`)).toHaveValue("1");
-  await expect(panel).toContainText(stockTransit.short(1, "piece"));
-  const received = posted(page, "/api/stock/transfers/tr-9/receive");
-  await panel.getByRole("button", { name: stockTransit.confirm }).click();
-  expect((await received).postDataJSON()).toEqual({ received: 1, units: ["MM-ESS-0000001-B"] });
-});
-
-test("finds the piece a label names, where it is and its history", async ({ page }) => {
-  const found = {
-    code: "MM-ESS-0000001-B",
-    consumable_code: HAIR.code,
-    lot_code: "HS-1",
-    expires_on: "2028-03-31",
-    state: "held",
-    place_id: IMRAN,
-    history: [
-      { at: "2026-09-14T06:30:00.000Z", state: "held", place_id: "central", by: "ops@maneman.in" },
-      { at: "2026-09-21T06:30:00.000Z", state: "held", place_id: IMRAN, by: "ops@maneman.in" },
-    ],
-  } satisfies OpsReply<"/api/stock/units/{code}">;
-  await open(page, { "GET /api/stock": json(withPieces), "GET /api/stock/units/{code}": json(found) });
-  await showView(page, stock.views.names.labels);
-  const labels = page.getByRole("region", { name: stockLabels.title });
-  const find = labels.getByLabel(stockLabels.find);
-  await find.fill("MM-ESS-0000001-B");
-  await find.press("Enter");
-  const status = labels.getByRole("status");
-  await expect(status).toContainText(`MM-ESS-0000001-B · ${HAIR.name} · HS-1 · Expires 31 Mar 2028`);
-  await expect(status).toContainText(stockLabels.where("Held", "Imran Qureshi"));
-  await expect(labels.getByRole("list", { name: stockLabels.history }).getByRole("listitem")).toHaveCount(2);
-  expect(await axeViolations(page)).toEqual([]);
-});
-
-test("says so when no camera opens, leaving the label to be typed", async ({ page }) => {
-  await open(page, { "GET /api/stock": json(withPieces) });
-  await page.evaluate(() => {
-    Object.defineProperty(navigator, "mediaDevices", {
-      value: { getUserMedia: () => Promise.reject(new Error("No camera")) },
-    });
-  });
-  await showView(page, stock.views.names.labels);
-  const labels = page.getByRole("region", { name: stockLabels.title });
-  await labels.getByRole("button", { name: stockLabels.scan.camera }).click();
-  await expect(labels.getByRole("alert")).toHaveText(stockLabels.scan.refused);
-  await expect(labels.getByLabel(stockLabels.find)).toBeEditable();
 });
 
 test("meets WCAG 2.2 AA, no box in a table, with a movement being checked as well", async ({ page }) => {
@@ -762,18 +549,4 @@ test("meets WCAG 2.2 AA, no box in a table, with a movement being checked as wel
   await form.getByRole("button", { name: stock.record.check }).click();
   await expect(form.getByRole("group", { name: review.title })).toBeVisible();
   expect(await axeViolations(page)).toEqual([]);
-});
-
-test.describe("under a finger", () => {
-  test.use({ hasTouch: true, isMobile: true, viewport: { width: 1440, height: 900 } });
-
-  test("ticks a batch of labels by a press anywhere on its line, each line a finger's height", async ({ page }) => {
-    await deliverTwo(page);
-
-    await showView(page, stock.views.names.labels);
-    const labels = page.getByRole("region", { name: stockLabels.title });
-    // Its views are tabs on a desk; the lines are measured on a phone.
-    await page.setViewportSize({ width: 390, height: 844 });
-    await expectFingerLines(labels.getByRole("group", { name: stockLabels.batchesLegend }));
-  });
 });

@@ -95,7 +95,7 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 - [consultation_requests](#consultation_requests): A consultation asked for while self-serve booking is off, for ops to fix the hour (ADR 0060).
 - [consumable_shortfalls](#consumable_shortfalls): A job that used less than its service expects, or nothing where a visit always uses something, with the technician's reason; one row a visit, open until ops close its task (ADR 0222).
 - [consumable_usage](#consumable_usage): What each service, a kind of visit at a tier of the price book, is expected to use of each consumable: where the technician's steppers start (ADR 0087).
-- [consumables](#consumables): The consumables ops keep: name, unit, what one costs, the reorder levels, the day it is retired from, and FSM's part for it (ADR 0087).
+- [consumables](#consumables): The consumables ops keep: name, unit, SKU, what one costs, the reorder levels, the day it is retired from, and FSM's part for it (ADR 0087).
 - [consumables_used](#consumables_used): The consumables a technician recorded at a job's third step, with what its service expected and what one cost that day (ADR 0038, ADR 0087).
 - [conversations](#conversations): The Care inbox: one thread for each number that writes to our WhatsApp number, matched to its client where we know the number (ADR 0129).
 - [conversions](#conversions): Each lead, consultation booked and done, and payment, recorded once for Google and Meta, with the client's channels when it happened and each platform's send (ADR 0288).
@@ -228,7 +228,7 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 - [storage_meter](#storage_meter): What the apps' two buckets, client-photos and referral-cards, hold together: one row, the sum of `stored_objects` kept beside it, and the last mark of the share ops were told of (ADR 0093); and the last mark of the database's own size they were told of.
 - [stored_objects](#stored_objects): Each object client-photos and referral-cards hold, and its size, written as it is stored and deleted as it is, so the storage meter never counts one twice (ADR 0093).
 - [supplier_claims](#supplier_claims): Each claim on a supplier: what arrived damaged or failed its check, or a returned piece in warranty, and whether it was sent, credited, replaced, rejected or withdrawn (ADR 0169).
-- [supplier_items](#supplier_items): What each supplier supplies of a stock code: their code, price in their currency, pack, minimum order and lead time (ADR 0165).
+- [supplier_items](#supplier_items): What each supplier supplies of a stock code: their code, price of one SKU in their currency and its GST, pack, minimum order and lead time (ADR 0165, ADR 0372).
 - [suppliers](#suppliers): Each supplier we buy stock from: its terms, currency and warranty, retired rather than deleted (ADR 0165).
 - [targets](#targets): Each month's target for a city, by measure, as set on the console's Targets page; set again, it is replaced (ADR 0154).
 - [task_closures](#task_closures): A task on the Tasks board ops closed without doing its thing, a visit left partly done alone, with why, who and when, by the task's group and its row's id (ADR 0092).
@@ -948,9 +948,9 @@ Made by `0049_consumables_and_stock.sql`.
 
 ## consumables
 
-The consumables ops keep: name, unit, what one costs, the reorder levels, the day it is retired from, and FSM's part for it (ADR 0087).
+The consumables ops keep: name, unit, SKU, what one costs, the reorder levels, the day it is retired from, and FSM's part for it (ADR 0087).
 
-Made by `0049_consumables_and_stock.sql`; changed by `0135_stock_lots.sql`, `0154_cycle_counts.sql`, `0166_store_reorder_levels.sql`.
+Made by `0049_consumables_and_stock.sql`; changed by `0135_stock_lots.sql`, `0154_cycle_counts.sql`, `0166_store_reorder_levels.sql`, `0263_skus_and_supplier_gst.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -969,6 +969,9 @@ Made by `0049_consumables_and_stock.sql`; changed by `0135_stock_lots.sql`, `015
 | `shelf_life_days` | INTEGER | yes |  |  | Lots and expiry (docs/decisions/0157-lots-and-expiry.md): a delivery brings a lot of a stock code, with the supplier's lot and the day it expires, and each movement is broken down by the lots it moved, soonest to expire first, so each place knows what it holds of each lot. A stock code's shelf life gives a lot its expiry when the supplier names none. The ledger's rows and balances stay as they are; stock moved before lots, or of no known lot, has none. |
 | `count_class` | TEXT | yes |  |  | How often an item is counted wherever it is held; NULL for its kind's own: a hair system weekly, the rest quarterly. |
 | `reorder_store` | INTEGER | yes |  |  |  |
+| `sku` | TEXT | yes |  |  | What a consumable is bought and sent in, and the GST suppliers charge (docs/decisions/0372-skus-and-supplier-gst.md). sku names one SKU ("bottle"; NULL, its unit), sku_size says how many units it holds, and sku_cost_paise what one costs us (NULL, its units at unit_cost). A supplier's price and an order's line are per SKU, before GST; stock, use and reorder levels stay in the unit. |
+| `sku_size` | INTEGER | no | `1` |  |  |
+| `sku_cost_paise` | INTEGER | yes |  |  |  |
 
 Indexes:
 
@@ -2853,7 +2856,7 @@ Made by `0176_po_letterhead.sql`; changed by `0180_letterhead_office.sql`.
 
 Each line of a purchase order: the stock code, how many, the price it was ordered at, and how many have arrived (ADR 0166).
 
-Made by `0141_purchase_orders.sql`; changed by `0147_custom_orders.sql`, `0159_receipts_held_to_the_order.sql`.
+Made by `0141_purchase_orders.sql`; changed by `0147_custom_orders.sql`, `0159_receipts_held_to_the_order.sql`, `0263_skus_and_supplier_gst.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -2864,6 +2867,8 @@ Made by `0141_purchase_orders.sql`; changed by `0147_custom_orders.sql`, `0159_r
 | `unit_price` | INTEGER | no |  |  | One unit's price in the order's currency, in its smallest unit, as the supplier listed it when drafted. |
 | `received_quantity` | INTEGER | no | `0` |  |  |
 | `custom_order_id` | TEXT | yes |  | → `custom_orders.id` |  |
+| `sku_size` | INTEGER | no | `1` |  | Both as they were when the line was drafted. |
+| `gst_percent` | INTEGER | no | `0` |  |  |
 
 Indexes:
 
@@ -4046,9 +4051,9 @@ Indexes:
 
 ## supplier_items
 
-What each supplier supplies of a stock code: their code, price in their currency, pack, minimum order and lead time (ADR 0165).
+What each supplier supplies of a stock code: their code, price of one SKU in their currency and its GST, pack, minimum order and lead time (ADR 0165, ADR 0372).
 
-Made by `0140_suppliers.sql`.
+Made by `0140_suppliers.sql`; changed by `0263_skus_and_supplier_gst.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -4060,6 +4065,7 @@ Made by `0140_suppliers.sql`.
 | `minimum_order` | INTEGER | no |  |  |  |
 | `lead_time_days` | INTEGER | no |  |  |  |
 | `updated_at` | TEXT | no |  |  |  |
+| `gst_percent` | INTEGER | no | `0` |  |  |
 
 Indexes:
 

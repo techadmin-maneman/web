@@ -29,7 +29,7 @@ const open = () =>
 beforeEach(async () => {
   await markDatabase();
   job = await working();
-  await job.opsPost("/api/consumables", { name: "Solvent", unit: "ml", unit_cost: 50 });
+  await job.opsPost("/api/consumables", { name: "Solvent", unit: "ml", sku: "bottle", sku_size: 40, sku_cost: 2000 });
   await job.opsPost("/api/stock/deliveries", {
     consumable_code: "solvent",
     quantity: 300,
@@ -55,9 +55,11 @@ describe("stock that expires soon", () => {
     await look(morning());
     expect([...job.deps.alerts].sort()).toEqual([
       expect.stringContaining(
-        "what expires in National warehouse within 30 days: Solvent lot SV-OLD, 200 ml, expires 10 Oct 2026",
+        "what expires in National warehouse within 30 days: Solvent lot SV-OLD, 5 bottles, expires 10 Oct 2026",
       ),
-      expect.stringContaining(`what expires in technician ${IMRAN}'s kit within 30 days: Solvent lot SV-OLD, 100 ml`),
+      expect.stringContaining(
+        `what expires in technician ${IMRAN}'s kit within 30 days: Solvent lot SV-OLD, 2 bottles + 20 ml`,
+      ),
     ]);
     expect(job.deps.alerts.join(" ")).not.toContain("SV-NEW");
 
@@ -102,7 +104,9 @@ describe("a transfer long on its way", () => {
     await look(morning(6));
     expect((await open()).results).not.toContainEqual({ key: `transfer_overdue:${transfer}` });
     await look(morning(8));
-    expect(job.deps.alerts.at(-1)).toContain("50 ml of Solvent sent from National warehouse to Gurgaon stockroom");
+    expect(job.deps.alerts.at(-1)).toContain(
+      "1 bottle + 10 ml of Solvent sent from National warehouse to Gurgaon stockroom",
+    );
 
     await job.opsPost(`/api/stock/transfers/${transfer}/receive`, {});
     await look(morning(9));

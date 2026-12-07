@@ -12,7 +12,8 @@ import type { App } from "../../http/context.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
 import { checkedPoints } from "../../domain/purchasing/qc-points.ts";
-import { after, Note, orderPath, ORDERS, ordersAnswer, written } from "./purchasing.ts";
+import { ORDERS } from "./purchasing.schemas.ts";
+import { after, Note, orderPath, ordersAnswer, written } from "./purchasing.ts";
 
 const Count = z.number().int().min(0).max(1_000_000);
 const Paise = z.number().int().min(0).max(10_000_000_000);

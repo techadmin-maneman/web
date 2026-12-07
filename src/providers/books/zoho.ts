@@ -73,7 +73,7 @@ export function createZohoBooks(settings: ZohoBooksSettings, deps: ZohoRequester
     ...customerCalls(books),
     ...invoiceCalls(books, taxOf),
     ...itemCalls(books),
-    ...purchaseCalls(books),
+    ...purchaseCalls(books, taxOf),
     ...settlementCalls(books, taxOf),
   };
 }

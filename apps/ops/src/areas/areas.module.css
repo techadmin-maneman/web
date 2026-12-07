@@ -84,7 +84,6 @@
  * dense cannot spare a column for one. Its underline is the only sign, quiet
  * enough to leave the table reading as a table.
  */
-/* 7 px above and below, so the row it stands in is the table's 34 px (packages/ui/table.module.css). */
 
 .live {
   margin-left: var(--sp-8);

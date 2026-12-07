@@ -15,14 +15,12 @@ import {
   addConsumable,
   allConsumables,
   changeConsumable,
-  expectedUse,
   isOffered,
   deleteConsumable,
   retireConsumable,
-  servicesForUse,
-  setExpectedUse,
   type Consumable,
 } from "../../domain/inventory/consumables.ts";
+import { expectedUse, servicesForUse, setExpectedUse } from "../../domain/inventory/expected-use.ts";
 import { hairSystemSpecs, type HairSystemSpec } from "../../domain/inventory/hair-systems.ts";
 import { closeStaleLowStock } from "../../domain/inventory/low-stock.ts";
 import { written } from "../../http/audit.ts";
@@ -31,7 +29,7 @@ import { errorResponse, refuse } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
 import { indiaDate } from "../../lib/india-time.ts";
 import { PRICE_TIER } from "../../policy/services.ts";
-import { Level, ShelfLife, UnitCost } from "../schemas/consumables.ts";
+import { Level, ShelfLife, SkuSize, UnitCost } from "../schemas/consumables.ts";
 
 const Name = z.string().trim().regex(CONSUMABLE_NAME).openapi({
   description: "A letter or a digit first, then letters, digits, spaces and . , ' ( ) & / + % -; at most 60.",
@@ -41,6 +39,13 @@ const Unit = z
   .trim()
   .regex(CONSUMABLE_UNIT)
   .openapi({ description: "strip, ml, sachet: at most 20 letters." });
+
+const Sku = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .regex(CONSUMABLE_UNIT)
+  .openapi({ description: "What it is bought and sent in: bottle, pack, roll." });
 
 const HairSystemSpecSchema = z
   .object({
@@ -61,7 +66,9 @@ const ConsumableSchema = z
     code: z.string(),
     name: z.string(),
     unit: z.string(),
-    unit_cost: z.number().int().openapi({ description: "In paise, for one unit. Ours alone: no invoice carries it." }),
+    sku: z.string().openapi({ description: "What it is bought and sent in: bottle, pack, roll." }),
+    sku_size: z.number().int().openapi({ description: "How many of its units one SKU holds." }),
+    sku_cost: z.number().int().openapi({ description: "In paise, for one SKU. Ours alone: no invoice carries it." }),
     reorder_kit: z.union([z.number().int(), z.null()]).openapi({
       description: "A kit is low at or below this, in the consumable's unit; null for no level.",
     }),
@@ -140,7 +147,9 @@ const addRoute = opsRoute({
           .object({
             name: Name,
             unit: Unit,
-            unit_cost: UnitCost,
+            sku: Sku.optional().openapi({ description: "Its unit where none is given." }),
+            sku_size: SkuSize.default(1),
+            sku_cost: UnitCost,
             reorder_kit: Level.optional(),
             reorder_central: Level.optional(),
             reorder_store: Level.optional(),
@@ -160,7 +169,7 @@ const changeRoute = opsRoute({
   method: "post",
   path: "/api/consumables/{code}",
   summary:
-    "Rename a consumable, or change its unit, its cost, its reorder levels or its shelf life. Only the fields sent change",
+    "Rename a consumable, or change its unit, its SKU, its cost, its reorder levels or its shelf life. Only the fields sent change",
   request: {
     params: code,
     body: {
@@ -170,7 +179,9 @@ const changeRoute = opsRoute({
           .object({
             name: Name.optional(),
             unit: Unit.optional(),
-            unit_cost: UnitCost.optional(),
+            sku: Sku.optional(),
+            sku_size: SkuSize.optional(),
+            sku_cost: UnitCost.optional(),
             reorder_kit: Level.optional(),
             reorder_central: Level.optional(),
             reorder_store: Level.optional(),
@@ -277,7 +288,9 @@ function consumableBody(consumable: Consumable, today: string, spec: HairSystemS
     code: consumable.code,
     name: consumable.name,
     unit: consumable.unit,
-    unit_cost: consumable.unitCost,
+    sku: consumable.sku,
+    sku_size: consumable.skuSize,
+    sku_cost: consumable.skuCost,
     reorder_kit: consumable.reorderKit,
     reorder_central: consumable.reorderCentral,
     reorder_store: consumable.reorderStore,
@@ -326,7 +339,9 @@ export function registerOpsConsumables(app: App): void {
       {
         name: body.name,
         unit: body.unit,
-        unitCost: body.unit_cost,
+        sku: body.sku ?? body.unit,
+        skuSize: body.sku_size,
+        skuCost: body.sku_cost,
         reorderKit: body.reorder_kit ?? null,
         reorderCentral: body.reorder_central ?? null,
         reorderStore: body.reorder_store ?? null,
@@ -346,7 +361,9 @@ export function registerOpsConsumables(app: App): void {
       {
         name: body.name,
         unit: body.unit,
-        unitCost: body.unit_cost,
+        sku: body.sku,
+        skuSize: body.sku_size,
+        skuCost: body.sku_cost,
         reorderKit: body.reorder_kit,
         reorderCentral: body.reorder_central,
         reorderStore: body.reorder_store,

@@ -1,4 +1,4 @@
-// Things that should line up, do (docs/decisions/0372-the-consoles-phone-screens.md): a form's boxes with each other and
+// Things that should line up, do (docs/decisions/0374-the-consoles-phone-screens.md): a form's boxes with each other and
 // with the button beside one, a list's names, a panel's rows, and a button that stays put as a word comes beside it.
 
 import type { Locator, Page } from "@playwright/test";
@@ -91,7 +91,7 @@ test("a label on two lines keeps its box level with its neighbour's", async ({ p
   await page.getByRole("button", { name: words.addTitle }).click();
   const form = page.getByRole("dialog", { name: words.addTitle });
   const [one, long, two] = await Promise.all(
-    [words.kit, words.store, words.central].map((label) => placeOf(form.getByLabel(label))),
+    [words.kit, words.store, words.central].map((label) => placeOf(form.getByLabel(label("")))),
   );
   // The long label's neighbour is whichever of the two shares its row.
   const short = [one, two].find((each) => Math.abs((each?.y ?? 0) - (long?.y ?? 0)) < 40);

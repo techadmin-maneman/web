@@ -1,6 +1,7 @@
 // Operations · Supply plan (docs/decisions/0180-supply-plan.md). No design draws it; every word here is ours. Only the
 // Supply plan page reads it, loaded when it opens.
 
+import { amountOf, pluralOf } from "@maneman/web-kit/figures";
 import { changed, FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 
@@ -26,13 +27,13 @@ export const supplyPlan = {
   quantityColumn: "Quantity",
   find: "Find an item, place or supplier",
   openLine: (name: string) => keptWhole(`Decide ${name}`),
-  /** "Needs 13 for visits and 4 in hand; holds 3": the need, rounded up, the spare it keeps, and what it holds. */
-  why: (line: { need: number; safety: number; usable: number }) =>
+  /** "Needs 150 ml for visits and 100 ml in hand; holds 90 ml": the need, rounded up, the spare, and what it holds. */
+  why: (line: { need: number; safety: number; usable: number; unit: string }) =>
     keptWhole(
-      `Needs ${String(Math.ceil(line.need))} for visits and ${String(Math.ceil(line.safety))} in hand; holds ${String(line.usable)}`,
+      `Needs ${amountOf(Math.ceil(line.need), line.unit)} for visits and ${amountOf(Math.ceil(line.safety), line.unit)} in hand; holds ${amountOf(line.usable, line.unit)}`,
     ),
   everyCity: "All cities",
-  quantity: (name: string) => keptWhole(`Quantity of ${name}`),
+  quantity: (name: string, sku: string) => keptWhole(`Quantity of ${name} (${pluralOf(sku)})`),
   approve: "Approve",
   /** The lines that go to one place, or come from one supplier, together. */
   group: {

@@ -4,12 +4,14 @@
 // the same numbers.
 
 export const CONSUMABLE_BOUNDS = {
-  /** In paise, for one unit: a sachet or a millilitre never costs Rs. 1,00,000. */
+  /** In paise, for one SKU or one hair system: a bottle or a strip pack never costs Rs. 1,00,000. */
   maxUnitCost: 10_000_000,
   /** How many of a unit a service may be expected to use: the technician's stepper stops here too. */
   maxExpected: 999,
   /** How many a movement may move, and a count may find, at once. */
-  maxQuantity: 100_000,
+  maxQuantity: 999_999,
+  /** How many units one SKU holds: a 25 litre drum is 25,000 ml. */
+  maxSkuSize: 100_000,
   /** A reorder level, in the consumable's own unit. */
   maxReorderLevel: 100_000,
 } as const;

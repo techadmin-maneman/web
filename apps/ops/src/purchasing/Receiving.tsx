@@ -10,14 +10,15 @@ import { indiaDate, shortDate } from "@maneman/web-kit/dates";
 import { purchasing as copy } from "../content/purchasing.ts";
 import form from "@maneman/ui/forms.module.css";
 import { useAccess } from "../lib/access.ts";
+import { lineName } from "./order-words.ts";
 import { ReceiveForm } from "./ReceiveForm.tsx";
 import type { Order, Orders } from "./types.ts";
 import { purchasingApi } from "./purchasing-api.ts";
 
 function ReceiptList({ orders, order }: { orders: Orders; order: Order }) {
   const named = (lineId: string) => {
-    const code = order.lines.find((line) => line.id === lineId)?.consumable_code ?? "";
-    return orders.consumables.find((each) => each.code === code)?.name ?? code;
+    const line = order.lines.find((each) => each.id === lineId);
+    return line === undefined ? "" : lineName(orders, line);
   };
   if (order.receipts.length === 0) return null;
   return (

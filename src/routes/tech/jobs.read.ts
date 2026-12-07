@@ -6,7 +6,7 @@ import type { App } from "../../http/context.ts";
 import { reservedForOthers } from "../../domain/purchasing/custom-orders.ts";
 import { recalledIn } from "../../domain/inventory/recalls.ts";
 import { type VisitType } from "../../config/visit-types.ts";
-import { offeredForJob, serviceOfJob } from "../../domain/inventory/consumables.ts";
+import { offeredForJob, serviceOfJob } from "../../domain/inventory/expected-use.ts";
 import { kitHairSystems } from "../../domain/inventory/hair-systems.ts";
 import { kitUnits } from "../../domain/inventory/stock-units.ts";
 import type { JobSheetItem } from "../../config/job-sheet.ts";

@@ -1,6 +1,7 @@
 // One purchase order beneath the list (docs/decisions/0166-purchase-orders.md): its lines and total, and what can be
 // done with it now: approved, by a second manager where it needs one; marked sent; cancelled with why; printed.
 
+import { skusOf } from "@maneman/web-kit/figures";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { CancelButton } from "@maneman/ui/CancelButton";
@@ -17,6 +18,7 @@ import { purchasing as copy } from "../content/purchasing.ts";
 import form from "@maneman/ui/forms.module.css";
 import { useLoad } from "@maneman/ui/useLoad";
 import { useAccess, whoami } from "../lib/access.ts";
+import { lineName, totalWords } from "./order-words.ts";
 import { OrderSheet } from "./OrderSheet.tsx";
 import { ReceiveButtons, Receiving } from "./Receiving.tsx";
 import type { Order, Orders } from "./types.ts";
@@ -172,7 +174,9 @@ function Steps({
 const LINE_WIDTHS: readonly (ColumnWidth | undefined)[] = [undefined, "count", "amount", "amount"];
 
 /** The order's lines: what, how many, at what price each, and each line's total. */
-function LinesTable({ order, named }: { order: Order; named: (code: string) => string }) {
+function LinesTable({ orders, order }: { orders: Orders; order: Order }) {
+  const listed = (line: Order["lines"][number]) =>
+    orders.consumables.find((each) => each.code === line.consumable_code);
   return (
     <Table>
       <thead>
@@ -187,8 +191,8 @@ function LinesTable({ order, named }: { order: Order; named: (code: string) => s
       <tbody>
         {order.lines.map((line) => (
           <tr key={line.id}>
-            <RowHead>{keptWhole(named(line.consumable_code))}</RowHead>
-            <td className={FIGURE}>{line.quantity}</td>
+            <RowHead>{keptWhole(lineName(orders, line))}</RowHead>
+            <td className={FIGURE}>{skusOf(line.quantity, listed(line) ?? { sku: "" })}</td>
             <td className={FIGURE}>{inCurrency(line.unit_price, order.currency)}</td>
             <td className={FIGURE}>{inCurrency(line.unit_price * line.quantity, order.currency)}</td>
           </tr>
@@ -233,7 +237,6 @@ export function OrderPanel({
   const [printing, setPrinting] = useState(false);
   const [receiving, setReceiving] = useState(false);
   const [failure, setFailure] = useState<Failure | null>(null);
-  const named = (code: string) => orders.consumables.find((each) => each.code === code)?.name ?? code;
   const supplier = orders.suppliers.find((each) => each.id === order.supplier_id)?.name ?? order.supplier_id;
   const answered = (answer: Answer, said: string) => {
     if (answer.ok) {
@@ -244,10 +247,8 @@ export function OrderPanel({
   return (
     <Panel id={id} opened titleId="order-panel" title={`${copy.number(order.number)} · ${supplier}`}>
       <Standing order={order} />
-      <LinesTable order={order} named={named} />
-      <Note>
-        {copy.order.total}: {inCurrency(order.total, order.currency)}
-      </Note>
+      <LinesTable orders={orders} order={order} />
+      <Note>{totalWords(order.total - order.gst, order.gst, order.currency)}</Note>
       <Steps
         order={order}
         onAnswer={answered}

@@ -11,7 +11,9 @@ import { Narrowing, SortHeads, TableEnd } from "@maneman/ui/TableTools";
 import { useTableView } from "@maneman/ui/useTableView";
 import { listDate } from "@maneman/web-kit/dates";
 import type { Stock } from "../api.ts";
+import { stock as copy } from "../content/stock.ts";
 import { stockViews } from "../content/stock-views.ts";
+import { skuOf } from "./holdings.ts";
 import { placeName } from "./StockForm.tsx";
 import styles from "./stock.module.css";
 import { RowHead } from "@maneman/ui/RowHead";
@@ -64,16 +66,13 @@ function ExpiringTable({ stock }: { stock: Stock }) {
           </thead>
           <tbody>
             {view.shown.map((lot) => {
-              const consumable = stock.consumables.find((each) => each.code === lot.code);
               const expired = (lot.expires_on ?? "") < stock.today;
               return (
                 <tr key={`${lot.id}/${lot.place}`}>
                   <RowHead>{keptWhole(nameOf(lot))}</RowHead>
                   <td>{lot.lot_code}</td>
                   <td>{placeName(stock, lot.place)}</td>
-                  <td className={FIGURE}>
-                    {lot.quantity} {consumable?.unit ?? ""}
-                  </td>
+                  <td className={FIGURE}>{copy.held(lot.quantity, skuOf(stock, lot.code))}</td>
                   <td>
                     {/* The day as a pill, as the redesign draws it: brass ahead, the error's red and Expired once past. */}
                     <Badge tone={expired ? "error" : "attention"}>

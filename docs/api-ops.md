@@ -7593,7 +7593,7 @@ The supply plan drafted again now, from the latest forecast
 
 ### POST /api/supply-plan/lines/{id}/approve
 
-A proposal approved at a quantity: its transfer sent, or its order drafted
+A proposal approved at a quantity of SKUs: its transfer sent, or its order drafted
 
 Request body:
 
@@ -32576,7 +32576,7 @@ Request body:
 
 ### POST /api/consumables/{code}
 
-Rename a consumable, or change its unit, its cost, its reorder levels or its shelf life. Only the fields sent change
+Rename a consumable, or change its unit, its SKU, its cost, its reorder levels or its shelf life. Only the fields sent change
 
 Request body:
 
@@ -36348,7 +36348,7 @@ Open orders and the latest settled, with the suppliers to order from
 
 ### POST /api/purchase-orders
 
-A new order, drafted from a supplier's list at its prices
+A new order in SKUs, drafted from a supplier's list at its prices
 
 Request body:
 
@@ -49758,6 +49758,14 @@ Request body:
             "type": "string",
             "description": "What one is counted in: strip, ml, sachet."
           },
+          "sku": {
+            "type": "string",
+            "description": "What it is sent and ordered in: bottle, pack, roll."
+          },
+          "sku_size": {
+            "type": "integer",
+            "description": "How many units one SKU holds."
+          },
           "city": {
             "type": [
               "string",
@@ -49783,16 +49791,19 @@ Request body:
             ]
           },
           "proposed": {
-            "type": "integer"
+            "type": "integer",
+            "description": "In SKUs."
           },
           "quantity": {
             "type": [
               "integer",
               "null"
-            ]
+            ],
+            "description": "In SKUs, as approved."
           },
           "usable": {
-            "type": "integer"
+            "type": "integer",
+            "description": "In units, as are need and safety."
           },
           "need": {
             "type": "number"
@@ -49827,6 +49838,8 @@ Request body:
           "consumable_code",
           "name",
           "unit",
+          "sku",
+          "sku_size",
           "city",
           "from",
           "to",
@@ -50241,6 +50254,16 @@ Request body:
           "name": {
             "type": "string"
           },
+          "unit": {
+            "type": "string",
+            "description": "What one is counted in: strip, ml, piece."
+          },
+          "sku": {
+            "type": "string"
+          },
+          "sku_size": {
+            "type": "integer"
+          },
           "state": {
             "type": "string",
             "enum": [
@@ -50265,6 +50288,9 @@ Request body:
         "required": [
           "consumable_code",
           "name",
+          "unit",
+          "sku",
+          "sku_size",
           "state",
           "labelled",
           "unknown_labels"
@@ -50325,6 +50351,12 @@ Request body:
             "type": "string",
             "description": "What one is counted in: strip, ml, piece."
           },
+          "sku": {
+            "type": "string"
+          },
+          "sku_size": {
+            "type": "integer"
+          },
           "held": {
             "type": "integer"
           },
@@ -50356,6 +50388,8 @@ Request body:
           "consumable_code",
           "name",
           "unit",
+          "sku",
+          "sku_size",
           "held",
           "counted",
           "recounted",
@@ -50699,6 +50733,12 @@ Request body:
             "type": "string",
             "description": "What one of the lot's item is counted in: strip, ml, piece."
           },
+          "sku": {
+            "type": "string"
+          },
+          "sku_size": {
+            "type": "integer"
+          },
           "reason": {
             "type": "string"
           },
@@ -50720,6 +50760,8 @@ Request body:
           "consumable_code",
           "name",
           "unit",
+          "sku",
+          "sku_size",
           "reason",
           "raised_at",
           "closed_at"
@@ -50787,6 +50829,12 @@ Request body:
     "unit": {
       "type": "string",
       "description": "What one of the lot's item is counted in: strip, ml, piece."
+    },
+    "sku": {
+      "type": "string"
+    },
+    "sku_size": {
+      "type": "integer"
     },
     "reason": {
       "type": "string"
@@ -50865,6 +50913,8 @@ Request body:
     "consumable_code",
     "name",
     "unit",
+    "sku",
+    "sku_size",
     "reason",
     "raised_at",
     "closed_at",
@@ -65387,9 +65437,17 @@ Request body:
     "unit": {
       "type": "string"
     },
-    "unit_cost": {
+    "sku": {
+      "type": "string",
+      "description": "What it is bought and sent in: bottle, pack, roll."
+    },
+    "sku_size": {
       "type": "integer",
-      "description": "In paise, for one unit. Ours alone: no invoice carries it."
+      "description": "How many of its units one SKU holds."
+    },
+    "sku_cost": {
+      "type": "integer",
+      "description": "In paise, for one SKU. Ours alone: no invoice carries it."
     },
     "reorder_kit": {
       "anyOf": [
@@ -65467,7 +65525,9 @@ Request body:
     "code",
     "name",
     "unit",
-    "unit_cost",
+    "sku",
+    "sku_size",
+    "sku_cost",
     "reorder_kit",
     "reorder_central",
     "reorder_store",
@@ -65602,7 +65662,18 @@ Request body:
       "pattern": "^\\p{L}[\\p{L} .]{0,19}$/u",
       "description": "strip, ml, sachet: at most 20 letters."
     },
-    "unit_cost": {
+    "sku": {
+      "type": "string",
+      "pattern": "^\\p{L}[\\p{L} .]{0,19}$/u",
+      "description": "Its unit where none is given."
+    },
+    "sku_size": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100000,
+      "default": 1
+    },
+    "sku_cost": {
       "type": "integer",
       "minimum": 0,
       "maximum": 10000000,
@@ -65660,7 +65731,7 @@ Request body:
   "required": [
     "name",
     "unit",
-    "unit_cost"
+    "sku_cost"
   ],
   "additionalProperties": false
 }
@@ -65682,7 +65753,17 @@ Request body:
       "pattern": "^\\p{L}[\\p{L} .]{0,19}$/u",
       "description": "strip, ml, sachet: at most 20 letters."
     },
-    "unit_cost": {
+    "sku": {
+      "type": "string",
+      "pattern": "^\\p{L}[\\p{L} .]{0,19}$/u",
+      "description": "What it is bought and sent in: bottle, pack, roll."
+    },
+    "sku_size": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100000
+    },
+    "sku_cost": {
       "type": "integer",
       "minimum": 0,
       "maximum": 10000000,
@@ -66526,6 +66607,14 @@ Request body:
           "unit": {
             "type": "string"
           },
+          "sku": {
+            "type": "string",
+            "description": "What it is bought and sent in: bottle, pack."
+          },
+          "sku_size": {
+            "type": "integer",
+            "description": "How many of its unit one SKU holds."
+          },
           "retired": {
             "type": "boolean",
             "description": "No longer offered, and still held somewhere."
@@ -66569,6 +66658,8 @@ Request body:
           "code",
           "name",
           "unit",
+          "sku",
+          "sku_size",
           "retired",
           "hair_system",
           "reorder_kit",
@@ -66996,7 +67087,7 @@ Request body:
     "quantity": {
       "type": "integer",
       "minimum": 1,
-      "maximum": 100000
+      "maximum": 999999
     },
     "note": {
       "type": [
@@ -67048,7 +67139,7 @@ Request body:
     "quantity": {
       "type": "integer",
       "minimum": 1,
-      "maximum": 100000
+      "maximum": 999999
     },
     "from": {
       "type": "string",
@@ -67107,7 +67198,7 @@ Request body:
     "counted": {
       "type": "integer",
       "minimum": 0,
-      "maximum": 100000
+      "maximum": 999999
     },
     "note": {
       "type": [
@@ -67165,7 +67256,7 @@ Request body:
     "quantity": {
       "type": "integer",
       "minimum": 1,
-      "maximum": 100000
+      "maximum": 999999
     },
     "note": {
       "type": "string",
@@ -67315,7 +67406,7 @@ Request body:
     "received": {
       "type": "integer",
       "minimum": 0,
-      "maximum": 100000,
+      "maximum": 999999,
       "description": "What arrived; all of it unless said. Less is what was lost on the way."
     },
     "note": {
@@ -67362,6 +67453,14 @@ Request body:
           "unit": {
             "type": "string"
           },
+          "sku": {
+            "type": "string",
+            "description": "What it is bought and sent in: bottle, pack."
+          },
+          "sku_size": {
+            "type": "integer",
+            "description": "How many of its unit one SKU holds."
+          },
           "retired": {
             "type": "boolean",
             "description": "No longer offered, and still held somewhere."
@@ -67405,6 +67504,8 @@ Request body:
           "code",
           "name",
           "unit",
+          "sku",
+          "sku_size",
           "retired",
           "hair_system",
           "reorder_kit",
@@ -67869,7 +67970,7 @@ Request body:
         "quantity": {
           "type": "integer",
           "minimum": 1,
-          "maximum": 100000
+          "maximum": 999999
         },
         "note": {
           "type": "string",
@@ -67919,7 +68020,7 @@ Request body:
         "quantity": {
           "type": "integer",
           "minimum": 1,
-          "maximum": 100000
+          "maximum": 999999
         },
         "from": {
           "type": "string",
@@ -67966,7 +68067,7 @@ Request body:
         "counted": {
           "type": "integer",
           "minimum": 0,
-          "maximum": 100000
+          "maximum": 999999
         },
         "note": {
           "type": "string",
@@ -68023,7 +68124,7 @@ Request body:
         "quantity": {
           "type": "integer",
           "minimum": 1,
-          "maximum": 100000
+          "maximum": 999999
         },
         "note": {
           "type": "string",
@@ -68542,7 +68643,10 @@ Request body:
                 },
                 "unit_price": {
                   "type": "integer",
-                  "description": "In the supplier's currency, its smallest unit."
+                  "description": "One SKU's, before GST, in the supplier's currency, its smallest unit."
+                },
+                "gst_percent": {
+                  "type": "integer"
                 },
                 "pack_size": {
                   "type": "integer"
@@ -68558,6 +68662,7 @@ Request body:
                 "consumable_code",
                 "their_code",
                 "unit_price",
+                "gst_percent",
                 "pack_size",
                 "minimum_order",
                 "lead_time_days"
@@ -68596,21 +68701,37 @@ Request body:
           },
           "unit": {
             "type": "string"
+          },
+          "sku": {
+            "type": "string"
+          },
+          "sku_size": {
+            "type": "integer"
           }
         },
         "required": [
           "code",
           "name",
-          "unit"
+          "unit",
+          "sku",
+          "sku_size"
         ],
         "additionalProperties": false
       },
       "description": "Every stock code, by name, for a supplier's items to name."
+    },
+    "gst_rates": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "description": "The GST rates an item may carry, in percent."
     }
   },
   "required": [
     "suppliers",
-    "consumables"
+    "consumables",
+    "gst_rates"
   ],
   "additionalProperties": false
 }
@@ -68721,7 +68842,12 @@ Request body:
       "type": "integer",
       "minimum": 0,
       "maximum": 100000000,
-      "description": "One unit's price in the supplier's currency, in its smallest unit: paise for rupees."
+      "description": "One SKU's price before GST, in the supplier's currency, in its smallest unit: paise for rupees."
+    },
+    "gst_percent": {
+      "type": "number",
+      "default": 0,
+      "description": "The GST charged on it, one of gst_rates; charged only by a supplier with a GSTIN."
     },
     "pack_size": {
       "type": "integer",
@@ -68809,9 +68935,13 @@ Request body:
               }
             ]
           },
+          "gst": {
+            "type": "integer",
+            "description": "The GST in the total."
+          },
           "total": {
             "type": "integer",
-            "description": "In the order's currency, its smallest unit."
+            "description": "With GST, in the order's currency, its smallest unit."
           },
           "lines": {
             "type": "array",
@@ -68825,9 +68955,18 @@ Request body:
                   "type": "string"
                 },
                 "quantity": {
-                  "type": "integer"
+                  "type": "integer",
+                  "description": "In SKUs, as is received."
+                },
+                "sku_size": {
+                  "type": "integer",
+                  "description": "How many units one SKU held when drafted."
                 },
                 "unit_price": {
+                  "type": "integer",
+                  "description": "One SKU's, before GST."
+                },
+                "gst_percent": {
                   "type": "integer"
                 },
                 "received": {
@@ -68842,7 +68981,9 @@ Request body:
                 "id",
                 "consumable_code",
                 "quantity",
+                "sku_size",
                 "unit_price",
+                "gst_percent",
                 "received",
                 "hair_system"
               ],
@@ -69046,6 +69187,7 @@ Request body:
           "state",
           "expected_on",
           "note",
+          "gst",
           "total",
           "lines",
           "drafted_by",
@@ -69101,6 +69243,10 @@ Request body:
                 "unit_price": {
                   "type": "integer"
                 },
+                "gst_percent": {
+                  "type": "integer",
+                  "description": "Nought where the supplier charges none."
+                },
                 "pack_size": {
                   "type": "integer"
                 },
@@ -69115,6 +69261,7 @@ Request body:
                 "consumable_code",
                 "their_code",
                 "unit_price",
+                "gst_percent",
                 "pack_size",
                 "minimum_order",
                 "lead_time_days"
@@ -69148,16 +69295,24 @@ Request body:
           "unit": {
             "type": "string"
           },
-          "unit_cost": {
+          "sku": {
+            "type": "string"
+          },
+          "sku_size": {
+            "type": "integer"
+          },
+          "sku_cost": {
             "type": "integer",
-            "description": "What Settings say one unit costs, in paise."
+            "description": "What one SKU costs us, in paise."
           }
         },
         "required": [
           "code",
           "name",
           "unit",
-          "unit_cost"
+          "sku",
+          "sku_size",
+          "sku_cost"
         ],
         "additionalProperties": false
       }

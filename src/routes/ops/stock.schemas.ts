@@ -24,6 +24,8 @@ export const StockSchema = z
           code: z.string(),
           name: z.string(),
           unit: z.string(),
+          sku: z.string().openapi({ description: "What it is bought and sent in: bottle, pack." }),
+          sku_size: z.number().int().openapi({ description: "How many of its unit one SKU holds." }),
           retired: z.boolean().openapi({ description: "No longer offered, and still held somewhere." }),
           hair_system: z.boolean().openapi({ description: "A hair system, whose pieces are each labelled." }),
           reorder_kit: z.union([z.number().int(), z.null()]),

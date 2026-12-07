@@ -39,9 +39,9 @@ beforeEach(async () => {
   await markDatabase();
   job = await working();
   for (const consumable of [
-    { name: "Tape strips", unit: "strip", unit_cost: 1200, reorder_kit: 5, reorder_central: 20 },
-    { name: "Solvent", unit: "ml", unit_cost: 50 },
-    { name: "Shampoo sachet", unit: "sachet", unit_cost: 800 },
+    { name: "Tape strips", unit: "strip", sku_cost: 1200, reorder_kit: 5, reorder_central: 20 },
+    { name: "Solvent", unit: "ml", sku_cost: 50 },
+    { name: "Shampoo sachet", unit: "sachet", sku_cost: 800 },
   ]) {
     expect((await job.opsPost("/api/consumables", consumable)).status).toBe(200);
   }
@@ -71,7 +71,7 @@ describe("a job's use", () => {
 
   it("gives the card every consumable offered, the service's own first with the count it expects", async () => {
     await job.opsPost("/api/consumables/shampoo_sachet/retire", { from: "2026-09-21" });
-    await job.opsPost("/api/consumables", { name: "Bonding glue", unit: "ml", unit_cost: 90 });
+    await job.opsPost("/api/consumables", { name: "Bonding glue", unit: "ml", sku_cost: 90 });
     await intoKit("tape_strips", 12);
 
     const card = await (await job.get(`/api/tech/jobs/${JOB}`)).json<{ consumables: unknown }>();

@@ -1,7 +1,7 @@
 // Tomorrow's kits (docs/decisions/0181-tomorrows-kits.md): each evening, each technician's kit against their visits
 // tomorrow, each visit's consumables by its service's expected use and each fit's hair system made to its client. What
-// a kit is short of becomes a top-up on the supply plan, from its city's stockroom or else the warehouse, which arrives
-// once the technician scans it in; and ops are told, once a kit a day.
+// a kit is short of becomes a top-up on the supply plan, in whole SKUs, from its city's stockroom or else the
+// warehouse, which arrives once the technician scans it in; and ops are told, once a kit a day.
 //
 // A one visit's client is seldom known before the visit, so its kit carries the one-visit range
 // (docs/decisions/0184-the-one-visit-range.md): one of each of the hair systems its city's latest forecast expects most.
@@ -10,9 +10,11 @@
 // (docs/decisions/0290-allotted-the-evening-before.md) counts with them, as the check runs before the evening's lock;
 // its next hour's run, after the lock, proposes again for whoever then has it.
 
+import { skusFor, skusOf, type Sku } from "@maneman/web-kit/figures";
 import { addDays, indiaDate, indiaHour, indiaInstant, weekdayOf } from "../../lib/india-time.ts";
 import { latestFits } from "../clients/hair-profiles.ts";
 import type { KitCheck } from "../../policy/kit-check.ts";
+import { downToSkus, upToSkus } from "../../policy/supply-plan.ts";
 import type { AlertOnce } from "../platform/alerts.ts";
 import { bookedProduct, hairSystemSpecs, matchingCode } from "./hair-systems.ts";
 import { addTheWeek } from "./kit-week.ts";
@@ -136,7 +138,8 @@ async function heldAtSources(db: D1Database, sources: readonly string[], codes: 
   return results;
 }
 
-type Gap = { code: string; gap: number; have: number; needed: number; atSource: number };
+type Item = Sku & { readonly code: string; readonly name: string };
+type Gap = { item: Item; gap: number; have: number; needed: number; atSource: number };
 
 /** Ops' line about a kit short, by its technician's ID, which the console names: what it lacks, and what its source has none of either. */
 function shortLine(
@@ -146,9 +149,11 @@ function shortLine(
   return ALERT_WORDS.kit_short({
     kit: kit.id,
     span: kit.forTheWeek ? "the week" : "tomorrow",
-    lacks: gaps.map((gap) => `${String(gap.gap)} ${gap.code}`).join(", "),
+    lacks: gaps.map(({ gap, item }) => `${skusOf(skusFor(gap, item), item)} of ${item.name}`).join(", "),
     source: kit.sourceName,
-    nowhere: gaps.filter((gap) => gap.atSource < gap.gap).map((gap) => gap.code),
+    nowhere: gaps
+      .filter(({ atSource, gap, item }) => downToSkus(atSource, item.sku_size) < upToSkus(gap, item.sku_size))
+      .map(({ item }) => item.name),
   });
 }
 
@@ -157,7 +162,8 @@ async function kitsAndHoldings(db: D1Database, needs: ReadonlyMap<string, Readon
   const pairs = JSON.stringify(
     [...needs].flatMap(([kit, kitNeeds]) => [...kitNeeds.keys()].map((code) => [code, kit])),
   );
-  const { held, places } = await readAll(db, {
+  const { held, places, items } = await readAll(db, {
+    items: read<Item>(db.prepare("SELECT code, name, unit, COALESCE(sku, unit) AS sku, sku_size FROM consumables")),
     held: read<HeldRow>(
       db
         .prepare(
@@ -190,7 +196,7 @@ async function kitsAndHoldings(db: D1Database, needs: ReadonlyMap<string, Readon
     placeRows.flatMap((row) => row.source ?? []),
     [...needs.values()].flatMap((kitNeeds) => [...kitNeeds.keys()]),
   );
-  return { held: held, places: placeRows, atSources };
+  return { held, places: placeRows, atSources, items: new Map(items.map((item) => [item.code, item])) };
 }
 
 const sumOf = (rows: readonly HeldRow[], place: string, code: string) =>
@@ -214,7 +220,7 @@ export async function checkTomorrowsKits(
   const forTheWeek = weekdayOf(today) === kitCheck.top_up_weekday;
   const levels = forTheWeek ? await addTheWeek(db, needs, tomorrow) : new Map<string, number>();
   if (needs.size === 0) return 0;
-  const { held, places, atSources } = await kitsAndHoldings(db, needs);
+  const { held, places, atSources, items } = await kitsAndHoldings(db, needs);
   const run = `kit-check:${tomorrow}`;
   const at = now.toISOString();
   const lines: D1PreparedStatement[] = [];
@@ -225,14 +231,16 @@ export async function checkTomorrowsKits(
     if (place === undefined || source === null) continue;
     const gaps = [...kitNeeds].flatMap(([code, needed]): Gap[] => {
       const have = sumOf(held, kit, code);
-      return needed > have
-        ? [{ code, gap: needed - have, have, needed, atSource: sumOf(atSources, source, code) }]
+      const item = items.get(code);
+      return needed > have && item !== undefined
+        ? [{ item, gap: needed - have, have, needed, atSource: sumOf(atSources, source, code) }]
         : [];
     });
     if (gaps.length === 0) continue;
     short += 1;
-    for (const gap of gaps) {
-      const level = levels.get(`${kit} ${gap.code}`) ?? 0;
+    for (const { item, ...gap } of gaps) {
+      const level = levels.get(`${kit} ${item.code}`) ?? 0;
+      const proposed = upToSkus(gap.gap, item.sku_size);
       lines.push(
         db
           .prepare(
@@ -240,7 +248,7 @@ export async function checkTomorrowsKits(
                safety, state, drafted_at)
              SELECT ?1, ?2, 'transfer', ?3, t.city, ?4, ?5, ?6, ?7, ?8, ?10, 'proposed', ?9 FROM technicians t WHERE t.id = ?5`,
           )
-          .bind(crypto.randomUUID(), run, gap.code, source, kit, gap.gap, gap.have, gap.needed - level, at, level),
+          .bind(crypto.randomUUID(), run, item.code, source, kit, proposed, gap.have, gap.needed - level, at, level),
       );
     }
     await alertOnce({

@@ -232,7 +232,7 @@ test("keeps each of a client's hair profile values whole, and its Change, inside
   expect(past).toEqual([]);
 });
 
-// Settings opened on its first page, under two rows of tabs (docs/decisions/0372-the-consoles-phone-screens.md).
+// Settings opened on its first page, under two rows of tabs (docs/decisions/0374-the-consoles-phone-screens.md).
 test("opens Settings on its groups, each naming its pages, and comes back to them from a page", async ({ page }) => {
   await page.setViewportSize(PHONE);
   await page.goto("/more");
