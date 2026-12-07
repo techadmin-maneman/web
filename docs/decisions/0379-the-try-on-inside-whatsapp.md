@@ -42,7 +42,8 @@ to the same chat. The owner approved the try-on without leaving WhatsApp, in Eng
 
 ## Consequences
 
-- Each photograph takes two of the month's Cloudflare Images transformations; past them, the form says to try again.
+- Each photograph takes two of the month's Cloudflare Images transformations; past them, the form says to try again
+  and an alert tells us.
 - WhatsApp keeps its locked copy of the photograph for up to 20 days, which we cannot shorten (`docs/open-points.md`,
   item 194).
 - A press whose answer is lost may be pressed again: one look is made, unless it has failed since.

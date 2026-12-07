@@ -67,7 +67,7 @@ done
 
 Phase 2's two buckets get no rule: a client's photograph is deleted only on purpose, and a referral card when its referrer or a revoke takes it down.
 
-A client's referral card is drawn by Cloudflare Images, through the Worker's `IMAGES` binding (`wrangler.jsonc`), which needs nothing set up. The free plan allows 5,000 transformations a month and refuses work past them, with no bill; a card takes a few, and a photograph sent in WhatsApp's try-on form two (ADR 0379). A refusal shows in Workers Logs as `card_not_made`, and the app sends the house card instead, or as `whatsapp_photo_unread`, and the form says to try again.
+A client's referral card is drawn by Cloudflare Images, through the Worker's `IMAGES` binding (`wrangler.jsonc`), which needs nothing set up. The free plan allows 5,000 transformations a month and refuses work past them, with no bill; a card takes a few, and a photograph sent in WhatsApp's try-on form two (ADR 0379). A refusal shows in Workers Logs as `card_not_made`, and the app sends the house card instead, or as `whatsapp_photo_unread`, and the form says to try again; three in a row raise an alert (`look_photos_failing`).
 
 ```sh
 W r2 bucket create mm-<t>-client-photos --location apac

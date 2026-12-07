@@ -2,6 +2,7 @@
 // WhatsApp, opened and made the size the try-on takes, then all that the site's upload, gate and render do, in one go, for
 // the number WhatsApp has proved. Nothing is kept of a photograph we cannot use.
 
+import { ALERT_WORDS } from "../../config/alert-words.ts";
 import type { EnvironmentName } from "../../config/environments.ts";
 import { WHATSAPP_FORM_NOTICES } from "../../config/notices-in-whatsapp.ts";
 import type { PresetId } from "../../config/presets.ts";
@@ -12,6 +13,7 @@ import { openPhoto, type PhotoLock } from "../../lib/form-photo.ts";
 import { DAY_MS } from "../../lib/durations.ts";
 import { inspectImage } from "../../lib/image-bytes.ts";
 import type { Logger } from "../../log.ts";
+import { LOOK_PHOTOS_FAILING_AFTER, LOOK_PHOTOS_FAILING_KEY } from "../../policy/alerts.ts";
 import { testRecordAtCreation } from "../../policy/staging-test-records.ts";
 import { tryOnRuns } from "../../policy/tryon-delivery.ts";
 import type { Alert } from "../../providers/alerts.ts";
@@ -19,7 +21,7 @@ import type { FormPhotos } from "../../providers/form-photos.ts";
 import { touchForLead } from "../attribution/lead-touch.ts";
 import { personWithMobile } from "../booking/form-person.ts";
 import { mobileHashOf } from "../clients/number-codes.ts";
-import { tryOnStopped } from "../platform/alerts.ts";
+import { tryOnStopped, type AlertOnce, type ResolveAlert } from "../platform/alerts.ts";
 import { withinCeiling } from "../platform/ceilings.ts";
 import { enqueue } from "../platform/enqueue.ts";
 import { putCounted } from "../platform/storage-meter.ts";
@@ -43,6 +45,8 @@ export interface WhatsappLookContext {
   readonly settings: Settings;
   readonly photos: FormPhotos;
   readonly alert: Alert;
+  readonly alertOnce: AlertOnce;
+  readonly resolveAlert: ResolveAlert;
   readonly log: Logger;
   readonly requestId: string;
   readonly now: Date;
@@ -92,24 +96,33 @@ export async function whyNoLook(
   return look.state === "ready" || look.state === "expired" ? "sent" : "on_its_way";
 }
 
-/** One of the number's photographs for the day counted, and one of everyone's; why not, where either is spent. */
-async function countPhoto(context: WhatsappLookContext, number: string): Promise<LookStopped | null> {
-  const { env, alert } = context;
-  if (!(await takeOne(env.DB, "tryon:form_photo:mobile", number, context))) return "too_many";
-  return (await withinCeiling(env.DB, alert, "upload", context)) ? null : "busy";
-}
-
 /** What asking for a look comes to while the number's is being made: null where it is the same look. */
 async function whileMaking(context: WhatsappLookContext, look: WhatsappLook): Promise<LookStopped | null> {
   const made = await lookSince(context.env.DB, look.mobileE164, windowStart(context));
   return made?.preset === look.preset ? null : "on_its_way";
 }
 
+/** The photograph made a JPEG by Cloudflare Images; why not, with an alert where it keeps failing on real pictures. */
+async function jpegOf(context: WhatsappLookContext, opened: Uint8Array): Promise<Uint8Array | "failed" | "photo"> {
+  const { photos, alertOnce, resolveAlert } = context;
+  const photo = await photos.jpeg(opened, PHOTO);
+  if (photo !== null) {
+    await resolveAlert(LOOK_PHOTOS_FAILING_KEY);
+    return photo;
+  }
+  // A picture not made a JPEG is Images' fault, not the picture's.
+  if (inspectImage(opened) === null) return "photo";
+  const message = ALERT_WORDS.look_photos_failing({ times: LOOK_PHOTOS_FAILING_AFTER });
+  await alertOnce({ key: LOOK_PHOTOS_FAILING_KEY, message, after: LOOK_PHOTOS_FAILING_AFTER });
+  return "failed";
+}
+
 /** The photograph, as the try-on takes one; why not, where it did not reach us or is none we can use. */
 async function photoOf(
-  { photos, log }: WhatsappLookContext,
+  context: WhatsappLookContext,
   { url, lock }: WhatsappLook["photo"],
 ): Promise<Uint8Array | "failed" | "photo"> {
+  const { photos, log } = context;
   const file = await photos.fetch(url);
   if (file === null) return "failed";
   const opened = await openPhoto(file, lock);
@@ -117,10 +130,8 @@ async function photoOf(
     log.warn("whatsapp_photo_unopened", { bytes: file.byteLength });
     return "failed";
   }
-  const photo = await photos.jpeg(opened, PHOTO);
-  // A picture not made a JPEG is Cloudflare Images' fault, not the picture's.
-  if (photo === null) return inspectImage(opened) === null ? "photo" : "failed";
-  return checkPhoto(photo).ok ? photo : "photo";
+  const photo = await jpegOf(context, opened);
+  return typeof photo === "string" || checkPhoto(photo).ok ? photo : "photo";
 }
 
 /** The job the photograph makes, its photograph stored. */
@@ -194,16 +205,16 @@ async function claim(context: WhatsappLookContext, look: WhatsappLook, job: JobR
 
 /** Makes the look; why not, where it cannot. */
 export async function makeWhatsappLook(context: WhatsappLookContext, look: WhatsappLook): Promise<LookStopped | null> {
-  const { env, settings } = context;
+  const { env, settings, alert } = context;
   const stopped = await whyNoLook({ ...context, db: env.DB }, look.mobileE164);
   if (stopped === "on_its_way") return whileMaking(context, look);
   if (stopped !== null) return stopped;
   const number = await mobileHashOf(settings.ipHashSalt, look.mobileE164);
-  const limited = await countPhoto(context, number);
-  if (limited !== null) return limited;
+  if (!(await takeOne(env.DB, "tryon:form_photo:mobile", number, context))) return "too_many";
   const photo = await photoOf(context, look.photo);
   if (typeof photo === "string") return photo;
-  // A try is a photograph we can use: one that does not reach us, or that we cannot read, costs none.
+  // A photograph that does not reach us, or that we cannot use, costs none of the day's uploads, and the number no try.
+  if (!(await withinCeiling(env.DB, alert, "upload", context))) return "busy";
   if (!(await takeOne(env.DB, "tryon:claim:mobile", number, context))) return "too_many";
   const job = await jobOf(context, look, photo);
   await claim(context, look, job);

@@ -369,6 +369,17 @@ describe("Send my look", () => {
     expect(deps.alerts).toEqual([expect.stringContaining("upload ceiling (0)") as string]);
   });
 
+  it("spends none of the day's uploads on a photograph it cannot use, nor a try on a day with none left", async () => {
+    const one = tryonLimit({ uploadDailyCeiling: 1 });
+    expect(await sends({}, one, { fetch: () => Promise.resolve(null) })).toEqual(stays(AGAIN));
+    expect(await sends({}, one, { jpeg: () => Promise.resolve(syntheticJpeg(90, 120)) })).toEqual(stays(UNUSABLE));
+    expect(await sends({}, one)).toEqual(WAY);
+
+    const other: FormOptions = { mobile: "+919810000003" };
+    for (let presses = 0; presses < 3; presses += 1) expect(await sends({}, { ...one, ...other })).toEqual(stays(BUSY));
+    expect(await sends({}, other)).toEqual(WAY);
+  });
+
   it("is busy past the day's renders, and lets the number try again", async () => {
     expect(await sends({}, tryonLimit({ renderDailyCeiling: 0 }))).toEqual(stays(BUSY));
     expect(await rows("SELECT state, failure_code FROM tryon_jobs")).toEqual([
@@ -408,6 +419,28 @@ describe("a photograph that cannot be used", () => {
   it("is asked for again where Images cannot be reached", async () => {
     expect(await sends({}, {}, { jpeg: () => Promise.resolve(null) })).toEqual(stays(AGAIN));
     await expectNothingKept();
+  });
+
+  it("tells us once Images has failed on three in a row, until it reads one", async () => {
+    const { alerts, alertOnce, resolveAlert } = fakeDependencies();
+    const deps = { alertOnce, resolveAlert };
+    const fails = () => sends({}, { deps }, { jpeg: () => Promise.resolve(null) });
+    for (let photos = 0; photos < 2; photos += 1) await fails();
+    expect(alerts).toEqual([]);
+    for (let photos = 0; photos < 2; photos += 1) await fails();
+    expect(alerts).toEqual([expect.stringMatching(/^Check Cloudflare Images .* the last 3 photos/) as string]);
+
+    expect(await sends({}, { deps })).toEqual(WAY);
+    expect(await rows("SELECT key, resolved_at FROM alerts")).toEqual([
+      { key: "look_photos_failing", resolved_at: NOW.toISOString() },
+    ]);
+  });
+
+  it("does not take a file that is no picture for Images failing", async () => {
+    const other = await photoSent(new TextEncoder().encode("not a picture"));
+    const does = { fetch: () => Promise.resolve(other.file), jpeg: () => Promise.resolve(null) };
+    await sends({ photo: [other.sent] }, {}, does);
+    expect(await rows("SELECT 1 FROM alerts")).toEqual([]);
   });
 
   it.each([

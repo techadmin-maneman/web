@@ -80,6 +80,8 @@ export async function lookFormContext(c: Context<AppEnv>, holder: FormHolder, to
           environment,
           photos: deps.formPhotos,
           alert: deps.alert,
+          alertOnce: deps.alertOnce,
+          resolveAlert: deps.resolveAlert,
           log,
           requestId,
           later: (work) => afterResponse(c, work),

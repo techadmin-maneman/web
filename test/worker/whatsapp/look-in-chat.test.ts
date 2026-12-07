@@ -280,6 +280,7 @@ describe("a look that was not made", () => {
 
   it.each([
     ["no_face", "We couldn’t see your face clearly."],
+    ["refused", "We can’t use this one."],
     [undefined, "The look didn’t work this time."],
   ] as const)("offers no other try to a number out of them for the day: %s", async (reason, why) => {
     await wrote();
