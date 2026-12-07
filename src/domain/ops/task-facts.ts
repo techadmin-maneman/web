@@ -111,7 +111,8 @@ export type TaskFacts =
       readonly items: (CountedItem & {
         readonly code: string;
         readonly held: number;
-        readonly in_warehouse: number;
+        /** Null for a caller whose cities the warehouse is not in. */
+        readonly in_warehouse: number | null;
       })[];
     }
   | {

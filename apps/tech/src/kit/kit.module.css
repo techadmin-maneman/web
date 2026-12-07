@@ -102,7 +102,7 @@
 /* Room between the figures, so they stay apart at a large text size. */
 .forecast thead th + th,
 .forecast td {
-  padding-left: var(--sp-12);
+  padding-left: var(--sp-8);
 }
 
 /* The item's name, and its head, at the start. */

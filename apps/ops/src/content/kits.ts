@@ -7,6 +7,9 @@ import { changed, FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.t
 
 const skus = (count: number) => keptWhole(`${quantity(count)} ${count === 1 ? "SKU" : "SKUs"}`);
 
+/** "Imran Qureshi, Sandeep Yadav and Vikram Singh". */
+const listed = (names: readonly string[]) => new Intl.ListFormat("en-IN", { type: "conjunction" }).format(names);
+
 const refusals = {
   not_permitted: NOT_PERMITTED,
   offline: OFFLINE,
@@ -27,9 +30,16 @@ export const kits = {
       actions: "Actions",
     },
     skus,
-    /** A phone row's line beneath the name: "6 tools · 10 SKUs". */
-    meta: (tools: number, consumables: number) =>
-      keptWhole(`${quantity(tools)} ${tools === 1 ? "tool" : "tools"} · ${skus(consumables)}`),
+    /** A phone row's line beneath the name: "6 tools · 10 SKUs · Imran Qureshi". */
+    meta: (tools: number, consumables: number, technicians: string) =>
+      [keptWhole(`${quantity(tools)} ${tools === 1 ? "tool" : "tools"} · ${skus(consumables)}`), technicians]
+        .filter((part) => part !== "")
+        .join(" · "),
+    /** Whose kit it filled: up to two by name, then how many more. */
+    technicians: (names: readonly string[]) => {
+      const shown = names.slice(0, 2).map((name) => name.replaceAll(" ", "\u00a0"));
+      return shown.join(", ") + (names.length > 2 ? keptWhole(` and ${String(names.length - 2)} more`) : "");
+    },
     open: (name: string) => keptWhole(`Open ${name}`),
     issue: (name: string) => keptWhole(`Issue ${name}`),
     copy: (name: string) => keptWhole(`Copy ${name}`),
@@ -65,6 +75,13 @@ export const kits = {
     /** Every active technician has a kit. */
     noJoiners: "Every technician has a kit.",
     issued: (count: number) => (count === 1 ? "Kit sent." : "Kits sent."),
+    /** One of several refused: whose kits went before it, and whose did not. */
+    partly: (sent: readonly string[], unsent: readonly string[]) => {
+      const went = `${sent.length === 1 ? "Kit" : "Kits"} sent to ${listed(sent)}`;
+      return unsent.length === 0 ? `${went}.` : `${went}, not to ${listed(unsent)}.`;
+    },
+    /** What Send waits for. */
+    waits: { technician: "Choose a technician." },
   },
   send: {
     open: "Send items",
@@ -84,6 +101,8 @@ export const kits = {
     toSend: (count: number) => keptWhole(`${quantity(count)} ${count === 1 ? "item" : "items"} to send`),
     send: "Send",
     sent: "Items sent.",
+    /** What Send waits for. */
+    waits: { item: "Add an item.", quantity: "Enter a quantity.", check: "Check the quantities." },
   },
   /** What the place sent from holds of an item: "14 in the warehouse", "3 at Gurgaon hub". */
   held: (count: number, at: { readonly kind: string; readonly name: string }, short: boolean) => {
@@ -124,8 +143,7 @@ export const kits = {
     when: (day: string, clock: string) => keptWhole(`${day}, ${clock}`),
     /** On a phone, under an item asked for: "40 ml left". */
     left: (amount: string) => keptWhole(`${amount} left`),
-    leftAndWarehouse: (left: string, warehouse: string) =>
-      keptWhole(`${left} left`) + " · " + keptWhole(`${warehouse} in the warehouse`),
+    inWarehouse: (amount: string) => keptWhole(`${amount} in the warehouse`),
     /** What it was sent in: a kit filled from no template still kept, or by itself. */
     kit: "Kit",
     items: "Items",

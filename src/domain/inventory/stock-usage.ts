@@ -194,7 +194,10 @@ type CountedRow = { place_id: string; lines: number; right: number };
 const valueOfAll = (rows: readonly { readonly value: number }[]): number =>
   rows.reduce((total, row) => total + row.value, 0);
 
-/** Each place in the places given (null for every place) that anything left since the instant, or that counted. */
+/**
+ * Each place in the places given (null for every place) that anything left since the instant, or that counted. A tool
+ * lost or retired is its own record's, never a loss of stock.
+ */
 export async function shrinkage(
   db: D1Database,
   since: string,
@@ -207,7 +210,8 @@ export async function shrinkage(
         .prepare(
           `SELECT COALESCE(m.place_id, m.technician_id, 'central') AS place, m.reason, SUM(-m.quantity * c.unit_cost) AS value,
            COUNT(*) AS moves
-         FROM stock_movements m INDEXED BY stock_movements_latest JOIN consumables c ON c.code = m.consumable_code
+         FROM stock_movements m INDEXED BY stock_movements_latest
+           JOIN consumables c ON c.code = m.consumable_code AND c.tool = 0
          WHERE m.created_at >= ?1 AND m.quantity < 0 GROUP BY 1, 2`,
         )
         .bind(since),

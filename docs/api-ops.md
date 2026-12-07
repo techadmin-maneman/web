@@ -36563,7 +36563,7 @@ One tool, with whom it was bought from and its history
 
 ### PATCH /api/tools/{id}
 
-A tool's cost put right, or the tool sent for repair or back from it. Only the fields sent change
+A tool's cost put right, or the tool sent for repair, with why, or back from it. Only the fields sent change
 
 Request body:
 
@@ -36581,7 +36581,7 @@ Request body:
 }
 ```
 
-**400**: invalid_request
+**400**: invalid_request: fields names note for a repair with none, or one too long
 
 ```json
 {
@@ -36617,7 +36617,7 @@ Request body:
 }
 ```
 
-**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+**403**: access_required, or not_permitted: a cost is changed by those who read costs
 
 ```json
 {
@@ -62563,7 +62563,11 @@ Request body:
                 "description": "What their kit has left of it."
               },
               "in_warehouse": {
-                "type": "number"
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "Null for a caller who reads no warehouse."
               }
             },
             "required": [
@@ -71112,8 +71116,15 @@ Request body:
             "type": "string"
           },
           "cost": {
-            "type": "integer",
-            "description": "In paise, before GST."
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "In paise, before GST; null for a caller who reads no costs."
           }
         },
         "required": [
@@ -71204,8 +71215,15 @@ Request body:
       "format": "date"
     },
     "cost": {
-      "type": "integer",
-      "description": "In paise, before GST."
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "In paise, before GST; null for a caller who reads no costs."
     },
     "moved_at": {
       "type": "string",
@@ -71328,7 +71346,7 @@ Request body:
           "type": "null"
         }
       ],
-      "description": "Whom it was bought from, and the order's number; null for one added by hand."
+      "description": "Whom it was bought from, and the order's number; null for one added by hand, or a caller who reads no costs."
     },
     "history": {
       "type": "array",
@@ -71384,7 +71402,7 @@ Request body:
         ],
         "additionalProperties": false
       },
-      "description": "Oldest first."
+      "description": "What happened in the caller's cities, oldest first."
     }
   },
   "required": [
@@ -71410,6 +71428,13 @@ Request body:
     },
     "in_repair": {
       "type": "boolean"
+    },
+    "note": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "pattern": "^[^\\p{Cc}]+$/u",
+      "description": "Why it is sent for repair."
     }
   },
   "additionalProperties": false
@@ -71656,8 +71681,15 @@ Request body:
       "type": "integer"
     },
     "sku_cost": {
-      "type": "integer",
-      "description": "In paise, for one SKU."
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "In paise, for one SKU; null for a caller who reads no costs."
     },
     "tool": {
       "type": "boolean"
@@ -71706,7 +71738,7 @@ Request body:
           "quantity": {
             "type": "integer",
             "minimum": 1,
-            "maximum": 99
+            "maximum": 999
           }
         },
         "required": [
@@ -71753,7 +71785,7 @@ Request body:
           "quantity": {
             "type": "integer",
             "minimum": 1,
-            "maximum": 99
+            "maximum": 999
           }
         },
         "required": [
@@ -72070,7 +72102,7 @@ Request body:
           "quantity": {
             "type": "integer",
             "minimum": 1,
-            "maximum": 99
+            "maximum": 999
           }
         },
         "required": [

@@ -26857,7 +26857,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** A tool's cost put right, or the tool sent for repair or back from it. Only the fields sent change */
+        /** A tool's cost put right, or the tool sent for repair, with why, or back from it. Only the fields sent change */
         patch: {
             parameters: {
                 query?: never;
@@ -26882,7 +26882,7 @@ export interface paths {
                         "application/json": components["schemas"]["Tools"];
                     };
                 };
-                /** @description invalid_request */
+                /** @description invalid_request: fields names note for a repair with none, or one too long */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -26900,7 +26900,7 @@ export interface paths {
                         });
                     };
                 };
-                /** @description access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token */
+                /** @description access_required, or not_permitted: a cost is changed by those who read costs */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -36078,7 +36078,8 @@ export interface components {
                 sku_size: number;
                 /** @description What their kit has left of it. */
                 held: number;
-                in_warehouse: number;
+                /** @description Null for a caller who reads no warehouse. */
+                in_warehouse: number | null;
             }[];
         } | {
             /** @enum {string} */
@@ -37982,8 +37983,8 @@ export interface components {
             items: {
                 code: string;
                 name: string;
-                /** @description In paise, before GST. */
-                cost: number;
+                /** @description In paise, before GST; null for a caller who reads no costs. */
+                cost: number | null;
             }[];
             /** @description The open places the caller may move a tool to, down the tree. */
             places: components["schemas"]["PlaceRef"][];
@@ -38005,8 +38006,8 @@ export interface components {
             place: components["schemas"]["PlaceRef"] | null;
             /** Format: date */
             bought_on: string;
-            /** @description In paise, before GST. */
-            cost: number;
+            /** @description In paise, before GST; null for a caller who reads no costs. */
+            cost: number | null;
             /**
              * Format: date-time
              * @description When it came to where it is.
@@ -38030,12 +38031,12 @@ export interface components {
         };
         ToolRecord: {
             tool: components["schemas"]["Tool"];
-            /** @description Whom it was bought from, and the order's number; null for one added by hand. */
+            /** @description Whom it was bought from, and the order's number; null for one added by hand, or a caller who reads no costs. */
             purchase: {
                 supplier: string;
                 order: number;
             } | null;
-            /** @description Oldest first. */
+            /** @description What happened in the caller's cities, oldest first. */
             history: {
                 /** Format: date-time */
                 at: string;
@@ -38051,6 +38052,8 @@ export interface components {
             /** @description In paise. */
             cost?: number;
             in_repair?: boolean;
+            /** @description Why it is sent for repair. */
+            note?: string;
         };
         ToolMove: {
             /** @description A place by its ID: central for the warehouse, a kit by its technician's ID. */
@@ -38107,8 +38110,8 @@ export interface components {
             unit: string;
             sku: string;
             sku_size: number;
-            /** @description In paise, for one SKU. */
-            sku_cost: number;
+            /** @description In paise, for one SKU; null for a caller who reads no costs. */
+            sku_cost: number | null;
             tool: boolean;
             /** @description Whether it is still offered today. */
             offered: boolean;

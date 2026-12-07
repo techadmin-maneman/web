@@ -31,17 +31,19 @@ import { kits as copy } from "../content/kits.ts";
 import { PageActions } from "../frame/PageHead.tsx";
 import { useAccess } from "../lib/access.ts";
 import { useIsPhone } from "../lib/media.ts";
+import { useSaid } from "../lib/said.ts";
 import { useLatest } from "../lib/useLatest.ts";
 import { IssueKit } from "./IssueKit.tsx";
 import { kitsApi, type Kits, type KitTemplate } from "./kits-api.ts";
 import styles from "./kits.module.css";
-import { costOf, countOf, itemOf } from "./stock-to-send.ts";
+import { costOf, countOf, itemOf, seesCosts } from "./stock-to-send.ts";
 import { TemplateForm } from "./TemplateForm.tsx";
 
 const words = copy.templates;
 const columns = words.columns;
 
-const namesOf = (template: KitTemplate): string => template.technicians.map((each) => each.name).join(", ");
+/** Whose kit it filled. */
+const technicians = (template: KitTemplate): string => words.technicians(template.technicians.map((each) => each.name));
 
 /** What a row opens: the template to change, to copy, or to issue. */
 type Opened = { readonly what: "change" | "copy" | "issue"; readonly template: KitTemplate };
@@ -80,17 +82,27 @@ function RowButtons({ template, mayCopy, mayIssue, onOpen }: Omit<TableProps, "k
   );
 }
 
-function TemplateTable(props: TableProps) {
-  const { kits, onOpen } = props;
-  const phone = useIsPhone();
-  const listed: readonly Column<KitTemplate>[] = [
+function columnsOf(kits: Kits, costs: boolean): readonly Column<KitTemplate>[] {
+  const cost: Column<KitTemplate> = {
+    label: columns.cost,
+    sort: (each) => costOf(kits, each),
+    figure: true,
+    width: "count",
+  };
+  return [
     { label: columns.template, sort: (each) => each.name },
     { label: columns.tools, sort: (each) => countOf(kits, each, true), figure: true, width: "count" },
     { label: columns.consumables, sort: (each) => countOf(kits, each, false), figure: true, width: "count" },
-    { label: columns.cost, sort: (each) => costOf(kits, each), figure: true, width: "count" },
-    { label: columns.technicians, sort: namesOf },
+    ...(costs ? [cost] : []),
+    { label: columns.technicians, sort: technicians },
   ];
-  const view = useTableView(kits.templates, listed);
+}
+
+function TemplateTable(props: TableProps) {
+  const { kits, onOpen } = props;
+  const phone = useIsPhone();
+  const costs = seesCosts(kits);
+  const view = useTableView(kits.templates, columnsOf(kits, costs));
   const acts = props.mayCopy || props.mayIssue;
   if (phone) {
     return (
@@ -102,8 +114,8 @@ function TemplateTable(props: TableProps) {
           row={(template) => ({
             key: template.id,
             title: keptWhole(template.name),
-            meta: words.meta(countOf(kits, template, true), countOf(kits, template, false)),
-            end: rupees(costOf(kits, template)),
+            meta: words.meta(countOf(kits, template, true), countOf(kits, template, false), technicians(template)),
+            end: costs ? rupees(costOf(kits, template)) : undefined,
             endTone: "plain",
             label: words.open(template.name),
             action: acts ? <RowButtons {...props} template={template} /> : undefined,
@@ -144,8 +156,8 @@ function TemplateTable(props: TableProps) {
               </RowHead>
               <td className={FIGURE}>{countOf(kits, template, true)}</td>
               <td className={FIGURE}>{words.skus(countOf(kits, template, false))}</td>
-              <td className={FIGURE}>{rupees(costOf(kits, template))}</td>
-              <td>{template.technicians.length === 0 ? <NoValue /> : namesOf(template)}</td>
+              {costs && <td className={FIGURE}>{rupees(costOf(kits, template))}</td>}
+              <td>{template.technicians.length === 0 ? <NoValue /> : technicians(template)}</td>
               {acts && (
                 <td className={ACTIONS}>
                   <RowButtons {...props} template={template} />
@@ -256,14 +268,14 @@ export function KitTemplatesScreen() {
   const [loaded, retry] = useLoad(kitsApi.templates);
   const [kits, setKits] = useLatest(loaded);
   const [opened, setOpened] = useState<Opened | null>(null);
-  const [said, setSaid] = useState<string | null>(null);
+  const [said, say] = useSaid();
   const access = useAccess();
   if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
   if (kits === null) return <PanelLoading />;
   const mayAdd = access.mayCall("POST /api/kit-templates");
   const saved = (next: Kits, what: string) => {
     setKits(next);
-    setSaid(what);
+    say(what);
     setOpened(null);
   };
   return (
@@ -285,12 +297,12 @@ export function KitTemplatesScreen() {
             mayCopy={mayAdd}
             mayIssue={access.mayCall("POST /api/technicians/{id}/kit/deliveries") && kits.joiners.length > 0}
             onOpen={(next) => {
-              setSaid(null);
+              say(null);
               setOpened(next);
             }}
           />
         )}
-        {said !== null && <Toast>{said}</Toast>}
+        {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
         {opened !== null && (
           <OpenedDrawer
             kits={kits}
@@ -298,7 +310,7 @@ export function KitTemplatesScreen() {
             mayChange={access.mayCall("PATCH /api/kit-templates/{id}")}
             onSaved={saved}
             onIssued={(what) => {
-              setSaid(what);
+              say(what);
               setOpened(null);
             }}
             onClose={() => {

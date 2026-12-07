@@ -20,7 +20,7 @@ import { written } from "../../http/audit.ts";
 import type { App, AppEnv } from "../../http/context.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
-import { reachOf, routeReach, withinRouteReach } from "../../http/staff-access.ts";
+import { readsCosts, reachOf, routeReach, withinRouteReach } from "../../http/staff-access.ts";
 import { KitLines, linesOf } from "../schemas/kit-lines.ts";
 import { PlaceId } from "../schemas/stock.ts";
 import { PlaceRef, placeRef, ToolSchema, toolJson } from "../schemas/tools.ts";
@@ -173,12 +173,13 @@ const settleRoute = opsRoute({
 /** GET's answer, which every write answers too. */
 async function answer(c: Context<AppEnv>, id: string) {
   const db = c.env.DB;
-  const [hasKit, request, missing, coming, tools, places, acts] = await Promise.all([
+  const [hasKit, request, missing, coming, tools, costs, places, acts] = await Promise.all([
     kitIssued(db, id),
     openRequestOf(db, id),
     notReceivedBy(db, id),
     comingTo(db, id),
     toolsWith(db, id),
+    readsCosts(c),
     allPlaces(db),
     reachOf(c, { level: "act", area: "supply_chain" }).then((reach) => placesWithin(db, reach)),
   ]);
@@ -214,7 +215,7 @@ async function answer(c: Context<AppEnv>, id: string) {
       back_to: backTo(each.from),
     })),
     coming: coming.map((each) => ({ ...each })),
-    tools: tools.map(toolJson),
+    tools: tools.map((tool) => toolJson(tool, costs)),
   };
 }
 

@@ -5,12 +5,12 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { answer, empty, fails, json, type Answers } from "./fixtures.ts";
-import { KITS, NO_ITEMS, SENIOR, STARTER } from "./fixtures/kits.ts";
+import { KITS, KITS_UNCOSTED, NO_ITEMS, SENIOR, STARTER } from "./fixtures/kits.ts";
 import { allBut } from "./fixtures/whoami.ts";
 import { posted } from "./stock-fixtures.ts";
 import { FAIZAN, SANDEEP } from "./technicians-fixtures.ts";
 import { kits } from "../../apps/ops/src/content/kits.ts";
-import { deleting } from "../../packages/ui/words.ts";
+import { deleting, LATEST } from "../../packages/ui/words.ts";
 
 const copy = kits.templates;
 
@@ -34,6 +34,24 @@ test("lists each template with what it holds, what that costs and whose kit came
   expect(await axeViolations(page)).toEqual([]);
 });
 
+test("names two of the technicians a template filled the kits of, and counts the rest", async ({ page }) => {
+  const names = ["Imran Qureshi", "Sandeep Yadav", "Faizan Ali", "Ravi Kumar"];
+  const technicians = names.map((name, at) => ({ id: `t-${String(at)}`, name }));
+  await open(page, {
+    "GET /api/kit-templates": json({ ...KITS, templates: KITS.templates.map((each) => ({ ...each, technicians })) }),
+  });
+  await expect(row(page, "Starter kit")).toContainText(copy.technicians(names));
+  await expect(row(page, "Starter kit")).not.toContainText("Faizan");
+});
+
+// Those of one city see no cost (src/http/staff-access.ts, readsCosts).
+test("shows no cost to those who do not see it", async ({ page }) => {
+  await open(page, { "GET /api/kit-templates": json(KITS_UNCOSTED) });
+  await expect(row(page, "Starter kit")).toContainText(copy.skus(3));
+  await expect(page.getByRole("columnheader", { name: copy.columns.cost })).toHaveCount(0);
+  await expect(page.getByRole("main")).not.toContainText("Rs.");
+});
+
 test("adds a template of tools and consumables, a box each, saying what it still needs", async ({ page }) => {
   await open(page, { "POST /api/kit-templates": json(KITS, 201) });
   await page.getByRole("button", { name: copy.add }).click();
@@ -44,8 +62,8 @@ test("adds a template of tools and consumables, a box each, saying what it still
   await form.getByRole("button", { name: copy.save }).click();
   await expect(form).toContainText(copy.errors.lines);
   await form.getByLabel("Cordless clipper").fill("1");
-  await form.getByLabel(copy.box("Bonding glue", "bottle")).fill("100");
-  await expect(form).toContainText(copy.upTo(99));
+  await form.getByLabel(copy.box("Bonding glue", "bottle")).fill("1.5");
+  await expect(form).toContainText(copy.upTo(999));
   await form.getByLabel(copy.box("Bonding glue", "bottle")).fill("3");
   expect(await axeViolations(page)).toEqual([]);
   const sent = posted(page, "/api/kit-templates");
@@ -164,6 +182,75 @@ test("sends a kit tried again under its own ID, so it is sent once", async ({ pa
   await form.getByRole("button", { name: kits.send.send }).click();
   await expect(page.getByRole("status").filter({ hasText: kits.issue.issued(1) })).toBeVisible();
   expect(new Set(ids).size).toBe(1);
+});
+
+/** Starter kit's issuing, opened from its row. */
+async function issuing(page: Page) {
+  await row(page, "Starter kit")
+    .getByRole("button", { name: copy.issue("Starter kit") })
+    .click();
+  return page.getByRole("dialog", { name: kits.issue.title });
+}
+
+test("says what Send waits for: a technician, a quantity, or one put right", async ({ page }) => {
+  await open(page);
+  const form = await issuing(page);
+  const send = form.getByRole("button", { name: kits.send.send });
+  await expect(send).toBeEnabled();
+  await form.getByRole("checkbox", { name: "Faizan Ali" }).uncheck();
+  await expect(send).toBeDisabled();
+  await expect(send).toHaveAccessibleDescription(kits.issue.waits.technician);
+  await form.getByRole("checkbox", { name: "Faizan Ali" }).check();
+  for (const box of await form.getByRole("textbox").all()) await box.fill("");
+  await expect(send).toHaveAccessibleDescription(kits.send.waits.quantity);
+  await form.getByLabel(copy.box("Bonding glue", "bottle")).fill("4");
+  await expect(send).toHaveAccessibleDescription(kits.send.waits.check);
+  expect(await axeViolations(page)).toEqual([]);
+  await form.getByLabel(copy.box("Bonding glue", "bottle")).fill("3");
+  await expect(send).toBeEnabled();
+  await expect(send).toHaveAccessibleDescription("");
+});
+
+test("issued to several and refused partway, names who has theirs, and sends the rest on the next press", async ({
+  page,
+}) => {
+  const sent: string[] = [];
+  await open(page, {
+    "POST /api/technicians/{id}/kit/deliveries": (route) => {
+      sent.push(new URL(route.request().url()).pathname.split("/")[3] ?? "");
+      return sent.length === 2 ? route.abort("failed") : json({ ...NO_ITEMS, has_kit: true })(route);
+    },
+  });
+  const form = await issuing(page);
+  await form.getByRole("checkbox", { name: "Sandeep Yadav" }).check();
+  await form.getByRole("button", { name: kits.send.send }).click();
+  // Sandeep's may have gone, its answer lost, so it is not said not to have.
+  await expect(form).toContainText(kits.issue.partly(["Faizan Ali"], []));
+  await expect(form).toContainText(kits.sendErrors.unconfirmed);
+  // The one sent theirs is no longer to choose, and the warehouse holds that much less.
+  await expect(form.getByRole("checkbox")).toHaveCount(1);
+  await expect(form.getByRole("checkbox", { name: "Sandeep Yadav" })).toBeChecked();
+  await expect(form).toContainText(kits.held(11, { kind: "warehouse", name: "" }, false));
+  expect(await axeViolations(page)).toEqual([]);
+  await form.getByRole("button", { name: kits.send.send }).click();
+  await expect(page.getByRole("status").filter({ hasText: kits.issue.issued(2) })).toBeVisible();
+  expect(sent).toEqual([FAIZAN, SANDEEP, SANDEEP]);
+});
+
+test("refused partway by a change since, reads the page again and says who has theirs", async ({ page }) => {
+  let sent = 0;
+  await open(page, {
+    "POST /api/technicians/{id}/kit/deliveries": (route) => {
+      sent += 1;
+      return sent === 1 ? json({ ...NO_ITEMS, has_kit: true })(route) : fails(409, "not_changeable")(route);
+    },
+  });
+  const form = await issuing(page);
+  await form.getByRole("checkbox", { name: "Sandeep Yadav" }).check();
+  await form.getByRole("button", { name: kits.send.send }).click();
+  const named = kits.issue.partly(["Faizan Ali"], ["Sandeep Yadav"]);
+  await expect(page.getByText(`${named} ${kits.sendErrors.not_changeable} ${LATEST}`)).toBeVisible();
+  await expect(form).toHaveCount(0);
 });
 
 test("shows a template and changes nothing, to those who may only look", async ({ page }) => {

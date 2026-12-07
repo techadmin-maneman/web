@@ -111,7 +111,7 @@ export const TaskFactsSchema = z
               code: z.string(),
               ...counted,
               held: z.number().openapi({ description: "What their kit has left of it." }),
-              in_warehouse: z.number(),
+              in_warehouse: z.number().nullable().openapi({ description: "Null for a caller who reads no warehouse." }),
             })
             .strict(),
         )

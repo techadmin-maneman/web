@@ -23,7 +23,7 @@ import { written } from "../../http/audit.ts";
 import type { App, AppEnv } from "../../http/context.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
-import { reachOf, routeReach } from "../../http/staff-access.ts";
+import { readsCosts, reachOf, routeReach } from "../../http/staff-access.ts";
 import { indiaDate } from "../../lib/india-time.ts";
 import { KitLines, linesOf } from "../schemas/kit-lines.ts";
 import { PlaceRef, placeRef } from "../schemas/tools.ts";
@@ -53,7 +53,9 @@ const TemplatesSchema = z
             unit: z.string(),
             sku: z.string(),
             sku_size: z.number().int(),
-            sku_cost: z.number().int().openapi({ description: "In paise, for one SKU." }),
+            sku_cost: z.union([z.number().int(), z.null()]).openapi({
+              description: "In paise, for one SKU; null for a caller who reads no costs.",
+            }),
             tool: z.boolean(),
             offered: z.boolean().openapi({ description: "Whether it is still offered today." }),
           })
@@ -127,9 +129,10 @@ const deleteRoute = opsRoute({
 async function answer(c: Context<AppEnv>) {
   const db = c.env.DB;
   const today = indiaDate(c.var.deps.now());
-  const [technicians, acts, templates, consumables, specs, places, held, waiting] = await Promise.all([
+  const [technicians, acts, costs, templates, consumables, specs, places, held, waiting] = await Promise.all([
     routeReach(c).then((reach) => techniciansWithin(db, reach)),
     reachOf(c, { level: "act", area: "supply_chain" }).then((reach) => placesWithin(db, reach)),
+    readsCosts(c),
     allTemplates(db),
     allConsumables(db),
     hairSystemSpecs(db),
@@ -156,7 +159,7 @@ async function answer(c: Context<AppEnv>) {
         unit: item.unit,
         sku: item.sku,
         sku_size: item.skuSize,
-        sku_cost: item.skuCost,
+        sku_cost: costs ? item.skuCost : null,
         tool: item.tool,
         offered: isOffered(item, today),
       })),

@@ -7,7 +7,7 @@ import { Link } from "@maneman/ui/router";
 import { SectionHead } from "@maneman/ui/SectionHead";
 import { Table } from "@maneman/ui/Table";
 import { WholeWords } from "@maneman/ui/WholeWords";
-import { amountOf, isMeasure, skusFor, skusOf } from "@maneman/web-kit/figures";
+import { amountOf, isMeasure, quantity, skusFor, skusOf } from "@maneman/web-kit/figures";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 import type { Kit } from "../api.ts";
 import { kit as kitCopy } from "../content.ts";
@@ -24,7 +24,7 @@ const tierOf = (product: string): string => product.replace(/^Mane Man\s+/, "");
 
 /** An item's name in the forecast: a measure after it, as "Solvent, ml"; a thing counted by its name alone. */
 const named = (item: Need): string =>
-  isMeasure(item.unit) ? `${sayKnown(item.name)}, ${item.unit}` : sayKnown(item.name);
+  isMeasure(item.unit) ? `${sayKnown(item.name)},\u00a0${item.unit}` : sayKnown(item.name);
 
 /** How an item stands; and how many more of it the week takes, where none is coming and it is not asked for. */
 function standingOf(item: Need, kit: Kit): { readonly words: string; readonly short: boolean } {
@@ -51,8 +51,8 @@ function Line(props: {
       <th scope="row">
         <WholeWords text={keptWhole(props.name)} />
       </th>
-      <td>{props.need}</td>
-      <td>{props.have}</td>
+      <td>{quantity(props.need)}</td>
+      <td>{quantity(props.have)}</td>
       <td className={props.standing.short ? styles.short : styles.enough}>{props.standing.words}</td>
     </tr>
   );

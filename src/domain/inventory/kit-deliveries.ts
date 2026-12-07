@@ -118,19 +118,34 @@ const sentBy = (id: string, token: string, first: number) => ({
   binds: [id, token],
 });
 
-const alreadySent = async (db: D1Database, sending: Sending): Promise<boolean> =>
-  (await db
-    .prepare("SELECT 1 FROM kit_deliveries WHERE id = ?1 AND technician_id = ?2")
+/** What became of the delivery sent under this ID: the same one, tried again; or another, refused. Null for none. */
+async function sentBefore(db: D1Database, sending: Sending): Promise<Sent | null> {
+  const { results } = await db
+    .prepare(
+      `SELECT t.consumable_code AS code, SUM(t.quantity) / c.sku_size AS quantity, d.from_place
+       FROM kit_deliveries d JOIN stock_transfers t ON t.delivery_id = d.id JOIN consumables c ON c.code = t.consumable_code
+       WHERE d.id = ?1 AND d.technician_id = ?2 GROUP BY t.consumable_code`,
+    )
     .bind(sending.id, sending.technicianId)
-    .first()) !== null;
+    .all<{ code: string; quantity: number; from_place: string }>();
+  if (results.length === 0) return null;
+  const sent = new Map(results.map((row) => [row.code, row.quantity]));
+  const same =
+    results.every((row) => row.from_place === sending.from) &&
+    sent.size === sending.lines.length &&
+    sending.lines.every((line) => sent.get(line.code) === line.quantity);
+  return same ? { ok: true, lowered: [] } : refusal("not_changeable");
+}
 
 /**
- * Sends a technician their kit, or items. Refused where they have their kit, or the request it answers is settled
- * (not_changeable); or, naming `lines.<code>`, where the place it is sent from has not enough of an item.
+ * Sends a technician their kit, or items. Refused where they have their kit, the request it answers is settled, or
+ * something else was sent under its ID (not_changeable); or, naming `lines.<code>`, where the place it is sent from has
+ * not enough of an item.
  */
 export async function sendDelivery(db: D1Database, sending: Sending, written: Written): Promise<Sent> {
   const { from } = sending;
-  if (await alreadySent(db, sending)) return { ok: true, lowered: [] };
+  const before = await sentBefore(db, sending);
+  if (before !== null) return before;
   const fromKind = await kindOf(db, from);
   if (fromKind === null) return refusal("invalid_request", ["from"]);
   const items = await itemsOf(
@@ -157,7 +172,8 @@ export async function sendDelivery(db: D1Database, sending: Sending, written: Wr
   ]);
   if (sent?.meta.changes === 1) return { ok: true, lowered: [from] };
   // Sent by the same request tried again, or refused for what changed since it was read.
-  if (await alreadySent(db, sending)) return { ok: true, lowered: [] };
+  const meanwhile = await sentBefore(db, sending);
+  if (meanwhile !== null) return meanwhile;
   return (await standsToSend(db, sending)) ? refusal("invalid_request", ["lines"]) : refusal("not_changeable");
 }
 

@@ -67,7 +67,7 @@ export function AddTools(props: {
   const quantity = figureOrNone(count) ?? 0;
   const choose = (item: Item) => {
     setCode(item.code);
-    setCost(rupeesTyped(item.cost));
+    setCost(rupeesTyped(item.cost ?? 0));
   };
   const send = () => {
     const box = refusedBox({ quantity, cost, bought }, props.tools);

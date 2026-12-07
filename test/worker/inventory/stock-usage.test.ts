@@ -117,6 +117,17 @@ describe("usage and shrinkage", () => {
     expect(usage.places.find((place) => place.place_id === SAMEER)).toMatchObject({ lost_value: 0, flagged: false });
   });
 
+  it("leave a tool retired or lost out of a place's losses", async () => {
+    await job.opsPost("/api/consumables", { name: "Clipper", tool: true, sku_cost: 650_000 });
+    const bought = { consumable_code: "clipper", quantity: 3, cost: 700_000, bought_on: "2026-09-01" };
+    const { tools } = await (await job.opsPost("/api/tools", bought)).json<{ tools: { id: string }[] }>();
+    for (const { id } of tools) {
+      expect((await job.opsPost(`/api/tools/${id}/retire`, { note: "Motor gone" })).status).toBe(200);
+    }
+    const usage = await (await request(job.ops, "/api/stock/usage")).json<Usage>();
+    expect(usage.places.filter((place) => place.lost_value > 0 || place.write_offs > 0 || place.flagged)).toEqual([]);
+  });
+
   it("gives the share of a place's counted lines right the first time", async () => {
     await env.DB.batch([
       env.DB.prepare(

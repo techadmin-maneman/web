@@ -2,10 +2,11 @@
 // for, sent or declined; what they did not receive, found or lost; and their tools, which are collected once they are
 // switched off. Every name is made up.
 
+import type { Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
-import { fails, json, RAVI, TECHNICIANS } from "./fixtures.ts";
-import { KITS, NO_ITEMS, REQUEST, STARTER, THEIR_ITEMS, TOOL_RECORD, TOOLS } from "./fixtures/kits.ts";
+import { fails, json, RAVI, TECHNICIANS, type OpsReply } from "./fixtures.ts";
+import { KITS, NO_ITEMS, REQUEST, STARTER, THEIR_ITEMS, TOOL_RECORD, TOOLS, uncosted } from "./fixtures/kits.ts";
 import { allBut } from "./fixtures/whoami.ts";
 import { expectNoBoxInATable } from "./no-box-in-a-table.ts";
 import { IMRAN, open, pageOf, READ_KIT, READ_ROSTER } from "./technicians-fixtures.ts";
@@ -91,6 +92,7 @@ test("starts Send items at what they asked for and did not receive, less what is
   await expect(form).toContainText(kits.held(3, { kind: "warehouse", name: "" }, true));
   await glue?.fill("1");
   await form.getByRole("button", { name: kits.send.removeLine("Gloves") }).click();
+  await expect(form.getByRole("button", { name: kits.send.addLine })).toBeFocused();
   expect(await axeViolations(page)).toEqual([]);
   const sent = posted(page, "/kit/deliveries");
   await form.getByRole("button", { name: kits.send.send }).click();
@@ -109,6 +111,87 @@ test("starts Send items at what they asked for and did not receive, less what is
   await expect(page.getByRole("status").filter({ hasText: kits.send.sent })).toBeVisible();
   await expect(main.getByRole("region", { name: copy.requested })).toHaveCount(0);
   await expect(page.getByRole("heading", { name: copy.stock })).toBeFocused();
+});
+
+/** Send items to Imran, whose kit is theirs, opened from the Kit tab's head. */
+async function sending(page: Page, kit: OpsReply<"/api/technicians/{id}/kit"> = { ...NO_ITEMS, has_kit: true }) {
+  await open(page, {
+    [READ_TEMPLATES]: json({
+      ...KITS,
+      held: [...KITS.held.filter((each) => each.consumable_code !== "gloves"), HELD_GLOVES],
+    }),
+    [READ_KIT]: json(kit),
+    "POST /api/technicians/{id}/kit/deliveries": json(kit),
+  });
+  await pageOf(page, "Imran Qureshi", "Kit");
+  await page.getByRole("button", { name: kits.send.open }).click();
+  return page.getByRole("dialog", { name: kits.send.title("Imran Qureshi") });
+}
+
+const HELD_GLOVES = { place_id: "central", consumable_code: "gloves", quantity: 1200 };
+
+test("says what Send items waits for, and keeps the keyboard on the line in hand", async ({ page }) => {
+  const form = await sending(page);
+  const send = form.getByRole("button", { name: kits.send.send });
+  await expect(send).toBeDisabled();
+  await expect(send).toHaveAccessibleDescription(kits.send.waits.item);
+  // Nothing to send is not counted.
+  await expect(form).not.toContainText(kits.send.toSend(0));
+
+  const add = form.getByRole("button", { name: kits.send.addLine });
+  await add.click();
+  const item = form.getByLabel(kits.send.item);
+  await expect(item).toBeFocused();
+  await expect(send).toBeEnabled();
+  await item.selectOption("gloves");
+  await expect(item).toBeFocused();
+  const quantity = form.getByLabel(kits.send.quantity("box"));
+  await quantity.fill("");
+  await expect(send).toHaveAccessibleDescription(kits.send.waits.quantity);
+  await quantity.fill("1x");
+  await expect(send).toHaveAccessibleDescription(kits.send.waits.check);
+  expect(await axeViolations(page)).toEqual([]);
+
+  await form.getByRole("button", { name: kits.send.removeLine("Gloves") }).click();
+  await expect(add).toBeFocused();
+  await expect(send).toHaveAccessibleDescription(kits.send.waits.item);
+});
+
+test("sends more than 99 of an item, and no more at once than one sending takes", async ({ page }) => {
+  const asked = {
+    ...THEIR_ITEMS.request,
+    items: [{ code: "gloves", name: "Gloves", unit: "box", sku: "box", sku_size: 1, quantity: 1100, held: 0 }],
+  };
+  const form = await sending(page, { ...NO_ITEMS, has_kit: true, request: asked });
+  await expect(form.getByLabel(kits.send.quantity("box"))).toHaveValue("999");
+  await form.getByLabel(kits.send.quantity("box")).fill("120");
+  const sent = posted(page, "/kit/deliveries");
+  await form.getByRole("button", { name: kits.send.send }).click();
+  expect((await sent).postDataJSON()).toMatchObject({ lines: [{ consumable_code: "gloves", quantity: 120 }] });
+});
+
+test("says items are sent each time they are", async ({ page }) => {
+  const said = page.getByRole("status").filter({ hasText: kits.send.sent });
+  let form = await sending(page);
+  for (const time of [1, 2]) {
+    await form.getByRole("button", { name: kits.send.addLine }).click();
+    await form.getByRole("button", { name: kits.send.send }).click();
+    await expect(said, `sent ${String(time)}`).toBeVisible();
+    await expect(said, `gone ${String(time)}`).toBeHidden({ timeout: 10_000 });
+    if (time === 2) return;
+    await page.getByRole("button", { name: kits.send.open }).click();
+    form = page.getByRole("dialog", { name: kits.send.title("Imran Qureshi") });
+  }
+});
+
+// Those of one city see no cost (src/http/staff-access.ts, readsCosts).
+test("lists their tools at no cost to those who do not see it", async ({ page }) => {
+  await open(page, { [READ_KIT]: json({ ...THEIR_ITEMS, tools: uncosted(THEIR_ITEMS.tools) }) });
+  const main = await pageOf(page, "Imran Qureshi", "Kit");
+  const theirs = main.getByRole("region", { name: copy.tools });
+  await expect(theirs.getByRole("row", { name: /T-0001/ })).toBeVisible();
+  await expect(theirs.getByRole("columnheader", { name: copy.toolColumns.cost })).toHaveCount(0);
+  await expect(theirs).not.toContainText("Rs.");
 });
 
 test("declines what they asked for, with why", async ({ page }) => {

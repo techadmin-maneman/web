@@ -37,6 +37,7 @@ import { PageActions } from "../frame/PageHead.tsx";
 import { kitsApi } from "../kit-templates/index.ts";
 import { useAccess } from "../lib/access.ts";
 import { useHeadingAfter } from "../lib/heading-after.ts";
+import { useSaid } from "../lib/said.ts";
 import { useLatest } from "../lib/useLatest.ts";
 import { RecordMovement, StateBadge, stateOf, withoutTools } from "../stock/index.ts";
 import { NotReceived, Requested, SendAction, TheirTools } from "./KitPanels.tsx";
@@ -286,11 +287,7 @@ export function Kit({ technician }: { technician: TechnicianSummary }) {
   const [readKit, retryKit] = useLoad(useCallback(() => kitsApi.technician(id), [id]));
   const [stockNow, setStock] = useLatest(readStock);
   const [kit, setKit] = useLatest(readKit);
-  /** What was last done, and which it was, so the same words are said again. */
-  const [said, setSaid] = useState<{ readonly words: string; readonly nth: number } | null>(null);
-  const say = (words: string) => {
-    setSaid((last) => ({ words, nth: (last?.nth ?? 0) + 1 }));
-  };
+  const [said, say] = useSaid();
   const stockHeading = useRef<HTMLHeadingElement>(null);
   const toStock = useHeadingAfter(stockHeading);
   const maySend = useAccess().mayCall("POST /api/technicians/{id}/kit/deliveries");

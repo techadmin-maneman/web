@@ -10,7 +10,8 @@ import { boxError, type Failure } from "@maneman/web-kit/refusal";
 import { sizedName } from "@maneman/web-kit/figures";
 import { inCurrency } from "@maneman/web-kit/money";
 import { gstOn } from "@rules/config/gst.ts";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { purchasing as copy } from "../content/purchasing.ts";
 import { ItemLine } from "../lib/ItemLine.tsx";
 import form from "@maneman/ui/forms.module.css";
@@ -130,12 +131,14 @@ function LinesEditor(props: {
   onLines: (lines: readonly Line[]) => void;
 }) {
   const { supplier, lines, consumable, onLines } = props;
+  const add = useRef<HTMLButtonElement>(null);
   return (
     <>
       <div className={styles.lines}>
         {lines.map((line, index) => (
           <LineBoxes
-            key={`${line.code}-${String(index)}`}
+            // By its place, so a line keeps the keyboard as its item changes.
+            key={String(index)}
             line={line}
             items={supplier.items}
             currency={supplier.currency}
@@ -144,13 +147,17 @@ function LinesEditor(props: {
               onLines(lines.map((each, at) => (at === index ? next : each)));
             }}
             onRemove={() => {
-              onLines(lines.filter((_, at) => at !== index));
+              flushSync(() => {
+                onLines(lines.filter((_, at) => at !== index));
+              });
+              add.current?.focus();
             }}
           />
         ))}
       </div>
       <FormActions>
         <Button
+          ref={add}
           icon={ACTION_ICONS.plus}
           variant="outline"
           size="small"

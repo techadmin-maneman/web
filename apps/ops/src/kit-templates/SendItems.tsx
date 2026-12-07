@@ -5,6 +5,7 @@ import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { FormActions } from "@maneman/ui/FormActions";
+import { describedBy, Missing } from "@maneman/ui/Missing";
 import { Note } from "@maneman/ui/Note";
 import { FormRefusal } from "@maneman/ui/Refusal";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
@@ -13,7 +14,8 @@ import form from "@maneman/ui/forms.module.css";
 import { useLoad } from "@maneman/ui/useLoad";
 import { inSkus, skusFor } from "@maneman/web-kit/figures";
 import { boxError } from "@maneman/web-kit/refusal";
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { kits as copy } from "../content/kits.ts";
 import { ItemLine } from "../lib/ItemLine.tsx";
 import { useWrite } from "../lib/write.ts";
@@ -48,13 +50,13 @@ function dueOf(kit: TechnicianItems, item: KitItem): Due {
   };
 }
 
-/** A line for each item still due, once what is on its way to them is counted. */
+/** A line for each item still due, once what is on its way to them is counted, up to the most one sending takes. */
 function linesDue(kits: Kits, kit: TechnicianItems): Line[] {
   return kits.items.flatMap((item) => {
     const { requested, notReceived } = dueOf(kit, item);
     const coming = kit.coming.find((each) => each.code === item.code)?.quantity ?? 0;
     const due = requested + notReceived - Math.floor(coming / item.sku_size);
-    return due > 0 ? [{ code: item.code, quantity: String(due) }] : [];
+    return due > 0 ? [{ code: item.code, quantity: String(Math.min(due, kits.max_quantity)) }] : [];
   });
 }
 
@@ -70,8 +72,29 @@ function hintOf(kit: TechnicianItems, item: KitItem, there: string): string {
   return said.length === 0 ? there : said.join(" ");
 }
 
+/** What is wrong with how many of an item are to go: more than one sending takes, or than the place holds. */
+function wrongWith(kits: Kits, line: Line, place: Kits["places"][number]): string | null {
+  const figure = figureOf(line.quantity) ?? 0;
+  const held = heldAt(kits, place.id, line.code);
+  if (figure > kits.max_quantity) return copy.templates.upTo(kits.max_quantity);
+  return figure > held ? copy.held(held, place, true) : null;
+}
+
+/** What Send still waits for; null once it can. */
+function waitingFor(kits: Kits, lines: readonly Line[], from: string): string | null {
+  const place = kits.places.find((each) => each.id === from);
+  if (lines.length === 0) return words.waits.item;
+  if (lines.some((line) => figureOf(line.quantity) === 0)) return words.waits.quantity;
+  const wrong = lines.some(
+    (line) => figureOf(line.quantity) === null || place === undefined || wrongWith(kits, line, place) !== null,
+  );
+  return wrong ? words.waits.check : null;
+}
+
 interface Props {
   readonly technicianId: string;
+  /** Opened in place of the button that asked for it, so the keyboard goes to it. */
+  readonly autoFocus?: boolean;
   readonly onSent: (kit: TechnicianItems) => void;
   readonly onCancel: () => void;
 }
@@ -85,6 +108,9 @@ function Lines(props: {
   onLines: (lines: readonly Line[]) => void;
 }) {
   const { kits, lines, onLines } = props;
+  const add = useRef<HTMLButtonElement>(null);
+  /** The line last added, by its place. */
+  const [added, setAdded] = useState<number | null>(null);
   const place = kits.places.find((each) => each.id === props.from);
   const named = (code: string) => lines.some((line) => line.code === code);
   const offered = kits.items.filter((item) => item.offered);
@@ -98,12 +124,11 @@ function Lines(props: {
         {lines.map((line, at) => {
           const item = itemOf(kits, line.code);
           if (item === undefined || place === undefined) return null;
-          const held = heldAt(kits, place.id, item.code);
-          const figure = figureOf(line.quantity) ?? 0;
-          const over = figure > held;
           return (
             <ItemLine
-              key={line.code}
+              // By its place, so a line keeps the keyboard as its item changes.
+              key={String(at)}
+              autoFocus={at === added}
               words={words}
               items={kits.items
                 .filter((each) => each.code === line.code || (each.offered && !named(each.code)))
@@ -113,16 +138,19 @@ function Lines(props: {
                 change(at, { ...line, code });
               }}
               label={words.quantity(item.tool ? null : item.sku)}
-              hint={hintOf(props.kit, item, copy.held(held, place, false))}
-              error={over ? copy.held(held, place, true) : null}
-              maxLength={2}
+              hint={hintOf(props.kit, item, copy.held(heldAt(kits, place.id, item.code), place, false))}
+              error={wrongWith(kits, line, place)}
+              maxLength={String(kits.max_quantity).length}
               quantity={line.quantity}
               onQuantity={(quantity) => {
                 change(at, { ...line, quantity });
               }}
               removeLabel={words.removeLine(item.name)}
               onRemove={() => {
-                onLines(lines.filter((_, index) => index !== at));
+                flushSync(() => {
+                  onLines(lines.filter((_, index) => index !== at));
+                });
+                add.current?.focus();
               }}
             />
           );
@@ -131,10 +159,12 @@ function Lines(props: {
       {next !== undefined && (
         <FormActions>
           <Button
+            ref={add}
             icon={ACTION_ICONS.plus}
             variant="outline"
             size="small"
             onClick={() => {
+              setAdded(lines.length);
               onLines([...lines, { code: next.code, quantity: "1" }]);
             }}
           >
@@ -154,10 +184,7 @@ function SendForm({ kits, kit, ...props }: Props & { readonly kits: Kits; readon
   const { busy, failure, send } = useWrite<TechnicianItems>(props.onSent);
   const figures = lines.map((line) => ({ code: line.code, quantity: figureOf(line.quantity) ?? 0 }));
   const count = figures.reduce((sum, line) => sum + line.quantity, 0);
-  const ready =
-    lines.length > 0 &&
-    figures.every((line) => line.quantity > 0 && line.quantity <= heldAt(kits, from, line.code)) &&
-    lines.every((line) => figureOf(line.quantity) !== null);
+  const waits = waitingFor(kits, lines, from);
   // Sending anything they asked for answers the request.
   const request = kit.request?.items.some((item) => figures.some((line) => line.code === item.code)) === true;
   const sending = () =>
@@ -176,7 +203,7 @@ function SendForm({ kits, kit, ...props }: Props & { readonly kits: Kits; readon
       noValidate
       onSubmit={(event) => {
         event.preventDefault();
-        if (ready) void sending();
+        if (waits === null) void sending();
       }}
     >
       <div className={form.fields}>
@@ -184,18 +211,25 @@ function SendForm({ kits, kit, ...props }: Props & { readonly kits: Kits; readon
           label={words.from}
           from={kits.places}
           value={from}
+          autoFocus={props.autoFocus}
           error={boxError(copy.sendErrors, failure, "from")}
           onChange={setFrom}
         />
       </div>
       <Lines kits={kits} kit={kit} from={from} lines={lines} onLines={setLines} />
-      <Note>{words.toSend(count)}</Note>
+      {count > 0 && <Note>{words.toSend(count)}</Note>}
       <FormActions>
-        <SubmitButton icon={ACTION_ICONS.send} busy={busy} disabled={!ready}>
+        <SubmitButton
+          icon={ACTION_ICONS.send}
+          busy={busy}
+          disabled={waits !== null}
+          aria-describedby={describedBy("send-waits", waits !== null)}
+        >
           {words.send}
         </SubmitButton>
         <CancelButton disabled={busy} onClick={props.onCancel} />
       </FormActions>
+      <Missing id="send-waits" what={waits} />
       <FormRefusal className={form.error} errors={copy.sendErrors} failure={failure} boxes={["from"]} />
     </form>
   );

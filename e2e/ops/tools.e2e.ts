@@ -5,7 +5,7 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { answer, fails, json, type Answers } from "./fixtures.ts";
-import { TOOL_RECORD, TOOLS, toolsWith } from "./fixtures/kits.ts";
+import { TOOL_RECORD, TOOLS, toolsWith, uncosted } from "./fixtures/kits.ts";
 import { allBut } from "./fixtures/whoami.ts";
 import { posted } from "./stock-fixtures.ts";
 import { tools as copy } from "../../apps/ops/src/content/tools.ts";
@@ -90,6 +90,8 @@ test("moves a tool: at once to a place, and sent to a technician until they rece
     delivery_id: expect.any(String),
   });
   await expect(page.getByRole("status").filter({ hasText: copy.move.sent })).toBeVisible();
+  // The button pressed is gone, so the keyboard is on the record.
+  await expect(record.getByRole("group", { name: "Cordless clipper" })).toBeFocused();
   // Nothing more is done with it until they receive it.
   await expect(record.getByRole("button", { name: copy.move.open })).toHaveCount(0);
   await expect(record).toContainText(copy.statuses.on_its_way);
@@ -114,16 +116,33 @@ test("marks a tool lost with what happened, and says so where it has moved since
 });
 
 test("sends a tool to repair from its status, and finds one that was missing", async ({ page }) => {
+  let wrong: string | null = null;
   await open(page, {
-    "PATCH /api/tools/{id}": json(toolsWith("T-0001", { status: "in_repair" })),
+    "GET /api/tools/{id}": (route) => {
+      const repair = { at: "2027-09-21T06:00:00.000Z", what: "in_repair", place: null, template: null, note: wrong };
+      return json({ ...TOOL_RECORD, history: [...TOOL_RECORD.history, ...(wrong === null ? [] : [repair])] })(route);
+    },
+    "PATCH /api/tools/{id}": (route) => {
+      wrong = (route.request().postDataJSON() as { note: string }).note;
+      return json(toolsWith("T-0001", { status: "in_repair" }))(route);
+    },
     "POST /api/tools/{id}/found": json(toolsWith("T-0003", { status: "in_use" })),
   });
   const clipper = await recordOf(page, "Cordless clipper", "T-0001");
   await clipper.getByRole("button", { name: `${EDITING.change} ${copy.columns.status}` }).click();
   await clipper.getByRole("combobox", { name: copy.columns.status }).selectOption("in_repair");
+  await clipper.getByRole("button", { name: EDITING.save }).click();
+  const wrongBox = clipper.getByLabel(copy.repair);
+  await expect(wrongBox).toHaveAccessibleDescription(copy.errors.wrong);
+  await expect(wrongBox).toHaveAttribute("aria-invalid", "true");
+  await wrongBox.fill("Blade slipping");
+  expect(await axeViolations(page)).toEqual([]);
   const repaired = posted(page, "/api/tools/unit-1", "PATCH");
   await clipper.getByRole("button", { name: EDITING.save }).click();
-  expect((await repaired).postDataJSON()).toEqual({ in_repair: true });
+  expect((await repaired).postDataJSON()).toEqual({ in_repair: true, note: "Blade slipping" });
+  // Its history is read again, the keyboard kept where the change was made.
+  await expect(clipper).toContainText("Blade slipping");
+  await expect(clipper.getByRole("button", { name: `${EDITING.change} ${copy.columns.status}` })).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(row(page, "T-0001")).toContainText(copy.statuses.in_repair);
 
@@ -155,6 +174,23 @@ test("adds tools bought without an order, starting at what one costs", async ({ 
     bought_on: "2027-09-21",
   });
   await expect(page.getByRole("status").filter({ hasText: copy.add.added(2) })).toBeVisible();
+});
+
+// Those of one city see no cost (src/http/staff-access.ts, readsCosts).
+test("shows no cost to those who do not see it, in the list and the record", async ({ page }) => {
+  const [first] = uncosted([TOOL_RECORD.tool]);
+  await open(page, {
+    "GET /api/tools": json({ ...TOOLS, tools: uncosted(TOOLS.tools), items: [] }),
+    "GET /api/tools/{id}": json({ ...TOOL_RECORD, tool: first ?? TOOL_RECORD.tool, purchase: null }),
+  });
+  await expect(page.getByText(copy.sub(6, null), { exact: true })).toBeVisible();
+  await expect(page.getByRole("columnheader", { name: copy.columns.cost })).toHaveCount(0);
+  await expect(page.getByRole("main")).not.toContainText("Rs.");
+  await page.getByRole("button", { name: copy.open("Cordless clipper", "T-0001"), exact: true }).click();
+  const record = page.getByRole("dialog", { name: "Cordless clipper" });
+  await expect(record).toContainText(copy.history.checked);
+  await expect(record).not.toContainText("Rs.");
+  await expect(record.getByRole("button", { name: `${EDITING.change} ${copy.columns.cost}` })).toHaveCount(0);
 });
 
 test("shows a tool and changes nothing, to those who may only look", async ({ page }) => {

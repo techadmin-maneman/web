@@ -136,10 +136,19 @@ export const KITS = {
     { id: "88000000-0000-4000-8000-000000000003", name: "Faizan Ali" },
     { id: SANDEEP.id, name: SANDEEP.name },
   ],
-  max_quantity: 99,
+  max_quantity: 999,
 } satisfies OpsReply<"/api/kit-templates">;
 
 type Items = OpsReply<"/api/technicians/{id}/kit">;
+
+/** Tools as one city's staff read them: at no cost. */
+export const uncosted = (tools: readonly Tool[]): Tool[] => tools.map((each) => ({ ...each, cost: null }));
+
+/** The templates as one city's staff read them. */
+export const KITS_UNCOSTED: OpsReply<"/api/kit-templates"> = {
+  ...KITS,
+  items: KITS.items.map((each) => ({ ...each, sku_cost: null })),
+};
 
 /** A technician with no kit yet. */
 export const NO_ITEMS = { has_kit: false, request: null, not_received: [], coming: [], tools: [] } satisfies Items;

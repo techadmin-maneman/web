@@ -56,22 +56,32 @@ export async function addTools(
 /** A line of a tool's history beside the states a unit passes through, where its unit is as a test, on `u`, says. */
 function eventStatement(
   db: D1Database,
-  { what, where, binds }: { readonly what: (typeof TOOL_EVENTS)[number]; where: string; binds: readonly string[] },
+  event: {
+    readonly what: (typeof TOOL_EVENTS)[number];
+    /** Its binds from ?5. */
+    readonly where: string;
+    readonly binds: readonly string[];
+    readonly note?: string | null | undefined;
+  },
   written: Written,
 ): D1PreparedStatement {
   return db
     .prepare(
-      `INSERT INTO stock_unit_events (unit_id, at, state, place, actor)
-       SELECT u.id, ?1, ?2, u.place, ?3 FROM stock_units u WHERE ${where}`,
+      `INSERT INTO stock_unit_events (unit_id, at, state, place, actor, note)
+       SELECT u.id, ?1, ?2, u.place, ?3, ?4 FROM stock_units u WHERE ${event.where}`,
     )
-    .bind(written.now.toISOString(), what, written.actor.id, ...binds);
+    .bind(written.now.toISOString(), event.what, written.actor.id, event.note ?? null, ...event.binds);
 }
 
-/** A tool's cost put right, or the tool sent for repair or back from it. */
+/** A tool's cost put right, or the tool sent for repair, with why, or back from it. */
 export async function changeTool(
   db: D1Database,
   id: string,
-  change: { readonly cost?: number | undefined; readonly inRepair?: boolean | undefined },
+  change: {
+    readonly cost?: number | undefined;
+    readonly inRepair?: boolean | undefined;
+    readonly note?: string | undefined;
+  },
   written: Written,
 ): Promise<Changed> {
   const tool = await toolById(db, id);
@@ -88,8 +98,9 @@ export async function changeTool(
   if (change.inRepair !== undefined && change.inRepair !== (tool.status === "in_repair")) {
     if (!HELD.has(tool.status)) return refusal("not_changeable");
     const what = change.inRepair ? "in_repair" : "repaired";
+    const note = change.inRepair ? change.note : null;
     statements.push(
-      eventStatement(db, { what, where: "u.id = ?4 AND u.state = 'held'", binds: [id] }, written),
+      eventStatement(db, { what, where: "u.id = ?5 AND u.state = 'held'", binds: [id], note }, written),
       db
         .prepare("UPDATE stock_units SET repair_since = ?2, missed_at = NULL WHERE id = ?1 AND state = 'held'")
         .bind(id, change.inRepair ? written.now.toISOString() : null),
@@ -203,7 +214,7 @@ export async function findTool(db: D1Database, id: string, written: Written): Pr
   }
   if (tool.status === "missing") {
     await db.batch([
-      eventStatement(db, { what: "checked", where: "u.id = ?4 AND u.missed_at IS NOT NULL", binds: [id] }, written),
+      eventStatement(db, { what: "checked", where: "u.id = ?5 AND u.missed_at IS NOT NULL", binds: [id] }, written),
       db
         .prepare("UPDATE stock_units SET missed_at = NULL, checked_at = ?2 WHERE id = ?1")
         .bind(id, written.now.toISOString()),
@@ -272,8 +283,8 @@ export async function checkTools(
   const at = written.now.toISOString();
   const [have, missing] = [JSON.stringify(said.have), JSON.stringify(said.missing)];
   await db.batch([
-    eventStatement(db, { what: "checked", where: theirs(4), binds: [technicianId, have] }, written),
-    eventStatement(db, { what: "not_found", where: theirs(4), binds: [technicianId, missing] }, written),
+    eventStatement(db, { what: "checked", where: theirs(5), binds: [technicianId, have] }, written),
+    eventStatement(db, { what: "not_found", where: theirs(5), binds: [technicianId, missing] }, written),
     db
       .prepare(`UPDATE stock_units AS u SET checked_at = ?1, missed_at = NULL WHERE ${theirs(2)}`)
       .bind(at, technicianId, have),

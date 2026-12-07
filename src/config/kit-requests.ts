@@ -12,4 +12,4 @@ export const asksWhatIsLeft = (reason: RequestReason): boolean =>
 export const MAX_REQUEST_NOTE = 200;
 
 /** The most of one item one request or one delivery takes, in SKUs. */
-export const MAX_SKUS_SENT = 99;
+export const MAX_SKUS_SENT = 999;

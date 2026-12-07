@@ -265,6 +265,12 @@ test("drafts an order from a supplier’s list, no box in a table, its total sho
   await expect(draft.getByRole("button", { name: copy.draft.send })).toBeDisabled();
   await quantity.fill("36");
   await expect(draft).toContainText(copy.order.total("Rs. 1,620", "Rs. 291.60", "Rs. 1,911.60"));
+  // Its only line removed, the keyboard is on the button that adds one.
+  await draft.getByRole("button", { name: copy.draft.removeLine("Solvent") }).click();
+  const add = draft.getByRole("button", { name: copy.draft.addLine });
+  await expect(add).toBeFocused();
+  await add.click();
+  await quantity.fill("36");
   await draft.getByLabel(copy.draft.expected).fill("2026-10-20");
   const sent = posted(page, "/api/purchase-orders");
   await draft.getByRole("button", { name: copy.draft.send }).click();

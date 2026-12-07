@@ -26,13 +26,15 @@ export const ToolSchema = z
     status: z.enum(TOOL_STATUSES),
     place: z.union([PlaceRef, z.null()]).openapi({ description: "Where it is, is going, or last was." }),
     bought_on: z.iso.date(),
-    cost: z.number().int().openapi({ description: "In paise, before GST." }),
+    cost: z.union([z.number().int(), z.null()]).openapi({
+      description: "In paise, before GST; null for a caller who reads no costs.",
+    }),
     moved_at: z.iso.datetime().openapi({ description: "When it came to where it is." }),
   })
   .strict()
   .openapi("Tool");
 
-export const toolJson = (tool: Tool) => ({
+export const toolJson = (tool: Tool, readsCosts: boolean) => ({
   id: tool.id,
   label: tool.label,
   code: tool.code,
@@ -40,6 +42,6 @@ export const toolJson = (tool: Tool) => ({
   status: tool.status,
   place: tool.place === null ? null : placeRef(tool.place),
   bought_on: tool.boughtOn,
-  cost: tool.cost,
+  cost: readsCosts ? tool.cost : null,
   moved_at: tool.movedAt,
 });

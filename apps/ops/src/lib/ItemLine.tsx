@@ -15,6 +15,8 @@ export function ItemLine(props: {
   readonly items: readonly (readonly [code: string, name: string])[];
   readonly code: string;
   readonly onCode: (code: string) => void;
+  /** Just added, so the keyboard goes to it. */
+  readonly autoFocus?: boolean;
   /** The quantity's label: "Quantity (bottles)". */
   readonly label: string;
   readonly hint: string | undefined;
@@ -35,6 +37,7 @@ export function ItemLine(props: {
           <Select
             {...control}
             width="choice"
+            autoFocus={props.autoFocus}
             value={props.code}
             onChange={(event) => {
               props.onCode(event.target.value);

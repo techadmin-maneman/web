@@ -42,16 +42,20 @@ interface Draft {
   readonly note: string;
 }
 
+/** How many SKUs to ask for an amount, up to the most one request takes. */
+const askedFor = (amount: number, item: Parameters<typeof skusFor>[1]): number =>
+  Math.min(skusFor(amount, item), MAX_SKUS_SENT);
+
 /** The request as the screen opens: the one open already; or what the next seven days are short of. */
 function draftOf(kit: Kit): Draft {
   const { asked } = kit;
   if (asked !== null) {
-    const counts = asked.items.map((item) => [item.code, skusFor(item.quantity, item)] as const);
+    const counts = asked.items.map((item) => [item.code, askedFor(item.quantity, item)] as const);
     return { counts: Object.fromEntries(counts), left: {}, reason: asked.reason ?? "other", note: asked.note ?? "" };
   }
   const short = kit.forecast.filter((item) => shortOf(item) > 0);
   return {
-    counts: Object.fromEntries(short.map((item) => [item.code, skusFor(shortOf(item), item)])),
+    counts: Object.fromEntries(short.map((item) => [item.code, askedFor(shortOf(item), item)])),
     left: {},
     reason: short.length > 0 ? "running_low" : "used_extra",
     note: "",

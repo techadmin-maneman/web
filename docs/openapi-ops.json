@@ -17990,7 +17990,11 @@
                       "description": "What their kit has left of it."
                     },
                     "in_warehouse": {
-                      "type": "number"
+                      "type": [
+                        "number",
+                        "null"
+                      ],
+                      "description": "Null for a caller who reads no warehouse."
                     }
                   },
                   "required": [
@@ -25954,8 +25958,15 @@
                   "type": "string"
                 },
                 "cost": {
-                  "type": "integer",
-                  "description": "In paise, before GST."
+                  "anyOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "In paise, before GST; null for a caller who reads no costs."
                 }
               },
               "required": [
@@ -26041,8 +26052,15 @@
             "format": "date"
           },
           "cost": {
-            "type": "integer",
-            "description": "In paise, before GST."
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "In paise, before GST; null for a caller who reads no costs."
           },
           "moved_at": {
             "type": "string",
@@ -26150,7 +26168,7 @@
                 "type": "null"
               }
             ],
-            "description": "Whom it was bought from, and the order's number; null for one added by hand."
+            "description": "Whom it was bought from, and the order's number; null for one added by hand, or a caller who reads no costs."
           },
           "history": {
             "type": "array",
@@ -26206,7 +26224,7 @@
               ],
               "additionalProperties": false
             },
-            "description": "Oldest first."
+            "description": "What happened in the caller's cities, oldest first."
           }
         },
         "required": [
@@ -26227,6 +26245,13 @@
           },
           "in_repair": {
             "type": "boolean"
+          },
+          "note": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "pattern": "^[^\\p{Cc}]+$/u",
+            "description": "Why it is sent for repair."
           }
         },
         "additionalProperties": false
@@ -26443,8 +26468,15 @@
             "type": "integer"
           },
           "sku_cost": {
-            "type": "integer",
-            "description": "In paise, for one SKU."
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "In paise, for one SKU; null for a caller who reads no costs."
           },
           "tool": {
             "type": "boolean"
@@ -26488,7 +26520,7 @@
                 "quantity": {
                   "type": "integer",
                   "minimum": 1,
-                  "maximum": 99
+                  "maximum": 999
                 }
               },
               "required": [
@@ -26530,7 +26562,7 @@
                 "quantity": {
                   "type": "integer",
                   "minimum": 1,
-                  "maximum": 99
+                  "maximum": 999
                 }
               },
               "required": [
@@ -26837,7 +26869,7 @@
                 "quantity": {
                   "type": "integer",
                   "minimum": 1,
-                  "maximum": 99
+                  "maximum": 999
                 }
               },
               "required": [
@@ -72883,7 +72915,7 @@
         }
       },
       "patch": {
-        "summary": "A tool's cost put right, or the tool sent for repair or back from it. Only the fields sent change",
+        "summary": "A tool's cost put right, or the tool sent for repair, with why, or back from it. Only the fields sent change",
         "parameters": [
           {
             "schema": {
@@ -72918,7 +72950,7 @@
             }
           },
           "400": {
-            "description": "invalid_request",
+            "description": "invalid_request: fields names note for a repair with none, or one too long",
             "content": {
               "application/json": {
                 "schema": {
@@ -72956,7 +72988,7 @@
             }
           },
           "403": {
-            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
+            "description": "access_required, or not_permitted: a cost is changed by those who read costs",
             "content": {
               "application/json": {
                 "schema": {

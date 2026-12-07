@@ -27,6 +27,7 @@ import { WholeWords } from "@maneman/ui/WholeWords";
 import { RowHead } from "@maneman/ui/RowHead";
 import { settings } from "../content/settings.ts";
 import { useAccess } from "../lib/access.ts";
+import { useSaid } from "../lib/said.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import { AddConsumable, AddTool } from "./ConsumableForm.tsx";
 import { ConsumableRecord } from "./ConsumableRecord.tsx";
@@ -209,7 +210,7 @@ export function Consumables() {
   /** The list after a change, so the table follows without reading it again. */
   const [consumables, setConsumables] = useState<ConsumableList | null>(null);
   const [open, setOpen] = useState<string | null>(null);
-  const [said, setSaid] = useState<string | null>(null);
+  const [said, say] = useSaid();
   const mayAdd = useAccess().mayCall("POST /api/consumables");
 
   if (loaded.state === "loading") return <PanelLoading />;
@@ -221,12 +222,12 @@ export function Consumables() {
   };
   const opening = (code: string) => {
     setOpen(code);
-    setSaid(null);
+    say(null);
   };
 
   const added = (next: ConsumableList) => {
     setConsumables(next);
-    setSaid(copy.form.added);
+    say(copy.form.added);
   };
 
   return (
@@ -244,7 +245,7 @@ export function Consumables() {
             none={copy.none}
             onOpen={opening}
           >
-            {said !== null && <Toast>{said}</Toast>}
+            {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
             {opened !== undefined && (
               <FormDrawer title={keptWhole(opened.name)} onClose={close}>
                 <ConsumableRecord
@@ -253,7 +254,7 @@ export function Consumables() {
                   onSaved={setConsumables}
                   onDeleted={(next) => {
                     setConsumables(next);
-                    setSaid(copy.deleted);
+                    say(copy.deleted);
                     close();
                   }}
                 />

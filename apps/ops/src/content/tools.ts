@@ -9,8 +9,8 @@ export const tools = {
   find: "Find a tool",
   none: "No tools yet.",
   /** Beside the title: "6 tools · Rs. 27,000 at cost". */
-  sub: (count: number, cost: string) =>
-    keptWhole(`${quantity(count)} ${count === 1 ? "tool" : "tools"} · ${cost} at cost`),
+  sub: (count: number, cost: string | null) =>
+    keptWhole(`${quantity(count)} ${count === 1 ? "tool" : "tools"}${cost === null ? "" : ` · ${cost} at cost`}`),
   columns: { tool: "Tool", label: "Label", with: "With", status: "Status", bought: "Bought", cost: "Cost" },
   /** A phone row's line beneath the name: "T-0007 · Sandeep Yadav". */
   meta: (label: string, place: string) => (place === "" ? label : keptWhole(`${label} · ${place}`)),
@@ -42,6 +42,8 @@ export const tools = {
   /** "2 Dec 2026, Kesh Supplies, PO-0009". */
   bought: (day: string, from: { readonly supplier: string; readonly order: string } | null) =>
     keptWhole(from === null ? day : `${day}, ${from.supplier}, ${from.order}`),
+  /** Asked of one put in repair. */
+  repair: "What’s wrong",
   move: {
     open: "Move",
     to: "Move to",
@@ -79,8 +81,9 @@ export const tools = {
     bought_on: "Today or earlier.",
     to: "Choose somewhere it can go.",
     note: "Say what happened, in up to 200 characters.",
+    wrong: "Say what’s wrong.",
     not_found: changed("That tool is not in your cities."),
-    not_changeable: changed("It has moved since."),
+    not_changeable: changed("That tool has moved since."),
     not_permitted: NOT_PERMITTED,
     offline: OFFLINE,
     unconfirmed: UNCONFIRMED,

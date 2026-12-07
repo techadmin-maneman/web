@@ -25,6 +25,7 @@ import { tools as copy } from "../content/tools.ts";
 import { PageActions, useHeaderSub } from "../frame/PageHead.tsx";
 import { useAccess } from "../lib/access.ts";
 import { useIsPhone } from "../lib/media.ts";
+import { useSaid } from "../lib/said.ts";
 import { useLatest } from "../lib/useLatest.ts";
 import { AddTools } from "./AddTools.tsx";
 import { ToolDrawer } from "./ToolDrawer.tsx";
@@ -45,13 +46,20 @@ const COLUMNS: readonly Column<Tool>[] = [
     width: "state",
   },
   { label: copy.columns.bought, sort: (tool) => tool.bought_on, width: "short" },
-  { label: copy.columns.cost, sort: (tool) => tool.cost, figure: true, width: "count" },
 ];
+
+const COST: Column<Tool> = { label: copy.columns.cost, sort: (tool) => tool.cost ?? 0, figure: true, width: "count" };
+
+/** Whether they see what tools cost us. */
+const seesCosts = (tools: readonly Tool[]): boolean => tools.every((tool) => tool.cost !== null);
 
 const isGone = (tool: Tool): boolean => tool.status === "lost" || tool.status === "retired";
 
 function ToolTable({ rows, onOpen }: { rows: readonly Tool[]; onOpen: (tool: Tool) => void }) {
-  const view = useTableView(rows, COLUMNS, { search: (tool) => `${tool.name} ${tool.label} ${withOf(tool)}` });
+  const costs = seesCosts(rows);
+  const view = useTableView(rows, costs ? [...COLUMNS, COST] : COLUMNS, {
+    search: (tool) => `${tool.name} ${tool.label} ${withOf(tool)}`,
+  });
   const phone = useIsPhone();
   return (
     <>
@@ -98,7 +106,7 @@ function ToolTable({ rows, onOpen }: { rows: readonly Tool[]; onOpen: (tool: Too
                   <ToolStatus status={tool.status} />
                 </td>
                 <td>{fullDate(tool.bought_on)}</td>
-                <td className={FIGURE}>{rupees(tool.cost)}</td>
+                {costs && <td className={FIGURE}>{rupees(tool.cost ?? 0)}</td>}
               </tr>
             ))}
           </tbody>
@@ -138,12 +146,12 @@ export function ToolsScreen() {
   const [loaded, retry] = useLoad(toolsApi.tools);
   const [tools, setTools] = useLatest(loaded);
   const [opened, setOpened] = useState<Tool | null>(null);
-  const [said, setSaid] = useState<string | null>(null);
+  const [said, say] = useSaid();
   const mayAdd = useAccess().mayCall("POST /api/tools");
   const ours = tools?.tools.filter((tool) => !isGone(tool)) ?? [];
   const gone = tools?.tools.filter(isGone) ?? [];
-  const cost = ours.reduce((sum, tool) => sum + tool.cost, 0);
-  useHeaderSub(ours.length === 0 ? undefined : copy.sub(ours.length, rupees(cost)));
+  const cost = seesCosts(ours) ? rupees(ours.reduce((sum, tool) => sum + (tool.cost ?? 0), 0)) : null;
+  useHeaderSub(ours.length === 0 ? undefined : copy.sub(ours.length, cost));
   if (tools === null) {
     return loaded.state === "failed" ? <PanelFailed onRetry={retry} requestId={loaded.requestId} /> : <PanelLoading />;
   }
@@ -154,7 +162,7 @@ export function ToolsScreen() {
           tools={tools}
           onAdded={(next, count) => {
             setTools(next);
-            setSaid(copy.add.added(count));
+            say(copy.add.added(count));
           }}
         />
       )}
@@ -164,7 +172,7 @@ export function ToolsScreen() {
         ) : (
           <ToolTable rows={ours} onOpen={setOpened} />
         )}
-        {said !== null && <Toast>{said}</Toast>}
+        {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
         {opened !== null && (
           <ToolDrawer
             tool={opened}

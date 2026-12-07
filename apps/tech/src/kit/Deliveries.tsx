@@ -25,11 +25,12 @@ type Line = Delivery["lines"][number];
 /** How many came of each line marked, by its transfer; a line not marked came whole. */
 type Marks = Readonly<Record<string, number>>;
 
-/** What a delivery's button says: all of it received, all but the lines marked, or none of it. */
+/** What a delivery's button says: all of it received, all but how many did not come, or none of it. */
 function receiveLabel(lines: readonly Line[], marks: Marks): string {
   const marked = lines.filter((line) => marks[line.transfer_id] !== undefined);
   if (marked.length === lines.length && marked.every((line) => marks[line.transfer_id] === 0)) return copy.none;
-  return marked.length === 0 ? copy.receive(lines.length) : copy.receiveRest(marked.length);
+  const missing = marked.reduce((sum, line) => sum + line.quantity - (marks[line.transfer_id] ?? 0), 0);
+  return missing === 0 ? copy.receive(lines.length) : copy.receiveRest(missing);
 }
 
 /** One line: what was sent, and Not received, which leaves how many did come to say where more than one was sent. */

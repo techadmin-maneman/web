@@ -201,6 +201,43 @@ describe("a kit issued", () => {
     expect(await atTheWarehouse("glue")).toBe(150);
   });
 
+  it("is not sent again as something else under the same ID", async () => {
+    const id = crypto.randomUUID();
+    expect((await send({ id })).status).toBe(200);
+    for (const other of [LINES.slice(1), [{ consumable_code: "glue", quantity: 3 }, LINES[1]]]) {
+      const refused = await send({ id, lines: other });
+      expect(refused.status).toBe(409);
+      expect(await refused.json()).toMatchObject({ error: { code: "not_changeable" } });
+    }
+    expect(await atTheWarehouse("glue")).toBe(300);
+  });
+
+  it("is issued once however close together two are sent", async () => {
+    const sent = await Promise.all([send(), send()]);
+    expect(sent.map((each) => each.status).sort()).toEqual([200, 409]);
+    expect(await atTheWarehouse("glue")).toBe(300);
+    expect(await atTheWarehouse("clipper")).toBe(1);
+  });
+
+  it("is sent once, the same sending tried twice at once", async () => {
+    const id = crypto.randomUUID();
+    const sent = await Promise.all([send({ id }), send({ id })]);
+    expect(sent.map((each) => each.status)).toEqual([200, 200]);
+    expect(await atTheWarehouse("glue")).toBe(300);
+  });
+
+  it.each([
+    ["glue", 4],
+    ["clipper", 2],
+  ])("sends the last of the %s to one technician, not two", async (code, quantity) => {
+    const all = { lines: [{ consumable_code: code, quantity }] };
+    const sent = await Promise.all([send(all), send(all, SAMEER)]);
+    expect(sent.map((each) => each.status).sort()).toEqual([200, 400]);
+    expect(await atTheWarehouse(code)).toBe(0);
+    const kits = await Promise.all([sentTo(IMRAN), sentTo(SAMEER)]);
+    expect(kits.map((each) => each.has_kit).sort()).toEqual([false, true]);
+  });
+
   it("goes whole or not at all", async () => {
     const short = await send({ lines: [{ consumable_code: "glue", quantity: 5 }, LINES[1]] });
     expect(short.status).toBe(400);

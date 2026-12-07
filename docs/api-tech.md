@@ -13860,7 +13860,7 @@ One of the client's try-on looks, under the card's own unlock, never cached
           "quantity": {
             "type": "integer",
             "minimum": 1,
-            "maximum": 99
+            "maximum": 999
           }
         },
         "required": [
@@ -13926,7 +13926,7 @@ One of the client's try-on looks, under the card's own unlock, never cached
           "quantity": {
             "type": "integer",
             "minimum": 1,
-            "maximum": 99,
+            "maximum": 999,
             "description": "How many of its sku."
           },
           "left": {

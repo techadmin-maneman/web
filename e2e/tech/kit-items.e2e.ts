@@ -4,6 +4,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
+import { holds, named } from "../holds.ts";
 import { fakeTech, type Fake } from "./fake-tech.ts";
 import { writesTo } from "./steps-fixtures.ts";
 import * as techCopy from "../../apps/tech/src/content.ts";
@@ -106,15 +107,27 @@ test.describe("what ops sent", () => {
     await expect(glue).toContainText(copy.arriving.some(2));
     const clipper = line(page, title, "Clipper");
     await clipper.getByRole("button", { name: copy.arriving.notReceived }).click();
-    await expect(region(page, title).getByRole("button", { name: copy.arriving.receiveRest(2) })).toBeVisible();
+    await expect(region(page, title).getByRole("button", { name: copy.arriving.receiveRest(3) })).toBeVisible();
     await clipper.getByRole("button", { name: copy.arriving.undo }).click();
     expect(await axeViolations(page)).toEqual([]);
     await region(page, title)
-      .getByRole("button", { name: copy.arriving.receiveRest(1) })
+      .getByRole("button", { name: copy.arriving.receiveRest(2) })
       .click();
     await expect
       .poll(() => writesTo(fake, `deliveries/${KIT}/receive`).map((write) => write.body))
       .toEqual([{ not_received: [{ transfer_id: "tr-glue", quantity: 2 }] }]);
+  });
+
+  test("is marked in Hindi, one as one", async ({ page }) => {
+    await page.addInitScript(() => {
+      window.localStorage.setItem("mm-tech-language", "hi");
+    });
+    const fake = await fakeTech(page);
+    withItems(fake);
+    withADelivery(fake);
+    await page.goto("/kit");
+    await page.getByRole("button", { name: "नहीं मिला" }).first().click();
+    await expect(page.getByRole("button", { name: "लें, 1 नहीं मिला" })).toBeVisible();
   });
 
   test("says it did not go through, and keeps what was marked", async ({ page }) => {
@@ -168,6 +181,27 @@ test.describe("items asked for", () => {
       replaces: null,
       reason: "running_low",
       items: [{ code: "solvent", quantity: 2 }],
+    });
+  });
+
+  test("open at as many as the week is short of, past 99, and at no more than one request takes", async ({ page }) => {
+    const fake = await fakeTech(page);
+    withItems(fake);
+    fake.kit = {
+      ...fake.kit,
+      forecast: [
+        { ...GLUE, need: 12_145, have: 145, coming: 0 },
+        { ...SOLVENT, need: 200_000, have: 0, coming: 0 },
+      ],
+    };
+    await page.goto("/kit/request");
+    await page.getByRole("button", { name: copy.request.send(1119) }).click();
+    await expect(page).toHaveURL(/\/kit$/);
+    expect(writesTo(fake, "kit/requests")[0]?.body).toMatchObject({
+      items: [
+        { code: "glue", quantity: 120 },
+        { code: "solvent", quantity: 999 },
+      ],
     });
   });
 
@@ -339,3 +373,33 @@ test.describe("the tools", () => {
     await expect(check).toBeFocused();
   });
 });
+
+const SIZES = [360, 390].flatMap((width) => [1, 1.3].map((zoom) => ({ width, zoom })));
+
+for (const language of ["en", "hi"] as const) {
+  test(`holds Kit and Request items within a phone's width, with the text at 130%, in ${language}`, async ({
+    page,
+  }) => {
+    await page.addInitScript((chosen) => {
+      window.localStorage.setItem("mm-tech-language", chosen);
+    }, language);
+    const fake = await fakeTech(page);
+    withItems(fake);
+    withADelivery(fake);
+    const long = { ...GLUE, name: "Bonding adhesive" };
+    fake.kit = {
+      ...fake.kit,
+      items: [{ ...long, tool: false, held: 145 }, ...fake.kit.items.slice(1)],
+      forecast: [
+        { ...long, need: 300, have: 145, coming: 0 },
+        { ...SOLVENT, need: 80, have: 80, coming: 0 },
+        { ...SOLVENT, code: "cleanser", name: "Cleanser", need: 80, have: 0, coming: 100 },
+      ],
+    };
+    for (const path of ["/kit", "/kit/request"]) {
+      await page.goto(path);
+      await expect(page.getByText(long.name).first()).toBeVisible();
+      for (const size of SIZES) await holds(page, size, `${path} at ${named(size)}`);
+    }
+  });
+}

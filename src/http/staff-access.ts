@@ -87,6 +87,14 @@ export async function reachOf(c: Context<AppEnv>, need: RouteNeed): Promise<Plac
   return reached(await callerAccess(c), need);
 }
 
+/**
+ * Whether the caller reads what stock costs and whom it was bought from, as the list of items does: with Inventory in
+ * every place, never in their own cities alone.
+ */
+export async function readsCosts(c: Context<AppEnv>): Promise<boolean> {
+  return (await reachOf(c, { level: "view", area: "supply_chain" })).kind === "everywhere";
+}
+
 /** Whether a record is within the places reached. One with no city is reached only everywhere. */
 async function recordWithin(
   c: Context<AppEnv>,

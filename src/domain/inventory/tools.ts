@@ -106,14 +106,14 @@ export async function toolsWith(db: D1Database, technicianId: string): Promise<T
 export const TOOL_EVENTS = ["in_repair", "repaired", "checked", "not_found"] as const;
 
 /** One line of a tool's history. */
-interface ToolEvent {
+export interface ToolEvent {
   readonly at: string;
   readonly what: string;
   /** Where it then was, or was going. */
   readonly place: StockPlace | null;
   /** The kit template it went in. */
   readonly template: string | null;
-  /** Why it was lost or retired. */
+  /** Why it was lost, retired or sent for repair. */
   readonly note: string | null;
 }
 
@@ -141,7 +141,7 @@ export async function toolRecord(db: D1Database, id: string): Promise<ToolRecord
       .first<{ supplier: string; order: number }>(),
     db
       .prepare(
-        `SELECT e.at, e.state AS what, e.place, d.template_name AS template, m.note
+        `SELECT e.at, e.state AS what, e.place, d.template_name AS template, COALESCE(m.note, e.note) AS note
          FROM stock_unit_events e LEFT JOIN stock_transfers t ON t.id = e.transfer_id
          LEFT JOIN kit_deliveries d ON d.id = t.delivery_id LEFT JOIN stock_movements m ON m.id = e.movement_id
          WHERE e.unit_id = ?1 ORDER BY e.at, e.rowid`,

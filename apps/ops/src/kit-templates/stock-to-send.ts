@@ -23,6 +23,30 @@ export const countOf = (kits: Kits, template: KitTemplate, tools: boolean): numb
     .filter((line) => (itemOf(kits, line.consumable_code)?.tool === true) === tools)
     .reduce((sum, line) => sum + line.quantity, 0);
 
-/** What everything in a template costs us, in paise. */
+/** Whether they see what things cost us. */
+export const seesCosts = (kits: Kits): boolean => kits.items.every((item) => item.sku_cost !== null);
+
+/** What everything in a template costs us, in paise, for those who see it. */
 export const costOf = (kits: Kits, template: KitTemplate): number =>
   template.lines.reduce((sum, line) => sum + line.quantity * (itemOf(kits, line.consumable_code)?.sku_cost ?? 0), 0);
+
+/** What is left to send once some technicians are sent their kits: the place holds that much less, and they have one. */
+export function afterIssuing(
+  kits: Kits,
+  sent: {
+    readonly people: readonly string[];
+    readonly from: string;
+    readonly lines: readonly { readonly consumable_code: string; readonly quantity: number }[];
+  },
+): Kits {
+  const each = (code: string) => sent.lines.find((line) => line.consumable_code === code)?.quantity ?? 0;
+  return {
+    ...kits,
+    joiners: kits.joiners.filter((joiner) => !sent.people.includes(joiner.id)),
+    held: kits.held.map((held) =>
+      held.place_id === sent.from
+        ? { ...held, quantity: held.quantity - each(held.consumable_code) * sent.people.length }
+        : held,
+    ),
+  };
+}

@@ -127,20 +127,20 @@ function RequestedTable({ request }: { readonly request: Request }) {
       </>
     );
   }
-  const amount = columnWidth("amount");
+  const short = columnWidth("short");
   return (
     <Table className={styles.sent}>
       <thead>
         <tr>
           <th scope="col">{columns.item}</th>
-          <th scope="col" className={amount}>
+          <th scope="col" className={short}>
             {columns.quantity}
           </th>
-          <th scope="col" className={amount}>
+          <th scope="col" className={short}>
             {columns.left}
           </th>
           <th scope="col">{columns.why}</th>
-          <th scope="col" className={amount}>
+          <th scope="col" className={columnWidth("amount")}>
             {columns.requested}
           </th>
         </tr>
@@ -344,8 +344,14 @@ const TOOL_COLUMNS: readonly Column<Tool>[] = [
   { label: copy.toolColumns.label, sort: (tool) => tool.label, width: "short" },
   { label: copy.toolColumns.status, sort: (tool) => statusWords(tool.status), width: "state" },
   { label: copy.toolColumns.received, sort: (tool) => tool.moved_at, width: "short" },
-  { label: copy.toolColumns.cost, sort: (tool) => tool.cost, figure: true, width: "count" },
 ];
+
+const COST: Column<Tool> = {
+  label: copy.toolColumns.cost,
+  sort: (tool) => tool.cost ?? 0,
+  figure: true,
+  width: "count",
+};
 
 /** The tools they have, and those on their way to them. */
 export function TheirTools(props: {
@@ -356,7 +362,9 @@ export function TheirTools(props: {
   const { title, tools } = props;
   const [opened, setOpened] = useState<Tool | null>(null);
   const phone = useIsPhone();
-  const view = useTableView(tools, TOOL_COLUMNS);
+  // What each cost, for those who see it.
+  const costs = tools.every((tool) => tool.cost !== null);
+  const view = useTableView(tools, costs ? [...TOOL_COLUMNS, COST] : TOOL_COLUMNS);
   const open = (tool: Tool) => ({
     label: toolWords.open(tool.name, tool.label),
     onClick: () => {
@@ -397,7 +405,7 @@ export function TheirTools(props: {
                   <ToolStatus status={tool.status} />
                 </td>
                 <td>{receivedOn(tool) ?? <NoValue />}</td>
-                <td className={FIGURE}>{rupees(tool.cost)}</td>
+                {costs && <td className={FIGURE}>{rupees(tool.cost ?? 0)}</td>}
               </tr>
             ))}
           </tbody>

@@ -1,7 +1,8 @@
 // Technicians' tools, behind Access (docs/decisions/0374-tools-and-kits.md).
 //
-// Each keeps to the caller's cities, as the place a tool is at does; a lost or retired one, by the last place it was.
-// Every write answers the whole of the list, so the screen follows it without reading again.
+// Each keeps to the caller's cities, as the place a tool is at does; a lost or retired one, by the last place it was. So
+// does its history, and what it cost and whom it was bought from are for those who reach every place. Every write answers
+// the whole of the list, so the screen follows it without reading again.
 
 import { opsRoute } from "../../http/session-routes.ts";
 import { z } from "@hono/zod-openapi";
@@ -10,12 +11,12 @@ import { CONSUMABLE_BOUNDS } from "../../config/consumables.ts";
 import { allConsumables, isOffered } from "../../domain/inventory/consumables.ts";
 import { allPlaces, isPlaceWithin, placesWithin, type Place } from "../../domain/inventory/stock-places.ts";
 import { addTools, changeTool, findTool, foundAt, loseTool, moveTool } from "../../domain/inventory/tool-changes.ts";
-import { allTools, toolById, toolRecord, type Tool } from "../../domain/inventory/tools.ts";
+import { allTools, toolById, toolRecord, type Tool, type ToolEvent } from "../../domain/inventory/tools.ts";
 import { written } from "../../http/audit.ts";
 import type { App, AppEnv } from "../../http/context.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
-import { reachOf, routeReach } from "../../http/staff-access.ts";
+import { readsCosts, reachOf, routeReach } from "../../http/staff-access.ts";
 import { indiaDate } from "../../lib/india-time.ts";
 import { UnitCost } from "../schemas/consumables.ts";
 import { Code, Note, PlaceId } from "../schemas/stock.ts";
@@ -33,7 +34,9 @@ const ToolsSchema = z
           .object({
             code: z.string(),
             name: z.string(),
-            cost: z.number().int().openapi({ description: "In paise, before GST." }),
+            cost: z.union([z.number().int(), z.null()]).openapi({
+              description: "In paise, before GST; null for a caller who reads no costs.",
+            }),
           })
           .strict(),
       )
@@ -49,9 +52,10 @@ const ToolsSchema = z
 const ToolRecordSchema = z
   .object({
     tool: ToolSchema,
-    purchase: z
-      .union([z.object({ supplier: z.string(), order: z.number().int() }).strict(), z.null()])
-      .openapi({ description: "Whom it was bought from, and the order's number; null for one added by hand." }),
+    purchase: z.union([z.object({ supplier: z.string(), order: z.number().int() }).strict(), z.null()]).openapi({
+      description:
+        "Whom it was bought from, and the order's number; null for one added by hand, or a caller who reads no costs.",
+    }),
     history: z
       .array(
         z
@@ -67,7 +71,7 @@ const ToolRecordSchema = z
           })
           .strict(),
       )
-      .openapi({ description: "Oldest first." }),
+      .openapi({ description: "What happened in the caller's cities, oldest first." }),
   })
   .strict()
   .openapi("ToolRecord");
@@ -132,17 +136,31 @@ const recordRoute = opsRoute({
 const changeRoute = opsRoute({
   method: "patch",
   path: "/api/tools/{id}",
-  summary: "A tool's cost put right, or the tool sent for repair or back from it. Only the fields sent change",
+  summary:
+    "A tool's cost put right, or the tool sent for repair, with why, or back from it. Only the fields sent change",
   request: {
     ...toolPath,
     body: {
       required: true,
       ...json(
-        z.object({ cost: UnitCost.optional(), in_repair: z.boolean().optional() }).strict().openapi("ToolChange"),
+        z
+          .object({
+            cost: UnitCost.optional(),
+            in_repair: z.boolean().optional(),
+            note: Note.optional().openapi({ description: "Why it is sent for repair." }),
+          })
+          .strict()
+          .openapi("ToolChange"),
       ),
     },
   },
-  responses: { 200: TOOLS, 404: MISSING, 409: NOT_NOW },
+  responses: {
+    200: TOOLS,
+    400: errorResponse("invalid_request: fields names note for a repair with none, or one too long"),
+    403: errorResponse("access_required, or not_permitted: a cost is changed by those who read costs"),
+    404: MISSING,
+    409: NOT_NOW,
+  },
 });
 
 const moveRoute = opsRoute({
@@ -203,21 +221,32 @@ const within = async (c: Context<AppEnv>): Promise<ReadonlySet<Place> | null> =>
 const isWithin = (places: ReadonlySet<Place> | null, tool: Tool): boolean =>
   places === null || (tool.place !== null && places.has(tool.place.id));
 
+/** What happened to a tool in the places given: an event of no place, where the one before it was. */
+function eventsWithin(places: ReadonlySet<Place> | null, history: readonly ToolEvent[]): readonly ToolEvent[] {
+  if (places === null) return history;
+  let at: Place | null = null;
+  return history.filter((event) => {
+    at = event.place?.id ?? at;
+    return at !== null && places.has(at);
+  });
+}
+
 /** GET's answer, which every write answers too. */
 async function answer(c: Context<AppEnv>) {
   const today = indiaDate(c.var.deps.now());
-  const [reach, acts, tools, items, places] = await Promise.all([
-    within(c),
+  const [reach, acts, costs, tools, items, places] = await Promise.all([
+    reachOf(c, { level: "view", area: "supply_chain" }).then((reached) => placesWithin(c.env.DB, reached)),
     reachOf(c, { level: "act", area: "supply_chain" }).then((reached) => placesWithin(c.env.DB, reached)),
+    readsCosts(c),
     allTools(c.env.DB),
     allConsumables(c.env.DB),
     allPlaces(c.env.DB),
   ]);
   return {
-    tools: tools.filter((tool) => isWithin(reach, tool)).map(toolJson),
+    tools: tools.filter((tool) => isWithin(reach, tool)).map((tool) => toolJson(tool, costs)),
     items: items
       .filter((item) => item.tool && isOffered(item, today))
-      .map((item) => ({ code: item.code, name: item.name, cost: item.skuCost })),
+      .map((item) => ({ code: item.code, name: item.name, cost: costs ? item.skuCost : null })),
     places: places.filter((place) => place.active && isPlaceWithin(acts, place.id)).map(placeRef),
     today,
     max_added: MAX_ADDED,
@@ -243,22 +272,25 @@ export function registerOpsTools(app: App): void {
 
   app.openapi(recordRoute, async (c) => {
     const record = await toolRecord(c.env.DB, c.req.valid("param").id);
-    if (record === null || !isWithin(await within(c), record.tool)) return refuse(c, "not_found");
-    const history = record.history.map((event) => ({
+    const [places, costs] = await Promise.all([within(c), readsCosts(c)]);
+    if (record === null || !isWithin(places, record.tool)) return refuse(c, "not_found");
+    const history = eventsWithin(places, record.history).map((event) => ({
       at: event.at,
       what: event.what,
       place: event.place === null ? null : placeRef(event.place),
       template: event.template,
       note: event.note,
     }));
-    return c.json({ tool: toolJson(record.tool), purchase: record.purchase, history }, 200);
+    return c.json({ tool: toolJson(record.tool, costs), purchase: costs ? record.purchase : null, history }, 200);
   });
 
   app.openapi(changeRoute, async (c) => {
     const { id } = c.req.valid("param");
     if (!(await inReach(c, id))) return refuse(c, "not_found");
-    const { cost, in_repair: inRepair } = c.req.valid("json");
-    const changed = await changeTool(c.env.DB, id, { cost, inRepair }, written(c));
+    const { cost, in_repair: inRepair, note } = c.req.valid("json");
+    if (inRepair === true && note === undefined) return refuse(c, "invalid_request", ["note"]);
+    if (cost !== undefined && !(await readsCosts(c))) return refuse(c, "not_permitted");
+    const changed = await changeTool(c.env.DB, id, { cost, inRepair, note }, written(c));
     return changed.ok ? c.json(await answer(c), 200) : refuse(c, changed.code);
   });
 

@@ -10,6 +10,8 @@ ALTER TABLE stock_units ADD COLUMN bought_on TEXT;
 ALTER TABLE stock_units ADD COLUMN repair_since TEXT;
 ALTER TABLE stock_units ADD COLUMN checked_at TEXT;
 ALTER TABLE stock_units ADD COLUMN missed_at TEXT;
+-- Why a tool went for repair.
+ALTER TABLE stock_unit_events ADD COLUMN note TEXT;
 CREATE INDEX stock_units_by_item ON stock_units (consumable_code);
 CREATE INDEX stock_units_missed ON stock_units (place) WHERE missed_at IS NOT NULL;
 

@@ -42,7 +42,7 @@ function saidOf(event: Event, before: Event | undefined, order: string | null): 
     case "written_off":
       return { who: words.retired, text: note };
     case "in_repair":
-      return { who: words.in_repair, waits: true };
+      return { who: words.in_repair, text: note, waits: true };
     case "not_found":
       return { who: words.not_found, waits: true };
     default:

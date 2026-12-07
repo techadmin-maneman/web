@@ -8,7 +8,7 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { markDatabase } from "../helpers.ts";
-import { IMRAN, SAMEER, working, type Working } from "../job-fixtures.ts";
+import { IMRAN, JOB, SAMEER, working, type Working } from "../job-fixtures.ts";
 
 let job: Working;
 
@@ -43,10 +43,14 @@ const first = async (): Promise<Tool> => {
 const change = async (what: string, body?: object) =>
   job.opsPost(`/api/tools/${(await first()).id}${what}`, body, what === "" ? "PATCH" : undefined);
 const move = (to: string) => change("/move", { to, delivery_id: crypto.randomUUID() });
-const history = async () =>
-  (await (await job.opsGet(`/api/tools/${(await first()).id}`)).json<{ history: { what: string }[] }>()).history.map(
-    (event) => event.what,
-  );
+const events = async () =>
+  (
+    await (
+      await job.opsGet(`/api/tools/${(await first()).id}`)
+    ).json<{ history: { what: string; note: string | null }[] }>()
+  ).history;
+const history = async () => (await events()).map((event) => event.what);
+const REPAIR = { in_repair: true, note: "Blade slipping" };
 
 /** The first tool in Imran's kit, sent there and received. */
 async function inImransKit(): Promise<void> {
@@ -95,6 +99,16 @@ describe("a tool added", () => {
     const counted = await job.opsPost("/api/count-tasks", { place_id: IMRAN });
     expect(await counted.text()).not.toContain("clipper");
   });
+
+  it("is used up by no job", async () => {
+    await inImransKit();
+    await job.workTo("consumables");
+    const used = { items: [{ code: "clipper", quantity: 1 }], short_reason: "other" };
+    const refused = await job.post(`/api/tech/jobs/${JOB}/consumables`, used, "event-consumables-tool");
+    expect(refused.status).toBe(400);
+    expect(await refused.json()).toMatchObject({ error: { fields: ["items"] } });
+    expect((await first()).status).toBe("in_use");
+  });
 });
 
 describe("a tool's cost and repair", () => {
@@ -104,12 +118,25 @@ describe("a tool's cost and repair", () => {
   });
 
   it("keeps one in repair from being sent, until it is back", async () => {
-    expect((await toolsOf(await change("", { in_repair: true })))[0]?.status).toBe("in_repair");
+    expect((await toolsOf(await change("", REPAIR)))[0]?.status).toBe("in_repair");
     expect(await (await move(IMRAN)).json()).toMatchObject({ error: { fields: ["to"] } });
     expect((await toolsOf(await change("", { in_repair: false })))[0]?.status).toBe("spare");
     expect(await history()).toEqual(["held", "in_repair", "repaired"]);
     await inImransKit();
     expect((await first()).status).toBe("in_use");
+  });
+
+  it("goes for repair with why, which its history keeps", async () => {
+    const unsaid = await change("", { in_repair: true });
+    expect(unsaid.status).toBe(400);
+    expect(await unsaid.json()).toMatchObject({ error: { fields: ["note"] } });
+    await change("", REPAIR);
+    await change("", { in_repair: false });
+    expect((await events()).map(({ what, note }) => ({ what, note }))).toEqual([
+      { what: "held", note: null },
+      { what: "in_repair", note: "Blade slipping" },
+      { what: "repaired", note: null },
+    ]);
   });
 });
 

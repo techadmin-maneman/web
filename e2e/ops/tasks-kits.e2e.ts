@@ -129,41 +129,52 @@ test("lists a technician's asks, for items and to move a visit, and declines the
     ]);
 });
 
-test("sends the items a technician asked for from the task, less what the warehouse has not got", async ({ page }) => {
-  const asked = THEIR_ITEMS.request;
-  const board: OpsReply<"/api/tasks"> = {
-    overdue: 0,
-    truncated: false,
-    low_stock_places: 0,
-    lapsed: 0,
-    staff: [],
-    groups: [
-      {
-        group: "kit_request",
-        count: 1,
-        ...PLAIN,
-        tasks: [
-          {
-            id: asked.id,
-            person: null,
-            facts: {
-              group: "kit_request",
-              technician_id: IMRAN,
-              technician: "Imran Qureshi",
-              reason: asked.reason,
-              note: asked.note,
-              items: asked.items.map((item) => ({ ...item, in_warehouse: 300 })),
-            },
-            detail: "Imran Qureshi",
-            since: "2027-09-21T06:00:00.000Z",
-            due: "2027-09-22T06:00:00.000Z",
-            owner: null,
+const asked = THEIR_ITEMS.request;
+
+/** Imran's request alone on the board, with what the warehouse holds of each item, for those who see it. */
+const requested = (inWarehouse: number | null): OpsReply<"/api/tasks"> => ({
+  overdue: 0,
+  truncated: false,
+  low_stock_places: 0,
+  lapsed: 0,
+  staff: [],
+  groups: [
+    {
+      group: "kit_request",
+      count: 1,
+      ...PLAIN,
+      tasks: [
+        {
+          id: asked.id,
+          person: null,
+          facts: {
+            group: "kit_request",
+            technician_id: IMRAN,
+            technician: "Imran Qureshi",
+            reason: asked.reason,
+            note: asked.note,
+            items: asked.items.map((item) => ({ ...item, in_warehouse: inWarehouse })),
           },
-        ],
-      },
-    ],
-  };
-  await open(page, board, NO_ALERTS, {
+          detail: "Imran Qureshi",
+          since: "2027-09-21T06:00:00.000Z",
+          due: "2027-09-22T06:00:00.000Z",
+          owner: null,
+        },
+      ],
+    },
+  ],
+});
+
+// One city's staff do not read what the warehouse, every city's, holds.
+test("leaves out what the warehouse holds for those who do not see it", async ({ page }) => {
+  await open(page, requested(null));
+  const drawer = await detail(page, "Imran Qureshi");
+  await expect(drawer.getByRole("row", { name: /^Solvent/ })).toHaveText("Solvent2 bottles0 bottles");
+  await expect(drawer.getByRole("columnheader", { name: kits.tab.columns.warehouse })).toHaveCount(0);
+});
+
+test("sends the items a technician asked for from the task, less what the warehouse has not got", async ({ page }) => {
+  await open(page, requested(300), NO_ALERTS, {
     "GET /api/kit-templates": json(KITS),
     "GET /api/technicians/{id}/kit": json(THEIR_ITEMS),
     "POST /api/technicians/{id}/kit/deliveries": json({ ...THEIR_ITEMS, request: null }),
@@ -171,6 +182,7 @@ test("sends the items a technician asked for from the task, less what the wareho
   const drawer = await detail(page, "Imran Qureshi");
   await drawer.getByRole("button", { name: kits.tab.send }).click();
   await expect(drawer.getByText(kits.send.toSend(6))).toBeVisible();
+  await expect(drawer.getByLabel(kits.send.from)).toBeFocused();
   const sent = page.waitForRequest((request) => request.url().endsWith("/kit/deliveries"));
   await drawer.getByRole("button", { name: kits.send.send }).click();
   expect((await sent).postDataJSON()).toMatchObject({ kind: "items", request_id: asked.id, from: "central" });

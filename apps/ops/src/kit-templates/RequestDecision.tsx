@@ -23,8 +23,22 @@ const copy = kits.tab;
 
 type Facts = Extract<Task["facts"], { group: "kit_request" }>;
 
-function Asked({ items }: { readonly items: Facts["items"] }) {
+type Item = Facts["items"][number];
+
+/** What the warehouse holds of an item; null for those who do not see it. */
+const inWarehouse = (item: Item): string | null =>
+  item.in_warehouse === null ? null : inSkus(item.in_warehouse, item);
+
+/** On a phone, beneath an item: what is left of it, and what the warehouse holds. */
+function metaOf(item: Item): string {
+  const left = copy.left(inSkus(item.held, item));
+  const there = inWarehouse(item);
+  return there === null ? left : `${left} · ${copy.inWarehouse(there)}`;
+}
+
+function Asked({ items }: { readonly items: readonly Item[] }) {
   const phone = useIsPhone();
+  const warehouse = items.every((item) => item.in_warehouse !== null);
   if (phone) {
     return (
       <ListRows label={copy.requested}>
@@ -32,7 +46,7 @@ function Asked({ items }: { readonly items: Facts["items"] }) {
           <ListRow
             key={item.code}
             title={keptWhole(item.name)}
-            meta={copy.leftAndWarehouse(inSkus(item.held, item), inSkus(item.in_warehouse, item))}
+            meta={metaOf(item)}
             end={inSkus(item.quantity, item)}
             endTone="plain"
           />
@@ -47,7 +61,7 @@ function Asked({ items }: { readonly items: Facts["items"] }) {
           <th scope="col">{copy.columns.item}</th>
           <th scope="col">{copy.columns.quantity}</th>
           <th scope="col">{copy.columns.left}</th>
-          <th scope="col">{copy.columns.warehouse}</th>
+          {warehouse && <th scope="col">{copy.columns.warehouse}</th>}
         </tr>
       </thead>
       <tbody>
@@ -58,7 +72,7 @@ function Asked({ items }: { readonly items: Facts["items"] }) {
             </RowHead>
             <td>{inSkus(item.quantity, item)}</td>
             <td>{inSkus(item.held, item)}</td>
-            <td>{inSkus(item.in_warehouse, item)}</td>
+            {warehouse && <td>{inWarehouse(item)}</td>}
           </tr>
         ))}
       </tbody>
@@ -88,7 +102,7 @@ export function RequestDecision(props: {
     else props.onDecided();
   };
   if (deciding === "send") {
-    return <SendItems technicianId={request.technician_id} onSent={decided} onCancel={cancel} />;
+    return <SendItems technicianId={request.technician_id} autoFocus onSent={decided} onCancel={cancel} />;
   }
   if (deciding === "decline") {
     return (

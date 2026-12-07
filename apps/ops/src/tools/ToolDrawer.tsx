@@ -4,7 +4,7 @@
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
 import { FormDrawer } from "@maneman/ui/FormDrawer";
-import { ChoiceRow, MoneyRow, ReadRow } from "@maneman/ui/RecordRows";
+import { MoneyRow, ReadRow } from "@maneman/ui/RecordRows";
 import { Refusal } from "@maneman/ui/Refusal";
 import { Failed, PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { Toast } from "@maneman/ui/Toast";
@@ -14,15 +14,18 @@ import { states } from "@maneman/ui/words";
 import { fullDate } from "@maneman/web-kit/dates";
 import { paiseFromRupees, rupees } from "@maneman/web-kit/money";
 import { errorText } from "@maneman/web-kit/refusal";
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { purchasing } from "../content/purchasing.ts";
 import { tools as copy } from "../content/tools.ts";
 import { useAccess } from "../lib/access.ts";
+import { useSaid } from "../lib/said.ts";
 import { useLatest } from "../lib/useLatest.ts";
 import { useWrite } from "../lib/write.ts";
+import { StatusRow } from "./StatusRow.tsx";
 import { MoveForm, NoteForm } from "./ToolForms.tsx";
 import { ToolHistory } from "./ToolHistory.tsx";
-import { statusWords, ToolStatus } from "./ToolStatus.tsx";
+import { ToolStatus } from "./ToolStatus.tsx";
 import { toolsApi, type Tool, type Tools } from "./tools-api.ts";
 import styles from "./tools.module.css";
 
@@ -33,11 +36,11 @@ const HELD: readonly Status[] = ["spare", "in_use", "in_repair", "missing"];
 
 const RUPEES = /^\d{1,7}(?:\.\d{1,2})?$/;
 
-/** A tool's values: its cost changes in place, and whether it is in repair, where someone has it. */
+/** A tool's values: its cost changes in place, for those who see it, and whether it is in repair, where we hold it. */
 function Rows(props: { tool: Tool; tools: Tools; bought: string; onSaved: (tools: Tools) => void }) {
   const { tool, onSaved } = props;
   const mayChange = useAccess().mayCall("PATCH /api/tools/{id}");
-  const save = async (change: { cost?: number; in_repair?: boolean }) => {
+  const save = async (change: { cost?: number; in_repair?: boolean; note?: string }) => {
     const answer = await toolsApi.changeTool(tool.id, change);
     if (!answer.ok) return errorText(copy.errors, answer);
     onSaved(answer.body);
@@ -50,27 +53,17 @@ function Rows(props: { tool: Tool; tools: Tools; bought: string; onSaved: (tools
       ? save({ cost: paise })
       : Promise.resolve(copy.costUpTo(rupees(most)));
   };
-  const working = tool.place?.kind === "kit" ? "in_use" : "spare";
   return (
     <div className={form.record}>
       <ReadRow label={copy.columns.label} value={tool.label} />
       <ReadRow label={copy.columns.with} value={tool.place?.name ?? ""} />
       {["spare", "in_use", "in_repair"].includes(tool.status) ? (
-        <ChoiceRow
-          label={copy.columns.status}
-          mayChange={mayChange}
-          value={tool.status}
-          choices={[
-            [working, statusWords(working)],
-            ["in_repair", statusWords("in_repair")],
-          ]}
-          save={(chosen) => save({ in_repair: chosen === "in_repair" })}
-        />
+        <StatusRow tool={tool} mayChange={mayChange} save={save} />
       ) : (
         <ReadRow label={copy.columns.status} value={<ToolStatus status={tool.status} />} />
       )}
       <ReadRow label={copy.columns.bought} value={props.bought} />
-      <MoneyRow label={copy.columns.cost} mayChange={mayChange} paise={tool.cost} save={cost} />
+      {tool.cost !== null && <MoneyRow label={copy.columns.cost} mayChange={mayChange} paise={tool.cost} save={cost} />}
     </div>
   );
 }
@@ -98,6 +91,7 @@ function Foot(props: { tool: Tool; tools: Tools; onSaved: (tools: Tools, said: s
   });
   const done = (said: string) => (next: Tools) => {
     setAsking(null);
+    setPutAway(null);
     props.onSaved(next, said);
   };
   const cancel = () => {
@@ -170,8 +164,12 @@ function Foot(props: { tool: Tool; tools: Tools; onSaved: (tools: Tools, said: s
 
 /** The record once every tool is read: its rows, and its history read beneath them. */
 function Record(props: { tool: Tool; tools: Tools; onSaved: (tools: Tools) => void }) {
-  const { id } = props.tool;
-  const [loaded, retry] = useLoad(useCallback(() => toolsApi.tool(id), [id]));
+  const { id, status, moved_at: movedAt } = props.tool;
+  // Read again as the tool changes.
+  const [loaded, retry] = useLoad(
+    useCallback(() => toolsApi.tool(id), [id]),
+    `tool ${id} ${status} ${movedAt}`,
+  );
   const purchase = loaded.state === "loaded" ? loaded.value.purchase : null;
   const order = purchase === null ? null : purchasing.number(purchase.order);
   const bought = copy.bought(
@@ -207,26 +205,38 @@ export function ToolDrawer(props: {
 }) {
   const [loaded, retry] = useLoad(toolsApi.tools);
   const [tools, setTools] = useLatest(loaded);
-  const [said, setSaid] = useState<string | null>(null);
+  const [said, say] = useSaid();
+  const record = useRef<HTMLDivElement>(null);
   const mayAct = useAccess().mayCall("POST /api/tools/{id}/move");
   const tool = tools?.tools.find((each) => each.id === props.tool.id) ?? props.tool;
   const saved = (next: Tools, what: string | null = null) => {
     setTools(next);
-    setSaid(what);
+    say(what);
     props.onSaved?.(next);
+  };
+  // What was pressed in the foot goes as the tool changes, so the keyboard goes to the record once it is drawn anew.
+  const acted = (next: Tools, what: string) => {
+    flushSync(() => {
+      saved(next, what);
+    });
+    record.current?.focus();
   };
   return (
     <FormDrawer
       title={tool.name}
       onClose={props.onClose}
       foot={
-        tools !== null && mayAct && footShown(tool) ? <Foot tool={tool} tools={tools} onSaved={saved} /> : undefined
+        tools !== null && mayAct && footShown(tool) ? <Foot tool={tool} tools={tools} onSaved={acted} /> : undefined
       }
     >
       {tools === null && loaded.state === "loading" && <PanelLoading />}
       {tools === null && loaded.state === "failed" && <PanelFailed onRetry={retry} requestId={loaded.requestId} />}
-      {tools !== null && <Record key={`${tool.status} ${tool.moved_at}`} tool={tool} tools={tools} onSaved={saved} />}
-      {said !== null && <Toast>{said}</Toast>}
+      {tools !== null && (
+        <div ref={record} tabIndex={-1} role="group" aria-label={tool.name}>
+          <Record tool={tool} tools={tools} onSaved={saved} />
+        </div>
+      )}
+      {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
     </FormDrawer>
   );
 }

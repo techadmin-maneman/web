@@ -8,6 +8,7 @@ export function NamedSelect(props: {
   readonly from: readonly { readonly id: string; readonly name: string }[];
   readonly value: string;
   readonly error?: string | null;
+  readonly autoFocus?: boolean | undefined;
   readonly onChange: (id: string) => void;
 }) {
   return (
@@ -16,6 +17,7 @@ export function NamedSelect(props: {
         <Select
           {...control}
           width="choice"
+          autoFocus={props.autoFocus}
           value={props.value}
           onChange={(event) => {
             props.onChange(event.target.value);

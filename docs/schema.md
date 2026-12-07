@@ -3998,7 +3998,7 @@ Indexes:
 
 Each unit's history, only ever added to: the state it moved into, where, and by which movement (ADR 0161).
 
-Made by `0138_stock_units.sql`; changed by `0148_custom_reservations.sql`.
+Made by `0138_stock_units.sql`; changed by `0148_custom_reservations.sql`, `0264_tools_and_kits.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -4010,6 +4010,7 @@ Made by `0138_stock_units.sql`; changed by `0148_custom_reservations.sql`.
 | `transfer_id` | TEXT | yes |  |  |  |
 | `appointment_id` | TEXT | yes |  |  |  |
 | `actor` | TEXT | no |  |  |  |
+| `note` | TEXT | yes |  |  | Why a tool went for repair. |
 
 Indexes:
 

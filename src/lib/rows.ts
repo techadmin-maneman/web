@@ -1882,6 +1882,7 @@ export interface Rows {
     readonly transfer_id: string | null;
     readonly appointment_id: string | null;
     readonly actor: string;
+    readonly note: string | null;
   };
   readonly stock_units: {
     readonly id: string;

@@ -9,6 +9,19 @@
   margin-top: var(--sp-24);
 }
 
+/* Its status and, for one put in repair, what is wrong, one under the other. */
+.status {
+  display: grid;
+  flex: 1;
+  gap: var(--sp-16);
+  min-width: 0;
+}
+
+.wrong {
+  display: grid;
+  gap: var(--sp-8);
+}
+
 /* Its history not read: in line with the values above. */
 .unread {
   padding-inline: var(--state-inset);

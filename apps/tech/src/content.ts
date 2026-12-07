@@ -1622,7 +1622,7 @@ export const kit = localised({
       other: "Other",
     },
     note: "Note (optional)",
-    send: (count: number) => (count === 0 ? "Request items" : `Request ${counted(count, "item", "items")}`),
+    send: (count: number) => (count === 0 ? "Request items" : `Request ${amountOf(count, "item")}`),
     pickItem: "Pick an item",
     checkLeft: "Check what’s left",
     /** The request it was to take the place of is not the one open any more. */
@@ -1646,7 +1646,7 @@ export const kit = localised({
     /** Beside how many of a line came: "Received, of 3". */
     came: (sent: number) => `Received, of ${String(sent)}`,
     receive: (lines: number) => (lines === 1 ? "Receive" : `Receive all ${String(lines)}`),
-    receiveRest: (marked: number) => `Receive, ${String(marked)} not received`,
+    receiveRest: (missing: number) => `Receive, ${String(missing)} not received`,
     none: "None received",
     done: "Received.",
   },
