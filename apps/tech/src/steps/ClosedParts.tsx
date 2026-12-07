@@ -33,7 +33,7 @@ export function PaymentLink({ job, link }: { job: Job; link: NonNullable<Job["pa
     });
   return (
     <section className={styles.section} aria-labelledby="closed-payment">
-      <SectionHead id="closed-payment" title={copy.payment.title} />
+      <SectionHead id="closed-payment" size="list" title={copy.payment.title} />
       <div className={styles.linkLine}>
         <span className={link.paid ? styles.paid : styles.notPaid}>
           {link.paid ? copy.payment.paid : copy.payment.notPaid}

@@ -2,7 +2,7 @@
 // record's facts, Settings, the account's panel and the navigation open and folded. Each follows the theme.
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
-import { GLYPHS, TAB_ICONS } from "@maneman/brand/icons";
+import { GLYPHS } from "@maneman/brand/icons";
 import { Badge, type BadgeTone } from "@maneman/ui/Badge";
 import { Breadcrumbs } from "@maneman/ui/Breadcrumbs";
 import { Button, RowButton } from "@maneman/ui/Button";
@@ -22,7 +22,7 @@ import { ChangeBar, SettingsLayout, SubNav } from "@maneman/ui/SettingsLayout";
 import { NavAccount, NavButton, NavGroup, NavItem, SideNav } from "@maneman/ui/SideNav";
 import { StatTile } from "@maneman/ui/StatTile";
 import { TabBar, TabBarItem } from "@maneman/ui/TabBar";
-import { RowOpener, rowRule, Table, type RuleTone } from "@maneman/ui/Table";
+import { columnWidth, RowOpener, rowRule, type RuleTone, Table } from "@maneman/ui/Table";
 import { TabButton, Tabs } from "@maneman/ui/Tabs";
 import { Toolbar } from "@maneman/ui/Toolbar";
 import { typeLook } from "@maneman/ui/type";
@@ -30,7 +30,7 @@ import { useState } from "react";
 import { kit as words } from "../content/kit.ts";
 import styles from "./kit.module.css";
 
-const NAV_ICONS = [TAB_ICONS.home, GLYPHS.tasks, GLYPHS.board, GLYPHS.person] as const;
+const NAV_ICONS = [ACTION_ICONS.house, ACTION_ICONS.listChecks, ACTION_ICONS.squareKanban, ACTION_ICONS.user] as const;
 const TONES: readonly BadgeTone[] = ["neutral", "done", "attention", "warning", "error"];
 /** A badge's tone as its row's rule, where the row is pressing. */
 const RULE_OF: Partial<Record<BadgeTone, RuleTone>> = { attention: "attention", warning: "warning", error: "error" };
@@ -119,7 +119,9 @@ function List() {
           <thead>
             <tr>
               <th scope="col">{words.column}</th>
-              <th scope="col">{words.figure}</th>
+              <th scope="col" className={columnWidth("count")}>
+                {words.figure}
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -188,7 +190,7 @@ function Picker() {
       <Popover
         className={styles.picker}
         look="field"
-        icon={GLYPHS.pin}
+        icon={ACTION_ICONS.mapPin}
         align="start"
         label={words.picker(city)}
         button={city}
@@ -280,7 +282,7 @@ function Navigation() {
             head={<Caps>{words.nav}</Caps>}
             foot={
               <>
-                <NavButton icon={GLYPHS.fold} name={words.fold} onClick={() => undefined} />
+                <NavButton icon={ACTION_ICONS.panelLeft} name={words.fold} onClick={() => undefined} />
                 <NavAccount label={words.account} initials="PN" name={words.person} detail={words.signedIn}>
                   {(close) => <PopoverItem onClick={close}>{words.toggle}</PopoverItem>}
                 </NavAccount>
@@ -293,7 +295,7 @@ function Navigation() {
                   <NavItem
                     key={item.name}
                     to="#kit"
-                    icon={NAV_ICONS[half * 2 + at] ?? GLYPHS.tasks}
+                    icon={NAV_ICONS[half * 2 + at] ?? ACTION_ICONS.listChecks}
                     name={item.name}
                     current={half * 2 + at === 1}
                     count={item.count}
@@ -310,7 +312,7 @@ function Navigation() {
           <TabBarItem
             key={item.name}
             to="#kit"
-            icon={NAV_ICONS[at] ?? GLYPHS.tasks}
+            icon={NAV_ICONS[at] ?? ACTION_ICONS.listChecks}
             name={item.name}
             current={at === 1}
             count={item.count}

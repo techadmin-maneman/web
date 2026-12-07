@@ -69,9 +69,9 @@ export const rewardWords = {
   credits: { one: "The {visits} lands when you are fitted.", many: "The {visits} land when you are fitted." },
   /** C4's "Code expired" frame's line. */
   expired: {
-    free: "More than 12 months old. The consultation is still free.",
-    one: "More than 12 months old. The consultation is still free; the {visits} does not apply.",
-    many: "More than 12 months old. The consultation is still free; the {visits} do not apply.",
+    free: "More than 12\u00a0months old. The consultation is still free.",
+    one: "More than 12\u00a0months old. The consultation is still free; the {visits} does not apply.",
+    many: "More than 12\u00a0months old. The consultation is still free; the {visits} do not apply.",
   },
 };
 
@@ -257,6 +257,7 @@ export const referral = {
     noneOpenAction: "Message us on WhatsApp for the next opening",
     noneOpenOr: ", or ",
     noneOpenCall: "call us",
+    noneOpenEnd: ".",
     /** What to book, the consultation alone or the consultation and fit in one visit. */
     plan: {
       legend: "What to book",
@@ -339,9 +340,9 @@ export const referral = {
     submit: "Add me to the list",
     sending: "Adding…",
     // Who is told, as the consultation form says it.
-    holds: "{name}’s invite stays valid for 12 months after we launch there. {name} is told when you are fitted.",
+    holds: "{name}’s invite stays valid for 12\u00a0months after we launch there. {name} is told when you are fitted.",
     holdsUnnamed:
-      "The invite stays valid for 12 months after we launch there. Whoever invited you is told when you are fitted.",
+      "The invite stays valid for 12\u00a0months after we launch there. Whoever invited you is told when you are fitted.",
   },
   /**
    * /book's line for the invite this browser remembers, before the form sends it with the booking, so the friend
@@ -350,7 +351,7 @@ export const referral = {
   remembered: {
     consultation: rememberedOnBooking,
     waitlist:
-      "You have an invite. It stays valid for 12 months after we launch there. Whoever invited you is told when you are fitted.",
+      "You have an invite. It stays valid for 12\u00a0months after we launch there. Whoever invited you is told when you are fitted.",
     bookWithout: "Book without the invite",
     joinWithout: "Join without the invite",
   },
@@ -363,7 +364,7 @@ export const referral = {
     mobileError: "Enter a valid 10-digit mobile number.",
     consentError: "We need this to contact you.",
     /** Beneath the waitlist's agreement: what binds the visitor, and to read it. */
-    legal: { before: "Our ", terms: "Terms", between: " and ", privacy: "Privacy Notice", after: " apply." },
+    legal: { before: "Our ", terms: "Terms", between: " and ", privacy: "Privacy Policy", after: " apply." },
     /** The box every form that books asks the visitor to tick, the terms and the privacy policy each a link. */
     agree: {
       before: "I agree to the ",
@@ -460,8 +461,8 @@ export const referral = {
     titleUnknown: "You are on the list",
     /** Only to someone who asked to be told: nobody else is messaged when we come (src/domain/booking/waitlist.ts). */
     alerted: "We’ll message you on WhatsApp when we start coming to {pincode}.",
-    creditsFrom: "{name}’s invite holds for 12 months from when we start coming to {pincode}.",
-    credits: "The invite holds for 12 months from when we start coming to {pincode}.",
+    creditsFrom: "{name}’s invite holds for 12\u00a0months from when we start coming to {pincode}.",
+    credits: "The invite holds for 12\u00a0months from when we start coming to {pincode}.",
     tryOn: "See your new look",
     back: "Back to the site",
   },

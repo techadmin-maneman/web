@@ -12,7 +12,7 @@ import { EmptyState } from "@maneman/ui/EmptyState";
 import { Note } from "@maneman/ui/Note";
 import { NoValue } from "@maneman/ui/NoValue";
 import { RowHead } from "@maneman/ui/RowHead";
-import { ACTIONS, RowActions, Table, TableScroll } from "@maneman/ui/Table";
+import { ACTIONS, columnWidth, RowActions, Table, TableScroll } from "@maneman/ui/Table";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { useLoad } from "@maneman/ui/useLoad";
 import { indiaClock, indiaDate, shortDate } from "@maneman/web-kit/dates";
@@ -127,9 +127,13 @@ function UnitTable({ units, name }: { units: readonly Unit[]; name: string }) {
           <thead>
             <tr>
               <th scope="col">{label}</th>
-              <th scope="col">{lot}</th>
-              <th scope="col">{received}</th>
-              <th scope="col">
+              <th scope="col" className={columnWidth("short")}>
+                {lot}
+              </th>
+              <th scope="col" className={columnWidth("short")}>
+                {received}
+              </th>
+              <th scope="col" className={columnWidth("fit")}>
                 <VisuallyHidden>{copy.printOne}</VisuallyHidden>
               </th>
             </tr>

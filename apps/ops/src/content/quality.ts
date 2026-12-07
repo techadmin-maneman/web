@@ -2,6 +2,7 @@
 // page reads it, loaded when it opens.
 
 import { changed, FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
+import { keptWhole } from "@maneman/web-kit/kept-whole";
 
 export const quality = {
   title: "Quality",
@@ -10,17 +11,17 @@ export const quality = {
   columns: ["Recall", "Item", "Lot", "Raised", "Status"] as const,
   find: "Find a recall, item or lot",
   /** "RC-0003" */
-  number: (number: number) => `RC-${String(number).padStart(4, "0")}`,
+  number: (number: number) => keptWhole(`RC-${String(number).padStart(4, "0")}`),
   open: "Open",
   closed: "Closed",
-  view: (number: string) => `Open ${number}`,
+  view: (number: string) => keptWhole(`Open ${number}`),
   /** The page's action, and the drawer it opens. */
   raise: "Start a recall",
   /** Beside Start a recall, while there is nothing to recall. */
   noLots: "No stock lots to recall yet.",
   lot: "Lot",
   /** "Essential 8x10 · BAD-0921" */
-  lotLabel: (name: string, lotCode: string) => `${name} · ${lotCode}`,
+  lotLabel: (name: string, lotCode: string) => keptWhole(`${name} · ${lotCode}`),
   reason: "Reason",
   confirmRaise: "Recall it",
   raisedSaid: "Recalled. Its pieces are blocked, and their wearers are due a replacement.",
@@ -31,7 +32,7 @@ export const quality = {
   wornColumns: ["Client", "Piece", "Due"] as const,
   /** A worn piece's replacement, booked at no charge; the button's whole name says whose. */
   bookFree: "Book, free",
-  bookFreeLabel: (person: string) => `Book ${person}’s replacement, free`,
+  bookFreeLabel: (person: string) => keptWhole(`Book ${person}’s replacement, free`),
   noneWorn: "No client wears it.",
   close: "Close recall",
   closedSaid: "Closed. The lot stays blocked.",
@@ -42,12 +43,12 @@ export const quality = {
   /** Reason: of every piece fitted, how many failed for each (docs/decisions/0273-why-a-hair-system-failed.md). */
   ways: { code: "Stock code", lot: "Lot", supplier: "Supplier", technician: "Technician", reason: "Reason" },
   failureColumns: ["", "Fitted", "Failed", "Rate"] as const,
-  /** "12.5%", or a dash */
-  rate: (percent: number | null) => (percent === null ? "—" : `${String(percent)}%`),
+  /** "12.5%" */
+  rate: (percent: number) => keptWhole(`${String(percent)}%`),
   risk: "Value at risk",
   findLot: "Find a lot, item or place",
   /** "Rs. 1,234 will expire before it is used." */
-  riskTotal: (value: string) => `${value} will expire before it is used.`,
+  riskTotal: (value: string) => keptWhole(`${value} will expire before it is used.`),
   noRisk: "Everything held will be used before it expires.",
   riskColumns: ["Place", "Item", "Lot", "Expires", "Left over", "Value", "What to do"] as const,
   suggestions: {
@@ -57,7 +58,7 @@ export const quality = {
     move: "Move elsewhere",
   },
   /** "Move to Imran Qureshi" */
-  moveTo: (place: string) => `Move to ${place}`,
+  moveTo: (place: string) => keptWhole(`Move to ${place}`),
   errors: {
     lot_id: changed("That lot is recalled already, or gone."),
     not_found: changed("That recall is gone or closed."),

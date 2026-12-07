@@ -22,6 +22,11 @@
   .targeted {
     padding: var(--sp-16) var(--sp-20);
     border-bottom: var(--hairline) solid var(--ui-line);
+  }
+
+  /* Ending the panel, which runs to them: the panel's edge is the last row's rule. */
+  .rows:last-child > :last-child {
+    border-bottom: 0;
   } /* The row a task on the Tasks board led here, marked as the board marks a selection. */
   .targeted {
     box-shadow: inset var(--rule-strong) 0 0 var(--ui-accent);

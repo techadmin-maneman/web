@@ -143,7 +143,8 @@ import { consentBar as words } from "../content/site.ts";
     gap: var(--sp-16);
     align-items: center;
     justify-content: space-between;
-    max-width: var(--page-max);
+    /* Its edges on the page's, a gutter in from the column's box, at any width. */
+    max-width: calc(var(--page-max) - 2 * var(--gutter));
     margin: 0 auto;
     padding: var(--sp-16) var(--sp-20);
     background: var(--ink-deep);

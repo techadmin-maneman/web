@@ -14,6 +14,7 @@ import { classes } from "@maneman/ui/classes";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { useNearView } from "@maneman/ui/useNearView";
 import { indiaClock, shortDate } from "@maneman/web-kit/dates";
+import { areaWhole } from "@maneman/web-kit/kept-whole";
 import { timeRange, UNBROKEN } from "@rules/lib/time-range.ts";
 import { memo, useMemo } from "react";
 import type { Block, Board, BoardRow } from "../api.ts";
@@ -21,6 +22,7 @@ import { dispatch } from "../content.ts";
 import label from "@maneman/ui/label.module.css";
 import styles from "./grid.module.css";
 import { begunWord, isMovable, nameOf, windowWord, type Job } from "./job.ts";
+import { NoValue } from "@maneman/ui/NoValue";
 
 /** "Fri 19", as a column is headed. */
 const dayHead = (date: string) => shortDate(date).split(" ").slice(0, 2).join(" ");
@@ -33,7 +35,9 @@ function shortKind(block: Block): string | null {
 
 /** A block's second line: "Sec 65 · service". */
 const whatOf = (block: Block) =>
-  [block.sector, shortKind(block)].filter((part): part is string => typeof part === "string").join(" · ");
+  [block.sector === null ? null : areaWhole(block.sector), shortKind(block)]
+    .filter((part): part is string => typeof part === "string")
+    .join(" · ");
 
 /** "10:30 am", "4 pm": when a block starts, as every surface writes a time. */
 const startOf = (block: Block): string => indiaClock(block.starts_at);
@@ -156,7 +160,9 @@ const BlockButton = memo(function BlockButton({ block, technician, date, matched
       }}
     >
       <span className={styles.who}>
-        <span className={styles.name}>{block.client ?? dispatch.unknown}</span>
+        <span className={styles.name} title={block.client ?? undefined}>
+          {block.client ?? <NoValue />}
+        </span>
         <span className={styles.at}>{startOf(block)}</span>
       </span>
       <span className={styles.what}>{whatOf(block)}</span>
@@ -183,7 +189,9 @@ const GhostButton = memo(function GhostButton({ ghost, onOpen }: { ghost: Ghost;
       }}
     >
       <span className={styles.who}>
-        <span className={styles.name}>{block.client ?? dispatch.unknown}</span>
+        <span className={styles.name} title={block.client ?? undefined}>
+          {block.client ?? <NoValue />}
+        </span>
         <span className={styles.at}>{at}</span>
       </span>
       <span className={styles.what}>{whatOf(block)}</span>

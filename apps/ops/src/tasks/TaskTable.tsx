@@ -5,7 +5,7 @@
 import { classes } from "@maneman/ui/classes";
 import { Checkbox } from "@maneman/ui/Field";
 import { NoValue } from "@maneman/ui/NoValue";
-import { RowOpener, rowRule, Table } from "@maneman/ui/Table";
+import { ChooseAll, RowOpener, rowRule, Table } from "@maneman/ui/Table";
 import type { RowSelection } from "@maneman/ui/useRowSelection";
 import { tables } from "@maneman/ui/words";
 import { useEffect, useRef } from "react";
@@ -96,7 +96,7 @@ export function TaskTable({ rows, now, onOpen, onBooked, actingOn, selection = n
         <tr>
           {selection !== null && (
             <th scope="col" className={styles.choose}>
-              <Checkbox aria-label={tables.chooseAll} checked={selection.all} onChange={selection.toggleAll} />
+              <ChooseAll label={tables.chooseAll} checked={selection.all} onChange={selection.toggleAll} />
             </th>
           )}
           <th scope="col">{columns.what}</th>

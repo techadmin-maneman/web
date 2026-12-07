@@ -4,6 +4,7 @@
 // under way, else its visit where it has one, else the page its kind belongs to.
 
 import { REFUND_TAKES } from "./payments.ts";
+import { keptWhole } from "@maneman/web-kit/kept-whole";
 
 /** An alert as GET /api/me/alerts answers it (the ClientAlert schema; a test holds the kinds to it). */
 export interface ClientAlert {
@@ -109,12 +110,14 @@ const UPDATES = {
   on_the_way: {
     title: "Your technician is on the way",
     line: (minutes: number | null) =>
-      minutes === null ? "On the way to you." : `Arriving in about ${String(minutes)} minutes.`,
+      keptWhole(minutes === null ? "On the way to you." : `Arriving in about ${String(minutes)} minutes.`),
   },
   running_late: {
     title: "Your technician is running late",
     line: (minutes: number | null) =>
-      minutes === null ? "Sorry for the wait." : `About ${String(minutes)} minutes late. Sorry for the wait.`,
+      keptWhole(
+        minutes === null ? "Sorry for the wait." : `About ${String(minutes)} minutes late. Sorry for the wait.`,
+      ),
   },
   at_the_gate: { title: "Your technician is at the gate", line: () => "At your door in a minute or two." },
 } as const;

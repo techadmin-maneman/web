@@ -14,7 +14,7 @@ import { technicians } from "../content.ts";
 import { OpsLink } from "../frame/Shell.tsx";
 import { useIsPhone } from "../lib/media.ts";
 import { technicianPath } from "../route.ts";
-import shared from "./technicians.module.css";
+import { NoValue } from "@maneman/ui/NoValue";
 
 /** Those switched off, in a folded panel of their own: they cannot sign in, and nothing is booked on them. */
 export function SwitchedOff({ list }: { list: readonly TechnicianSummary[] }) {
@@ -23,7 +23,7 @@ export function SwitchedOff({ list }: { list: readonly TechnicianSummary[] }) {
     list,
     [
       { label: name, sort: (row) => row.name },
-      { label: city, sort: (row) => row.city ?? "" },
+      { label: city, sort: (row) => row.city ?? "", width: "short" },
     ],
     { search: (row) => `${row.name} ${row.city ?? ""}` },
   );
@@ -57,7 +57,7 @@ export function SwitchedOff({ list }: { list: readonly TechnicianSummary[] }) {
                     {technician.name}
                   </OpsLink>
                 </RowHead>
-                <td>{technician.city ?? <span className={shared.none}>{technicians.unknown}</span>}</td>
+                <td>{technician.city ?? <NoValue />}</td>
               </tr>
             ))}
           </tbody>

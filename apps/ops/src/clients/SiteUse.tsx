@@ -14,6 +14,7 @@ import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { states } from "@maneman/ui/words";
 import { apiNow } from "@maneman/web-kit/clock";
 import { indiaClock, indiaDate, listDate, yearInIndia } from "@maneman/web-kit/dates";
+import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { useCallback, type ReactNode } from "react";
 import form from "@maneman/ui/forms.module.css";
 import { siteUse as copy } from "../content/site-use.ts";
@@ -22,7 +23,7 @@ import { clientsApi, type ClientUsage } from "./clients-api.ts";
 type Action = NonNullable<ClientUsage["actions"]>[number];
 
 /** "6 Dec, 10:15 am"; in another year, "6 Dec 2025, 10:15 am". */
-export const whenOf = (at: string) => `${listDate(indiaDate(at), yearInIndia(apiNow()))}, ${indiaClock(at)}`;
+export const whenOf = (at: string) => keptWhole(`${listDate(indiaDate(at), yearInIndia(apiNow()))}, ${indiaClock(at)}`);
 
 /** Their cohorts' names, one to a line. */
 export function cohortLines(usage: ClientUsage): ReactNode {

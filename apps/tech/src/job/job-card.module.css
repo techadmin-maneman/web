@@ -85,27 +85,6 @@
   margin: 0;
 }
 
-/* The prototype's row: 11 px above and below its 15 px line. */
-.row {
-  display: flex;
-  gap: var(--sp-16);
-  justify-content: space-between;
-  padding: calc(var(--sp-12) - var(--hairline)) 0;
-  border-bottom: var(--hairline) solid var(--ui-line);
-  line-height: var(--lh-145);
-}
-
-.rowKey {
-  font-size: var(--fs-15);
-  color: var(--ui-text-soft);
-}
-
-.rowValue {
-  margin: 0;
-  font-size: var(--fs-15);
-  text-align: right;
-}
-
 .rowList {
   margin: var(--sp-24) var(--screen-gutter) 0;
 }

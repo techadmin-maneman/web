@@ -3,6 +3,7 @@
 
 import { amountOf } from "@maneman/web-kit/figures";
 import { changed, FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
+import { keptWhole } from "@maneman/web-kit/kept-whole";
 
 export const purchasing = {
   title: "Purchasing",
@@ -12,9 +13,9 @@ export const purchasing = {
   find: "Find an order or supplier",
   none: "No orders yet.",
   /** "PO-0007" */
-  number: (number: number) => `PO-${String(number).padStart(4, "0")}`,
+  number: (number: number) => keptWhole(`PO-${String(number).padStart(4, "0")}`),
   /** Beside the title: the orders waiting for a manager's approval. */
-  toApprove: (count: number) => `${String(count)} to approve`,
+  toApprove: (count: number) => keptWhole(`${String(count)} to approve`),
   states: {
     drafted: "Awaiting approval",
     approved: "Approved",
@@ -30,11 +31,11 @@ export const purchasing = {
     const number = `CU-${String(order).padStart(4, "0")}`;
     return client === null ? `Custom order ${number}` : `Custom order ${number} for ${client}`;
   },
-  open: (number: string) => `Open ${number}`,
+  open: (number: string) => keptWhole(`Open ${number}`),
   order: {
     lines: ["Item", "Quantity", "Price each", "Line total"],
     total: "Total",
-    expected: (date: string) => `Expected ${date}`,
+    expected: (date: string) => keptWhole(`Expected ${date}`),
     approve: "Approve",
     secondApprove: "Give second approval",
     send: "Mark sent",
@@ -47,7 +48,7 @@ export const purchasing = {
     yoursFirst: "You gave its first approval. Another Operations manager gives the second.",
     sent: "Marked sent.",
     cancelled: "Cancelled.",
-    cancelledWhy: (reason: string) => `Cancelled: ${reason}`,
+    cancelledWhy: (reason: string) => keptWhole(`Cancelled: ${reason}`),
   },
   draft: {
     title: "New order",
@@ -56,16 +57,18 @@ export const purchasing = {
     quantity: "Quantity",
     addLine: "Add a line",
     remove: "Remove",
-    removeLine: (name: string) => `Remove ${name}`,
+    removeLine: (name: string) => keptWhole(`Remove ${name}`),
     /** "Minimum 1,000 ml, packs of 250 ml · Rs. 5 per ml" */
     minimum: (minimum: number, pack: number, unit: string, price: string) =>
-      `Minimum ${amountOf(minimum, unit)}, packs of ${amountOf(pack, unit)} · ${price} per ${unit}`,
+      keptWhole(`Minimum ${amountOf(minimum, unit)}, packs of ${amountOf(pack, unit)} · ${price} per ${unit}`),
     /** A price far above what Settings say the item costs: most often a pack's price typed as one unit's. */
     farAbove: (price: string, unit: string, times: number, cost: string) =>
-      `${price} per ${unit} is ${String(times)} times what Settings say one costs (${cost}). Check the supplier’s price is per ${unit}, not per pack.`,
+      keptWhole(
+        `${price} per ${unit} is ${String(times)} times what Settings say one costs (${cost}). Check the supplier’s price is per ${unit}, not per pack.`,
+      ),
     expected: "Expected on (optional)",
     note: "Note (optional)",
-    total: (total: string) => `Total ${total}`,
+    total: (total: string) => keptWhole(`Total ${total}`),
     send: "Draft order",
     drafted: "Drafted.",
     noItems: "This supplier lists nothing yet. Add its items in Settings, Suppliers.",
@@ -76,9 +79,9 @@ export const purchasing = {
     date: "Date",
     from: "From",
     supplier: "To",
-    gstin: (gstin: string) => `GSTIN ${gstin}`,
+    gstin: (gstin: string) => keptWhole(`GSTIN ${gstin}`),
     registeredOffice: "Registered office",
-    cin: (cin: string) => `CIN ${cin}`,
+    cin: (cin: string) => keptWhole(`CIN ${cin}`),
     deliverTo: "Deliver to",
     /** "24 strips (2 packs of 12)" */
     quantity: (quantity: number, unit: string, pack: number | null) =>
@@ -86,8 +89,8 @@ export const purchasing = {
         ? amountOf(quantity, unit)
         : `${amountOf(quantity, unit)} (${amountOf(quantity / pack, "pack")} of ${String(pack)})`,
     columns: ["Their code", "Item", "Quantity", "Price each", "Line total"],
-    payment: (days: number) => (days === 0 ? "Payment: on delivery" : `Payment: ${String(days)} days`),
-    approvedBy: (who: string) => `Approved by ${who}`,
+    payment: (days: number) => keptWhole(days === 0 ? "Payment: on delivery" : `Payment: ${String(days)} days`),
+    approvedBy: (who: string) => keptWhole(`Approved by ${who}`),
   },
   /** What a printed order says of us, which a manager sets once. */
   letterhead: {
@@ -156,7 +159,7 @@ export const purchasing = {
     lot: "Lot (optional)",
     expires: "Expires (optional)",
     invoice: "Supplier invoice (optional)",
-    rate: (currency: string) => `Rupees to one ${currency}`,
+    rate: (currency: string) => keptWhole(`Rupees to one ${currency}`),
     freight: "Freight, Rs.",
     // The IGST paid on an import is claimed back as input credit, so only customs duty goes into the stock's cost.
     duty: "Customs duty, without IGST, Rs.",
@@ -169,7 +172,7 @@ export const purchasing = {
   receipts: {
     title: "Receipts",
     /** "21 Sep · INV-88" */
-    line: (date: string, invoice: string | null) => (invoice === null ? date : `${date} · ${invoice}`),
+    line: (date: string, invoice: string | null) => keptWhole(invoice === null ? date : `${date} · ${invoice}`),
     /** "Solvent: 24 accepted, 2 damaged · Rs. 55 landed" */
     item: (line: { name: string; received: number; damaged: number; failed: number; landed: string }) =>
       [
@@ -186,11 +189,11 @@ export const purchasing = {
     find: "Find a claim or item",
     none: "No claims.",
     /** "CL-0007" */
-    number: (number: number) => `CL-${String(number).padStart(4, "0")}`,
-    open: (number: string) => `Open ${number}`,
+    number: (number: number) => keptWhole(`CL-${String(number).padStart(4, "0")}`),
+    open: (number: string) => keptWhole(`Open ${number}`),
     reasons: { damaged: "Damaged", qc_failed: "Failed check", warranty: "Under warranty" },
     /** "Failed check: Colour against the ring, Density" */
-    failedOn: (points: string) => `Failed check: ${points}`,
+    failedOn: (points: string) => keptWhole(`Failed check: ${points}`),
     states: {
       drafted: "Drafted",
       sent: "Sent",
@@ -201,14 +204,14 @@ export const purchasing = {
     outcomes: { credit: "Credited", replacement: "Replaced" },
     /** "Solvent × 2", or "Mane Man Essential 8x10 · MM-ESS-0000001-B" */
     item: (name: string, quantity: number, piece: string | null) =>
-      piece === null ? `${name} × ${String(quantity)}` : `${name} · ${piece}`,
-    from: (order: string) => `From ${order}`,
+      keptWhole(piece === null ? `${name} × ${String(quantity)}` : `${name} · ${piece}`),
+    from: (order: string) => keptWhole(`From ${order}`),
     note: "Note (optional)",
     send: "Mark sent",
     withdraw: "Withdraw",
     why: "Reason",
     confirmWithdraw: "Withdraw the claim",
-    credit: (currency: string) => `Credit, ${currency}`,
+    credit: (currency: string) => keptWhole(`Credit, ${currency}`),
     credited: "Record credit",
     replaced: "Replaced",
     rejected: "Rejected",
@@ -223,11 +226,11 @@ export const purchasing = {
     settle: "Settle",
     find: "Find a piece or item",
     noItem: "No item on record",
-    claimLabel: (piece: string) => `Claim for ${piece}`,
-    writeOffLabel: (piece: string) => `Write off ${piece}`,
+    claimLabel: (piece: string) => keptWhole(`Claim for ${piece}`),
+    writeOffLabel: (piece: string) => keptWhole(`Write off ${piece}`),
     none: "Nothing to settle.",
-    until: (date: string) => `Until ${date}`,
-    ended: (date: string) => `Ended ${date}`,
+    until: (date: string) => keptWhole(`Until ${date}`),
+    ended: (date: string) => keptWhole(`Ended ${date}`),
     unknown: "No supplier on record",
     claim: "Claim",
     writeOff: "Write off",
@@ -250,14 +253,15 @@ export const purchasing = {
       "Credited",
     ] as const,
     none: "No suppliers yet.",
-    percent: (value: number | null) => (value === null ? "" : `${String(value)}%`),
+    percent: (value: number | null) => keptWhole(value === null ? "" : `${String(value)}%`),
     /** "13.5 days (promised 14)", or "12 days" where nothing was promised. */
     days: (actual: number | null, promised: number | null) => {
       if (actual === null) return "";
       const days = `${String(actual)} ${actual === 1 ? "day" : "days"}`;
       return promised === null ? days : `${days} (promised ${String(promised)})`;
     },
-    claims: (accepted: number, settled: number) => (settled === 0 ? "" : `${String(accepted)} of ${String(settled)}`),
+    claims: (accepted: number, settled: number) =>
+      keptWhole(settled === 0 ? "" : `${String(accepted)} of ${String(settled)}`),
   },
   photo: {
     writeOff: "Photo of the piece",

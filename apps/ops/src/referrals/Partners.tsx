@@ -65,13 +65,13 @@ const heads = copy.columns;
 const COLUMNS: readonly Column<Partner>[] = [
   { label: heads.name, sort: (row) => row.name },
   { label: heads.link, sort: (row) => row.code },
-  { label: heads.friend, sort: (row) => row.friend_visits },
-  { label: heads.commission, sort: (row) => row.commission, figure: true },
-  { label: heads.opens, sort: (row) => row.opens, figure: true },
-  { label: heads.referred, sort: (row) => row.referred, figure: true },
-  { label: heads.fitted, sort: (row) => row.fitted, figure: true },
-  { label: heads.earned, sort: (row) => row.earned, figure: true },
-  { label: heads.owed, sort: (row) => row.owed, figure: true },
+  { label: heads.friend, sort: (row) => row.friend_visits, width: "short" },
+  { label: heads.commission, sort: (row) => row.commission, figure: true, width: "amount" },
+  { label: heads.opens, sort: (row) => row.opens, figure: true, width: "count" },
+  { label: heads.referred, sort: (row) => row.referred, figure: true, width: "count" },
+  { label: heads.fitted, sort: (row) => row.fitted, figure: true, width: "count" },
+  { label: heads.earned, sort: (row) => row.earned, figure: true, width: "amount" },
+  { label: heads.owed, sort: (row) => row.owed, figure: true, width: "amount" },
 ];
 
 function PartnerTable({ list, onOpen }: { list: PartnerList; onOpen: (id: string) => void }) {

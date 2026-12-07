@@ -37,7 +37,7 @@ test("Home shows the hair system worn, its own page every one worn, and the four
   await wearing(page);
   const copy = appCopy.hairSystems;
   await expect(page.getByRole("heading", { level: 2, name: appCopy.home.hairSystem.title })).toBeVisible();
-  await expect(page.getByText(/^Month \d of 6$/)).toBeVisible();
+  await expect(page.getByText(/^Month \d\sof 6$/)).toBeVisible();
 
   await page.getByRole("link", { name: appCopy.home.hairSystem.history }).click();
   await expect(page.getByRole("heading", { level: 1, name: appCopy.titles.hairSystem })).toBeVisible();

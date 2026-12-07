@@ -12,6 +12,7 @@ import { TaskDrawer } from "../../apps/ops/src/tasks/TaskDetail.tsx";
 import { contractChecked } from "./contract-fetch.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 import { answered } from "./render-hook.ts";
+import { plain } from "../node/front-ends/plain-text.ts";
 
 const CHAT = "8c1d9f4b-5e6a-4b7c-9d8e-3f4a5b6c7d8e";
 const EARLIER = "b2c3d4e5-f6a7-4b8c-9d0e-1f2a3b4c5d6e";
@@ -108,7 +109,7 @@ async function open() {
 describe("a fit guarantee claim's drawer", () => {
   it("reads the claim's line and leads to the client's chat", async () => {
     const drawer = await open();
-    expect(drawer?.textContent).toContain("MM-ISS-0002 · fitted Sat 18 Sep · signed off · 2 photos");
+    expect(plain(drawer?.textContent)).toContain("MM-ISS-0002 · fitted Sat 18 Sep · signed off · 2 photos");
     const way = [...(drawer?.querySelectorAll("a") ?? [])].find((link) =>
       link.textContent.includes(tasks.decide.fit_guarantee_claim ?? ""),
     );

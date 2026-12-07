@@ -50,8 +50,8 @@ test.describe("the client’s hair profile", () => {
     await expect(shown(page, words.rows.norwood_stage)).not.toContainText("was");
     await expect(shown(page, words.rows.skin_and_allergies)).toContainText("Dry at the crown");
     await expect(profile.getByRole("listitem")).toHaveText([
-      /^22 Sep 2027 · ops@maneman\.in, correction/,
-      /^21 Sep 2027 · Imran, at the consultation/,
+      /^22\sSep\s2027 · ops@maneman\.in, correction/,
+      /^21\sSep\s2027 · Imran, at the consultation/,
     ]);
     await expect(page.getByRole("row").filter({ hasText: "MM-STD-4417-B" })).toBeVisible();
     expect(await axeViolations(page)).toEqual([]);

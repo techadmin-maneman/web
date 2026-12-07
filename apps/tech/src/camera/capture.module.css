@@ -269,6 +269,11 @@
   cursor: pointer;
 }
 
+/* The whole tile is the button, and the tile clips to its rounded edge, so the ring is drawn inside it. */
+.tileRetake:focus-visible {
+  outline-offset: var(--focus-inset);
+}
+
 .tileLabel {
   position: relative;
   padding: 0 var(--sp-4);

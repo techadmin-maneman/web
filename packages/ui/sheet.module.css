@@ -43,6 +43,12 @@
     color: var(--ink-soft);
   }
 
+  /* Its ring inside its box: on a sheet as tall as the screen it stands at the dialog's top edge, which would cut a
+     ring drawn outside. */
+  .close:focus-visible {
+    outline-offset: var(--focus-inset);
+  }
+
   /* Only while open: a closed dialog stays hidden as the browser hides it. */
   .frame[open] {
     display: flex;

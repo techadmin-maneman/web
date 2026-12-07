@@ -4,6 +4,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { ALERTS, alertWords } from "../../../../apps/app/src/content/alerts.ts";
+import { plain } from "../../front-ends/plain-text.ts";
 
 const contract = JSON.parse(readFileSync("docs/openapi-client.json", "utf8")) as {
   components: { schemas: { ClientAlert: { properties: { kind: { enum: string[] } } } } };
@@ -26,7 +27,7 @@ describe("the alerts' words", () => {
     const update = { kind: "running_late", minutes: 15 } as const;
     const alert = { id: "a", kind: "technician_update", visit_id: "v1", update, at: "", read: false };
     expect(alertWords(alert)).toMatchObject({ title: "Your technician is running late", to: "/" });
-    expect(alertWords(alert).line).toContain("15 minutes");
+    expect(plain(alertWords(alert).line)).toContain("15 minutes");
   });
 
   it("open Home for the visit under way, where its card and the sign-off are, never the visit's page", () => {

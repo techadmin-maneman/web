@@ -22,6 +22,7 @@ import { useGrades, useKitShortfalls } from "./roster-status.tsx";
 import { phoneWords } from "../lib/phone.ts";
 import { weekLines } from "./TechnicianHours.tsx";
 import { techniciansApi } from "./technicians-api.ts";
+import { NoValue } from "@maneman/ui/NoValue";
 
 const copy = technicians.head;
 const figures = technicians.figures;
@@ -136,7 +137,7 @@ function KitShortTile({ technicianId }: { technicianId: string }) {
   const shortfalls = useKitShortfalls();
   if (shortfalls.state === "unasked") return null;
   if (shortfalls.state === "failed") {
-    return <StatTile label={figures.kitShort} value={stock.figures.noValue} note={stock.figures.unreadKits} />;
+    return <StatTile label={figures.kitShort} value={<NoValue />} note={stock.figures.unreadKits} />;
   }
   const items = shortfalls.state === "loaded" ? (shortfalls.byTechnician.get(technicianId)?.length ?? 0) : null;
   return (

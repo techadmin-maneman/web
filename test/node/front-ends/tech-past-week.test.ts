@@ -4,6 +4,7 @@
 import { describe, expect, it } from "vitest";
 import type { PastJob } from "../../../apps/tech/src/api.ts";
 import { pastBlocksOf, weekStartOf } from "../../../apps/tech/src/schedule/past-week.ts";
+import { plain } from "./plain-text.ts";
 
 const TODAY = "2026-11-23";
 
@@ -32,7 +33,7 @@ describe("Schedule's past weeks", () => {
       job({}),
       job({ id: "22222222-2222-4222-8222-222222222232", status: "scheduled", starts_at: "2026-11-18T09:30:00.000Z" }),
     ]);
-    expect(done).toEqual({
+    expect(plain(done)).toEqual({
       key: "22222222-2222-4222-8222-222222222231",
       start: 11 * 60,
       minutes: 90,
@@ -40,7 +41,7 @@ describe("Schedule's past weeks", () => {
       title: "Service visit",
       meta: "Done · 1 h 30 min",
     });
-    expect(open).toMatchObject({ start: 15 * 60, look: "done", meta: "Not closed · 1 h 30 min" });
+    expect(plain(open)).toMatchObject({ start: 15 * 60, look: "done", meta: "Not closed · 1 h 30 min" });
     expect(done).not.toHaveProperty("to");
   });
 });

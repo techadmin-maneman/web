@@ -2,7 +2,7 @@
 // chips under Today's and Dispatch's titles and on More. Each offers every city, then each city the person's roles
 // reach; a person with one city is offered it alone.
 
-import { GLYPHS } from "@maneman/brand/icons";
+import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Popover, PopoverChoice } from "@maneman/ui/Popover";
 import { ToggleButton } from "@maneman/ui/ToggleButton";
 import { shell, tables } from "../content.ts";
@@ -18,7 +18,13 @@ export function CityPicker({ className }: { readonly className?: string }) {
   if (cities.length === 0) return null;
   const shown = city ?? tables.allCities;
   return (
-    <Popover look="field" icon={GLYPHS.pin} className={className} label={shell.city.label(shown)} button={shown}>
+    <Popover
+      look="field"
+      icon={ACTION_ICONS.mapPin}
+      className={className}
+      label={shell.city.label(shown)}
+      button={shown}
+    >
       {(close) =>
         choicesOf(cities, everyCity).map((each) => (
           <PopoverChoice

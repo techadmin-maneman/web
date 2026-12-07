@@ -13,6 +13,7 @@ import {
   type SheetService,
 } from "../../apps/app/src/booking/steps/ServiceStep.tsx";
 import { home, missing, pricesIncludeGst } from "../../apps/app/src/content.ts";
+import { plain } from "../node/front-ends/plain-text.ts";
 
 const withGst = (rupees: number) => ({
   amount: rupees * 100,
@@ -59,7 +60,7 @@ describe("the hair systems a first fit is booked as", () => {
 
   it("gives each price with its hair system and service visit beneath it, and no GST beside it", () => {
     for (const row of rows()) {
-      expect(row).toContain("Rs. 26,200Hair system Rs. 25,000Service visit Rs. 1,200");
+      expect(plain(row)).toContain("Rs. 26,200Hair system Rs. 25,000Service visit Rs. 1,200");
       expect(row).not.toContain("GST");
     }
   });

@@ -20,9 +20,9 @@ test("opens today and the six days after it, today down the hours with the drive
   await expect(page.getByRole("table", { name: copy.dayView })).toBeVisible();
   // Only today is named, as the prototype writes it: "Today, Thu 12 Nov".
   await expect(page.getByRole("heading", { level: 2 }).first()).toHaveText(
-    /^Today, [A-Z][a-z]{2} \d{1,2} [A-Z][a-z]{2}$/,
+    /^Today, [A-Z][a-z]{2}\s\d{1,2}\s[A-Z][a-z]{2}$/,
   );
-  await expect(page.getByText(/^18 min · leave \d{1,2}(:\d{2})? [ap]m$/)).toBeVisible();
+  await expect(page.getByText(/^18\smin · leave \d{1,2}(:\d{2})?\s[ap]m$/)).toBeVisible();
   await expect(page.locator(`a[href="/jobs/${JOB_ID}"]`)).toBeVisible();
   expect(await axeViolations(page)).toEqual([]);
 });
@@ -46,7 +46,7 @@ test("opens a job from anywhere on its block, a short one from a thumb's 44 px, 
   );
   expect(opens).toEqual([`/jobs/${JOB_ID}`, `/jobs/${JOB_ID}`]);
   // The drive's line ends where the visit begins.
-  const drive = await page.getByText(/^18 min · leave /).boundingBox();
+  const drive = await page.getByText(/^18\smin · leave /).boundingBox();
   expect((drive?.y ?? 0) + (drive?.height ?? 0)).toBeLessThanOrEqual(top + 1);
 });
 
@@ -58,7 +58,7 @@ test("opens tomorrow's job, its card open since 6 pm, from Schedule, and goes ba
   await page.getByRole("link", { name: new RegExp(`^${techCopy.today.tomorrow}`) }).click();
   await expect(page).toHaveURL(new RegExp(`/week/${tomorrow}$`));
   // Any other day plainly: "Fri, 13 Nov".
-  await expect(page.getByRole("heading", { level: 2 }).first()).toHaveText(/^[A-Z][a-z]{2}, \d{1,2} [A-Z][a-z]{2}$/);
+  await expect(page.getByRole("heading", { level: 2 }).first()).toHaveText(/^[A-Z][a-z]{2}, \d{1,2}\s[A-Z][a-z]{2}$/);
   await page.locator(`a[href="/jobs/${TOMORROW_JOB_ID}"]`).click();
   await expect(page).toHaveURL(new RegExp(`/jobs/${TOMORROW_JOB_ID}$`));
   await page.getByRole("button", { name: techCopy.job.back }).click();
@@ -160,7 +160,7 @@ test("says a past week did not load, and still steps back on to this week", asyn
   await expect(page.getByText(copy.failed)).toBeVisible();
   // The week's span is known before it loads.
   const first = String(Number(daysFrom(today, -7).slice(8, 10)));
-  await expect(page.getByText(new RegExp(`^${first}( [A-Z][a-z]{2})? to `))).toBeVisible();
+  await expect(page.getByText(new RegExp(`^${first}(\\s[A-Z][a-z]{2})?\\sto `))).toBeVisible();
   await page.getByRole("button", { name: copy.later }).click();
   await expect(page).toHaveURL(/\/week$/);
   await expect(page.getByRole("table", { name: copy.dayView })).toBeVisible();

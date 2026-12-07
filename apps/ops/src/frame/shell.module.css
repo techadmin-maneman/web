@@ -53,6 +53,17 @@
   }
 }
 
+/* Short of a desk, the bar names the page and the one above it, on a line; the section is named by the tabs beneath. */
+@media (max-width: 1279px) {
+  .crumbs li:not(:nth-last-child(-n + 2)) {
+    display: none;
+  }
+
+  .crumbs li:nth-last-child(2)::before {
+    content: none;
+  }
+}
+
 /* What a phone alone has: the search and the person in the page's head, the city's chips, the tab bar. */
 .phoneTools,
 .chips,

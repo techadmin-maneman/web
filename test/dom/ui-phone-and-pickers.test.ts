@@ -276,7 +276,7 @@ describe("a search with its results beneath", () => {
   let root: Root;
   let opened: string[] = [];
 
-  const draw = (value: string, groups: Parameters<typeof SearchMenu>[0]["groups"]) => {
+  const draw = (value: string, groups: Parameters<typeof SearchMenu>[0]["groups"], open?: boolean) => {
     act(() => {
       root.render(
         createElement(SearchMenu, {
@@ -286,6 +286,7 @@ describe("a search with its results beneath", () => {
           groups,
           none: "Nothing matches.",
           keyHint: "/",
+          open,
         }),
       );
     });
@@ -365,6 +366,17 @@ describe("a search with its results beneath", () => {
     expect(page.textContent).toContain("Nothing matches.");
     draw("re", [{ key: "pages", results: [result("Reports")] }]);
     expect(page.querySelector('[role="group"]')?.hasAttribute("aria-labelledby")).toBe(false);
+  });
+
+  // A phone's search sheet drew an empty bordered panel under the box before anything was typed.
+  it("on a phone's sheet, draws no panel until there are words in the box", () => {
+    const panel = () => page.firstElementChild?.lastElementChild as HTMLElement | null | undefined;
+    draw("", [{ key: "pages", results: [] }], true);
+    expect(box()?.getAttribute("aria-expanded")).toBe("false");
+    expect(panel()?.hidden).toBe(true);
+    draw("zz", [{ key: "pages", results: [] }], true);
+    expect(box()?.getAttribute("aria-expanded")).toBe("true");
+    expect(page.textContent).toContain("Nothing matches.");
   });
 });
 

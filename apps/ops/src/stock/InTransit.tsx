@@ -9,7 +9,7 @@ import { CancelButton } from "@maneman/ui/CancelButton";
 import { Button, RowButton } from "@maneman/ui/Button";
 import { Field, NumberInput, TextInput } from "@maneman/ui/Field";
 import { Note } from "@maneman/ui/Note";
-import { ACTIONS, FIGURE, RowActions, Table, TableScroll } from "@maneman/ui/Table";
+import { ACTIONS, columnWidth, FIGURE, RowActions, Table, TableScroll } from "@maneman/ui/Table";
 import { SortHeads } from "@maneman/ui/TableTools";
 import { useTableView } from "@maneman/ui/useTableView";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
@@ -157,10 +157,10 @@ export function InTransit({ stock, onChanged }: { stock: Stock; onChanged: (stoc
   const [item, many, from, to, sent] = copy.columns;
   const view = useTableView(stock.in_transit, [
     { label: item, sort: nameOf },
-    { label: many, sort: (each: Transfer) => each.quantity, figure: true },
-    { label: from, sort: (each: Transfer) => placeName(stock, each.from) },
-    { label: to, sort: (each: Transfer) => placeName(stock, each.to) },
-    { label: sent, sort: (each: Transfer) => each.sent_at },
+    { label: many, sort: (each: Transfer) => each.quantity, figure: true, width: "count" },
+    { label: from, sort: (each: Transfer) => placeName(stock, each.from), width: "amount" },
+    { label: to, sort: (each: Transfer) => placeName(stock, each.to), width: "amount" },
+    { label: sent, sort: (each: Transfer) => each.sent_at, width: "short" },
   ]);
   const sendBack = async (id: string) => {
     setFailure(null);
@@ -175,7 +175,7 @@ export function InTransit({ stock, onChanged }: { stock: Stock; onChanged: (stoc
           <thead>
             <tr>
               <SortHeads view={view} />
-              <th scope="col">
+              <th scope="col" className={columnWidth("fit")}>
                 <VisuallyHidden>{copy.actions}</VisuallyHidden>
               </th>
             </tr>

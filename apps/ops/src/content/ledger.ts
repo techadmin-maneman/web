@@ -1,3 +1,4 @@
+import { keptWhole } from "@maneman/web-kit/kept-whole";
 // Money › Payments, the ledger: every payment over a period and the links still unpaid, in the redesign's words where
 // it draws them.
 
@@ -23,7 +24,7 @@ export const ledger = {
     columns: ["Date", "Reference", "Client", "For", "Method", "Amount", "Refunded", "Status", "In the books"],
     /** The last column, named aloud only: a refund given from the row. */
     refund: "Refund",
-    more: (cap: number) => `Showing the latest ${String(cap)}. Choose fewer days to see the rest.`,
+    more: (cap: number) => keptWhole(`Showing the latest ${String(cap)}. Choose fewer days to see the rest.`),
   },
   kinds: { visit: "Visit", late_fee: "Late fee" } as Readonly<Record<string, string | undefined>>,
   methods: {
@@ -41,9 +42,7 @@ export const ledger = {
     refunded: "Refunded",
     partially_refunded: "Partly refunded",
   } as Readonly<Record<string, string | undefined>>,
-  books: { applied: "Synced", waiting: "Not yet", none: "—" },
-  /** A client erased since, or a payment no client of ours made. */
-  noClient: "—",
+  books: { applied: "Synced", waiting: "Not yet" },
   links: {
     title: "Payment links not paid",
     columns: ["Made", "Reference", "Client", "Amount", "State"],

@@ -39,9 +39,10 @@
   list-style: none;
 }
 
+/* What was paid for and its amount on one line, the larger figure on the words' baseline. */
 .entry {
   display: flex;
-  align-items: flex-start;
+  align-items: baseline;
   justify-content: space-between;
   gap: var(--sp-16);
   min-height: var(--tap-row);

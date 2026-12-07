@@ -116,7 +116,7 @@ export const tryOn = {
     /** The number the visitor gave goes between the two. */
     to: { before: "It’ll reach WhatsApp on ", after: " within minutes." },
     // Production's RESULT_RETENTION_DAYS, as the privacy notice gives it.
-    privacy: "We delete it after 14 days.",
+    privacy: "We delete it after 14\u00a0days.",
     disclaimer:
       "An illustration, not a photo of a result. Your hair system is matched to your own hair colour, density and growth pattern.",
     book: "Book a free consultation",
@@ -124,7 +124,7 @@ export const tryOn = {
     /** A visitor who has had their look, back again, whose number the page does not know. */
     returning: {
       title: "Your look has already been sent.",
-      body: "We sent it to the WhatsApp number you gave. One look every 30 days.",
+      body: "We sent it to the WhatsApp number you gave. One look every 30\u00a0days.",
     },
   },
   error: {
@@ -202,7 +202,7 @@ export const tryOn = {
  */
 export const numberCode = {
   label: "WhatsApp code",
-  incomplete: "Enter the 6 digits from WhatsApp.",
+  incomplete: "Enter the 6\u00a0digits from WhatsApp.",
   wrong: codeMismatch,
   expired: "That code has expired. Send a new one.",
   failed: CLIENT_WORDS.failed,

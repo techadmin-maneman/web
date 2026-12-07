@@ -12,6 +12,7 @@ import { settings } from "../content/settings.ts";
 import { useAccess } from "../lib/access.ts";
 import { Restoring, Retiring, stateWords } from "./Retirement.tsx";
 import { itemsApi } from "./items-api.ts";
+import { NoValue } from "@maneman/ui/NoValue";
 
 const copy = settings.consumables;
 const rows = copy.rows;
@@ -51,7 +52,7 @@ function useSave({ consumable, consumables, onSaved }: Props) {
   };
 }
 
-const levelShown = (level: number | null) => (level === null ? copy.noLevel : String(level));
+const levelShown = (level: number | null) => (level === null ? <NoValue /> : String(level));
 
 export function ConsumableRecord(props: Props & { readonly onDeleted: (consumables: Consumables) => void }) {
   const { consumable } = props;

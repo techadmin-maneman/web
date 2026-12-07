@@ -61,7 +61,8 @@ const steps = howItWorks.steps.map((step, index) => ({ ...step, photo: stepPhoto
     aspect-ratio: 644 / 480;
     background: var(--site-band);
   }
-  /* A phone sets the words beside the number; a laptop sets the number beside the title, the words beneath both. */
+  /* A phone sets the words beside the number; a laptop sets the number beside the title, the words beneath both, and
+     the words fill the step, so the three pictures stand level at the steps' feet however long the words run. */
   .text {
     display: grid;
     grid-template-columns: var(--sp-28) minmax(0, 1fr);
@@ -122,6 +123,7 @@ const steps = howItWorks.steps.map((step, index) => ({ ...step, photo: stepPhoto
     .text {
       grid-template-columns: auto minmax(0, 1fr);
       grid-template-areas: "number title" "body body" "meta meta";
+      flex: 1 0 auto;
       align-items: baseline;
       margin: 0 0 var(--sp-16);
     }

@@ -38,6 +38,13 @@
   .message {
     margin: 0;
   }
+
+  /* The retry and a second way on, side by side. */
+  .ways {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--sp-8);
+  }
 }
 
 /* A console panel waiting for its data, and one whose data did not come, at a panel's padding. */

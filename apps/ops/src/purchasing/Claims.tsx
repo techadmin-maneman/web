@@ -22,6 +22,7 @@ import type { Claim, SupplierClaims, Orders } from "./types.ts";
 import { Refusal } from "@maneman/ui/Refusal";
 import { RowHead } from "@maneman/ui/RowHead";
 import { purchasingApi } from "./purchasing-api.ts";
+import { WholeWords } from "@maneman/ui/WholeWords";
 
 /** Why it is claimed, with what a hair system's pieces failed where the claim names it. */
 const reasonWords = (claim: Claim) =>
@@ -49,20 +50,27 @@ function ClaimsTable({
 }) {
   const [number, supplier, item, reason, status, value] = copy.claims.columns;
   const columns: readonly Column<Claim>[] = [
-    { label: number, sort: (claim) => claim.number },
+    { label: number, sort: (claim) => claim.number, width: "short" },
     {
       label: supplier,
       sort: (claim) => supplierOf(claim.supplier_id),
       choice: (claim) => supplierOf(claim.supplier_id),
+      width: "amount",
     },
     { label: item, sort: (claim) => claim.name },
     {
       label: reason,
       sort: (claim) => copy.claims.reasons[claim.reason],
       choice: (claim) => copy.claims.reasons[claim.reason],
+      width: "state",
     },
-    { label: status, sort: standingOf, choice: standingOf },
-    { label: value, sort: (claim) => claim.credit_amount ?? claim.unit_price * claim.quantity, figure: true },
+    { label: status, sort: standingOf, choice: standingOf, width: "state" },
+    {
+      label: value,
+      sort: (claim) => claim.credit_amount ?? claim.unit_price * claim.quantity,
+      figure: true,
+      width: "amount",
+    },
   ];
   const view = useTableView(claims.claims, columns, {
     search: (claim) => `${copy.claims.number(claim.number)} ${claim.name} ${claim.piece_code ?? ""}`,
@@ -92,7 +100,9 @@ function ClaimsTable({
                 </TextButton>
               </RowHead>
               <td>{supplierOf(claim.supplier_id)}</td>
-              <td>{copy.claims.item(claim.name, claim.quantity, claim.piece_code)}</td>
+              <td>
+                <WholeWords text={copy.claims.item(claim.name, claim.quantity, claim.piece_code)} />
+              </td>
               <td>{reasonWords(claim)}</td>
               <td>{standingOf(claim)}</td>
               <td className={FIGURE}>{valueOf(claim)}</td>

@@ -19,6 +19,7 @@ import { AsideList, HomeLayout, type AsideRow, type Shown } from "./HomeLayout.t
 import { countOf } from "./homes.ts";
 import { useReadState } from "./reads.ts";
 import { todayApi } from "./today-api.ts";
+import { NoValue } from "@maneman/ui/NoValue";
 
 type Payment = Success<paths["/api/payments/ledger"]["get"]>["payments"][number];
 
@@ -44,7 +45,7 @@ function latest(payments: readonly Payment[]): AsideRow[] {
     .map((payment) => ({
       key: payment.id,
       lead: indiaClock(payment.captured_at),
-      title: payment.person?.name ?? payment.reference ?? ledger.noClient,
+      title: payment.person?.name ?? payment.reference ?? <NoValue />,
       meta: [
         ledger.kinds[payment.kind] ?? payment.kind,
         payment.method === null ? null : ledger.methods[payment.method],

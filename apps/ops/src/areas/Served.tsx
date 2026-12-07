@@ -7,10 +7,9 @@ import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
 import { Toast } from "@maneman/ui/Toast";
 import { PageActions } from "../frame/PageHead.tsx";
-import { Checkbox } from "@maneman/ui/Field";
 import { Panel } from "@maneman/ui/Panel";
 import { Button } from "@maneman/ui/Button";
-import { Table } from "@maneman/ui/Table";
+import { ChooseAll, columnWidth, Table, TableScroll } from "@maneman/ui/Table";
 import { useLoad } from "@maneman/ui/useLoad";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { todayInIndia } from "@maneman/web-kit/dates";
@@ -51,12 +50,12 @@ const copy = areas.served;
 const servedWord = (row: ServedPincode) => (row.served ? copy.yes : copy.no);
 const [PIN, NAME, SERVED, LAUNCH, CLIENTS, WAITING] = copy.columns;
 const COLUMNS: readonly Column<ServedPincode>[] = [
-  { label: PIN, sort: (row) => row.pincode },
+  { label: PIN, sort: (row) => row.pincode, width: "short" },
   { label: NAME, sort: (row) => row.area },
-  { label: SERVED, sort: servedWord, choice: servedWord },
-  { label: LAUNCH, sort: (row) => row.launch_on ?? "" },
-  { label: CLIENTS, figure: true },
-  { label: WAITING, sort: (row) => row.waiting },
+  { label: SERVED, sort: servedWord, choice: servedWord, width: "state" },
+  { label: LAUNCH, sort: (row) => row.launch_on ?? "", width: "short" },
+  { label: CLIENTS, figure: true, width: "count" },
+  { label: WAITING, sort: (row) => row.waiting, width: "count" },
 ];
 
 /** A city's pincodes, narrowed and sorted as ops ask; where ops may change them, each with a box to choose it. */
@@ -82,46 +81,48 @@ function PincodeTable(props: {
   return (
     <>
       <Narrowing view={view} label={copy.narrow} />
-      <Table controls>
-        <thead>
-          <tr>
-            {chosen !== null && (
-              <th scope="col">
-                <Checkbox
-                  aria-label={copy.chosen.all}
-                  checked={shown.length > 0 && shown.every((each) => chosen.has(each))}
-                  onChange={(event) => {
-                    choose(shown, event.target.checked);
-                  }}
-                />
-              </th>
-            )}
-            <SortHeads view={view} />
-            {chosen !== null && (
-              <th scope="col">
-                <VisuallyHidden>{copy.edit}</VisuallyHidden>
-              </th>
-            )}
-          </tr>
-        </thead>
-        <tbody>
-          {view.shown.map((each) => (
-            <PincodeRow
-              key={each.pincode}
-              pincode={each}
-              chosen={chosen === null ? null : chosen.has(each.pincode)}
-              onChoose={(on) => {
-                choose([each.pincode], on);
-              }}
-              onSave={(next) => props.onSave(each.pincode, next)}
-              onDeleted={() => {
-                props.onGone(each.pincode);
-                setDeleted(each.pincode);
-              }}
-            />
-          ))}
-        </tbody>
-      </Table>
+      <TableScroll labelledBy="area">
+        <Table controls>
+          <thead>
+            <tr>
+              {chosen !== null && (
+                <th scope="col" className={columnWidth("fit")}>
+                  <ChooseAll
+                    label={copy.chosen.all}
+                    checked={shown.length > 0 && shown.every((each) => chosen.has(each))}
+                    onChange={(event) => {
+                      choose(shown, event.target.checked);
+                    }}
+                  />
+                </th>
+              )}
+              <SortHeads view={view} />
+              {chosen !== null && (
+                <th scope="col" className={columnWidth("fit")}>
+                  <VisuallyHidden>{copy.edit}</VisuallyHidden>
+                </th>
+              )}
+            </tr>
+          </thead>
+          <tbody>
+            {view.shown.map((each) => (
+              <PincodeRow
+                key={each.pincode}
+                pincode={each}
+                chosen={chosen === null ? null : chosen.has(each.pincode)}
+                onChoose={(on) => {
+                  choose([each.pincode], on);
+                }}
+                onSave={(next) => props.onSave(each.pincode, next)}
+                onDeleted={() => {
+                  props.onGone(each.pincode);
+                  setDeleted(each.pincode);
+                }}
+              />
+            ))}
+          </tbody>
+        </Table>
+      </TableScroll>
       <TableEnd view={view} />
       {deleted !== null && <Toast>{copy.deleted(deleted)}</Toast>}
     </>

@@ -5,6 +5,7 @@
 //   <SearchMenu label={copy.search} value={text} onChange={setText} none={copy.none}
 //     groups={[{ key: "clients", name: copy.clients, results: [{ key, label, detail, onChoose }] }]} />
 
+import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { GLYPHS } from "@maneman/brand/icons";
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode, type Ref } from "react";
 import { classes } from "./classes.ts";
@@ -12,6 +13,7 @@ import { Field, TextInput } from "./Field.tsx";
 import { Icon } from "./Icon.tsx";
 import styles from "./search-menu.module.css";
 import boxStyles from "./search-input.module.css";
+import { useGlyph } from "./icon-actions.ts";
 
 export interface SearchResult {
   readonly key: string;
@@ -33,7 +35,8 @@ function useMenu(value: string, results: readonly SearchResult[], alwaysOpen: bo
   const root = useRef<HTMLDivElement>(null);
   const [opened, setOpened] = useState(false);
   const [active, setActive] = useState(-1);
-  const open = alwaysOpen || (opened && (value.trim() !== "" || results.length > 0));
+  // Open where it has something to show: a result, or the line that says none matches.
+  const open = (alwaysOpen || opened) && (value.trim() !== "" || results.length > 0);
   useEffect(() => {
     setActive(-1);
   }, [value]);
@@ -156,11 +159,12 @@ export function SearchMenu({
   readonly none: string;
   /** The key that takes the keyboard to the box, shown at its end while it is empty. */
   readonly keyHint?: string;
-  /** The panel stays open beneath the box, as on a phone's search sheet, where the results are the page. */
+  /** The panel stands beneath the box, as on a phone's search sheet, where the results are the page. */
   readonly open?: boolean;
   readonly inputRef?: Ref<HTMLInputElement>;
   readonly className?: string | undefined;
 }) {
+  const search = useGlyph(GLYPHS.search, ACTION_ICONS.search);
   const id = useId();
   const shown = groups.filter((group) => group.results.length > 0);
   const results = shown.flatMap((group) => group.results);
@@ -170,7 +174,7 @@ export function SearchMenu({
       <Field label={label} labelHidden className={boxStyles.search}>
         {(control) => (
           <div className={boxStyles.box}>
-            <Icon className={boxStyles.icon} d={GLYPHS.search} size="xs" />
+            <Icon className={boxStyles.icon} d={search} size="xs" />
             <TextInput
               {...control}
               ref={inputRef}

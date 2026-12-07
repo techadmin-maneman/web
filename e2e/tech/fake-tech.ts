@@ -787,7 +787,11 @@ export async function fakeTech(page: Page, empty = false, on: Page | BrowserCont
       if (fake.slowCardMs > 0) await new Promise((resolve) => setTimeout(resolve, fake.slowCardMs));
       if (fake.moved) return refuse(route, 404, "not_found");
       const answered = fake.relocked ? relockedOf(jobCard(today)) : jobCard(today);
-      return reply(route, 200, fake.movedTo === null ? answered : { ...answered, starts_at: fake.movedTo });
+      if (fake.movedTo === null) return reply(route, 200, answered);
+      // Moved, the client's window moves with the start, as the API works it out from the start.
+      const window = Date.parse(answered.arrives_by) - Date.parse(answered.starts_at);
+      const arrivesBy = new Date(Date.parse(fake.movedTo) + window).toISOString();
+      return reply(route, 200, { ...answered, starts_at: fake.movedTo, arrives_by: arrivesBy });
     }
     if (path === `/api/tech/jobs/${LOCKED_JOB_ID}`) return reply(route, 200, lockedCard(today));
     if (path === `/api/tech/jobs/${TOMORROW_JOB_ID}` && fake.tomorrow) {

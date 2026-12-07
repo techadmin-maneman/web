@@ -5,7 +5,15 @@
 .booked {
   display: flex;
   flex-direction: column;
-  min-height: 100svh;
+  /* The whole screen, less the cookie bar's room while it asks, so the way on stands above the bar. */
+  min-height: calc(100svh - var(--consent-reserve));
+}
+
+/* The bar's room beneath the screen, while it asks, on the screen's own navy. */
+@media (max-width: 760px) {
+  :global(html[data-consent-asking] main):has(.booked) {
+    background: var(--site-navy);
+  }
 }
 
 .panel {
@@ -77,10 +85,17 @@
   color: var(--on-surface-muted);
 }
 
+/* Google's and the file's side by side, each half the row, as the board draws them. */
 .calendarLinks {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--sp-8);
+}
+
+/* A half too narrow for its words (Apple or Outlook at 360) breaks them about its middle, as its neighbour's stand. */
+.calendarLinks > * {
+  text-align: center;
+  text-wrap: balance;
 }
 
 /* A phone's foot under a navy rule: Open the app, and the way back beneath it in words. */

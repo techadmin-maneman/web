@@ -286,7 +286,7 @@ export function StaffRoles(props: {
         {mine.length === 0 ? (
           <Note>{copy.none}</Note>
         ) : (
-          <ul className={form.rules}>
+          <ul className={form.rules} data-table="">
             {mine.map((held) => (
               <HeldRow
                 key={held.id}

@@ -98,6 +98,36 @@ test("no control the keyboard reaches on the home page is hidden under the heade
   expect(hidden).toEqual([]);
 });
 
+// The browser scrolls a link half below the foot of the screen only until its box shows, which leaves its ring cut off.
+test("a link tabbed to from below the foot of the screen keeps its ring in view", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const privacy = page.locator("footer").getByRole("link", { name: "Privacy", exact: true });
+  // The link before it has the focus, and the page stands with Privacy half below the window or the sticky bar.
+  const parked = await privacy.evaluate((link) => {
+    const links = [...document.querySelectorAll<HTMLElement>("footer a[href]")];
+    links[links.indexOf(link as HTMLElement) - 1]?.focus({ preventScroll: true });
+    const bar = document.querySelector<HTMLElement>("[data-sticky-bar]");
+    const foot = window.innerHeight - (bar?.offsetHeight ?? 0);
+    const box = link.getBoundingClientRect();
+    window.scrollTo({ top: window.scrollY + box.bottom - foot - box.height / 2, behavior: "instant" });
+    const { top, bottom } = link.getBoundingClientRect();
+    const room = Number.parseFloat(getComputedStyle(document.documentElement).scrollPaddingBottom);
+    return { foot, top, bottom, room: Number.isNaN(room) ? 0 : room, bar: bar?.getBoundingClientRect().height ?? 0 };
+  });
+  // The room a scroll keeps at the foot is the bar as drawn, its top rule included, not its rows alone.
+  expect(parked.room).toBeGreaterThanOrEqual(parked.bar);
+  expect(parked.top).toBeLessThan(parked.foot);
+  expect(parked.bottom).toBeGreaterThan(parked.foot);
+  await page.keyboard.press("Tab");
+  await expect(privacy).toBeFocused();
+  const ringBottom = await privacy.evaluate((link) => {
+    const style = getComputedStyle(link);
+    return link.getBoundingClientRect().bottom + parseFloat(style.outlineOffset) + parseFloat(style.outlineWidth);
+  });
+  expect(ringBottom).toBeLessThanOrEqual(parked.foot);
+});
+
 test("the pages reflow into 320 px, with nothing to scroll sideways", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "390", "the width is set here, so one project is enough");
   await page.setViewportSize({ width: 320, height: 640 });

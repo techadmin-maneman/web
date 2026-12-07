@@ -7,7 +7,7 @@ import { AddForm } from "@maneman/ui/AddForm";
 import { Panel } from "@maneman/ui/Panel";
 import { STAFF_NOTE_MAX_CHARS } from "@rules/policy/staff-notes.ts";
 import { plainDate } from "@maneman/web-kit/plain-date";
-import { PanelFailed } from "@maneman/ui/States";
+import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { Button, RowButton } from "@maneman/ui/Button";
 import { EmptyState } from "@maneman/ui/EmptyState";
@@ -227,7 +227,7 @@ function Strip({ clientId }: { clientId: string }) {
       }
     >
       {whenLoaded(loaded, {
-        loading: null,
+        loading: <PanelLoading />,
         failed: <PanelFailed onRetry={retry} requestId={loaded.state === "failed" ? loaded.requestId : null} />,
         loaded: (read) => (
           <NoteList

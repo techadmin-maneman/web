@@ -2,6 +2,7 @@
 // is ours. Only the panel reads it, and it loads only while something is on its way.
 
 import { changed, FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
+import { keptWhole } from "@maneman/web-kit/kept-whole";
 
 export const stockTransit = {
   title: "In transit",
@@ -9,13 +10,13 @@ export const stockTransit = {
   /** The column of a transfer's buttons, named aloud only. */
   actions: "Receive or send back",
   receive: "Receive",
-  receiveLabel: (what: string, to: string) => `Receive ${what} at ${to}`,
+  receiveLabel: (what: string, to: string) => keptWhole(`Receive ${what} at ${to}`),
   sendBack: "Send back",
-  sendBackLabel: (what: string, from: string) => `Send ${what} back to ${from}`,
+  sendBackLabel: (what: string, from: string) => keptWhole(`Send ${what} back to ${from}`),
   arrived: "Arrived",
   note: "Note (optional)",
   confirm: "Record",
-  short: (lost: number, unit: string) => `${String(lost)} ${unit} lost on the way.`,
+  short: (lost: number, unit: string) => keptWhole(`${String(lost)} ${unit} lost on the way.`),
   errors: {
     received: "More arrived than was sent. Check the figure.",
     units: "A label scanned wasn’t on this transfer.",

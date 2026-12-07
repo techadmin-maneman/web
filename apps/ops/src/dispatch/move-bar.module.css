@@ -6,9 +6,16 @@
   align-items: flex-end;
   justify-content: space-between;
   gap: var(--sp-8) var(--sp-16);
-  padding: var(--sp-8) var(--sp-16);
+  padding: var(--sp-8) var(--sp-32);
   border-bottom: var(--hairline) solid var(--ui-line);
   background: var(--ui-raised);
+}
+
+/* In line with the toolbar's chips and the board beneath (./toolbar.module.css). */
+@media (max-width: 600px) {
+  .bar {
+    padding-inline: var(--sp-16);
+  }
 }
 
 .bar:focus {
@@ -27,7 +34,7 @@
   color: var(--ui-text-muted);
 }
 
-/* The keyboard's way to a destination: a list, and a button to take the one chosen. */
+/* The keyboard's way to a destination: a list, and a button to take the one chosen, as tall as the list's box. */
 .list {
   display: flex;
   flex-wrap: wrap;

@@ -6,11 +6,13 @@
 //     <SupplierTable rows={retired} />
 //   </Apart>
 
+import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { GLYPHS } from "@maneman/brand/icons";
 import type { ReactNode } from "react";
 import { Icon } from "./Icon.tsx";
 import { typeLook } from "./type.ts";
 import styles from "./apart.module.css";
+import { useGlyph } from "./icon-actions.ts";
 
 export function Apart({
   id,
@@ -27,6 +29,7 @@ export function Apart({
   readonly line?: string;
   readonly children: ReactNode;
 }) {
+  const chevron = useGlyph(GLYPHS.chevron, ACTION_ICONS.chevronRight);
   return (
     <section className={styles.apart} aria-labelledby={id}>
       <details>
@@ -36,7 +39,7 @@ export function Apart({
           </h2>
           {line !== undefined && <span className={styles.line}>{line}</span>}
           {count !== undefined && <span className={styles.count}>{count}</span>}
-          <Icon className={styles.sign} d={GLYPHS.chevron} size="sm" />
+          <Icon className={styles.sign} d={chevron} size="sm" />
         </summary>
         {children}
       </details>

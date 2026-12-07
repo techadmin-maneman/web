@@ -2,6 +2,7 @@
 // client raised, where it stands, and what has been said about it.
 
 import type { components } from "../api-schema.ts";
+import { keptWhole } from "@maneman/web-kit/kept-whole";
 
 type IssueEvent = components["schemas"]["IssueEvent"];
 type ProblemAbout = components["schemas"]["ProblemReport"]["about"];
@@ -25,7 +26,7 @@ export const issues = {
   kinds: { grievance: "A concern about your data", dispute: "A missed visit’s charge" },
   /** "MM-ISS-0001 · raised 14 Nov". */
   raised: (reference: string | null, date: string) =>
-    reference === null ? `Raised ${date}` : `${reference} · raised ${date}`,
+    keptWhole(reference === null ? `Raised ${date}` : `${reference} · raised ${date}`),
   none: {
     title: "No issues raised",
     line: "If something is off with your hair system, a visit or a payment, raise it here and track it to the end.",
@@ -48,7 +49,7 @@ export const issues = {
     sorted: "It’s sorted",
     reopen: "Reopen it",
     addPhoto: "Add a photo",
-    photos: (n: number) => (n === 1 ? "1 photo with this report" : `${String(n)} photos with this report`),
+    photos: (n: number) => keptWhole(n === 1 ? "1 photo with this report" : `${String(n)} photos with this report`),
     failed: "That didn’t go through. Try again.",
     /** The day's updates and photos on reports are spent. */
     limited: "That’s all we can take today. Message us on WhatsApp if it can’t wait.",
@@ -88,7 +89,7 @@ export const issues = {
     photosHint: "Optional, and they help us a lot",
     addPhotos: "Add photos",
     photoUnread: "That photo couldn’t be read. Try another, or take it again.",
-    removePhoto: (n: number) => `Remove photo ${String(n)}`,
+    removePhoto: (n: number) => keptWhole(`Remove photo ${String(n)}`),
     visit: "Linked visit",
     visitHint: "Optional",
     noVisit: "Not about a visit",
@@ -99,6 +100,6 @@ export const issues = {
     photoFailed: "Your report is in, but a photo didn’t upload. Add it from the issue.",
     /** "We reply in the app and on WhatsApp within an hour, 9 am–9 pm. …" */
     note: (within: string, hours: string) =>
-      `We reply in the app and on WhatsApp within ${within}, ${hours}. Everything stays in your issue log.`,
+      keptWhole(`We reply in the app and on WhatsApp within ${within}, ${hours}. Everything stays in your issue log.`),
   },
 } as const;

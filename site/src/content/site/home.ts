@@ -141,7 +141,7 @@ const NORWOOD_VERTEX = {
 export const norwood = {
   title: "Where you are on the scale",
   intro: "Hair loss in men is graded in seven stages.",
-  label: "Stages III to VII · we fit all five",
+  label: "Stages III to VII · We fit all five",
   stages: [
     { numeral: "III", name: "A clear M", tag: "We fit", bald: NORWOOD_FRONT.iii },
     { numeral: "IV", name: "Front and crown", tag: "We fit", bald: NORWOOD_FRONT.iv + NORWOOD_VERTEX.sm },
@@ -171,12 +171,12 @@ export const comparison = {
       label: "Cost",
       // The other treatments' typical costs; ours is never given (THEIRS, src/lib/publish-gate.ts).
       cells: [
-        "Rs. 1.2–3 lakh, very often repeated",
-        "Rs. 20,000–50,000 a year, for life",
+        "Rs.\u00a01.2–3\u00a0lakh, very often repeated",
+        "Rs.\u00a020,000–50,000 a year, for life",
         "Quoted free, before anything is fitted",
       ],
     },
-    { label: "Visible result", cells: ["9–12 months", "6–9 months", "The same day"] },
+    { label: "Visible result", cells: ["9–12\u00a0months", "6–9\u00a0months", "The same day"] },
     { label: "Covers advanced loss", cells: [false, false, true] },
     { label: "No surgery", cells: [false, true, true] },
     {
@@ -186,7 +186,7 @@ export const comparison = {
     { label: "Reversible", cells: [false, true, true] },
     {
       label: "Upkeep",
-      cells: ["Loss carries on; repeats are common", "Daily, for life", "A service visit every 2 to 4 weeks"],
+      cells: ["Loss carries on; repeats are common", "Daily, for life", "A service visit every 2 to 4\u00a0weeks"],
     },
   ] satisfies { label: string; cells: [ComparisonCell, ComparisonCell, ComparisonCell] }[],
 };
@@ -258,7 +258,7 @@ export const range = {
     { label: "Base", cells: rangeCells("base") },
     { label: "Hairline", cells: rangeCells("hairline") },
     { label: "Breathes", cells: rangeCells("breathes") },
-    { label: "Lasts", cells: ["8 months", "6 months", "6 months", "4 months"] },
+    { label: "Lasts", cells: ["8\u00a0months", "6\u00a0months", "6\u00a0months", "4\u00a0months"] },
     { label: "Service visit", cells: ["Monthly", "Monthly", "Monthly", "Twice a month"] },
   ] satisfies { label: string; cells: [string, string, string, string] }[],
 };

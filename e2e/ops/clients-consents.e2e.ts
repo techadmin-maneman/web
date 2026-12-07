@@ -44,7 +44,7 @@ test("lists every consent with its state, date and where it was given, and says 
   // A visit's own photographs need no consent, so they have no row.
   await expect(row("Photos for the visit record")).toHaveCount(0);
   await expect(row("Photos on referral cards")).toContainText(opsCopy.clients.consents.sources.app_share_sheet);
-  await expect(row("Photos in marketing")).toHaveText(/Not given\s*—\s*—$/);
+  await expect(row("Photos in marketing")).toHaveText(/Not given\s*—None\s*—None$/);
   await expect(row("WhatsApp about visits")).toContainText(opsCopy.clients.consents.sources.site_booking);
   await expect(row("WhatsApp about launches")).toContainText(opsCopy.clients.consents.states.withdrawn);
   // Measuring their use of the app, turned off in the app's profile.

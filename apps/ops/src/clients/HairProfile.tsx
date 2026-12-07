@@ -36,6 +36,7 @@ import {
 import { Refusal } from "@maneman/ui/Refusal";
 import { clientsApi } from "./clients-api.ts";
 import { apiNow } from "@maneman/web-kit/clock";
+import { NoValue } from "@maneman/ui/NoValue";
 
 const copy = clients.profile;
 
@@ -84,15 +85,18 @@ function valueOf(row: Row, profile: HairProfileView | null): string {
 const wasOf = (row: Row, previous: HairProfileView | null): string | undefined =>
   previous === null || (isHistory(row) && previous.history === null) ? undefined : valueOf(row, previous);
 
+/** A value as a row draws it, the gap as NoValue. */
+const drawn = (value: string): ReactNode => (value === clients.unknown ? <NoValue /> : value);
+
 /** A row's value, saying what it was where it differs from the version before. */
 function shownOf(row: Row, profile: HairProfileView | null, previous: HairProfileView | null): ReactNode {
   const value = valueOf(row, profile);
   const was = wasOf(row, previous);
-  if (was === undefined || was === value) return value;
+  if (was === undefined || was === value) return drawn(value);
   return (
     <>
-      {value}
-      <span className={styles.was}>{copy.was(was)}</span>
+      {drawn(value)}
+      <span className={styles.was}>{copy.was(was === clients.unknown ? null : was)}</span>
     </>
   );
 }
@@ -206,7 +210,7 @@ function LatestRows(props: {
               words={WORDS}
               mayChange={props.mayCorrect}
               value={shownOf(row, latest, latest === null ? null : previous)}
-              now={valueOf(row, latest)}
+              now={drawn(valueOf(row, latest))}
               start={() => draftOf(latest)}
               save={(draft) => save(row, draft)}
             >

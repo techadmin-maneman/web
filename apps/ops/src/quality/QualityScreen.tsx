@@ -40,11 +40,11 @@ const [recallHead, itemHead, lotHead, raisedHead, statusHead] = copy.columns;
 const standingOf = (recall: Recalled) => (recall.closed_at === null ? copy.open : copy.closed);
 
 const COLUMNS: readonly Column<Recalled>[] = [
-  { label: recallHead, sort: (recall) => recall.number },
+  { label: recallHead, sort: (recall) => recall.number, width: "short" },
   { label: itemHead, sort: (recall) => recall.name, choice: (recall) => recall.name },
-  { label: lotHead, sort: (recall) => recall.lot_code },
-  { label: raisedHead, sort: (recall) => recall.raised_at },
-  { label: statusHead, sort: standingOf, choice: standingOf },
+  { label: lotHead, sort: (recall) => recall.lot_code, width: "short" },
+  { label: raisedHead, sort: (recall) => recall.raised_at, width: "short" },
+  { label: statusHead, sort: standingOf, choice: standingOf, width: "state" },
 ];
 
 function Recalls({ quality, opener, onOpen }: { quality: Quality; opener: RowOpener; onOpen: (id: string) => void }) {

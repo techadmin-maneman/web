@@ -11,6 +11,7 @@ import { DeletionsScreen } from "../../apps/ops/src/deletion-requests/DeletionsS
 import { answered } from "./render-hook.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
+import { plain } from "../node/front-ends/plain-text.ts";
 
 const PERSON = "11111111-1111-4111-8111-111111111111";
 
@@ -152,8 +153,8 @@ describe("an erased client’s page", () => {
   it("says when they were erased, and keeps their visits and money, with nothing to call or message", async () => {
     await show(createElement(ErasedRecord, { record: ERASED, onChanged: () => undefined }));
 
-    expect(page.querySelector("h2")?.textContent).toBe("Erased client");
-    expect(page.textContent).toContain("Erased on 2 Oct 2026.");
+    expect(plain(page.querySelector("h2")?.textContent)).toBe("Erased client");
+    expect(plain(page.textContent)).toContain("Erased on 2 Oct 2026.");
     expect(page.textContent).toContain("MM-2026-0841");
     expect(page.textContent).toContain("Imran Qureshi");
     expect(page.textContent).not.toContain("could not load");

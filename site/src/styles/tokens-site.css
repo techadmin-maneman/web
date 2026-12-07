@@ -185,6 +185,8 @@
   --segmented-edge: var(--site-line);
   --segmented-track: transparent; /* the section's own ground shows through, as the boards draw it */
   --segmented-weight: var(--weight-medium);
+  /* Only the words in each, as the boards draw them, so a range's four options stand in one phone row. */
+  --segmented-pad: var(--sp-4);
   --segmented-on: var(--site-navy);
   --segmented-on-edge: var(--site-navy);
   --segmented-on-text: var(--site-on-navy);

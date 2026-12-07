@@ -1,6 +1,7 @@
 // Admin › Cities: our cities, their GST registrations, and the rules and prices a city sets apart.
 
 import { changed, FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
+import { keptWhole } from "@maneman/web-kit/kept-whole";
 
 const common = {
   not_permitted: NOT_PERMITTED,
@@ -11,7 +12,7 @@ const common = {
 
 /** Names as a sentence lists them: "Delhi", "Delhi and Noida", "Delhi, Noida and Ghaziabad". */
 const namesList = (names: readonly string[]): string =>
-  names.length < 2 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names.at(-1) ?? ""}`;
+  keptWhole(names.length < 2 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names.at(-1) ?? ""}`);
 
 export const cities = {
   title: "Cities",
@@ -33,12 +34,14 @@ export const cities = {
     noTechnician: "Served, but no technician works here",
     /** Beneath the cities: those that take bookings with nobody to send, named, as the redesign says it. */
     noTechnicians: (names: readonly string[]) =>
-      `${namesList(names)} ${names.length === 1 ? "takes" : "take"} bookings but ${names.length === 1 ? "has" : "have"} no technician.`,
+      keptWhole(
+        `${namesList(names)} ${names.length === 1 ? "takes" : "take"} bookings but ${names.length === 1 ? "has" : "have"} no technician.`,
+      ),
     hidden: "Not offered",
     noZone: "No zone",
     add: "Add a city",
     /** A row's name, read as what pressing it does. */
-    open: (name: string) => `Open ${name}`,
+    open: (name: string) => keptWhole(`Open ${name}`),
   },
   form: {
     addTitle: "Add a city",
@@ -94,9 +97,9 @@ export const cities = {
     /** Beneath it: switched on again, its pincodes stay off. */
     staysOff: "Its pincodes stay off if it’s switched back on.",
     /** Once it is sent. */
-    switchedOff: (city: string) => `${city} switched off.`,
+    switchedOff: (city: string) => keptWhole(`${city} switched off.`),
     /** Once it is sent, for a city already off: only its pincodes stopped. */
-    pincodesStopped: (city: string) => `${city}’s pincodes stopped.`,
+    pincodesStopped: (city: string) => keptWhole(`${city}’s pincodes stopped.`),
   },
   /** The rules a city sets for itself, in its record; one emptied is the national rule's again. */
   rules: {
@@ -104,7 +107,7 @@ export const cities = {
     names: { checkin_radius_m: "Check-in radius", reminder_hour: "Reminder time" },
     units: { checkin_radius_m: "metres", reminder_hour: "hour of the day" },
     /** A rule the city follows from the national one: "National: 200 metres". */
-    national: (figure: string) => `National: ${figure}`,
+    national: (figure: string) => keptWhole(`National: ${figure}`),
     errors: {
       ...common,
       value: "A whole number, or blank for the national rule.",
@@ -142,8 +145,8 @@ export const cities = {
     withdrawn: "Price withdrawn.",
     withdrawing: {
       open: "Withdraw",
-      label: (item: string, city: string) => `Withdraw ${item} in ${city}`,
-      warning: (item: string, city: string, from: string) => `Withdraw ${item} in ${city} from ${from}?`,
+      label: (item: string, city: string) => keptWhole(`Withdraw ${item} in ${city}`),
+      warning: (item: string, city: string, from: string) => keptWhole(`Withdraw ${item} in ${city} from ${from}?`),
       confirm: "Withdraw",
       sending: "Withdrawing…",
     },
@@ -189,8 +192,8 @@ export const cities = {
     removed: "Registration removed.",
     removing: {
       open: "Remove",
-      label: (state: string) => `Remove ${state}’s registration`,
-      warning: (state: string) => `Remove ${state}’s registration?`,
+      label: (state: string) => keptWhole(`Remove ${state}’s registration`),
+      warning: (state: string) => keptWhole(`Remove ${state}’s registration?`),
       confirm: "Remove",
       sending: "Removing…",
     },

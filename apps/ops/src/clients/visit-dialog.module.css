@@ -4,13 +4,11 @@
   margin-top: var(--sp-16);
 }
 
-/* Room for the arrow the shared Select draws. */
-/* Earlier and later days, either side of the day's box. */
+/* The fortnight before and after, beneath the strip they move, its step's gap above them. */
 .days {
   display: flex;
   flex-wrap: wrap;
   gap: var(--sp-8);
-  margin-top: var(--sp-8);
 }
 
 .quiet {
@@ -68,6 +66,13 @@
 
 .step {
   margin: 0;
+}
+
+/* A step's heading and its choices, which a read of other choices dims and holds (.finding). */
+.read {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-12);
 }
 
 .kinds {

@@ -14,12 +14,13 @@ import { siteEnvironment } from "../../../site/src/lib/environment.ts";
 import { HOUSE_CARD, HOUSE_CARD_PAGE, HOUSE_CARD_VERSION } from "../../../site/src/lib/invite.ts";
 import { publishProblems } from "../../../site/src/lib/publish-gate.ts";
 import { headersFile, robotsFile } from "../../../site/src/lib/static-files.ts";
-import { fill } from "../../../site/src/lib/text.ts";
+import { fill, withLinks } from "../../../site/src/lib/text.ts";
 import { PRESETS } from "../../../src/config/presets.ts";
 import { COPY_LONG_EDGE_PX, MAX_COPY_BYTES } from "../../../src/config/tryon.ts";
 import { DELETION_DECIDED_WITHIN_DAYS } from "../../../src/policy/account-deletion.ts";
 import { FREE_CHANGE_NOTICE_HOURS } from "../../../src/policy/moving-a-visit.ts";
 import { NO_SHOW_WAIT_MIN } from "../../../src/policy/no-show.ts";
+import { plain } from "../front-ends/plain-text.ts";
 
 const BLOCKS: Record<PlaceholderBlockName, { publish: boolean }> = {
   whatsapp: site.whatsapp,
@@ -45,7 +46,9 @@ function textOf(page: site.LegalPage): string {
         ? [...block.lines]
         : [block.lead ?? "", block.text, ...(block.items ?? []).flatMap(words)];
   const annex = page.annex === undefined ? [] : [page.annex.heading, ...page.annex.rows.flat(), page.annex.note];
-  return [...page.intro, ...page.sections.flatMap((section) => section.blocks.flatMap(words)), ...annex].join(" ");
+  return plain(
+    [...page.intro, ...page.sections.flatMap((section) => section.blocks.flatMap(words)), ...annex].join(" "),
+  );
 }
 
 /** A legal page whose text is real, as counsel would hand it over. */
@@ -70,6 +73,44 @@ function assetPath(file: string): string | null {
 }
 
 describe("content", () => {
+  // A narrow line breaks between words, never inside a value: "60 minutes", "25 October 2026", "Rs. 2,000", "+91 …".
+  // The notices are the backend's records, never edited once published: /notices keeps their values whole as it draws.
+  // So do the legal pages, counsel's words as counsel wrote them (LegalPage.astro), and the footer, whose numbers are
+  // web-kit's, written with plain spaces for every other use.
+  it("keeps each value on one line: a figure with its unit, a date's parts, and Rs. or +91 with its figure", () => {
+    const {
+      notices: _notices,
+      noticeSections: _sections,
+      legalPages: _legalPages,
+      // Read by search engines and chats, not drawn: plain spaces (Site.astro).
+      pageDescriptions: _pageDescriptions,
+      whatsapp: _whatsapp,
+      call: _call,
+      ...own
+    } = site;
+    const { whatsapp: _number, privacy: _privacy, terms: _terms, ...blocks } = BLOCKS;
+    const copy = JSON.stringify({ ...own, ...blocks }) + JSON.stringify(referral) + JSON.stringify(guides);
+    const months = "January|February|March|April|May|June|July|August|September|October|November|December";
+    const units = "minutes?|hours?|days?|weeks?|months?|years?|am|pm|km|mm|lakh";
+    // Each with the words before it, so a failure says where.
+    const parted = new RegExp(
+      `.{0,30}(?:\\d (?:${units})\\b|\\b\\d{1,2} (?:${months})\\b|(?:${months}) \\d{4}|(?:Rs\\.|\\+91) \\d)`,
+      "g",
+    );
+    expect(copy.match(parted) ?? []).toEqual([]);
+  });
+
+  // The build keeps a published number whole (scripts/lib/site-words.ts): it is still a number to call.
+  it("links a number to call, written plain or kept whole", () => {
+    for (const number of ["+91 90345 72990", "+91\u00a090345\u00a072990"]) {
+      expect(withLinks(`Call ${number}.`)).toEqual([
+        { text: "Call " },
+        { text: number, href: "tel:+919034572990" },
+        { text: "." },
+      ]);
+    }
+  });
+
   it("refers only to images and footage that exist in site/src/assets or design/assets", () => {
     const files = filesIn(site);
     expect(files.length).toBeGreaterThan(20);
@@ -146,21 +187,21 @@ describe("content", () => {
   it("says a consultation is 60 minutes, a first fit 90 and a service visit 60", () => {
     const published = JSON.stringify({ ...site, ...BLOCKS }) + JSON.stringify(referral);
     expect(published).not.toMatch(/forty minutes|about an hour|one hour|ninety minutes · at your table/i);
-    expect(site.discretionBand.text).toMatch(/^90 minutes at your own table/);
-    expect(site.howItWorks.steps.map((step) => step.meta)).toEqual([
+    expect(plain(site.discretionBand.text)).toMatch(/^90 minutes at your own table/);
+    expect(site.howItWorks.steps.map((step) => plain(step.meta))).toEqual([
       "60 minutes · free",
       "90 minutes · at your home",
       "60 minutes · at your home",
     ]);
-    expect(site.faq.items[2]?.a).toMatch(/About 60 minutes, at your home\.$/);
-    expect(site.closing.title).toBe("The consultation takes 60 minutes and costs nothing.");
-    expect(referral.consultation.body).toBe("60 minutes, and free. Or have your fit in the same visit.");
-    expect(referral.howItWorks.steps.map((step) => step.lead)).toEqual([
+    expect(plain(site.faq.items[2]?.a ?? "")).toMatch(/About 60 minutes, at your home\.$/);
+    expect(plain(site.closing.title)).toBe("The consultation takes 60 minutes and costs nothing.");
+    expect(plain(referral.consultation.body)).toBe("60 minutes, and free. Or have your fit in the same visit.");
+    expect(referral.howItWorks.steps.map((step) => plain(step.lead))).toEqual([
       "60 minutes. Completely confidential.",
       "90 minutes. Real-time transformation. Be the Main Man, again!",
       "No trips to the salon. We come to you.",
     ]);
-    expect(site.norwood.restored).toBe("From these to this in 90 minutes.");
+    expect(plain(site.norwood.restored)).toBe("From these to this in 90 minutes.");
   });
 
   // The home page's copy (ADR 0103): "hair system, not hair patch", and "100% real human hair".
@@ -182,7 +223,7 @@ describe("content", () => {
     ]);
     for (const row of site.range.rows) expect(row.cells, row.label).toHaveLength(site.range.products.length);
     expect(JSON.stringify(site.range)).not.toMatch(/Rs\.|₹/);
-    expect(site.range.rows.find((row) => row.label === "Lasts")?.cells).toEqual([
+    expect(site.range.rows.find((row) => row.label === "Lasts")?.cells.map(plain)).toEqual([
       "8 months",
       "6 months",
       "6 months",
@@ -216,7 +257,7 @@ describe("content", () => {
   // Production keeps a result fourteen days (ADR 0039), as the terms say.
   it("keeps the try-on’s result for as long as the terms say", () => {
     expect(textOf(site.legalPages.terms)).toContain("The simulation itself will be kept for 14 (fourteen) days.");
-    expect(site.tryOn.sent.privacy).toBe("We delete it after 14 days.");
+    expect(plain(site.tryOn.sent.privacy)).toBe("We delete it after 14 days.");
   });
 
   it("publishes only blocks whose material is real: the business number, the privacy notice and the terms", () => {
@@ -255,8 +296,8 @@ describe("the second copy round", () => {
 
   // /book and its search snippet opened "He measures your scalp", with nobody for "He" to be.
   it("names who comes on /book and in the try-on before anything is said of them", () => {
-    expect(site.booking.intro[0]).toMatch(/^In just 60 minutes, a specialist measures/);
-    expect(site.pageDescriptions.book).toBe(site.booking.intro.join(" "));
+    expect(plain(site.booking.intro[0] ?? "")).toMatch(/^In just 60 minutes, a specialist measures/);
+    expect(site.pageDescriptions.book).toBe(plain(site.booking.intro.join(" ")));
     expect(JSON.stringify(site.tryOn)).not.toMatch(/\bHe\b/);
   });
 
@@ -277,7 +318,7 @@ describe("the second copy round", () => {
   });
 
   it("says how long the consultation takes, and the one visit without a length ops may change", () => {
-    expect(referral.consultation.plan.options.map((option) => option.label)).toEqual([
+    expect(referral.consultation.plan.options.map((option) => plain(option.label))).toEqual([
       "Consultation · 60 minutes",
       "Consultation and fit",
     ]);
@@ -307,7 +348,7 @@ describe("the second copy round", () => {
   it("compares without a sneer, and gives no price of ours", () => {
     expect(site.comparison.intro).toBe("How a hair system compares.");
     expect(JSON.stringify(site.comparison)).not.toMatch(/\bjust\b/);
-    expect(site.comparison.rows[0]?.cells).toEqual([
+    expect(site.comparison.rows[0]?.cells.map((cell) => plain(String(cell)))).toEqual([
       "Rs. 1.2–3 lakh, very often repeated",
       "Rs. 20,000–50,000 a year, for life",
       "Quoted free, before anything is fitted",
@@ -382,7 +423,7 @@ describe("the legal pages", () => {
     expect(terms).toContain(`Until ${String(FREE_CHANGE_NOTICE_HOURS)} (twenty-four) hours before the time slot`);
     expect(Object.values(NO_SHOW_WAIT_MIN)).toEqual([15, 15, 15, 15]);
     expect(terms).toContain("within 15 minutes of the booking time");
-    expect(site.legalPages.terms.annex?.rows).toEqual([
+    expect(site.legalPages.terms.annex?.rows.map((row) => row.map(plain))).toEqual([
       ["More than 24 hours", "0%"],
       ["24 hours or less", "Up to 100%"],
       [expect.stringContaining("15 minutes") as string, "Up to 100%"],
@@ -390,7 +431,7 @@ describe("the legal pages", () => {
     expect(terms).toContain("The Free Visit can be availed only once per individual.");
     expect(terms).toContain("confirmation of the booking via WhatsApp or SMS");
     expect(terms).toContain("5 (five) to 7 (seven) working days");
-    expect(appChange.cancel.refund("Rs. 1", "UPI")).toContain("5 to 7 working days");
+    expect(plain(appChange.cancel.refund("Rs. 1", "UPI"))).toContain("5 to 7 working days");
     expect(DELETION_DECIDED_WITHIN_DAYS).toBe(30);
     expect(textOf(site.legalPages.privacy)).toContain(
       "Mane Man may take up to 30 (thirty) working days to process your request",

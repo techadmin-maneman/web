@@ -14,6 +14,7 @@ import type { Block, Board, BoardRow } from "../api.ts";
 import { dispatch, tasks } from "../content.ts";
 import type { Job } from "./job.ts";
 import styles from "./phone-day.module.css";
+import { NoValue } from "@maneman/ui/NoValue";
 
 interface Props {
   readonly board: Board;
@@ -27,7 +28,7 @@ interface Props {
 
 const kindOf = (block: Pick<Block, "type" | "one_visit">) => {
   const kind = kindOfBlock(block);
-  return kind === null ? dispatch.unknown : dispatch.kinds[kind];
+  return kind === null ? undefined : dispatch.kinds[kind];
 };
 
 /** How a visit stands, where it says more than booked: done, begun, or past its start with nobody there. */
@@ -65,8 +66,8 @@ function TechnicianVisits(props: {
               <ListRow
                 key={block.appointment_id}
                 lead={indiaClock(block.starts_at)}
-                title={block.client ?? dispatch.unknown}
-                meta={[kindOf(block), block.sector].filter((part) => part !== null).join(" · ")}
+                title={block.client ?? <NoValue />}
+                meta={[kindOf(block), block.sector].filter((part) => part !== undefined && part !== null).join(" · ")}
                 end={state?.words}
                 endTone={state?.tone}
                 rule={state?.tone === "warning" ? "warning" : undefined}
@@ -129,7 +130,7 @@ export function PhoneDay({ board, rows, narrowed, date, now, onOpen }: Props) {
               <ListRow
                 key={job.appointment_id}
                 lead={indiaClock(job.starts_at)}
-                title={job.client ?? dispatch.unknown}
+                title={job.client ?? <NoValue />}
                 meta={kindOf(job)}
                 rule="error"
                 onClick={() => {

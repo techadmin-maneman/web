@@ -4,6 +4,7 @@
 // and the area. It has no Book: a page's own call to book is above it.
 import { capsLook } from "@maneman/ui/Caps";
 import { textLinkLook } from "@maneman/ui/TextLink";
+import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { areasPage, cityPage } from "../content/guides.ts";
 import { business, call, consentBar, footer, whatsapp } from "../content/site.ts";
 import { CONSENT_BAR_SHOWN } from "../lib/flags.ts";
@@ -52,7 +53,7 @@ const year = new Date().getFullYear();
                 aria-label={whatsapp.label}
               >
                 <Icon name="whatsapp" size="sm" />
-                {whatsapp.display}
+                {keptWhole(whatsapp.display)}
               </a>
             )}
             {showCall && (
@@ -62,7 +63,7 @@ const year = new Date().getFullYear();
                 aria-label={call.label}
               >
                 <Icon name="phone" size="sm" />
-                {call.display}
+                {keptWhole(call.display)}
               </a>
             )}
           </div>

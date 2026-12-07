@@ -1,5 +1,5 @@
 // The booking form's start times as they load, late or not at all, against a mocked API (./book-fixtures.ts): nothing is
-// booked without one (docs/decisions/0369-the-site-books-only-a-start-time.md).
+// booked without one (docs/decisions/0370-the-site-books-only-a-start-time.md).
 
 import { axeViolations } from "./a11y.ts";
 import { fillAddress } from "./address-form.ts";

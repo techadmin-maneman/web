@@ -39,14 +39,15 @@ function ExpiringTable({ stock }: { stock: Stock }) {
     expiringLots(stock),
     [
       { label: item, sort: nameOf, choice: nameOf },
-      { label: lotHead, sort: (lot: ExpiringLot) => lot.lot_code },
+      { label: lotHead, sort: (lot: ExpiringLot) => lot.lot_code, width: "short" },
       {
         label: where,
         sort: (lot: ExpiringLot) => placeName(stock, lot.place),
         choice: (lot: ExpiringLot) => placeName(stock, lot.place),
+        width: "amount",
       },
-      { label: left, sort: (lot: ExpiringLot) => lot.quantity, figure: true },
-      { label: expires, sort: (lot: ExpiringLot) => lot.expires_on ?? "" },
+      { label: left, sort: (lot: ExpiringLot) => lot.quantity, figure: true, width: "count" },
+      { label: expires, sort: (lot: ExpiringLot) => lot.expires_on ?? "", width: "short" },
     ],
     { search: (lot) => `${nameOf(lot)} ${lot.lot_code} ${placeName(stock, lot.place)}` },
   );

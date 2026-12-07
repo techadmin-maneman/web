@@ -18,6 +18,7 @@ import bookingSheet from "../booking.module.css";
 import styles from "./outcome-steps.module.css";
 import { firstNameOf } from "@rules/lib/names.ts";
 import { Frame, TITLE_ID } from "./shared.tsx";
+import { keptWhole } from "@maneman/web-kit/kept-whole";
 
 /** The hold lapsed before the payment: nothing was charged, and the client picks again. */
 export function ExpiredStep({ onPickAgain, onClose }: { onPickAgain: () => void; onClose: () => void }) {
@@ -117,7 +118,7 @@ export function ConfirmedStep(props: {
         <h2 className={styles.confirmedLabel} id={TITLE_ID}>
           {props.moving === undefined ? label : copy.moved}
         </h2>
-        <p className={styles.confirmedDate}>{weekdayDate(hold.date)}</p>
+        <p className={styles.confirmedDate}>{keptWhole(weekdayDate(hold.date))}</p>
         <p className={styles.arrives}>{copy.arrives(arrivalHours(hold))}</p>
         <dl className={styles.facts}>
           <Fact name={copy.technician}>{hold.technician === null ? copy.dayBefore : hold.technician.name}</Fact>

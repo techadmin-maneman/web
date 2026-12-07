@@ -5,10 +5,12 @@
 //   <Pager pages={pages} words={copy.pages} />
 //   {pages.shown.map(...)}
 
+import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { GLYPHS } from "@maneman/brand/icons";
 import { useState } from "react";
 import { IconButton } from "./IconButton.tsx";
 import styles from "./pager.module.css";
+import { useGlyph } from "./icon-actions.ts";
 
 export interface Pages<T> {
   /** The rows of the page shown. */
@@ -49,13 +51,14 @@ export interface PagerWords {
 
 /** Where the page stands, and the pages either side; nothing at all for a list that fits on one. */
 export function Pager<T>({ pages, words }: { readonly pages: Pages<T>; readonly words: PagerWords }) {
+  const chevron = useGlyph(GLYPHS.chevron, ACTION_ICONS.chevronRight);
   if (pages.last === 0) return null;
   return (
     <span className={styles.pager}>
       <span>{words.range(pages.from, pages.to, pages.total)}</span>
       <IconButton
         className={styles.previous}
-        d={GLYPHS.chevron}
+        d={chevron}
         size="sm"
         label={words.previous}
         disabled={pages.page === 0}
@@ -64,7 +67,7 @@ export function Pager<T>({ pages, words }: { readonly pages: Pages<T>; readonly 
         }}
       />
       <IconButton
-        d={GLYPHS.chevron}
+        d={chevron}
         size="sm"
         label={words.next}
         disabled={pages.page === pages.last}

@@ -25,6 +25,7 @@ import { whoWords } from "../lib/who.ts";
 import shared from "./clients.module.css";
 import { Refusal } from "@maneman/ui/Refusal";
 import { clientsApi } from "./clients-api.ts";
+import { NoValue } from "@maneman/ui/NoValue";
 
 const copy = clients.invite;
 
@@ -55,7 +56,7 @@ function Details({ invite, news }: { invite: ClientInvite; news: InviteNews | nu
       ? []
       : [
           { key: copy.attachedBy, value: whoWords(invite.attached.by) },
-          { key: copy.why, value: invite.attached.reason ?? clients.unknown },
+          { key: copy.why, value: invite.attached.reason ?? <NoValue /> },
         ]),
   ];
   return (

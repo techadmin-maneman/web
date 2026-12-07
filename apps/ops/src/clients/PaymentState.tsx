@@ -7,6 +7,7 @@ import { rupees } from "@maneman/web-kit/money";
 import type { ClientPayment, ClientPaymentLink } from "../api.ts";
 import { clients } from "../content.ts";
 import styles from "./clients.module.css";
+import { WholeWords } from "@maneman/ui/WholeWords";
 
 const copy = clients.payments;
 const linkCopy = clients.links;
@@ -46,7 +47,11 @@ export function StateCell({ entry }: { entry: ClientPayment }) {
   return (
     <>
       <Badge tone={tone}>{words}</Badge>
-      {rest !== "" && <span className={styles.closedLine}>{rest}</span>}
+      {rest !== "" && (
+        <span className={styles.closedLine}>
+          <WholeWords text={rest} />
+        </span>
+      )}
     </>
   );
 }
@@ -68,7 +73,11 @@ export function LinkStateCell({ link }: { link: ClientPaymentLink }) {
       <Badge tone={paid ? "done" : LINK_TONES[link.state]}>
         {link.paid_at === null ? linkCopy.states[link.state] : linkCopy.paidOn(longDate(link.paid_at))}
       </Badge>
-      {link.reference !== null && <span className={styles.closedLine}>{linkCopy.reference(link.reference)}</span>}
+      {link.reference !== null && (
+        <span className={styles.closedLine}>
+          <WholeWords text={linkCopy.reference(link.reference)} />
+        </span>
+      )}
     </>
   );
 }

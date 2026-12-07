@@ -37,15 +37,15 @@ const STATE_TONES = { live: "done", retired: "neutral" } as const;
 
 const COLUMNS: readonly Column<CampaignLink>[] = [
   { label: copy.columns.name, sort: (link) => link.name },
-  { label: copy.columns.state, choice: (link) => copy.states[stateOf(link)] },
-  { label: copy.columns.kind, sort: (link) => link.kind, choice: (link) => copy.kinds[link.kind] },
+  { label: copy.columns.state, choice: (link) => copy.states[stateOf(link)], width: "state" },
+  { label: copy.columns.kind, sort: (link) => link.kind, choice: (link) => copy.kinds[link.kind], width: "short" },
   { label: copy.columns.link, sort: (link) => link.short_link },
-  { label: copy.columns.code, sort: (link) => link.code },
-  { label: copy.columns.discount, sort: (link) => link.discount_code ?? "" },
-  { label: copy.columns.spent, sort: (link) => link.spent, figure: true },
-  { label: copy.columns.touches, sort: (link) => link.touches, figure: true },
-  { label: copy.columns.people, sort: (link) => link.people, figure: true },
-  { label: copy.columns.made, sort: (link) => link.created_at },
+  { label: copy.columns.code, sort: (link) => link.code, width: "short" },
+  { label: copy.columns.discount, sort: (link) => link.discount_code ?? "", width: "short" },
+  { label: copy.columns.spent, sort: (link) => link.spent, figure: true, width: "amount" },
+  { label: copy.columns.touches, sort: (link) => link.touches, figure: true, width: "count" },
+  { label: copy.columns.people, sort: (link) => link.people, figure: true, width: "count" },
+  { label: copy.columns.made, sort: (link) => link.created_at, width: "short" },
 ];
 
 /** A link by its name, the way its record opens. */

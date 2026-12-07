@@ -7,6 +7,7 @@ import { inviteDescription, referral } from "../../../site/src/content/referral.
 import * as site from "../../../site/src/content/site.ts";
 import { publishProblems } from "../../../site/src/lib/publish-gate.ts";
 import type { ReferralReward } from "../../../site/src/lib/api.ts";
+import { plain } from "../front-ends/plain-text.ts";
 
 const reward = (referrer: number, friend: number): ReferralReward => ({
   referrer_visits: referrer,
@@ -46,7 +47,7 @@ describe(`what /book says of the invite this browser remembers (${TOLD_NOTICES.b
     expect(referral.remembered.consultation(reward(3, 0))).toBe(
       "You have an invite. Whoever invited you is told when you are fitted.",
     );
-    expect(referral.remembered.waitlist).toBe(
+    expect(plain(referral.remembered.waitlist)).toBe(
       "You have an invite. It stays valid for 12 months after we launch there. Whoever invited you is told when you are fitted.",
     );
   });
@@ -54,10 +55,10 @@ describe(`what /book says of the invite this browser remembers (${TOLD_NOTICES.b
 
 describe(`what the invite’s own page says of who is told (${TOLD_NOTICES.landing})`, () => {
   it("says it on the waitlist, by the referrer’s name where it has one", () => {
-    expect(referral.waitlist.holds).toBe(
+    expect(plain(referral.waitlist.holds)).toBe(
       "{name}’s invite stays valid for 12 months after we launch there. {name} is told when you are fitted.",
     );
-    expect(referral.waitlist.holdsUnnamed).toBe(
+    expect(plain(referral.waitlist.holdsUnnamed)).toBe(
       "The invite stays valid for 12 months after we launch there. Whoever invited you is told when you are fitted.",
     );
   });
@@ -71,7 +72,7 @@ describe(`what the invite’s own page says of who is told (${TOLD_NOTICES.landi
 
 describe("what the landing says an invite earns", () => {
   it("says the design’s words while each side gets 3", () => {
-    expect(sentences(reward(3, 3))).toEqual([
+    expect(plain(sentences(reward(3, 3)))).toEqual([
       "Get fitted and you both get 3 service visits free.",
       "The consultation is still free; the 3 service visits do not apply.",
       "Rohit is told when you are fitted. That is when the 3 visits land.",
@@ -87,7 +88,7 @@ describe("what the landing says an invite earns", () => {
   it("gives each side its own count, and never one ops did not set", () => {
     const said = sentences(reward(7, 5));
     expect(said[0]).toBe("Get fitted and you get 5 service visits free. Your friend gets 7.");
-    expect(said.slice(1)).toEqual([
+    expect(plain(said.slice(1))).toEqual([
       "The consultation is still free; the 5 service visits do not apply.",
       "Rohit is told when you are fitted. That is when the 5 visits land.",
       "The 5 service visits land when you are fitted.",
@@ -98,7 +99,7 @@ describe("what the landing says an invite earns", () => {
   });
 
   it("writes one visit as one", () => {
-    expect(sentences(reward(1, 1))).toEqual([
+    expect(plain(sentences(reward(1, 1)))).toEqual([
       "Get fitted and you both get 1 service visit free.",
       "The consultation is still free; the 1 service visit does not apply.",
       "Rohit is told when you are fitted. That is when the 1 visit lands.",
@@ -109,7 +110,7 @@ describe("what the landing says an invite earns", () => {
   });
 
   it("promises the friend nothing where ops give the friend nothing, and still says the referrer is told", () => {
-    expect(sentences(reward(3, 0))).toEqual([
+    expect(plain(sentences(reward(3, 0)))).toEqual([
       "Get fitted and your friend gets 3 service visits free.",
       "The consultation is still free.",
       "Rohit is told when you are fitted.",
@@ -127,7 +128,7 @@ describe("what the landing says an invite earns", () => {
   });
 
   it("gives no count while the reward is not known", () => {
-    expect(sentences(null)).toEqual([
+    expect(plain(sentences(null))).toEqual([
       "The consultation is still free.",
       "Rohit is told when you are fitted.",
       "More than 12 months old. The consultation is still free.",

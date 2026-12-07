@@ -2,7 +2,7 @@
 // row opens its record, where its name and its rates change where they read (docs/decisions/0212-editing-in-place.md).
 // Every name and figure is made up.
 
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { answer, fails, json, type Answer, type OpsReply } from "./answer.ts";
 import { states } from "../../packages/ui/words.ts";
@@ -121,12 +121,12 @@ test("lists the grades and each one’s rates, every city’s first, then the he
   await open(page, { "GET /api/whoami": signedInLocally(["Gurgaon", "Delhi"]) });
   await expect(cellsOf(page, "Senior")).toHaveText([
     "1",
-    "—",
-    "—",
+    "—None",
+    "—None",
     "Rs. 1,000",
     "Rs. 300Rs. 350 from Thu 1 Oct",
-    "—",
-    "—",
+    "—None",
+    "—None",
   ]);
   await chooseCity(page, "Delhi");
   await expect(cellsOf(page, "Senior").nth(3)).toHaveText("Rs. 1,000 (every city)");
@@ -429,7 +429,11 @@ test("gives a technician a grade from a later day, listing the grades they held 
   await page.keyboard.press("Escape");
 
   const senior = await recordOf(page, "Senior");
-  await expect(senior.getByRole("region", { name: copy.rates.history.title }).getByRole("row")).toHaveCount(6);
+  const history = senior.getByRole("region", { name: copy.rates.history.title });
+  await expect(history.getByRole("row")).toHaveCount(6);
+  // Its columns fit the drawer, a page's widths kept out (docs/decisions/0368-console-columns-by-what-they-hold.md).
+  const widthOf = (at: Locator) => at.evaluate((element) => Math.round(element.getBoundingClientRect().width));
+  expect(await widthOf(history.getByRole("table"))).toBeLessThanOrEqual(await widthOf(history));
 });
 
 test("deletes a grade no technician holds, and says why one in use stays", async ({ page }) => {

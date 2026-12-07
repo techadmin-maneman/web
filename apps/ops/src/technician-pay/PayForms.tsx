@@ -20,6 +20,7 @@ import { rateLines } from "./pay-rates.ts";
 import { RateHistory } from "./GradeFrom.tsx";
 import styles from "./pay-rates.module.css";
 import { technicianPayApi } from "./technician-pay-api.ts";
+import { NoValue } from "@maneman/ui/NoValue";
 
 const { form: formWords, errors } = technicianPay;
 const WHOLE = /^\d{1,7}$/;
@@ -73,6 +74,7 @@ function RateRow(props: {
 }) {
   const { pay, grade, kind, city } = props;
   const cell = { grade: grade.id, kind, city };
+  const lines = rateLines(pay, cell);
   const own = pay.rates.find(
     (rate) =>
       rate.grade_id === grade.id && rate.kind === kind && rate.city === city && rate.effective_from <= pay.today,
@@ -82,7 +84,7 @@ function RateRow(props: {
       label={technicianPay.kinds[kind]}
       words={EDITING}
       mayChange={useAccess().mayCall("POST /api/technician-pay/rates")}
-      value={rateLines(pay, cell).join(", then ")}
+      value={lines.length === 0 ? <NoValue /> : lines.join(", then ")}
       start={() => ({
         amount: own?.amount === undefined || own.amount === null ? "" : String(own.amount / 100),
         from: pay.today,

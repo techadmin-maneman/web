@@ -2,17 +2,18 @@
 // imports them itself, so they stay out of the console's first load.
 
 import { changed, FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
+import { keptWhole } from "@maneman/web-kit/kept-whole";
 
 export const partners = {
   /** The commission refused, with the most a fit may earn. */
-  commissionUpTo: (most: string) => `Enter whole rupees, up to ${most} a fit.`,
+  commissionUpTo: (most: string) => keptWhole(`Enter whole rupees, up to ${most} a fit.`),
   title: "Partners",
   none: "No partners yet.",
   add: "Add a partner",
   find: "Find a partner",
   /** A phone's row, where the columns' names are not there to say what each figure is. */
   phone: {
-    figures: (referred: number, fitted: number) => `${String(referred)} referred · ${String(fitted)} fitted`,
+    figures: (referred: number, fitted: number) => keptWhole(`${String(referred)} referred · ${String(fitted)} fitted`),
   },
   columns: {
     name: "Partner",
@@ -26,13 +27,13 @@ export const partners = {
     owed: "Owed",
   },
   /** A row's name, read as what pressing it does. */
-  open: (name: string) => `Open ${name}`,
+  open: (name: string) => keptWhole(`Open ${name}`),
   /** Its record's values, a line each. */
   rows: {
     name: "Partner",
     friendVisits: "Free service visits for the friend",
     validDays: "Days to use them",
-    days: (days: number) => `${String(days)} days`,
+    days: (days: number) => keptWhole(`${String(days)} days`),
     daysUnit: "days",
     commission: "Commission per fit",
     discountCode: "Discount code",
@@ -42,23 +43,25 @@ export const partners = {
     none: "None",
   },
   /** "maneman.in/r/LSK7P2QX", as the partner's counter card prints it. */
-  link: (host: string, code: string) => `${host}/r/${code}`,
+  link: (host: string, code: string) => keptWhole(`${host}/r/${code}`),
   friendGets: (visits: number, days: number) =>
-    visits === 0 ? "Nothing" : `${String(visits)} ${visits === 1 ? "visit" : "visits"} · ${String(days)} days`,
+    keptWhole(
+      visits === 0 ? "Nothing" : `${String(visits)} ${visits === 1 ? "visit" : "visits"} · ${String(days)} days`,
+    ),
   paused: "Paused",
   qr: "QR code",
-  qrLabel: (name: string) => `Download the QR code for ${name}`,
+  qrLabel: (name: string) => keptWhole(`Download the QR code for ${name}`),
   /** The file the QR code saves as: "maneman-LSK7P2QX.svg". */
-  qrName: (code: string) => `maneman-${code}.svg`,
+  qrName: (code: string) => keptWhole(`maneman-${code}.svg`),
   pausing: {
     open: "Pause",
-    label: (name: string) => `Pause ${name}`,
-    warning: (name: string) => `Pause ${name}? Their link stops working until resumed.`,
+    label: (name: string) => keptWhole(`Pause ${name}`),
+    warning: (name: string) => keptWhole(`Pause ${name}? Their link stops working until resumed.`),
     confirm: "Pause",
     sending: "Pausing…",
   },
   resume: "Resume",
-  resumeLabel: (name: string) => `Resume ${name}`,
+  resumeLabel: (name: string) => keptWhole(`Resume ${name}`),
   form: {
     addTitle: "Add a partner",
     name: "Partner",

@@ -2,6 +2,7 @@
 // out of the console's first load.
 
 import { changed, FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
+import { keptWhole } from "@maneman/web-kit/kept-whole";
 
 export const words = {
   title: "Words",
@@ -62,25 +63,25 @@ export const words = {
   } as Readonly<Record<string, string | undefined>>,
   /** The site's page a line sits on, opened beside the console to see it in place. */
   seePage: "See it on the site",
-  changed: (by: string, day: string) => `Changed by ${by}, ${day}`,
+  changed: (by: string, day: string) => keptWhole(`Changed by ${by}, ${day}`),
   /** A row's name, read as what pressing it does. */
-  open: (where: string) => `Open ${where}`,
+  open: (where: string) => keptWhole(`Open ${where}`),
   form: {
     code: "In the code",
     wording: "Wording",
-    keep: (holes: string) => `Keep ${holes}.`,
-    longest: (count: number) => `Up to ${String(count)} characters.`,
+    keep: (holes: string) => keptWhole(`Keep ${holes}.`),
+    longest: (count: number) => keptWhole(`Up to ${String(count)} characters.`),
     toCode: "Back to the code’s wording",
     atOnce: "Sends in these words from the next message.",
     afterApproval: "Changes go live once WhatsApp approves them.",
   },
   versions: {
-    title: (where: string) => `History: ${where}`,
+    title: (where: string) => keptWhole(`History: ${where}`),
     none: "Never changed.",
     inCode: "The code’s wording",
-    by: (by: string, day: string) => `${by}, ${day}`,
+    by: (by: string, day: string) => keptWhole(`${by}, ${day}`),
     use: "Use",
-    useLabel: (day: string) => `Use the wording of ${day}`,
+    useLabel: (day: string) => keptWhole(`Use the wording of ${day}`),
   },
   notOnSite: "Not on the site yet",
   /** The code's wording a copy review has not read: a line written or changed since the last one. */
@@ -88,16 +89,17 @@ export const words = {
   publish: {
     open: "Publish the site",
     /** The head's button where lines wait for a publish, and the line that says so above the table. */
-    openCount: (count: number) => `Publish ${String(count)} ${count === 1 ? "change" : "changes"}`,
-    waiting: (count: number) => `${String(count)} ${count === 1 ? "change" : "changes"} not published yet.`,
+    openCount: (count: number) => keptWhole(`Publish ${String(count)} ${count === 1 ? "change" : "changes"}`),
+    waiting: (count: number) => keptWhole(`${String(count)} ${count === 1 ? "change" : "changes"} not published yet.`),
     title: "Publish the site’s words?",
-    changed: (count: number) => `${String(count)} ${count === 1 ? "line" : "lines"} changed since the last publish.`,
+    changed: (count: number) =>
+      keptWhole(`${String(count)} ${count === 1 ? "line" : "lines"} changed since the last publish.`),
     none: "Nothing changed since the last publish.",
     staging: "Live on staging within the hour.",
     production: "Live on the site within the hour.",
-    last: (day: string, by: string) => `Last published ${day} by ${by}.`,
+    last: (day: string, by: string) => keptWhole(`Last published ${day} by ${by}.`),
     /** Published by a deploy or a token, which is nobody to name. */
-    lastAutomatic: (day: string) => `Last published ${day}, automatically.`,
+    lastAutomatic: (day: string) => keptWhole(`Last published ${day}, automatically.`),
     never: "Not published yet.",
     done: "Published.",
   },

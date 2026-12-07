@@ -2,6 +2,7 @@
 // each line a function writes put into Hindi as it is read (./hindi.ts). Read when drawn, so a switch of language
 // draws every screen again in the new one without remounting it.
 
+import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { toHindi, wholeLine } from "./hindi.ts";
 import { languageNow } from "./language.ts";
 
@@ -17,11 +18,13 @@ const PLACE = /\uE002(\d+)\uE003/g;
 /** Ops' words (a reason, a consumable's or a product's name) given to a catalog line, kept as typed within it. */
 export const theirs = (text: string): string => (text === "" ? text : `${OPEN}${text}${CLOSE}`);
 
+// Each value in the line kept on one line as drawn (@maneman/web-kit/kept-whole), once it is in the language: the
+// catalog itself stays plain, since ./hindi.ts finds a line by its English words.
 function inLanguageNow(line: string): string {
-  if (languageNow() !== "hi") return line.replace(MARKED, "$1");
+  if (languageNow() !== "hi") return keptWhole(line.replace(MARKED, "$1"));
   const held: string[] = [];
   const hidden = line.replace(MARKED, (_, text: string) => `\uE002${String(held.push(text) - 1)}\uE003`);
-  return toHindi(hidden).replace(PLACE, (_, at: string) => held[Number(at)] ?? "");
+  return keptWhole(toHindi(hidden).replace(PLACE, (_, at: string) => held[Number(at)] ?? ""));
 }
 
 const said = (value: unknown): unknown => (typeof value === "string" ? inLanguageNow(value) : value);

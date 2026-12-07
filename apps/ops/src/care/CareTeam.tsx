@@ -280,10 +280,10 @@ function MemberRow({ member, onOpen }: { member: CareMember; onOpen: () => void 
 
 const COLUMNS: readonly Column<CareMember>[] = [
   { label: copy.columns.member, sort: (member) => member.email },
-  { label: copy.columns.name, sort: (member) => member.name ?? "" },
-  { label: copy.columns.clients, sort: (member) => member.clients, figure: true },
-  { label: copy.columns.daysOff, sort: (member) => member.weekly_off.length },
-  { label: copy.columns.leave, sort: (member) => member.leave[0]?.from ?? "" },
+  { label: copy.columns.name, sort: (member) => member.name ?? "", width: "short" },
+  { label: copy.columns.clients, sort: (member) => member.clients, figure: true, width: "count" },
+  { label: copy.columns.daysOff, sort: (member) => member.weekly_off.length, width: "short" },
+  { label: copy.columns.leave, sort: (member) => member.leave[0]?.from ?? "", width: "amount" },
   { label: copy.columns.today, sort: (member) => todayOf(member), choice: (member) => todayOf(member) },
 ];
 

@@ -15,7 +15,7 @@ export const FRONT_PINNED: Readonly<Record<string, { readonly lines?: number; re
   "apps/app/src/refer/share-flow.ts": { fn: 98 },
   "apps/ops/src/areas/Served.tsx": { fn: 88 },
   "apps/ops/src/areas/Waiting.tsx": { fn: 97 },
-  "apps/ops/src/clients/BookVisit.tsx": { fn: 96 },
+  "apps/ops/src/clients/BookVisit.tsx": { fn: 95 },
   "apps/ops/src/clients/GivenAddress.tsx": { fn: 89 },
   "apps/ops/src/clients/VisitCode.tsx": { fn: 87 },
   "apps/ops/src/dispatch/DispatchScreen.tsx": { fn: 112 },

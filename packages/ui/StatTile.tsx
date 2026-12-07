@@ -3,7 +3,7 @@
 //
 //   <StatTile label={copy.overdue} value={4} tone="warning" to="/tasks" />
 
-import type { ReactNode } from "react";
+import type { ReactElement, ReactNode } from "react";
 import { Link } from "./router.tsx";
 import { classes } from "./classes.ts";
 import { VisuallyHidden } from "./VisuallyHidden.tsx";
@@ -21,8 +21,8 @@ export function StatTile({
   className,
 }: {
   readonly label: string;
-  /** The figure; null while it is on its way, its room kept, a muted dash said as loading. */
-  readonly value: string | number | null;
+  /** The figure, or NoValue where there is none; null while it is on its way, its room kept, a dash said as loading. */
+  readonly value: string | number | ReactElement | null;
   readonly tone?: StatTone;
   /** A short line beneath the figure: what it is made of, or the one to look at first. Empty, it keeps the line's room. */
   readonly note?: string | undefined;
@@ -43,7 +43,11 @@ export function StatTile({
           </>
         )}
       </span>
-      {note !== undefined && <span className={styles.note}>{note}</span>}
+      {note !== undefined && (
+        <span className={styles.note} title={note === "" ? undefined : note}>
+          {note}
+        </span>
+      )}
     </>
   );
   if (to === undefined) return <div className={classes(styles.tile, className)}>{body}</div>;

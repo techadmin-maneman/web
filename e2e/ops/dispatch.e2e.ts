@@ -132,7 +132,8 @@ test("says how much of a day the job takes, and lists only the technicians' days
   await press(page, "Move visit");
 
   await expect(page.getByText("Moving Rohit M., service visit, 1 h 30 min.")).toBeVisible();
-  const days = await listed(page).allInnerTexts();
+  // Each line's kept-whole spaces read as plain ones.
+  const days = (await listed(page).allInnerTexts()).map((day) => day.replaceAll("\u00a0", " "));
   expect(days).toContain("Arjun Negi · Sun 21 Sep · from 9 am");
   expect(days).toContain("Faizan Ali · Tue 23 Sep · from 9 am");
   // Faizan is away on the Sunday, and Arjun's Tuesday has no room at all.

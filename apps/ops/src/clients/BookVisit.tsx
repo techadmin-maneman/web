@@ -23,7 +23,7 @@ import { Toast } from "@maneman/ui/Toast";
 import { CoverChoice } from "./book-choices.tsx";
 import { Refusal } from "@maneman/ui/Refusal";
 import { clientsApi } from "./clients-api.ts";
-import { WhatIsBooked, WhenAndWho, StripButtons } from "./BookSteps.tsx";
+import { WhatIsBooked, WhenAndWho } from "./BookSteps.tsx";
 import { copy, type Choice, kindOf, type Picked, slotOf } from "./book-slot.ts";
 import { CLOSE } from "../content.ts";
 
@@ -358,8 +358,7 @@ function BookingDrawer({
           choose({ tier });
         }}
       />
-      <WhenAndWho offered={offered} slot={slot} chosen={chosen} busy={busy} reading={reading} onPick={choose} />
-      <StripButtons busy={busy} from={from} firstDay={offered.days[0]?.date} onFrom={setFrom} />
+      <WhenAndWho {...{ offered, slot, chosen, busy, reading, from }} onFrom={setFrom} onPick={choose} />
       <CoverChoice owed={offered.owed} value={cover} busy={busy} onChoose={setCovers} />
       {takesCode && <CodeOrAdd code={code} given={prefill.code !== undefined} busy={busy} onCode={setCode} />}
       <BookingRefusal refused={refused} clientId={clientId} choice={choice} clear={setFailed} />

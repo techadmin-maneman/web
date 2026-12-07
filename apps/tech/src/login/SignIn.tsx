@@ -111,7 +111,7 @@ function NewNumber() {
   );
 }
 
-/** The number's field, until a code is out for it. */
+/** The number's field, until a code is out for it, its digits spaced as the placeholder's: "98110 00000". */
 function NumberField(props: {
   number: Ref<HTMLInputElement>;
   mobile: string;
@@ -125,7 +125,7 @@ function NumberField(props: {
           {...control}
           ref={props.number}
           prefix={copy.prefix}
-          value={props.mobile}
+          value={formatMobileField(props.mobile)}
           onChange={(event) => {
             props.onMobile(fieldDigits(event.target.value));
           }}

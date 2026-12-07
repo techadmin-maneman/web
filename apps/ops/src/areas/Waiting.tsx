@@ -32,6 +32,7 @@ import { LaunchPanel } from "./LaunchPanel.tsx";
 import { Refusal } from "@maneman/ui/Refusal";
 import { areasApi } from "./areas-api.ts";
 import { apiNow } from "@maneman/web-kit/clock";
+import { NoValue } from "@maneman/ui/NoValue";
 
 const copy = areas.launch;
 
@@ -43,7 +44,8 @@ type Launching = {
   readonly code?: string;
 };
 
-const areaName = (area: Area) => area.area ?? area.city ?? waitlist.unknown;
+/** A held pincode's area, or its city where it names none; one not held has neither, and is never named. */
+const areaName = (area: Area) => area.area ?? area.city ?? "";
 
 /** Whether the service area holds the pincode: one it does not is in no city until it is added. */
 const isHeld = (area: Area) => area.city !== null;
@@ -180,7 +182,7 @@ function AreaRow({ area, thisYear, onChoose }: { area: Area; thisYear: number; o
       </td>
       <td className={shared.count}>{area.waiting}</td>
       <td className={shared.oldest}>
-        {area.oldest === null ? waitlist.unknown : listDate(indiaDate(area.oldest), thisYear)}
+        {area.oldest === null ? <NoValue /> : listDate(indiaDate(area.oldest), thisYear)}
       </td>
       <td className={shared.referred}>{area.referred}</td>
       <td className={shared.alerts}>{area.alerts}</td>

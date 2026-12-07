@@ -114,6 +114,8 @@
     --table-row-height: auto;
     --check-row-height: var(--tap-row);
     --check-box-size: var(--sp-36);
+    /* A day's column of hours (./DayColumn.tsx): as narrow as its widest time, unless the app gives its own. */
+    --day-column-hour: 0;
     /* A line of what just happened: the body's 15 px, which the console and the site set smaller and the technician
        app larger. */
     --message-size: var(--fs-15);
@@ -175,6 +177,15 @@
     --box-amount: 100%;
     --box-date: 100%;
     --box-area: 100%;
+    /* A table column's width by what it holds (./Table.tsx's ColumnWidth), which the console sets: elsewhere a column
+       is as wide as what it holds. */
+    --table-column-count: auto;
+    --table-column-short: auto;
+    --table-column-amount: auto;
+    --table-column-state: auto;
+    --table-column-fit: auto;
+    /* The least a row's name takes, where the other columns are given widths: elsewhere none. */
+    --table-column-name: auto;
     /* The widest a line of words and a note may run, which the console caps: elsewhere they fill their room. */
     --box-text-max: none;
     --box-note-max: none;
@@ -190,6 +201,9 @@
     /* A form's groups, actions and words, as far in from their panel's edge as a note (./panel.module.css); nothing
        on the page, or in a drawer, whose body sets them in already. */
     --form-inset: 0;
+    /* A record's rows, their group's name and what stands under them, in from the edge of what holds them
+       (./EditableRow.tsx): a panel's inset; nothing in a drawer, whose body sets them in already. */
+    --row-inset: var(--sp-20);
     /* A setting's label beside its box (./SettingRow.tsx), and a fact's name beside its value (./DescriptionList.tsx). */
     --setting-label-width: 40%;
     /* Settings' own menu (./SettingsLayout.tsx). */
@@ -218,11 +232,13 @@
     --nav-urgent-ground: var(--error-on-ink);
     --nav-urgent-text: var(--ink);
     /* The tab bar's mark on its current tab (./TabBar.tsx): none, unless the app draws one. Its counts in the label's
-       tone on the bar's ground, unless the app boxes them. */
+       tone on the bar's ground, unless the app boxes them; the side navigation's in the same tone, which a box's
+       figures may leave (--tab-count-text). */
     --tab-mark: transparent;
     --nav-count-ground: var(--nav-ground);
     --nav-count-text: var(--nav-label);
     --nav-count-weight: var(--weight-regular);
+    --tab-count-text: var(--nav-count-text);
     /* A choice of views (./Segmented.tsx): a quiet track as wide as its words, the chosen one raised on the paper,
        unless the app's look edges the track and fills the chosen one. */
     --segmented-display: inline-flex;
@@ -230,6 +246,7 @@
     --segmented-edge: transparent;
     --segmented-track: var(--ui-tint);
     --segmented-weight: inherit;
+    --segmented-pad: var(--sp-12);
     --segmented-on: var(--ui-raised);
     --segmented-on-edge: var(--ui-line);
     --segmented-on-text: var(--ui-text);
@@ -294,6 +311,15 @@
     /* A day's figure in a strip of days (./DateStrip.tsx): the title face's 18 px, unless the app's look sets its own. */
     --strip-number-size: var(--fs-18);
     --strip-number-weight: inherit;
+    /* A day, a time or a card to choose (./DateStrip.tsx, ./TimeChoice.tsx, ./ChoiceCard.tsx): its ground, its words
+       and its quieter words; a chosen card's fill and words, and a chosen one's quieter words. The paper's, unless the
+       app's look sets its own, as the console's dark theme does. */
+    --pick-ground: var(--white);
+    --pick-text: var(--text);
+    --pick-muted: var(--text-muted);
+    --pick-on-muted: var(--ink-soft);
+    --choice-on: var(--ink);
+    --choice-on-text: var(--on-ink);
     /* A day with nothing open: shaded, unless the app's look sets its own. */
     --strip-off-ground: var(--paper-shade);
     --strip-off-text: var(--text-muted);

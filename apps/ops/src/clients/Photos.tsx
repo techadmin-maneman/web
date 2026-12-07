@@ -126,9 +126,8 @@ export function usePhotos(clientId: string) {
 }
 
 function captionOf(visit: PhotoVisit): string {
-  const type = visit.type === null ? clients.unknown : copy.types[visit.type];
-  const technician = visit.technician?.name ?? clients.unknown;
-  return copy.caption(plainDate(visit.date), type, technician);
+  const type = visit.type === null ? null : copy.types[visit.type];
+  return copy.caption(plainDate(visit.date), type, visit.technician?.name ?? null);
 }
 
 function Tile({ shown, visit }: { shown: Shown; visit: PhotoVisit }) {

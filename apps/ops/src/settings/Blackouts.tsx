@@ -300,7 +300,7 @@ export function Blackouts() {
       {periods.length === 0 ? (
         <EmptyState look="panel" line={copy.none} />
       ) : (
-        <ul className={form.rules}>
+        <ul className={form.rules} data-table="">
           {periods.map((period) => (
             <PeriodRow
               key={`${period.city ?? ""}/${period.from}`}

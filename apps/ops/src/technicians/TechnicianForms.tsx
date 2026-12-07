@@ -28,6 +28,7 @@ import { PayGradeField, PayGradeRow } from "./PayGrade.tsx";
 import { StartedField, StartedRow } from "./Started.tsx";
 import { TrainingField, TrainingRow } from "./Training.tsx";
 import { refusal } from "./refusal.ts";
+import { NoValue } from "@maneman/ui/NoValue";
 
 /** The fields as typed and chosen; a city of "" is none. */
 interface Typed {
@@ -270,7 +271,7 @@ function DetailRows({
         label={copy.mobile}
         type="tel"
         value={technician.mobile === null ? "" : phoneWords(technician.mobile)}
-        shown={technician.mobile === null ? technicians.unknown : phoneWords(technician.mobile)}
+        shown={technician.mobile === null ? <NoValue /> : phoneWords(technician.mobile)}
         maxLength={20}
         mayChange={mayChange}
         save={(typed) => {

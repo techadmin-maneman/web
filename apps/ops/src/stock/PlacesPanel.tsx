@@ -7,7 +7,8 @@ import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
 import { Field, Select, TextInput } from "@maneman/ui/Field";
 import { Panel } from "@maneman/ui/Panel";
-import { Table, TableScroll, FIGURE } from "@maneman/ui/Table";
+import { classes } from "@maneman/ui/classes";
+import { columnWidth, FIGURE, Table, TableScroll } from "@maneman/ui/Table";
 import { TextButton } from "@maneman/ui/TextLink";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { errorText } from "@maneman/web-kit/refusal";
@@ -245,12 +246,12 @@ function PlaceRows({ stock, onOpen }: { stock: Stock; onOpen: (id: string) => vo
     <Table>
       <thead>
         <tr>
-          {copy.columns.map((column) => (
-            <th scope="col" key={column}>
+          {copy.columns.map((column, at) => (
+            <th scope="col" key={column} className={at === 0 ? undefined : columnWidth("short")}>
               {column}
             </th>
           ))}
-          <th scope="col" className={FIGURE}>
+          <th scope="col" className={classes(FIGURE, columnWidth("count"))}>
             {copy.itemsHeld}
           </th>
         </tr>

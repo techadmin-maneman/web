@@ -4,6 +4,7 @@
 
 import type { Block, Board, BoardClient, BookingWindow, BoardRow, MoveReason, Shown, Unassigned } from "../api.ts";
 import { indiaDate, indiaClock } from "@maneman/web-kit/dates";
+import { areaWhole } from "@maneman/web-kit/kept-whole";
 import { asksTheClient } from "@rules/policy/dispatch.ts";
 import { MINUTES_PER_UNIT } from "@rules/policy/visit-length.ts";
 import { dispatch } from "../content.ts";
@@ -60,8 +61,11 @@ export const personOf = (job: Job): BoardClient | null => (job.kind === "block" 
 /** The kind of visit a job is, where it has one. */
 export const typeOf = (job: Job) => (job.kind === "block" ? job.block.type : job.job.type);
 
-/** The sector the job is in, which is as near an address as a block carries. */
-const sectorOf = (job: Job): string | null => (job.kind === "block" ? job.block.sector : job.job.sector);
+/** The sector the job is in, which is as near an address as a block carries: "Sec 12" kept on one line. */
+const sectorOf = (job: Job): string | null => {
+  const sector = job.kind === "block" ? job.block.sector : job.job.sector;
+  return sector === null ? null : areaWhole(sector);
+};
 
 /**
  * What the board calls a job: the client on the block, or, where there is

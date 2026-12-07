@@ -23,6 +23,7 @@ import { dayStrip, indiaTomorrow, type StripDay } from "../../lib/dates.ts";
 import { anyOpen, chosenSlot, type Slot } from "../../lib/open-windows.ts";
 import { forgetInvite, rememberedInvite } from "../../lib/remembered-invite.ts";
 import { fill } from "../../lib/text.ts";
+import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { provedVisitor } from "../../lib/usage.ts";
 import { NumberCodeField, type CodeFieldClasses } from "../NumberCodeField.tsx";
 import { useNumberCode } from "../useNumberCode.ts";
@@ -256,7 +257,7 @@ function AddressPart(
  * comes off the hair system's price when they pay. Either is booked only once the WhatsApp code sent to the number
  * has been entered, which then signs the client into the app (docs/decisions/0285-every-site-booking-is-a-sign-in.md).
  * Nothing is booked without a start: until the times load, the button waits for them, and says why where they cannot
- * be had (docs/decisions/0369-the-site-books-only-a-start-time.md).
+ * be had (docs/decisions/0370-the-site-books-only-a-start-time.md).
  */
 export function Consultation(props: ConsultationProps) {
   const { person, stage, plan } = props;
@@ -407,7 +408,7 @@ export function Consultation(props: ConsultationProps) {
           sendingLabel={workingLabel(times.waiting, numberCode.checking)}
         />
       )}
-      {props.credits && <p class={styles.told}>{consultation.told(props.name, props.reward)}</p>}
+      {props.credits && <p class={styles.told}>{keptWhole(consultation.told(props.name, props.reward))}</p>}
     </form>
   );
 }

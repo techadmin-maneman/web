@@ -192,7 +192,7 @@ export function Letterhead({ orders, onSaved }: { orders: Orders; onSaved: (next
     );
   }
   return (
-    <Notice>
+    <Notice className={styles.letterheadNotice}>
       <span className={styles.letterheadNote}>
         {copy.missing}{" "}
         <DrawerButton icon={ACTION_ICONS.fileText} label={copy.set} title={copy.title}>

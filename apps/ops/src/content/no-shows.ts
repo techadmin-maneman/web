@@ -1,6 +1,7 @@
 // No-shows: the case, the charge, its ruling and a client's dispute.
 
 import { changed, FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
+import { keptWhole } from "@maneman/web-kit/kept-whole";
 
 /**
  * The design's Payments: the day's money over "No-shows and late
@@ -17,7 +18,7 @@ export const noShows = {
    */
   money: {
     /** The card's heading, which names its day: "Today, Wed 22 Sep", or "Mon 20 Sep". */
-    title: (day: string, today: boolean) => (today ? `Today, ${day}` : day),
+    title: (day: string, today: boolean) => keptWhole(today ? `Today, ${day}` : day),
     /** The field that shows another day's money. */
     pick: "Day",
     /** The board's own three, in its order and its words; "today" only on today's card. */
@@ -29,24 +30,24 @@ export const noShows = {
       upiNote: "Not matched yet",
     },
     /** Under "Refunds processing", which counts what has not gone back yet. */
-    refunded: (amount: string, today: boolean) => `${amount} refunded ${today ? "today" : "that day"}`,
+    refunded: (amount: string, today: boolean) => keptWhole(`${amount} refunded ${today ? "today" : "that day"}`),
     charges: {
       /** The board's own heading over the list. */
       title: "No-shows and late cancellations",
       /** The board's line: the client, then what it was. */
-      noShow: (name: string) => `${name} · no-show`,
-      cancelled: (name: string) => `${name} · cancelled late`,
-      moved: (name: string) => `${name} · moved late`,
+      noShow: (name: string) => keptWhole(`${name} · no-show`),
+      cancelled: (name: string) => keptWhole(`${name} · cancelled late`),
+      moved: (name: string) => keptWhole(`${name} · moved late`),
       /** The board's evidence beneath a late cancellation: "Cancelled 9:14 am · visit was 10 am", with the days if apart. */
-      changed: (at: string, was: string) => `Cancelled ${at} · visit was ${was}`,
+      changed: (at: string, was: string) => keptWhole(`Cancelled ${at} · visit was ${was}`),
       /**
        * A charged no-show's evidence. The board writes the three facts here; they
        * stand on the queue beneath, which is where a case is ruled on
        * (docs/fidelity-method.md).
        */
-      attended: (technician: string, was: string) => `${technician} came by · visit was ${was}`,
+      attended: (technician: string, was: string) => keptWhole(`${technician} came by · visit was ${was}`),
       /** A no-show whose case has lost the technician who attended. */
-      unattended: (was: string) => `No one home · visit was ${was}`,
+      unattended: (was: string) => keptWhole(`No one home · visit was ${was}`),
       /** A charge on a visit that carries no start time. */
       undated: "time unknown",
       /** A charge on a visit with no client of ours. */
@@ -69,12 +70,12 @@ export const noShows = {
      */
     title: "No-shows to decide",
     /** The visit the case belongs to: "Visit of Sat 19 Sep". */
-    visit: (date: string) => `Visit of ${date}`,
+    visit: (date: string) => keptWhole(`Visit of ${date}`),
     /** A case whose appointment carries no date. */
     undated: "Visit, date unknown",
     /** The client of an erased record, who has no name left to show. */
     erased: "Client erased",
-    attended: (technician: string) => `${technician} came by`,
+    attended: (technician: string) => keptWhole(`${technician} came by`),
     /**
      * The board's four rows, in its own words, and two it does not letter: the
      * window the visit was booked for, and when the check-in reached us. A phone's
@@ -100,11 +101,11 @@ export const noShows = {
       failed: "Couldn’t load the photo.",
     },
     /** "Sat 19 Sep, 9 am to 12 pm". */
-    booked: (date: string, from: string, to: string) => `${date}, ${from} to ${to}`,
+    booked: (date: string, from: string, to: string) => keptWhole(`${date}, ${from} to ${to}`),
     /** "2:08 pm · 5 h 8 min after the booked start", or before it, or at it. */
-    checkIn: (time: string, offset: string) => `${time} · ${offset}`,
-    after: (span: string) => `${span} after the booked start`,
-    before: (span: string) => `${span} before the booked start`,
+    checkIn: (time: string, offset: string) => keptWhole(`${time} · ${offset}`),
+    after: (span: string) => keptWhole(`${span} after the booked start`),
+    before: (span: string) => keptWhole(`${span} before the booked start`),
     onTime: "at the booked start",
     /** "5 h 8 min", "48 min", "1 h": minutes in full, since the distance beneath it is in metres. */
     span: (hours: number, minutes: number) => {
@@ -127,13 +128,13 @@ export const noShows = {
     unmeasured: "Not measured · address has no location",
     /** Ops let them check in past the fence for this visit, from the dispatch board, with their reason. */
     letIn: (reason: string | null) =>
-      reason === null ? "check-in allowed by ops" : `check-in allowed by ops: ${reason}`,
+      keptWhole(reason === null ? "check-in allowed by ops" : `check-in allowed by ops: ${reason}`),
     /**
      * What became of the reminder, dated, since it goes the evening before. A
      * reminder never sent is not one sent and never delivered.
      */
     message: {
-      delivered: (when: string) => `Delivered ${when}`,
+      delivered: (when: string) => keptWhole(`Delivered ${when}`),
       // The board's receipt always arrived; the other five are ours.
       sent: "Sent, not delivered",
       not_delivered: "Not delivered · WhatsApp refused it",
@@ -142,15 +143,15 @@ export const noShows = {
       none: "No reminder sent",
     },
     /** "Fri 18 Sep, 6:03 pm". */
-    dated: (date: string, time: string) => `${date}, ${time}`,
+    dated: (date: string, time: string) => keptWhole(`${date}, ${time}`),
     /**
      * The board's "15 min · closed 11:47", counted from the check-in to the
      * close, not the wait the rules asked for. When the check-in reached us
      * late, how long it had been with us is said as well.
      */
-    waited: (minutes: number, closed: string) => `${String(minutes)} min · closed ${closed}`,
+    waited: (minutes: number, closed: string) => keptWhole(`${String(minutes)} min · closed ${closed}`),
     waitedBoth: (minutes: number, withUs: number, closed: string) =>
-      `${String(minutes)} min by phone, ${String(withUs)} min after it reached us · closed ${closed}`,
+      keptWhole(`${String(minutes)} min by phone, ${String(withUs)} min after it reached us · closed ${closed}`),
     notClosed: "Not closed",
     // The board draws no case closed before the booked start's wait had run.
     closedEarly: "Closed before the wait ended. Waive it, or explain in your note.",
@@ -176,14 +177,14 @@ export const noShows = {
      * cannot be taken back here.
      */
     confirm: {
-      keepsAll: (paid: string) => `Keep all ${paid} paid?`,
+      keepsAll: (paid: string) => keptWhole(`Keep all ${paid} paid?`),
       keepsPart: (kept: string, paid: string, refund: string) =>
-        `Keep ${kept} of the ${paid} paid, and refund ${refund}?`,
-      keepsNone: (paid: string) => `Keep nothing, and refund the ${paid} paid?`,
+        keptWhole(`Keep ${kept} of the ${paid} paid, and refund ${refund}?`),
+      keepsNone: (paid: string) => keptWhole(`Keep nothing, and refund the ${paid} paid?`),
       keepsCredit: "Keep the free service visit it was booked with?",
       nothingPaid: "Nothing was paid, so there’s nothing to keep. Close it as a no-show?",
       creditToo: "The free service visit is kept too.",
-      who: (name: string, day: string) => `Charging ${name} for the visit of ${day} can’t be undone.`,
+      who: (name: string, day: string) => keptWhole(`Charging ${name} for the visit of ${day} can’t be undone.`),
       working: "Calculating…",
       failed: "Couldn’t calculate the charge. Try again.",
     },
@@ -203,13 +204,13 @@ export const noShows = {
     },
   },
   /** Beside the page's title: the no-shows and disputed charges waiting on a ruling. */
-  toDecide: (count: number) => `${String(count)} to decide`,
+  toDecide: (count: number) => keptWhole(`${String(count)} to decide`),
   /** The board draws no list of the day's rulings. Each case ruled on today, the latest first. */
   decided: {
     title: "Decided today",
     /** A row each, as the redesign draws them. */
     columns: ["Client", "Visit", "Decision", "At"] as const,
-    charged: (kept: string) => `Charged ${kept}`,
+    charged: (kept: string) => keptWhole(`Charged ${kept}`),
     chargedCredit: "Charged a free service visit",
     chargedNothing: "Closed as a no-show",
     // A charge ruled before charges recorded what they kept.
@@ -234,12 +235,12 @@ export const noShows = {
     /** The client's words, erased with them. */
     wordsErased: "Erased with the client.",
     /** What the charge took, and when the visit was. */
-    took: (what: string, day: string) => `Kept ${what} for the visit of ${day}.`,
+    took: (what: string, day: string) => keptWhole(`Kept ${what} for the visit of ${day}.`),
     credit: "a free service visit",
     /** The board's four rows. */
     facts: { checkIn: "Check-in", distance: "Distance", whatsapp: "WhatsApp", waited: "Waited" },
     /** Beside a check-in time the bounds moved: "10:33 · phone time adjusted (phone said 9:18)". */
-    adjusted: (time: string, said: string) => `${time} · phone time adjusted (phone said ${said})`,
+    adjusted: (time: string, said: string) => keptWhole(`${time} · phone time adjusted (phone said ${said})`),
     /** The board's note, "Your note · required", and its placeholder. */
     reason: {
       label: "Your note · required",

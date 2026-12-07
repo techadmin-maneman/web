@@ -107,6 +107,11 @@
   border-bottom: var(--hairline) solid var(--ui-line);
 }
 
+/* Ending the panel, which runs to them: the panel's edge is the last row's rule. */
+:where([data-panel]) > .charges:last-child > .chargeRow:last-child {
+  border-bottom: 0;
+}
+
 .chargeLine {
   display: flex;
   align-items: baseline;
@@ -212,7 +217,19 @@
   font-size: var(--fs-15);
 }
 
+/* A value that is a button, as the door photo's, stands beside its name's middle; words start on its line. */
+/* The last fact ending its case, for someone who may not decide it: the case's own rule closes it, not a second. */
+.facts:last-child > .fact:last-child {
+  border-bottom: 0;
+}
+
+.fact:has(> dd button) {
+  align-items: center;
+}
+
+/* A name of a word or two, kept whole: a long value runs onto lines of its own, never "Check-" over "in". */
 .factName {
+  flex: none;
   color: var(--ui-text-muted);
 }
 

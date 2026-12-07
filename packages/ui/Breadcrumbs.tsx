@@ -4,6 +4,7 @@
 
 import { Link } from "./router.tsx";
 import styles from "./breadcrumbs.module.css";
+import { WholeWords } from "./WholeWords.tsx";
 
 export interface Crumb {
   readonly label: string;
@@ -18,10 +19,12 @@ export function Breadcrumbs({ label, crumbs }: { readonly label: string; readonl
         {crumbs.map((crumb, at) => (
           <li key={`${String(at)} ${crumb.label}`} className={styles.crumb}>
             {crumb.to === undefined ? (
-              <span aria-current="page">{crumb.label}</span>
+              <span aria-current="page">
+                <WholeWords text={crumb.label} />
+              </span>
             ) : (
               <Link className={styles.link} to={crumb.to}>
-                {crumb.label}
+                <WholeWords text={crumb.label} />
               </Link>
             )}
           </li>

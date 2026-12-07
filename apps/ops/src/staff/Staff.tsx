@@ -392,7 +392,7 @@ function ServiceTokens({ staff, onChanged }: PanelProps) {
       {staff.service_tokens.length === 0 ? (
         <EmptyState look="panel" line={words.none} />
       ) : (
-        <ul className={form.rules}>
+        <ul className={form.rules} data-table="">
           {staff.service_tokens.map((token) => (
             <TokenRow key={token.client_id} token={token} removable={staff.may_run_access} onChanged={onChanged} />
           ))}

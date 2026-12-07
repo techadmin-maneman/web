@@ -12,10 +12,12 @@
     display: grid;
     grid-template-columns: var(--setting-label-width) minmax(0, 1fr);
     column-gap: var(--sp-16);
-    align-items: center;
+    /* The name on the value's first line, a value that runs on included; the line in the middle of the row. */
+    align-content: center;
+    align-items: baseline;
     /* As high as a row with its Change, so a record's rows read alike whether or not each may be changed. */
     min-height: calc(var(--tap) + 2 * var(--sp-8));
-    padding: var(--sp-8) var(--sp-20);
+    padding: var(--sp-8) var(--row-inset);
     border-bottom: var(--hairline) solid var(--ui-line);
   }
 
@@ -58,9 +60,13 @@
     align-self: center;
   }
 
+  /* Its fill runs to the edge of what holds it: in a drawer, where a row's name stands under the title, past the row. */
   .editing {
     align-items: start;
     background: var(--ui-raised);
+    box-shadow:
+      calc(var(--row-inset) - var(--sp-20)) 0 var(--ui-raised),
+      calc(var(--sp-20) - var(--row-inset)) 0 var(--ui-raised);
   }
 
   .label {
@@ -105,11 +111,20 @@
     overflow-wrap: anywhere;
   }
 
+  /* The value's line as high as its words, Change's finger square reaching past it into the row's own room: a name
+     with its note beside it, an item's words, a name above its value short of a desk, each stands midway between the
+     rules, not lowered to the middle of a square. */
   .change {
     flex: none;
   }
 
+  .row:not(.editing) .change {
+    margin-block: calc((var(--sp-20) - var(--tap)) / 2);
+  }
+
+  /* At the value's middle, as its words are, so the two share a line. */
   .saved {
+    align-self: center;
     margin: 0;
   }
 
@@ -145,10 +160,13 @@
     margin: 0;
   }
 
+  /* Short of a desk Change is a finger's square: the row's room above and below is as deep as its square reaches past
+     its line, so the square stays within the row's rules. */
   @media (max-width: 760px) {
     .row {
       grid-template-columns: minmax(0, 1fr);
       row-gap: var(--sp-4);
+      padding-block: calc((var(--tap) - var(--sp-20)) / 2);
     }
   }
 

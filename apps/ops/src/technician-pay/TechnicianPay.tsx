@@ -74,11 +74,12 @@ const gradeName = (pay: Pay, technician: PayTechnician) =>
 function PayTable({ pay, onOpen }: { pay: Pay; onOpen: (id: string) => void }) {
   const columns: readonly Column<PayTechnician>[] = [
     { label: copy.name, sort: (row) => row.name },
-    { label: copy.city, sort: (row) => row.city ?? "", choice: (row) => row.city ?? copy.noCity },
+    { label: copy.city, sort: (row) => row.city ?? "", choice: (row) => row.city ?? copy.noCity, width: "short" },
     {
       label: copy.grade,
       sort: (row) => gradeName(pay, row) ?? "",
       choice: (row) => gradeName(pay, row) ?? copy.noGrade,
+      width: "short",
     },
   ];
   const view = useTableView(pay.technicians, columns, { search: (row) => row.name });

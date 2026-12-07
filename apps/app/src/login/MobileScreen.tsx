@@ -8,7 +8,7 @@ import { classes } from "@maneman/ui/classes";
 import { Button } from "@maneman/ui/Button";
 import { Lockup } from "@maneman/ui/Mark";
 import { TextLink } from "@maneman/ui/TextLink";
-import { mobileDigits } from "@maneman/web-kit/mobile";
+import { formatMobileField, mobileDigits } from "@maneman/web-kit/mobile";
 import { useState, type RefCallback } from "react";
 import { BOOKING_URL, login } from "../content.ts";
 import shared from "./login.module.css";
@@ -69,7 +69,7 @@ export function MobileScreen({ initial, busy, error, ended, turnstileBox, onSubm
                 className={styles.number}
                 prefix={copy.prefix}
                 name="mobile"
-                value={typed}
+                value={formatMobileField(typed)}
                 onChange={(event) => {
                   setTyped(event.target.value);
                 }}

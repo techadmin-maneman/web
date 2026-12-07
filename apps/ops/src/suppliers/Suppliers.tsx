@@ -50,12 +50,19 @@ type OnTime = ReadonlyMap<string, number | null>;
 
 const columnsOf = (onTime: OnTime | null): readonly Column<Supplier>[] => [
   { label: copy.columns.supplier, sort: (row) => row.name },
-  { label: copy.columns.country, sort: whereOf, choice: whereOf },
-  { label: copy.columns.terms, sort: (row) => row.payment_terms_days, figure: true },
-  { label: copy.columns.warranty, sort: (row) => row.warranty_days, figure: true },
+  { label: copy.columns.country, sort: whereOf, choice: whereOf, width: "short" },
+  { label: copy.columns.terms, sort: (row) => row.payment_terms_days, figure: true, width: "count" },
+  { label: copy.columns.warranty, sort: (row) => row.warranty_days, figure: true, width: "count" },
   ...(onTime === null
     ? []
-    : [{ label: copy.columns.onTime, sort: (row: Supplier) => onTime.get(row.id) ?? -1, figure: true }]),
+    : [
+        {
+          label: copy.columns.onTime,
+          sort: (row: Supplier) => onTime.get(row.id) ?? -1,
+          figure: true,
+          width: "count" as const,
+        },
+      ]),
 ];
 
 /**

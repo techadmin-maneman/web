@@ -14,9 +14,9 @@
     height: calc(var(--hairline) * 5);
   }
 
-  /* As narrow as its widest time allows, which stays on one line at any text size; the day takes the rest. */
+  /* As wide as the app's time column (./base.css), the time on one line at any text size; the day takes the rest. */
   .hour {
-    width: 0;
+    width: var(--day-column-hour);
     padding: 0;
     vertical-align: top;
     text-align: start;
@@ -184,6 +184,11 @@
     font-size: var(--fs-13);
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+
+  /* A drive's link is cut to the title's width, so its ring is drawn inside it, where the cut cannot reach. */
+  .drive .title :focus-visible {
+    outline-offset: var(--focus-inset);
   }
 
   .meta {

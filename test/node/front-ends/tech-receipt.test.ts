@@ -3,10 +3,11 @@
 
 import { describe, expect, it } from "vitest";
 import { whatsAppState } from "../../../apps/tech/src/job/receipt.ts";
+import { plain } from "./plain-text.ts";
 
 describe("the no-show's WhatsApp", () => {
   it("is done once delivered, with the time", () => {
-    expect(whatsAppState({ state: "delivered", delivered_at: "2026-09-20T04:03:00.000Z" })).toEqual({
+    expect(plain(whatsAppState({ state: "delivered", delivered_at: "2026-09-20T04:03:00.000Z" }))).toEqual({
       done: true,
       state: "Delivered 9:33 am",
     });

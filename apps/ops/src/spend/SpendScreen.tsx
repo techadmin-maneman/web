@@ -13,7 +13,7 @@ import { FormActions } from "@maneman/ui/FormActions";
 import { DateInput, Field } from "@maneman/ui/Field";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Panel } from "@maneman/ui/Panel";
-import { ACTIONS, FIGURE, Table } from "@maneman/ui/Table";
+import { ACTIONS, columnWidth, FIGURE, Table, TableScroll } from "@maneman/ui/Table";
 import { Narrowing, SortHeads, TableEnd } from "@maneman/ui/TableTools";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
@@ -208,11 +208,32 @@ const dayWords = (entry: SpendEntry) =>
   entry.spent_date === null ? fullMonth(entry.month) : fullDate(entry.spent_date);
 
 const COLUMNS: readonly Column<SpendEntry>[] = [
-  { label: copy.columns.day, sort: dayOf, choice: (entry) => fullMonth(entry.month), all: copy.allMonths },
-  { label: copy.columns.city, sort: (entry) => entry.city ?? "", choice: (entry) => entry.city ?? copy.national },
-  { label: copy.columns.channel, sort: channelWords, choice: (entry) => channelNamed(entry.channel) },
-  { label: copy.columns.amount, sort: (entry) => entry.amount, figure: true },
-  { label: copy.columns.from, sort: (entry) => copy.from[entry.source], choice: (entry) => copy.from[entry.source] },
+  {
+    label: copy.columns.day,
+    sort: dayOf,
+    choice: (entry) => fullMonth(entry.month),
+    all: copy.allMonths,
+    width: "amount",
+  },
+  {
+    label: copy.columns.city,
+    sort: (entry) => entry.city ?? "",
+    choice: (entry) => entry.city ?? copy.national,
+    width: "short",
+  },
+  {
+    label: copy.columns.channel,
+    sort: channelWords,
+    choice: (entry) => channelNamed(entry.channel),
+    width: "amount",
+  },
+  { label: copy.columns.amount, sort: (entry) => entry.amount, figure: true, width: "amount" },
+  {
+    label: copy.columns.from,
+    sort: (entry) => copy.from[entry.source],
+    choice: (entry) => copy.from[entry.source],
+    width: "short",
+  },
   { label: copy.columns.note, sort: (entry) => entry.note ?? "" },
   { label: copy.columns.by, sort: (entry) => whoWords(entry.entered_by) },
 ];
@@ -225,44 +246,46 @@ function SpendTable(props: { entries: readonly SpendEntry[]; mayRemove: boolean;
   return (
     <>
       <Narrowing view={view} label={copy.find} />
-      <Table>
-        <thead>
-          <tr>
-            <SortHeads view={view} />
-            {props.mayRemove && (
-              <th scope="col">
-                <VisuallyHidden>{copy.remove}</VisuallyHidden>
-              </th>
-            )}
-          </tr>
-        </thead>
-        <tbody>
-          {view.shown.map((entry) => (
-            <tr key={entry.id}>
-              <RowHead>{dayWords(entry)}</RowHead>
-              <td>{entry.city ?? copy.national}</td>
-              <td>{channelWords(entry)}</td>
-              <td className={FIGURE}>{rupees(entry.amount)}</td>
-              <td>{copy.from[entry.source]}</td>
-              <td>{entry.note ?? <NoValue />}</td>
-              <td>{whoWords(entry.entered_by)}</td>
+      <TableScroll labelledBy="spend">
+        <Table>
+          <thead>
+            <tr>
+              <SortHeads view={view} />
               {props.mayRemove && (
-                <td className={ACTIONS}>
-                  <RowButton
-                    icon={ACTION_ICONS.trash}
-                    aria-label={copy.removeLabel(dayWords(entry), entry.city ?? copy.national, rupees(entry.amount))}
-                    onClick={() => {
-                      props.onRemove(entry.id);
-                    }}
-                  >
-                    {copy.remove}
-                  </RowButton>
-                </td>
+                <th scope="col" className={columnWidth("fit")}>
+                  <VisuallyHidden>{copy.remove}</VisuallyHidden>
+                </th>
               )}
             </tr>
-          ))}
-        </tbody>
-      </Table>
+          </thead>
+          <tbody>
+            {view.shown.map((entry) => (
+              <tr key={entry.id}>
+                <RowHead>{dayWords(entry)}</RowHead>
+                <td>{entry.city ?? copy.national}</td>
+                <td>{channelWords(entry)}</td>
+                <td className={FIGURE}>{rupees(entry.amount)}</td>
+                <td>{copy.from[entry.source]}</td>
+                <td>{entry.note ?? <NoValue />}</td>
+                <td>{whoWords(entry.entered_by)}</td>
+                {props.mayRemove && (
+                  <td className={ACTIONS}>
+                    <RowButton
+                      icon={ACTION_ICONS.trash}
+                      aria-label={copy.removeLabel(dayWords(entry), entry.city ?? copy.national, rupees(entry.amount))}
+                      onClick={() => {
+                        props.onRemove(entry.id);
+                      }}
+                    >
+                      {copy.remove}
+                    </RowButton>
+                  </td>
+                )}
+              </tr>
+            ))}
+          </tbody>
+        </Table>
+      </TableScroll>
       <TableEnd view={view} />
     </>
   );

@@ -12,7 +12,13 @@
   }
 }
 
-/* Each item's class, inset as the panel's other rows are. */
+/* Each item's class, inset as the panel's other rows are; a long item's name runs onto a second line, its class
+   kept in the panel. The first row straight under the head's rule, so it stands midway between its rules as the
+   others do. */
 .classes {
-  padding: var(--sp-8) var(--form-inset);
+  padding: 0 var(--form-inset) var(--sp-8);
+}
+
+.classes dt {
+  flex-shrink: 1;
 }

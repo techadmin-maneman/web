@@ -9,6 +9,7 @@ import type { Job } from "../../apps/tech/src/api.ts";
 import { job as copy } from "../../apps/tech/src/content.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 import { answered } from "./render-hook.ts";
+import { plain } from "../node/front-ends/plain-text.ts";
 
 openDialogsAsJsdomCan();
 
@@ -79,7 +80,7 @@ describe("telling the client from the card", () => {
     await pressInSheet(copy.tell.minute(30));
     await pressInSheet(copy.tell.onTheWay(30));
     expect(queued).toEqual([{ kind: "update", jobId: JOB.id, body: { preset: "on_the_way", minutes: 30 } }]);
-    expect(page.textContent).toContain("Sent: on my way, 30 min");
+    expect(plain(page.textContent)).toContain("Sent: on my way, 30 min");
 
     await press(copy.messageShort);
     const onTheWay = [...document.querySelectorAll<HTMLButtonElement>("dialog button")].find((each) =>

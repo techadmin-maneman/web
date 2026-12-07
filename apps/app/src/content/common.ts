@@ -7,6 +7,7 @@ import { indiaTimeOf } from "@maneman/web-kit/dates";
 import { WHATSAPP_NUMBER } from "@maneman/web-kit/whatsapp";
 import { timeRange, UNBROKEN } from "@rules/lib/time-range.ts";
 import { notYetOpenLines } from "./refer.ts";
+import { keptWhole } from "@maneman/web-kit/kept-whole";
 
 export const app = {
   /** Last in the browser's title, after the screen's own name: "Visits · Mane Man". */
@@ -108,7 +109,8 @@ export const arrivalHours = (visit: { readonly starts_at: string; readonly arriv
 type WindowLabel = keyof typeof WINDOW_NAMES;
 
 /** "Afternoon, 12–4 pm", as a visit's card gives its window. */
-export const windowText = (label: WindowLabel, hours: Hours) => `${WINDOW_NAMES[label]}, ${windowHours(hours)}`;
+export const windowText = (label: WindowLabel, hours: Hours) =>
+  keptWhole(`${WINDOW_NAMES[label]}, ${windowHours(hours)}`);
 
 /** A visit to come, offered to the client's own calendar. */
 export const calendar = {
@@ -139,7 +141,7 @@ export const ONE_VISIT = "Consultation and fit";
 export const visitLength = lengthWords;
 
 /** A price in a sentence, GST in it, as the pay step's late fee says it: "costs Rs. 1,180 including GST". */
-export const withGst = (amount: string) => `${amount} including GST`;
+export const withGst = (amount: string) => keptWhole(`${amount} including GST`);
 
 /** Beneath a price that stands as a figure of its own, saying GST is in it. */
 export const includingGst = "Including GST";
@@ -148,7 +150,7 @@ export const includingGst = "Including GST";
 export const pricesIncludeGst = "Prices include GST.";
 
 /** A price's GST, beneath the amount charged once GST applies: "Rs. 1,000 + Rs. 180 GST". */
-export const gstSplit = (exGst: string, gst: string) => `${exGst} + ${gst} GST`;
+export const gstSplit = (exGst: string, gst: string) => keptWhole(`${exGst} + ${gst} GST`);
 
 /**
  * While self-serve booking is off, booking, rescheduling and notes open WhatsApp to ops with a message ready
@@ -210,7 +212,7 @@ export const shell = {
   /** The tab bar, as a screen reader names it. */
   tabsLabel: "Main",
   /** The bell, read out with how many alerts are new. */
-  alerts: (unread: number) => (unread > 0 ? `Notifications, ${String(unread)} unread` : "Notifications"),
+  alerts: (unread: number) => keptWhole(unread > 0 ? `Notifications, ${String(unread)} unread` : "Notifications"),
 } as const;
 
 /** The states screen: loading, offline and error. */

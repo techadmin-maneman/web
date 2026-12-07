@@ -7,7 +7,7 @@ import { EmptyState } from "@maneman/ui/EmptyState";
 import { Toast } from "@maneman/ui/Toast";
 import { PageActions } from "../frame/PageHead.tsx";
 import { Panel } from "@maneman/ui/Panel";
-import { Table, TableScroll } from "@maneman/ui/Table";
+import { columnWidth, Table, TableScroll } from "@maneman/ui/Table";
 import { TextButton } from "@maneman/ui/TextLink";
 import { classes } from "@maneman/ui/classes";
 import { useState } from "react";
@@ -20,10 +20,25 @@ import { AddGrade, GradeRecord } from "./PayForms.tsx";
 import { rateLines } from "./pay-rates.ts";
 import shared from "./technician-pay.module.css";
 import styles from "./pay-rates.module.css";
+import { NoValue } from "@maneman/ui/NoValue";
 
 const copy = technicianPay.rates;
 
 type Grade = TechnicianPay["grades"][number];
+
+/** A cell's rate now, each to come on a line beneath it; NoValue where it pays none and none is to come. */
+function RateLines({ lines }: { lines: readonly string[] }) {
+  if (lines.length === 0) return <NoValue />;
+  return lines.map((line, index) =>
+    index === 0 ? (
+      line
+    ) : (
+      <span key={line} className={styles.later}>
+        {line}
+      </span>
+    ),
+  );
+}
 
 function GradeRow(props: { pay: TechnicianPay; city: string | null; grade: Grade; onOpen: () => void }) {
   const { pay, grade, city } = props;
@@ -37,15 +52,7 @@ function GradeRow(props: { pay: TechnicianPay; city: string | null; grade: Grade
       <td className={shared.figure}>{grade.technicians}</td>
       {pay.kinds.map((kind) => (
         <td key={kind} className={shared.figure}>
-          {rateLines(pay, { grade: grade.id, kind, city }).map((line, index) =>
-            index === 0 ? (
-              line
-            ) : (
-              <span key={line} className={styles.later}>
-                {line}
-              </span>
-            ),
-          )}
+          <RateLines lines={rateLines(pay, { grade: grade.id, kind, city })} />
         </td>
       ))}
     </tr>
@@ -60,11 +67,11 @@ function RatesTable(props: { pay: TechnicianPay; city: string | null; onOpen: (i
         <thead>
           <tr>
             <th scope="col">{copy.grade}</th>
-            <th scope="col" className={shared.figure}>
+            <th scope="col" className={classes(shared.figure, columnWidth("count"))}>
               {copy.technicians}
             </th>
             {pay.kinds.map((kind) => (
-              <th key={kind} scope="col" className={shared.figure}>
+              <th key={kind} scope="col" className={classes(shared.figure, columnWidth("amount"))}>
                 {technicianPay.kinds[kind]}
               </th>
             ))}

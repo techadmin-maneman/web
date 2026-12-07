@@ -468,7 +468,7 @@
     "surface": "site",
     "group": "Home",
     "where": "norwood",
-    "text": "Stages III to VII · we fit all five",
+    "text": "Stages III to VII · We fit all five",
     "reviewed": false
   },
   {
@@ -596,7 +596,7 @@
     "surface": "site",
     "group": "Home",
     "where": "norwood",
-    "text": "From these to this in 90 minutes.",
+    "text": "From these to this in 90 minutes.",
     "reviewed": false
   },
   {
@@ -692,7 +692,7 @@
     "surface": "site",
     "group": "Home",
     "where": "comparison",
-    "text": "Rs. 1.2–3 lakh, very often repeated",
+    "text": "Rs. 1.2–3 lakh, very often repeated",
     "reviewed": false
   },
   {
@@ -700,7 +700,7 @@
     "surface": "site",
     "group": "Home",
     "where": "comparison",
-    "text": "Rs. 20,000–50,000 a year, for life",
+    "text": "Rs. 20,000–50,000 a year, for life",
     "reviewed": false
   },
   {
@@ -724,7 +724,7 @@
     "surface": "site",
     "group": "Home",
     "where": "comparison",
-    "text": "9–12 months",
+    "text": "9–12 months",
     "reviewed": true
   },
   {
@@ -732,7 +732,7 @@
     "surface": "site",
     "group": "Home",
     "where": "comparison",
-    "text": "6–9 months",
+    "text": "6–9 months",
     "reviewed": false
   },
   {
@@ -828,7 +828,7 @@
     "surface": "site",
     "group": "Home",
     "where": "comparison",
-    "text": "A service visit every 2 to 4 weeks",
+    "text": "A service visit every 2 to 4 weeks",
     "reviewed": false
   },
   {
@@ -900,7 +900,7 @@
     "surface": "site",
     "group": "Home",
     "where": "discretionBand",
-    "text": "90 minutes at your own table, and nobody else need ever know.",
+    "text": "90 minutes at your own table, and nobody else need ever know.",
     "reviewed": false
   },
   {
@@ -932,7 +932,7 @@
     "surface": "site",
     "group": "Home",
     "where": "howItWorks",
-    "text": "60 minutes · free",
+    "text": "60 minutes · free",
     "reviewed": false
   },
   {
@@ -956,7 +956,7 @@
     "surface": "site",
     "group": "Home",
     "where": "howItWorks",
-    "text": "90 minutes · at your home",
+    "text": "90 minutes · at your home",
     "reviewed": false
   },
   {
@@ -980,7 +980,7 @@
     "surface": "site",
     "group": "Home",
     "where": "howItWorks",
-    "text": "60 minutes · at your home",
+    "text": "60 minutes · at your home",
     "reviewed": false
   },
   {
@@ -1236,7 +1236,7 @@
     "surface": "site",
     "group": "Home",
     "where": "range",
-    "text": "8 months",
+    "text": "8 months",
     "reviewed": false
   },
   {
@@ -1244,7 +1244,7 @@
     "surface": "site",
     "group": "Home",
     "where": "range",
-    "text": "6 months",
+    "text": "6 months",
     "reviewed": false
   },
   {
@@ -1252,7 +1252,7 @@
     "surface": "site",
     "group": "Home",
     "where": "range",
-    "text": "6 months",
+    "text": "6 months",
     "reviewed": false
   },
   {
@@ -1260,7 +1260,7 @@
     "surface": "site",
     "group": "Home",
     "where": "range",
-    "text": "4 months",
+    "text": "4 months",
     "reviewed": false
   },
   {
@@ -1316,7 +1316,7 @@
     "surface": "site",
     "group": "Home",
     "where": "guarantee",
-    "text": "If the fit isn’t right, tell us within 14 days. We’ll refit it free or refund you in full.",
+    "text": "If the fit isn’t right, tell us within 14 days. We’ll refit it free or refund you in full.",
     "reviewed": true
   },
   {
@@ -1396,7 +1396,7 @@
     "surface": "site",
     "group": "Home",
     "where": "faq",
-    "text": "The technician lifts the hair system, cleans the adhesive off the base and your scalp, checks the knots, re-bonds it and trims the hair to match your own growth. About 60 minutes, at your home.",
+    "text": "The technician lifts the hair system, cleans the adhesive off the base and your scalp, checks the knots, re-bonds it and trims the hair to match your own growth. About 60 minutes, at your home.",
     "reviewed": false
   },
   {
@@ -1460,7 +1460,7 @@
     "surface": "site",
     "group": "Home",
     "where": "faq",
-    "text": "Say so before it’s fitted and you pay nothing. Once it’s fitted: if the fit isn’t right, tell us within 14 days. We’ll refit it free or refund you in full.",
+    "text": "Say so before it’s fitted and you pay nothing. Once it’s fitted: if the fit isn’t right, tell us within 14 days. We’ll refit it free or refund you in full.",
     "reviewed": true
   },
   {
@@ -1516,7 +1516,7 @@
     "surface": "site",
     "group": "Home",
     "where": "closing",
-    "text": "The consultation takes 60 minutes and costs nothing.",
+    "text": "The consultation takes 60 minutes and costs nothing.",
     "reviewed": false
   },
   {
@@ -1556,7 +1556,7 @@
     "surface": "site",
     "group": "Book",
     "where": "booking",
-    "text": "In just 60 minutes, a specialist measures, colour-matches and custom-maps your hairline at your home, completely free. And you get to see a demo of how your hairline would look with the right system in place.",
+    "text": "In just 60 minutes, a specialist measures, colour-matches and custom-maps your hairline at your home, completely free. And you get to see a demo of how your hairline would look with the right system in place.",
     "reviewed": false
   },
   {
@@ -1572,7 +1572,7 @@
     "surface": "site",
     "group": "Book",
     "where": "booking",
-    "text": "60 minutes at your home, completely free.",
+    "text": "60 minutes at your home, completely free.",
     "reviewed": false
   },
   {
@@ -2604,7 +2604,7 @@
     "surface": "site",
     "group": "Try-on",
     "where": "tryOn",
-    "text": "We delete it after 14 days.",
+    "text": "We delete it after 14 days.",
     "reviewed": true
   },
   {
@@ -2644,7 +2644,7 @@
     "surface": "site",
     "group": "Try-on",
     "where": "tryOn",
-    "text": "We sent it to the WhatsApp number you gave. One look every 30 days.",
+    "text": "We sent it to the WhatsApp number you gave. One look every 30 days.",
     "reviewed": true
   },
   {
@@ -2940,7 +2940,7 @@
     "surface": "site",
     "group": "Try-on",
     "where": "numberCode",
-    "text": "Enter the 6 digits from WhatsApp.",
+    "text": "Enter the 6 digits from WhatsApp.",
     "reviewed": true
   },
   {
@@ -3476,7 +3476,7 @@
     "surface": "site",
     "group": "Guides",
     "where": "guides",
-    "text": "Skin: a clear polyurethane film, 0.08 to 0.10 mm thin. No mesh to see, so the hair seems to grow straight from the scalp.",
+    "text": "Skin: a clear polyurethane film, 0.08 to 0.10 mm thin. No mesh to see, so the hair seems to grow straight from the scalp.",
     "reviewed": false
   },
   {
@@ -3676,7 +3676,7 @@
     "surface": "site",
     "group": "Guides",
     "where": "guides",
-    "text": "Ultra-thin skin, 0.03 mm: the most invisible base made, and it lasts about a month.",
+    "text": "Ultra-thin skin, 0.03 mm: the most invisible base made, and it lasts about a month.",
     "reviewed": false
   },
   {
@@ -3860,7 +3860,7 @@
     "surface": "site",
     "group": "Guides",
     "where": "guides",
-    "text": "About once a month, your technician comes back to lift the hair system, clean the base and your scalp, bond it again and refresh the cut. It takes 60 minutes, and keeps it looking like the day it was fitted.",
+    "text": "About once a month, your technician comes back to lift the hair system, clean the base and your scalp, bond it again and refresh the cut. It takes 60 minutes, and keeps it looking like the day it was fitted.",
     "reviewed": false
   },
   {
@@ -4308,7 +4308,7 @@
     "surface": "site",
     "group": "Invite page",
     "where": "rewardWords",
-    "text": "More than 12 months old. The consultation is still free.",
+    "text": "More than 12 months old. The consultation is still free.",
     "reviewed": true
   },
   {
@@ -4316,7 +4316,7 @@
     "surface": "site",
     "group": "Invite page",
     "where": "rewardWords",
-    "text": "More than 12 months old. The consultation is still free; the {visits} does not apply.",
+    "text": "More than 12 months old. The consultation is still free; the {visits} does not apply.",
     "reviewed": true
   },
   {
@@ -4324,7 +4324,7 @@
     "surface": "site",
     "group": "Invite page",
     "where": "rewardWords",
-    "text": "More than 12 months old. The consultation is still free; the {visits} do not apply.",
+    "text": "More than 12 months old. The consultation is still free; the {visits} do not apply.",
     "reviewed": true
   },
   {
@@ -4412,7 +4412,7 @@
     "surface": "site",
     "group": "Invite page",
     "where": "referral",
-    "text": "60 minutes. Completely confidential.",
+    "text": "60 minutes. Completely confidential.",
     "reviewed": false
   },
   {
@@ -4436,7 +4436,7 @@
     "surface": "site",
     "group": "Invite page",
     "where": "referral",
-    "text": "90 minutes. Real-time transformation. Be the Main Man, again!",
+    "text": "90 minutes. Real-time transformation. Be the Main Man, again!",
     "reviewed": false
   },
   {
@@ -4604,7 +4604,7 @@
     "surface": "site",
     "group": "Invite page",
     "where": "referral",
-    "text": "60 minutes, and free. Or have your fit in the same visit.",
+    "text": "60 minutes, and free. Or have your fit in the same visit.",
     "reviewed": false
   },
   {
@@ -4716,7 +4716,7 @@
     "surface": "site",
     "group": "Invite page",
     "where": "referral",
-    "text": "Consultation · 60 minutes",
+    "text": "Consultation · 60 minutes",
     "reviewed": false
   },
   {
@@ -5060,7 +5060,7 @@
     "surface": "site",
     "group": "Invite page",
     "where": "referral",
-    "text": "{name}’s invite stays valid for 12 months after we launch there. {name} is told when you are fitted.",
+    "text": "{name}’s invite stays valid for 12 months after we launch there. {name} is told when you are fitted.",
     "reviewed": true
   },
   {
@@ -5068,7 +5068,7 @@
     "surface": "site",
     "group": "Invite page",
     "where": "referral",
-    "text": "The invite stays valid for 12 months after we launch there. Whoever invited you is told when you are fitted.",
+    "text": "The invite stays valid for 12 months after we launch there. Whoever invited you is told when you are fitted.",
     "reviewed": true
   },
   {
@@ -5076,7 +5076,7 @@
     "surface": "site",
     "group": "Invite page",
     "where": "referral",
-    "text": "You have an invite. It stays valid for 12 months after we launch there. Whoever invited you is told when you are fitted.",
+    "text": "You have an invite. It stays valid for 12 months after we launch there. Whoever invited you is told when you are fitted.",
     "reviewed": true
   },
   {
@@ -5172,7 +5172,7 @@
     "surface": "site",
     "group": "Invite page",
     "where": "referral",
-    "text": "Privacy Notice",
+    "text": "Privacy Policy",
     "reviewed": false
   },
   {
@@ -5260,7 +5260,7 @@
     "surface": "site",
     "group": "Invite page",
     "where": "referral",
-    "text": "60 minutes at home, and free. Fitted the same day if your hair system is in the technician’s kit.",
+    "text": "60 minutes at home, and free. Fitted the same day if your hair system is in the technician’s kit.",
     "reviewed": false
   },
   {
@@ -5556,7 +5556,7 @@
     "surface": "site",
     "group": "Invite page",
     "where": "referral",
-    "text": "{name}’s invite holds for 12 months from when we start coming to {pincode}.",
+    "text": "{name}’s invite holds for 12 months from when we start coming to {pincode}.",
     "reviewed": true
   },
   {
@@ -5564,7 +5564,7 @@
     "surface": "site",
     "group": "Invite page",
     "where": "referral",
-    "text": "The invite holds for 12 months from when we start coming to {pincode}.",
+    "text": "The invite holds for 12 months from when we start coming to {pincode}.",
     "reviewed": true
   },
   {
@@ -5732,7 +5732,7 @@
     "surface": "site",
     "group": "Every page",
     "where": "visitLength",
-    "text": "60 minutes",
+    "text": "60 minutes",
     "reviewed": false
   },
   {
@@ -5740,7 +5740,7 @@
     "surface": "site",
     "group": "Every page",
     "where": "visitLength",
-    "text": "60 minutes",
+    "text": "60 minutes",
     "reviewed": false
   },
   {
@@ -5748,7 +5748,7 @@
     "surface": "site",
     "group": "Every page",
     "where": "visitLength",
-    "text": "90 minutes",
+    "text": "90 minutes",
     "reviewed": false
   },
   {

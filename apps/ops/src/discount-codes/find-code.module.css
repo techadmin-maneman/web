@@ -1,7 +1,9 @@
 /* What ./FindCode.tsx alone draws; what it shares is in ./discount-codes.module.css. */
 
+/* Show latest goes under the box where the two do not fit side by side. */
 .find {
   display: flex;
+  flex-wrap: wrap;
   align-items: end;
   gap: var(--sp-8);
 }

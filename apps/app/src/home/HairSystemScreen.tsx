@@ -66,7 +66,7 @@ function fittings(past: readonly VisitSummary[], today: string): TimelineItem[] 
       ),
       who: visit.service ?? visitName(visit.type),
       text: (
-        <AppLink className={textLinkLook({ inline: true })} to={`/visits/${visit.id}`}>
+        <AppLink className={textLinkLook()} to={`/visits/${visit.id}`}>
           {hairSystems.fittingVisit}
         </AppLink>
       ),

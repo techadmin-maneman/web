@@ -109,7 +109,7 @@ export async function appBooking(sim: Sim, wave: string, client: Client): Promis
       await page.getByRole("navigation").getByRole("link", { name: appCopy.titles.visits }).click();
       await page.getByRole("button", { name: appCopy.home.next.book }).click();
       const when = page.getByRole("dialog", { name: appCopy.booking.when.title });
-      await expect(when.getByText(/^Step 1 of \d$/)).toBeAttached({ timeout: 15_000 });
+      await expect(when.getByText(/^Step 1\sof \d$/)).toBeAttached({ timeout: 15_000 });
       await when.locator('input[name="booking-date"]:enabled').nth(1).click();
       await when.locator('input[name="booking-time"]:enabled').first().click();
       const held = page.waitForResponse(

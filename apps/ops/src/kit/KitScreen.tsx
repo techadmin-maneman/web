@@ -29,7 +29,7 @@ import { MobileInput } from "@maneman/ui/MobileInput";
 import { Panel } from "@maneman/ui/Panel";
 import { Failed, Loading } from "@maneman/ui/States";
 import { Switch } from "@maneman/ui/Switch";
-import { SortButton, Table } from "@maneman/ui/Table";
+import { columnWidth, SortButton, Table } from "@maneman/ui/Table";
 import { TabButton, Tabs } from "@maneman/ui/Tabs";
 import { TextButton, TextLink } from "@maneman/ui/TextLink";
 import { ToggleButton } from "@maneman/ui/ToggleButton";
@@ -338,7 +338,9 @@ function Frames() {
                       {words.column}
                     </SortButton>
                   </th>
-                  <th scope="col">{words.figure}</th>
+                  <th scope="col" className={columnWidth("count")}>
+                    {words.figure}
+                  </th>
                 </tr>
               </thead>
               <tbody>

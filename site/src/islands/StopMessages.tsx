@@ -4,6 +4,7 @@
 import { messageLook } from "@maneman/ui/InlineMessage";
 import { TextLink } from "@maneman/ui/TextLink";
 import { Button } from "@maneman/ui/Button";
+import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { whatsappChat } from "@maneman/web-kit/whatsapp";
 import { Fragment } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
@@ -44,7 +45,7 @@ function WithNumber(props: { text: string }) {
         <Fragment key={index}>
           {index > 0 && (
             <TextLink href={whatsappChat(whatsapp.number)} tone="strong" inline>
-              {whatsapp.display}
+              {keptWhole(whatsapp.display)}
             </TextLink>
           )}
           {part}

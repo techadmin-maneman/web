@@ -113,10 +113,18 @@
     color: var(--nav-label);
   }
 
+  /* With its menu open, on the chosen entry's ground, in the colour the counts take there. */
+  :where([aria-expanded="true"]) .personDetail {
+    color: var(--nav-count-text);
+  }
+
+  /* Its line in the middle of the row, the name and the count on one baseline along it, the icon at the line's middle. */
   .item {
     position: relative;
     display: flex;
-    align-items: center;
+    flex-wrap: wrap;
+    align-content: center;
+    align-items: baseline;
     gap: var(--sp-12);
     width: 100%;
     min-height: var(--sp-36);
@@ -143,6 +151,7 @@
 
   .icon {
     flex-shrink: 0;
+    align-self: center;
   }
 
   .folds {
@@ -238,6 +247,12 @@
     .nav[data-folded="true"] .item {
       justify-content: center;
       padding: 0;
+    }
+
+    /* The initials alone, on the icons' line down the middle. */
+    .nav[data-folded="true"] .account > button {
+      justify-content: center;
+      padding-inline: 0;
     }
 
     .nav[data-folded="true"] .sub {

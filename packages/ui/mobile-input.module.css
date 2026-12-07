@@ -3,9 +3,10 @@
 @layer base, ui;
 
 @layer ui {
+  /* As tall as the app's other boxes beside it. */
   .field {
     display: flex;
-    height: var(--btn-lg);
+    height: var(--field-height);
   }
 
   .onPaper {
@@ -27,9 +28,10 @@
     border-color: var(--error-on-ink);
   }
 
+  /* Its ring inside its edge, over the edge, as a text box's (./field.module.css). */
   .field:focus-within {
     outline: var(--focus-width) solid var(--focus-colour);
-    outline-offset: var(--focus-offset);
+    outline-offset: var(--focus-inset);
   }
 
   .prefix {

@@ -35,6 +35,7 @@ import { LinkStateCell, StateCell } from "./PaymentState.tsx";
 import { Refusal } from "@maneman/ui/Refusal";
 import { clientsApi } from "./clients-api.ts";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
+import { WholeWords } from "@maneman/ui/WholeWords";
 
 type Credits = ClientRecord["credits"];
 type Reason = CreditAdjustment["reason"];
@@ -72,7 +73,11 @@ function MethodCell({ entry }: { entry: ClientPayment }) {
 
 function CodeLine({ entry }: { entry: ClientPayment }) {
   const code = codeOf(entry);
-  return code === null ? null : <span className={styles.closedLine}>{code}</span>;
+  return code === null ? null : (
+    <span className={styles.closedLine}>
+      <WholeWords text={code} />
+    </span>
+  );
 }
 
 /** What they have paid, less what was refunded, in paise. */

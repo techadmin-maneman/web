@@ -2,11 +2,12 @@
 // Counts page reads it, loaded when it opens.
 
 import { changed, FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
+import { keptWhole } from "@maneman/web-kit/kept-whole";
 
 export const counts = {
   title: "Counts",
   /** Beside the title: how many are still to count, sign off or count again. */
-  due: (count: number) => `${String(count)} due`,
+  due: (count: number) => keptWhole(`${String(count)} due`),
   tasks: "To count",
   none: "Nothing to count today.",
   columns: ["Place", "What", "Due", "Status"] as const,
@@ -25,29 +26,31 @@ export const counts = {
   /** The rows' actions column, named for a screen reader. */
   next: "Next step",
   /** "Imran Qureshi · Weekly" */
-  heading: (place: string, countClass: string) => `${place} · ${countClass}`,
+  heading: (place: string, countClass: string) => keptWhole(`${place} · ${countClass}`),
   countNote: "Count every item on the shelf, whatever the system says.",
   /** A count not done by its day: "Mon 23 Aug 2026 · overdue". */
-  overdue: (date: string) => `${date} · overdue`,
+  overdue: (date: string) => keptWhole(`${date} · overdue`),
   recountNote: "These didn’t match: a figure differed or a label wasn’t scanned. Count them again.",
   counted: (name: string) => `Count of ${name}`,
   /** A hair system held under labels: each one scanned, and any with no label counted beside them. */
-  scanEach: (name: string) => `Scan every ${name} here.`,
-  unlabelled: (name: string) => `${name} with no label`,
+  scanEach: (name: string) => keptWhole(`Scan every ${name} here.`),
+  unlabelled: (name: string) => keptWhole(`${name} with no label`),
   /** "Not held here: MM-ESS-0000041-R. Look into it." */
   notHeld: (labels: readonly string[]) =>
-    `Not held here: ${labels.join(", ")}. Look into ${labels.length === 1 ? "it" : "them"}.`,
+    keptWhole(`Not held here: ${labels.join(", ")}. Look into ${labels.length === 1 ? "it" : "them"}.`),
   /** At sign-off: what signing off does to the pieces whose labels went unscanned. */
   notScanned: (labels: readonly string[]) =>
-    `Not scanned: ${labels.join(", ")}. Signing off marks ${labels.length === 1 ? "it" : "them"} missing; scan ${labels.length === 1 ? "it" : "them"} on a recount if ${labels.length === 1 ? "it is" : "they are"} there.`,
+    keptWhole(
+      `Not scanned: ${labels.join(", ")}. Signing off marks ${labels.length === 1 ? "it" : "them"} missing; scan ${labels.length === 1 ? "it" : "them"} on a recount if ${labels.length === 1 ? "it is" : "they are"} there.`,
+    ),
   saveCount: "Save count",
   /** A task whose place has since run out of what it counts. */
   nothingHere: "Nothing of this is held here now.",
   closeEmpty: "Close as counted",
   saveRecount: "Save recount",
-  countSaid: (waiting: number) => (waiting === 0 ? "Counted." : `Counted. ${String(waiting)} to count again.`),
+  countSaid: (waiting: number) => keptWhole(waiting === 0 ? "Counted." : `Counted. ${String(waiting)} to count again.`),
   recountSaid: (waiting: number) =>
-    waiting === 0 ? "Counted again. All settled." : `Counted again. ${String(waiting)} wait for sign-off.`,
+    keptWhole(waiting === 0 ? "Counted again. All settled." : `Counted again. ${String(waiting)} wait for sign-off.`),
   differencesColumns: ["Item", "Held", "Counted", "Recounted"],
   why: "Why it differs",
   signOff: "Sign off",
@@ -57,7 +60,7 @@ export const counts = {
   classesTitle: "Count classes",
   change: "Change",
   /** "Default (weekly)" */
-  ownClass: (countClass: string) => `Default (${countClass.toLowerCase()})`,
+  ownClass: (countClass: string) => keptWhole(`Default (${countClass.toLowerCase()})`),
   classSaid: "Class saved.",
   /** The page's action, and the drawer it opens. */
   startTitle: "Start a count",

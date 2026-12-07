@@ -5,7 +5,8 @@
 export function saveFile(name: string, text: string, type: "text/csv" | "image/svg+xml"): void {
   const link = document.createElement("a");
   link.href = URL.createObjectURL(new Blob([text], { type }));
-  link.download = name;
+  // A name from the console's words, with plain spaces where a screen keeps them whole.
+  link.download = name.replaceAll(" ", " ");
   link.click();
   // Released once the click has been handled: released at once, some browsers cancel the download.
   setTimeout(() => {
@@ -30,7 +31,8 @@ export async function saveSvgAsPng(name: string, svg: string, size: number): Pro
     if (png === null) return;
     const link = document.createElement("a");
     link.href = URL.createObjectURL(png);
-    link.download = name;
+    // A name from the console's words, with plain spaces where a screen keeps them whole.
+    link.download = name.replaceAll(" ", " ");
     link.click();
     setTimeout(() => {
       URL.revokeObjectURL(link.href);

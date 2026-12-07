@@ -3,7 +3,7 @@
 // at its foot, and the way to fold it to its icons, kept in this browser. On a phone the tab bar stands in for it
 // (./PhoneTabs.tsx).
 
-import { GLYPHS, TAB_ICONS } from "@maneman/brand/icons";
+import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { classes } from "@maneman/ui/classes";
 import { Mark, Wordmark } from "@maneman/ui/Mark";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
@@ -37,19 +37,19 @@ import { apiNow } from "@maneman/web-kit/clock";
 /** The navigation's id, which the narrow window's Menu button names. */
 export const NAV_ID = "console-nav";
 
-/** The navigation's icon for each entry, which the phone's tab bar and More draw too. */
+/** The navigation's icon for each entry, which the phone's tab bar and More draw too: Lucide's, as the actions are. */
 export const NAV_ICONS: Readonly<Record<NavKey, string>> = {
-  today: TAB_ICONS.home,
-  tasks: GLYPHS.tasks,
-  dispatch: GLYPHS.board,
-  clients: GLYPHS.person,
-  messages: GLYPHS.bubble,
-  technicians: GLYPHS.people,
-  inventory: GLYPHS.box,
-  requests: GLYPHS.tray,
-  money: TAB_ICONS.payments,
-  growth: GLYPHS.rise,
-  reports: GLYPHS.bars,
+  today: ACTION_ICONS.house,
+  tasks: ACTION_ICONS.listChecks,
+  dispatch: ACTION_ICONS.squareKanban,
+  clients: ACTION_ICONS.user,
+  messages: ACTION_ICONS.messageCircle,
+  technicians: ACTION_ICONS.users,
+  inventory: ACTION_ICONS.package,
+  requests: ACTION_ICONS.inbox,
+  money: ACTION_ICONS.indianRupee,
+  growth: ACTION_ICONS.trendingUp,
+  reports: ACTION_ICONS.chartColumn,
 };
 
 const NOTHING_WAITING: ReadonlyMap<SectionPath, Waiting> = new Map();
@@ -167,7 +167,7 @@ export function Navigation({ route, open, className }: { route: Route; open: boo
       foot={
         <>
           <NavButton
-            icon={GLYPHS.fold}
+            icon={ACTION_ICONS.panelLeft}
             name={folded ? shell.unfold : shell.fold}
             expanded={!folded}
             controls={NAV_ID}
@@ -189,7 +189,7 @@ export function Navigation({ route, open, className }: { route: Route; open: boo
             {settings && (
               <NavItem
                 to={settingsPath(setting)}
-                icon={GLYPHS.sliders}
+                icon={ACTION_ICONS.slidersHorizontal}
                 name={shell.settings}
                 current={route.page === "settings"}
               >

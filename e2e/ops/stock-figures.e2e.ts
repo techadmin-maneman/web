@@ -97,7 +97,7 @@ test("reads each item's reorder level for the kind of place, and Enough above it
       .nth(column);
   await expect(cell("Tape strips", 1)).toHaveText(stock.held(50, "strip"));
   await expect(cell("Tape strips", 2)).toHaveText(stock.enough);
-  await expect(cell("Solvent", 1)).toHaveText(stock.noLevel);
+  await expect(cell("Solvent", 1)).toHaveText("—None");
   await page.getByLabel(stock.totalsBy).selectOption(`place:${IMRAN}`);
   await expect(cell("Tape strips", 1)).toHaveText(stock.held(5, "strip"));
   await expect(cell("Solvent", 1)).toHaveText(stock.held(50, "ml"));

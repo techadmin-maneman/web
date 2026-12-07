@@ -1,10 +1,15 @@
 /* What ./ProfileFields.tsx alone draws; what it shares is in ./steps.module.css. */
 
-/* Short choices, a stage or a colour code, sit side by side, each as wide as its words, and wrap; filled when chosen. */
+/* Short choices, a stage or a colour code, sit side by side, each as wide as its words, and wrap; filled when chosen.
+   None is narrower than a thumb's tap, so a stage's numeral alone still takes one. */
 .chips {
   display: flex;
   flex-wrap: wrap;
   gap: var(--sp-8);
+}
+
+.chips > * {
+  min-width: var(--tap);
 }
 /* The head's four figures and the base's two, two to a row. */
 

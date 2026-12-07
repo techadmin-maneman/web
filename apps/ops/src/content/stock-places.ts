@@ -2,6 +2,7 @@
 // ours. Only the panel reads it, and it loads only for national managers.
 
 import { changed, FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
+import { keptWhole } from "@maneman/web-kit/kept-whole";
 
 export const stockPlaces = {
   title: "Places",
@@ -11,7 +12,7 @@ export const stockPlaces = {
   kinds: { warehouse: "Warehouse", hub: "Hub", stockroom: "Stockroom", kit: "Technician kit" },
   closed: "Closed",
   /** A row's name, read as what pressing it does. */
-  open: (name: string) => `Open ${name}`,
+  open: (name: string) => keptWhole(`Open ${name}`),
   add: {
     title: "Add a place",
     kind: "Kind",
@@ -28,8 +29,8 @@ export const stockPlaces = {
   },
   closing: {
     open: "Close place",
-    label: (name: string) => `Close ${name}`,
-    warning: (name: string) => `Close ${name}? Nothing can be sent to it until it opens again.`,
+    label: (name: string) => keptWhole(`Close ${name}`),
+    warning: (name: string) => keptWhole(`Close ${name}? Nothing can be sent to it until it opens again.`),
     confirm: "Close",
     sending: "Closing…",
   },

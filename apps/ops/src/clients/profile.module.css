@@ -58,6 +58,11 @@
   border-bottom: var(--hairline) solid var(--ui-line);
 }
 
+/* Rules between the versions; the section's edge closes the last. */
+.version:last-child {
+  border-bottom: 0;
+}
+
 .error {
   margin: 0;
 }

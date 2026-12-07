@@ -2,6 +2,7 @@
 
 import { freeServiceVisits, freeVisitsTile } from "./home.ts";
 import { SERVICE_AREA } from "@maneman/web-kit/service-area";
+import { keptWhole } from "@maneman/web-kit/kept-whole";
 
 /** What a referral earns each side, as ops set it in the console (docs/decisions/0107-referral-rewards-in-the-console.md). */
 interface Reward {
@@ -69,11 +70,11 @@ export const refer = {
   promise: promiseOf,
   /** The card's two figures: the free service visits left, and how many invites have earned. */
   left: "Free service visits left",
-  leftUseBy: (date: string) => `Free service visits left · use by ${date}`,
+  leftUseBy: (date: string) => keptWhole(`Free service visits left · use by ${date}`),
   earned: "Earned so far",
   fittedTitle: "Friends fitted",
   /** "+3 visits". */
-  plusVisits: (visits: number) => (visits === 1 ? "+1 visit" : `+${String(visits)} visits`),
+  plusVisits: (visits: number) => keptWhole(visits === 1 ? "+1 visit" : `+${String(visits)} visits`),
   /** Refer's credit tile, as Home's. */
   credit: freeVisitsTile,
   // The credits of the invite a client came with, while ops review them.
@@ -126,7 +127,7 @@ export const refer = {
   preview: {
     title: "Preview · what your friend sees",
     heading: (name: string | null) =>
-      name === null ? "You have a Mane Man invite" : `${name} sent you a Mane Man invite`,
+      keptWhole(name === null ? "You have a Mane Man invite" : `${name} sent you a Mane Man invite`),
     body: (reward: Reward | null) => {
       const friend = reward?.friend_visits ?? 0;
       if (friend === 0) return `Home-fitted hair systems across ${SERVICE_AREA}.`;
@@ -160,8 +161,8 @@ export const refer = {
     remaining: "remaining",
     // A friend fitted before the grant kept first names, and erased since; never the erasure's word.
     unnamed: "A friend",
-    when: (month: string) => `Fitted ${month}`,
-    each: (visits: number) => (visits === 1 ? "1 visit earned" : `${String(visits)} visits earned`),
+    when: (month: string) => keptWhole(`Fitted ${month}`),
+    each: (visits: number) => keptWhole(visits === 1 ? "1 visit earned" : `${String(visits)} visits earned`),
     only: "Friends show here once they’re fitted.",
     none: "Nobody you have referred has been fitted yet.",
     back: "Back to refer",

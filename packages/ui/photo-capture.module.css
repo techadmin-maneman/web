@@ -97,17 +97,23 @@
     pointer-events: none;
   }
 
-  /* One line over the view, on the scrim so it reads over any picture. */
+  /*
+   * One line over the view, on the scrim so it reads over any picture, centred between the close button and as far
+   * from the other edge, so a longer note wraps short of the button rather than under it; its first line level with
+   * the button's middle.
+   */
   .hint {
+    --local-clear: calc(var(--sp-8) + var(--sp-2) + var(--tap) + var(--sp-8));
+
     position: absolute;
-    top: calc(var(--sp-16) + env(safe-area-inset-top));
-    left: 50%;
-    max-width: calc(100% - var(--sp-32));
-    margin: 0;
-    padding: var(--sp-8) var(--sp-16);
-    transform: translateX(-50%);
+    top: calc(var(--sp-8) + var(--sp-2) + (var(--tap) - 2 * var(--sp-8) - 1lh) / 2 + env(safe-area-inset-top));
+    left: var(--local-clear);
+    right: var(--local-clear);
+    width: fit-content;
+    margin: 0 auto;
+    padding: var(--sp-8) var(--sp-12);
     background: var(--sheet-scrim);
-    font-size: var(--fs-15);
+    font-size: var(--fs-14);
     line-height: var(--lh-145);
     text-align: center;
   }
@@ -120,18 +126,31 @@
     padding: var(--sp-20) var(--sp-20) calc(var(--sp-20) + env(safe-area-inset-bottom));
   }
 
-  /* The photograph's two answers, side by side: the other way as wide as its words, using it the rest. */
+  /*
+   * The photograph's two answers, side by side as the board draws them, each half the row unless its words need more;
+   * on a screen too narrow for both on one line, one above the other.
+   */
   .answers {
-    grid-template-columns: auto 1fr;
+    /* The board's buttons' sides, so both stand on one line from a 360 px phone up. */
+    --action-pad: var(--sp-24);
+
+    display: flex;
+    flex-wrap: wrap;
+    gap: calc(var(--sp-8) + var(--sp-2));
+    padding: calc(var(--sp-12) + var(--sp-2)) var(--sp-16) calc(var(--sp-16) + env(safe-area-inset-bottom));
+  }
+
+  .answers > :not(.agreement) {
+    flex: 1 1 0;
+    min-width: max-content;
   }
 
   /* What using the photograph agrees to, in one line above its answers. */
   .agreement {
-    grid-column: 1 / -1;
-    margin: 0;
-    font-size: var(--fs-14);
+    flex: 0 0 100%;
+    margin: 0 0 var(--sp-2);
+    font-size: var(--fs-13);
     line-height: var(--lh-145);
-    color: var(--ink-soft);
   }
 
   .close {
@@ -142,8 +161,8 @@
   /* Over the photograph, where the bar holds its answers. */
   .closeOver {
     position: absolute;
-    top: calc(var(--sp-12) + env(safe-area-inset-top));
-    left: var(--sp-12);
+    top: calc(var(--sp-8) + var(--sp-2) + env(safe-area-inset-top));
+    left: calc(var(--sp-8) + var(--sp-2));
     background: var(--sheet-scrim);
     color: var(--on-ink);
   }

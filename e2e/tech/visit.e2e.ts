@@ -26,7 +26,7 @@ test("opens the visit's plan from the job once begun: each screen done, under wa
   await expect(
     page.getByRole("heading", { level: 1, name: techCopy.visit.whoAndWhat("Rohit M.", "service visit") }),
   ).toBeVisible();
-  await expect(page.getByText(/^Started \d{1,2}(:\d{2})? [ap]m$/)).toBeVisible();
+  await expect(page.getByText(/^Started \d{1,2}(:\d{2})?\s[ap]m$/)).toBeVisible();
   await expect(page.getByText(plan.done(1, 5))).toBeVisible();
   await expect(page.getByText(/^Finish by /)).toBeVisible();
   // Each step with what it is, numbered while it waits; one done says so, and a step of tasks counts them.

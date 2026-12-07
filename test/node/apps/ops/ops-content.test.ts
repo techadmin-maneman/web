@@ -20,6 +20,7 @@ import { BOOKING_WINDOWS } from "../../../../src/config/scheduling.ts";
 import { MOVE_REASONS } from "../../../../src/policy/dispatch.ts";
 import { VISIT_TYPES } from "../../../../src/config/visit-types.ts";
 import { DENSITIES } from "../../../../src/policy/hair-profile.ts";
+import { plain } from "../../front-ends/plain-text.ts";
 
 describe("the ops console’s content", () => {
   it("previews the launch alert word for word, with the first name left as a placeholder", () => {
@@ -41,7 +42,7 @@ describe("the ops console’s content", () => {
 describe("what the DPDP queues promise", () => {
   it("counts a grievance down to the answer time the client’s app names, as /api/me gives it", () => {
     expect(grievances.queue.answerDays).toBe(GRIEVANCE_ANSWERED_WITHIN_DAYS);
-    expect(profile.data.sent(GRIEVANCE_ANSWERED_WITHIN_DAYS)).toContain(
+    expect(plain(profile.data.sent(GRIEVANCE_ANSWERED_WITHIN_DAYS))).toContain(
       `within ${String(grievances.queue.answerDays)} days`,
     );
   });
@@ -163,8 +164,8 @@ describe("the hair profile's densities", () => {
 });
 
 describe("the Book button's words", () => {
-  it("keep a time's hour and its am or pm on one line", () => {
-    expect(ops.clients.visits.book.bookAt("Thu 23 Sep", "12 pm")).toBe("Book Thu 23 Sep, 12\u00a0pm");
+  it("keep a day's parts, and a time's hour and its am or pm, on one line", () => {
+    expect(ops.clients.visits.book.bookAt("Thu 23 Sep", "12 pm")).toBe("Book Thu\u00a023\u00a0Sep, 12\u00a0pm");
   });
 });
 
@@ -187,9 +188,9 @@ describe("what a technician's kit is short of, in words", () => {
   });
 
   it("counts hair systems together, their names being a product's whole spec", () => {
-    expect(kit.shortSystems(1)).toBe("1 hair system");
-    expect(kit.shortSystems(2)).toBe("2 hair systems");
-    expect(kit.shortNotice(["14 tape strips", "1 hair system"])).toBe(
+    expect(plain(kit.shortSystems(1))).toBe("1 hair system");
+    expect(plain(kit.shortSystems(2))).toBe("2 hair systems");
+    expect(plain(kit.shortNotice(["14 tape strips", "1 hair system"]))).toBe(
       "Short for the visits already allotted: 14 tape strips; 1 hair system.",
     );
   });
@@ -201,7 +202,7 @@ describe("the stock demand panel's look ahead", () => {
     expect(demand.title(28)).toBe("Next 4 weeks");
     expect(demand.title(7)).toBe("Next week");
     expect(demand.title(10)).toBe("Next 10 days");
-    expect(demand.none(demand.title(14))).toBe("Nothing booked in the next 2 weeks uses stock.");
+    expect(plain(demand.none(demand.title(14)))).toBe("Nothing booked in the next 2 weeks uses stock.");
   });
 });
 

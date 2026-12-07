@@ -201,7 +201,6 @@ describe("a radio's second line", () => {
   it("is part of the radio's name, beneath its words", () => {
     draw(createElement(Radio, { name: "fit", label: "Yes", detail: "Ops book the fit", readOnly: true }));
     const radio = page.querySelector<HTMLInputElement>('input[type="radio"]');
-    const label = page.querySelector(`label[for="${radio?.id ?? ""}"]`);
-    expect(label?.textContent).toBe("YesOps book the fit");
+    expect(radio?.labels?.[0]?.textContent).toBe("YesOps book the fit");
   });
 });

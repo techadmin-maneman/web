@@ -15,8 +15,9 @@
   padding: 0 var(--screen-gutter);
 }
 
+/* Straight under the head's rule, so the first step stands midway between its rules as the others do. */
 .steps {
-  margin: var(--sp-8) 0 0;
+  margin: 0;
   padding: 0;
   list-style: none;
   counter-reset: step;
@@ -61,12 +62,19 @@
   color: var(--ui-text-soft);
 }
 
-/* A step's tasks under its name, lighter than the step, their rules ending at the gutter with the step's. */
+/* A step's tasks under its name, lighter than the step, their rules ending at the gutter with the step's: a rule over
+   the first too, as the prototype draws each, the name midway between it and the step's rule above. */
 .tasks {
   --row-title-text: var(--fs-15);
   --row-title-weight: var(--weight-regular);
 
-  margin: var(--sp-4) 0 calc(-1 * var(--sp-12));
+  margin: var(--sp-12) 0 0;
+  border-top: var(--hairline) solid var(--ui-line);
+}
+
+/* Its last task's rule is the step's own: no room beneath it. */
+.step:has(> .tasks) {
+  padding-bottom: 0;
 }
 
 /* "How this visit is done" (./HowDone.tsx): one line under the ink's 2 px rule, 52 px tall, the steps at its end. */
@@ -80,6 +88,11 @@
   border-top: var(--rule-strong) solid var(--ui-strong);
   color: var(--ui-strong);
   text-decoration: none;
+}
+
+/* A row as wide as the column, so its ring is drawn inside it, where the column's edge cannot cut it. */
+.howDone:focus-visible {
+  outline-offset: var(--focus-inset);
 }
 
 .howDoneTitle {

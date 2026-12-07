@@ -36,10 +36,13 @@
     border-bottom: var(--hairline) solid var(--ui-line);
   }
 
+  /* The words and the sign at the top of one track, the track centred in the row: a question that wraps keeps its
+     sign on its first line. */
   .ruledSummary {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-content: center;
+    align-items: start;
     gap: var(--sp-20);
     padding: var(--sp-24) 0;
     list-style: none;
@@ -50,8 +53,9 @@
     display: none;
   }
 
+  /* As tall as the first line, the sign drawn at its middle (the box keeps its width), at any text size. */
   .sign {
-    flex-shrink: 0;
+    height: 1lh;
     color: var(--ui-text-muted);
   }
 

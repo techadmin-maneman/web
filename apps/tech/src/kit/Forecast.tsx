@@ -112,8 +112,12 @@ export function Forecast(props: { readonly kit: Kit; readonly offline: boolean; 
           <thead>
             <tr>
               <th scope="col">{copy.item}</th>
-              <th scope="col">{copy.need}</th>
-              <th scope="col">{copy.have}</th>
+              <th scope="col" className={styles.figureHead}>
+                {copy.need}
+              </th>
+              <th scope="col" className={styles.figureHead}>
+                {copy.have}
+              </th>
               <th scope="col">{copy.status}</th>
             </tr>
           </thead>

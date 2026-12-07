@@ -35,3 +35,21 @@
   line-height: var(--lh-160);
   color: var(--status-warning);
 }
+
+/* First under the group's rule, where the group's own room is the gap. */
+.deletion:first-child {
+  margin-top: 0;
+}
+
+/* Download their data: as high as its words and pressed in a finger's height about them, so the line stands as a line
+   of words does, midway between the group's rule and Erase's. */
+.export {
+  position: relative;
+  min-height: 0;
+}
+
+.export::after {
+  content: "";
+  position: absolute;
+  inset: min(0%, calc((100% - var(--tap)) / 2)) 0;
+}

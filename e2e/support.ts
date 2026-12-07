@@ -8,6 +8,7 @@ import sharp from "sharp";
 import { gunzipSync } from "node:zlib";
 import { drawnHead, HEAD_HEIGHT, HEAD_WIDTH, type Rgb } from "../test/node/drawn-head.ts";
 import { contractErrors, type Surface } from "./contract.ts";
+import { plainSpaces } from "../packages/web-kit/kept-whole.ts";
 import { USAGE_SETTLE_MS } from "../packages/web-kit/usage.ts";
 import { USAGE_STUB_CONFIG } from "../src/config/usage.ts";
 export { randomMobile } from "./numbers.ts";
@@ -293,7 +294,7 @@ export async function analyticsEvents(page: Page): Promise<[string, Record<strin
  * tags, or the address any tag would read.
  */
 export async function expectNoPersonalData(page: Page, personal: readonly string[]): Promise<void> {
-  const sent = JSON.stringify(await analyticsCommands(page)) + page.url();
+  const sent = plainSpaces(JSON.stringify(await analyticsCommands(page)) + page.url());
   for (const value of [...personal, "blob:", "/api/result", "/api/tryon/upload"]) {
     expect(sent, `analytics carried "${value}"`).not.toContain(value);
   }
@@ -361,7 +362,8 @@ export async function expectUsage(traffic: readonly UsageCall[], names: readonly
  * alone, as a pincode among a recording's timestamps, is given as a pattern (digitsAlone).
  */
 export function expectNothingPersonalSent(traffic: readonly UsageCall[], personal: readonly (string | RegExp)[]): void {
-  const sent = traffic.map((call) => call.body).join("\n");
+  // A recording holds the page as drawn, a number's groups kept whole (keptWhole): it is searched with plain spaces.
+  const sent = plainSpaces(traffic.map((call) => call.body).join("\n"));
   // Where it was found, not the whole recording.
   const found = personal.flatMap((value) => {
     const at = typeof value === "string" ? sent.indexOf(value) : sent.search(value);

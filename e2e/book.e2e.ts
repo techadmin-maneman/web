@@ -297,6 +297,9 @@ test("a number with +91, 91, 0 or 0091 in front books its own ten digits, pasted
   await expect(
     page.getByText("Your technician arrives in those hours. Details are on WhatsApp at +91 98765 43210."),
   ).toBeVisible();
+  // "+91" stays on the number's line, and the number's groups on one line: a narrow screen never breaks inside it.
+  const said = page.getByText(/Details are on WhatsApp at/);
+  expect(await said.textContent()).toContain("+91\u00a098765\u00a043210");
   expect(leads[0]?.postDataJSON()).toMatchObject({ mobile: "9876543210" });
   expect(requests[0]?.postDataJSON()).toMatchObject({ mobile: "9876543210" });
 });
@@ -318,6 +321,10 @@ test("restates the day and window booked, says what the visit asks, and offers i
   await expect(file).toHaveAttribute("download", "mane-man-visit.ics");
   const ics = decodeURIComponent((await file.getAttribute("href"))?.split(",")[1] ?? "");
   expect(ics).toContain("DTSTART:20260925T033000Z\r\nDTEND:20260925T063000Z");
+  // A calendar wraps as it likes: what the visit asks is in plain spaces there, though the page keeps its length whole.
+  const details = google.searchParams.get("details") ?? "";
+  expect(details).toContain(referralCopy.referral.booked.ready.consultation.replaceAll("\u00a0", " "));
+  expect(details + ics).not.toContain("\u00a0");
 });
 
 test("restates a start booked as the window the technician arrives in", async ({ page }) => {
@@ -529,7 +536,7 @@ for (const [reason, consultation] of Object.entries(KNOWN)) {
     await expect(page.getByText(words.label, { exact: true })).toBeVisible();
     await expect(page.getByText(words.body)).toBeVisible();
     const heading = page.getByRole("heading", { level: 1 });
-    await expect(heading).toHaveText(consultation === null ? words.title : /^Wednesday 23 September, 9/);
+    await expect(heading).toHaveText(consultation === null ? words.title : /^Wednesday\s23\sSeptember, 9/);
     await expect(page.getByText(referralCopy.referral.booked.label, { exact: true })).toHaveCount(0);
     await expect(page.getByText(referralCopy.referral.booked.calendar.label)).toHaveCount(0);
     if (reason === "address_not_served") {

@@ -1,4 +1,4 @@
-// The terms a page binds the visitor to, and the privacy notice, each a link: "Our Terms and Privacy Notice apply."
+// The terms a page binds the visitor to, and the privacy policy, each a link: "Our Terms and Privacy Policy apply."
 // Beneath a form's agreement it sits under the box's words; `alone`, on a flow's screen with no agreement of its own,
 // where no footer carries the links, it takes the screen's own place: every screen of /book, the referral landing and
 // the try-on links both. `onInk`: on the booked screen's navy.

@@ -5,6 +5,7 @@
 
 import type { Guide } from "../content/guides.ts";
 import { business, call, faq, socialLinks, whatsapp } from "../content/site.ts";
+import { plainSpaces } from "@maneman/web-kit/kept-whole";
 import { whatsappChat } from "@maneman/web-kit/whatsapp";
 import { CARE_CLOSES, CARE_OPENS } from "./care-times.ts";
 import { SERVED_CITIES } from "./served-cities.ts";
@@ -142,5 +143,5 @@ export function breadcrumbs(trail: readonly { readonly name: string; readonly pa
 
 /** One block of structured data as a page carries it: JSON that can never close its own script element. */
 export function jsonLd(data: object): string {
-  return JSON.stringify(data).replace(/</g, "\\u003c");
+  return plainSpaces(JSON.stringify(data)).replace(/</g, "\\u003c");
 }

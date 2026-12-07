@@ -73,7 +73,7 @@ test("Today's bell says how many are new, and opens Alerts, which reads them all
 
   await bell(page).click();
   await expect(page.getByRole("heading", { level: 1, name: copy.title })).toBeVisible();
-  await expect(page.getByRole("link", { name: /Leave in 8 min for Rohit M\./ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Leave in 8\smin for Rohit M\./ })).toBeVisible();
   await expect(page.getByText("18 min drive to Sector 65")).toBeVisible();
   await expect.poll(() => fake.writes.some((write) => write.path === "/api/tech/alerts/read")).toBe(true);
   expect(await axeViolations(page)).toEqual([]);
@@ -87,7 +87,7 @@ test("a row opens its job", async ({ page }) => {
   const fake = await fakeTech(page);
   fake.inbox = { ...fake.inbox, alerts: [alertOf({})] };
   await page.goto("/alerts");
-  await page.getByRole("link", { name: /Leave in 8 min for Rohit M\./ }).click();
+  await page.getByRole("link", { name: /Leave in 8\smin for Rohit M\./ }).click();
   await expect(page).toHaveURL(new RegExp(`/jobs/${JOB_ID}$`));
 });
 
@@ -216,7 +216,9 @@ test("a job of today's called off, read from a push, opens the dialog that says 
   // As the prototype words it: whose visit, and when ops called it off, from when the push was sent.
   await expect(dialog.getByRole("heading", { name: techCopy.interrupted.cancelledOf("Rohit M.") })).toBeVisible();
   const [before = "", after = ""] = techCopy.interrupted.cancelledAt("TIME").split("TIME");
-  await expect(dialog.getByText(new RegExp(`^${before}\\d[\\d:]* (am|pm)${after.replace(".", "\\.")}$`))).toBeVisible();
+  await expect(
+    dialog.getByText(new RegExp(`^${before}\\d[\\d:]*\\s(am|pm)${after.replace(".", "\\.")}$`)),
+  ).toBeVisible();
   await dialog.getByRole("button", { name: techCopy.interrupted.today }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });

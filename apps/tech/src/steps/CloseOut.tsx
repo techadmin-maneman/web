@@ -32,6 +32,7 @@ import {
 } from "../store/jobs.ts";
 import type { Queued } from "../store/outbox.ts";
 import { classes } from "@maneman/ui/classes";
+import { endsLook, Fact } from "@maneman/ui/DescriptionList";
 import frame from "../frame/frame.module.css";
 import light from "../frame/light.module.css";
 import { DoneForToday, FinishTheWork, NavigateNext, NextUp, PaymentLink } from "./ClosedParts.tsx";
@@ -76,12 +77,7 @@ function titleOf(outcome: Outcome, notFitted: boolean): string {
 }
 
 function Row({ name, value }: { name: string; value: string }) {
-  return (
-    <div className={shared.row}>
-      <dt className={shared.rowKey}>{name}</dt>
-      <dd className={shared.rowValue}>{value}</dd>
-    </div>
-  );
+  return <Fact term={name} details={value} />;
 }
 
 /** What the day-before WhatsApp came to, as ops will read it. */
@@ -120,7 +116,7 @@ function Evidence({ job }: { job: Job }) {
   const keptHere = kept !== null && (kept.arrival !== null || kept.called !== null || photographed !== null);
   return (
     <>
-      <dl className={classes(shared.rows, styles.rows)}>
+      <dl className={classes(endsLook, shared.rows, styles.rows)}>
         {checkedIn !== null && (
           <Row
             name={copy.noShow.checkedIn}
@@ -223,7 +219,7 @@ function Rows(props: {
     props.took === null ? null : <Row name={copy.duration} value={copy.length(props.took.hours, props.took.minutes)} />;
   if (consultation) {
     return (
-      <dl className={classes(shared.rows, styles.rows)}>
+      <dl className={classes(endsLook, shared.rows, styles.rows)}>
         {took}
         <Row name={copy.photos} value={props.photos} />
         <Decided job={props.job} closing={props.closing} />
@@ -232,7 +228,7 @@ function Rows(props: {
     );
   }
   return (
-    <dl className={classes(shared.rows, styles.rows)}>
+    <dl className={classes(endsLook, shared.rows, styles.rows)}>
       <Decided job={props.job} closing={props.closing} />
       {took}
       <Row name={copy.photos} value={props.photos} />
@@ -250,7 +246,7 @@ function NotFittedRows({ job, said, photos }: { job: Job; said: OutcomeRequest |
   const code = said?.outcome === "partial" ? said.not_fitted_reason : undefined;
   const why = job.not_fitted_reasons.find((reason) => reason.id === code)?.label;
   return (
-    <dl className={classes(shared.rows, styles.rows)}>
+    <dl className={classes(endsLook, shared.rows, styles.rows)}>
       <Row name={copy.result} value={copy.notFittedWhy(why === undefined ? null : theirs(sayKnown(why)))} />
       <Row name={copy.photos} value={photos} />
       <Row name={copy.nextStep} value={copy.opsRebook} />

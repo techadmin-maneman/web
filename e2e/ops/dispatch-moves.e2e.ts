@@ -103,7 +103,7 @@ test("keeps Go and Stop on one line however the list's line breaks", async ({ pa
       if (line === null || field === undefined) throw new Error("no line holds the list and Go");
       line.style.width = `${String(field.getBoundingClientRect().width + room)}px`;
     },
-    [select, 8 + 28 + 4] as const,
+    [select, 8 + 34 + 4] as const,
   );
   const goBox = await go.boundingBox();
   const stopBox = await stop.boundingBox();

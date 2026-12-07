@@ -47,6 +47,20 @@
   background: var(--ui-ground);
 }
 
+/* A chat with nothing said yet: its line where the first message would stand, in the chat's own box, so it stands as
+   far from the compose box's rule as from the head's. */
+.none {
+  --note-inset: 0;
+
+  flex: 1;
+  padding: var(--sp-16) var(--sp-20);
+  background: var(--ui-ground);
+}
+
+.none p {
+  margin: 0;
+}
+
 .items {
   --local-bubble: 80%; /* a message's widest, so the two sides read as two */
 

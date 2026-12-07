@@ -1,5 +1,6 @@
 // The other pages: /book, the stop page, the page not found, and each page's title and description.
 
+import { plainSpaces } from "@maneman/web-kit/kept-whole";
 import { capitalised, serviceArea, visitLength } from "../service.ts";
 import { tryOnTeaser } from "./home.ts";
 
@@ -115,11 +116,13 @@ export const pageTitles = {
   stop: "Stop messages — Mane Man",
 };
 
-/** Each page's description, for search results and shared links. */
+/** Each page's description, for search results and shared links: plain spaces, as it leaves the page. */
 export const pageDescriptions = {
-  home: `Hair systems in 100% real human hair, fitted at your home across ${serviceArea}. The consultation is free.`,
-  tryOn: tryOnTeaser.body,
-  book: booking.intro.join(" "),
+  home: plainSpaces(
+    `Hair systems in 100% real human hair, fitted at your home across ${serviceArea}. The consultation is free.`,
+  ),
+  tryOn: plainSpaces(tryOnTeaser.body),
+  book: plainSpaces(booking.intro.join(" ")),
   privacy: "What Mane Man keeps about you, who processes it, how long it is kept, and how to have it erased.",
   terms: "The terms of Mane Man’s hair system service.",
   aftercare: "How to look after a Mane Man hair system between visits, and what the fitting guarantee asks of you.",

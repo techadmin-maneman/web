@@ -8,6 +8,7 @@ import { rupees } from "@maneman/web-kit/money";
 import type { Charge } from "../api.ts";
 import { firstShown, noShows } from "../content.ts";
 import styles from "./no-shows.module.css";
+import { WholeWords } from "@maneman/ui/WholeWords";
 
 /** The charge's first line: the client, then what it was. */
 function whoOf(charge: Charge): string {
@@ -41,11 +42,14 @@ export function Charges({ charges, today, more }: { charges: readonly Charge[]; 
 
   return (
     <>
-      <ul className={styles.charges}>
+      {/* Ruled rows: the panel runs to the last one's rule where they end it (@maneman/ui/panel.module.css). */}
+      <ul className={styles.charges} data-table="">
         {charges.map((charge) => (
           <li className={styles.chargeRow} key={charge.id}>
             <div className={styles.chargeLine}>
-              <span className={styles.who}>{whoOf(charge)}</span>
+              <span className={styles.who}>
+                <WholeWords text={whoOf(charge)} />
+              </span>
               {/* A no-show charged before a charge recorded what it kept carries no amount. */}
               {charge.amount === null ? (
                 <span className={styles.unrecorded}>{copy.noAmount}</span>
