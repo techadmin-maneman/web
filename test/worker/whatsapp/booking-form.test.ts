@@ -241,6 +241,13 @@ describe("the form's visit", () => {
     expect(answer.data).toMatchObject({ times, error_message: FULL_FORTNIGHT });
   });
 
+  it.each([["plan"], ["date"], ["visit"]])("says so where we have stopped coming there since (%s)", async (step) => {
+    await env.DB.prepare("UPDATE serviceable_pincodes SET served = 0").run();
+    const { screen, data } = await pressed(step, VISIT);
+    expect(screen).toBe("VISIT");
+    expect(data.error_message).toBe("We’re not in Gurgaon South City II yet");
+  });
+
   it("says so where the one visit has gone since, and leaves the consultation", async () => {
     await env.DB.prepare("UPDATE technicians SET fits_trained = 0").run();
     expect(await pressed("visit", { ...VISIT, plan: "one_visit" })).toMatchObject({
@@ -359,6 +366,16 @@ describe("Book, in the form", () => {
     expect(await rows("SELECT 1 FROM outbound_messages")).toHaveLength(1);
   });
 
+  it("books the same visit again where it has been cancelled since", async () => {
+    await pressed("book", ADDRESS);
+    await env.DB.prepare("UPDATE appointments SET status = 'cancelled'").run();
+    expect(await pressed("book", ADDRESS)).toMatchObject(DONE);
+    expect(await rows("SELECT status FROM appointments ORDER BY status")).toEqual([
+      { status: "cancelled" },
+      { status: "scheduled" },
+    ]);
+  });
+
   it("books once where it is pressed twice at the same moment", async () => {
     const both = await Promise.all([pressed("book", ADDRESS), pressed("book", ADDRESS)]);
     expect(both).toContainEqual(expect.objectContaining({ screen: "SUCCESS" }));
@@ -404,6 +421,21 @@ describe("Book, in the form", () => {
     expect(await rows("SELECT 1 FROM slot_holds")).toEqual([]);
   });
 
+  it("says why on WhatsApp once an hour, however often it is pressed", async () => {
+    await aPerson({ id: "p1", mobile_e164: MOBILE });
+    await anAddress("p1");
+    await aVisit({ person_id: "p1", type: "first_fit", status: "completed", window_start: "2026-09-01T05:30:00.000Z" });
+    const queue = fakeQueue();
+    const told = async (minutes: number) => {
+      const now = new Date(NOW.getTime() + minutes * 60_000);
+      const { data } = await pressed("book", ADDRESS, { now, bindings: { MESSAGE_QUEUE: queue } });
+      expect(data.error_message).toBe("This number has a Mane Man account, so its visits are booked in the app.");
+      expect(queue.sent).toHaveLength((await rows("SELECT 1 FROM outbound_messages")).length);
+      return queue.sent.length;
+    };
+    expect([await told(0), await told(1), await told(59), await told(61)]).toEqual([1, 1, 1, 2]);
+  });
+
   it("says we do not come to the address on their account", async () => {
     await aPerson({ id: "p1", mobile_e164: MOBILE });
     await anAddress("p1", { city: "Faridabad", pincode: "121001" });
@@ -438,7 +470,7 @@ describe("Book, in the form", () => {
     await env.DB.prepare("UPDATE serviceable_pincodes SET served = 0").run();
     const { screen, data } = await pressed("book", ADDRESS);
     expect(screen).toBe("CHECK");
-    expect(data.error_message).toBe("That time isn’t available. Go back and pick another.");
+    expect(data.error_message).toBe("We’re not in Gurgaon South City II yet");
     await expectNothingWritten();
   });
 

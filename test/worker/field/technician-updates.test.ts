@@ -83,6 +83,7 @@ describe("a word from the job card", () => {
     expect(await composeTechnicianUpdate(env.DB, event, PERSON, NOW)).toEqual({
       template: "technician_running_late_v1",
       params: ["Rohit", "", "", "", "Imran", "", "", "", "15"],
+      hindi: {},
     });
     await env.DB.prepare("UPDATE appointments SET status = 'completed' WHERE id = ?1").bind(TODAY_JOB).run();
     expect(await composeTechnicianUpdate(env.DB, event, PERSON, NOW)).toEqual({ skip: "the visit has closed" });

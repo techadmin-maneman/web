@@ -193,6 +193,12 @@ describe("a form finished, as WhatsApp reports it", () => {
     expect(logs.lines().some((line) => line.event === "msg91_message_unread")).toBe(false);
   });
 
+  it("is told from a STOP sent in reply to one", async () => {
+    await arrives({ text: "STOP", messages: JSON.stringify([{ id: "wamid.S", context: { interactive: nfm } }]) });
+    expect(await filed()).toMatchObject([{ direction: "in", text: "STOP" }]);
+    expect(sent).toEqual([]);
+  });
+
   it("is told from words that only speak of one", async () => {
     await arrives({ text: "The flow_token form did not open" });
     expect(await filed()).toMatchObject([{ direction: "in" }, { direction: "out" }]);

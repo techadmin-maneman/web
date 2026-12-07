@@ -9,6 +9,7 @@ import {
 import { oneVisitCode } from "./public-booking-code.ts";
 import type { LossExtent } from "../../config/booking.ts";
 import { HOLD_SECONDS, type BookingWindow } from "../../config/scheduling.ts";
+import { HOUR_MS } from "../../lib/durations.ts";
 import { type Plan, planStartsIn } from "../../policy/one-visit.ts";
 import type { ConsentSource } from "../../policy/consents.ts";
 import { addDays, indiaDate, indiaTime } from "../../lib/india-time.ts";
@@ -492,9 +493,13 @@ async function answerKnownNumber(
   };
 }
 
-/** A notice to a person we know, written and queued on its own. */
+/**
+ * A notice to a person we know, written and queued on its own. The form inside WhatsApp stays open on its button, so
+ * pressing it again tells them once an hour.
+ */
 async function tellPrivately(form: FormRequest, personId: string, kind: SiteNoticeKind): Promise<void> {
-  const notice = siteNotice(form.db, { personId, kind, now: form.now });
-  await notice.statement.run();
-  await queueMessage(form, notice.id);
+  const since = form.via === "whatsapp" ? { since: new Date(form.now.getTime() - HOUR_MS) } : {};
+  const notice = siteNotice(form.db, { personId, kind, now: form.now, ...since });
+  const { meta } = await notice.statement.run();
+  if (meta.changes > 0) await queueMessage(form, notice.id);
 }

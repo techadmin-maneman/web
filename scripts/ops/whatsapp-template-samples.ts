@@ -3,6 +3,8 @@
 // name and number is made up.
 
 import type { TemplateName } from "../../src/config/message-templates.ts";
+import type { ChatLanguage } from "../../src/config/whatsapp-menu.ts";
+import { hindiParams, hindiVisitParams } from "../../src/policy/hindi-messages.ts";
 
 /** A visit's params: first name, visit, day, arrival, technician, amount, reference, refund to, minutes, back. */
 const VISIT = [
@@ -55,5 +57,27 @@ const SAMPLES: Partial<Record<TemplateName, readonly string[]>> = {
   cohort_app_v1: ["Rohit"],
 };
 
+/** A visit's params in Hindi, which says one up to the consultation alone. */
+const HINDI_VISIT = hindiParams({
+  params: withVisit({ 2: "consultation" }),
+  hindi: hindiVisitParams({
+    oneVisit: false,
+    date: "2026-09-24",
+    hours: { start: "11:30", end: "12:00" },
+    technician: "Imran",
+  }),
+});
+
+/** Each Hindi template's samples that differ from a visit's, or from the English. */
+const HINDI_SAMPLES: Partial<Record<TemplateName, readonly string[]>> = {
+  move_proposed_v1: ["Rohit", "कंसल्टेशन", "गुरु 24 सितंबर", "शुक्र 25 सितंबर", "सुबह 11:30 से दोपहर 12", "Imran"],
+  waitlist_listed_v1: ["Rohit", "फ़रीदाबाद"],
+  waitlist_listed_alert_v1: ["Rohit", "फ़रीदाबाद"],
+  launch_alert_v1: ["Rohit", "फ़रीदाबाद", "https://maneman.in/book"],
+  tryon_result_v1: SAMPLES.tryon_result_v1,
+  address_not_served_v3: SAMPLES.address_not_served_v3,
+};
+
 /** The template's samples, in our params' order. */
-export const samplesOf = (name: TemplateName): readonly string[] => SAMPLES[name] ?? VISIT;
+export const samplesOf = (name: TemplateName, language: ChatLanguage): readonly string[] =>
+  language === "hi" ? (HINDI_SAMPLES[name] ?? HINDI_VISIT) : (SAMPLES[name] ?? VISIT);

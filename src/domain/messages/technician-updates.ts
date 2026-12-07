@@ -5,6 +5,8 @@
 import { MINUTE_MS } from "../../lib/durations.ts";
 import { firstNameOf } from "../../lib/names.ts";
 import type { TemplateName } from "../../config/message-templates.ts";
+import { unnamedTechnician } from "../../policy/hindi-messages.ts";
+import type { Composed } from "./visit-message-text.ts";
 
 export const PRESETS = ["on_the_way", "at_gate", "running_late"] as const;
 export type Preset = (typeof PRESETS)[number];
@@ -116,7 +118,7 @@ export async function composeTechnicianUpdate(
   updateId: string,
   personId: string,
   now: Date,
-): Promise<{ readonly template: TemplateName; readonly params: string[] } | { readonly skip: string }> {
+): Promise<Composed> {
   const update = await db
     .prepare(
       `SELECT u.preset, u.minutes, u.written_at, a.status, p.name, t.name AS technician
@@ -141,5 +143,6 @@ export async function composeTechnicianUpdate(
     template: TEMPLATES[update.preset],
     // A visit's params, as the visit messages number them: {{1}} the first name, {{5}} the technician, {{9}} minutes.
     params: [firstNameOf(update.name), "", "", "", technician, "", "", "", String(update.minutes ?? "")],
+    hindi: unnamedTechnician(5, update.technician),
   };
 }

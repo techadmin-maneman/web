@@ -126,7 +126,7 @@ function composedOf(message: { readonly kind: FollowUpKind; readonly origin: str
   switch (message.kind) {
     // The recommendation itself is in the app, on Home: no queue reads the hair profile.
     case "consultation_follow_up":
-      return { template: "consultation_follow_up_v3", params: [name] };
+      return { template: "consultation_follow_up_v3", params: [name], hindi: {} };
     case "fit_aftercare":
       return { template: "fit_aftercare_v4", params: [name, `${message.origin}${CARE_GUIDE}`] };
     case "first_check_in":

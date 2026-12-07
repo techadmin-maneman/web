@@ -89,6 +89,7 @@ describe("a consultation's reminder", () => {
     expect(await composeVisitMessage(env.DB, "consultation_soon", soon, PERSON)).toEqual({
       template: "consultation_soon_v1",
       params: ["Rohit", "consultation", "Mon 21 Sep", expect.any(String) as string, "Imran", "", "", ""],
+      hindi: { 2: "कंसल्टेशन", 3: "सोम 21 सितंबर", 4: expect.any(String) as string },
     });
   });
 

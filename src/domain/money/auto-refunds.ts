@@ -11,6 +11,8 @@ import { heldVisitTimes } from "../visits/visit-times.ts";
 import { DESTINATIONS, underVisitsConsent, type Composed } from "../messages/visit-message-text.ts";
 import { PAYMENT_TAKEN, statusIn } from "../../config/statuses.ts";
 import { queueMessage } from "../messages/queued-messages.ts";
+import { hindiDate } from "../../policy/hindi-dates.ts";
+import { hindiVisit } from "../../policy/hindi-messages.ts";
 
 /** Why a booking refunded its hold by itself. */
 export const AUTO_REFUND_REASONS = ["lapsed", "not_movable"] as const;
@@ -100,7 +102,7 @@ export async function composeBookingRefunded(db: D1Database, holdId: string, per
 async function composeGivenBack(db: D1Database, holdId: string, personId: string): Promise<Composed> {
   const hold = await db
     .prepare(
-      `SELECT h.type, h.minutes, h.date, h.start_unit, h.starts_at, h.move_kind, h.use_credit, p.name,
+      `SELECT h.type, h.minutes, h.date, h.start_unit, h.starts_at, h.move_kind, h.use_credit, h.one_visit, p.name,
               (SELECT pay.amount FROM payments pay WHERE pay.razorpay_order_id = h.razorpay_order_id
                  AND ${statusIn("pay.status", PAYMENT_TAKEN)} ORDER BY pay.created_at LIMIT 1) AS paid,
               (SELECT pay.method FROM payments pay WHERE pay.razorpay_order_id = h.razorpay_order_id
@@ -117,6 +119,7 @@ async function composeGivenBack(db: D1Database, holdId: string, personId: string
       starts_at: string | null;
       move_kind: "move" | "replace" | null;
       use_credit: number;
+      one_visit: number;
       name: string;
       paid: number | null;
       method: string | null;
@@ -135,5 +138,11 @@ async function composeGivenBack(db: D1Database, holdId: string, personId: string
   ];
   const templates = REFUNDED_TEMPLATES[hold.move_kind === null ? "booking" : "move"];
   if (hold.paid !== null) return { template: templates.paid, params };
-  return { template: hold.use_credit === 1 ? templates.credit : templates.unpaid, params };
+  const oneVisit = hold.one_visit === 1;
+  const hindi = { 2: hindiVisit(oneVisit), 3: hindiDate(indiaDate(start)) };
+  return {
+    template: hold.use_credit === 1 ? templates.credit : templates.unpaid,
+    params,
+    ...(oneVisit || hold.type === "consultation" ? { hindi } : {}),
+  };
 }

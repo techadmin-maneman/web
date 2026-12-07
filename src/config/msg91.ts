@@ -25,6 +25,3 @@ export interface Msg91SmsSettings {
   /** The ID MSG91 gave the login code's SMS template once DLT approved its text. */
   readonly templateId: string;
 }
-
-/** The language every approved template is registered in. */
-export const MSG91_TEMPLATE_LANGUAGE = "en";
