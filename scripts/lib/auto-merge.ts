@@ -36,6 +36,7 @@ export const SENSITIVE_PATHS = [
   "src/queues/",
   "src/dependencies",
   "src/http/book-hold",
+  "src/http/whatsapp-form",
   "src/domain/booking/holds",
   "src/domain/booking/booked-hold",
   "src/domain/booking/bookings",
