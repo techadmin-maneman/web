@@ -25,6 +25,7 @@ import { bearerToken, inboundContext } from "../../http/inbound-context.ts";
 import { handToStaging } from "../../http/staging-hand-off.ts";
 import { secretsMatch } from "../../lib/hash.ts";
 import { takeInbound, type Inbound } from "../../domain/messages/inbound.ts";
+import { isStopReply } from "../../policy/consents.ts";
 import { refusalCodeOf } from "../../policy/message-refusals.ts";
 
 // Loose on purpose: whatever else MSG91 sends is ignored, not refused, so MSG91 does not retry it.
@@ -109,9 +110,10 @@ function wordsOf(event: Msg91Event): string | undefined {
 
 /**
  * One of our forms inside WhatsApp, finished, which WhatsApp reports as a message of theirs; what it booked is done
- * already (./whatsapp-forms.ts), so there are no words in it to file.
+ * already (./whatsapp-forms.ts), so there are no words in it to file. A STOP sent in reply to one is a STOP.
  */
 function isFinishedForm(event: Msg91Event): boolean {
+  if (isStopReply(wordsOf(event) ?? "")) return false;
   const fields = JSON.stringify([event.interactive, event.content, event.button, event.messages]);
   return (
     fields.includes("nfm_reply") ||

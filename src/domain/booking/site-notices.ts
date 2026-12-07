@@ -14,7 +14,7 @@ import { bookableTypes, liveVisitOf, type LiveVisit } from "./availability.ts";
 import { loadSlotSchedule } from "./slot-times.ts";
 import { arrivalHours, hoursOfWindow, NO_VISITS_CONSENT, type Composed } from "../messages/visit-message-text.ts";
 import { isOneOf } from "../../lib/one-of.ts";
-import { queueMessage } from "../messages/queued-messages.ts";
+import { queueMessage, queueMessageOnce } from "../messages/queued-messages.ts";
 import { readOpsInputs } from "../platform/ops-settings.ts";
 
 export type SiteNoticeKind = Extract<
@@ -31,20 +31,25 @@ const SITE_NOTICE_KINDS: readonly SiteNoticeKind[] = [
 
 export const isSiteNoticeKind = (kind: string): kind is SiteNoticeKind => isOneOf(SITE_NOTICE_KINDS, kind);
 
-/** A notice to a person about themselves; send its ID to the messaging queue once the statement is written. */
+/**
+ * A notice to a person about themselves; send its ID to the messaging queue once the statement is written. With
+ * `since`, it writes nothing where they were told the same since then.
+ */
 export function siteNotice(
   db: D1Database,
-  input: { personId: string; kind: SiteNoticeKind; now: Date },
+  input: { personId: string; kind: SiteNoticeKind; now: Date; since?: Date },
 ): { id: string; statement: D1PreparedStatement } {
   const id = crypto.randomUUID();
   const at = input.now.toISOString();
-  const statement = queueMessage(db, {
+  const message = {
     id,
     personId: input.personId,
     kind: input.kind,
     subject: { kind: "person", id: input.personId },
     at,
-  });
+  };
+  const statement =
+    input.since === undefined ? queueMessage(db, message) : queueMessageOnce(db, message, input.since.toISOString());
   return { id, statement };
 }
 

@@ -16,7 +16,7 @@ The reply clock counts in Care's hours, set in Settings · Rules (`care_times`):
 
 ## The WhatsApp menu
 
-Someone new who writes, with no visit or payment yet, is answered at once where Settings · Care · WhatsApp menu is on (`src/domain/whatsapp/menu.ts`): two language buttons, then a menu in English or Hindi to book, see their new look or talk to us. Care's thread shows each of those messages and each button pressed. The menu leaves the chat to Care once the person presses Talk to us, or Care write back, until Care close it. Words and Talk to us wait on Care; the other buttons leave the chat as it stood.
+Someone new who writes, with no visit or payment yet, is answered at once where Settings · Care · WhatsApp menu is on (`src/domain/whatsapp/menu.ts`): two language buttons, then a menu in English or Hindi to book, see their new look or talk to us. Care's thread shows each of those messages and each button pressed. Book opens a form inside WhatsApp once it is set up (`src/domain/whatsapp/booking-form.ts`, ADR 0376), and the site's page until then. The menu leaves the chat to Care once the person presses Talk to us, or Care write back, until Care close it; a closed chat that Care write in is theirs too. Words and Talk to us wait on Care; the other buttons leave the chat as it stood.
 
 ## What Care can do
 

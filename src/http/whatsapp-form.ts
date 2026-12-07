@@ -40,11 +40,11 @@ export function bookingFormContext(c: Context<AppEnv>, holder: FormHolder, token
     token,
     alertOnce: deps.alertOnce,
     paysInApp: config.settings.payBeforeFit && takesPaymentsOnline(deps.payments),
-    once: async (asked, book) => {
+    once: async (asked, work) => {
       const key = await sha256Hex(`${token} ${JSON.stringify(asked)}`);
-      const run = await onceForKey(c, { route: `POST ${WHATSAPP_FORMS_PATH}`, key, request: asked }, book);
-      if (run.kind === "ran") return run.outcome;
-      return run.kind === "replay" ? { ok: true, body: null } : null;
+      const run = await onceForKey(c, { route: `POST ${WHATSAPP_FORMS_PATH}`, key, request: asked }, work);
+      if (run.kind === "ran") return { outcome: run.outcome, again: false };
+      return run.kind === "replay" ? { outcome: { ok: true, body: run.body }, again: true } : null;
     },
     say: (text) => sayInChat(inboundContext(c), holder.mobileE164, text),
   };

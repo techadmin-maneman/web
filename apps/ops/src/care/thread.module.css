@@ -132,7 +132,6 @@
   padding: var(--sp-8) var(--sp-12);
   border: var(--hairline) solid var(--ui-line);
   background: var(--ui-raised);
-  overflow-wrap: anywhere;
 }
 
 /* A note for the team: not a message, so no bubble; a rule at its left across the chat, who and when above it. */
@@ -165,6 +164,7 @@
 
 .text {
   white-space: pre-line;
+  overflow-wrap: anywhere;
 }
 
 .failed {
