@@ -80,9 +80,14 @@ async function answerTo(
   }
   const token = pressed?.flow_token ?? "";
   const holder = await holderOf(config.settings.tryon.linkSigningKey, token, deps.now());
-  if (holder === null) return { status: 427, answer: { error_msg: FORM_EXPIRED } };
+  const over = { status: 427, answer: { error_msg: FORM_EXPIRED } };
+  if (holder === null) return over;
   if (pressed?.action !== "data_exchange") return { status: 200, answer: formOpens("") };
   const answer = await answerBookingForm(bookingFormContext(c, holder, token), pressed.data);
+  if (answer === null) {
+    log.warn("whatsapp_form_unread");
+    return over;
+  }
   log.info("whatsapp_form_answered", { screen: answer.screen, error: "error_message" in answer.data });
   return { status: 200, answer };
 }

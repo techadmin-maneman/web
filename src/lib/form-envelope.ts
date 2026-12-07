@@ -27,7 +27,7 @@ function toBase64(bytes: Uint8Array): string {
 const fromBase64 = (text: string): Uint8Array => Uint8Array.from(atob(text), (char) => char.charCodeAt(0));
 
 /** Our private key, from the PKCS #8 file's text; rejects where it is not one. */
-export function formKey(pem: string): Promise<CryptoKey> {
+export async function formKey(pem: string): Promise<CryptoKey> {
   const body = pem.replace(/-----[^-]+-----/g, "").replace(/\s+/g, "");
   return crypto.subtle.importKey("pkcs8", fromBase64(body), { name: "RSA-OAEP", hash: "SHA-256" }, false, ["decrypt"]);
 }

@@ -554,8 +554,8 @@ The WhatsApp Business Platform, which sends from the business's own number with 
    1. The Meta app's secret (developers.facebook.com → the app → App settings → Basic): `W secret put META_APP_SECRET --env <env>`.
    2. The key, once: `openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out .env.whatsapp-form-key.pem`, which git ignores. Then for each environment `W secret put WHATSAPP_FORM_PRIVATE_KEY --env <env> < .env.whatsapp-form-key.pem`.
    3. `.env.whatsapp-forms`, from its template: a Meta token for that app with `whatsapp_business_management` and `whatsapp_business_messaging`, which is needed this once.
-   4. `node --env-file=.env.whatsapp-forms scripts/ops/whatsapp-forms.ts --key .env.whatsapp-form-key.pem` gives WhatsApp the public half; `--make <env>` makes the two forms as drafts; open the preview it prints for each; then `--publish <form ID>` for each. Publishing has WhatsApp call our endpoint, so the secrets come first.
-   5. A pull request with the two IDs in `BOOKING_FORMS` (`src/config/whatsapp-forms.ts`). Once it is deployed, press Book consultation on a test phone.
+   4. `node --env-file=.env.whatsapp-forms scripts/ops/whatsapp-forms.ts --key .env.whatsapp-form-key.pem` gives WhatsApp the public half; `--make <env>` makes the two forms as drafts; open the preview it prints for each. A published form never changes, so have pictures of all five screens, in both languages, reviewed first. Then `--publish <form ID>` for each. Publishing has WhatsApp call our endpoint, so the secrets come first.
+   5. A pull request with the two IDs in `BOOKING_FORMS` (`src/config/whatsapp-forms.ts`). Once it is deployed, press Book consultation on a test phone and book. Check too: picking a day and then changing what to book, the link on a computer, and that STOP sent as a reply to the finished form still stops our messages.
 
    Keep the key file until both environments have it, then delete it: a lost key is made again, from 2, with `--key` run again. To switch the form off, delete either secret.
 

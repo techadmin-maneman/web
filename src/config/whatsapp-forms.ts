@@ -59,7 +59,9 @@ interface FormWords {
     readonly time: string;
     readonly taken: string;
     readonly closed: string;
+    /** Nothing is left to book in the fortnight; then, of what they picked alone. */
     readonly full: string;
+    readonly pickedFull: string;
     readonly fullDay: string;
   };
   readonly address: {
@@ -86,6 +88,12 @@ interface FormWords {
     readonly book: string;
     readonly bookOneVisit: string;
     readonly taken: string;
+  };
+  /** Why a number we know books nothing. "{when}" is the visit it has already. */
+  readonly notBooked: {
+    readonly consultation_exists: string;
+    readonly book_in_app: string;
+    readonly address_not_served: string;
   };
   readonly tooMany: string;
   readonly failed: string;
@@ -122,15 +130,16 @@ export const FORM_WORDS: Readonly<Record<ChatLanguage, FormWords>> = {
       date: "Pick a date",
       time: "Time",
       taken: "That time isn’t available. Pick another.",
-      closed: "That day’s no longer open. Pick another.",
-      full: "Fully booked for the next two weeks.",
+      closed: "That day isn’t available. Pick another.",
+      full: "Fully booked for the next two weeks. Message us in this chat for the next opening.",
+      pickedFull: "That’s fully booked for the next two weeks.",
       fullDay: "Fully booked",
     },
     address: {
       title: "Your address",
       name: "Name",
       noName: "Enter your name.",
-      lettersOnly: "Use letters only.",
+      lettersOnly: "Use letters only in your name.",
       flat: "Flat or house number",
       building: "Building or street",
       buildingHelp: "Or your society’s name",
@@ -150,7 +159,12 @@ export const FORM_WORDS: Readonly<Record<ChatLanguage, FormWords>> = {
       bookOneVisit: "Book the consultation and fit",
       taken: "That time isn’t available. Go back and pick another.",
     },
-    tooMany: "That’s too many tries for today.",
+    notBooked: {
+      consultation_exists: "You’re already booked: {when}. We haven’t booked another.",
+      book_in_app: "This number has a Mane Man account, so its visits are booked in the app.",
+      address_not_served: "We don’t come to the address on your account yet. Moved? Message us in this chat.",
+    },
+    tooMany: "That’s too many tries for today. Message us in this chat instead.",
     failed: "That didn’t go through. Try again.",
     requested: "We’ll message you here to fix the time.",
   },
@@ -179,15 +193,16 @@ export const FORM_WORDS: Readonly<Record<ChatLanguage, FormWords>> = {
       date: "तारीख चुनें",
       time: "समय",
       taken: "यह समय खाली नहीं है। दूसरा चुनें।",
-      closed: "इस दिन अब बुकिंग नहीं है। दूसरा चुनें।",
-      full: "अगले दो हफ़्ते पूरे बुक हैं।",
+      closed: "यह दिन खाली नहीं है। दूसरा चुनें।",
+      full: "अगले दो हफ़्ते पूरे बुक हैं। अगली खाली तारीख के लिए इसी चैट में मैसेज करें।",
+      pickedFull: "यह अगले दो हफ़्ते पूरा बुक है।",
       fullDay: "पूरा बुक है",
     },
     address: {
       title: "आपका पता",
       name: "नाम",
       noName: "अपना नाम लिखें।",
-      lettersOnly: "सिर्फ़ अक्षर लिखें।",
+      lettersOnly: "नाम में सिर्फ़ अक्षर लिखें।",
       flat: "फ़्लैट या मकान नंबर",
       building: "बिल्डिंग या सड़क",
       buildingHelp: "या सोसाइटी का नाम",
@@ -207,13 +222,21 @@ export const FORM_WORDS: Readonly<Record<ChatLanguage, FormWords>> = {
       bookOneVisit: "कंसल्टेशन और फ़िट बुक करें",
       taken: "यह समय खाली नहीं है। पीछे जाकर दूसरा चुनें।",
     },
-    tooMany: "आज बहुत बार कोशिश हो चुकी है।",
+    notBooked: {
+      consultation_exists: "आपकी बुकिंग पहले से है: {when}। हमने दूसरी बुकिंग नहीं की।",
+      book_in_app: "इस नंबर पर Mane Man अकाउंट है, इसलिए इसकी विज़िट ऐप से बुक होती है।",
+      address_not_served: "आपके अकाउंट वाले पते पर हम अभी नहीं आते। घर बदला है? इसी चैट में मैसेज करें।",
+    },
+    tooMany: "आज बहुत बार कोशिश हो चुकी है। इसी चैट में मैसेज करें।",
     failed: "यह नहीं हो पाया। फिर से कोशिश करें।",
     requested: "समय तय करने के लिए हम आपको यहीं मैसेज करेंगे।",
   },
 };
 
-/** A form opened more than a day after it was sent: in both languages, since nothing says which it was in. */
+/**
+ * A form that is over: opened more than a day after it was sent, or one whose press we cannot read. In both languages,
+ * since nothing says which it was in.
+ */
 export const FORM_EXPIRED =
   "This form has expired. Message us for a new one.\nयह फ़ॉर्म बंद हो चुका है। नए फ़ॉर्म के लिए हमें मैसेज करें।";
 

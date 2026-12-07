@@ -85,7 +85,7 @@ describe.each(LANGUAGES)("the booking form WhatsApp is given (%s)", (language) =
         expect(description.length).toBeLessThanOrEqual(300);
       }
     }
-    for (const { title } of [...timeChoices([], language), ...timeChoices(["12:30"], language)]) {
+    for (const { title } of [null, [], ["12:30"]].flatMap((times) => timeChoices(times, language))) {
       expect(title.length).toBeLessThanOrEqual(30);
     }
   });
@@ -123,7 +123,12 @@ describe.each(LANGUAGES)("the booking form WhatsApp is given (%s)", (language) =
       "address",
       "book",
     ]);
-    const filled: Record<string, string> = { plan: "consultation", date: "2026-12-10", time: "11:30" };
+    const filled: Record<string, string> = {
+      pincode: "122018",
+      plan: "consultation",
+      date: "2026-12-10",
+      time: "11:30",
+    };
     for (const { name, payload } of sent) {
       expect(name).toBe("data_exchange");
       const given = Object.entries(payload).map(([key, value]) => [key, key === "step" ? value : (filled[key] ?? "x")]);

@@ -40,6 +40,8 @@ interface MenuWords {
   readonly menu: string;
   readonly buttons: Readonly<Record<"book" | "look" | "talk", string>>;
   readonly book: string;
+  /** Beneath Book's words where it opens a form, which WhatsApp on a computer does not: "{page}" is the site's. */
+  readonly onComputer: string;
   readonly look: string;
   /** "{hours}" is when Care are on. */
   readonly talk: string;
@@ -50,6 +52,7 @@ export const MENU_WORDS: Readonly<Record<ChatLanguage, MenuWords>> = {
     menu: "Hair systems of 100% real human hair, fitted at home in Gurgaon.\n\nWhat would you like to do?",
     buttons: { book: "Book consultation", look: "See your new look", talk: "Talk to us" },
     book: "60 minutes at your home, completely free.",
+    onComputer: "On a computer? {page}",
     look: "See yourself with a full head of hair.\nFree. Deleted after 14 days. Never used to train AI.",
     talk: "Ask away. Our team replies here, {hours}.",
   },
@@ -57,6 +60,7 @@ export const MENU_WORDS: Readonly<Record<ChatLanguage, MenuWords>> = {
     menu: "100% असली इंसानी बालों से बना हेयर सिस्टम, गुड़गांव में आपके घर पर फ़िट।\n\nआप क्या करना चाहेंगे?",
     buttons: { book: "कंसल्टेशन बुक करें", look: "अपना नया लुक देखें", talk: "हमसे बात करें" },
     book: "आपके घर पर 60 मिनट, बिल्कुल मुफ़्त।",
+    onComputer: "कंप्यूटर पर हैं? {page}",
     look: "खुद को घने बालों के साथ देखें।\nमुफ़्त। 14 दिन बाद डिलीट। AI को सिखाने में कभी इस्तेमाल नहीं।",
     talk: "अपना सवाल लिखें। हमारी टीम यहीं जवाब देगी, {hours}।",
   },

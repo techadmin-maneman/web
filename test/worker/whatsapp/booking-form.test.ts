@@ -4,12 +4,12 @@
 
 import { env } from "cloudflare:workers";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { FORM_EXPIRED } from "../../../src/config/whatsapp-forms.ts";
 import { BOOKING_RULES } from "../../../src/policy/start-times.ts";
-import { aGenericFirstFit, aTechnician } from "../fixtures/index.ts";
+import { aConsent, aGenericFirstFit, anAddress, aPerson, aTechnician, aVisit } from "../fixtures/index.ts";
 import { captureLogs, fakeQueue, markDatabase, NOW } from "../helpers.ts";
 import { pincode } from "../site/consultations-fixtures.ts";
-import { insertPerson } from "../tryon-fixtures.ts";
-import { fakeChat, MOBILE, newLock, press, type FormOptions, type Lock } from "./form-fixtures.ts";
+import { fakeChat, MOBILE, newLock, press, says, tokenFor, type FormOptions, type Lock } from "./form-fixtures.ts";
 
 let lock: Lock;
 
@@ -45,9 +45,18 @@ const expectNothingWritten = async () => {
 };
 const DONE = { screen: "SUCCESS", data: { extension_message_response: { params: { mm_form: "booking" } } } };
 const takeEveryTechnician = () => env.DB.prepare("UPDATE technicians SET active = 0").run();
+const setting = (name: string, value: object) =>
+  env.DB.prepare("INSERT INTO ops_settings (name, value, set_by, set_at) VALUES (?1, ?2, 'ops', ?3)")
+    .bind(name, JSON.stringify(value), "2026-09-01T00:00:00.000Z")
+    .run();
+const FULL_DAY = [{ id: "none", title: "Fully booked", enabled: false }];
+const FULL_FORTNIGHT = "Fully booked for the next two weeks. Message us in this chat for the next opening.";
+/** The times a day is offered at, for what is picked. */
+const timesFor = async (plan: string, date = "2026-09-23") =>
+  ((await pressed("date", { ...CHOSEN, plan, date })).data.times as { id: string }[]).map(({ id }) => id);
 
 describe("the form's pincode", () => {
-  it("opens the visit's screen on the first day with a time", async () => {
+  it("opens the visit's screen, with no day picked yet", async () => {
     const { screen, data } = await pressed("area", AREA);
     expect(screen).toBe("VISIT");
     expect(data).toMatchObject({
@@ -58,13 +67,10 @@ describe("the form's pincode", () => {
       ],
       plan: "consultation",
       min_date: "2026-09-21",
-      date: "2026-09-21",
       max_date: "2026-10-04",
       closed_dates: [],
+      times: [{ id: "none", title: "Pick a date", enabled: false }],
     });
-    // Today, from the lead time on.
-    expect(data.times).toContainEqual({ id: "15:30", title: "3:30 pm" });
-    expect(data.times).not.toContainEqual(expect.objectContaining({ id: "11:30" }));
     expect(data).not.toHaveProperty("error_message");
     await expectNothingWritten();
   });
@@ -72,10 +78,12 @@ describe("the form's pincode", () => {
   it("says each time, and what may be booked, in Hindi to someone who chose it", async () => {
     const { data } = await pressed("area", AREA, { language: "hi" });
     expect(data.plans).toMatchObject([{ title: "कंसल्टेशन · 60 मिनट" }, { title: "कंसल्टेशन और फ़िट" }]);
-    expect(data.times).toContainEqual({ id: "15:30", title: "दोपहर 3:30" });
+    expect(data.times).toEqual([{ id: "none", title: "तारीख चुनें", enabled: false }]);
+    const picked = await pressed("date", CHOSEN, { language: "hi" });
+    expect(picked.data.times).toContainEqual({ id: "15:30", title: "दोपहर 3:30" });
   });
 
-  it.each([["12201"], ["012018"], ["abcdef"], [""], [undefined]])(
+  it.each([["12201"], ["012018"], ["922018"], ["abcdef"], [""], [undefined]])(
     "is asked for again where it is %j",
     async (typed) => {
       const { screen, data } = await pressed("area", { ...AREA, pincode: typed });
@@ -94,8 +102,18 @@ describe("the form's pincode", () => {
     const alertOnce = ({ key }: { key: string }) => Promise.resolve(void raised.push(key));
     const { screen, data } = await pressed("area", AREA, { deps: { alertOnce } });
     expect(screen).toBe("AREA");
-    expect(data.error_message).toBe("Fully booked for the next two weeks.");
+    expect(data.error_message).toBe(FULL_FORTNIGHT);
     expect(raised).toEqual([expect.stringMatching(/^fully_booked:/)]);
+  });
+
+  it("tells ops nothing of a pincode we do not come to, whatever is pressed for it", async () => {
+    await takeEveryTechnician();
+    const raised: string[] = [];
+    const alertOnce = ({ key }: { key: string }) => Promise.resolve(void raised.push(key));
+    for (const step of ["plan", "date", "visit"]) {
+      await pressed(step, { ...VISIT, pincode: "121001" }, { deps: { alertOnce } });
+    }
+    expect(raised).toEqual([]);
   });
 
   it.each([
@@ -123,17 +141,53 @@ describe("the form's visit", () => {
   it("shows a day's own times once it is picked", async () => {
     const { screen, data } = await pressed("date", { ...CHOSEN, date: "2026-09-24" });
     expect(screen).toBe("VISIT");
-    expect(data).toMatchObject({ plan: "consultation", date: "2026-09-24" });
+    expect(data.plan).toBe("consultation");
     expect(data.times).toContainEqual({ id: "11:30", title: "11:30 am" });
     expect(data).not.toHaveProperty("error_message");
   });
 
-  it("shows the one visit's own days and times once it is picked, which are never in the evening", async () => {
-    const { data } = await pressed("plan", { ...CHOSEN, plan: "one_visit" });
-    expect(data).toMatchObject({ plan: "one_visit", date: "2026-09-23" });
-    const consultation = (await pressed("plan", CHOSEN)).data.times as { id: string }[];
-    const oneVisit = data.times as { id: string }[];
-    expect(oneVisit.length).toBeLessThan(consultation.length);
+  it("shows today's times from the lead time on", async () => {
+    const times = await timesFor("consultation", "2026-09-21");
+    expect(times).toContain("15:30");
+    expect(times).not.toContain("11:30");
+  });
+
+  it("offers the one visit in the morning and the afternoon alone, as Book takes it", async () => {
+    expect((await timesFor("consultation")).at(-1)).toBe("18:30");
+    const oneVisit = await timesFor("one_visit");
+    expect(oneVisit[0]).toBe("09:00");
+    expect(oneVisit.at(-1)).toBe("15:30");
+    const { screen, data } = await pressed("visit", { ...VISIT, plan: "one_visit", time: "16:30" });
+    expect(screen).toBe("VISIT");
+    expect(data.error_message).toBe("That time isn’t available. Pick another.");
+  });
+
+  it("books the first and the last time it offers, and none before the day's first window", async () => {
+    await setting("working_hours", { opens: 8, closes: 20 });
+    for (const [plan, date] of [
+      ["consultation", "2026-09-23"],
+      ["one_visit", "2026-09-24"],
+    ] as const) {
+      const times = await timesFor(plan, date);
+      expect(times[0]).toBe("09:00");
+      for (const [which, time] of [times[0], times.at(-1)].entries()) {
+        const mobile = `+9198100001${plan === "one_visit" ? "1" : "0"}${String(which)}`;
+        expect(await pressed("book", { ...ADDRESS, plan, date, time }, { mobile })).toMatchObject(DONE);
+      }
+    }
+    expect(await rows("SELECT 1 FROM appointments")).toHaveLength(4);
+  });
+
+  it("leaves the times to the day they picked when they change what to book", async () => {
+    expect(await pressed("plan", { ...CHOSEN, plan: "one_visit", date: "" })).toMatchObject({
+      data: { plan: "one_visit", min_date: "2026-09-22", times: [{ id: "none", title: "Pick a date" }] },
+    });
+    // A fit is never booked for today.
+    const { data } = await pressed("plan", { ...CHOSEN, plan: "one_visit", date: "2026-09-21" });
+    expect(data).toMatchObject({ times: FULL_DAY, error_message: "That day isn’t available. Pick another." });
+    const tomorrow = await pressed("plan", { ...CHOSEN, plan: "one_visit", date: "2026-09-22" });
+    expect(tomorrow.data.times).toContainEqual({ id: "11:30", title: "11:30 am" });
+    expect(tomorrow.data).not.toHaveProperty("error_message");
   });
 
   it.each([
@@ -150,13 +204,13 @@ describe("the form's visit", () => {
     expect(data).toMatchObject({
       plans: [{ id: "consultation" }],
       plan: "consultation",
-      error_message: "Fully booked for the next two weeks.",
+      error_message: "That’s fully booked for the next two weeks.",
     });
   });
 
-  it("says a day picked has closed since, and shows one that is open", async () => {
+  it("says a day picked has closed since", async () => {
     const { data } = await pressed("date", { ...CHOSEN, date: "2026-12-25" });
-    expect(data).toMatchObject({ date: "2026-09-21", error_message: "That day’s no longer open. Pick another." });
+    expect(data).toMatchObject({ times: FULL_DAY, error_message: "That day isn’t available. Pick another." });
   });
 
   it("goes on to the address, with the name filled in", async () => {
@@ -167,7 +221,8 @@ describe("the form's visit", () => {
     ["a time that is taken", { time: "11:37" }, "That time isn’t available. Pick another."],
     ["no time", { time: "" }, "That time isn’t available. Pick another."],
     ["the line that says a day is full", { time: "none" }, "That time isn’t available. Pick another."],
-    ["a day that has closed", { date: "2026-12-25" }, "That day’s no longer open. Pick another."],
+    ["a day that has closed", { date: "2026-12-25" }, "That day isn’t available. Pick another."],
+    ["no day", { date: "" }, "That day isn’t available. Pick another."],
   ])("stays where it is given %s", async (_case, change, error) => {
     const { screen, data } = await pressed("visit", { ...VISIT, ...change });
     expect(screen).toBe("VISIT");
@@ -175,11 +230,23 @@ describe("the form's visit", () => {
     expect(data.times).not.toEqual([]);
   });
 
-  it("shows a day with no time left as full, where the whole fortnight has gone since", async () => {
+  it.each([
+    ["visit", VISIT, FULL_DAY],
+    ["date", CHOSEN, FULL_DAY],
+    ["plan", { ...CHOSEN, date: "" }, [{ id: "none", title: "Pick a date", enabled: false }]],
+  ])("says so where the whole fortnight has gone since (%s)", async (step, data, times) => {
     await takeEveryTechnician();
-    const { screen, data } = await pressed("visit", VISIT);
-    expect(screen).toBe("VISIT");
-    expect(data.times).toEqual([{ id: "none", title: "Fully booked", enabled: false }]);
+    const answer = await pressed(step, data);
+    expect(answer.screen).toBe("VISIT");
+    expect(answer.data).toMatchObject({ times, error_message: FULL_FORTNIGHT });
+  });
+
+  it("says so where the one visit has gone since, and leaves the consultation", async () => {
+    await env.DB.prepare("UPDATE technicians SET fits_trained = 0").run();
+    expect(await pressed("visit", { ...VISIT, plan: "one_visit" })).toMatchObject({
+      screen: "VISIT",
+      data: { plan: "consultation", error_message: "That’s fully booked for the next two weeks." },
+    });
   });
 });
 
@@ -210,17 +277,13 @@ describe("the form's address", () => {
   });
 
   it("says how long the technician has to arrive, as ops set it", async () => {
-    await env.DB.prepare(
-      "INSERT INTO ops_settings (name, value, set_by, set_at) VALUES ('booking_rules', ?1, 'ops', ?2)",
-    )
-      .bind(JSON.stringify({ ...BOOKING_RULES, arrival: 60 }), "2026-09-01T00:00:00.000Z")
-      .run();
+    await setting("booking_rules", { ...BOOKING_RULES, arrival: 60 });
     expect((await pressed("address", ADDRESS)).data.when).toBe("Wed 23 Sep, 11:30 am–12:30 pm");
   });
 
   it.each([
     ["no name", { name: " " }, "Enter your name."],
-    ["a name that is not one", { name: "K4ran" }, "Use letters only."],
+    ["a name that is not one", { name: "K4ran" }, "Use letters only in your name."],
     ["no flat", { flat: "" }, "Enter your full address."],
     ["no building", { building: "  " }, "Enter your full address."],
     ["no sector", { locality: undefined }, "Enter your full address."],
@@ -303,15 +366,53 @@ describe("Book, in the form", () => {
     expect(await rows("SELECT 1 FROM outbound_messages")).toHaveLength(1);
   });
 
-  it("says in the chat why a number that has a visit already books nothing", async () => {
-    await pressed("book", ADDRESS);
-    // The same time, another landmark: their own visit has it.
-    expect(await pressed("book", { ...ADDRESS, landmark: "" })).toMatchObject(DONE);
+  it.each([
+    ["en", "You’re already booked: Wed 23 Sep, 11:30 am–12 noon. We haven’t booked another."],
+    ["hi", "आपकी बुकिंग पहले से है: बुध 23 सितंबर, सुबह 11:30 से दोपहर 12। हमने दूसरी बुकिंग नहीं की।"],
+  ] as const)("says which visit a number has already, and books no other (%s)", async (language, error) => {
+    await pressed("book", ADDRESS, { language });
+    const { screen, data } = await pressed("book", { ...ADDRESS, date: "2026-09-24" }, { language });
+    expect(screen).toBe("CHECK");
+    expect(data.error_message).toBe(error);
     expect(await rows("SELECT 1 FROM appointments")).toHaveLength(1);
+    // In the chat too, as /book.
     expect(await rows("SELECT kind FROM outbound_messages ORDER BY rowid")).toEqual([
       { kind: "consultation_confirmation" },
       { kind: "consultation_exists" },
     ]);
+  });
+
+  it("says so to someone whose visit ops booked, who agreed to no messages", async () => {
+    await aPerson({ id: "p1", mobile_e164: MOBILE });
+    await aVisit({ id: "v1", person_id: "p1", type: "consultation", window_start: "2026-09-24T05:30:00.000Z" });
+    const { screen, data } = await pressed("book", ADDRESS);
+    expect(screen).toBe("CHECK");
+    expect(data.error_message).toBe("You’re already booked: Thu 24 Sep, 11–11:30 am. We haven’t booked another.");
+    // The same press books once that visit is cancelled: what it was refused is not kept.
+    await env.DB.prepare("UPDATE appointments SET status = 'cancelled' WHERE id = 'v1'").run();
+    expect(await pressed("book", ADDRESS)).toMatchObject(DONE);
+  });
+
+  it("sends a client past their consultation to the app", async () => {
+    await aPerson({ id: "p1", mobile_e164: MOBILE });
+    await anAddress("p1");
+    await aVisit({ person_id: "p1", type: "first_fit", status: "completed", window_start: "2026-09-01T05:30:00.000Z" });
+    const { screen, data } = await pressed("book", ADDRESS);
+    expect(screen).toBe("CHECK");
+    expect(data.error_message).toBe("This number has a Mane Man account, so its visits are booked in the app.");
+    expect(await rows("SELECT kind FROM outbound_messages")).toEqual([{ kind: "book_in_app" }]);
+    expect(await rows("SELECT 1 FROM slot_holds")).toEqual([]);
+  });
+
+  it("says we do not come to the address on their account", async () => {
+    await aPerson({ id: "p1", mobile_e164: MOBILE });
+    await anAddress("p1", { city: "Faridabad", pincode: "121001" });
+    const { screen, data } = await pressed("book", ADDRESS);
+    expect(screen).toBe("CHECK");
+    expect(data.error_message).toBe(
+      "We don’t come to the address on your account yet. Moved? Message us in this chat.",
+    );
+    expect(await rows("SELECT 1 FROM slot_holds")).toEqual([]);
   });
 
   it("says a time taken since is gone, and books nothing", async () => {
@@ -353,7 +454,7 @@ describe("Book, in the form", () => {
     expect(await pressed("book", ADDRESS, options)).toMatchObject(DONE);
     const { screen, data } = await pressed("book", { ...ADDRESS, date: "2026-09-24" }, options);
     expect(screen).toBe("CHECK");
-    expect(data.error_message).toBe("That’s too many tries for today.");
+    expect(data.error_message).toBe("That’s too many tries for today. Message us in this chat instead.");
   });
 
   it("says in the chat that ops will fix the time, where a visit is asked for rather than booked", async () => {
@@ -373,24 +474,31 @@ describe("Book, in the form", () => {
   });
 
   it("sends a person we hold to the address on their account, and keeps their name", async () => {
-    await insertPerson("p1", MOBILE, "Karan B");
+    await aPerson({ id: "p1", mobile_e164: MOBILE, name: "Karan B" });
+    await aConsent("p1", { purpose: "whatsapp_visits" });
+    await anAddress("p1", { line1: "House 12", pincode: "122018" });
     expect(await pressed("book", ADDRESS)).toMatchObject(DONE);
     expect(await rows("SELECT name FROM people")).toEqual([{ name: "Karan B" }]);
+    expect(await rows("SELECT line1 FROM addresses")).toEqual([{ line1: "House 12" }]);
+    expect(await rows("SELECT kind FROM outbound_messages ORDER BY kind")).toEqual([
+      { kind: "address_on_account" },
+      { kind: "consultation_confirmation" },
+    ]);
   });
 
-  it("starts the form again where a press cannot be read", async () => {
+  it("is over where a press cannot be read", async () => {
     for (const data of [
       { step: "pay" },
       { ...ADDRESS, step: "book", plan: "everything" },
       { ...ADDRESS, step: "book", date: "2026-02-30" },
       { ...ADDRESS, step: "address", time: "none" },
+      { ...AREA, step: "waitlist", pincode: "a link of theirs", typed: "" },
+      { ...VISIT, step: "visit", pincode: "12201" },
       {},
     ]) {
-      const answer = await press(lock, data);
-      expect(answer).toEqual({
-        screen: "AREA",
-        data: { name: "", error_message: "That didn’t go through. Try again." },
-      });
+      const { status, said } = await says(lock, { action: "data_exchange", flow_token: await tokenFor(), data });
+      expect(status).toBe(427);
+      expect(said).toEqual({ error_msg: FORM_EXPIRED });
     }
     await expectNothingWritten();
   });
@@ -431,11 +539,19 @@ describe("Tell me when you are, in the form", () => {
   it.each([
     ["", "Enter your name."],
     [null, "Enter your name."],
-    ["K4ran", "Use letters only."],
+    ["K4ran", "Use letters only in your name."],
   ])("asks again for a name typed as %j", async (typed, error) => {
     const { screen, data } = await pressed("waitlist", { ...OFF, name: "", typed });
     expect(screen).toBe("OFF");
     expect(data).toEqual({ heading: "We’re not in Faridabad yet", name: "", ask_name: true, error_message: error });
+    await expectNothingWritten();
+  });
+
+  it("lists no one for a pincode we have come to since", async () => {
+    await env.DB.prepare("UPDATE serviceable_pincodes SET served = 1 WHERE pincode = '121001'").run();
+    const { screen, data } = await pressed("waitlist", OFF);
+    expect(screen).toBe("OFF");
+    expect(data.error_message).toBe("That didn’t go through. Try again.");
     await expectNothingWritten();
   });
 });

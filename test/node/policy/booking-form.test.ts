@@ -2,6 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 import {
+  notBookedWords,
   notThereWords,
   PINCODE,
   placeWords,
@@ -71,18 +72,34 @@ describe("what the form says of a visit", () => {
     expect(planWords("one_visit", "hi")).toEqual({ visit: "कंसल्टेशन और फ़िट", book: "कंसल्टेशन और फ़िट बुक करें" });
   });
 
-  it("lists a day's times, or that it is full", () => {
+  it("says why a number we know books nothing", () => {
+    const visit = { date: "2026-12-10", startsAt: new Date("2026-12-10T06:00:00.000Z") };
+    expect(notBookedWords("consultation_exists", visit, 30, "en")).toBe(
+      "You’re already booked: Thu 10 Dec, 11:30 am–12 noon. We haven’t booked another.",
+    );
+    // A booking from before bookings kept their start.
+    expect(notBookedWords("consultation_exists", { ...visit, startsAt: null }, 30, "hi")).toBe(
+      "आपकी बुकिंग पहले से है: गुरु 10 दिसंबर। हमने दूसरी बुकिंग नहीं की।",
+    );
+    expect(notBookedWords("book_in_app", null, 30, "hi")).toBe(
+      "इस नंबर पर Mane Man अकाउंट है, इसलिए इसकी विज़िट ऐप से बुक होती है।",
+    );
+  });
+
+  it("lists a day's times, that it is full, or that a day comes first", () => {
     expect(timeChoices(["09:00", "16:30"], "en")).toEqual([
       { id: "09:00", title: "9 am" },
       { id: "16:30", title: "4:30 pm" },
     ]);
     expect(timeChoices(["09:00", "16:30"], "hi").map(({ title }) => title)).toEqual(["सुबह 9", "शाम 4:30"]);
     expect(timeChoices([], "hi")).toEqual([{ id: "none", title: "पूरा बुक है", enabled: false }]);
+    expect(timeChoices(null, "en")).toEqual([{ id: "none", title: "Pick a date", enabled: false }]);
   });
 
   it.each([
     ["122018", true],
     ["012018", false],
+    ["922018", false],
     ["12201", false],
     ["1220188", false],
   ])("reads %s as a pincode: %j", (typed, is) => {

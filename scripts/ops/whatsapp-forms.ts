@@ -59,7 +59,9 @@ async function meta(path: string, body?: URLSearchParams | object): Promise<Answ
   });
   const read = Answer.parse(await answer.json());
   if (!answer.ok || read.error !== undefined) {
-    throw new Error(`Meta refused: ${read.error?.error_user_msg ?? read.error?.message ?? String(answer.status)}`);
+    const why = read.error?.error_user_msg ?? read.error?.message ?? String(answer.status);
+    // Meta's words may quote the token back.
+    throw new Error(`Meta refused: ${why.replaceAll(requiredEnv("META_FORMS_TOKEN"), "(the token)")}`);
   }
   return read;
 }

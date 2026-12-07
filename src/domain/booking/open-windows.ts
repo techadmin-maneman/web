@@ -124,6 +124,16 @@ export function requestStartsToday(
     .filter((time) => time >= earliest && time >= hours[window].start && time < hours[window].end);
 }
 
+/** Whether a plan's visit may start at a time: in one of the day's windows that the plan starts in. */
+const startsAt = (plan: Plan, hours: OpenDay["hours"], time: string): boolean =>
+  BOOKING_WINDOWS.some(
+    (window) => planStartsIn(plan, window) && time >= hours[window].start && time < hours[window].end,
+  );
+
+/** A day's starts that booking the plan would be taken at: "11:30". */
+export const openStarts = (plan: Plan, day: OpenDay): string[] =>
+  day.starts.filter(({ time, open }) => open && startsAt(plan, day.hours, time)).map(({ time }) => time);
+
 /**
  * A day's grid of starts on the form: open where a slot is free at it, or, for a day the form asks ops to fix the hour
  * of, every start in a window the plan may start in; none on a day nothing is booked.
@@ -149,10 +159,7 @@ function startsOfDay(day: {
   );
   if (booking.by === "slot") return grid;
   const startable = (time: string) =>
-    (day.earliest === null || time >= day.earliest) &&
-    BOOKING_WINDOWS.some(
-      (window) => planStartsIn(day.plan, window) && time >= day.hours[window].start && time < day.hours[window].end,
-    );
+    (day.earliest === null || time >= day.earliest) && startsAt(day.plan, day.hours, time);
   return grid.map(({ time }) => ({ time, open: startable(time) }));
 }
 

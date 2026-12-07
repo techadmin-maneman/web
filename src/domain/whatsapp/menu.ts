@@ -147,10 +147,12 @@ async function formMessage(
 ): Promise<ButtonsMessage | null> {
   const form = await context.bookingForm(mobileE164, language);
   if (form === null) return null;
-  const { book, buttons } = MENU_WORDS[language];
+  const { book, onComputer, buttons } = MENU_WORDS[language];
+  const page = `${PUBLIC_ORIGIN[context.environment]}${MENU_PAGES.book}`.replace(/^https?:\/\//, "");
+  const text = `${book}\n${onComputer.replace("{page}", page)}`;
   const known = name !== null && isPersonName(name) ? name.trim() : "";
   const opens = { formId: form.id, token: form.token, screen: "AREA", data: { name: known } };
-  return { text: book, buttons: { kind: "form", title: buttons.book, ...opens } };
+  return { text, buttons: { kind: "form", title: buttons.book, ...opens } };
 }
 
 /** Says something in a chat, and keeps it there as automatic. */

@@ -58,16 +58,19 @@ describe("the forms' endpoint", () => {
     expect(logged("whatsapp_form_key_unreadable")).toHaveLength(0);
   });
 
-  it("says in the log that its own key cannot be read", async () => {
-    const { envelope } = await locked(lock, { action: "ping" });
-    const body = JSON.stringify(envelope);
-    const on = formsOn(lock);
-    if (on.forms === null || on.forms === undefined) throw new Error("the forms are on");
-    const unreadable = withMsg91({ ...on, forms: { ...on.forms, privateKey: "not a key" } });
-    const answer = await posted(lock, body, { "X-Hub-Signature-256": await signed(body) }, unreadable);
-    expect(answer.status).toBe(421);
-    expect(logged("whatsapp_form_key_unreadable")).toHaveLength(1);
-  });
+  it.each([["not a key"], ["not*base64*at*all"], [""]])(
+    "says in the log that its own key cannot be read (%j)",
+    async (privateKey) => {
+      const { envelope } = await locked(lock, { action: "ping" });
+      const body = JSON.stringify(envelope);
+      const on = formsOn(lock);
+      if (on.forms === null || on.forms === undefined) throw new Error("the forms are on");
+      const unreadable = withMsg91({ ...on, forms: { ...on.forms, privateKey } });
+      const answer = await posted(lock, body, { "X-Hub-Signature-256": await signed(body) }, unreadable);
+      expect(answer.status).toBe(421);
+      expect(logged("whatsapp_form_key_unreadable")).toHaveLength(1);
+    },
+  );
 
   it("refuses a request too long to be a form's", async () => {
     const body = JSON.stringify({ encrypted_flow_data: "a".repeat(70_000) });

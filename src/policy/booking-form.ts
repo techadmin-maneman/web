@@ -5,10 +5,12 @@ import { addressLine } from "@maneman/web-kit/address";
 import { shortDate } from "@maneman/web-kit/dates";
 import { FORM_WORDS, HINDI_PLACES } from "../config/whatsapp-forms.ts";
 import type { ChatLanguage } from "../config/whatsapp-menu.ts";
+import { indiaTime } from "../lib/india-time.ts";
 import { timeOfDay, timeRange } from "../lib/time-range.ts";
 import { minuteOf, timeOf } from "./day-plan.ts";
 import { hindiDate, hindiTime, hindiTimeRange } from "./hindi-dates.ts";
 import type { Plan } from "./one-visit.ts";
+import type { NotBookedFromSite } from "./site-booking.ts";
 
 /** A choice in a list of the form's. */
 export interface FormChoice {
@@ -18,8 +20,8 @@ export interface FormChoice {
   readonly enabled?: boolean;
 }
 
-/** A pincode as the form takes one: six digits, the first never 0. */
-export const PINCODE = /^[1-9]\d{5}$/;
+/** A pincode as the form takes one: six digits, and never starting with 0 or 9. */
+export const PINCODE = /^[1-8]\d{5}$/;
 
 /** A place as the language says it. */
 export const placeWords = (name: string, language: ChatLanguage): string =>
@@ -45,9 +47,14 @@ export function planChoices(plans: readonly Plan[], language: ChatLanguage, pays
   return plans.map((plan) => all[plan]);
 }
 
-/** A day's open starts, as the form lists them; one that cannot be chosen where none is left. */
-export function timeChoices(times: readonly string[], language: ChatLanguage): FormChoice[] {
-  if (times.length === 0) return [{ id: "none", title: FORM_WORDS[language].visit.fullDay, enabled: false }];
+/**
+ * A day's open starts, as the form lists them; one that cannot be chosen where none is left, or no day is picked yet
+ * (null).
+ */
+export function timeChoices(times: readonly string[] | null, language: ChatLanguage): FormChoice[] {
+  const { date, fullDay } = FORM_WORDS[language].visit;
+  if (times === null) return [{ id: "none", title: date, enabled: false }];
+  if (times.length === 0) return [{ id: "none", title: fullDay, enabled: false }];
   return times.map((time) => ({
     id: time,
     title: language === "hi" ? hindiTime(minuteOf(time)) : timeOfDay(time),
@@ -64,6 +71,20 @@ export function whenWords(
   return language === "hi"
     ? `${hindiDate(visit.date)}, ${hindiTimeRange(from, from + arrivalMinutes)}`
     : `${shortDate(visit.date)}, ${timeRange(visit.time, timeOf(from + arrivalMinutes))}`;
+}
+
+/** Why a number we know books nothing, and the consultation it has already: its day, and its time where it has one. */
+export function notBookedWords(
+  reason: NotBookedFromSite,
+  consultation: { readonly date: string; readonly startsAt: Date | null } | null,
+  arrivalMinutes: number,
+  language: ChatLanguage,
+): string {
+  const words = FORM_WORDS[language].notBooked[reason];
+  if (consultation === null) return words;
+  const { date, startsAt } = consultation;
+  if (startsAt === null) return words.replace("{when}", language === "hi" ? hindiDate(date) : shortDate(date));
+  return words.replace("{when}", whenWords({ date, time: indiaTime(startsAt) }, arrivalMinutes, language));
 }
 
 /** Where they come: "B-1204, Palm Grove Heights, Sector 52, Gurgaon 122018". */
