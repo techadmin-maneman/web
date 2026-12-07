@@ -2168,14 +2168,6 @@
     "reviewed": true
   },
   {
-    "key": "site:tryon/tryOn.stepLabels.upload",
-    "surface": "site",
-    "group": "Try-on",
-    "where": "tryOn",
-    "text": "Step 1 of 3",
-    "reviewed": false
-  },
-  {
     "key": "site:tryon/tryOn.stepLabels.looks",
     "surface": "site",
     "group": "Try-on",
@@ -2196,64 +2188,16 @@
     "surface": "site",
     "group": "Try-on",
     "where": "tryOn",
-    "text": "One photo, taken straight on.",
-    "reviewed": true
+    "text": "See yourself with a full head of hair.",
+    "reviewed": false
   },
   {
-    "key": "site:tryon/tryOn.upload.body",
+    "key": "site:tryon/tryOn.upload.trust",
     "surface": "site",
     "group": "Try-on",
     "where": "tryOn",
-    "text": "The look is only as good as the photo. Three things matter, and none of them need a good camera.",
-    "reviewed": true
-  },
-  {
-    "key": "site:tryon/tryOn.upload.guidelines.0.title",
-    "surface": "site",
-    "group": "Try-on",
-    "where": "tryOn",
-    "text": "Face the window",
-    "reviewed": true
-  },
-  {
-    "key": "site:tryon/tryOn.upload.guidelines.0.body",
-    "surface": "site",
-    "group": "Try-on",
-    "where": "tryOn",
-    "text": "Daylight from the front, nothing bright behind you.",
-    "reviewed": true
-  },
-  {
-    "key": "site:tryon/tryOn.upload.guidelines.1.title",
-    "surface": "site",
-    "group": "Try-on",
-    "where": "tryOn",
-    "text": "Straight on, no tilt",
-    "reviewed": true
-  },
-  {
-    "key": "site:tryon/tryOn.upload.guidelines.1.body",
-    "surface": "site",
-    "group": "Try-on",
-    "where": "tryOn",
-    "text": "Phone at eye level, arm out, chin level.",
-    "reviewed": true
-  },
-  {
-    "key": "site:tryon/tryOn.upload.guidelines.2.title",
-    "surface": "site",
-    "group": "Try-on",
-    "where": "tryOn",
-    "text": "Nothing on your head",
-    "reviewed": true
-  },
-  {
-    "key": "site:tryon/tryOn.upload.guidelines.2.body",
-    "surface": "site",
-    "group": "Try-on",
-    "where": "tryOn",
-    "text": "No cap, no hood, hair as it is today.",
-    "reviewed": true
+    "text": "Free. Deleted after 14 days. Never used to train AI.",
+    "reviewed": false
   },
   {
     "key": "site:tryon/tryOn.upload.camera",

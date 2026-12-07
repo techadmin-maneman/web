@@ -1,19 +1,37 @@
 ---
-import { pageDescriptions, pageTitles } from "../content/site.ts";
+// The try-on, which its ads land on too: its first step is one screen, with nothing to scroll, on the home page's own
+// before and after (docs/decisions/0371-the-try-on-opens-on-one-screen.md). It wakes once the page is idle: its scripts
+// at once would queue ahead of the photographs, the largest paint.
+import { pageDescriptions, pageTitles, teaserPair, type Picture } from "../content/site.ts";
 import TryOn from "../islands/tryon/TryOn.tsx";
 import Site from "../layouts/Site.astro";
 import { ENVIRONMENT, IS_PRODUCTION } from "../lib/build.ts";
+import { islandPicture } from "../lib/island-picture.ts";
 import { lookThumbnails } from "../lib/look-thumbnails.ts";
 import { TURNSTILE_SITE_KEYS } from "../lib/turnstile.ts";
 
 const thumbnails = await lookThumbnails();
+const picture = (one: Picture) => islandPicture(one, "(min-width: 761px) 560px, calc(100vw - 40px)", [390, 660, 819]);
+const [before, after] = await Promise.all([picture(teaserPair.before), picture(teaserPair.after)]);
 ---
 
 <Site title={pageTitles.tryOn} description={pageDescriptions.tryOn}>
   <TryOn
-    client:load
+    client:idle
     turnstileSiteKey={TURNSTILE_SITE_KEYS[ENVIRONMENT]}
     allowStateSwitch={!IS_PRODUCTION}
     lookThumbnails={thumbnails}
+    before={before}
+    after={after}
   />
+  <script is:inline>
+    // A photo button pressed before the try-on has woken, which nothing yet answers, is drawn busy here, and pressed
+    // again as it wakes (islands/tryon/Upload.tsx).
+    document.querySelector("[data-first-screen]").addEventListener("click", (event) => {
+      const pressed = event.target.closest("button");
+      if (!pressed || !document.querySelector("astro-island[ssr]")) return;
+      for (const other of event.currentTarget.querySelectorAll("[aria-busy]")) other.removeAttribute("aria-busy");
+      pressed.setAttribute("aria-busy", "true");
+    });
+  </script>
 </Site>

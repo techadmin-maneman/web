@@ -8,11 +8,12 @@ import { CLIENT_WORDS } from "@maneman/web-kit/client-words";
 import { PhotoCapture } from "@maneman/ui/PhotoCapture";
 import { lightOf } from "@maneman/web-kit/small-jpeg";
 import { useEffect, useRef, useState } from "preact/hooks";
-import { notices, tryOn } from "../../content/site.ts";
+import { notices, tryOn, tryOnTeaser } from "../../content/site.ts";
+import type { IslandPicture } from "../../lib/island-picture.ts";
+import BeforeAfter from "../BeforeAfter.tsx";
 import { useReleased } from "./hooks.ts";
 import { LegalLinks } from "../LegalLinks.tsx";
 import { Title, type HeadingRef } from "./Title.tsx";
-import shared from "./TryOn.module.css";
 import styles from "./upload.module.css";
 
 /** False once the device is known to have no camera, so Take a photo is not offered. */
@@ -91,35 +92,98 @@ function useTaking() {
   return { taking, looking, setTaking, look };
 }
 
-/** The step's words: what makes a good photo, in three. */
-function Guidelines(props: { heading: HeadingRef }) {
+interface TeaserProps {
+  readonly heading: HeadingRef;
+  readonly before: IslandPicture;
+  readonly after: IslandPicture;
+}
+
+/** One of the pair: the one fetched `first` is the page's largest paint, and the other waits behind it. */
+function Photo({ picture, first = false }: { picture: IslandPicture; first?: boolean }) {
+  return (
+    <picture>
+      <source type="image/avif" srcset={picture.avif} sizes={picture.sizes} />
+      <img
+        src={picture.src}
+        srcset={picture.webp}
+        sizes={picture.sizes}
+        alt={picture.alt}
+        class={styles.photo}
+        decoding="sync"
+        fetchpriority={first ? "high" : "low"}
+      />
+    </picture>
+  );
+}
+
+/** What the try-on is, and the home page's before and after. */
+function Teaser(props: TeaserProps) {
   return (
     <>
-      <Title heading={props.heading} className={shared.titleLarge}>
-        {tryOn.upload.title}
-      </Title>
-      <p class={shared.body}>{tryOn.upload.body}</p>
-      <ol class={styles.guidelines}>
-        {tryOn.upload.guidelines.map((guideline) => (
-          <li key={guideline.n} class={styles.guideline}>
-            <span class={styles.guidelineNumber}>{guideline.n}</span>
-            <div>
-              <div class={styles.guidelineTitle}>{guideline.title}</div>
-              <div class={styles.guidelineBody}>{guideline.body}</div>
-            </div>
-          </li>
-        ))}
-      </ol>
+      <div class={styles.words}>
+        <p class="eyebrow">{tryOnTeaser.eyebrow}</p>
+        <Title heading={props.heading} className={`section-title ${styles.title ?? ""}`}>
+          {tryOn.upload.title}
+        </Title>
+        <p class="lead">{tryOnTeaser.body}</p>
+      </div>
+      <BeforeAfter
+        className={styles.pair}
+        start={tryOnTeaser.start_percent}
+        beforeLabel={tryOnTeaser.before}
+        afterLabel={tryOnTeaser.after}
+        sliderLabel={tryOnTeaser.sliderLabel}
+        sliderValue={tryOnTeaser.sliderValue}
+        before={<Photo picture={props.before} />}
+        after={<Photo picture={props.after} first />}
+      />
     </>
   );
 }
 
+/** A button pressed before the try-on woke, which the page drew busy (site/src/pages/try.astro), is pressed now. */
+function useEarlyPress(within: { readonly current: HTMLElement | null }): void {
+  useEffect(() => {
+    const pressed = within.current?.querySelector<HTMLButtonElement>("button[aria-busy]");
+    pressed?.removeAttribute("aria-busy");
+    pressed?.click();
+  }, [within]);
+}
+
+/** The ways to a photograph, and what becomes of it. */
+function Ways(props: { hasCamera: boolean; blocked: boolean; onCamera: () => void; onFiles: () => void }) {
+  const ways = useRef<HTMLDivElement>(null);
+  useEarlyPress(ways);
+  return (
+    <div ref={ways} class={styles.ways}>
+      {props.blocked && (
+        <InlineMessage tone="note" className={styles.blocked}>
+          {tryOn.upload.blocked}
+        </InlineMessage>
+      )}
+      <div class={styles.actions}>
+        {props.hasCamera && (
+          <Button variant="primary" size="action" icon={CLIENT_ICONS.camera} onClick={props.onCamera}>
+            {tryOn.upload.camera}
+          </Button>
+        )}
+        <Button variant={props.hasCamera ? "outline" : "primary"} size="action" onClick={props.onFiles}>
+          {tryOn.upload.choose}
+        </Button>
+      </div>
+      <p class={styles.trust}>{tryOn.upload.trust}</p>
+      <LegalLinks alone={styles.legal} />
+    </div>
+  );
+}
+
 /**
- * Step one: the guidelines, then a photograph taken or chosen, looked at before it is used. The camera opens over the
- * page, the whole screen on a phone; where the browser will not open it, Take a photo asks for the phone's own camera
- * through a file input instead, which a phone answers with its camera app.
+ * Step one, on one screen: what the try-on is, the home page's before and after, then a photograph taken or chosen,
+ * looked at before it is used. The camera opens over the page, the whole screen on a phone; where the browser will not
+ * open it, Take a photo asks for the phone's own camera through a file input instead, which a phone answers with its
+ * camera app.
  */
-export function Upload(props: { heading: HeadingRef; onChoose: (file: File) => void }) {
+export function Upload(props: TeaserProps & { onChoose: (file: File) => void }) {
   const fileInput = useRef<HTMLInputElement>(null);
   const phoneCamera = useRef<HTMLInputElement>(null);
   const hasCamera = useHasCamera();
@@ -139,38 +203,19 @@ export function Upload(props: { heading: HeadingRef; onChoose: (file: File) => v
 
   const capture = tryOn.upload.capture;
   return (
-    <div>
-      <Guidelines heading={props.heading} />
-      <LegalLinks alone={styles.legal} />
-      <div class={`${shared.foot ?? ""} ${styles.actions ?? ""}`}>
-        {hasCamera && (
-          <Button
-            variant="primary"
-            size="action"
-            icon={CLIENT_ICONS.camera}
-            onClick={() => {
-              if (blocked) phoneCamera.current?.click();
-              else setTaking("camera");
-            }}
-          >
-            {tryOn.upload.camera}
-          </Button>
-        )}
-        <Button
-          variant={hasCamera ? "outline" : "primary"}
-          size="action"
-          onClick={() => {
-            fileInput.current?.click();
-          }}
-        >
-          {tryOn.upload.choose}
-        </Button>
-        {blocked && (
-          <InlineMessage tone="note" className={styles.blocked}>
-            {tryOn.upload.blocked}
-          </InlineMessage>
-        )}
-      </div>
+    <div class={styles.screen} data-first-screen>
+      <Teaser heading={props.heading} before={props.before} after={props.after} />
+      <Ways
+        hasCamera={hasCamera}
+        blocked={blocked}
+        onCamera={() => {
+          if (blocked) phoneCamera.current?.click();
+          else setTaking("camera");
+        }}
+        onFiles={() => {
+          fileInput.current?.click();
+        }}
+      />
       <FileInput ref={fileInput} accept="image/jpeg,image/png" hidden onChange={chosen("files")} />
       <FileInput ref={phoneCamera} accept="image/*" capture="user" hidden onChange={chosen("phone")} />
       {taking !== null && (

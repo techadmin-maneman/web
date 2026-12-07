@@ -9,13 +9,14 @@ import sharp from "sharp";
 import { axeViolations } from "./a11y.ts";
 import { drawnHeadPhoto, expect, fakeTurnstile, test, TINY_JPEG } from "./support.ts";
 import * as siteCopy from "../site/src/content/site.ts";
+import { referral } from "../site/src/content/referral.ts";
 
 test.beforeEach(async ({ page }) => {
   await fakeTurnstile(page);
 });
 
 const SCREENS = {
-  upload: { label: "Step 1 of 3", steps: 1 },
+  upload: { label: siteCopy.tryOnTeaser.eyebrow, steps: 0 },
   looks: { label: "Step 2 of 3", steps: 2 },
   gate: { label: "Step 3 of 3", steps: 3 },
   sent: { label: "On its way to your WhatsApp", steps: 0 },
@@ -57,14 +58,12 @@ test.describe("chrome", () => {
     });
   }
 
-  for (const screen of ["upload", "sent"] as const) {
-    test(`back from the ${screen} screen returns to the site`, async ({ page }) => {
-      await open(page, screen);
-      // The top bar's close on a phone, the flow bar's link on a laptop.
-      await page.getByRole("link", { name: siteCopy.tryOn.backToSite }).filter({ visible: true }).first().click();
-      await expect(page).toHaveURL(/\/$/);
-    });
-  }
+  test("back from the sent screen returns to the site", async ({ page }) => {
+    await open(page, "sent");
+    // The top bar's close on a phone, the flow bar's link on a laptop.
+    await page.getByRole("link", { name: siteCopy.tryOn.backToSite }).filter({ visible: true }).first().click();
+    await expect(page).toHaveURL(/\/$/);
+  });
 });
 
 const capture = siteCopy.tryOn.upload.capture;
@@ -107,17 +106,119 @@ async function refusedCamera(page: Page): Promise<void> {
 
 const cameraIn = (page: Page) => page.getByRole("dialog", { name: capture.title });
 
-test.describe("upload", () => {
-  test("three guidelines, two ways in, and no demo link to the error screen", async ({ page }) => {
+/** The screens the first step is read on: from the smallest phone, in an app's own browser, to a wide monitor. */
+const SIZES = {
+  phone: ["360x560", "360x640", "375x553", "390x664", "390x844", "430x739"],
+  laptop: ["1024x768", "1280x600", "1366x657", "1440x900", "1920x1080"],
+} as const;
+
+/** How far the page runs past the screen, down and across. */
+const overrun = (page: Page) =>
+  page.evaluate(() => ({
+    down: document.documentElement.scrollHeight - window.innerHeight,
+    across: document.documentElement.scrollWidth - window.innerWidth,
+  }));
+
+// The ads' landing page: one screen under the site's header, with nothing to scroll (ADR 0371).
+test.describe("the first screen", () => {
+  test("fits every phone and laptop with nothing to scroll", async ({ page }, testInfo) => {
     await fakeCamera(page);
     await open(page, "upload");
-    await expect(page.locator("[data-screen] ol > li")).toHaveCount(3);
-    await expect(page.getByRole("button", { name: siteCopy.tryOn.upload.choose })).toBeVisible();
-    await expect(page.getByRole("button", { name: siteCopy.tryOn.upload.camera })).toBeVisible();
-    await expect(page.getByText("See what happens if the photo will not work")).toHaveCount(0);
-    await expect(page.locator('input[type="file"][capture="user"]')).toHaveCount(1);
+    for (const size of SIZES[testInfo.project.name === "390" ? "phone" : "laptop"]) {
+      const [width = 0, height = 0] = size.split("x").map(Number);
+      await page.setViewportSize({ width, height });
+      for (const part of [
+        page.locator("header"),
+        page.getByRole("button", { name: siteCopy.tryOn.upload.camera }),
+        page.getByRole("button", { name: siteCopy.tryOn.upload.choose }),
+        page.getByRole("main").getByRole("link", { name: referral.form.legal.privacy }),
+      ])
+        await expect(part, size).toBeInViewport({ ratio: 1 });
+      expect(await overrun(page), size).toEqual({ down: 0, across: 0 });
+    }
   });
 
+  test("has the home page's before and after, which the arrow keys move", async ({ page }) => {
+    await open(page, "upload");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(siteCopy.tryOn.upload.title);
+    await expect(page.getByRole("img", { name: siteCopy.teaserPair.before.alt })).toBeVisible();
+    await expect(page.getByRole("img", { name: siteCopy.teaserPair.after.alt })).toBeVisible();
+    const slider = page.getByRole("slider", { name: siteCopy.tryOnTeaser.sliderLabel });
+    const start = await slider.inputValue();
+    await slider.press("ArrowRight");
+    await expect(slider).not.toHaveValue(start);
+    await expect(page.locator('input[type="file"][capture="user"]')).toHaveCount(1);
+    expect(await axeViolations(page)).toEqual([]);
+  });
+
+  test("has the site's header, which the steps after it give up", async ({ page }) => {
+    const signIn = page.locator("header").getByRole("link", { name: siteCopy.header.signIn });
+    const backToSite = page.getByRole("link", { name: siteCopy.tryOn.backToSite }).filter({ visible: true });
+    await open(page, "looks");
+    await expect(signIn).toBeHidden();
+    await expect(backToSite).toHaveCount(1);
+    // Cloudflare's box, which the first step has no room for, shows.
+    await page.evaluate(() => {
+      (window as unknown as { turnstileChallenge: () => void }).turnstileChallenge();
+    });
+    await page.getByRole("button", { name: siteCopy.tryOn.back, exact: true }).click();
+    await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
+    await expect(page.getByRole("img", { name: siteCopy.teaserPair.after.alt })).toBeVisible();
+    await expect(signIn).toBeVisible();
+    await expect(backToSite).toHaveCount(0);
+    expect(await overrun(page)).toEqual({ down: 0, across: 0 });
+    await page.locator("header").getByRole("link", { name: siteCopy.header.homeLabel }).click();
+    await expect(page).toHaveURL(/\/$/);
+  });
+
+  // It wakes once the page is idle (site/src/pages/try.astro).
+  test("answers a button pressed before it has woken, as it wakes", async ({ page }) => {
+    await fakeCamera(page);
+    let wake: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => {
+      wake = resolve;
+    });
+    await page.route("**/_astro/TryOn.*.js", async (route) => {
+      await held;
+      await route.continue();
+    });
+    await page.goto("/try");
+    const take = page.getByRole("button", { name: siteCopy.tryOn.upload.camera });
+    await page.getByRole("button", { name: siteCopy.tryOn.upload.choose }).click();
+    await take.click();
+    await expect(page.locator("[data-first-screen] [aria-busy]")).toHaveText(siteCopy.tryOn.upload.camera);
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    wake();
+    await expect(cameraIn(page).locator("video")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(page.locator("[data-first-screen] [aria-busy]")).toHaveCount(0);
+  });
+
+  test.describe("with the cookie bar to answer", () => {
+    test.use({ consentBarAsks: true });
+
+    test("is left clear: the bar asks at the next step, and goes again on the way back", async ({ page }) => {
+      await page.goto("/try?state=upload");
+      const bar = page.getByRole("region", { name: siteCopy.consentBar.label });
+      await page
+        .locator('input[type="file"]')
+        .first()
+        .setInputFiles(await drawnHeadPhoto());
+      await expect(cameraIn(page)).toBeVisible();
+      await expect(bar).toBeHidden();
+      await cameraIn(page).getByRole("button", { name: capture.use }).click();
+      await expect(bar).toBeVisible();
+
+      await page.getByRole("button", { name: siteCopy.tryOn.back, exact: true }).click();
+      await expect(page.locator("[data-screen]")).toHaveAttribute("data-screen", "upload");
+      await expect(bar).toBeHidden();
+      await expect.poll(() => overrun(page)).toEqual({ down: 0, across: 0 });
+    });
+  });
+});
+
+test.describe("upload", () => {
   // On a phone the shutter sat above the camera's view, below the fold, and the photo went on unseen.
   test("Take a photo opens the camera over the page, and the photo is looked at before it is used", async ({
     page,
@@ -197,7 +298,6 @@ test.describe("upload", () => {
     await expect(camera.getByRole("button", { name: capture.another })).toBeVisible();
     await camera.getByRole("button", { name: capture.use }).click();
     await expect(page.locator("[data-screen]")).toHaveAttribute("data-screen", "looks");
-    await page.getByRole("button", { name: siteCopy.tryOn.back, exact: true }).click();
     // Beside the step on a laptop; a phone keeps to the step (ADR 0265).
     const wide = (page.viewportSize()?.width ?? 0) > 760;
     await expect(page.getByRole("img", { name: siteCopy.tryOn.upload.previewAlt })).toBeVisible({ visible: wide });

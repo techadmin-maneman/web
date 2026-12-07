@@ -39,18 +39,13 @@ export const tryOn = {
   back: "Back",
   backToSite: "Back to the site",
   stepLabels: {
-    upload: "Step 1 of 3",
     looks: "Step 2 of 3",
     gate: "Step 3 of 3",
   },
   upload: {
-    title: "One photo, taken straight on.",
-    body: "The look is only as good as the photo. Three things matter, and none of them need a good camera.",
-    guidelines: [
-      { n: "1", title: "Face the window", body: "Daylight from the front, nothing bright behind you." },
-      { n: "2", title: "Straight on, no tilt", body: "Phone at eye level, arm out, chin level." },
-      { n: "3", title: "Nothing on your head", body: "No cap, no hood, hair as it is today." },
-    ],
+    title: "See yourself with a full head of hair.",
+    /** Beneath the buttons. */
+    trust: "Free. Deleted after 14\u00a0days. Never used to train AI.",
     camera: "Take a photo",
     choose: "Choose a photo",
     /** The camera, the whole screen on a phone, then the photo taken or chosen, to use or take again. */
