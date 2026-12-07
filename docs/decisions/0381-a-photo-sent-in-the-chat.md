@@ -25,4 +25,4 @@ each message (`contentType`) and passes WhatsApp's own report on (`messages`), b
   for 30 days.
 - The try-on still reads no photo from the chat: its form is where its notice is agreed to
   ([0379](0379-the-try-on-inside-whatsapp.md)).
-- Test: `test/worker/messages/msg91-hook.test.ts`.
+- Tests: `test/worker/messages/msg91-hook.test.ts`, `test/worker/whatsapp/menu.test.ts`.
