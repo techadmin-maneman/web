@@ -4,8 +4,12 @@
 // (`direction` "1") whose `eventName` is delivered or read is a receipt for the message its `requestId` names, as our
 // send answered, and one that is failed is WhatsApp refusing it, with its code at the head of `reason`
 // (docs/decisions/0276-a-message-whatsapp-refuses.md); an inbound message (`direction` "0") from `customerNumber` carries its words in `text`, or in the
-// stringified JSON of `content`, `button` (a quick reply, STOP among them) or `messages`. Both go to the inbound port
-// every provider feeds (src/domain/messages/inbound.ts).
+// stringified JSON of `content`, `button` (a quick reply, STOP among them) or `messages`; a button of the WhatsApp menu
+// comes as WhatsApp's `interactive` reply (docs/decisions/0375-the-whatsapp-menu.md). Both go to the inbound port every
+// provider feeds (src/domain/messages/inbound.ts).
+//
+// Staging has no number of its own, so production hands what the test phones send to staging's hook
+// (src/http/staging-hand-off.ts).
 //
 // MSG91 posts one event a request, or a list. Our secret, MSG91_WEBHOOK_TOKEN, comes as the header
 // "Authorization: Bearer <token>" (the webhook's headers in MSG91), out of every URL a proxy logs; the body names the
@@ -16,6 +20,7 @@ import { createRoute, z } from "@hono/zod-openapi";
 import type { App } from "../../http/context.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
 import { bearerToken, inboundContext } from "../../http/inbound-context.ts";
+import { handToStaging } from "../../http/staging-hand-off.ts";
 import { secretsMatch } from "../../lib/hash.ts";
 import { takeInbound, type Inbound } from "../../domain/messages/inbound.ts";
 import { refusalCodeOf } from "../../policy/message-refusals.ts";
@@ -32,6 +37,7 @@ const EventSchema = z.looseObject({
   content: z.string().nullish(),
   button: z.string().nullish(),
   messages: z.string().nullish(),
+  interactive: z.unknown().optional(),
 });
 type Msg91Event = z.infer<typeof EventSchema>;
 const BodySchema = z.union([EventSchema, z.array(EventSchema)]);
@@ -42,8 +48,13 @@ const Sent = z.array(
     id: z.string().optional(),
     text: z.looseObject({ body: z.string().optional() }).optional(),
     button: Words.optional(),
+    interactive: z.unknown().optional(),
   }),
 );
+
+/** A button pressed, as WhatsApp reports it: the ID we gave it, and its words. */
+const Button = z.looseObject({ id: z.string().max(256), title: z.string().max(100).optional() });
+const Interactive = z.looseObject({ button_reply: Button });
 
 /**
  * A chat begun from a click-to-WhatsApp ad: Meta's referral on its first message (ADR 0288), read apart from the
@@ -65,13 +76,32 @@ function parsedJson(text: string | null | undefined): unknown {
   }
 }
 
+/** The first message of an event's list, as WhatsApp itself reported it. */
+const firstSent = (event: Msg91Event) => Sent.safeParse(parsedJson(event.messages)).data?.[0];
+
+/** The button of ours they pressed, wherever the event carries it; undefined for anything else. */
+function pressedIn(event: Msg91Event): z.infer<typeof Button> | undefined {
+  return [event.interactive, event.content, firstSent(event)?.interactive]
+    .map((field) => Interactive.safeParse(typeof field === "string" ? parsedJson(field) : field).data?.button_reply)
+    .find((button) => button !== undefined);
+}
+
 /** What the person wrote, or the quick reply they pressed: its payload, so a STOP button stops. */
 function wordsOf(event: Msg91Event): string | undefined {
   if (typeof event.text === "string" && event.text !== "") return event.text;
   const content = Words.safeParse(parsedJson(event.content)).data;
   const button = Words.safeParse(parsedJson(event.button)).data;
-  const [first] = Sent.safeParse(parsedJson(event.messages)).data ?? [];
-  return content?.text ?? button?.payload ?? button?.text ?? first?.text?.body ?? first?.button?.payload;
+  const first = firstSent(event);
+  const pressed = pressedIn(event);
+  return (
+    content?.text ??
+    button?.payload ??
+    button?.text ??
+    first?.text?.body ??
+    first?.button?.payload ??
+    pressed?.title ??
+    pressed?.id
+  );
 }
 
 /** "919810000001" or "+91 98100 00001" as E.164; null for anything that is not a number. */
@@ -80,29 +110,44 @@ function numberOf(customerNumber: string | undefined): string | null {
   return /^\d{8,15}$/.test(digits) ? `+${digits}` : null;
 }
 
+/** Whether an event is a message someone sent us. */
+const isMessage = (event: Msg91Event): boolean => String(event.direction ?? "") === "0";
+
+/** Whether an event reports on a message we sent. */
+const isReport = (event: Msg91Event): boolean => String(event.direction ?? "") === "1";
+
+/** A report without the words of the message it is on, which may be a login code. */
+const reportAlone = ({ direction, eventName, customerNumber, requestId, uuid, reason }: Msg91Event) => ({
+  ...{ direction, eventName, customerNumber },
+  ...{ requestId, uuid, reason },
+});
+
 /** One event of MSG91's, for the inbound port: a receipt, a refusal, a message, or nothing we use. */
 function inboundOf(event: Msg91Event): Inbound[] {
-  const direction = String(event.direction ?? "");
   const status = event.eventName?.toLowerCase() ?? "";
-  if (direction === "1") {
+  if (isReport(event)) {
     const providerMessageId = event.requestId ?? event.uuid;
     if (providerMessageId === undefined) return [];
     if (status === "failed") return [{ kind: "refusal", providerMessageId, code: refusalCodeOf(event.reason) }];
     if (status !== "delivered" && status !== "read") return [];
     return [{ kind: "receipt", providerMessageId, read: status === "read" }];
   }
-  if (direction !== "0") return [];
+  if (!isMessage(event)) return [];
   const text = wordsOf(event);
   const mobileE164 = numberOf(event.customerNumber);
   if (text === undefined || mobileE164 === null) return [];
-  const [first] = Sent.safeParse(parsedJson(event.messages)).data ?? [];
+  const first = firstSent(event);
   const ad = Referral.safeParse(first?.referral).data;
   const referral =
     ad === undefined
       ? null
       : { ctwaClid: ad.ctwa_clid ?? null, sourceId: ad.source_id ?? null, sourceUrl: ad.source_url ?? null };
-  return [{ kind: "message", mobileE164, text, providerMessageId: event.uuid ?? first?.id ?? null, referral }];
+  const button = pressedIn(event)?.id ?? null;
+  return [{ kind: "message", mobileE164, text, button, providerMessageId: event.uuid ?? first?.id ?? null, referral }];
 }
+
+/** A message of a kind nothing here reads, as a picture, is logged by its fields' names alone. */
+const isUnread = (event: Msg91Event): boolean => String(event.direction ?? "") === "0" && inboundOf(event).length === 0;
 
 const msg91HookRoute = createRoute({
   method: "post",
@@ -133,8 +178,13 @@ export function registerMsg91Hook(app: App): void {
       log.warn("msg91_hook_unreadable");
       return c.body(null, 204);
     }
-    const events = [parsed.data].flat().flatMap(inboundOf);
-    log.info("msg91_inbound", { ...(await takeInbound(inboundContext(c), events)) });
+    const kept = await handToStaging(c, [parsed.data].flat(), (event) => ({
+      mobileE164: numberOf(event.customerNumber),
+      report: isReport(event),
+      handed: isMessage(event) ? event : reportAlone(event),
+    }));
+    for (const event of kept.filter(isUnread)) log.info("msg91_message_unread", { fields: Object.keys(event) });
+    log.info("msg91_inbound", { ...(await takeInbound(inboundContext(c), kept.flatMap(inboundOf))) });
     return c.body(null, 204);
   });
 }

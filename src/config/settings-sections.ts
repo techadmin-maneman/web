@@ -20,6 +20,7 @@ import { type GstRegistration, GSTIN_FORMAT, STATE_CODE_FORMAT, SAC_FORMAT } fro
 import type { EvolutionSettings } from "./evolution.ts";
 import { parseDsn } from "../lib/sentry-dsn.ts";
 import { fromBase64Url } from "../lib/base64url.ts";
+import { toE164 } from "../lib/mobile.ts";
 import type { VapidKeys } from "./web-push.ts";
 import type { Msg91Settings, Msg91SmsSettings } from "./msg91.ts";
 
@@ -370,13 +371,30 @@ function readSms(read: Reader, providers: ProvidersRead): Msg91SmsSettings | nul
   return { authKey: read.text("MSG91_AUTH_KEY"), templateId: read.text("MSG91_SMS_TEMPLATE_ID") };
 }
 
+/**
+ * The test phones production hands to staging, with staging's webhook token; null, so their messages stay here, while
+ * either is missing. Nothing wrong with them is a problem, which would stop production: they are set one at a time.
+ */
+function readStagingPhones(read: Reader, environment: EnvironmentName | undefined) {
+  if (environment !== "production") return null;
+  const entries = (read.optionalText("WHATSAPP_STAGING_NUMBERS") ?? "").split(",");
+  const numbers = entries.map((entry) => toE164(entry.trim())).filter((number) => number !== null);
+  const token = read.optionalText("WHATSAPP_STAGING_TOKEN");
+  return numbers.length === 0 || token === null ? null : { numbers, token };
+}
+
 /** MSG91's WhatsApp Business Platform, when MESSAGING_PROVIDER is msg91. */
-function readMsg91(read: Reader, providers: ProvidersRead): Msg91Settings | null {
+function readMsg91(
+  read: Reader,
+  providers: ProvidersRead,
+  environment: EnvironmentName | undefined,
+): Msg91Settings | null {
   if (providers.MESSAGING_PROVIDER !== "msg91") return null;
   const msg91: Msg91Settings = {
     authKey: read.text("MSG91_AUTH_KEY"),
     integratedNumber: read.text("MSG91_INTEGRATED_NUMBER").replace(/\D/g, ""),
     webhookToken: read.optionalText("MSG91_WEBHOOK_TOKEN"),
+    staging: readStagingPhones(read, environment),
   };
   if (msg91.webhookToken !== null && msg91.webhookToken.length < 32) {
     read.problems.push("MSG91_WEBHOOK_TOKEN must be at least 32 characters");
@@ -399,7 +417,7 @@ export function readMessaging(
     allowlist: everyone ? [] : read.mobiles("MESSAGING_ALLOWLIST"),
     everyone,
     evolution: readEvolution(read, providers),
-    msg91: readMsg91(read, providers),
+    msg91: readMsg91(read, providers, environment),
   };
   if (environment === "staging" && messaging.enabled && messaging.allowlist.length === 0 && !everyone) {
     read.problems.push('MESSAGING_ALLOWLIST must name the test handsets, or be "*", while messaging is on in staging');

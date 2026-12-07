@@ -359,8 +359,21 @@ describe("validateStaticConfig: MSG91", () => {
       authKey: "msg91-key",
       integratedNumber: "919800000000",
       webhookToken: null,
+      staging: null,
     });
     expect(config.settings.messaging.evolution).toBeNull();
+  });
+
+  it("reads the test phones production hands to staging, and starts without them until both secrets are set", () => {
+    const phones = { WHATSAPP_STAGING_NUMBERS: "98100 00001, +919810000002", WHATSAPP_STAGING_TOKEN: "token" };
+    const read = (env: object) =>
+      validateStaticConfig({ ...production, ...msg91, ...env }).settings.messaging.msg91?.staging;
+    expect(read(phones)).toEqual({ numbers: ["+919810000001", "+919810000002"], token: "token" });
+    expect(read({ ...phones, WHATSAPP_STAGING_NUMBERS: "not a number, 9810000001" })?.numbers).toEqual([
+      "+919810000001",
+    ]);
+    for (const name of ["WHATSAPP_STAGING_NUMBERS", "WHATSAPP_STAGING_TOKEN"])
+      expect(read(without(phones, [name]))).toBeNull();
   });
 
   it("requires both while MSG91 sends, and the number with its country code", () => {

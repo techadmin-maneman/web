@@ -27,6 +27,10 @@ const ERASURE_REACHES = ["crm", "fsm", "books", "crm_contact"];
 
 const OUR_KEYS = "Our own keys to the record, which say nothing about the client.";
 
+/** How a chat stands for the team, and how the WhatsApp menu stands with its person. */
+const CHAT_STANDING = ["state", "opened_at", "last_inbound_at", "closed_by", "updated_at"];
+const CHAT_MENU = ["language", "asked_for_person_at", "menu_sent", "menu_sent_at"];
+
 const HAIR_PROFILE_FIELDS = [
   "norwood_stage",
   ...Object.keys(MEASUREMENTS),
@@ -243,20 +247,17 @@ export const PERSONAL_COLUMNS: Readonly<Record<string, PersonalTable>> = {
       "id",
       "person_id",
       "mobile_e164",
-      "state",
-      "opened_at",
-      "last_inbound_at",
-      "closed_by",
-      "updated_at",
+      ...CHAT_STANDING,
       "archive_key",
       "archived_messages",
       "archived_through",
+      ...CHAT_MENU,
     ],
     whyLeftOut:
-      "Our keys and their own number; how the thread stands for the team and who closed it; where a quiet thread's messages are kept. What was said is in their chats, the archived messages with the rest.",
+      "Our keys and their own number; how the thread stands for the team and who closed it; where a quiet thread's messages are kept; how the WhatsApp menu stands with them. What was said is in their chats, the archived messages with the rest.",
     erasure: {
-      blanks: ["mobile_e164"],
-      why: "The words of every message go, and the thread's number becomes nobody's; that a thread was kept stays.",
+      blanks: ["mobile_e164", "language", "menu_sent"],
+      why: "The words of every message go, with the buttons pressed and the language chosen, and the thread's number becomes nobody's; that a thread was kept stays.",
     },
   },
   credit_ledger: {

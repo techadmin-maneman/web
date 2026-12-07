@@ -6,6 +6,7 @@
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
+import { DAY_MS } from "../../../src/lib/durations.ts";
 import { appFor, fakeDependencies, markDatabase, request } from "../helpers.ts";
 import { aNoShow, aPerson, aTechnician, aVisit } from "../fixtures/index.ts";
 import { writeRow } from "../fixtures/rows.ts";
@@ -27,7 +28,10 @@ const aLead = (personId: string, at: string) =>
     { person_id: personId, created_at: at, source: "form" },
   );
 
-/** The client's first message at `wroteAt`, where they wrote, and a written reply from a Care person at `at`. */
+/**
+ * The client's first message at `wroteAt`, where they wrote, and a written reply from a Care person at `at`. A button of
+ * the WhatsApp menu's pressed the day before asked for no reply.
+ */
 async function replied(personId: string, wroteAt: string | null, at: string) {
   const chat = crypto.randomUUID();
   await writeRow(
@@ -45,19 +49,15 @@ async function replied(personId: string, wroteAt: string | null, at: string) {
     },
   );
   if (wroteAt !== null) {
-    await writeRow(
-      "chat_messages",
-      {},
-      {
-        id: crypto.randomUUID(),
-        conversation_id: chat,
-        direction: "in",
-        author: "client",
-        text: "Is the consultation free?",
-        sent_at: wroteAt,
-        created_at: wroteAt,
-      },
-    );
+    const said = { conversation_id: chat, direction: "in", author: "client" };
+    const dayBefore = new Date(new Date(wroteAt).getTime() - DAY_MS).toISOString();
+    for (const { at: sentAt, text, menu } of [
+      { at: dayBefore, text: "Book consultation", menu: "book" },
+      { at: wroteAt, text: "Is the consultation free?", menu: null },
+    ]) {
+      const row = { id: crypto.randomUUID(), ...said, text, menu, sent_at: sentAt, created_at: sentAt };
+      await writeRow("chat_messages", {}, row);
+    }
   }
   await writeRow(
     "chat_messages",

@@ -87,6 +87,7 @@ export const FOLDER_EDGES: readonly string[] = [
   "messages -> platform",
   "messages -> privacy",
   "messages -> visits",
+  "messages -> whatsapp",
   "money -> attribution",
   "money -> booking",
   "money -> cities",
@@ -142,6 +143,7 @@ export const FOLDER_EDGES: readonly string[] = [
   "visits -> no-shows",
   "visits -> platform",
   "visits -> privacy",
+  "whatsapp -> care",
   "words -> platform",
 ];
 

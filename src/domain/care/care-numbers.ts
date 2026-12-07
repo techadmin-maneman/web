@@ -88,7 +88,9 @@ export async function careNumbers(
               AND m.author <> ?2 AND m.sent_at >= c.opened_at AND COALESCE(m.delivery, 'sent') = 'sent')
               AS first_reply_at
          FROM conversations c LEFT JOIN care_owners o ON o.person_id = c.person_id
-         WHERE c.opened_at >= ?1 AND ${idWithinReach("client", "c.person_id", "?3")}`,
+         -- A chat of the WhatsApp menu's buttons alone, which nobody wrote in, was never Care's to answer.
+         WHERE c.opened_at >= ?1 AND c.last_inbound_at IS NOT NULL
+           AND ${idWithinReach("client", "c.person_id", "?3")}`,
         )
         .bind(since, AUTO_REPLY, cities),
     ),

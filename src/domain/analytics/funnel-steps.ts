@@ -96,7 +96,9 @@ function readSteps(db: D1Database, range: Range, by: ChannelBy) {
           FROM (${FIRST_LEADS}) l JOIN people p ON p.id = l.person_id
           LEFT JOIN person_attribution pa ON pa.person_id = l.person_id
           LEFT JOIN (SELECT c.person_id, MIN(i.sent_at) AS wrote_at FROM conversations c
-            JOIN chat_messages i ON i.conversation_id = c.id WHERE i.direction = 'in' GROUP BY c.person_id) w
+            JOIN chat_messages i ON i.conversation_id = c.id
+            -- Words, or Talk to us: no other button of the WhatsApp menu's asks for a reply.
+            WHERE i.direction = 'in' AND COALESCE(i.menu, 'talk') = 'talk' GROUP BY c.person_id) w
             ON w.person_id = l.person_id
          WHERE p.test_record = 0 AND l.first_at >= ?1 AND l.first_at < ?2`,
       )

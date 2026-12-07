@@ -25,6 +25,7 @@ const CHAT: Chat = {
   covered_by: null,
   technician: null,
   last_message_at: "2027-09-21T05:12:00.000Z",
+  asked_for_person: false,
   last_line: "Can I move my visit?",
   waiting_since: "2027-09-21T05:12:00.000Z",
   reply_by: "2027-09-21T06:12:00.000Z",

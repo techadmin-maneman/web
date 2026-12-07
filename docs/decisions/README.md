@@ -2,7 +2,7 @@
 
 Every decision this repository was built on, oldest first. A record says what was decided and why, and is not rewritten to say something else: a later record changes it, and says so in its own header (ADR 0001). **Changed by** gathers those later records, from either side, so an old record's reader knows to read on. How each part of the business works today, with the few records that still govern it, is on its page in [how it works](../how-it-works/README.md).
 
-This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0377. 0090 and 0091 and 0356 and 0375 were taken for records never written, and stay unused.
+This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0377. 0090 and 0091 and 0356 were taken for records never written, and stay unused.
 
 ## By topic
 
@@ -275,6 +275,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 - [0322](0322-care-times.md) Customer Care's times, to the minute
 - [0323](0323-the-unanswered-lead-alert.md) The unanswered-lead alert
 - [0359](0359-reminder-and-nudges.md) A reminder before a consultation, and the nudges
+- [0375](0375-the-whatsapp-menu.md) The WhatsApp menu
 
 ### Referrals
 
@@ -416,7 +417,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0002](0002-repository-layout-and-tooling.md) | Repository layout and tooling | 2026-09-21 | accepted |  |
 | [0003](0003-environment-identity-guard.md) | Environment identity guard | 2026-09-21 | accepted |  |
 | [0004](0004-routing-and-hostnames.md) | Routing and hostnames | 2026-09-21 | accepted |  |
-| [0005](0005-environment-isolation-in-wrangler-config.md) | Environment isolation in the wrangler config | 2026-09-21 | accepted |  |
+| [0005](0005-environment-isolation-in-wrangler-config.md) | Environment isolation in the wrangler config | 2026-09-21 | accepted | [0375](0375-the-whatsapp-menu.md) |
 | [0006](0006-deployment-pipeline.md) | Deployment pipeline | 2026-09-21 | superseded by 0205 on 15 October 2026, which says how the pipeline runs now | [0010](0010-applying-triggers.md), [0075](0075-tests-held-to-the-contract-and-the-local-stack.md), [0205](0205-the-pipeline-as-it-runs.md) |
 | [0007](0007-platform-constraints.md) | Platform facts that block M1's definition of done | 2026-09-21 | resolved by 0008 | [0008](0008-owner-decisions-on-platform-constraints.md) |
 | [0008](0008-owner-decisions-on-platform-constraints.md) | Owner decisions on the platform constraints | 2026-09-21 | accepted |  |
@@ -542,7 +543,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0130](0130-replies-from-the-care-inbox.md) | Replies from the Care inbox | 2026-10-12 | accepted |  |
 | [0131](0131-care-people.md) | Each client's Care person | 2026-10-12 | accepted |  |
 | [0132](0132-the-reply-clock.md) | The reply clock | 2026-10-12 | accepted | [0322](0322-care-times.md) |
-| [0133](0133-the-after-hours-reply.md) | The after-hours reply | 2026-10-12 | accepted |  |
+| [0133](0133-the-after-hours-reply.md) | The after-hours reply | 2026-10-12 | accepted | [0375](0375-the-whatsapp-menu.md) |
 | [0134](0134-care-cover.md) | Days off and cover for the Care team | 2026-10-12 | accepted |  |
 | [0135](0135-city-matters.md) | City matters | 2026-10-12 | accepted |  |
 | [0136](0136-care-names.md) | The name a client knows their Care person by | 2026-10-12 | accepted |  |
@@ -553,7 +554,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0141](0141-quick-replies.md) | Quick replies | 2026-10-12 | accepted | [0283](0283-changed-and-deleted-while-unused.md) |
 | [0142](0142-moving-every-client.md) | Moving every client, and technicians in the inbox | 2026-10-12 | accepted |  |
 | [0143](0143-remedies.md) | Remedies | 2026-10-12 | accepted | [0315](0315-a-remedy-past-the-limit-given-by-one-who-may-approve-it.md) |
-| [0144](0144-care-numbers.md) | The Care numbers | 2026-10-12 | accepted |  |
+| [0144](0144-care-numbers.md) | The Care numbers | 2026-10-12 | accepted | [0375](0375-the-whatsapp-menu.md) |
 | [0145](0145-technician-presets.md) | A technician's word from the job card | 2026-10-12 | accepted |  |
 | [0146](0146-the-nightly-analytics-copy.md) | The nightly analytics copy | 2026-10-12 | accepted | [0196](0196-long-work-in-workflows.md) |
 | [0147](0147-task-spans.md) | Task spans | 2026-10-12 | accepted |  |
@@ -609,7 +610,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0197](0197-one-inbound-port.md) | One inbound port | 2026-10-13 | accepted, on the owner's ruling of 13 October 2026 | [0276](0276-a-message-whatsapp-refuses.md) |
 | [0198](0198-cities-as-data.md) | Cities as data | 2026-10-14 | accepted | [0283](0283-changed-and-deleted-while-unused.md) |
 | [0199](0199-derived-state-in-the-domain.md) | Derived state in the domain | 2026-10-14 | accepted |  |
-| [0200](0200-staging-tenants-of-its-own.md) | Staging's tenants of its own | 2026-10-14 | accepted | [0261](0261-razorpay-money-in-books.md) |
+| [0200](0200-staging-tenants-of-its-own.md) | Staging's tenants of its own | 2026-10-14 | accepted | [0261](0261-razorpay-money-in-books.md), [0375](0375-the-whatsapp-menu.md) |
 | [0201](0201-the-try-on-on-youcam.md) | The try-on on YouCam | 2026-10-14 | accepted |  |
 | [0202](0202-razorpay-events-queued.md) | Razorpay's events are queued, and every queue has its dead letters | 2026-10-14 | accepted |  |
 | [0203](0203-a-vendor-down-is-held-off.md) | A vendor that is down is held off, and a contact change waits in D1 | 2026-10-14 | accepted |  |
@@ -783,4 +784,5 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0372](0372-skus-and-supplier-gst.md) | Consumables are bought and sent in SKUs, and supplier bills carry GST | 2026-12-07 | accepted, on the owner's approval of 7 December 2026 |  |
 | [0373](0373-the-hair-system-pages.md) | The hair systems' own pages | 2026-12-07 | accepted, on the owner's approval of 7 December 2026 |  |
 | [0374](0374-the-consoles-phone-screens.md) | The console's phone screens | 2026-12-07 | accepted, on the owner's rulings of 7 December 2026 |  |
+| [0375](0375-the-whatsapp-menu.md) | The WhatsApp menu | 2026-12-07 | accepted, on the owner's approval of 7 December 2026 |  |
 | [0376](0376-tools-and-kits.md) | Technicians' tools, their kits, and what they ask for | 2026-12-07 | accepted, on the owner's approval of 7 December 2026 |  |

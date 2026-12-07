@@ -14,6 +14,14 @@ export function createStubMessaging(log: Logger): MessagingProvider {
       log.info("messaging_stub_reply", { characters: text.length });
       return Promise.resolve({ ok: true, providerMessageId: `stub-${crypto.randomUUID()}` });
     },
+    buttons: (_to, { text, picture, buttons }) => {
+      log.info("messaging_stub_buttons", {
+        characters: text.length,
+        picture: picture !== undefined,
+        buttons: buttons.kind === "replies" ? buttons.replies.length : 1,
+      });
+      return Promise.resolve({ ok: true, providerMessageId: `stub-${crypto.randomUUID()}` });
+    },
     send: ({ template, params, media, stopLink, wording, appLink }) => {
       if (renderWithStopLink(template, params, { stopLink, wording, appLink }) === null) {
         return Promise.resolve({ ok: false, transient: false, detail: `template ${template} is missing a param` });

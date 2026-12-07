@@ -253,6 +253,14 @@ this map, or when the map names something that no longer exists.
 - **Screens:** `site/src/pages/stop.astro`
 - **Tests:** `test/worker/messages/`
 
+### The WhatsApp menu
+
+- **Database work** (`src/domain/whatsapp/`): `menu` (who gets it, what it answers, and sending it)
+- **Rules** (`src/policy/`): `whatsapp-menu`
+- **Data** (`src/config/`): `whatsapp-menu` (its words, in English and Hindi)
+- **Routes** (`src/routes/`): `hooks/msg91`
+- **Tests:** `test/worker/whatsapp/`, `test/node/policy/whatsapp-menu.test.ts`
+
 ### The Care inbox
 
 - **Database work** (`src/domain/care/`): `inbox`, `chat-opened` (the chat a client's words open, from WhatsApp or the app), `replies`, `care-people` (each client's named Care person), `chat-tasks` (a chat past its reply-by time, on Tasks), `undelivered-messages` (a message WhatsApp refused, on Tasks), `after-hours` (the answer to a message sent while Care are off), `cover` (the team's days off and who covers them), `city-matters` (what Care send to a client's city), `strangers` (a chat from a number we don't know, linked or saved), `quick-replies` (saved answers), `remedies` (free visits Care give, and their approval), `care-numbers` (whether the same-day promise holds), `app-reports` (something wrong told from the app), `issue-log` (the client's reports with their state and thread), `report-photos` (the photographs sent with them), `chat-archive` (a client's thread quiet a year, moved to the backups bucket)

@@ -22,6 +22,7 @@ const ARJUN: Conversation = {
   covered_by: null,
   technician: null,
   last_message_at: "2026-09-21T05:12:00.000Z",
+  asked_for_person: false,
   last_line: "Can I move tomorrow’s visit to the evening?",
   waiting_since: "2026-09-21T05:12:00.000Z",
   reply_by: "2026-09-21T06:12:00.000Z",
@@ -151,6 +152,58 @@ test("lists the chats waiting on us, and opens one with our automatic messages i
     `/clients/${ARJUN.person?.id ?? ""}/visits`,
   );
   await expect(carePerson(page)).toHaveText("asha@maneman.test");
+});
+
+// docs/decisions/0375-the-whatsapp-menu.md.
+test("shows what the WhatsApp menu said to someone new, what they pressed, and that they asked for a person", async ({
+  page,
+}) => {
+  const menu = (at: string, message: string) =>
+    ({ kind: "auto", at, message, state: "sent", delivered_at: at, read_at: at }) as const;
+  const stranger: Conversation = { ...ARJUN, person: null, care_person: null, asked_for_person: true };
+  await answer(page, {
+    "GET /api/conversations": json({
+      conversations: [stranger],
+      next_cursor: null,
+      counts: { open: 1, mine: 0, waiting: 0 },
+    }),
+    "GET /api/conversations/{id}": json({
+      conversation: stranger,
+      items: [
+        {
+          kind: "in",
+          at: "2026-09-21T05:00:00.000Z",
+          author: "client",
+          text: "Hi",
+          delivery: null,
+          delivered_at: null,
+          read_at: null,
+          refusal: null,
+        },
+        menu("2026-09-21T05:00:00.001Z", "language_buttons"),
+        { kind: "press", at: "2026-09-21T05:01:00.000Z", button: "english" },
+        menu("2026-09-21T05:01:00.001Z", "menu"),
+        { kind: "press", at: "2026-09-21T05:02:00.000Z", button: "talk" },
+        menu("2026-09-21T05:02:00.001Z", "talk_to_us"),
+      ],
+      close_reason: null,
+      piece_report: null,
+    }),
+  });
+  await page.goto("/messages");
+  await page.getByRole("list", { name: copy.chats }).getByRole("button").click();
+  const chat = page.getByRole("region", { name: copy.thread.title("+91 98100 00001") });
+  await expect(chat).toContainText(`${copy.thread.askedForPerson} · ${copy.views.open}`);
+  const seen = [copy.thread.delivered, copy.thread.read];
+  for (const [at, line] of [
+    copy.thread.auto("Language buttons", seen),
+    copy.thread.presses.english,
+    copy.thread.auto("Menu", seen),
+    copy.thread.presses.talk,
+    copy.thread.auto("Talk to us", seen),
+  ].entries())
+    await expect(chat.getByRole("listitem").nth(at + 1)).toContainText(line);
+  expect(await axeViolations(page)).toEqual([]);
 });
 
 test("names a Care person by the name clients know them by, once a manager has set one", async ({ page }) => {
@@ -377,6 +430,53 @@ test("holds the first chat it opened when a later read puts another chat first",
   await expect(chatRow(page, "Kabir Suri")).toBeVisible();
   await expect(chat).toBeVisible();
   await expect(chatRow(page, "Arjun Mehta")).toHaveAttribute("aria-current", "true");
+});
+
+// The head went on saying the chat waited on us, from the list it was opened in, once a reply had moved it out of that
+// list.
+test("says in the open chat's head whether it waits on us now, whatever list it is in", async ({ page }) => {
+  await page.clock.install();
+  const waits: Conversation = { ...ARJUN, person: null, care_person: null, asked_for_person: true };
+  const answered: Conversation = {
+    ...waits,
+    state: "waiting",
+    waiting_since: null,
+    reply_by: null,
+    asked_for_person: false,
+  };
+  let chat = waits;
+  const thread = () => ({ conversation: chat, items: [], close_reason: null, piece_report: null });
+  await answer(page, {
+    "GET /api/conversations": (route) =>
+      json({
+        conversations: chat.state === "open" ? [chat] : [],
+        next_cursor: null,
+        counts: { open: 1, mine: 0, waiting: 0 },
+      })(route),
+    "GET /api/care-team": json({ team: [], me: null }),
+    "GET /api/conversations/{id}": (route) => json(thread())(route),
+    "POST /api/conversations/{id}/replies": (route) => {
+      chat = answered;
+      return json(thread())(route);
+    },
+  });
+  await page.goto("/messages");
+  await page.getByRole("list", { name: copy.chats }).getByRole("button").click();
+  const opened = page.getByRole("region", { name: copy.thread.title("+91 98100 00001") });
+  const asked = `${copy.thread.askedForPerson} · ${copy.views.open}`;
+  await expect(opened).toContainText(asked);
+
+  await opened.getByRole("textbox").fill("Yes, we do.");
+  await opened.getByRole("button", { name: copy.compose.send, exact: true }).click();
+  await expect(opened).not.toContainText(copy.views.open);
+
+  // They write again, and someone else in Care replies.
+  for (const pressed of [waits, answered]) {
+    chat = pressed;
+    await page.clock.runFor(11_000);
+    if (pressed === waits) await expect(opened).toContainText(asked);
+    else await expect(opened).not.toContainText(copy.views.open);
+  }
 });
 
 // A reply left the chat waiting on the client, so the list of those waiting on us, read again, no longer held it:

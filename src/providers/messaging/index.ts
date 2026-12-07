@@ -45,6 +45,19 @@ export interface OutboundMessage {
   readonly wording?: Wording;
 }
 
+/**
+ * A message with buttons, to someone who wrote to us (docs/decisions/0375-the-whatsapp-menu.md): up to three they press
+ * to answer, with a picture above the words where it has one; or one that opens a page.
+ */
+export interface ButtonsMessage {
+  readonly text: string;
+  /** A publicly reachable link to a picture. */
+  readonly picture?: string;
+  readonly buttons:
+    | { readonly kind: "replies"; readonly replies: readonly { readonly id: string; readonly title: string }[] }
+    | { readonly kind: "link"; readonly title: string; readonly url: string };
+}
+
 /** Why the bridge cannot reach WhatsApp. Each has its own fix (src/scheduled/whatsapp-bridge.ts). */
 export type BridgeFault = "no_instance" | "key_refused" | "logged_out" | "unreachable";
 
@@ -59,6 +72,8 @@ export interface MessagingProvider {
    * The bridge sends it as plain text; MSG91 as its session message.
    */
   reply?(to: string, text: string): Promise<SendResult>;
+  /** A message with buttons, in the same window as a reply. Left out where the provider sends none. */
+  buttons?(to: string, message: ButtonsMessage): Promise<SendResult>;
   /**
    * How long after the client's last message a reply may still go, in hours: WhatsApp's own window, where the provider
    * is held to it. Left out, any time.

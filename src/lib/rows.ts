@@ -185,6 +185,7 @@ export interface Rows {
     readonly failure: string | null;
     readonly delivered_at: string | null;
     readonly read_at: string | null;
+    readonly menu: string | null;
   };
   readonly checkins: {
     readonly id: string;
@@ -396,6 +397,10 @@ export interface Rows {
     readonly archive_key: string | null;
     readonly archived_messages: number;
     readonly archived_through: string | null;
+    readonly language: string | null;
+    readonly asked_for_person_at: string | null;
+    readonly menu_sent: string | null;
+    readonly menu_sent_at: string | null;
   };
   readonly conversions: {
     readonly event_id: string;
