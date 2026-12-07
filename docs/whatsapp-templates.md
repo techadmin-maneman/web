@@ -24,12 +24,17 @@ WhatsApp through MSG91 and approved by 3 December 2026; and the two a cohort is 
 The texts of `src/config/hindi-templates.ts`, sent to someone who chose Hindi from the menu
 ([ADR 0377](decisions/0377-messages-in-hindi.md)).
 
+The owner read all 25 and approved them on 8 December 2026, and 24 were submitted that day. `tryon_result_v1` is not:
+its header is a picture, whose sample MSG91's API does not take, so it goes in through MSG91's dashboard or Meta's own
+API. Words changed since go through the steps again.
+
 1. **Read:** someone who reads Hindi reads every one, as `node scripts/ops/whatsapp-templates.ts --language hi` prints
    them. None is submitted before that.
 2. **Submit:** first run `--status`, in English, which must show each template's state: if it does not, the script is
    misreading a template's languages, and would submit what WhatsApp holds already. Then
    `node --env-file=.env.msg91 scripts/ops/whatsapp-templates.ts --submit --language hi --origin
-https://maneman.in`. Each goes under its English template's name, as that template's Hindi.
+https://maneman.in`. Each goes under its English template's name, as that template's Hindi, in the category WhatsApp
+   files the English under.
 3. **Send:** `--status --language hi` lists each one's state. Once one is `APPROVED`, a pull request adds it to
    `HINDI_APPROVED`; until then it goes in English.
 
