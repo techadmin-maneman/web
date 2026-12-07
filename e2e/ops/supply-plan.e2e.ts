@@ -16,6 +16,8 @@ const LOAN = {
   consumable_code: "solvent",
   name: "Solvent",
   unit: "ml",
+  sku: "bottle",
+  sku_size: 100,
   city: "Gurgaon",
   from: "Delhi stockroom",
   to: "Gurgaon stockroom",
@@ -118,14 +120,15 @@ test("lists each transfer and order with why, and approves one at a changed quan
   const transfers = page.getByRole("region", { name: copy.transfers });
   const row = transfers.getByRole("row").filter({ hasText: "Solvent" });
   await expect(row).toContainText("Delhi stockroom");
-  await expect(row).toContainText(copy.why({ need: 10, safety: 5, usable: 0 }));
+  await expect(row).toContainText(copy.why({ need: 10, safety: 5, usable: 0, unit: "ml" }));
+  await expect(row).toContainText("5 bottles");
   await expect(page.getByRole("region", { name: copy.orders })).toContainText("Kesh Supplies");
 
   // The row says where the line stands; its item opens it to decide.
   await expect(row).toContainText(copy.states.proposed);
   await row.getByRole("button", { name: copy.openLine("Solvent") }).click();
   const line = page.getByRole("dialog", { name: "Solvent" });
-  await line.getByLabel(copy.quantity("Solvent")).fill("4");
+  await line.getByLabel(copy.quantity("Solvent", "bottle")).fill("4");
   const request = posted(page, "/api/supply-plan/lines/pl-1/approve");
   await line.getByRole("button", { name: copy.approve }).click();
   expect((await request).postDataJSON()).toEqual({ quantity: 4 });

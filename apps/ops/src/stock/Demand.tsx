@@ -13,13 +13,13 @@ import type { Success } from "@maneman/web-kit/api";
 import type { paths } from "../api-schema.ts";
 import type { Loaded } from "@maneman/ui/useLoad";
 import { indiaDate, shortDate } from "@maneman/web-kit/dates";
-import { amountOf } from "@maneman/web-kit/figures";
+import { amountOf, skusFor, skusOf, type Sku } from "@maneman/web-kit/figures";
 import { type Stock, type StockDemand } from "../api.ts";
 import { stockViews } from "../content/stock-views.ts";
 import form from "@maneman/ui/forms.module.css";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import styles from "./demand.module.css";
-import { unitOf } from "./holdings.ts";
+import { skuOf } from "./holdings.ts";
 import { RowHead } from "@maneman/ui/RowHead";
 
 type DemandRow = Success<paths["/api/stock/demand"]["get"]>["demand"][number];
@@ -33,19 +33,20 @@ const firstName = (name: string): string => name.split(/\s+/)[0] ?? name;
  * over the four weeks; Enough where neither is
  * (docs/decisions/0308-the-inventory-screens-to-the-22-november-redesign.md).
  */
-function RowState({ row, kits, unit }: { row: DemandRow; kits: readonly KitShort[]; unit: string }) {
+function RowState({ row, kits, item }: { row: DemandRow; kits: readonly KitShort[]; item: Sku }) {
   const words = stockViews.demand;
   const short = kits.filter((kit) => kit.consumable_code === row.consumable_code && kit.city === row.city);
+  const inSkus = (amount: number) => skusOf(skusFor(amount, item), item);
   const cityShort = row.held < row.expected;
   if (short.length === 0 && !cityShort) return <Badge tone="done">{words.enough}</Badge>;
   return (
     <span className={styles.sends}>
       {short.map((kit) => (
         <Badge key={kit.technician_id} tone="warning">
-          {words.send(amountOf(kit.expected - kit.held, unit), firstName(kit.technician))}
+          {words.send(inSkus(kit.expected - kit.held), firstName(kit.technician))}
         </Badge>
       ))}
-      {cityShort && <Badge tone="warning">{words.short(amountOf(row.expected - row.held, unit))}</Badge>}
+      {cityShort && <Badge tone="warning">{words.short(inSkus(row.expected - row.held))}</Badge>}
     </span>
   );
 }
@@ -59,7 +60,7 @@ function DemandTable(props: {
 }) {
   const { stock, named } = props;
   const words = stockViews.demand;
-  const unit = (code: string) => unitOf(stock, code);
+  const unit = (code: string) => skuOf(stock, code).unit;
   const [item, city, expected, held, status] = words.columns;
   const view = useTableView(props.rows, [
     { label: item, sort: (row: DemandRow) => named(row.consumable_code) },
@@ -91,7 +92,7 @@ function DemandTable(props: {
                 <td className={FIGURE}>{amountOf(row.expected, unit(row.consumable_code))}</td>
                 <td className={FIGURE}>{amountOf(row.held, unit(row.consumable_code))}</td>
                 <td>
-                  <RowState row={row} kits={props.kits} unit={unit(row.consumable_code)} />
+                  <RowState row={row} kits={props.kits} item={skuOf(stock, row.consumable_code)} />
                 </td>
               </tr>
             ))}

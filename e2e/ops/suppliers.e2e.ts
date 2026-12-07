@@ -27,6 +27,7 @@ const LUMINA = {
       consumable_code: "solvent",
       their_code: "SV-500",
       unit_price: 1250,
+      gst_percent: 0,
       pack_size: 12,
       minimum_order: 24,
       lead_time_days: 21,
@@ -37,9 +38,10 @@ const LUMINA = {
 const BOOK = {
   suppliers: [LUMINA],
   consumables: [
-    { code: "solvent", name: "Solvent", unit: "ml" },
-    { code: "tape_strips", name: "Tape strips", unit: "strip" },
+    { code: "solvent", name: "Solvent", unit: "ml", sku: "bottle", sku_size: 500 },
+    { code: "tape_strips", name: "Tape strips", unit: "strip", sku: "strip", sku_size: 1 },
   ],
+  gst_rates: [0, 5, 18, 40],
 } satisfies OpsReply<"/api/suppliers">;
 
 async function open(page: Page, extra: Answers = {}): Promise<void> {
@@ -51,9 +53,9 @@ async function open(page: Page, extra: Answers = {}): Promise<void> {
 const posted = (page: Page, path: string) =>
   page.waitForRequest((request) => request.url().endsWith(path) && request.method() === "POST");
 
-async function recordOf(page: Page) {
-  await page.getByRole("button", { name: copy.open("Lumina Hair Co") }).click();
-  return page.getByRole("dialog", { name: "Lumina Hair Co" });
+async function recordOf(page: Page, name = "Lumina Hair Co") {
+  await page.getByRole("button", { name: copy.open(name) }).click();
+  return page.getByRole("dialog", { name });
 }
 
 test("lists each supplier with its terms, and adds one", async ({ page }) => {
@@ -121,11 +123,13 @@ test("shows what a supplier supplies, sets a price where it reads, and adds an i
   await open(page, { "POST /api/suppliers/{id}/items": json(BOOK) });
   const record = await recordOf(page);
   const items = record.getByRole("region", { name: copy.item.title("Lumina Hair Co") });
-  await items.getByRole("button", { name: /^Solvent · USD 12.50 per ml/ }).click();
+  await items.getByRole("button", { name: /^Solvent \(500 ml\) · USD 12.50 per bottle · Pack 12 bottles · / }).click();
 
-  const solvent = items.getByRole("group", { name: "Solvent" });
-  await solvent.getByRole("button", { name: `${EDITING.change} ${copy.item.rows.price("ml")}` }).click();
-  const price = solvent.getByRole("textbox", { name: copy.item.rows.price("ml") });
+  const solvent = items.getByRole("group", { name: "Solvent (500 ml)" });
+  // A supplier abroad charges no GST, so none is asked.
+  await expect(solvent.getByText(copy.item.gst, { exact: true })).toHaveCount(0);
+  await solvent.getByRole("button", { name: `${EDITING.change} ${copy.item.rows.price("bottle", false)}` }).click();
+  const price = solvent.getByRole("textbox", { name: copy.item.rows.price("bottle", false) });
   await expect(price).toHaveValue("12.5");
   await price.fill("13");
   let sent = posted(page, "/api/suppliers/sup-1/items");
@@ -134,6 +138,7 @@ test("shows what a supplier supplies, sets a price where it reads, and adds an i
     consumable_code: "solvent",
     their_code: "SV-500",
     unit_price: 1300,
+    gst_percent: 0,
     pack_size: 12,
     minimum_order: 24,
     lead_time_days: 21,
@@ -142,7 +147,7 @@ test("shows what a supplier supplies, sets a price where it reads, and adds an i
   await items.getByRole("button", { name: copy.item.addOne }).click();
   const add = items.getByRole("group", { name: copy.item.addOne });
   await expect(add.getByLabel(copy.item.consumable)).toHaveValue("tape_strips");
-  await add.getByLabel(copy.item.price("USD", "strip")).fill("0.4");
+  await add.getByLabel(copy.item.price("USD", "strip", false)).fill("0.4");
   await add.getByLabel(copy.item.lead).fill("14");
   sent = posted(page, "/api/suppliers/sup-1/items");
   await add.getByRole("button", { name: copy.form.add, exact: true }).click();
@@ -150,10 +155,47 @@ test("shows what a supplier supplies, sets a price where it reads, and adds an i
     consumable_code: "tape_strips",
     their_code: null,
     unit_price: 40,
+    gst_percent: 0,
     pack_size: 1,
     minimum_order: 1,
     lead_time_days: 14,
   });
+  expect(await axeViolations(page)).toEqual([]);
+});
+
+test("asks a supplier registered in India what GST each item carries, 18% to start", async ({ page }) => {
+  const kesh = {
+    ...LUMINA,
+    id: "sup-2",
+    name: "Kesh Supplies",
+    gstin: "07AABCK1234M1Z5",
+    country: "IN",
+    currency: "INR",
+    items: [{ ...LUMINA.items[0], unit_price: 65_000, gst_percent: 18, pack_size: 1 }],
+  };
+  await open(page, {
+    "GET /api/suppliers": json({ ...BOOK, suppliers: [kesh] }),
+    "POST /api/suppliers/{id}/items": json({ ...BOOK, suppliers: [kesh] }),
+  });
+  const record = await recordOf(page, "Kesh Supplies");
+  const items = record.getByRole("region", { name: copy.item.title("Kesh Supplies") });
+  await items.getByRole("button", { name: /^Solvent \(500 ml\) · Rs. 650 per bottle \+ 18% GST · / }).click();
+  const solvent = items.getByRole("group", { name: "Solvent (500 ml)" });
+  await expect(solvent).toContainText(copy.item.rows.price("bottle", true));
+  await solvent.getByRole("button", { name: `${EDITING.change} ${copy.item.gst}` }).click();
+  await solvent.getByRole("combobox", { name: copy.item.gst }).selectOption("5");
+  let sent = posted(page, "/api/suppliers/sup-2/items");
+  await solvent.getByRole("button", { name: EDITING.save, exact: true }).click();
+  expect((await sent).postDataJSON()).toMatchObject({ consumable_code: "solvent", unit_price: 65_000, gst_percent: 5 });
+
+  await items.getByRole("button", { name: copy.item.addOne }).click();
+  const add = items.getByRole("group", { name: copy.item.addOne });
+  await expect(add.getByLabel(copy.item.gst, { exact: true })).toHaveValue("18");
+  await add.getByLabel(copy.item.price("INR", "strip", true)).fill("12");
+  await add.getByLabel(copy.item.lead).fill("3");
+  sent = posted(page, "/api/suppliers/sup-2/items");
+  await add.getByRole("button", { name: copy.form.add, exact: true }).click();
+  expect((await sent).postDataJSON()).toMatchObject({ consumable_code: "tape_strips", gst_percent: 18 });
   expect(await axeViolations(page)).toEqual([]);
 });
 

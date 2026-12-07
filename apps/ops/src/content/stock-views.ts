@@ -21,11 +21,11 @@ export const stockViews = {
     none: (ahead: string) => keptWhole(`Nothing booked in the ${ahead.toLowerCase()} uses stock.`),
     noCity: "No city",
     noProfile: "No hair profile to match",
-    /** "6 ml short" */
+    /** "1 bottle short" */
     short: (by: string) => keptWhole(`${by} short`),
     /** The city holds what its booked visits use, and no kit is short for those allotted. */
     enough: "Enough",
-    /** A kit short for its technician's visits already allotted: "Send 1 piece to Sandeep". */
+    /** A kit short for its technician's visits already allotted: "Send 1 bottle to Sandeep". */
     send: (amount: string, name: string) => keptWhole(`Send ${amount} to ${name}`),
     atRisk: "Fits at risk",
     /** "Thu 24 Sep, Gurgaon: Mane Man Essential · 8 × 10 in · #1B · 20% grey · 100% density not in the city" */

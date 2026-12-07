@@ -51,7 +51,7 @@ beforeEach(async () => {
        VALUES ('hp-1', ?1, 'ops@localhost', ?2, 'essential', 8, 10, '1B', 20, 100)`,
     ).bind(CLIENT, at),
   ]);
-  await job.opsPost("/api/consumables", { name: "Solvent", unit: "ml", unit_cost: 50 });
+  await job.opsPost("/api/consumables", { name: "Solvent", unit: "ml", sku_cost: 50 });
   await job.opsPost("/api/service-usage", {
     visit_type: "service",
     tier: "standard",
@@ -109,8 +109,33 @@ describe("tomorrow's kits", () => {
     expect(told[0]).toContain(`technician ${IMRAN}'s kit is short for tomorrow of `);
     expect(told[0]).not.toContain("Imran");
     // The stockroom holds solvent enough, and none of the client's hair system: that gap is told as one.
-    expect(told[0]).toContain(`Gurgaon stockroom can't cover ${code}: order or move one.`);
-    expect(told[0]).not.toContain("cover solvent");
+    const name = await env.DB.prepare("SELECT name FROM consumables WHERE code = ?1").bind(code).first<string>("name");
+    expect(told[0]).toContain(`Gurgaon stockroom can't cover ${name ?? ""}: order or move one.`);
+    expect(told[0]).not.toContain("cover Solvent");
+  });
+
+  it("are topped up in whole SKUs, and told in them", async () => {
+    await job.opsPost("/api/consumables/solvent", { sku: "bottle", sku_size: 25, sku_cost: 1250 });
+    expect(await checkTomorrowsKits(env.DB, EVENING, alertOnce, KIT_CHECK)).toBe(1);
+    const proposed = await env.DB.prepare(
+      "SELECT proposed FROM plan_lines WHERE consumable_code = 'solvent'",
+    ).first<number>("proposed");
+    expect(proposed).toBe(25);
+    expect(told[0]).toContain("1 bottle of Solvent");
+    const plan = await (await request(job.ops, "/api/supply-plan")).json<{ lines: Record<string, unknown>[] }>();
+    expect(plan.lines.find((line) => line.name === "Solvent")).toMatchObject({
+      proposed: 1,
+      sku: "bottle",
+      sku_size: 25,
+      need: 10,
+    });
+  });
+
+  // A bottle part used stays where it is: the stockroom sends whole ones.
+  it("are short of what the stockroom holds less than a whole SKU of", async () => {
+    await job.opsPost("/api/consumables/solvent", { sku: "bottle", sku_size: 60, sku_cost: 3000 });
+    expect(await checkTomorrowsKits(env.DB, EVENING, alertOnce, KIT_CHECK)).toBe(1);
+    expect(told[0]).toMatch(/Gurgaon stockroom can't cover .*Solvent/);
   });
 
   it("carries the hair system of the package a replacement was booked as, not the one the client wears", async () => {

@@ -69,6 +69,8 @@ const KIT = {
       code: "hs-1",
       name: "Test Essential · 8 × 10 in · #1B",
       unit: "piece",
+      sku: "piece",
+      sku_size: 1,
       retired: false,
       hair_system: true,
       reorder_kit: null,
@@ -120,6 +122,9 @@ const STARTED = {
     {
       consumable_code: "tape_strips",
       name: "Tape strips",
+      unit: "strip",
+      sku: "strip",
+      sku_size: 1,
       state: "to_count" as const,
       labelled: false,
       unknown_labels: [],

@@ -35,12 +35,13 @@ const change = (record: ReturnType<Page["getByRole"]>, label: string) =>
   record.getByRole("button", { name: `${EDITING.change} ${label}` });
 
 test.describe("the list", () => {
-  test("gives each its unit and cost, and whether it is offered, those retired folded apart", async ({ page }) => {
+  test("gives each its SKU and cost, and whether it is offered, those retired folded apart", async ({ page }) => {
     await open(page);
     await expect(page).toHaveTitle("Items · Mane Man Ops");
 
     const tape = row(page, "Tape strips");
-    await expect(tape).toContainText("strip");
+    await expect(tape).toContainText("Strip");
+    await expect(row(page, "Solvent")).toContainText("Bottle, 100 ml");
     await expect(tape).toContainText("Rs. 12.50");
     // The levels it is low at are on its record and on Stock, not the list.
     await expect(tape).not.toContainText("Kit 5");
@@ -64,7 +65,9 @@ test.describe("the list", () => {
       code: "HS-ESS-0001",
       name: "Mane Man Essential · 8 × 10 in · #1B · 20% grey · 100% density",
       unit: "piece",
-      unit_cost: 0,
+      sku: "piece",
+      sku_size: 1,
+      sku_cost: 0,
       hair_system: {
         product: "essential",
         base_width_in: 8,
@@ -91,16 +94,22 @@ test.describe("a consumable added", () => {
     await page.getByRole("button", { name: copy.add }).click();
     const add = page.getByRole("group", { name: copy.form.addTitle });
     await add.getByLabel(copy.form.name).fill("Scalp wipes");
-    await add.getByLabel(copy.form.unit).fill("wipe");
-    await add.getByLabel(copy.form.cost).fill("7.5");
-    await add.getByLabel(copy.form.kit).fill("10");
+    await add.getByLabel(copy.form.sku, { exact: true }).fill("pack");
+    await add.getByLabel(copy.form.size, { exact: true }).fill("50");
+    await add.getByLabel(copy.form.unit, { exact: true }).fill("wipe");
+    await add.getByLabel(copy.form.cost).fill("375");
+    // The levels are in the unit, as the jobs use it, whatever it is bought in.
+    const kit = add.getByLabel(copy.form.kit("wipe"));
+    await kit.fill("10");
 
     const sent = posted(page, "/api/consumables");
-    await add.getByLabel(copy.form.kit).press("Enter");
+    await kit.press("Enter");
     expect((await sent).postDataJSON()).toEqual({
       name: "Scalp wipes",
+      sku: "pack",
+      sku_size: 50,
       unit: "wipe",
-      unit_cost: 750,
+      sku_cost: 37_500,
       reorder_kit: 10,
       reorder_central: null,
       reorder_store: null,
@@ -114,13 +123,21 @@ test.describe("a consumable added", () => {
     await page.getByRole("button", { name: copy.add }).click();
     const add = page.getByRole("group", { name: copy.form.addTitle });
     await add.getByLabel(copy.form.name).fill("tape strips");
-    await add.getByLabel(copy.form.unit).fill("strip");
+    await add.getByLabel(copy.form.sku, { exact: true }).fill("roll");
+    await add.getByLabel(copy.form.size, { exact: true }).fill("0");
+    await add.getByLabel(copy.form.unit, { exact: true }).fill("strip");
     await add.getByLabel(copy.form.cost).fill("12");
-    await add.getByLabel(copy.form.store).fill("2.5");
+    const store = add.getByLabel(copy.form.store("strip"));
+    await store.fill("2.5");
     await add.getByRole("button", { name: copy.form.add, exact: true }).click();
-    await expect(add.getByLabel(copy.form.store)).toHaveAttribute("aria-invalid", "true");
+    await expect(add.getByLabel(copy.form.size, { exact: true })).toHaveAttribute("aria-invalid", "true");
+    await expect(page.getByRole("alert")).toHaveText(copy.wholeSize);
 
-    await add.getByLabel(copy.form.store).fill("");
+    await add.getByLabel(copy.form.size, { exact: true }).fill("36");
+    await add.getByRole("button", { name: copy.form.add, exact: true }).click();
+    await expect(store).toHaveAttribute("aria-invalid", "true");
+
+    await store.fill("");
     await add.getByRole("button", { name: copy.form.add, exact: true }).click();
     await expect(page.getByRole("alert")).toHaveText(copy.errors.name);
     await expect(add.getByLabel(copy.form.name)).toHaveValue("tape strips");
@@ -145,7 +162,24 @@ test.describe("a consumable's record", () => {
     await cost.fill("15");
     sent = posted(page, "/api/consumables/tape_strips");
     await cost.press("Enter");
-    expect((await sent).postDataJSON()).toEqual({ unit_cost: 1500 });
+    expect((await sent).postDataJSON()).toEqual({ sku_cost: 1500 });
+  });
+
+  test("changes the size, and says why one a supplier sells stays", async ({ page }) => {
+    await open(page, { "POST /api/consumables/{code}": fails(400, "invalid_request", ["sku_size"]) });
+    const record = await recordOf(page, "Solvent");
+    await expect(change(record, copy.rows.size).locator("..")).toContainText("100 ml");
+    await change(record, copy.rows.size).click();
+    const size = record.getByRole("textbox", { name: copy.rows.size });
+    await size.fill("0");
+    await size.press("Enter");
+    await expect(record.getByRole("alert")).toHaveText(copy.wholeSize);
+
+    await size.fill("250");
+    const sent = posted(page, "/api/consumables/solvent");
+    await size.press("Enter");
+    expect((await sent).postDataJSON()).toEqual({ sku_size: 250 });
+    await expect(record.getByRole("alert")).toHaveText(copy.errors.sku_size);
   });
 
   test("takes an emptied level as none, and says why a level that is not whole stays", async ({ page }) => {

@@ -77,7 +77,7 @@ beforeEach(async () => {
        VALUES ('first_fit', 'essential', 'Mane Man Essential', 120, 1, 'test', ?1)`,
     ).bind(NOW.toISOString()),
   ]);
-  await job.opsPost("/api/consumables", { name: "Solvent", unit: "ml", unit_cost: 50 });
+  await job.opsPost("/api/consumables", { name: "Solvent", unit: "ml", sku_cost: 50 });
   const added = await job.opsPost("/api/hair-systems", {
     product: "essential",
     base_width_in: 8,

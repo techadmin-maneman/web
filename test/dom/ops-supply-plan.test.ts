@@ -21,6 +21,8 @@ const LOAN = {
   consumable_code: "solvent",
   name: "Solvent",
   unit: "ml",
+  sku: "bottle",
+  sku_size: 100,
   city: "Gurgaon",
   from: "Delhi stockroom",
   to: "Gurgaon stockroom",
@@ -124,7 +126,7 @@ describe("the supply plan", () => {
     await show();
     expect(page.textContent).toContain("Delhi stockroom");
     expect(page.textContent).toContain("Kesh Supplies");
-    expect(page.textContent).toContain(copy.why({ need: 10, safety: 5, usable: 0 }));
+    expect(page.textContent).toContain(copy.why({ need: 10, safety: 5, usable: 0, unit: "ml" }));
     next = {
       ...FORECAST_REACH,
       lines: [

@@ -1,6 +1,6 @@
 // Stock: what each place holds, and a delivery, transfer, count or write-off recorded.
 
-import { amountOf } from "@maneman/web-kit/figures";
+import { amountOf, inSkus, type Sku } from "@maneman/web-kit/figures";
 import { changed, FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 
@@ -53,8 +53,10 @@ export const stock = {
   allPlaces: "Every place, side by side",
   byZone: "Totals by zone",
   byCity: "Totals by city",
-  /** "12 strips", and a mark for a place at or below its level. */
-  held: (quantity: number, unit: string) => amountOf(quantity, unit),
+  /** "14 bottles + 60 ml": what a place holds, in SKUs. */
+  held: (quantity: number, item: Sku) => inSkus(quantity, item),
+  /** "100 ml": the level it is low at, in its unit. */
+  level: (quantity: number, unit: string) => amountOf(quantity, unit),
   /** "1 reserved": of a place's pieces, those kept for a client's custom order (never another client's fit). */
   reserved: (pieces: number) => keptWhole(`${String(pieces)} reserved`),
   /** At or under the item's level for that kind of place. */
@@ -98,7 +100,9 @@ export const stock = {
     },
     consumable: "Item",
     quantity: "How many",
-    /** "How many (ml)": the unit beside the label, where the field takes a figure in it. */
+    /** Of a SKU already open: "Loose (ml)". */
+    loose: "Loose",
+    /** "How many (bottles)": the unit beside the label, where the field takes a figure in it. */
     inUnit: (label: string, unit: string) => keptWhole(unit === "" ? label : `${label} (${unit})`),
     from: "From",
     to: "To",
@@ -135,16 +139,18 @@ export const stock = {
       place: "Place",
       itemCode: "Item code",
       item: "Item",
-      unit: "Unit",
+      sku: "SKU",
       onHand: "On hand",
       quantity: "Quantity",
+      loose: "Loose",
       toPlace: "To place",
       lot: "Lot",
       expires: "Expires",
       note: "Note",
     },
     file: "File",
-    fileHint: "Movement: delivery, transfer, count or write-off. A count’s quantity is the number counted.",
+    fileHint:
+      "Movement: delivery, transfer, count or write-off. A count’s quantity is the number counted. Loose: what’s in an open bottle or pack.",
     header: "Not the template.",
     empty: "Nothing to record. Add a movement and quantity to a row.",
     read: (rows: number) => keptWhole(rows === 1 ? "1 movement to record." : `${String(rows)} movements to record.`),
@@ -161,7 +167,9 @@ export const stock = {
       toNotYours: "Not a place you can transfer to.",
       delivery: "Deliveries go into the warehouse.",
       deliveryRole: "Deliveries need a national role.",
+      deliveryLoose: "Leave Loose empty for a delivery.",
       quantity: "Quantity must be a whole number, 1 or more (0 for a count).",
+      loose: "Loose must be a whole number.",
       to: "Unknown place to transfer to.",
       same: "Transfer to a different place.",
       note: "A write-off needs a note.",
@@ -206,7 +214,7 @@ export const stock = {
       written_off: "Write-off",
     },
     none: "No movements yet.",
-    change: (quantity: number) => keptWhole(quantity > 0 ? `+${String(quantity)}` : String(quantity)),
+    change: (quantity: number, item: Sku) => keptWhole(`${quantity > 0 ? "+" : ""}${inSkus(quantity, item)}`),
   },
   /** A refusal, said of the box it names (src/routes/ops/stock.ts). */
   errors: {

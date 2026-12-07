@@ -6,7 +6,15 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { NewBooksVendor } from "../../../src/providers/books/index.ts";
 import { json } from "../helpers.ts";
-import { BOOKS_API, ZOHO_TOKEN_URL, booksCalls, sent, tokenIssued, zohoBooks } from "./books-provider-fixtures.ts";
+import {
+  BOOKS_API,
+  ZOHO_TOKEN_URL,
+  booksCalls,
+  sent,
+  taxesListed,
+  tokenIssued,
+  zohoBooks,
+} from "./books-provider-fixtures.ts";
 
 const VENDOR: NewBooksVendor = {
   name: "Lumina Hair Co",
@@ -124,7 +132,8 @@ describe("Books: a receipt's bill", () => {
       dueDate: "2026-10-21",
       exchangeRate: 83.25,
       currency: "USD",
-      lines: [{ description: "Solvent (PO-0001)", accountId: "acc-raw", unitPrice: 250, quantity: 10 }],
+      lines: [{ description: "Solvent (PO-0001)", accountId: "acc-raw", unitPrice: 250, quantity: 10, tax: null }],
+      supply: null,
     });
     expect(bill).toEqual({ id: "b-2", reference: null });
     expect(sent(booksCalls(calls)[0])).toEqual({
@@ -136,6 +145,49 @@ describe("Books: a receipt's bill", () => {
       exchange_rate: 83.25,
       line_items: [{ description: "Solvent (PO-0001)", account_id: "acc-raw", rate: 2.5, quantity: 10 }],
     });
+  });
+
+  it("carries each line's GST, its supplier's GSTIN and the states it is supplied from and to, where they charge it", async () => {
+    const { books, calls } = zohoBooks({
+      [ZOHO_TOKEN_URL]: () => tokenIssued(),
+      [`${BOOKS_API}/settings/taxes`]: () => taxesListed(),
+      [`${BOOKS_API}/bills`]: () => json({ code: 0, bill: { bill_id: "b-3", reference_number: "receipt-2" } }),
+      [`${BOOKS_API}/vendorcredits`]: () => json({ code: 0, vendor_credit: { vendor_credit_id: "vc-3" } }),
+    });
+    const line = { description: "Solvent", accountId: "acc-raw", unitPrice: 65_000, quantity: 1 };
+    const document = { vendorId: "v-1", reference: "r-2", date: "2026-09-21", exchangeRate: 1, currency: "INR" };
+    await books.createBill({
+      ...document,
+      billNumber: "KS-1",
+      dueDate: "2026-09-21",
+      lines: [{ ...line, tax: { percent: 18, intraState: true } }],
+      supply: { gstin: "07AABCK1234M1Z5", source: "DL", destination: "DL" },
+    });
+    await books.createVendorCredit({
+      ...document,
+      creditNumber: "CL-0002",
+      lines: [{ ...line, tax: { percent: 18, intraState: false } }],
+      supply: { gstin: "06AABCK1234M1Z5", source: "HR", destination: "DL" },
+    });
+    const written = booksCalls(calls)
+      .filter((call) => call.method === "POST")
+      .map(sent);
+    expect(written).toEqual([
+      expect.objectContaining({
+        gst_treatment: "business_gst",
+        gst_no: "07AABCK1234M1Z5",
+        source_of_supply: "DL",
+        destination_of_supply: "DL",
+        line_items: [expect.objectContaining({ rate: 650, tax_id: "tax-gst18" })],
+      }),
+      expect.objectContaining({
+        gst_treatment: "business_gst",
+        gst_no: "06AABCK1234M1Z5",
+        source_of_supply: "HR",
+        destination_of_supply: "DL",
+        line_items: [expect.objectContaining({ rate: 650, tax_id: "tax-igst18" })],
+      }),
+    ]);
   });
 });
 
@@ -165,7 +217,10 @@ describe("Books: a claim's vendor credit", () => {
       date: "2026-10-01",
       exchangeRate: 83.25,
       currency: "USD",
-      lines: [{ description: "Solvent (CL-0001, PO-0001)", accountId: "acc-raw", unitPrice: 400, quantity: 1 }],
+      lines: [
+        { description: "Solvent (CL-0001, PO-0001)", accountId: "acc-raw", unitPrice: 400, quantity: 1, tax: null },
+      ],
+      supply: null,
     });
     expect(credit).toEqual({ id: "vc-2", reference: "claim-1" });
     expect(new URL(booksCalls(calls)[0]?.url ?? "").searchParams.get("ignore_auto_number_generation")).toBe("true");

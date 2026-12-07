@@ -6,6 +6,7 @@
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Toast } from "@maneman/ui/Toast";
 import { type Choice } from "@maneman/ui/Field";
+import { pluralOf, type Sku } from "@maneman/web-kit/figures";
 import { boxError, type Failure } from "@maneman/web-kit/refusal";
 import { Checkbox, ChoiceGroup, Radio } from "@maneman/ui/Field";
 import { Button } from "@maneman/ui/Button";
@@ -14,9 +15,10 @@ import { type Stock } from "../api.ts";
 import { stock as copy } from "../content/stock.ts";
 import { CheckPanel } from "@maneman/ui/CheckPanel";
 import form from "@maneman/ui/forms.module.css";
+import { notWhole } from "../lib/whole.ts";
 import { LotFields } from "./LotFields.tsx";
 import { PieceScans } from "./PieceScans.tsx";
-import { holdingOf, unitOf } from "./holdings.ts";
+import { holdingOf, skuOf } from "./holdings.ts";
 import styles from "./stock-form.module.css";
 import { FormRefusal } from "@maneman/ui/Refusal";
 import { FormActions } from "@maneman/ui/FormActions";
@@ -34,6 +36,8 @@ interface Draft {
   readonly to: string;
   readonly place: string;
   readonly counted: string;
+  /** What moved, or was counted, of a SKU already open, in the item's unit. */
+  readonly loose: string;
   readonly note: string;
   readonly lotCode: string;
   readonly expiresOn: string;
@@ -90,13 +94,16 @@ export function placeName(stock: Stock, id: string): string {
 /** The warehouse a delivery goes into, which is "central" in the ledger. */
 const warehouseOf = (stock: Stock) => stock.places.find((each) => each.kind === "warehouse")?.id ?? "central";
 
+/** What the movement moved, or the count found, in the item's unit: whole SKUs, and what was loose. */
+const amountIn = (draft: Draft, item: Sku): number =>
+  Number(draft.kind === "count" ? draft.counted : draft.quantity) * item.sku_size + Number(draft.loose);
+
 /** What each place the movement touches holds now, beside what it will hold, and any that would go below nothing. */
 function effectOf(stock: Stock, draft: Draft): { lines: string[]; warnings: string[] } {
-  const consumable = stock.consumables.find((each) => each.code === draft.code);
-  const unit = consumable?.unit ?? "";
+  const item = skuOf(stock, draft.code);
   const held = (place: string) => holdingOf(stock, draft.code, place)?.quantity ?? 0;
-  const said = (quantity: number) => copy.held(quantity, unit);
-  const moved = Number(draft.quantity);
+  const said = (quantity: number) => copy.held(quantity, item);
+  const moved = amountIn(draft, item);
   const changes: [string, number][] = [];
   if (draft.kind === "delivery") changes.push([warehouseOf(stock), moved]);
   // A top-up waiting for the technician's scan leaves now and arrives only then.
@@ -106,9 +113,8 @@ function effectOf(stock: Stock, draft: Draft): { lines: string[]; warnings: stri
   if (draft.kind === "write_off") changes.push([draft.place, -moved]);
   if (draft.kind === "count") {
     const place = draft.place;
-    const counted = Number(draft.counted);
-    if (counted === held(place)) return { lines: [copy.confirm.same], warnings: [] };
-    changes.push([place, counted - held(place)]);
+    if (moved === held(place)) return { lines: [copy.confirm.same], warnings: [] };
+    changes.push([place, moved - held(place)]);
   }
   return {
     lines: [
@@ -123,12 +129,11 @@ function effectOf(stock: Stock, draft: Draft): { lines: string[]; warnings: stri
   };
 }
 
-function readyOf(draft: Draft, max: number): boolean {
-  const within = (text: string, least: number) =>
-    WHOLE.test(text.trim()) && Number(text) >= least && Number(text) <= max;
-  if (draft.code === "") return false;
-  if (draft.kind === "count") return within(draft.counted, 0);
-  if (!within(draft.quantity, 1)) return false;
+function readyOf(draft: Draft, max: number, item: Sku): boolean {
+  const typed = [draft.kind === "count" ? draft.counted : draft.quantity, draft.loose].filter((text) => text !== "");
+  if (draft.code === "" || typed.length === 0 || !typed.every((text) => WHOLE.test(text.trim()))) return false;
+  const amount = amountIn(draft, item);
+  if (amount < (draft.kind === "count" ? 0 : 1) || amount > max) return false;
   if (draft.kind === "transfer") return draft.from !== draft.to;
   if (draft.kind === "write_off") return draft.note.trim() !== "";
   return true;
@@ -136,12 +141,13 @@ function readyOf(draft: Draft, max: number): boolean {
 
 async function sent(stock: Stock, draft: Draft) {
   const code = draft.code;
+  const amount = amountIn(draft, skuOf(stock, code));
   const note = draft.note.trim() === "" ? null : draft.note.trim();
   switch (draft.kind) {
     case "delivery":
       return stockApi.recordDelivery({
         consumable_code: code,
-        quantity: Number(draft.quantity),
+        quantity: amount,
         note,
         lot_code: draft.lotCode.trim() === "" ? null : draft.lotCode.trim(),
         expires_on: draft.expiresOn === "" ? null : draft.expiresOn,
@@ -149,7 +155,7 @@ async function sent(stock: Stock, draft: Draft) {
     case "transfer":
       return stockApi.recordTransfer({
         consumable_code: code,
-        quantity: Number(draft.quantity),
+        quantity: amount,
         from: draft.from,
         to: draft.to,
         ...scannedOf(draft),
@@ -159,7 +165,7 @@ async function sent(stock: Stock, draft: Draft) {
       return stockApi.recordCount({
         consumable_code: code,
         place_id: draft.place,
-        counted: Number(draft.counted),
+        counted: amount,
         note,
         lot_code: draft.lotCode.trim() === "" ? null : draft.lotCode.trim(),
         expires_on: draft.expiresOn === "" ? null : draft.expiresOn,
@@ -168,7 +174,7 @@ async function sent(stock: Stock, draft: Draft) {
       return stockApi.recordWriteOff({
         consumable_code: code,
         place_id: draft.place,
-        quantity: Number(draft.quantity),
+        quantity: amount,
         note: draft.note.trim(),
         lot_id: draft.lotId === "" ? null : draft.lotId,
         ...scannedOf(draft),
@@ -202,32 +208,36 @@ function WaitForScan({ stock, draft, onDraft }: { stock: Stock; draft: Draft; on
   );
 }
 
-/** How many: what a count found, or what moves; nothing to type where pieces were scanned, which count themselves. */
+/**
+ * How many: what a count found, or what moves, in SKUs, and what is loose of one already open, which a delivery never
+ * is; nothing to type where pieces were scanned, which count themselves.
+ */
 function HowMany(props: {
   draft: Draft;
-  unit: string;
-  onEdit: (field: "counted" | "quantity") => (text: string) => void;
+  item: Sku;
+  onEdit: (field: "counted" | "quantity" | "loose") => (text: string) => void;
   refused: Refused;
 }) {
-  const { draft, unit, onEdit, refused } = props;
-  if (draft.kind === "count") {
-    return (
-      <Quantity
-        label={copy.record.inUnit(copy.record.counted, unit)}
-        value={draft.counted}
-        onChange={onEdit("counted")}
-        error={refused("counted")}
-      />
-    );
-  }
+  const { draft, item, onEdit, refused } = props;
   if (draft.units.length > 0) return null;
+  const field = draft.kind === "count" ? "counted" : "quantity";
   return (
-    <Quantity
-      label={copy.record.inUnit(copy.record.quantity, unit)}
-      value={draft.quantity}
-      onChange={onEdit("quantity")}
-      error={refused("quantity")}
-    />
+    <>
+      <Quantity
+        label={copy.record.inUnit(copy.record[field], pluralOf(item.sku))}
+        value={draft[field]}
+        onChange={onEdit(field)}
+        error={refused(field) ?? notWhole(draft[field])}
+      />
+      {item.sku_size > 1 && draft.kind !== "delivery" && (
+        <Quantity
+          label={copy.record.inUnit(copy.record.loose, pluralOf(item.unit))}
+          value={draft.loose}
+          onChange={onEdit("loose")}
+          error={notWhole(draft.loose)}
+        />
+      )}
+    </>
   );
 }
 
@@ -235,6 +245,7 @@ function HowMany(props: {
 const EMPTY = {
   quantity: "",
   counted: "",
+  loose: "",
   note: "",
   lotCode: "",
   expiresOn: "",
@@ -346,7 +357,7 @@ export function StockForm({
   const [step, setStep] = useState<Step>({ step: "editing" });
   const edit = (field: Exclude<keyof Draft, "units" | "waitForScan">) => (value: string) => {
     // Pieces scanned belong to one stock code and one kind of movement.
-    const cleared = field === "code" || field === "kind" ? { units: [], quantity: "" } : {};
+    const cleared = field === "code" || field === "kind" ? { units: [], quantity: "", loose: "" } : {};
     setDraft({ ...draft, [field]: value, ...cleared });
     setStep({ step: "editing" });
   };
@@ -354,7 +365,7 @@ export function StockForm({
     setDraft({ ...draft, units, quantity: units.length === 0 ? "" : String(units.length) });
     setStep({ step: "editing" });
   };
-  const unit = unitOf(stock, draft.code);
+  const item = skuOf(stock, draft.code);
   const checking = step.step === "checking" || step.step === "saving";
   const failure = step.step === "failed" ? step : null;
   const refused = (box: string) => boxError(copy.errors, failure, box);
@@ -379,7 +390,7 @@ export function StockForm({
       {scans(stock, draft) && <PieceScans units={draft.units} onUnits={scan} />}
       <WaitForScan stock={stock} draft={draft} onDraft={setDraft} />
       <div className={form.fields}>
-        <HowMany draft={draft} unit={unit} onEdit={edit} refused={refused} />
+        <HowMany draft={draft} item={item} onEdit={edit} refused={refused} />
         {draft.kind !== "transfer" && (
           <NoteBox lost={draft.kind === "write_off"} note={draft.note} onNote={edit("note")} error={refused("note")} />
         )}
@@ -400,7 +411,7 @@ export function StockForm({
             icon={ACTION_ICONS.check}
             variant="primary"
             size="small"
-            disabled={!readyOf(draft, stock.max_quantity)}
+            disabled={!readyOf(draft, stock.max_quantity, item)}
             onClick={() => {
               setStep({ step: "checking" });
             }}

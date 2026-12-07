@@ -18,7 +18,7 @@
     font-family: var(--font-sans);
   }
 
-  :global(body > :not(#order-sheet)) {
+  :global(body:has(> #order-sheet) > :not(#order-sheet)) {
     display: none;
   }
 

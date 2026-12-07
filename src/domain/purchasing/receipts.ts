@@ -1,7 +1,7 @@
 // Receipts against purchase orders (docs/decisions/0167-receipts-and-landed-cost.md): what arrived at the warehouse of
 // each line, accepted into stock as a delivery is, in its lot and, of a hair system, each piece labelled
-// (src/domain/inventory/stock.ts); what was damaged or failed its check, which never enters stock and is claimed on the
-// supplier (./supplier-claims.ts); and what one cost landed
+// (src/domain/inventory/stock.ts), its SKUs counted into stock in their units; what was damaged or failed its check,
+// which never enters stock and is claimed on the supplier (./supplier-claims.ts); and what one cost landed
 // (src/policy/purchasing.ts), kept on the line and on its lot. The order moves on to part received or received.
 
 import { MICRO_PER_PAISA, MICRO_PER_RUPEE } from "../../config/currencies.ts";
@@ -37,6 +37,7 @@ type OrderLineRow = {
   id: string;
   consumable_code: string;
   unit_price: number;
+  sku_size: number;
   /** What is still owed of the line: ordered, less what has come in. */
   outstanding: number;
   number: number;
@@ -96,7 +97,7 @@ async function checkedReceipt(
 > {
   const { results: orderLines } = await db
     .prepare(
-      `SELECT l.id, l.consumable_code, l.unit_price, l.quantity - l.received_quantity AS outstanding, o.number,
+      `SELECT l.id, l.consumable_code, l.unit_price, l.sku_size, l.quantity - l.received_quantity AS outstanding, o.number,
          o.currency, o.state, EXISTS (SELECT 1 FROM hair_systems h WHERE h.code = l.consumable_code) AS hair_system
        FROM po_lines l
        JOIN purchase_orders o ON o.id = l.po_id WHERE l.po_id = ?1`,
@@ -194,7 +195,7 @@ export async function receiveOrder(
       const note = `PO-${String(order.number).padStart(4, "0")}`;
       const delivered = await deliveryStatements(
         db,
-        { code: of.consumable_code, quantity: line.received, note, lot },
+        { code: of.consumable_code, quantity: line.received * of.sku_size, note, lot },
         written,
         movementId,
       );
@@ -202,7 +203,11 @@ export async function receiveOrder(
       lines.push(...delivered.statements);
     }
     lines.push(
-      ...lineStatements(db, { receiptId: id, line, landedUnitPaise: landed[index] ?? 0, movementId }, written),
+      ...lineStatements(
+        db,
+        { receiptId: id, line, landedUnitPaise: landed[index] ?? 0, skuSize: of?.sku_size ?? 1, movementId },
+        written,
+      ),
     );
   }
   const batch = [
@@ -259,7 +264,9 @@ function lineStatements(
   row: {
     readonly receiptId: string;
     readonly line: ReceiptLine;
+    /** What one SKU cost landed, and how many units it holds, over which its lot's cost is shared. */
     readonly landedUnitPaise: number;
+    readonly skuSize: number;
     readonly movementId: string | null;
   },
   written: Written,
@@ -295,7 +302,7 @@ function lineStatements(
             .prepare(
               "UPDATE stock_lots SET landed_cost_paise = ?2 WHERE id IN (SELECT lot_id FROM stock_lot_moves WHERE movement_id = ?1)",
             )
-            .bind(row.movementId, row.landedUnitPaise),
+            .bind(row.movementId, Math.round(row.landedUnitPaise / row.skuSize)),
           // A custom order's piece is reserved to it as it is labelled (./custom-orders.ts).
           db
             .prepare(

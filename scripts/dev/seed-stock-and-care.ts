@@ -30,17 +30,18 @@ export function stockAndCare(now: Date): string[] {
   return [
     `INSERT OR IGNORE INTO suppliers (id, name, gstin, country, currency, contact_name, contact_phone, contact_email,
        payment_terms_days, warranty_days, created_at, updated_at)
-       VALUES ${sqlRow(SUPPLIER, "Lumina Hair Co", null, "IN", "INR", "Arjun Mehta", "+919810099021", null, 30, 90, at, at)};`,
-    `INSERT OR IGNORE INTO supplier_items (supplier_id, consumable_code, their_code, unit_price, pack_size,
+       VALUES ${sqlRow(SUPPLIER, "Lumina Hair Co", "07AABCL1234M1Z5", "IN", "INR", "Arjun Mehta", "+919810099021", null, 30, 90, at, at)};`,
+    `INSERT OR IGNORE INTO supplier_items (supplier_id, consumable_code, their_code, unit_price, gst_percent, pack_size,
        minimum_order, lead_time_days, updated_at) VALUES
-       ${sqlRow(SUPPLIER, "tape_strips", "LT-200", 1100, 50, 100, 7, at)},
-       ${sqlRow(SUPPLIER, "bonding_glue", "LG-500", 85, 500, 1000, 7, at)};`,
+       ${sqlRow(SUPPLIER, "tape_strips", "LT-200", 1100, 18, 50, 100, 7, at)},
+       ${sqlRow(SUPPLIER, "bonding_glue", "LG-100", 8500, 18, 5, 10, 7, at)};`,
     `INSERT OR IGNORE INTO purchase_orders (id, number, supplier_id, currency, state, expected_on, note, drafted_by,
        drafted_at, updated_at)
        VALUES ${sqlRow(ORDER, 9001, SUPPLIER, "INR", "drafted", null, "Seeded for the laptop", "seed", at, at)};`,
-    `INSERT OR IGNORE INTO po_lines (id, po_id, consumable_code, quantity, unit_price, received_quantity) VALUES
-       ${sqlRow(`${ORDER}-tape`, ORDER, "tape_strips", 200, 1100, 0)},
-       ${sqlRow(`${ORDER}-glue`, ORDER, "bonding_glue", 1000, 85, 0)};`,
+    `INSERT OR IGNORE INTO po_lines (id, po_id, consumable_code, quantity, sku_size, unit_price, gst_percent,
+       received_quantity) VALUES
+       ${sqlRow(`${ORDER}-tape`, ORDER, "tape_strips", 200, 1, 1100, 18, 0)},
+       ${sqlRow(`${ORDER}-glue`, ORDER, "bonding_glue", 10, 100, 8500, 18, 0)};`,
     ...CHATS.flatMap((chat) => {
       const said = hoursBefore(now, chat.hoursAgo);
       return [

@@ -104,7 +104,7 @@ describe("a hair system's delivery", () => {
     }
 
     expect((await errorOf(await deliver(501))).fields).toEqual(["quantity"]);
-    await job.opsPost("/api/consumables", { name: "Solvent", unit: "ml", unit_cost: 50 });
+    await job.opsPost("/api/consumables", { name: "Solvent", unit: "ml", sku_cost: 50 });
     const solvent = await request(job.ops, "/api/stock/units?consumable_code=solvent&place_id=central");
     expect((await errorOf(solvent)).fields).toEqual(["consumable_code"]);
   });
@@ -238,7 +238,7 @@ describe("a piece fitted", () => {
 
 describe("a lot's label", () => {
   it("is made the first time it is asked for, and stays the same", async () => {
-    await job.opsPost("/api/consumables", { name: "Solvent", unit: "ml", unit_cost: 50 });
+    await job.opsPost("/api/consumables", { name: "Solvent", unit: "ml", sku_cost: 50 });
     await deliver(100, { lot_code: "SV-1" }, "solvent");
     const lot = await env.DB.prepare("SELECT id FROM stock_lots WHERE lot_code = 'SV-1'").first<string>("id");
     const first = await (await job.opsPost(`/api/stock/lots/${lot ?? ""}/label`, {})).json<{ label: string }>();

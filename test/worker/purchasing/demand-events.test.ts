@@ -77,7 +77,7 @@ describe("the events calendar", () => {
   });
 
   it("names each item the forecast expects", async () => {
-    await job.opsPost("/api/consumables", { name: "Solvent", unit: "ml", unit_cost: 50 });
+    await job.opsPost("/api/consumables", { name: "Solvent", unit: "ml", sku_cost: 50 });
     await env.DB.batch([
       env.DB.prepare(
         `INSERT INTO forecast_runs (id, run_on, period_days, horizon_periods, due_rate, fit_rate, ran_at)

@@ -7,7 +7,8 @@ import {
   recordFailedArrival,
   type ArrivalInput,
 } from "../../domain/visits/check-ins.ts";
-import { allConsumables, offeredForJob, serviceOfJob } from "../../domain/inventory/consumables.ts";
+import { allConsumables } from "../../domain/inventory/consumables.ts";
+import { offeredForJob, serviceOfJob } from "../../domain/inventory/expected-use.ts";
 import { keepShortfall } from "../../domain/field/consumable-shortfalls.ts";
 import { needsReason, shortfallOf, type Shortfall } from "../../policy/consumable-shortfall.ts";
 import { indiaDate } from "../../lib/india-time.ts";

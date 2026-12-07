@@ -128,7 +128,7 @@ describe("the kit", () => {
 
 describe("the week ahead", () => {
   it("weighs what the visits booked from today to six days on will use against what the kit holds", async () => {
-    await job.opsPost("/api/consumables", { name: "Solvent", unit: "ml", unit_cost: 50 });
+    await job.opsPost("/api/consumables", { name: "Solvent", unit: "ml", sku_cost: 50 });
     await job.opsPost("/api/service-usage", {
       visit_type: "service",
       tier: "standard",
@@ -193,7 +193,7 @@ describe("the week ahead", () => {
   });
 
   it("counts nothing expired as held, which goes back to ops instead", async () => {
-    await job.opsPost("/api/consumables", { name: "Solvent", unit: "ml", unit_cost: 50 });
+    await job.opsPost("/api/consumables", { name: "Solvent", unit: "ml", sku_cost: 50 });
     await job.opsPost("/api/service-usage", {
       visit_type: "service",
       tier: "standard",
@@ -220,7 +220,7 @@ describe("the week ahead", () => {
 
 describe("what the kit holds fit to use", () => {
   it("counts nothing recalled, which goes back to ops, and is low by what is left", async () => {
-    await job.opsPost("/api/consumables", { name: "Solvent", unit: "ml", unit_cost: 50 });
+    await job.opsPost("/api/consumables", { name: "Solvent", unit: "ml", sku_cost: 50 });
     await job.opsPost("/api/consumables/solvent", { reorder_kit: 5 });
     await job.opsPost("/api/service-usage", {
       visit_type: "service",
@@ -268,7 +268,7 @@ describe("what the kit holds fit to use", () => {
 
 describe("handing back expired stock", () => {
   it("sends what Return to ops lists, the lots within the kit's count, and leaves what is fit to use", async () => {
-    await job.opsPost("/api/consumables", { name: "Solvent", unit: "ml", unit_cost: 50 });
+    await job.opsPost("/api/consumables", { name: "Solvent", unit: "ml", sku_cost: 50 });
     // Used on a job before the kit held any: its count goes below nought while its lots hold nothing.
     await job.workTo("consumables");
     await job.post(`/api/tech/jobs/${JOB}/consumables`, { items: [{ code: "solvent", quantity: 2 }] }, "event-use-01");
@@ -311,7 +311,7 @@ describe("the kit's hair systems", () => {
 describe("handing back", () => {
   it("marks each returned piece handed in at the kit's place, and sends the expired stock there", async () => {
     await job.opsPost("/api/stock/transfers", { consumable_code: code, quantity: 2, from: "central", to: IMRAN });
-    await job.opsPost("/api/consumables", { name: "Solvent", unit: "ml", unit_cost: 50 });
+    await job.opsPost("/api/consumables", { name: "Solvent", unit: "ml", sku_cost: 50 });
     await job.opsPost("/api/stock/deliveries", {
       consumable_code: "solvent",
       quantity: 100,

@@ -1,7 +1,7 @@
 // The supply plan's lines, decided (docs/decisions/0180-supply-plan.md): each proposal read with its names and the
-// figures behind it; approved, at the quantity ops leave it, which sends its transfer or drafts its order; or rejected
-// with why. A line is claimed before its move is made, so two approvals make one; one whose move is refused, as stock
-// moved since, goes back to proposed.
+// figures behind it; approved, at the whole SKUs ops leave it at, which sends its transfer or drafts its order; or
+// rejected with why. A line is claimed before its move is made, so two approvals make one; one whose move is refused,
+// as stock moved since, goes back to proposed.
 
 import { auditStatement, type AuditAction } from "../platform/audit.ts";
 import { draftOrder } from "./purchase-orders.ts";
@@ -16,12 +16,17 @@ export interface PlanLine {
   readonly name: string;
   /** What one is counted in: strip, ml, sachet. */
   readonly unit: string;
+  /** What it is sent and ordered in, and how many units one holds. */
+  readonly sku: string;
+  readonly skuSize: number;
   readonly city: string | null;
   readonly from: string | null;
   readonly to: string | null;
   readonly supplier: string | null;
+  /** In SKUs, as is the quantity approved. */
   readonly proposed: number;
   readonly quantity: number | null;
+  /** In units, as are the need and the safety stock. */
   readonly usable: number;
   readonly need: number;
   readonly safety: number;
@@ -36,6 +41,8 @@ type LineRow = {
   consumable_code: string;
   name: string;
   unit: string;
+  sku: string;
+  sku_size: number;
   city: string | null;
   from_name: string | null;
   to_name: string | null;
@@ -57,7 +64,8 @@ const DECIDED_SHOWN_DAYS = 7;
 export async function planLines(db: D1Database, now: Date): Promise<PlanLine[]> {
   const { results } = await db
     .prepare(
-      `SELECT l.id, l.kind, l.consumable_code, c.name, c.unit, l.city, COALESCE(f.name, ft.name) AS from_name,
+      `SELECT l.id, l.kind, l.consumable_code, c.name, c.unit, COALESCE(c.sku, c.unit) AS sku, c.sku_size, l.city,
+         COALESCE(f.name, ft.name) AS from_name,
          COALESCE(t.name, tt.name) AS to_name, s.name AS supplier,
          l.proposed, l.quantity, l.usable, l.need, l.safety, l.state, l.reject_reason, o.number AS po_number
        FROM plan_lines l JOIN consumables c ON c.code = l.consumable_code
@@ -76,12 +84,14 @@ export async function planLines(db: D1Database, now: Date): Promise<PlanLine[]> 
     code: row.consumable_code,
     name: row.name,
     unit: row.unit,
+    sku: row.sku,
+    skuSize: row.sku_size,
     city: row.city,
     from: row.from_name,
     to: row.to_name,
     supplier: row.supplier,
-    proposed: row.proposed,
-    quantity: row.quantity,
+    proposed: Math.ceil(row.proposed / row.sku_size),
+    quantity: row.quantity === null ? null : Math.ceil(row.quantity / row.sku_size),
     usable: row.usable,
     need: row.need,
     safety: row.safety,
@@ -123,14 +133,21 @@ type ClaimedRow = {
   from_place: string | null;
   to_place: string | null;
   supplier_id: string | null;
+  sku_size: number;
 };
 
-/** The move an approved line makes: its transfer sent, or its order drafted; the order's ID, or the fields refused. */
-async function moveOf(db: D1Database, line: ClaimedRow, quantity: number, written: Written) {
+/** The move an approved line makes: its SKUs sent, or ordered; the order's ID, or the fields refused. */
+async function moveOf(db: D1Database, line: ClaimedRow, skus: number, written: Written) {
   if (line.kind === "transfer") {
     const moved = await sendStock(
       db,
-      { code: line.consumable_code, quantity, from: line.from_place ?? "", to: line.to_place ?? "", waitForScan: true },
+      {
+        code: line.consumable_code,
+        quantity: skus * line.sku_size,
+        from: line.from_place ?? "",
+        to: line.to_place ?? "",
+        waitForScan: true,
+      },
       written,
     );
     return moved.ok ? { ok: true as const, poId: null } : { ok: false as const, fields: moved.fields };
@@ -139,7 +156,7 @@ async function moveOf(db: D1Database, line: ClaimedRow, quantity: number, writte
     db,
     {
       supplierId: line.supplier_id ?? "",
-      lines: [{ code: line.consumable_code, quantity }],
+      lines: [{ code: line.consumable_code, quantity: skus }],
       expectedOn: null,
       note: "Drafted by the supply plan",
     },
@@ -148,24 +165,21 @@ async function moveOf(db: D1Database, line: ClaimedRow, quantity: number, writte
   return drafted.ok ? { ok: true as const, poId: drafted.id } : { ok: false as const, fields: drafted.fields };
 }
 
-/** A proposal approved at `quantity`: claimed, then its move made, or given back where the move is refused. */
-export async function approvePlanLine(
-  db: D1Database,
-  id: string,
-  quantity: number,
-  written: Written,
-): Promise<Decided> {
+/** A proposal approved at so many SKUs: claimed, then its move made, or given back where the move is refused. */
+export async function approvePlanLine(db: D1Database, id: string, skus: number, written: Written): Promise<Decided> {
   const at = written.now.toISOString();
   const claimed = await db
     .prepare(
-      `UPDATE plan_lines SET state = 'approved', quantity = ?2, decided_by = ?3, decided_at = ?4
+      `UPDATE plan_lines SET state = 'approved', decided_by = ?3, decided_at = ?4,
+         quantity = ?2 * (SELECT sku_size FROM consumables WHERE code = plan_lines.consumable_code)
        WHERE id = ?1 AND state = 'proposed'
-       RETURNING kind, consumable_code, from_place, to_place, supplier_id`,
+       RETURNING kind, consumable_code, from_place, to_place, supplier_id,
+         (SELECT sku_size FROM consumables WHERE code = plan_lines.consumable_code) AS sku_size`,
     )
-    .bind(id, quantity, written.actor.id, at)
+    .bind(id, skus, written.actor.id, at)
     .first<ClaimedRow>();
   if (claimed === null) return notProposed(db, id);
-  const moved = await moveOf(db, claimed, quantity, written);
+  const moved = await moveOf(db, claimed, skus, written);
   if (!moved.ok) {
     await db
       .prepare(
@@ -179,7 +193,11 @@ export async function approvePlanLine(
     db.prepare("UPDATE plan_lines SET po_id = ?2 WHERE id = ?1").bind(id, moved.poId),
     audited(
       db,
-      { action: "plan_line.approve", id, detail: { kind: claimed.kind, code: claimed.consumable_code, quantity } },
+      {
+        action: "plan_line.approve",
+        id,
+        detail: { kind: claimed.kind, code: claimed.consumable_code, quantity: skus },
+      },
       written,
     ),
   ]);

@@ -8,6 +8,7 @@
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
+import { NO_GST, type GstRegistration } from "../../../src/config/gst.ts";
 import { syncBooks } from "../../../src/domain/books/books-sync.ts";
 import { RECHECK_AFTER_MS } from "../../../src/domain/books/vendor-pass.ts";
 import { createAlertOnce, createResolveAlert } from "../../../src/domain/platform/alerts.ts";
@@ -24,7 +25,7 @@ let job: Working;
 let told: string[];
 let hair: string;
 
-function pass(books: StubBooks, now = NOW, accounts: typeof ACCOUNTS | null = ACCOUNTS) {
+function pass(books: StubBooks, now = NOW, accounts: typeof ACCOUNTS | null = ACCOUNTS, gst = NO_GST) {
   const alert = (message: string) => {
     told.push(message);
     return Promise.resolve();
@@ -37,7 +38,7 @@ function pass(books: StubBooks, now = NOW, accounts: typeof ACCOUNTS | null = AC
   return syncBooks({
     db: env.DB,
     deps,
-    options: optionsFor({ refundAccountId: null, billAccounts: accounts }),
+    options: optionsFor({ refundAccountId: null, billAccounts: accounts, gst }),
     now,
     log: createLogger(),
     budget: createCallBudget(Infinity),
@@ -113,7 +114,7 @@ beforeEach(async () => {
   await markDatabase();
   told = [];
   job = await working();
-  await job.opsPost("/api/consumables", { name: "Solvent", unit: "ml", unit_cost: 50 });
+  await job.opsPost("/api/consumables", { name: "Solvent", unit: "ml", sku_cost: 50 });
   await env.DB.prepare(
     `INSERT INTO services (kind, tier, name, minutes, sort, updated_by, updated_at)
      VALUES ('first_fit', 'essential', 'Mane Man Essential', 120, 1, 'test', ?1)`,
@@ -168,15 +169,51 @@ describe("a receipt in Books", () => {
         accountId: "acc-cogs",
         unitPrice: 12_000,
         quantity: 2,
+        tax: null,
       },
-      { description: `Staging test: Solvent (${po})`, accountId: "acc-raw", unitPrice: 250, quantity: 10 },
+      { description: `Staging test: Solvent (${po})`, accountId: "acc-raw", unitPrice: 250, quantity: 10, tax: null },
     ]);
+    expect(bill?.supply).toBeNull();
 
     expect(await pass(books, new Date(NOW.getTime() + RECHECK_AFTER_MS + 1000))).toMatchObject({
       vendors: 0,
       bills: 0,
     });
     expect(books.made.bills).toHaveLength(1);
+  });
+
+  it("carries a registered supplier's GST, within our state or across one, and so does its credit", async () => {
+    const ours: GstRegistration = { gstin: "07AABCM1234A1Z5", stateCode: "DL", sac: null };
+    for (const [gstin, source, intraState] of [
+      ["07AABCK1234M1Z5", "DL", true],
+      ["06AABCK1234M1Z5", "HR", false],
+    ] as const) {
+      await env.DB.batch([
+        env.DB.prepare("UPDATE suppliers SET gstin = ?1, country = 'IN', currency = 'INR'").bind(gstin),
+        env.DB.prepare("UPDATE purchase_orders SET currency = 'INR'"),
+        env.DB.prepare("UPDATE po_lines SET gst_percent = 18 WHERE consumable_code = 'solvent'"),
+        env.DB.prepare("UPDATE receipts SET books_bill_id = NULL, books_checked_at = NULL"),
+      ]);
+      const books = createStubBooks();
+      await pass(books, NOW, ACCOUNTS, ours);
+      expect(books.made.bills[0]?.supply).toEqual({ gstin, source, destination: "DL" });
+      expect(books.made.bills[0]?.lines.map((line) => line.tax)).toEqual([
+        { percent: 0, intraState },
+        { percent: 18, intraState },
+      ]);
+    }
+    await env.DB.prepare(
+      `UPDATE supplier_claims SET state = 'accepted', outcome = 'credit', credit_amount = 12000, decided_at = ?1`,
+    )
+      .bind(NOW.toISOString())
+      .run();
+    await env.DB.prepare("UPDATE po_lines SET gst_percent = 5").run();
+    const books = createStubBooks();
+    await pass(books, NOW, ACCOUNTS, ours);
+    expect(books.made.credits[0]).toMatchObject({
+      supply: { gstin: "06AABCK1234M1Z5", source: "HR", destination: "DL" },
+      lines: [{ unitPrice: 12_000, tax: { percent: 5, intraState: false } }],
+    });
   });
 
   it("is found by its reference, not made twice, when Books' answer never came", async () => {
@@ -227,8 +264,10 @@ describe("a receipt in Books", () => {
             accountId: "acc-cogs",
             unitPrice: 12_000,
             quantity: 1,
+            tax: null,
           },
         ],
+        supply: null,
       },
     ]);
     expect(await pass(books, new Date(later.getTime() + RECHECK_AFTER_MS + 1000))).toMatchObject({ credits: 0 });

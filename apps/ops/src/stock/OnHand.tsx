@@ -22,7 +22,7 @@ import { shell } from "../content/shell.ts";
 import { stock as copy } from "../content/stock.ts";
 import form from "@maneman/ui/forms.module.css";
 import { placeChoices, placeName } from "./StockForm.tsx";
-import { holdingOf, unitOf } from "./holdings.ts";
+import { holdingOf } from "./holdings.ts";
 import { isEnough, PlaceState, reorderAt, StateBadge, stateOf, type Consumable } from "./stock-state.tsx";
 import styles from "./stock.module.css";
 import { NoValue } from "@maneman/ui/NoValue";
@@ -81,7 +81,7 @@ function Held({ stock, consumable, place }: { stock: Stock; consumable: Consumab
   const state = stateOf(stock, consumable, place);
   return (
     <td className={classes(FIGURE, styles.held)}>
-      {copy.held(holding?.quantity ?? 0, unitOf(stock, consumable.code))}
+      {copy.held(holding?.quantity ?? 0, consumable)}
       {(holding?.reserved ?? 0) > 0 && <span className={styles.reserved}>{copy.reserved(holding?.reserved ?? 0)}</span>}
       {state !== null && (
         <span className={styles.state}>
@@ -215,20 +215,19 @@ const endToneOf = (state: ReturnType<typeof stateOf>): EndTone => {
  */
 function phoneRowOf(stock: Stock, place: string, year: number, consumable: Consumable) {
   const held = holdingOf(stock, consumable.code, place);
-  const unit = unitOf(stock, consumable.code);
   const state = stateOf(stock, consumable, place);
   const enough = isEnough(stock, consumable, place);
   const level = reorderAt(stock, consumable, place);
   const soonest = held?.lots.find((lot) => lot.expires_on !== null)?.expires_on ?? null;
   const counted = held?.counted_at ?? null;
-  const amount = copy.held(held?.quantity ?? 0, unit);
+  const amount = copy.held(held?.quantity ?? 0, consumable);
   const word = state?.word ?? (enough ? copy.enough : null);
   return {
     key: consumable.code,
     title: keptWhole(consumable.name),
     meta: [
       word === null ? null : amount,
-      level === null ? null : copy.phone.reorderAt(copy.held(level, unit)),
+      level === null ? null : copy.phone.reorderAt(copy.level(level, consumable.unit)),
       (held?.reserved ?? 0) > 0 ? copy.reserved(held?.reserved ?? 0) : null,
       soonest === null ? null : copy.phone.expires(listDate(soonest, year)),
       counted === null ? copy.phone.notCounted : copy.phone.counted(listDate(indiaDate(counted), year)),
@@ -279,7 +278,7 @@ function PlaceTable({ stock, place, shown, year }: { stock: Stock; place: string
             <tr key={consumable.code}>
               <ItemName consumable={consumable} />
               <td className={FIGURE}>
-                {copy.held(held?.quantity ?? 0, unitOf(stock, consumable.code))}
+                {copy.held(held?.quantity ?? 0, consumable)}
                 {(held?.reserved ?? 0) > 0 && (
                   <span className={styles.reserved}>{copy.reserved(held?.reserved ?? 0)}</span>
                 )}
@@ -301,7 +300,7 @@ function PlaceTable({ stock, place, shown, year }: { stock: Stock; place: string
 /** The level an item is low at in the place, in its unit; a gap where none is set. */
 function ReorderAt({ stock, consumable, place }: { stock: Stock; consumable: Consumable; place: string }) {
   const level = reorderAt(stock, consumable, place);
-  return <td className={FIGURE}>{level === null ? <NoValue /> : copy.held(level, unitOf(stock, consumable.code))}</td>;
+  return <td className={FIGURE}>{level === null ? <NoValue /> : copy.level(level, consumable.unit)}</td>;
 }
 
 /** Every place side by side: each item's figure there. */

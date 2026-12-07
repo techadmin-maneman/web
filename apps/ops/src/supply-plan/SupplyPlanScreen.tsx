@@ -18,7 +18,7 @@ import { useLoad } from "@maneman/ui/useLoad";
 import { errorText, type Failure } from "@maneman/web-kit/refusal";
 import { useState } from "react";
 import form from "@maneman/ui/forms.module.css";
-import { stock } from "../content/stock.ts";
+import { skusOf } from "@maneman/web-kit/figures";
 import { supplyPlan as copy } from "../content/supply-plan.ts";
 import { PageActions, useHeaderSub } from "../frame/PageHead.tsx";
 import { useAccess } from "../lib/access.ts";
@@ -54,7 +54,7 @@ function LineRow({ line, kind, onOpen }: { line: Line; kind: "transfer" | "order
         <td>{line.supplier ?? ""}</td>
       )}
       <td>{line.city ?? copy.everyCity}</td>
-      <td className={FIGURE}>{stock.held(line.quantity ?? line.proposed, line.unit)}</td>
+      <td className={FIGURE}>{skusOf(line.quantity ?? line.proposed, line)}</td>
       <td>
         <LineState line={line} />
       </td>

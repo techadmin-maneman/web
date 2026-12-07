@@ -20,14 +20,14 @@ function toReorder(stock: Stock, showing: Showing): number {
   return stock.consumables.filter((each) => places.some((place) => stateOf(stock, each, place) !== null)).length;
 }
 
-/** What every place within reach holds, at each item's unit cost, from the items' own read, to the rupee. */
+/** What every place within reach holds, at what each item's SKU costs, from the items' own read, to the rupee. */
 function StockValue({ stock }: { stock: Stock }) {
   const [loaded] = useLoad(itemsApi.consumables);
   const value =
     loaded.state === "loaded"
       ? stock.holdings.reduce((sum, holding) => {
-          const cost = loaded.value.consumables.find((each) => each.code === holding.consumable_code)?.unit_cost ?? 0;
-          return sum + Math.max(holding.quantity, 0) * cost;
+          const item = loaded.value.consumables.find((each) => each.code === holding.consumable_code);
+          return item === undefined ? sum : sum + (Math.max(holding.quantity, 0) * item.sku_cost) / item.sku_size;
         }, 0)
       : null;
   if (loaded.state === "failed") {

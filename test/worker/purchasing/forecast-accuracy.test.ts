@@ -30,7 +30,7 @@ beforeEach(async () => {
   await markDatabase();
   job = await working();
   for (const name of ["Solvent", "Gel", "Tape"]) {
-    await job.opsPost("/api/consumables", { name, unit: "unit", unit_cost: 50 });
+    await job.opsPost("/api/consumables", { name, unit: "unit", sku_cost: 50 });
     await job.opsPost("/api/stock/counts", { consumable_code: name.toLowerCase(), place_id: IMRAN, counted: 50 });
   }
   const at = NOW.toISOString();

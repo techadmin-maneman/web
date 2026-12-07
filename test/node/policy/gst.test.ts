@@ -1,8 +1,8 @@
-// The GST place of supply (src/config/gst.ts) and when a city's reminder hour has come (src/policy/city-settings.ts),
+// The GST place of supply and a supplier's GST (src/config/gst.ts), and when a city's reminder hour has come (src/policy/city-settings.ts),
 // as docs/decisions/0198-cities-as-data.md has them.
 
 import { describe, expect, it } from "vitest";
-import { NO_GST, placeOfSupply } from "../../../src/config/gst.ts";
+import { gstOn, NO_GST, placeOfSupply, stateOfGstin } from "../../../src/config/gst.ts";
 import { CITY_SETTING_NAMES, hourHasCome, isCitySetting } from "../../../src/policy/city-settings.ts";
 
 const REGISTERED = { gstin: "06AAACM1234A1Z5", stateCode: "HR", sac: "999721" };
@@ -15,6 +15,19 @@ describe("the place of supply", () => {
 
   it("is none while GST is off, which Books then refuses", () => {
     expect(placeOfSupply("MH", NO_GST)).toBeNull();
+  });
+});
+
+describe("a supplier's GST", () => {
+  it("is on the price before it, to the paisa", () => {
+    expect(gstOn(100_000, 18)).toBe(18_000);
+    expect(gstOn(333, 18)).toBe(60);
+    expect(gstOn(100_000, 0)).toBe(0);
+  });
+
+  it("is charged from the state its GSTIN starts with", () => {
+    expect(["07AABCK1234M1Z5", "06AAACM1234A1Z5", "27AAACM1234A1Z5"].map(stateOfGstin)).toEqual(["DL", "HR", "MH"]);
+    expect(stateOfGstin("99AAACM1234A1Z5")).toBeNull();
   });
 });
 

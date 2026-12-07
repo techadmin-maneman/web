@@ -3,7 +3,8 @@
 // what is on its way to it, less what is reserved to custom orders. A short city borrows from a city with spare, then
 // from the warehouse, each a transfer between stockrooms; what is still short, less what is on order, is ordered from
 // the supplier who sells it cheapest, in whole packs, or the one who delivers soonest where the stock runs out before
-// the cheapest could deliver. A new draft replaces the last one's proposals.
+// the cheapest could deliver. Every move and order is of whole SKUs (docs/decisions/0372-skus-and-supplier-gst.md),
+// kept in units. A new draft replaces the last one's proposals.
 
 import {
   coverDays,
@@ -11,11 +12,14 @@ import {
   needOver,
   orderQuantity,
   periodsCovering,
+  downToSkus,
   shortOf,
   spareOf,
   supplierFor,
+  upToSkus,
   type PeriodForecast,
 } from "../../policy/supply-plan.ts";
+import type { Rows } from "../../lib/rows.ts";
 import { read, readAll } from "../../lib/read-all.ts";
 
 type ForecastRow = { consumable_code: string; city: string; period: number; expected: number; high: number };
@@ -52,7 +56,7 @@ async function standing(db: D1Database, runId: string) {
     .bind(runId)
     .all<ForecastRow>();
   const codes = JSON.stringify([...new Set(forecast.map((row) => row.consumable_code))]);
-  const { terms, held, moving, reserved, coming, rooms } = await readAll(db, {
+  const { terms, held, moving, reserved, coming, rooms, sizes } = await readAll(db, {
     terms: read<TermsRow>(
       db
         .prepare(
@@ -88,31 +92,39 @@ async function standing(db: D1Database, runId: string) {
     ),
     coming: read<ByCity>(
       db.prepare(
-        `SELECT l.consumable_code AS code, NULL AS city, SUM(l.quantity - l.received_quantity) AS quantity
+        `SELECT l.consumable_code AS code, NULL AS city,
+         SUM((l.quantity - l.received_quantity) * l.sku_size) AS quantity
        FROM purchase_orders o INDEXED BY purchase_orders_open JOIN po_lines l ON l.po_id = o.id
        WHERE o.state IN ('approved', 'sent', 'part_received') AND l.custom_order_id IS NULL GROUP BY 1`,
       ),
+    ),
+    sizes: read<Pick<Rows["consumables"], "code" | "sku_size">>(
+      db.prepare("SELECT code, sku_size FROM consumables WHERE sku_size > 1"),
     ),
     rooms: read<{ id: string; kind: string; city: string | null }>(
       db.prepare("SELECT id, kind, city FROM stock_places WHERE kind IN ('warehouse', 'stockroom')"),
     ),
   });
-  return {
-    forecast,
-    terms: terms,
-    held: held,
-    moving: moving,
-    reserved: reserved,
-    coming: coming,
-    rooms: rooms,
-  };
+  return { forecast, terms, held, moving, reserved, coming, rooms, sizes };
 }
+
+type Standing = Awaited<ReturnType<typeof standing>>;
 
 const sumOf = (rows: readonly ByCity[], code: string, city: string | null) =>
   rows.filter((row) => row.code === code && row.city === city).reduce((sum, row) => sum + row.quantity, 0);
 
+/** What a city can use of a code, and what it needs over the periods. */
+function cityStanding(read: Standing, code: string, city: string, periods: number) {
+  const forecast: PeriodForecast[] = read.forecast.filter((row) => row.consumable_code === code && row.city === city);
+  const held = read.held.filter((row) => row.code === code && row.city === city && row.kind !== "warehouse");
+  const usable =
+    held.reduce((sum, row) => sum + row.held, 0) + sumOf(read.moving, code, city) - sumOf(read.reserved, code, city);
+  return { city, usable, ...needOver(forecast, periods) };
+}
+
 /** The lines one stock code's plan proposes: loans, sends from the warehouse, and an order. */
-function linesFor(code: string, read: Awaited<ReturnType<typeof standing>>, periodDays: number): Line[] {
+function linesFor(code: string, read: Standing, periodDays: number): Line[] {
+  const size = read.sizes.find((row) => row.code === code)?.sku_size ?? 1;
   const terms = read.terms.filter((row) => row.code === code);
   const cheapest = [...terms].sort((a, b) => a.unit_price - b.unit_price)[0];
   const periods = periodsCovering(cheapest?.lead_time_days ?? 0, periodDays);
@@ -120,13 +132,7 @@ function linesFor(code: string, read: Awaited<ReturnType<typeof standing>>, peri
     read.rooms.find((room) => room.kind === "stockroom" && room.city === city)?.id ?? null;
   const warehouse = read.rooms.find((room) => room.kind === "warehouse")?.id ?? null;
   const cities = [...new Set(read.forecast.filter((row) => row.consumable_code === code).map((row) => row.city))];
-  const standings = cities.map((city) => {
-    const forecast: PeriodForecast[] = read.forecast.filter((row) => row.consumable_code === code && row.city === city);
-    const held = read.held.filter((row) => row.code === code && row.city === city && row.kind !== "warehouse");
-    const usable =
-      held.reduce((sum, row) => sum + row.held, 0) + sumOf(read.moving, code, city) - sumOf(read.reserved, code, city);
-    return { city, usable, ...needOver(forecast, periods) };
-  });
+  const standings = cities.map((city) => cityStanding(read, code, city, periods));
   const figures = new Map(standings.map((each) => [each.city, each]));
   const transfer = (move: { city: string; from: string; to: string; quantity: number }): Line => {
     const each = figures.get(move.city);
@@ -147,10 +153,10 @@ function linesFor(code: string, read: Awaited<ReturnType<typeof standing>>, peri
   const placed = standings.filter((each) => roomOf(each.city) !== null);
   const { loans, short } = lend(
     placed
-      .map((each) => ({ city: each.city, short: shortOf(each.usable, each.need, each.safety) }))
+      .map((each) => ({ city: each.city, short: upToSkus(shortOf(each.usable, each.need, each.safety), size) }))
       .filter((each) => each.short > 0),
     placed
-      .map((each) => ({ city: each.city, spare: spareOf(each.usable, each.need, each.safety) }))
+      .map((each) => ({ city: each.city, spare: downToSkus(spareOf(each.usable, each.need, each.safety), size) }))
       .filter((each) => each.spare > 0),
   );
   const lines: Line[] = loans.map((loan) =>
@@ -161,7 +167,7 @@ function linesFor(code: string, read: Awaited<ReturnType<typeof standing>>, peri
     .reduce((sum, row) => sum + row.held, 0);
   spare -= sumOf(read.reserved, code, null);
   for (const [city, wanted] of short) {
-    const sent = Math.min(Math.max(spare, 0), wanted);
+    const sent = Math.min(downToSkus(Math.max(spare, 0), size), wanted);
     if (sent > 0 && warehouse !== null)
       lines.push(transfer({ city, from: warehouse, to: roomOf(city) ?? "", quantity: sent }));
     spare -= sent;
@@ -170,7 +176,7 @@ function linesFor(code: string, read: Awaited<ReturnType<typeof standing>>, peri
   const stillShort =
     [...short.values()].reduce((sum, value) => sum + value, 0) -
     lines.filter((line) => line.from === warehouse).reduce((sum, line) => sum + line.proposed, 0) +
-    unplaced.reduce((sum, each) => sum + shortOf(each.usable, each.need, each.safety), 0);
+    unplaced.reduce((sum, each) => sum + upToSkus(shortOf(each.usable, each.need, each.safety), size), 0);
   const toOrder = stillShort - Math.max(spare, 0) - sumOf(read.coming, code, null);
   const counted =
     standings.reduce((sum, each) => sum + each.usable, 0) + Math.max(spare, 0) + sumOf(read.coming, code, null);
@@ -184,7 +190,7 @@ function linesFor(code: string, read: Awaited<ReturnType<typeof standing>>, peri
       from: null,
       to: null,
       supplierId: supplier.supplier_id,
-      proposed: orderQuantity(toOrder, supplier.pack_size, supplier.minimum_order),
+      proposed: orderQuantity(Math.ceil(toOrder / size), supplier.pack_size, supplier.minimum_order) * size,
       usable: Math.max(spare, 0) + sumOf(read.coming, code, null),
       need: standings.reduce((sum, each) => sum + each.need, 0),
       safety: Math.round(Math.sqrt(standings.reduce((sum, each) => sum + each.safety ** 2, 0)) * 10) / 10,

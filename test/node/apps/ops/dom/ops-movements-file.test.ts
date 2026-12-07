@@ -1,5 +1,5 @@
 // The stock movements file (apps/ops/src/stock/movements-file.ts): the template lists each place in use and each item
-// that is not a hair system with its unit and what it holds; the file is read back in its order, whatever the case of
+// that is not a hair system with its SKU and what it holds; the file is read back in its order, whatever the case of
 // its headings, a row with no movement passed over, each row checked against what its place holds by then, and every
 // row refused said with its row.
 
@@ -18,12 +18,14 @@ const place = (id: string, name: string, kind: string, active = true) => ({
   active,
 });
 
-const item = (code: string, name: string, unit: string, hairSystem = false) => ({
+const item = (code: string, name: string, unit: string, sku = unit, skuSize = 1) => ({
   code,
   name,
   unit,
+  sku,
+  sku_size: skuSize,
   retired: false,
-  hair_system: hairSystem,
+  hair_system: unit === "piece",
   reorder_kit: null,
   reorder_central: null,
   reorder_store: null,
@@ -42,8 +44,8 @@ const holding = (code: string, at: string, quantity: number) => ({
 const STOCK = {
   consumables: [
     item("tape", "Tape strips", "strip"),
-    item("glue", "Glue, 30 ml", "ml"),
-    item("hs_essential", "Essential", "piece", true),
+    item("glue", "Glue, thin", "ml", "bottle", 30),
+    item("hs_essential", "Essential", "piece"),
   ],
   places: [
     place("kit-imran", "Imran Qureshi", "kit"),
@@ -52,7 +54,7 @@ const STOCK = {
     place("kit-old", "Sana Mirza", "kit", false),
   ],
   other_places: [],
-  holdings: [holding("tape", "central", 40), holding("tape", "kit-imran", 3)],
+  holdings: [holding("tape", "central", 40), holding("tape", "kit-imran", 3), holding("glue", "central", 100)],
   movements: [],
   today: "2026-12-01",
   expiry_warning_days: 30,
@@ -63,7 +65,7 @@ const STOCK = {
   cities: ["Gurgaon"],
 } as unknown as Stock;
 
-const HEAD = "Movement,Place ID,Place,Item code,Item,Unit,On hand,Quantity,To place,Lot,Expires,Note";
+const HEAD = "Movement,Place ID,Place,Item code,Item,SKU,On hand,Quantity,Loose,To place,Lot,Expires,Note";
 const file = (...rows: string[]) => [HEAD, ...rows].join("\r\n");
 const whys = (text: string) => {
   const read = readMovements(text, STOCK, true);
@@ -71,16 +73,16 @@ const whys = (text: string) => {
 };
 
 describe("the movements template", () => {
-  it("lists each place in use, the warehouse first, with each item but hair systems, its unit and what it holds", () => {
+  it("lists each place in use, the warehouse first, with each item but hair systems, its SKU and what it holds", () => {
     const lines = movementsTemplate(STOCK).trimEnd().split("\n");
     expect(lines[0]).toBe(HEAD);
     expect(lines.slice(1)).toEqual([
-      ",central,Warehouse,tape,Tape strips,strip,40,,,,,",
-      ',central,Warehouse,glue,"Glue, 30 ml",ml,0,,,,,',
-      ",store-ggn,Gurgaon stockroom,tape,Tape strips,strip,0,,,,,",
-      ',store-ggn,Gurgaon stockroom,glue,"Glue, 30 ml",ml,0,,,,,',
-      ",kit-imran,Imran Qureshi,tape,Tape strips,strip,3,,,,,",
-      ',kit-imran,Imran Qureshi,glue,"Glue, 30 ml",ml,0,,,,,',
+      ",central,Warehouse,tape,Tape strips,Strip,40 strips,,,,,,",
+      ',central,Warehouse,glue,"Glue, thin","Bottle, 30 ml",3 bottles + 10 ml,,,,,,',
+      ",store-ggn,Gurgaon stockroom,tape,Tape strips,Strip,0 strips,,,,,,",
+      ',store-ggn,Gurgaon stockroom,glue,"Glue, thin","Bottle, 30 ml",0 bottles,,,,,,',
+      ",kit-imran,Imran Qureshi,tape,Tape strips,Strip,3 strips,,,,,,",
+      ',kit-imran,Imran Qureshi,glue,"Glue, thin","Bottle, 30 ml",0 bottles,,,,,,',
     ]);
     expect(HEAD.split(",")).toEqual(Object.values(copy.upload.heads));
   });
@@ -94,11 +96,11 @@ describe("a movements file read", () => {
   it("reads each kind in order, a place by its ID or its name, and passes over rows with no movement", () => {
     const read = readMovements(
       file(
-        "Delivery,central,Warehouse,tape,Tape strips,strip,40,10,,LOT-7,31-08-2027,",
-        ",central,Warehouse,glue,Glue,ml,0,,,,,",
-        "transfer,,warehouse,tape,Tape strips,strip,50,45,Imran Qureshi,,,",
-        "Count,kit-imran,Imran Qureshi,tape,Tape strips,strip,3,48,,,,Opening count",
-        "Write-off,kit-imran,Imran Qureshi,tape,Tape strips,strip,3,2,,,,Torn",
+        "Delivery,central,Warehouse,tape,Tape strips,Strip,40 strips,10,,,LOT-7,31-08-2027,",
+        ",central,Warehouse,glue,Glue,Bottle,0,,,,,,",
+        "transfer,,warehouse,tape,Tape strips,Strip,50 strips,45,,Imran Qureshi,,,",
+        "Count,kit-imran,Imran Qureshi,tape,Tape strips,Strip,3 strips,48,,,,,Opening count",
+        "Write-off,kit-imran,Imran Qureshi,tape,Tape strips,Strip,3 strips,2,,,,,Torn",
       ),
       STOCK,
       true,
@@ -145,23 +147,23 @@ describe("a movements file read", () => {
     expect(
       whys(
         file(
-          "return,central,,tape,,,,1,,,,",
-          "count,central,,nope,,,,1,,,,",
-          "delivery,central,,hs_essential,,,,1,,,,",
-          "count,nowhere,,tape,,,,1,,,,",
-          "delivery,kit-imran,,tape,,,,1,,,,",
-          "transfer,central,,tape,,,,1.5,kit-imran,,,",
-          "transfer,central,,tape,,,,1,somewhere,,,",
-          "transfer,central,,tape,,,,1,central,,,",
-          "write_off,central,,tape,,,,1,,,,",
-          `count,central,,tape,,,,5,,,,${"n".repeat(201)}`,
-          "count,central,,tape,,,,5,,,,Tab\there",
-          `count,central,,tape,,,,5,,${"L".repeat(41)},,`,
-          "count,central,,tape,,,,5,,LOT\t7,,",
-          "count,central,,tape,,,,5,,,30-02-2027,",
+          "return,central,,tape,,,,1,,,,,",
+          "count,central,,nope,,,,1,,,,,",
+          "delivery,central,,hs_essential,,,,1,,,,,",
+          "count,nowhere,,tape,,,,1,,,,,",
+          "delivery,kit-imran,,tape,,,,1,,,,,",
+          "transfer,central,,tape,,,,1.5,,kit-imran,,,",
+          "transfer,central,,tape,,,,1,,somewhere,,,",
+          "transfer,central,,tape,,,,1,,central,,,",
+          "write_off,central,,tape,,,,1,,,,,",
+          `count,central,,tape,,,,5,,,,,${"n".repeat(201)}`,
+          "count,central,,tape,,,,5,,,,,Tab\there",
+          `count,central,,tape,,,,5,,,${"L".repeat(41)},,`,
+          "count,central,,tape,,,,5,,,LOT\t7,,",
+          "count,central,,tape,,,,5,,,,30-02-2027,",
           // The rows above were refused, so the warehouse still holds 40; the transfer takes 30 and leaves 10.
-          "transfer,central,,tape,,,,30,store-ggn,,,",
-          "write_off,central,,tape,,,,11,,,,Lost",
+          "transfer,central,,tape,,,,30,,store-ggn,,,",
+          "write_off,central,,tape,,,,11,,,,,Lost",
         ),
       ),
     ).toEqual([
@@ -183,14 +185,57 @@ describe("a movements file read", () => {
     ]);
   });
 
+  it("counts in SKUs and what is loose of an open one, either alone, and records in the unit", () => {
+    const read = readMovements(
+      file(
+        "delivery,central,,glue,,,,5,,,,,",
+        "transfer,central,,glue,,,,2,15,kit-imran,,,",
+        "count,kit-imran,,glue,,,,,20,,,,",
+        "count,store-ggn,,glue,,,,0,,,,,",
+      ),
+      STOCK,
+      true,
+    );
+    expect(read.ok && read.rows.map((row) => row.movement)).toEqual([
+      expect.objectContaining({ kind: "delivery", quantity: 150 }),
+      expect.objectContaining({ kind: "transfer", quantity: 75 }),
+      expect.objectContaining({ kind: "count", counted: 20 }),
+      expect.objectContaining({ kind: "count", counted: 0 }),
+    ]);
+    expect(
+      whys(
+        file(
+          "count,central,,glue,,,,,,,,,",
+          "count,central,,glue,,,,1,2.5,,,,",
+          "delivery,central,,glue,,,,0,0,,,,",
+          "delivery,central,,glue,,,,3334,,,,,",
+          "transfer,central,,glue,,,,4,,kit-imran,,,",
+        ),
+      ),
+    ).toEqual([
+      [2, "quantity"],
+      [3, "loose"],
+      [4, "quantity"],
+      [5, "quantity"],
+      [6, "held"],
+    ]);
+  });
+
+  it("takes a delivery in whole SKUs alone", () => {
+    expect(whys(file("delivery,central,,glue,,,,5,15,,,,", "delivery,central,,glue,,,,,15,,,,"))).toEqual([
+      [2, "deliveryLoose"],
+      [3, "deliveryLoose"],
+    ]);
+  });
+
   it("adds a transfer to a kit at once, and to a stockroom only once received there", () => {
     expect(
       whys(
         file(
-          "transfer,central,,tape,,,,10,kit-imran,,,",
-          "write_off,kit-imran,,tape,,,,13,,,,Torn",
-          "transfer,central,,tape,,,,10,store-ggn,,,",
-          "write_off,store-ggn,,tape,,,,1,,,,Torn",
+          "transfer,central,,tape,,,,10,,kit-imran,,,",
+          "write_off,kit-imran,,tape,,,,13,,,,,Torn",
+          "transfer,central,,tape,,,,10,,store-ggn,,,",
+          "write_off,store-ggn,,tape,,,,1,,,,,Torn",
         ),
       ),
     ).toEqual([[5, "held"]]);
@@ -218,10 +263,10 @@ describe("a movements file read", () => {
     expect(lines.map((line) => line.split(",")[1])).toEqual(["kit-imran", "kit-imran"]);
     const read = readMovements(
       file(
-        "count,kit-imran,,tape,,,,5,,,,",
-        "count,central,,tape,,,,5,,,,",
-        "transfer,kit-imran,,tape,,,,1,store-ggn,,,",
-        "transfer,central,,tape,,,,1,kit-imran,,,",
+        "count,kit-imran,,tape,,,,5,,,,,",
+        "count,central,,tape,,,,5,,,,,",
+        "transfer,kit-imran,,tape,,,,1,,store-ggn,,,",
+        "transfer,central,,tape,,,,1,,kit-imran,,,",
       ),
       theirs,
       false,
@@ -234,12 +279,20 @@ describe("a movements file read", () => {
   });
 
   it("refuses a delivery from one whose role cannot record one", () => {
-    const read = readMovements(file("delivery,central,,tape,,,,1,,,,"), STOCK, false);
+    const read = readMovements(file("delivery,central,,tape,,,,1,,,,,"), STOCK, false);
     expect(read.ok && read.refused).toEqual([{ line: 2, why: "deliveryRole" }]);
   });
 
   it("is not a movements file without its movement, item code and quantity columns", () => {
     expect(readMovements("pincode,served\n122018,yes", STOCK, true)).toEqual({ ok: false, reason: "header" });
+  });
+
+  it("is not a template from before SKUs, whose quantities are in the unit", () => {
+    const old = HEAD.replace("SKU", "Unit").replace("Loose,", "");
+    expect(readMovements(`${old}\ncount,central,,glue,,ml,0,60,,,,`, STOCK, true)).toEqual({
+      ok: false,
+      reason: "header",
+    });
   });
 });
 

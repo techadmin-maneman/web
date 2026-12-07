@@ -99,7 +99,7 @@ const line = (id: string, received: number, more: Record<string, unknown> = {}) 
 beforeEach(async () => {
   await markDatabase();
   job = await working();
-  await job.opsPost("/api/consumables", { name: "Solvent", unit: "ml", unit_cost: 50 });
+  await job.opsPost("/api/consumables", { name: "Solvent", unit: "ml", sku_cost: 50 });
   await env.DB.prepare(
     `INSERT INTO services (kind, tier, name, minutes, sort, updated_by, updated_at)
      VALUES ('first_fit', 'essential', 'Mane Man Essential', 120, 1, 'test', ?1)`,
@@ -137,6 +137,24 @@ describe("a receipt against an order in rupees", () => {
     );
     expect((await rest.json<Orders>()).orders.find((each) => each.id === order.id)?.state).toBe("received");
     expect(await held("solvent")).toBe(48);
+  });
+
+  it("counts each SKU into stock in its units, as the order held them, its lot's cost shared over them", async () => {
+    await job.opsPost("/api/consumables/solvent", { sku: "bottle", sku_size: 250, sku_cost: 65_000 });
+    const supplier = await supplierOf("INR", [{ code: "solvent", price: 60_000 }]);
+    const order = await sentOrder(supplier, [{ consumable_code: "solvent", quantity: 4 }]);
+    // A later change of size leaves what was ordered as it was.
+    await env.DB.prepare("UPDATE consumables SET sku_size = 500 WHERE code = 'solvent'").run();
+
+    const answer = await job.opsPost(
+      `/api/purchase-orders/${order.id}/receipts`,
+      receipt([line(order.lines[0]?.id ?? "", 3, { damaged: 1, lot_code: "SV-9" })], { freight_paise: 15_000 }),
+    );
+    const after = (await answer.json<Orders>()).orders.find((each) => each.id === order.id);
+    expect(after?.receipts[0]?.lines[0]).toMatchObject({ received: 3, damaged: 1, landed_unit_paise: 65_000 });
+    expect(await held("solvent")).toBe(750);
+    const lot = env.DB.prepare("SELECT landed_cost_paise FROM stock_lots WHERE lot_code = 'SV-9'");
+    expect(await lot.first<number>("landed_cost_paise")).toBe(260);
   });
 
   it("takes no more of a line than it still owes, and a supplier's invoice once", async () => {

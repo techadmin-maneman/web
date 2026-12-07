@@ -5,8 +5,9 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { answer, json, type Answers, type OpsReply } from "./fixtures.ts";
-import { CLOSE } from "../../apps/ops/src/content/common.ts";
+import { CLOSE, WHOLE_NUMBER } from "../../apps/ops/src/content/common.ts";
 import { counts as copy } from "../../apps/ops/src/content/counts.ts";
+import { stock } from "../../apps/ops/src/content/stock.ts";
 import { stockLabels } from "../../apps/ops/src/content/stock-labels.ts";
 import { spend } from "../../apps/ops/src/content/spend.ts";
 
@@ -20,7 +21,16 @@ const KIT = {
   state: "open" as const,
 };
 const ROOM = { ...KIT, id: "ct-2", place_id: "room-1", place: "Delhi stockroom", state: "sign_off" as const };
-const PIECE = { consumable_code: "hs-1", name: "Essential 8×10", labelled: false, unknown_labels: [] };
+const PIECE = {
+  consumable_code: "hs-1",
+  name: "Essential 8×10",
+  unit: "piece",
+  sku: "piece",
+  sku_size: 1,
+  labelled: false,
+  unknown_labels: [],
+};
+const SOLVENT = { ...PIECE, consumable_code: "solvent", name: "Solvent", unit: "ml", sku: "bottle", sku_size: 250 };
 
 const BOOK = {
   tasks: [KIT, ROOM],
@@ -121,6 +131,32 @@ test("closes as counted a task whose place holds nothing of it now, and closes t
   await expect(panel).toBeHidden();
 });
 
+test("counts what is kept in bottles by the bottle, and what is in an open one", async ({ page }) => {
+  const task = { task: KIT, items: [{ ...SOLVENT, state: "to_count" as const }] };
+  const done = { task: { ...KIT, state: "done" as const }, items: [{ ...SOLVENT, state: "settled" as const }] };
+  await open(page, {
+    "GET /api/count-tasks/{id}": json(task),
+    "POST /api/count-tasks/{id}/counts": json(done),
+  });
+  await page.getByRole("button", { name: opener("Imran Qureshi") }).click();
+  const panel = page.getByRole("dialog", { name: copy.heading("Imran Qureshi", copy.classes.weekly) });
+  const bottles = panel.getByLabel(stock.record.inUnit(copy.counted("Solvent"), "bottles"));
+  const loose = panel.getByLabel(stock.record.inUnit(copy.loose("Solvent"), "ml"));
+  const save = panel.getByRole("button", { name: copy.saveCount });
+  await expect(save).toBeDisabled();
+  await loose.fill("60.5");
+  await expect(save).toBeDisabled();
+  await expect(loose).toHaveAccessibleDescription(WHOLE_NUMBER);
+  await loose.fill("60");
+  await expect(loose).toHaveAccessibleDescription("");
+  await expect(save).toBeEnabled();
+  await bottles.fill("2");
+  expect(await axeViolations(page)).toEqual([]);
+  const request = posted(page, "/api/count-tasks/ct-1/counts");
+  await save.click();
+  expect((await request).postDataJSON()).toEqual({ lines: [{ consumable_code: "solvent", counted: 560 }] });
+});
+
 test("signs off a difference with why", async ({ page }) => {
   // Its whole name, which runs on rather than scroll the drawer.
   const name = "Mane Man Essential · 8 × 10 in · #1B · 20% grey · 100% density";
@@ -131,6 +167,8 @@ test("signs off a difference with why", async ({ page }) => {
         consumable_code: PIECE.consumable_code,
         name,
         unit: "piece",
+        sku: "piece",
+        sku_size: 1,
         held: 2,
         counted: 1,
         recounted: 1,
@@ -196,9 +234,7 @@ test("starts a count of one item at one place, and opens it", async ({ page }) =
       place: "Delhi stockroom",
       item: { consumable_code: "solvent", name: "Solvent" },
     },
-    items: [
-      { consumable_code: "solvent", name: "Solvent", state: "to_count" as const, labelled: false, unknown_labels: [] },
-    ],
+    items: [{ ...SOLVENT, state: "to_count" as const }],
   };
   await open(page, {
     "POST /api/count-tasks": json(started, 201),

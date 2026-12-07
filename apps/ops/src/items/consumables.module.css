@@ -1,6 +1,6 @@
 /*
  * Items' consumables (docs/decisions/0087-consumables-and-stock.md), drawn from what Settings already draws: its
- * panels, its table rows and a record's rows. These are the few things those lack: the lists' shared widths, and
+ * panels, its table rows and a record's rows. These are the few things those lack: the lists side by side, and
  * retiring from a day asked in place.
  */
 
@@ -14,24 +14,6 @@
 .question {
   margin: 0;
   color: var(--ui-text-muted);
-}
-
-/* Every list on Items at the same widths, the hair systems' long names room to breathe. */
-.table th:nth-child(1) {
-  width: 38%;
-}
-
-.table th:nth-child(2) {
-  width: 12%;
-}
-
-.table th:nth-child(3) {
-  width: 18%;
-}
-
-/* Room for "In use until 1 Oct 2027" at half a desk's width. */
-.table th:nth-child(4) {
-  width: 32%;
 }
 
 /* A hair system's long name wraps within its column at half a desk's width, rather than running into the next. */

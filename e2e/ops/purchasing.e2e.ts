@@ -8,7 +8,8 @@ import { axeViolations } from "../a11y.ts";
 import { answer, json, TASKS, TASKS_READ_ON, type Answers, type OpsReply, LISTED_WHOLE } from "./fixtures.ts";
 import { expectNoBoxInATable } from "./no-box-in-a-table.ts";
 import { purchasing as copy } from "../../apps/ops/src/content/purchasing.ts";
-import { EDITING } from "../../apps/ops/src/content/common.ts";
+import { settings } from "../../apps/ops/src/content/settings.ts";
+import { EDITING, WHOLE_NUMBER } from "../../apps/ops/src/content/common.ts";
 
 const ORDER = {
   id: "po-1",
@@ -18,8 +19,20 @@ const ORDER = {
   state: "drafted" as const,
   expected_on: "2026-10-15",
   note: null,
-  total: 216_000,
-  lines: [{ id: "pl-1", consumable_code: "solvent", quantity: 48, unit_price: 4500, received: 0, hair_system: false }],
+  gst: 38_880,
+  total: 254_880,
+  lines: [
+    {
+      id: "pl-1",
+      consumable_code: "solvent",
+      quantity: 48,
+      sku_size: 500,
+      unit_price: 4500,
+      gst_percent: 18,
+      received: 0,
+      hair_system: false,
+    },
+  ],
   drafted_by: "ops@maneman.in",
   drafted_at: "2026-09-21T06:30:00.000Z",
   approved_by: null,
@@ -45,6 +58,7 @@ const BOOK = {
           consumable_code: "solvent",
           their_code: "KS-SOL-500",
           unit_price: 4500,
+          gst_percent: 18,
           pack_size: 12,
           minimum_order: 24,
           lead_time_days: 7,
@@ -52,7 +66,7 @@ const BOOK = {
       ],
     },
   ],
-  consumables: [{ code: "solvent", name: "Solvent", unit: "ml", unit_cost: 4000 }],
+  consumables: [{ code: "solvent", name: "Solvent", unit: "ml", sku: "bottle", sku_size: 500, sku_cost: 4000 }],
   second_approval_above_rupees: 0,
   receipt_checks: [
     { id: "base_size", name: "Base size" },
@@ -138,8 +152,7 @@ test("names the client a custom order's purchase order is for, and opens it from
     ...ORDER,
     id: PO,
     number: 8,
-    lines: [{ id: "pl-2", consumable_code: "hs-1", quantity: 1, unit_price: 15000, received: 0, hair_system: true }],
-    total: 15_000,
+    lines: [{ ...ORDER.lines[0], id: "pl-2", consumable_code: "hs-1", quantity: 1, sku_size: 1, hair_system: true }],
     custom_order: {
       id: "co-1",
       number: 42,
@@ -169,7 +182,7 @@ test("lists each order, opens one, and approves it, awaiting a second approver",
   const row = page.getByRole("row").filter({ hasText: "PO-0007" });
   await expect(row).toContainText("Kesh Supplies");
   await expect(row).toContainText(copy.states.drafted);
-  await expect(row).toContainText("Rs. 2,160");
+  await expect(row).toContainText("Rs. 2,548.80");
   const opener = page.getByRole("button", { name: copy.open("PO-0007") });
   await expect(opener).toHaveAttribute("aria-expanded", "false");
   await opener.click();
@@ -178,7 +191,10 @@ test("lists each order, opens one, and approves it, awaiting a second approver",
   // The press says what it opened, and the keyboard goes there.
   await expect(opener).toHaveAttribute("aria-expanded", "true");
   await expect(panel.getByRole("heading", { level: 2 })).toBeFocused();
-  await expect(panel.getByRole("row").filter({ hasText: "Solvent" })).toContainText("Rs. 45");
+  const line = panel.getByRole("row").filter({ hasText: "Solvent (500 ml)" });
+  await expect(line).toContainText("48 bottles");
+  await expect(line).toContainText("Rs. 45");
+  await expect(panel).toContainText(copy.order.total("Rs. 2,160", "Rs. 388.80", "Rs. 2,548.80"));
   const approved = posted(page, "/api/purchase-orders/po-1/approve");
   await panel.getByRole("button", { name: copy.order.approve }).click();
   await approved;
@@ -239,9 +255,16 @@ test("drafts an order from a supplier’s list, no box in a table, its total sho
   await open(page, { "POST /api/purchase-orders": json(BOOK) });
   const draft = await newOrder(page);
   await expectNoBoxInATable(page, copy.draft.title);
-  await expect(draft.getByLabel(copy.draft.quantity)).toHaveValue("24");
-  await draft.getByLabel(copy.draft.quantity).fill("36");
-  await expect(draft).toContainText(copy.draft.total("Rs. 1,620"));
+  const quantity = draft.getByLabel(copy.draft.quantity("bottle"));
+  await expect(quantity).toHaveValue("24");
+  await expect(draft).toContainText(copy.draft.minimum(24, 12, "bottle", "Rs. 45"));
+  // A quantity that is not a figure is said so, and left out of the total.
+  await quantity.fill("1,000");
+  await expect(quantity).toHaveAccessibleDescription(new RegExp(`${WHOLE_NUMBER}$`));
+  await expect(draft).toContainText(copy.order.total("", null, "Rs. 0"));
+  await expect(draft.getByRole("button", { name: copy.draft.send })).toBeDisabled();
+  await quantity.fill("36");
+  await expect(draft).toContainText(copy.order.total("Rs. 1,620", "Rs. 291.60", "Rs. 1,911.60"));
   await draft.getByLabel(copy.draft.expected).fill("2026-10-20");
   const sent = posted(page, "/api/purchase-orders");
   await draft.getByRole("button", { name: copy.draft.send }).click();
@@ -254,19 +277,28 @@ test("drafts an order from a supplier’s list, no box in a table, its total sho
   expect(await axeViolations(page)).toEqual([]);
 });
 
-test("questions a price far above what Settings say an item costs, and clears the form once drafted", async ({
-  page,
-}) => {
-  const cheap = { ...BOOK, consumables: [{ code: "solvent", name: "Solvent", unit: "ml", unit_cost: 450 }] };
+test("gives the total alone for a supplier who charges no GST", async ({ page }) => {
+  const suppliers = BOOK.suppliers.map((each) => ({
+    ...each,
+    items: each.items.map((item) => ({ ...item, gst_percent: 0 })),
+  }));
+  await open(page, { "GET /api/purchase-orders": json({ ...BOOK, suppliers }) });
+  const draft = await newOrder(page);
+  await expect(draft).toContainText(copy.order.total("", null, "Rs. 1,080"));
+  await expect(draft).not.toContainText(settings.suppliers.item.gst);
+});
+
+test("questions a price far above what Items say an item costs, and clears the form once drafted", async ({ page }) => {
+  const cheap = { ...BOOK, consumables: BOOK.consumables.map((item) => ({ ...item, sku_cost: 450 })) };
   await open(page, { "GET /api/purchase-orders": json(cheap), "POST /api/purchase-orders": json(cheap) });
   const draft = await newOrder(page);
-  await expect(draft).toContainText(copy.draft.farAbove("Rs. 45", "ml", 10, "Rs. 4.50"));
-  await draft.getByLabel(copy.draft.quantity).fill("36");
+  await expect(draft).toContainText(copy.draft.farAbove("Rs. 45", "bottle", 10, "Rs. 4.50"));
+  await draft.getByLabel(copy.draft.quantity("bottle")).fill("36");
   await draft.getByLabel(copy.draft.note).fill("Rush");
   await draft.getByRole("button", { name: copy.draft.send }).click();
   await expect(draft).toBeHidden();
   const again = await newOrder(page);
-  await expect(again.getByLabel(copy.draft.quantity)).toHaveValue("24");
+  await expect(again.getByLabel(copy.draft.quantity("bottle"))).toHaveValue("24");
   await expect(again.getByLabel(copy.draft.note)).toHaveValue("");
 });
 
@@ -310,7 +342,7 @@ test("receives what arrived of a sent order, and lists the receipt with its land
   const panel = page.getByRole("region", { name: "PO-0007 · Kesh Supplies" });
   await panel.getByRole("button", { name: copy.receive.open }).click();
   const form = panel.getByRole("group", { name: copy.receive.title });
-  await form.getByLabel(copy.receive.received).fill("24");
+  await form.getByLabel(copy.receive.received("bottle")).fill("24");
   await form.getByLabel(copy.receive.damaged).fill("2");
   await form.getByLabel(copy.receive.lot).fill("SV-7");
   await form.getByLabel(copy.receive.invoice).fill("INV-88");
@@ -327,7 +359,7 @@ test("receives what arrived of a sent order, and lists the receipt with its land
     note: null,
   });
   await expect(panel).toContainText(
-    copy.receipts.item({ name: "Solvent", received: 24, damaged: 2, failed: 0, landed: "Rs. 55" }),
+    copy.receipts.item({ name: "Solvent (500 ml)", received: 24, damaged: 2, failed: 0, landed: "Rs. 55" }),
   );
   expect(await axeViolations(page)).toEqual([]);
 });
@@ -339,13 +371,18 @@ async function receivingHair(page: Page, checks: readonly string[]) {
     id: "pl-2",
     consumable_code: "hs_essential",
     quantity: 3,
+    sku_size: 1,
     unit_price: 2_000_000,
+    gst_percent: 5,
     received: 0,
     hair_system: true,
   };
   const sent = {
     ...BOOK,
-    consumables: [...BOOK.consumables, { code: "hs_essential", name: "Essential 8x10", unit: "piece", unit_cost: 0 }],
+    consumables: [
+      ...BOOK.consumables,
+      { code: "hs_essential", name: "Essential 8x10", unit: "piece", sku: "piece", sku_size: 1, sku_cost: 0 },
+    ],
     receipt_checks: BOOK.receipt_checks.filter((check) => checks.includes(check.id)),
     orders: [{ ...ORDER, state: "sent" as const, approved_by: "a@maneman.in", lines: [hairLine] }],
   };
@@ -357,7 +394,7 @@ async function receivingHair(page: Page, checks: readonly string[]) {
   const panel = page.getByRole("region", { name: "PO-0007 · Kesh Supplies" });
   await panel.getByRole("button", { name: copy.receive.open }).click();
   const form = panel.getByRole("group", { name: copy.receive.title });
-  await form.getByLabel(copy.receive.received).fill("2");
+  await form.getByLabel(copy.receive.received("piece")).fill("2");
   await form.getByLabel(copy.receive.failed).fill("1");
   return form;
 }
@@ -429,10 +466,17 @@ test("a manager sets the letterhead, and a printed order carries it with what th
   await expect(sheet).toContainText(`${copy.sheet.registeredOffice}: Plot 12, Okhla Phase II`);
   await expect(sheet).toContainText("Warehouse 4, Sector 37");
   await expect(sheet).toContainText("KS-SOL-500");
-  await expect(sheet).toContainText("48 ml (4 packs of 12)");
+  await expect(sheet).toContainText("Solvent (500 ml)");
+  await expect(sheet).toContainText("48 bottles (4 packs of 12)");
+  await expect(sheet.getByRole("columnheader", { name: copy.sheet.gst, includeHidden: true })).toHaveCount(1);
+  await expect(sheet).toContainText(copy.sheet.gstRate(18));
+  await expect(sheet).toContainText(copy.order.total("Rs. 2,160", "Rs. 388.80", "Rs. 2,548.80"));
   await expect(sheet).toContainText("Payment: 30 days");
   await expect(sheet).toContainText("Approved by Ops desk");
   await expect(sheet).toContainText("Date: 21 Sep");
+  await page.emulateMedia({ media: "print" });
+  await expect(sheet).toBeVisible();
+  await expect(page.locator("main")).toBeHidden();
 });
 
 test("changes a line of the letterhead where it reads, the rest sent as they stand", async ({ page }) => {

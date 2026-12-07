@@ -20,6 +20,8 @@ export interface Recall {
   readonly name: string;
   /** What one of the lot's item is counted in: strip, ml, piece. */
   readonly unit: string;
+  readonly sku: string;
+  readonly skuSize: number;
   readonly reason: string;
   readonly raisedAt: string;
   readonly closedAt: string | null;
@@ -51,6 +53,8 @@ type RecallRow = {
   code: string;
   name: string;
   unit: string;
+  sku: string;
+  sku_size: number;
   reason: string;
   raised_at: string;
   closed_at: string | null;
@@ -64,13 +68,15 @@ const recallOf = (row: RecallRow): Recall => ({
   code: row.code,
   name: row.name,
   unit: row.unit,
+  sku: row.sku,
+  skuSize: row.sku_size,
   reason: row.reason,
   raisedAt: row.raised_at,
   closedAt: row.closed_at,
 });
 
-const RECALL = `SELECT r.id, r.number, r.lot_id, l.lot_code, l.consumable_code AS code, c.name, c.unit, r.reason, r.raised_at,
-    r.closed_at
+const RECALL = `SELECT r.id, r.number, r.lot_id, l.lot_code, l.consumable_code AS code, c.name, c.unit,
+    COALESCE(c.sku, c.unit) AS sku, c.sku_size, r.reason, r.raised_at, r.closed_at
   FROM recalls r JOIN stock_lots l ON l.id = r.lot_id JOIN consumables c ON c.code = l.consumable_code`;
 
 /** Every recall, the open first, then the latest. */

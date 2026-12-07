@@ -37,7 +37,7 @@ const auditActions = async () =>
 beforeEach(async () => {
   await markDatabase();
   job = await working();
-  expect((await job.opsPost("/api/consumables", { name: "Tape strips", unit: "strip", unit_cost: 1200 })).status).toBe(
+  expect((await job.opsPost("/api/consumables", { name: "Tape strips", unit: "strip", sku_cost: 1200 })).status).toBe(
     200,
   );
 });
@@ -153,7 +153,7 @@ describe("movements from a file", () => {
   });
 
   it("tells of a kit left below its level by the rows that landed, before a failure too", async () => {
-    await job.opsPost("/api/consumables", { name: "Sachets", unit: "sachet", unit_cost: 800, reorder_kit: 5 });
+    await job.opsPost("/api/consumables", { name: "Sachets", unit: "sachet", sku_cost: 800, reorder_kit: 5 });
     await env.DB.prepare(
       "CREATE TRIGGER boom BEFORE INSERT ON stock_movements WHEN NEW.note = 'boom' BEGIN SELECT RAISE(ABORT, 'boom'); END",
     ).run();

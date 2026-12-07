@@ -1,5 +1,5 @@
 @media print {
-  :global(body > :not(#label-sheet)) {
+  :global(body:has(> #label-sheet) > :not(#label-sheet)) {
     display: none;
   }
 }

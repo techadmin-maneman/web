@@ -43,7 +43,7 @@ beforeEach(async () => {
   )
     .bind(NOW.toISOString())
     .run();
-  await job.opsPost("/api/consumables", { name: "Solvent", unit: "ml", unit_cost: 50 });
+  await job.opsPost("/api/consumables", { name: "Solvent", unit: "ml", sku_cost: 50 });
   const added = await job.opsPost("/api/hair-systems", {
     product: "essential",
     base_width_in: 8,
@@ -90,7 +90,16 @@ describe("cycle counts", () => {
 
     const shown = await (await request(job.ops, `/api/count-tasks/${weekly}`)).json<Task>();
     expect(shown.items).toEqual([
-      { consumable_code: code, name: NAME, state: "to_count", labelled: false, unknown_labels: [] },
+      {
+        consumable_code: code,
+        name: NAME,
+        unit: "piece",
+        sku: "piece",
+        sku_size: 1,
+        state: "to_count",
+        labelled: false,
+        unknown_labels: [],
+      },
     ]);
 
     const lines = (counted: number) => ({ lines: [{ consumable_code: code, counted }] });
@@ -109,6 +118,8 @@ describe("cycle counts", () => {
         consumable_code: code,
         name: NAME,
         unit: "piece",
+        sku: "piece",
+        sku_size: 1,
         held: 2,
         counted: 1,
         recounted: 1,

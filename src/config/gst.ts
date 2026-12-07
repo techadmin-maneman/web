@@ -27,6 +27,55 @@ export interface GstRegistration {
 /** GST off in Books, and wherever Books is not Zoho's. */
 export const NO_GST: GstRegistration = { gstin: null, stateCode: null, sac: null };
 
+/** The GST rates a supplier may charge, in percent. */
+export const GST_RATES: readonly number[] = [0, 5, 18, 40];
+
+/** The GST in an ex-GST amount, rounded to the paisa. */
+export const gstOn = (amountExGst: number, percent: number): number => Math.round((amountExGst * percent) / 100);
+
+/** Each state's GST code by the two digits its GSTINs start with, as Books names a place of supply. */
+const STATE_OF_GSTIN: Readonly<Record<string, string>> = {
+  "01": "JK",
+  "02": "HP",
+  "03": "PB",
+  "04": "CH",
+  "05": "UK",
+  "06": "HR",
+  "07": "DL",
+  "08": "RJ",
+  "09": "UP",
+  "10": "BR",
+  "11": "SK",
+  "12": "AR",
+  "13": "NL",
+  "14": "MN",
+  "15": "MZ",
+  "16": "TR",
+  "17": "ML",
+  "18": "AS",
+  "19": "WB",
+  "20": "JH",
+  "21": "OD",
+  "22": "CG",
+  "23": "MP",
+  "24": "GJ",
+  "26": "DN",
+  "27": "MH",
+  "29": "KA",
+  "30": "GA",
+  "31": "LD",
+  "32": "KL",
+  "33": "TN",
+  "34": "PY",
+  "35": "AN",
+  "36": "TS",
+  "37": "AD",
+  "38": "LA",
+};
+
+/** The state a GSTIN is registered in, e.g. DL; null for digits no state has. */
+export const stateOfGstin = (gstin: string): string | null => STATE_OF_GSTIN[gstin.slice(0, 2)] ?? null;
+
 /** Two digits of state, the ten of a PAN, an entity number, Z and a check character, e.g. 06AAACM1234A1Z5. */
 export const GSTIN_FORMAT = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
 /** A state's GST code, as Books names a place of supply, e.g. HR. */

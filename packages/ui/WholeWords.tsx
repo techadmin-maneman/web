@@ -12,14 +12,19 @@ const HYPHENATED = /(\S*\w-\w\S*)/u;
 export function WholeWords({ text }: { readonly text: string }) {
   const parts = text.split(HYPHENATED);
   if (parts.length === 1) return text;
-  // split keeps each hyphenated word at an odd place, between the words around it.
-  return parts.map((part, at) =>
-    at % 2 === 1 ? (
-      <span key={at} className={styles.whole}>
-        {part}
-      </span>
-    ) : (
-      part
-    ),
+  // split keeps each hyphenated word at an odd place, between the words around it. In one span, so a line laid out in
+  // parts, as a phone's card is, takes it as one.
+  return (
+    <span>
+      {parts.map((part, at) =>
+        at % 2 === 1 ? (
+          <span key={at} className={styles.whole}>
+            {part}
+          </span>
+        ) : (
+          part
+        ),
+      )}
+    </span>
   );
 }

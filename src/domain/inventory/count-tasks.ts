@@ -27,6 +27,11 @@ export interface CountTask {
 export interface CountItem {
   readonly code: string;
   readonly name: string;
+  /** What one is counted in: strip, ml, piece. */
+  readonly unit: string;
+  /** What it is bought in, and how many units one holds, so a shelf is counted in both. */
+  readonly sku: string;
+  readonly skuSize: number;
   readonly state: "to_count" | "recount" | "sign_off" | "settled";
   /** Whether the place holds it under labels, which are scanned to count it. */
   readonly labelled: boolean;
@@ -39,6 +44,8 @@ export interface Difference {
   readonly name: string;
   /** What one is counted in: strip, ml, piece. */
   readonly unit: string;
+  readonly sku: string;
+  readonly skuSize: number;
   readonly held: number;
   readonly counted: number;
   readonly recounted: number | null;
@@ -117,14 +124,23 @@ export async function countTask(db: D1Database, id: string): Promise<CountTask |
   return row === null ? null : taskOf(row);
 }
 
+const ITEM_COLUMNS = "i.name, i.unit, COALESCE(i.sku, i.unit) AS sku, i.sku_size";
+
+type ItemRow = { code: string; name: string; unit: string; sku: string; sku_size: number };
+
+const itemOf = (row: ItemRow) => ({
+  code: row.code,
+  name: row.name,
+  unit: row.unit,
+  sku: row.sku,
+  skuSize: row.sku_size,
+});
+
 /** What the place holds of the task's class, or its one item, which an open task counts. */
-async function itemsToCount(
-  db: D1Database,
-  task: CountTask,
-): Promise<{ code: string; name: string; labelled: number }[]> {
+async function itemsToCount(db: D1Database, task: CountTask): Promise<(ItemRow & { labelled: number })[]> {
   const { results } = await db
     .prepare(
-      `SELECT b.consumable_code AS code, i.name,
+      `SELECT b.consumable_code AS code, ${ITEM_COLUMNS},
          EXISTS (SELECT 1 FROM stock_units u INDEXED BY stock_units_held
                  WHERE u.place = b.place AND u.consumable_code = b.consumable_code AND u.state = 'held') AS labelled
        FROM stock_balances b INDEXED BY stock_balances_counted
@@ -135,7 +151,7 @@ async function itemsToCount(
        ORDER BY i.name COLLATE NOCASE`,
     )
     .bind(task.placeId, task.countClass, task.item?.code ?? null)
-    .all<{ code: string; name: string; labelled: number }>();
+    .all<ItemRow & { labelled: number }>();
   return results;
 }
 
@@ -143,8 +159,7 @@ async function itemsToCount(
 export async function countItems(db: D1Database, task: CountTask): Promise<CountItem[]> {
   if (task.state === "open") {
     return (await itemsToCount(db, task)).map((item) => ({
-      code: item.code,
-      name: item.name,
+      ...itemOf(item),
       state: "to_count",
       labelled: item.labelled === 1,
       unknown: [],
@@ -152,24 +167,21 @@ export async function countItems(db: D1Database, task: CountTask): Promise<Count
   }
   const { results } = await db
     .prepare(
-      `SELECT l.consumable_code AS code, i.name, l.state, l.labels, l.unknown_labels
+      `SELECT l.consumable_code AS code, ${ITEM_COLUMNS}, l.state, l.labels, l.unknown_labels
        FROM count_lines l JOIN consumables i ON i.code = l.consumable_code
        WHERE l.task_id = ?1 ORDER BY i.name COLLATE NOCASE`,
     )
     .bind(task.id)
     .all<LineRow>();
   return results.map((row) => ({
-    code: row.code,
-    name: row.name,
+    ...itemOf(row),
     state: row.state,
     labelled: row.labels !== null,
     unknown: labelsOf(row.unknown_labels),
   }));
 }
 
-type LineRow = {
-  code: string;
-  name: string;
+type LineRow = ItemRow & {
   state: CountItem["state"];
   labels: string | null;
   unknown_labels: string | null;
@@ -179,7 +191,7 @@ type LineRow = {
 export async function differences(db: D1Database, id: string): Promise<Difference[]> {
   const { results } = await db
     .prepare(
-      `SELECT l.consumable_code AS code, i.name, i.unit, l.held, l.counted, l.recounted, l.labels, l.missing_labels,
+      `SELECT l.consumable_code AS code, ${ITEM_COLUMNS}, l.held, l.counted, l.recounted, l.labels, l.missing_labels,
          l.unknown_labels
        FROM count_lines l JOIN consumables i ON i.code = l.consumable_code
        WHERE l.task_id = ?1 AND l.state = 'sign_off' ORDER BY i.name COLLATE NOCASE`,
@@ -187,9 +199,7 @@ export async function differences(db: D1Database, id: string): Promise<Differenc
     .bind(id)
     .all<DifferenceRow>();
   return results.map((row) => ({
-    code: row.code,
-    name: row.name,
-    unit: row.unit,
+    ...itemOf(row),
     held: row.held,
     counted: row.counted,
     recounted: row.recounted,
@@ -199,11 +209,12 @@ export async function differences(db: D1Database, id: string): Promise<Differenc
   }));
 }
 
-type DifferenceRow = Pick<Difference, "code" | "name" | "unit" | "held" | "counted" | "recounted"> & {
-  labels: string | null;
-  missing_labels: string | null;
-  unknown_labels: string | null;
-};
+type DifferenceRow = ItemRow &
+  Pick<Difference, "held" | "counted" | "recounted"> & {
+    labels: string | null;
+    missing_labels: string | null;
+    unknown_labels: string | null;
+  };
 
 /** What the place holds of each code, and which of them are hair systems. */
 async function heldNow(db: D1Database, place: Place, codes: readonly string[]) {

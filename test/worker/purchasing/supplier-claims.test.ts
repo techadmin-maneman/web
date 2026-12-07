@@ -151,7 +151,7 @@ const unitState = (code: string) =>
 beforeEach(async () => {
   await markDatabase();
   job = await working();
-  await job.opsPost("/api/consumables", { name: "Solvent", unit: "ml", unit_cost: 50 });
+  await job.opsPost("/api/consumables", { name: "Solvent", unit: "ml", sku_cost: 50 });
   await env.DB.prepare(
     `INSERT INTO services (kind, tier, name, minutes, sort, updated_by, updated_at)
      VALUES ('first_fit', 'essential', 'Mane Man Essential', 120, 1, 'test', ?1)`,

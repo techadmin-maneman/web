@@ -363,6 +363,9 @@ export interface Rows {
     readonly shelf_life_days: number | null;
     readonly count_class: string | null;
     readonly reorder_store: number | null;
+    readonly sku: string | null;
+    readonly sku_size: number;
+    readonly sku_cost_paise: number | null;
   };
   readonly consumables_used: {
     readonly id: string;
@@ -1320,6 +1323,8 @@ export interface Rows {
     readonly unit_price: number;
     readonly received_quantity: number;
     readonly custom_order_id: string | null;
+    readonly sku_size: number;
+    readonly gst_percent: number;
   };
   readonly price_book: {
     readonly item: string;
@@ -1912,6 +1917,7 @@ export interface Rows {
     readonly minimum_order: number;
     readonly lead_time_days: number;
     readonly updated_at: string;
+    readonly gst_percent: number;
   };
   readonly suppliers: {
     readonly id: string;

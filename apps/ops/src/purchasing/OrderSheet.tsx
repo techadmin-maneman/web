@@ -1,6 +1,6 @@
 // A purchase order as it prints (docs/decisions/0166-purchase-orders.md), for ops to send to the supplier themselves:
 // its number and date, us as the letterhead says, the supplier, where to deliver, each line by the supplier's own
-// code with its quantity in units and packs and its price, the total, the payment terms and who approved it. It
+// code with its quantity in SKUs and packs, its price and GST, the total, the payment terms and who approved it. It
 // prints as soon as it is drawn, alone.
 
 import { indiaDate } from "@maneman/web-kit/dates";
@@ -11,6 +11,7 @@ import { inCurrency } from "@maneman/web-kit/money";
 import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { purchasing as copy } from "../content/purchasing.ts";
+import { lineName, totalWords } from "./order-words.ts";
 import type { Order, Orders } from "./types.ts";
 import styles from "./order-sheet.module.css";
 
@@ -60,6 +61,7 @@ export function OrderSheet({ orders, order, onPrinted }: { orders: Orders; order
   usePrintOnce(onPrinted);
   const supplier = orders.suppliers.find((each) => each.id === order.supplier_id);
   const consumable = (code: string) => orders.consumables.find((each) => each.code === code);
+  const columns = order.gst > 0 ? sheet.columns.toSpliced(-1, 0, sheet.gst) : sheet.columns;
   const listed = (code: string) => supplier?.items.find((each) => each.consumable_code === code);
   return createPortal(
     <div id="order-sheet" className={styles.sheet}>
@@ -78,7 +80,7 @@ export function OrderSheet({ orders, order, onPrinted }: { orders: Orders; order
       <Table plain className={styles.sheetTable}>
         <thead>
           <tr>
-            {sheet.columns.map((column) => (
+            {columns.map((column) => (
               <th key={column} scope="col">
                 {column}
               </th>
@@ -89,23 +91,22 @@ export function OrderSheet({ orders, order, onPrinted }: { orders: Orders; order
           {order.lines.map((line) => (
             <tr key={line.id}>
               <td>{listed(line.consumable_code)?.their_code ?? ""}</td>
-              <td>{consumable(line.consumable_code)?.name ?? line.consumable_code}</td>
+              <td>{lineName(orders, line)}</td>
               <td>
                 {sheet.quantity(
                   line.quantity,
-                  consumable(line.consumable_code)?.unit ?? "",
+                  consumable(line.consumable_code)?.sku ?? "",
                   listed(line.consumable_code)?.pack_size ?? null,
                 )}
               </td>
               <td>{inCurrency(line.unit_price, order.currency)}</td>
+              {order.gst > 0 && <td>{sheet.gstRate(line.gst_percent)}</td>}
               <td>{inCurrency(line.unit_price * line.quantity, order.currency)}</td>
             </tr>
           ))}
         </tbody>
       </Table>
-      <p className={styles.sheetTotal}>
-        {copy.order.total}: {inCurrency(order.total, order.currency)}
-      </p>
+      <p className={styles.sheetTotal}>{totalWords(order.total - order.gst, order.gst, order.currency)}</p>
       {supplier !== undefined && <p>{sheet.payment(supplier.payment_terms_days)}</p>}
       {order.approved_by_name !== null && <p>{sheet.approvedBy(order.approved_by_name)}</p>}
     </div>,
