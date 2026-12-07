@@ -58,4 +58,29 @@ export const HINDI_BUTTONS = {
  * The Hindi texts WhatsApp has approved, sent in Hindi; the others go in English. A text joins the list once a Hindi
  * reader has read it and WhatsApp has approved it (docs/whatsapp-templates.md).
  */
-export const HINDI_APPROVED: ReadonlySet<TemplateName> = new Set<TemplateName>();
+export const HINDI_APPROVED: ReadonlySet<TemplateName> = new Set<TemplateName>([
+  "consultation_booked_v1",
+  "one_visit_booked_v2",
+  "consultation_exists_v2",
+  "consultation_soon_v1",
+  "visit_reminder_v1",
+  "technician_on_the_way_v1",
+  "technician_running_late_v1",
+  "technician_at_gate_v1",
+  "technician_arrived_v1",
+  "visit_moved_v1",
+  "move_proposed_v1",
+  "move_not_made_v1",
+  "visit_cancelled_v2",
+  "visit_missed_by_us_v1",
+  "no_show_missed_v2",
+  "no_show_waived_v2",
+  "booking_not_made_v3",
+  "waitlist_listed_v1",
+  "waitlist_listed_alert_v1",
+  "launch_alert_v1",
+  "address_on_account_v1",
+  "address_not_served_v3",
+  "book_in_app_v4",
+  "consultation_follow_up_v3",
+]);
