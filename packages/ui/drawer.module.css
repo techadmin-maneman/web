@@ -102,7 +102,7 @@
   .body {
     --note-inset: 0;
     --form-inset: 0;
-    --row-inset: 0px;
+    --row-inset: calc(0 * var(--sp-20));
     --setting-label-width: 40%;
 
     padding: var(--sp-8) var(--sp-20) var(--sp-20);
