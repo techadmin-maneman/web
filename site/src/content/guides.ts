@@ -18,6 +18,8 @@ export interface Guide {
   /** Its wording is approved; until then production builds no page for it. */
   readonly publish: boolean;
   readonly title: string;
+  /** The whole title a search result shows, where it differs from "{title} — Mane Man". */
+  readonly searchTitle?: string;
   /** The line a search engine shows beneath the title. */
   readonly description: string;
   /** The sentence beneath the title on the page. */
@@ -54,6 +56,7 @@ export const guides: readonly Guide[] = [
     published: "2026-10-11",
     updated: "2026-10-13",
     title: "Hair system or hair transplant",
+    searchTitle: "Hair system vs hair transplant — Mane Man",
     description: "Hair system or transplant: what each involves, how soon you see a result, and who each suits.",
     lead: "Two ways back to a full head of hair. Here’s how they differ.",
     sections: [
@@ -97,8 +100,9 @@ export const guides: readonly Guide[] = [
     published: "2026-10-11",
     updated: "2026-10-13",
     title: "What a hair system is",
+    searchTitle: "What is a hair system? Non-surgical hair replacement",
     description:
-      "100% real human hair on a fine base, bonded to the skin. What a hair system is made of, and why it isn’t a wig.",
+      "100% real human hair on a fine base, bonded to the skin. What a hair system is made of, and how it stays on for weeks.",
     lead: "100% real human hair, a fine base, and a hairline that passes a close look.",
     sections: [
       {
@@ -129,6 +133,7 @@ export const guides: readonly Guide[] = [
     published: "2026-10-19",
     updated: "2026-12-07",
     title: "Materials and construction",
+    searchTitle: "Hair system bases: lace, mono, skin and silk — Mane Man",
     description: "Lace, mono, skin and silk; knots, loops and density. What each hair system is made of, and why.",
     lead: "What each hair system is made of, and what that means for how it looks, breathes and lasts.",
     sections: [
@@ -232,6 +237,7 @@ export const guides: readonly Guide[] = [
     published: "2026-10-11",
     updated: "2026-10-13",
     title: "Looking after a hair system",
+    searchTitle: "Hair system care: every day and at service visits — Mane Man",
     description: "Daily care for a hair system, what to do after a swim, and what happens at a service visit.",
     lead: "A few habits at home, and a visit about once a month.",
     sections: [
@@ -263,6 +269,7 @@ export const guides: readonly Guide[] = [
     published: "2026-10-11",
     updated: "2026-10-13",
     title: "How long a hair system lasts",
+    searchTitle: "How long does a hair system last? — Mane Man",
     description:
       "A hair system lasts months, not years. What decides how long yours lasts, and how to make it last longer.",
     lead: "Months, not years: the base wears before the hair does.",
@@ -293,6 +300,7 @@ export const guides: readonly Guide[] = [
     published: "2026-10-11",
     updated: "2026-10-13",
     title: "What decides the cost of a hair system",
+    searchTitle: "Hair system cost: what decides the price — Mane Man",
     description:
       "What decides the price of a hair system, what you pay for and when, and why you hear the price before anything is fitted.",
     lead: "You hear the price at a free consultation, before anything is fitted or paid.",
@@ -322,8 +330,9 @@ export const guides: readonly Guide[] = [
 /** The cities we come to, as the home page's questions name them; the served pincodes decide the streets. */
 export const areasPage = {
   publish: true,
-  pageTitle: "Areas we cover — Mane Man",
-  description: "Hair systems fitted at home by a trained technician, in the cities we serve.",
+  pageTitle: "Hair systems at home: areas we cover — Mane Man",
+  description:
+    "The cities where a Mane Man technician fits hair systems at home. Not served yet? Leave your number and we’ll tell you when we arrive.",
   title: "Areas we cover",
   // As built, naming no city; the site's Worker writes in the cities ops serve (site/src/lib/cities.ts).
   lead: "Your technician comes to your home, wherever we serve.",
@@ -335,6 +344,9 @@ export const areasPage = {
   cityPages: "City by city",
 };
 
+/** The other name a search may use for a city ops serve. */
+export const cityOtherNames: Readonly<Record<string, string>> = { Gurgaon: "Gurugram" };
+
 /**
  * A page for each city ops serve (site/src/lib/served-cities.ts), where a search for a hair system in that city lands,
  * and paid ads there too (docs/decisions/0326-one-page-per-city.md). The areas we come to there are listed from the
@@ -342,10 +354,12 @@ export const areasPage = {
  */
 export const cityPage = {
   publish: true,
-  pageTitle: "Hair systems fitted at home in {city} — Mane Man",
+  pageTitle: "Non-surgical hair replacement in {city}, at home — Mane Man",
   /** The page's name in its breadcrumbs for search engines, and in the list of cities on /areas. */
   title: "Hair systems in {city}",
-  description: "Hair systems in 100% real human hair, fitted at your home in {city}. The consultation is free.",
+  /** "{searchCity}" is the city plus its other name, as in "Gurgaon (Gurugram)". */
+  description:
+    "Hair systems in 100% real human hair, fitted at your home in {searchCity} by a trained technician. No surgery, no salon. The consultation is free.",
   /** Over the hero's footage, at its top left. */
   area: "{city} · home service",
   areas: "Areas we cover in {city}",

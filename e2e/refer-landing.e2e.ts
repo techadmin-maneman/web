@@ -294,7 +294,7 @@ test("a code we do not know still books, without the invite’s visits", async (
 
   // Headed as /book is, with no line saying there is an invite above the one saying there is not.
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(referralCopy.referral.arrival.unknown.title);
-  await expect(page).toHaveTitle("Book a free consultation — Mane Man");
+  await expect(page).toHaveTitle("Book a free home consultation — Mane Man");
   await expect(page.getByText(referralCopy.referral.arrival.unnamed)).toBeHidden();
   await expect(page.getByText(referralCopy.referral.arrival.unknown.notice)).toBeVisible();
   await expect(page.getByRole("img", { name: referralCopy.referral.arrival.card.house })).toBeVisible();
