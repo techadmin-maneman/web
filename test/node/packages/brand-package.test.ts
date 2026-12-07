@@ -1,22 +1,15 @@
-// packages/brand holds the design's values, unaltered: the icons and drawings
-// as the design files draw them, the site's first icons frozen, and the apps' colour
-// layer that adds to tokens.css without redefining any of it.
+// packages/brand holds the design's values, unaltered: the drawings as the design files draw them, the site's first
+// icons frozen, and the apps' colour layer that adds to tokens.css without redefining any of it.
 
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { GLYPHS, ICONS, APP_ICONS, BRAND_MARKS, isBrandMark } from "../../../packages/brand/icons.ts";
+import { BRAND_MARKS, CLIENT_ICONS, GLYPHS, ICONS, isBrandMark } from "../../../packages/brand/icons.ts";
 import { MARK, WORDMARK, WORDMARK_SMALL, type Drawing } from "../../../packages/brand/marks.ts";
 
 const SPEC_BOARDS = ["Client App", "Referral and Waitlist", "Technician App", "Ops Console"].map((board) =>
   readFileSync(`design/phase2/${board}.dc.html`, "utf8"),
 );
-
-/** "Tax document" → taxDocument, "Piece ID" → pieceId. */
-function camelCase(name: string): string {
-  const [first = "", ...rest] = name.toLowerCase().split(" ");
-  return first + rest.map((word) => word.charAt(0).toUpperCase() + word.slice(1)).join("");
-}
 
 function customProperties(path: string): Map<string, string> {
   const css = readFileSync(path, "utf8");
@@ -24,22 +17,8 @@ function customProperties(path: string): Map<string, string> {
 }
 
 describe("icons", () => {
-  it("APP_ICONS is the design's nine new glyphs, path for path", () => {
-    const board = readFileSync("design/phase2/Client App.dc.html", "utf8");
-    const drawn = [...board.matchAll(/\{ name: '([^']+)', d: '([^']+)' \}/g)].map((match) => [
-      camelCase(match[1] ?? ""),
-      match[2],
-    ]);
-    expect(drawn).toHaveLength(9);
-    expect(Object.entries(APP_ICONS)).toEqual(drawn);
-  });
-
-  it("APP_ICONS reuses none of the Phase 1 icon names", () => {
-    expect(Object.keys(APP_ICONS).filter((name) => name in ICONS)).toEqual([]);
-  });
-
-  it("GLYPHS, the apps' own, repeats none of the icon sets", () => {
-    const sets = new Set<string>([...Object.values(ICONS), ...Object.values(APP_ICONS)]);
+  it("GLYPHS, the apps' own, repeats none of the site's", () => {
+    const sets = new Set<string>(Object.values(ICONS));
     expect(Object.values(GLYPHS).filter((path) => sets.has(path))).toEqual([]);
   });
 
@@ -69,15 +48,15 @@ describe("icons", () => {
   // WhatsApp drawn in the set's line read as a smudge at a footer's or a button's size.
   it("keeps other companies' marks apart from the set's lines, to be drawn filled", () => {
     expect(isBrandMark(BRAND_MARKS.whatsapp)).toBe(true);
-    expect(isBrandMark(ICONS.whatsapp)).toBe(false);
-    const lines = new Set<string>([...Object.values(ICONS), ...Object.values(APP_ICONS), ...Object.values(GLYPHS)]);
+    expect(isBrandMark(GLYPHS.bubble)).toBe(false);
+    const lines = new Set<string>([ICONS, GLYPHS, CLIENT_ICONS].flatMap((set) => Object.values<string>(set)));
     expect(Object.values(BRAND_MARKS).filter((mark) => lines.has(mark))).toEqual([]);
   });
 
-  it("ICONS is frozen as the Phase 1 site draws it", () => {
+  it("ICONS is frozen as the site draws it", () => {
     // A change here changes the site's island bundles: add a glyph to a new set instead.
     expect(createHash("sha256").update(JSON.stringify(ICONS)).digest("hex")).toBe(
-      "39c2c60a6d445b9610b5e6e33df05c8204ac3abe65148ae54082b98821888484",
+      "627d3c5f33ba3b92737ff9454e711179e82494097be7e729bc4f15d16d52ceb2",
     );
   });
 });

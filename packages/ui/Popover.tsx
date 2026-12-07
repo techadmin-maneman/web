@@ -11,13 +11,11 @@
 //     {(close) => cities.map((city) => <PopoverChoice key={city} chosen={city === chosen} … />)}
 //   </Popover>
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { ICONS } from "@maneman/brand/icons";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { classes } from "./classes.ts";
 import { Icon } from "./Icon.tsx";
 import styles from "./popover.module.css";
-import { useGlyph } from "./icon-actions.ts";
 
 const TRIGGERS = { plain: styles.trigger, field: styles.field, box: styles.box, ink: styles.ink } as const;
 
@@ -56,7 +54,6 @@ export function Popover({
   readonly className?: string | undefined;
   readonly children: (close: () => void) => ReactNode;
 }) {
-  const arrow = useGlyph(ICONS.selectArrow, ACTION_ICONS.chevronDown);
   const [open, setOpen] = useState(false);
   const id = useId();
   const root = useRef<HTMLDivElement>(null);
@@ -99,7 +96,7 @@ export function Popover({
           <>
             {icon !== undefined && <Icon d={icon} size="xs" />}
             <span className={styles.chosen}>{button}</span>
-            <Icon d={arrow} size="xs" />
+            <Icon d={ICONS.selectArrow} size="xs" />
           </>
         ) : (
           <>
@@ -142,7 +139,6 @@ export function PopoverChoice({
   readonly onClick: () => void;
   readonly children: ReactNode;
 }) {
-  const tick = useGlyph(ICONS.tick, ACTION_ICONS.check);
   return (
     <button
       type="button"
@@ -150,7 +146,7 @@ export function PopoverChoice({
       aria-current={chosen ? "true" : undefined}
       onClick={onClick}
     >
-      <span className={styles.tick}>{chosen && <Icon d={tick} size="xs" />}</span>
+      <span className={styles.tick}>{chosen && <Icon d={ICONS.tick} size="xs" />}</span>
       <span className={styles.choiceName}>{children}</span>
       {detail !== undefined && (
         <span className={classes(styles.detail, detailTone === "warning" && styles.detailWarning)}>{detail}</span>

@@ -17,6 +17,11 @@
   font-size: var(--fs-13);
 }
 
+/* The lock keeps its size beside words that wrap. */
+.private > svg {
+  flex-shrink: 0;
+}
+
 .section {
   margin: 0 0 var(--sp-4);
   font-size: var(--fs-15);

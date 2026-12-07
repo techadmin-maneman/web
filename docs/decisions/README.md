@@ -2,7 +2,7 @@
 
 Every decision this repository was built on, oldest first. A record says what was decided and why, and is not rewritten to say something else: a later record changes it, and says so in its own header (ADR 0001). **Changed by** gathers those later records, from either side, so an old record's reader knows to read on. How each part of the business works today, with the few records that still govern it, is on its page in [how it works](../how-it-works/README.md).
 
-This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0382. 0090 and 0091 and 0356 were taken for records never written, and stay unused.
+This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0383. 0090 and 0091 and 0356 were taken for records never written, and stay unused.
 
 ## By topic
 
@@ -63,6 +63,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 - [0366](0366-posthog-cohorts-in-the-console.md) PostHog's cohorts in the console
 - [0367](0367-messaging-a-cohort.md) Messaging a cohort
 - [0369](0369-glyphs-from-lucide.md) Glyphs from Lucide: four in the house set, and the console's navigation
+- [0382](0382-every-icon-lucides.md) Every icon Lucide's
 
 ### Booking and visits
 
@@ -783,7 +784,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0366](0366-posthog-cohorts-in-the-console.md) | PostHog's cohorts in the console | 2026-12-06 | accepted, on the owner's rulings of 6 December 2026 |  |
 | [0367](0367-messaging-a-cohort.md) | Messaging a cohort | 2026-12-07 | accepted, on the owner's rulings of 6 December 2026 |  |
 | [0368](0368-console-columns-by-what-they-hold.md) | The console's table columns, as wide as what they hold | 2026-12-06 | accepted, on the owner's ruling of 6 December 2026 |  |
-| [0369](0369-glyphs-from-lucide.md) | Glyphs from Lucide: four in the house set, and the console's navigation | 2026-12-06 | accepted, on the owner's brief of 6 December 2026 and their rulings that day |  |
+| [0369](0369-glyphs-from-lucide.md) | Glyphs from Lucide: four in the house set, and the console's navigation | 2026-12-06 | accepted, on the owner's brief of 6 December 2026 and their rulings that day | [0382](0382-every-icon-lucides.md) |
 | [0370](0370-the-site-books-only-a-start-time.md) | The site books only a start time | 2026-12-07 | accepted, on the owner's approval of 6 December 2026 |  |
 | [0371](0371-the-try-on-opens-on-one-screen.md) | The try-on opens on one screen | 2026-12-07 | accepted, on the owner's approval of 7 December 2026 |  |
 | [0372](0372-skus-and-supplier-gst.md) | Consumables are bought and sent in SKUs, and supplier bills carry GST | 2026-12-07 | accepted, on the owner's approval of 7 December 2026 |  |
@@ -796,3 +797,4 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0379](0379-the-try-on-inside-whatsapp.md) | The try-on inside WhatsApp | 2026-12-07 | accepted, on the owner's approval of 7 December 2026 |  |
 | [0380](0380-the-ranges-cards-and-links.md) | The range's cards on the home page, and links to it | 2026-12-08 | accepted, on the owner's rulings of 6 and 8 December 2026 |  |
 | [0381](0381-a-photo-sent-in-the-chat.md) | A photo sent in the chat | 2026-12-08 | accepted, on the owner's ruling of 8 December 2026 |  |
+| [0382](0382-every-icon-lucides.md) | Every icon Lucide's | 2026-12-07 | accepted, on the owner's ruling of 7 December 2026, from a board of each icon beside Lucide's |  |

@@ -91,6 +91,11 @@
   line-height: var(--lh-145);
 }
 
+/* The cloud keeps its size beside words that wrap. */
+.noSignal > svg {
+  flex-shrink: 0;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .noSignal {
     animation: fade-in var(--duration-toast) var(--ease-house);
