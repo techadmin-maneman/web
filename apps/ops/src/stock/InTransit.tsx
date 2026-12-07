@@ -23,6 +23,7 @@ import { stockTransit as copy } from "../content/stock-transit.ts";
 import form from "@maneman/ui/forms.module.css";
 import { classes } from "@maneman/ui/classes";
 import { useAccess } from "../lib/access.ts";
+import { notWhole } from "../lib/whole.ts";
 import { PieceScans } from "./PieceScans.tsx";
 import { placeName } from "./StockForm.tsx";
 import { stock as words } from "../content/stock.ts";
@@ -69,9 +70,9 @@ function Receiving({ stock, transfer, onDone }: ReceivingProps) {
       {consumable?.hair_system === true && <PieceScans units={units} onUnits={setUnits} />}
       <div className={form.fields}>
         <Field
-          label={words.record.inUnit(copy.arrived, pluralOf(each === 1 ? item.unit : item.sku))}
+          label={words.record.inUnit(copy.arrived, pluralOf(each === item.sku_size ? item.sku : item.unit))}
           className={form.field}
-          error={refused("received")}
+          error={refused("received") ?? notWhole(arrived)}
         >
           {(control) => (
             <NumberInput

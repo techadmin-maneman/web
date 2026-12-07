@@ -12,6 +12,7 @@
 import { stateOfGstin, type GstRegistration } from "../../config/gst.ts";
 import { MICRO_PER_RUPEE } from "../../config/currencies.ts";
 import { addDays, indiaDate } from "../../lib/india-time.ts";
+import { chargesGst, type GstStanding } from "../../policy/suppliers.ts";
 import { closeFailures, tellFailure, type Pass } from "./books-pass.ts";
 
 /** Where a bill's lines post, as Books names the accounts. */
@@ -100,20 +101,21 @@ export async function receiptsToBill(pass: Pass): Promise<string[]> {
   return results.map((row) => row.id);
 }
 
-/** A supplier's GST, as its bills and credits carry it: the states supplied from and to, and whether they are one. */
+/** A supplier's GST, as its bills and credits carry it: its GSTIN, the states supplied from and to, and whether they are one. */
 export interface SupplierGst {
-  readonly supply: { readonly source: string; readonly destination: string };
+  readonly supply: { readonly gstin: string; readonly source: string; readonly destination: string };
   readonly intraState: boolean;
 }
 
 /** Null where the supplier charges none, or GST is off in Books, which then refuses a tax. */
-export function supplierGst(
-  supplier: { readonly gstin: string | null; readonly country: string },
-  ours: GstRegistration,
-): SupplierGst | null {
-  const source = supplier.gstin === null || supplier.country !== "IN" ? null : stateOfGstin(supplier.gstin);
-  if (source === null || ours.gstin === null || ours.stateCode === null) return null;
-  return { supply: { source, destination: ours.stateCode }, intraState: source === ours.stateCode };
+export function supplierGst(supplier: GstStanding, ours: GstRegistration): SupplierGst | null {
+  if (!chargesGst(supplier) || ours.gstin === null || ours.stateCode === null) return null;
+  const source = stateOfGstin(supplier.gstin);
+  if (source === null) return null;
+  return {
+    supply: { gstin: supplier.gstin, source, destination: ours.stateCode },
+    intraState: source === ours.stateCode,
+  };
 }
 
 /** How many receipts one pass bills at most; the next pass takes the rest. */

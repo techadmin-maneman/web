@@ -7,8 +7,12 @@
 - Amends [0165](0165-suppliers.md): a supplier's price and quantities are per SKU, and its price has a GST rate
 - Amends [0166](0166-purchase-orders.md): an order's lines are in SKUs, and its total and second approval include GST
 - Amends [0168](0168-bills-in-books.md): a supplier's bill carries its GST
+- Amends [0169](0169-supplier-claims.md): a claim's price is of one SKU, and its credit is before GST
 - Amends [0171](0171-vendor-credits.md): a vendor credit carries its GST
+- Amends [0174](0174-custom-orders.md): a custom order's purchase order has a GST rate
 - Amends [0180](0180-supply-plan.md): every transfer and order it proposes is of whole SKUs
+- Amends [0181](0181-tomorrows-kits.md): a kit's shortfall is proposed and told in whole SKUs
+- Amends [0185](0185-cycle-counts.md): a count is of whole SKUs and what is loose of an open one
 - Amends [0349](0349-stock-movements-from-a-file.md): the file's quantities are in SKUs
 
 ## Context
@@ -32,10 +36,13 @@ the app, not a tax rule, and approved closing it: without GST on the bill, its i
    per SKU on the receipt and per unit on the lot.
 4. **Replenishment is whole SKUs.** The supply plan and tomorrow's kits round each shortfall up, and what a place can
    spare down.
-5. **A supplier's price is before GST, at one of 0, 5, 18 or 40%.** Only a supplier in India with a GSTIN charges it. An
-   order keeps the rate it was drafted at; its total, and the amount a second approval is needed above, include it.
+5. **A supplier's price is before GST, at one of 0, 5, 18 or 40%.** Only a supplier in India with a GSTIN,
+   invoicing in rupees, charges it. An order keeps the rate it was drafted at; its total, and the amount a second
+   approval is needed above, include it. A custom order's hair system is listed by no supplier, so it takes the highest
+   rate its supplier lists, and 0% where they list nothing.
 6. **Bills and vendor credits carry it to Books,** as CGST and SGST from a supplier in our state, else IGST, with both
-   states. The landed cost leaves it out, since it is claimed back. A claim's credit is entered before GST.
+   states and the supplier's GSTIN as it is then: Books' own copy of the supplier, made once, may lack it. The landed
+   cost leaves it out, since it is claimed back. A claim's credit is entered before GST.
 
 ## Consequences
 

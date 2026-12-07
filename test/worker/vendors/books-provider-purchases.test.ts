@@ -147,7 +147,7 @@ describe("Books: a receipt's bill", () => {
     });
   });
 
-  it("carries each line's GST and the states it is supplied from and to, where its supplier charges it", async () => {
+  it("carries each line's GST, its supplier's GSTIN and the states it is supplied from and to, where they charge it", async () => {
     const { books, calls } = zohoBooks({
       [ZOHO_TOKEN_URL]: () => tokenIssued(),
       [`${BOOKS_API}/settings/taxes`]: () => taxesListed(),
@@ -161,24 +161,28 @@ describe("Books: a receipt's bill", () => {
       billNumber: "KS-1",
       dueDate: "2026-09-21",
       lines: [{ ...line, tax: { percent: 18, intraState: true } }],
-      supply: { source: "DL", destination: "DL" },
+      supply: { gstin: "07AABCK1234M1Z5", source: "DL", destination: "DL" },
     });
     await books.createVendorCredit({
       ...document,
       creditNumber: "CL-0002",
       lines: [{ ...line, tax: { percent: 18, intraState: false } }],
-      supply: { source: "HR", destination: "DL" },
+      supply: { gstin: "06AABCK1234M1Z5", source: "HR", destination: "DL" },
     });
     const written = booksCalls(calls)
       .filter((call) => call.method === "POST")
       .map(sent);
     expect(written).toEqual([
       expect.objectContaining({
+        gst_treatment: "business_gst",
+        gst_no: "07AABCK1234M1Z5",
         source_of_supply: "DL",
         destination_of_supply: "DL",
         line_items: [expect.objectContaining({ rate: 650, tax_id: "tax-gst18" })],
       }),
       expect.objectContaining({
+        gst_treatment: "business_gst",
+        gst_no: "06AABCK1234M1Z5",
         source_of_supply: "HR",
         destination_of_supply: "DL",
         line_items: [expect.objectContaining({ rate: 650, tax_id: "tax-igst18" })],

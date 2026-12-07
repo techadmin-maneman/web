@@ -2,7 +2,7 @@
 // the levels each kind of place is low at, and its shelf life, each changed where it reads and sent alone. An empty
 // level is no level, never a nought. Retiring, restoring and deleting sit at its foot.
 
-import { amountOf } from "@maneman/web-kit/figures";
+import { amountOf, pluralOf } from "@maneman/web-kit/figures";
 import { paiseFromRupees, rupees } from "@maneman/web-kit/money";
 import { errorText } from "@maneman/web-kit/refusal";
 import { type Consumable, type ConsumableChange, type Consumables } from "../api.ts";
@@ -12,6 +12,7 @@ import form from "@maneman/ui/forms.module.css";
 import { settings } from "../content/settings.ts";
 import { useAccess } from "../lib/access.ts";
 import { Restoring, Retiring, stateWords } from "./Retirement.tsx";
+import { isSize } from "./ConsumableForm.tsx";
 import { itemsApi } from "./items-api.ts";
 import { NoValue } from "@maneman/ui/NoValue";
 
@@ -49,9 +50,7 @@ function useSave({ consumable, consumables, onSaved }: Props) {
     },
     size: (typed: string) => {
       const size = figureOrNone(typed);
-      return size === undefined || size === null || size < 1
-        ? Promise.resolve(copy.wholeSize)
-        : send({ sku_size: size });
+      return isSize(size) ? send({ sku_size: size }) : Promise.resolve(copy.wholeSize);
     },
     figure: (field: Level | "shelf_life_days") => (typed: string) => {
       const figure = figureOrNone(typed);
@@ -78,7 +77,7 @@ function SkuRows({ consumable, mayChange, save }: Pick<Props, "consumable"> & { 
         label={rows.size}
         value={consumable.sku_size}
         shown={amountOf(consumable.sku_size, consumable.unit)}
-        unit={consumable.unit}
+        unit={pluralOf(consumable.unit)}
         mayChange={mayChange}
         save={save.size}
       />
@@ -121,6 +120,7 @@ export function ConsumableRecord(props: Props & { readonly onDeleted: (consumabl
             label={label}
             value={consumable[field]}
             shown={levelShown(consumable[field], consumable.unit)}
+            unit={pluralOf(consumable.unit)}
             mayChange={mayChange}
             save={save.figure(field)}
           />

@@ -14,7 +14,7 @@ import { skusFor, skusOf, type Sku } from "@maneman/web-kit/figures";
 import { addDays, indiaDate, indiaHour, indiaInstant, weekdayOf } from "../../lib/india-time.ts";
 import { latestFits } from "../clients/hair-profiles.ts";
 import type { KitCheck } from "../../policy/kit-check.ts";
-import { upToSkus } from "../../policy/supply-plan.ts";
+import { downToSkus, upToSkus } from "../../policy/supply-plan.ts";
 import type { AlertOnce } from "../platform/alerts.ts";
 import { bookedProduct, hairSystemSpecs, matchingCode } from "./hair-systems.ts";
 import { addTheWeek } from "./kit-week.ts";
@@ -151,7 +151,9 @@ function shortLine(
     span: kit.forTheWeek ? "the week" : "tomorrow",
     lacks: gaps.map(({ gap, item }) => `${skusOf(skusFor(gap, item), item)} of ${item.name}`).join(", "),
     source: kit.sourceName,
-    nowhere: gaps.filter((gap) => gap.atSource < gap.gap).map((gap) => gap.item.name),
+    nowhere: gaps
+      .filter(({ atSource, gap, item }) => downToSkus(atSource, item.sku_size) < upToSkus(gap, item.sku_size))
+      .map(({ item }) => item.name),
   });
 }
 

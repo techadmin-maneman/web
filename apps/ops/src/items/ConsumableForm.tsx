@@ -10,6 +10,7 @@ import { AddForm } from "@maneman/ui/AddForm";
 import { figureOrNone } from "@maneman/ui/RecordRows";
 import form from "@maneman/ui/forms.module.css";
 import { settings } from "../content/settings.ts";
+import { CONSUMABLE_BOUNDS } from "@rules/config/consumables.ts";
 import { itemsApi } from "./items-api.ts";
 
 const copy = settings.consumables;
@@ -76,9 +77,13 @@ const LEVELS = [
 
 const FIGURES = [...LEVELS, ["shelf", "shelf_life_days"]] as const;
 
+/** Whether a figure typed is a size the API takes. */
+export const isSize = (size: number | null | undefined): size is number =>
+  typeof size === "number" && size >= 1 && size <= CONSUMABLE_BOUNDS.maxSkuSize;
+
 /** The box whose figure is not one the API takes; null where every one is. */
 function unwhole(draft: Draft): string | null {
-  if (!/^[1-9]\d{0,5}$/.test(draft.size.trim())) return "sku_size";
+  if (!isSize(figureOrNone(draft.size))) return "sku_size";
   return FIGURES.find(([field]) => figureOrNone(draft[field]) === undefined)?.[1] ?? null;
 }
 

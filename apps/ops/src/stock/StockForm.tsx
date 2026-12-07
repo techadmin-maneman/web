@@ -15,6 +15,7 @@ import { type Stock } from "../api.ts";
 import { stock as copy } from "../content/stock.ts";
 import { CheckPanel } from "@maneman/ui/CheckPanel";
 import form from "@maneman/ui/forms.module.css";
+import { notWhole } from "../lib/whole.ts";
 import { LotFields } from "./LotFields.tsx";
 import { PieceScans } from "./PieceScans.tsx";
 import { holdingOf, skuOf } from "./holdings.ts";
@@ -226,14 +227,14 @@ function HowMany(props: {
         label={copy.record.inUnit(copy.record[field], pluralOf(item.sku))}
         value={draft[field]}
         onChange={onEdit(field)}
-        error={refused(field)}
+        error={refused(field) ?? notWhole(draft[field])}
       />
       {item.sku_size > 1 && draft.kind !== "delivery" && (
         <Quantity
           label={copy.record.inUnit(copy.record.loose, pluralOf(item.unit))}
           value={draft.loose}
           onChange={onEdit("loose")}
-          error={null}
+          error={notWhole(draft.loose)}
         />
       )}
     </>

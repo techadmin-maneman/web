@@ -12,6 +12,7 @@ import { boxError, type Failure } from "@maneman/web-kit/refusal";
 import { microRupeesFromRupees, paiseFromRupees } from "@maneman/web-kit/money";
 import { useState } from "react";
 import { purchasing as copy } from "../content/purchasing.ts";
+import { notWhole } from "../lib/whole.ts";
 import form from "@maneman/ui/forms.module.css";
 import { lineName } from "./order-words.ts";
 import type { Order, Orders } from "./types.ts";
@@ -137,19 +138,19 @@ function LineFields(props: {
           label={copy.receive.received(props.sku)}
           value={draft.received}
           onChange={set("received")}
-          error={refused(LINE_BOXES.received)}
+          error={refused(LINE_BOXES.received) ?? notWhole(draft.received)}
         />
         <ReceiptEntry
           label={copy.receive.damaged}
           value={draft.damaged}
           onChange={set("damaged")}
-          error={refused(LINE_BOXES.damaged)}
+          error={refused(LINE_BOXES.damaged) ?? notWhole(draft.damaged)}
         />
         <ReceiptEntry
           label={copy.receive.failed}
           value={draft.failed}
           onChange={set("failed")}
-          error={refused(LINE_BOXES.failed)}
+          error={refused(LINE_BOXES.failed) ?? notWhole(draft.failed)}
         />
         {props.checks !== null && namesPoints(draft, true) && (
           <FailedPoints checks={props.checks} draft={draft} onDraft={onDraft} />

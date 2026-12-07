@@ -5,7 +5,7 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { answer, json, type Answers, type OpsReply } from "./fixtures.ts";
-import { CLOSE } from "../../apps/ops/src/content/common.ts";
+import { CLOSE, WHOLE_NUMBER } from "../../apps/ops/src/content/common.ts";
 import { counts as copy } from "../../apps/ops/src/content/counts.ts";
 import { stock } from "../../apps/ops/src/content/stock.ts";
 import { stockLabels } from "../../apps/ops/src/content/stock-labels.ts";
@@ -146,7 +146,9 @@ test("counts what is kept in bottles by the bottle, and what is in an open one",
   await expect(save).toBeDisabled();
   await loose.fill("60.5");
   await expect(save).toBeDisabled();
+  await expect(loose).toHaveAccessibleDescription(WHOLE_NUMBER);
   await loose.fill("60");
+  await expect(loose).toHaveAccessibleDescription("");
   await expect(save).toBeEnabled();
   await bottles.fill("2");
   expect(await axeViolations(page)).toEqual([]);

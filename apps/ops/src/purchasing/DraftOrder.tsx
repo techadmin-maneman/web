@@ -13,6 +13,7 @@ import { inCurrency } from "@maneman/web-kit/money";
 import { gstOn } from "@rules/config/gst.ts";
 import { useState } from "react";
 import { purchasing as copy } from "../content/purchasing.ts";
+import { notWhole } from "../lib/whole.ts";
 import form from "@maneman/ui/forms.module.css";
 import { classes } from "@maneman/ui/classes";
 import type { Orders } from "./types.ts";
@@ -43,7 +44,7 @@ function QuantityBox(props: {
 }) {
   return (
     <div className={styles.quantity}>
-      <Field label={props.label} hint={props.hint} className={form.field}>
+      <Field label={props.label} hint={props.hint} className={form.field} error={notWhole(props.value)}>
         {(control) => (
           <TextInput
             {...control}
@@ -96,7 +97,7 @@ function LineBoxes(props: {
       ? undefined
       : copy.draft.minimum(item.minimum_order, item.pack_size, sku, inCurrency(item.unit_price, currency));
   return (
-    <div className={classes(styles.line, form.fields)}>
+    <div className={styles.line}>
       <Field label={copy.draft.item} className={form.field}>
         {(control) => (
           <Select
@@ -258,11 +259,11 @@ function WhenAndNote(props: {
   );
 }
 
-/** What the lines come to: before GST, the GST, and both. */
+/** What the lines come to, but one whose quantity is not a figure: before GST, the GST, and both. */
 function OrderTotal({ supplier, lines }: { supplier: Supplier; lines: readonly Line[] }) {
   const amounts = lines.map((line) => {
     const item = supplier.items.find((each) => each.consumable_code === line.code);
-    const before = (item?.unit_price ?? 0) * Number(line.quantity);
+    const before = (item?.unit_price ?? 0) * (WHOLE.test(line.quantity.trim()) ? Number(line.quantity) : 0);
     return { before, gst: gstOn(before, item?.gst_percent ?? 0) };
   });
   const before = amounts.reduce((sum, line) => sum + line.before, 0);

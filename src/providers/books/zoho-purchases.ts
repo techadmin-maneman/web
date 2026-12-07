@@ -42,7 +42,8 @@ type TaxOf = (gst: BooksGst) => Promise<string>;
 
 /**
  * A bill's or a credit's lines as Books takes them, each price in the currency's main unit, whatever its decimals; and
- * where its supplier charges GST, each line's tax and the states it is supplied from and to.
+ * where its supplier charges GST, each line's tax, the supplier's GSTIN, which Books may hold none of or an old one
+ * for, and the states it is supplied from and to.
  */
 async function documentBody(document: Pick<NewBooksBill, "lines" | "currency" | "supply">, taxOf: TaxOf) {
   const items = [];
@@ -58,7 +59,14 @@ async function documentBody(document: Pick<NewBooksBill, "lines" | "currency" | 
   const { supply } = document;
   return {
     line_items: items,
-    ...(supply === null ? {} : { source_of_supply: supply.source, destination_of_supply: supply.destination }),
+    ...(supply === null
+      ? {}
+      : {
+          gst_treatment: "business_gst",
+          gst_no: supply.gstin,
+          source_of_supply: supply.source,
+          destination_of_supply: supply.destination,
+        }),
   };
 }
 

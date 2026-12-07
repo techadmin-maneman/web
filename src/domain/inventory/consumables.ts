@@ -230,7 +230,8 @@ export async function changeConsumable(
     ...sku,
     name: change.name ?? was.name,
     unit: change.unit ?? was.unit,
-    sku: change.sku ?? was.sku,
+    // An item sold by its unit goes on being, whatever the unit is called.
+    sku: change.sku ?? (was.sku === was.unit ? change.unit : undefined) ?? was.sku,
     unitCost: unitCostOf(sku),
     reorderKit: change.reorderKit === undefined ? was.reorderKit : change.reorderKit,
     reorderCentral: change.reorderCentral === undefined ? was.reorderCentral : change.reorderCentral,

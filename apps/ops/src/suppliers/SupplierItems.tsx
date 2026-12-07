@@ -19,6 +19,7 @@ import { AddForm } from "@maneman/ui/AddForm";
 import { DeleteAction } from "@maneman/ui/DeleteAction";
 import { ChoiceRow, figureOrNone, FigureRow, TextRow } from "@maneman/ui/RecordRows";
 import form from "@maneman/ui/forms.module.css";
+import { classes } from "@maneman/ui/classes";
 import { settings } from "../content/settings.ts";
 import { useAccess } from "../lib/access.ts";
 import { suppliersApi, type Supplier, type SupplierItem, type Suppliers } from "./suppliers-api.ts";
@@ -190,7 +191,7 @@ function ItemFields(props: {
   );
   return (
     <div className={form.fields}>
-      <Field label={words.consumable} className={form.field} box="consumable_code">
+      <Field label={words.consumable} className={classes(form.field, form.wide)} box="consumable_code">
         {(control) => (
           <Select
             {...control}

@@ -575,23 +575,23 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0166](0166-purchase-orders.md) | Purchase orders | 2026-10-12 | accepted | [0372](0372-skus-and-supplier-gst.md) |
 | [0167](0167-receipts-and-landed-cost.md) | Receipts and landed cost | 2026-10-12 | accepted |  |
 | [0168](0168-bills-in-books.md) | Bills in Books | 2026-10-12 | accepted | [0372](0372-skus-and-supplier-gst.md) |
-| [0169](0169-supplier-claims.md) | Supplier claims | 2026-10-12 | accepted | [0270](0270-the-design-checks-api-side.md), [0273](0273-why-a-hair-system-failed.md), [0283](0283-changed-and-deleted-while-unused.md) |
+| [0169](0169-supplier-claims.md) | Supplier claims | 2026-10-12 | accepted | [0270](0270-the-design-checks-api-side.md), [0273](0273-why-a-hair-system-failed.md), [0283](0283-changed-and-deleted-while-unused.md), [0372](0372-skus-and-supplier-gst.md) |
 | [0170](0170-stock-photos.md) | Photographs of stock | 2026-10-12 | accepted |  |
 | [0171](0171-vendor-credits.md) | Vendor credits | 2026-10-12 | accepted | [0372](0372-skus-and-supplier-gst.md) |
 | [0172](0172-supplier-scorecard.md) | Supplier scorecard | 2026-10-12 | accepted |  |
 | [0173](0173-matching-a-client-to-stock.md) | Matching a client to stock | 2026-10-12 | accepted |  |
-| [0174](0174-custom-orders.md) | Custom orders | 2026-10-12 | accepted |  |
+| [0174](0174-custom-orders.md) | Custom orders | 2026-10-12 | accepted | [0372](0372-skus-and-supplier-gst.md) |
 | [0175](0175-custom-pieces-reserved.md) | Custom pieces reserved | 2026-10-12 | accepted |  |
 | [0176](0176-custom-order-refunds.md) | Custom order refunds | 2026-10-12 | accepted |  |
 | [0177](0177-custom-orders-in-the-app.md) | Custom orders in the app | 2026-10-12 | accepted |  |
 | [0178](0178-stock-at-risk.md) | Stock at risk | 2026-10-12 | accepted |  |
 | [0179](0179-demand-forecast.md) | Demand forecast | 2026-10-12 | accepted |  |
 | [0180](0180-supply-plan.md) | Supply plan | 2026-10-12 | accepted | [0372](0372-skus-and-supplier-gst.md) |
-| [0181](0181-tomorrows-kits.md) | Tomorrow's kits | 2026-10-12 | accepted |  |
+| [0181](0181-tomorrows-kits.md) | Tomorrow's kits | 2026-10-12 | accepted | [0372](0372-skus-and-supplier-gst.md) |
 | [0182](0182-the-events-calendar.md) | The events calendar and the forecast on the Supply plan | 2026-10-12 | accepted |  |
 | [0183](0183-forecast-accuracy.md) | Forecast accuracy | 2026-10-12 | accepted |  |
 | [0184](0184-the-one-visit-range.md) | The one-visit range | 2026-10-12 | accepted |  |
-| [0185](0185-cycle-counts.md) | Cycle counts | 2026-10-12 | accepted |  |
+| [0185](0185-cycle-counts.md) | Cycle counts | 2026-10-12 | accepted | [0372](0372-skus-and-supplier-gst.md) |
 | [0186](0186-usage-and-shrinkage.md) | Usage against expected, and shrinkage | 2026-10-12 | accepted |  |
 | [0187](0187-recalls.md) | Recalls | 2026-10-12 | accepted |  |
 | [0188](0188-failure-rates-and-value-at-risk.md) | Failure rates and value at risk | 2026-10-12 | accepted | [0270](0270-the-design-checks-api-side.md), [0273](0273-why-a-hair-system-failed.md) |

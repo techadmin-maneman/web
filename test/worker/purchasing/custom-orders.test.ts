@@ -269,6 +269,32 @@ describe("a custom order's money, wherever it goes", () => {
     expect(await alertKeys()).toContain("custom_order_payment_stranded:pay_custom_1");
   });
 
+  it("paid, is ordered at the highest GST its supplier lists, and none from one who charges none", async () => {
+    const at = NOW.toISOString();
+    for (const name of ["Solvent", "Tape"]) await job.opsPost("/api/consumables", { name, unit: "ml", sku_cost: 50 });
+    const listing = env.DB.prepare(
+      `INSERT INTO supplier_items (supplier_id, consumable_code, unit_price, pack_size, minimum_order, lead_time_days,
+         gst_percent, updated_at) VALUES (?1, ?2, 100, 1, 1, 7, ?3, ?4)`,
+    );
+    await env.DB.batch([listing.bind(supplier, "solvent", 18, at), listing.bind(supplier, "tape", 5, at)]);
+    const ordered = async (gstin: string | null) => {
+      await env.DB.prepare("UPDATE suppliers SET country = 'IN', currency = 'INR', gstin = ?1").bind(gstin).run();
+      const [order] = (await (await raise()).json<Orders>()).orders;
+      const id = order?.id ?? "";
+      await env.DB.prepare("UPDATE custom_orders SET state = 'paid', paid_at = ?2 WHERE id = ?1").bind(id, at).run();
+      await draftCustomOrderPo(env.DB, id, {
+        actor: { kind: "system", id: "custom-order" },
+        requestId: "gst",
+        now: NOW,
+      });
+      return env.DB.prepare("SELECT gst_percent FROM po_lines WHERE custom_order_id = ?1")
+        .bind(id)
+        .first<number>("gst_percent");
+    };
+    expect(await ordered("07AABCK1234M1Z5")).toBe(18);
+    expect(await ordered(null)).toBe(0);
+  });
+
   it("paid, is drafted once however many tries race to draft it, its new stock code added once", async () => {
     const [order] = (await (await raise()).json<Orders>()).orders;
     const id = order?.id ?? "";

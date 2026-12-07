@@ -7,10 +7,9 @@ import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Toast } from "@maneman/ui/Toast";
 import { Apart } from "@maneman/ui/Apart";
 import { PageActions } from "../frame/PageHead.tsx";
-import { Badge } from "@maneman/ui/Badge";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Panel } from "@maneman/ui/Panel";
-import { columnWidth, FIGURE, Table } from "@maneman/ui/Table";
+import { FIGURE, Table } from "@maneman/ui/Table";
 import { ViewRows } from "@maneman/ui/ListRow";
 import { useIsPhone } from "../lib/media.ts";
 import { TextButton } from "@maneman/ui/TextLink";
@@ -24,7 +23,6 @@ import { DrawerButton } from "@maneman/ui/DrawerButton";
 import { FormDrawer } from "@maneman/ui/FormDrawer";
 import { Narrowing, SortHeads, TableEnd } from "@maneman/ui/TableTools";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
-import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { WholeWords } from "@maneman/ui/WholeWords";
 import { RowHead } from "@maneman/ui/RowHead";
 import { settings } from "../content/settings.ts";
@@ -57,33 +55,17 @@ const metaOf = (consumable: Consumable): string =>
     ...(consumable.retired_from === null ? [] : [stateWords(consumable)]),
   ].join(" · ");
 
-function ConsumableRow({
-  consumable,
-  stated,
-  onOpen,
-}: {
-  consumable: Consumable;
-  /** Whether the list draws its state column. */
-  stated: boolean;
-  onOpen: () => void;
-}) {
+/** A row, with a retirement, still to come or past, beneath its name: in use says nothing. */
+function ConsumableRow({ consumable, onOpen }: { consumable: Consumable; onOpen: () => void }) {
   return (
     <tr>
-      <RowHead>
+      <RowHead meta={consumable.retired_from === null ? undefined : stateWords(consumable)}>
         <TextButton compact aria-label={copy.open(consumable.name)} onClick={onOpen}>
           <WholeWords text={keptWhole(consumable.name)} />
         </TextButton>
       </RowHead>
       {!isHairSystem(consumable) && <td>{skuName(consumable)}</td>}
       <td className={FIGURE}>{consumable.sku_cost === 0 ? copy.noCost : rupees(consumable.sku_cost)}</td>
-      {stated && (
-        <td>
-          {/* In use says nothing: only a retirement, still to come or past, is a state worth a word. */}
-          {consumable.retired_from !== null && (
-            <Badge tone={consumable.offered ? "attention" : "neutral"}>{stateWords(consumable)}</Badge>
-          )}
-        </td>
-      )}
     </tr>
   );
 }
@@ -93,8 +75,6 @@ function ConsumableTable(props: {
   /** The first column's name: "Consumable", "Hair system". */
   first: string;
   none: string;
-  /** Whether it draws a state column. */
-  stated: boolean;
   onOpen: (code: string) => void;
 }) {
   const view = useTableView(props.rows, COLUMNS(props.first), { search: (row) => row.name });
@@ -130,11 +110,6 @@ function ConsumableTable(props: {
         <thead>
           <tr>
             <SortHeads view={view} />
-            {props.stated && (
-              <th scope="col" className={columnWidth("state")}>
-                <VisuallyHidden>{copy.stateColumn}</VisuallyHidden>
-              </th>
-            )}
           </tr>
         </thead>
         <tbody>
@@ -142,7 +117,6 @@ function ConsumableTable(props: {
             <ConsumableRow
               key={consumable.code}
               consumable={consumable}
-              stated={props.stated}
               onOpen={() => {
                 props.onOpen(consumable.code);
               }}
@@ -171,19 +145,17 @@ function ItemPanel(props: {
 }) {
   const inUse = props.rows.filter((each) => each.offered);
   const retired = props.rows.filter((each) => !each.offered);
-  // Both lists alike, so they line up; with no retirement to say in either, the names take the state's room.
-  const stated = props.rows.some((each) => each.retired_from !== null);
   return (
     <>
       <Panel titleId={props.titleId} title={props.title}>
         {(inUse.length > 0 || retired.length === 0) && (
-          <ConsumableTable rows={inUse} first={props.first} none={props.none} stated={stated} onOpen={props.onOpen} />
+          <ConsumableTable rows={inUse} first={props.first} none={props.none} onOpen={props.onOpen} />
         )}
         {props.children}
       </Panel>
       {retired.length > 0 && (
         <Apart id={`${props.titleId}-retired`} title={props.retiredTitle} count={retired.length}>
-          <ConsumableTable rows={retired} first={props.first} none="" stated={stated} onOpen={props.onOpen} />
+          <ConsumableTable rows={retired} first={props.first} none="" onOpen={props.onOpen} />
         </Apart>
       )}
     </>

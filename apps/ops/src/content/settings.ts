@@ -7,6 +7,7 @@ import { placePhrasing } from "./settings-shell.ts";
 import { dispatch } from "./dispatch.ts";
 import { tasks } from "./tasks.ts";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
+import { CONSUMABLE_BOUNDS } from "@rules/config/consumables.ts";
 
 /** A unit's noun for one of it: "1 visit", not "1 visits". */
 const ONE_OF = /\b(visits|days|hours|minutes|periods|cases|fits|systems|write-offs|metres|codes)\b/;
@@ -744,8 +745,6 @@ export const settings = {
     hairSystemColumn: "Hair system",
     costColumn: "Cost each",
     skuColumn: "SKU",
-    /** The column a retirement shows in, named aloud only: in use, it is empty. */
-    stateColumn: "Retirement",
     none: "No consumables yet.",
     /** Items no longer offered, folded beneath those in use, each list's own. */
     retiredConsumables: "Retired consumables",
@@ -815,8 +814,8 @@ export const settings = {
       none: "None",
       whole: "A whole number up to 999, or blank.",
     },
-    /** A size typed that is not a figure, or is none. */
-    wholeSize: "A whole number, 1 or more.",
+    /** A size typed that is not a figure, or not one the API takes. */
+    wholeSize: keptWhole(`A whole number from 1 to ${quantity(CONSUMABLE_BOUNDS.maxSkuSize)}.`),
     /** The cost refused, with the most the API takes. */
     costUpTo: (most: string) => keptWhole(`Enter whole rupees, up to ${most}.`),
     /** A refusal, said of the box it names (src/routes/ops/consumables.ts). */

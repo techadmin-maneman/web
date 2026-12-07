@@ -131,6 +131,13 @@ describe("tomorrow's kits", () => {
     });
   });
 
+  // A bottle part used stays where it is: the stockroom sends whole ones.
+  it("are short of what the stockroom holds less than a whole SKU of", async () => {
+    await job.opsPost("/api/consumables/solvent", { sku: "bottle", sku_size: 60, sku_cost: 3000 });
+    expect(await checkTomorrowsKits(env.DB, EVENING, alertOnce, KIT_CHECK)).toBe(1);
+    expect(told[0]).toMatch(/Gurgaon stockroom can't cover .*Solvent/);
+  });
+
   it("carries the hair system of the package a replacement was booked as, not the one the client wears", async () => {
     await env.DB.prepare(
       `INSERT INTO services (kind, tier, name, minutes, sort, updated_by, updated_at)

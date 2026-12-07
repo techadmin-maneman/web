@@ -221,6 +221,13 @@ describe("a movements file read", () => {
     ]);
   });
 
+  it("takes a delivery in whole SKUs alone", () => {
+    expect(whys(file("delivery,central,,glue,,,,5,15,,,,", "delivery,central,,glue,,,,,15,,,,"))).toEqual([
+      [2, "deliveryLoose"],
+      [3, "deliveryLoose"],
+    ]);
+  });
+
   it("adds a transfer to a kit at once, and to a stockroom only once received there", () => {
     expect(
       whys(

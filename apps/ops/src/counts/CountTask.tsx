@@ -21,6 +21,7 @@ import form from "@maneman/ui/forms.module.css";
 import { counts as copy } from "../content/counts.ts";
 import { stock } from "../content/stock.ts";
 import { useAccess } from "../lib/access.ts";
+import { notWhole } from "../lib/whole.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import { PieceScans } from "../stock/index.ts";
 import { Refusal } from "@maneman/ui/Refusal";
@@ -45,12 +46,10 @@ interface Found {
 
 const NOT_FOUND: Found = { figure: "", loose: "", labels: [] };
 
-const WHOLE = /^\d+$/;
-
 /** Whether an item is counted: a whole figure in either box, or none in a labelled item's, all of its labels scanned. */
 function counted(item: Item, found: Found): boolean {
-  const typed = [found.figure, found.loose].filter((figure) => figure !== "");
-  return (item.labelled || typed.length > 0) && typed.every((figure) => WHOLE.test(figure));
+  const typed = [found.figure, found.loose].filter((figure) => figure.trim() !== "");
+  return (item.labelled || typed.length > 0) && typed.every((figure) => notWhole(figure) === null);
 }
 
 /** What one item's line sends: its figure, and the labels scanned where the place holds it under labels. */
@@ -73,7 +72,7 @@ function stepWords(recount: boolean, items: number): { readonly note: string; re
 
 function Figure(props: { readonly label: string; readonly value: string; readonly onChange: (text: string) => void }) {
   return (
-    <Field label={props.label} className={form.field}>
+    <Field label={props.label} className={form.field} error={notWhole(props.value)}>
       {(control) => (
         <TextInput
           {...control}
@@ -194,7 +193,9 @@ function SignOff({ task, onAnswer }: { task: Task; onAnswer: (answer: Answer, sa
         <tbody>
           {loaded.value.lines.map((line) => (
             <tr key={line.consumable_code}>
-              <RowHead>{keptWhole(line.name)}</RowHead>
+              <RowHead>
+                <WholeWords text={keptWhole(line.name)} />
+              </RowHead>
               <td className={FIGURE}>{stock.held(line.held, line)}</td>
               <td className={FIGURE}>{stock.held(line.counted, line)}</td>
               <td className={FIGURE}>{line.recounted === null ? "" : stock.held(line.recounted, line)}</td>

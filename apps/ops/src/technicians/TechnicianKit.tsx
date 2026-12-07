@@ -155,7 +155,7 @@ function KitTable({
   const stateWords = (holding: Holding) => {
     const consumable = consumableOf(holding);
     const by = shortBy(shortOf(holding), holding.quantity);
-    if (by > 0) return copy.shortBy(String(by).padStart(9, "0"));
+    if (by > 0) return copy.shortBy(String(skusShort(consumable, by)).padStart(9, "0"));
     return consumable === undefined ? "" : (stateOf(kitStock, consumable, place)?.word ?? "");
   };
   const view = useTableView(held, [

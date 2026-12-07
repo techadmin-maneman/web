@@ -9,7 +9,7 @@ import { answer, json, TASKS, TASKS_READ_ON, type Answers, type OpsReply, LISTED
 import { expectNoBoxInATable } from "./no-box-in-a-table.ts";
 import { purchasing as copy } from "../../apps/ops/src/content/purchasing.ts";
 import { settings } from "../../apps/ops/src/content/settings.ts";
-import { EDITING } from "../../apps/ops/src/content/common.ts";
+import { EDITING, WHOLE_NUMBER } from "../../apps/ops/src/content/common.ts";
 
 const ORDER = {
   id: "po-1",
@@ -258,6 +258,11 @@ test("drafts an order from a supplier’s list, no box in a table, its total sho
   const quantity = draft.getByLabel(copy.draft.quantity("bottle"));
   await expect(quantity).toHaveValue("24");
   await expect(draft).toContainText(copy.draft.minimum(24, 12, "bottle", "Rs. 45"));
+  // A quantity that is not a figure is said so, and left out of the total.
+  await quantity.fill("1,000");
+  await expect(quantity).toHaveAccessibleDescription(new RegExp(`${WHOLE_NUMBER}$`));
+  await expect(draft).toContainText(copy.order.total("", null, "Rs. 0"));
+  await expect(draft.getByRole("button", { name: copy.draft.send })).toBeDisabled();
   await quantity.fill("36");
   await expect(draft).toContainText(copy.order.total("Rs. 1,620", "Rs. 291.60", "Rs. 1,911.60"));
   await draft.getByLabel(copy.draft.expected).fill("2026-10-20");

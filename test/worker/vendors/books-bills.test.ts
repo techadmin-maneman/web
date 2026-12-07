@@ -189,13 +189,14 @@ describe("a receipt in Books", () => {
       ["06AABCK1234M1Z5", "HR", false],
     ] as const) {
       await env.DB.batch([
-        env.DB.prepare("UPDATE suppliers SET gstin = ?1, country = 'IN'").bind(gstin),
+        env.DB.prepare("UPDATE suppliers SET gstin = ?1, country = 'IN', currency = 'INR'").bind(gstin),
+        env.DB.prepare("UPDATE purchase_orders SET currency = 'INR'"),
         env.DB.prepare("UPDATE po_lines SET gst_percent = 18 WHERE consumable_code = 'solvent'"),
         env.DB.prepare("UPDATE receipts SET books_bill_id = NULL, books_checked_at = NULL"),
       ]);
       const books = createStubBooks();
       await pass(books, NOW, ACCOUNTS, ours);
-      expect(books.made.bills[0]?.supply).toEqual({ source, destination: "DL" });
+      expect(books.made.bills[0]?.supply).toEqual({ gstin, source, destination: "DL" });
       expect(books.made.bills[0]?.lines.map((line) => line.tax)).toEqual([
         { percent: 0, intraState },
         { percent: 18, intraState },
@@ -210,7 +211,7 @@ describe("a receipt in Books", () => {
     const books = createStubBooks();
     await pass(books, NOW, ACCOUNTS, ours);
     expect(books.made.credits[0]).toMatchObject({
-      supply: { source: "HR", destination: "DL" },
+      supply: { gstin: "06AABCK1234M1Z5", source: "HR", destination: "DL" },
       lines: [{ unitPrice: 12_000, tax: { percent: 5, intraState: false } }],
     });
   });

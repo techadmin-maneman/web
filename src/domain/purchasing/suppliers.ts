@@ -187,7 +187,11 @@ export async function setSupplierItem(
   const known = await db.prepare("SELECT 1 FROM consumables WHERE code = ?1").bind(set.code).first();
   if (known === null) return refusal("invalid_request", ["consumable_code"]);
   const action = set.item === null ? "supplier.item_remove" : "supplier.item_set";
-  const audit = auditStatement(db, entry(written, action, set.supplierId, { consumable: set.code }), written.now);
+  const detail = {
+    consumable: set.code,
+    ...(set.item === null ? {} : { unit_price: set.item.unitPrice, gst_percent: set.item.gstPercent }),
+  };
+  const audit = auditStatement(db, entry(written, action, set.supplierId, detail), written.now);
   if (set.item === null) {
     await db.batch([
       audit,

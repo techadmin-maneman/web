@@ -144,10 +144,11 @@ const setHeld = (reading: Reading, code: string, place: string, quantity: number
   reading.held.set(`${code} ${place}`, quantity);
 };
 
-/** How many of the item's unit a row moves or counts: its SKUs, and what is loose, either left empty for none. */
+/** How many of the item's unit a row moves or counts: its SKUs, and what is loose, either left empty for none; a delivery is of whole SKUs. */
 function amountOf(stock: Stock, kind: MovementLine["kind"], item: Sku, cell: (head: Head) => string) {
   const [skus, loose] = [cell("quantity"), cell("loose")];
   if (loose !== "" && !WHOLE.test(loose)) return "loose";
+  if (kind === "delivery" && Number(loose) > 0) return "deliveryLoose";
   if (skus === "" ? loose === "" : !WHOLE.test(skus)) return "quantity";
   const amount = Number(skus) * item.sku_size + Number(loose);
   return amount < (kind === "count" ? 0 : 1) || amount > stock.max_quantity ? "quantity" : amount;

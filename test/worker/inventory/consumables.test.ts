@@ -149,6 +149,32 @@ describe("the catalogue", () => {
     expect(await refused.json()).toMatchObject({ error: { code: "invalid_request", fields: ["sku_size"] } });
     // The size it already has is no change, and its name and cost change as ever.
     expect((await post("/api/consumables/solvent", { sku_size: 250, sku_cost: 70_000 })).status).toBe(200);
+
+    await env.DB.prepare(
+      `INSERT INTO services (kind, tier, name, minutes, sort, updated_by, updated_at)
+       VALUES ('first_fit', 'essential', 'Mane Man Essential', 120, 1, 'test', '2026-09-01T00:00:00.000Z')`,
+    ).run();
+    const system = await post("/api/hair-systems", {
+      product: "essential",
+      base_width_in: 8,
+      base_length_in: 10,
+      colour: "1B",
+      grey_percent: 20,
+      density_percent: 100,
+      unit_cost: 1_200_000,
+    });
+    const { code } = await system.json<{ code: string }>();
+    const sized = await post(`/api/consumables/${code}`, { sku_size: 2 });
+    expect(await sized.json()).toMatchObject({ error: { code: "invalid_request", fields: ["sku_size"] } });
+  });
+
+  it("goes on being sold by its unit when the unit is renamed, unless it has a SKU of its own", async () => {
+    await add(TAPE);
+    await post("/api/consumables/tape_strips", { unit: "tab" });
+    expect((await listed()).consumables[0]).toMatchObject({ unit: "tab", sku: "tab" });
+    await post("/api/consumables/tape_strips", { sku: "roll", sku_size: 36 });
+    await post("/api/consumables/tape_strips", { unit: "strip" });
+    expect((await listed()).consumables[0]).toMatchObject({ unit: "strip", sku: "roll" });
   });
 
   it("renames it and changes its cost, keeping its code, with each before and after audited", async () => {

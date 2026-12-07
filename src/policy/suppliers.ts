@@ -20,10 +20,17 @@ export const SUPPLIER_BOUNDS = {
   leadTimeDays: 365,
   packSize: 10_000,
   minimumOrder: 100_000,
-  /** One unit's price, in the currency's smallest unit. */
+  /** One SKU's price, in the currency's smallest unit. */
   unitPrice: 100_000_000,
 } as const;
 
-/** Whether a supplier's invoices carry GST: one registered in India. */
-export const chargesGst = (supplier: { readonly gstin: string | null; readonly country: string }): boolean =>
-  supplier.gstin !== null && supplier.country === "IN";
+/** What says whether a supplier charges GST. */
+export interface GstStanding {
+  readonly gstin: string | null;
+  readonly country: string;
+  readonly currency: string;
+}
+
+/** Whether a supplier's invoices carry GST: one registered in India, invoicing in rupees. */
+export const chargesGst = (supplier: GstStanding): supplier is GstStanding & { readonly gstin: string } =>
+  supplier.gstin !== null && supplier.country === "IN" && supplier.currency === "INR";
