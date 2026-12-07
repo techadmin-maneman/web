@@ -25,7 +25,8 @@ import { tryOnStopped, type AlertOnce, type ResolveAlert } from "../platform/ale
 import { withinCeiling } from "../platform/ceilings.ts";
 import { enqueue } from "../platform/enqueue.ts";
 import { putCounted } from "../platform/storage-meter.ts";
-import { isSpent, takeOne, type CountedAt } from "../sign-in/rate-limit.ts";
+import { takeOne } from "../sign-in/rate-limit.ts";
+import { isOutOfTries } from "./daily-tries.ts";
 import { copyKey } from "./kept-try-ons.ts";
 import { checkCopy, checkPhoto } from "./photo.ts";
 import { startLook } from "./start-look.ts";
@@ -73,16 +74,6 @@ const COPY = { longSide: MAX_SIDE_PX, quality: 75 } as const;
 /** The start of the days a number gets one look in. */
 const windowStart = ({ now, lookDays }: Pick<WhatsappLookContext, "now" | "lookDays">): Date =>
   new Date(now.getTime() - lookDays * DAY_MS);
-
-/** What a number may have of the try-on in a day: photographs looked at, looks asked for, and looks sent. */
-const DAILY = ["tryon:form_photo:mobile", "tryon:claim:mobile", "message:result:mobile"] as const;
-
-/** Whether the number is out of tries for the day. Counts nothing. */
-export async function isOutOfTries(db: D1Database, mobileE164: string, at: CountedAt): Promise<boolean> {
-  const number = await mobileHashOf(at.settings.ipHashSalt, mobileE164);
-  const spent = await Promise.all(DAILY.map((scope) => isSpent(db, scope, number, at)));
-  return spent.includes(true);
-}
 
 /** Why a number gets no look now; null where it does. */
 export async function whyNoLook(

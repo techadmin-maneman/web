@@ -219,7 +219,7 @@ this map, or when the map names something that no longer exists.
 
 ### The try-on
 
-- **Database work** (`src/domain/try-on/`): `tryon-uploads` (a photograph's one write, claimed), `tryon`, `tryon-claims`, `start-look` (its render asked for), `whatsapp-look` (a look asked for inside WhatsApp), `client-try-ons`, `kept-try-ons`, `refused-looks` (a look WhatsApp refused, shown once in the app),
+- **Database work** (`src/domain/try-on/`): `tryon-uploads` (a photograph's one write, claimed), `tryon`, `tryon-claims`, `start-look` (its render asked for), `whatsapp-look` (a look asked for inside WhatsApp), `daily-tries` (how many a number has there in a day), `client-try-ons`, `kept-try-ons`, `refused-looks` (a look WhatsApp refused, shown once in the app),
   `photo`
 - **Rules** (`src/policy/`): `tryon-delivery`, `kept-try-ons`
 - **Data** (`src/config/`): `tryon`

@@ -12,7 +12,7 @@ import { isMessageHeldBack } from "../../policy/staging-test-records.ts";
 import type { ButtonsMessage, MessagingProvider } from "../../providers/messaging/index.ts";
 import { keepAutoReply } from "../care/after-hours.ts";
 import { FROM_APP } from "../care/chat-opened.ts";
-import { isOutOfTries } from "../try-on/whatsapp-look.ts";
+import { isOutOfTries } from "../try-on/daily-tries.ts";
 
 /**
  * What the chat is sent with the look. Null for a look asked for on the site, or where they last wrote more than a day
