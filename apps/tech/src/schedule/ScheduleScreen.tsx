@@ -315,7 +315,7 @@ export function ScheduleScreen({ date }: { readonly date: string | null }) {
       </header>
       {loaded.state === "loading" && <Loading onPaper />}
       {loaded.state === "failed" && (
-        <Failed message={copy.failed} retry={copy.retry} onRetry={retry} requestId={loaded.requestId} onPaper />
+        <Failed message={copy.failed} retry={copy.retry} onRetry={retry} requestId={loaded.requestId} />
       )}
       {shown !== undefined && (
         <>

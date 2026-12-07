@@ -17,7 +17,7 @@ import type { FitSpec, HairProfile, History, Job, ProfileRequest } from "../api.
 import { profile as copy, steps as stepsCopy, visit } from "../content.ts";
 import { todayInIndia } from "../lib/when.ts";
 import { JobFailed } from "../frame/JobFailed.tsx";
-import { Loading } from "../frame/States.tsx";
+import { ScreenLoading } from "../frame/States.tsx";
 import { put, remove } from "../store/db.ts";
 import type { Queued } from "../store/outbox.ts";
 import {
@@ -408,7 +408,7 @@ export function Profile({ id }: { id: string }) {
   const { loaded, retry, refused, finish, back } = useStep(id, "profile");
   const kept = useDraft("profile_draft", id);
 
-  if (loaded.state === "loading" || !kept.read) return <Loading />;
+  if (loaded.state === "loading" || !kept.read) return <ScreenLoading />;
   if (loaded.state === "failed") {
     return <JobFailed failed={loaded} onRetry={retry} />;
   }

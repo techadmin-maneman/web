@@ -102,7 +102,7 @@ export function LaterToday(props: {
         }
       />
       {jobs.length === 0 ? (
-        <p className={styles.none}>{copy.noMore}</p>
+        <p className={styles.none}>{props.allDone ? copy.nothingBooked : copy.noMore}</p>
       ) : (
         <ListRows className={styles.rows}>
           {jobs.map((job, index) => (

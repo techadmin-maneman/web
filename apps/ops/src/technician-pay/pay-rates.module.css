@@ -23,8 +23,13 @@
   margin-top: var(--sp-24);
 }
 
-/* Who set a grade or a rate, and when: an address that can run long. */
+.history > .ratesTitle {
+  margin-bottom: var(--sp-8);
+}
+
+/* Who set a grade or a rate, and when: an address that can run long, broken in a column wide enough to read it. */
 .setBy {
+  min-width: calc(var(--sp-8) * 12);
   color: var(--ui-text-muted);
   overflow-wrap: anywhere;
 }

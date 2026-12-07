@@ -1,5 +1,5 @@
 // A group's tick lines under a finger (packages/ui/field.module.css): on a touch screen each unruled line is a finger's
-// height, the lines touch without overlapping, and a press near a line's edge ticks that line.
+// height, each row of lines meets the row above it with no gap, and a press near a line's edge ticks that line.
 
 import type { Locator } from "@playwright/test";
 import { expect } from "../support.ts";
@@ -7,7 +7,8 @@ import { expect } from "../support.ts";
 /** The smallest touch target, packages/brand/tokens.css's --tap. */
 const TAP = 44;
 
-/** Fails where a tick line in `group` is short of a finger, overlaps another, or misses a press at its edge. */
+/** Fails where a tick line in `group` is short of a finger, stands apart from or over the row above, or misses a press at
+ * its edge. */
 export async function expectFingerLines(group: Locator): Promise<void> {
   const page = group.page();
   expect(await page.evaluate(() => matchMedia("(pointer: coarse)").matches), "a touch screen").toBe(true);
@@ -20,15 +21,11 @@ export async function expectFingerLines(group: Locator): Promise<void> {
   );
   expect(boxes.length, "tick lines").toBeGreaterThan(1);
   for (const box of boxes) expect(box.bottom - box.top, box.name).toBeGreaterThanOrEqual(TAP);
-  for (const [index, one] of boxes.entries()) {
-    for (const other of boxes.slice(index + 1)) {
-      const apart =
-        one.bottom <= other.top + 0.5 ||
-        other.bottom <= one.top + 0.5 ||
-        one.right <= other.left + 0.5 ||
-        other.right <= one.left + 0.5;
-      expect(apart, `${one.name} and ${other.name} overlap`).toBe(true);
-    }
+  for (const [index, line] of boxes.entries()) {
+    const above = boxes[index - 1];
+    // A line beside the one before it shares its row; one on a new row starts where that row ends.
+    if (above === undefined || Math.abs(line.top - above.top) < 0.5) continue;
+    expect(Math.abs(line.top - above.bottom), `${line.name} meets the row above`).toBeLessThan(0.5);
   }
   for (const [index, { name }] of boxes.entries()) {
     const line = lines.nth(index);

@@ -19,10 +19,11 @@
   --tech-retake: var(--tech-row); /* the Retake key beside Capture, the one action that is not full width */
   /* The narrowest of Call ops and WhatsApp ops side by side, "WhatsApp ops" on one line; in em, as it grows with text. */
   --tech-reach-ops: 10em;
+  --tech-count-label: 7em; /* the least a consumable's name takes beside its stepper */
 
   /* The shared parts' room, as the technician app draws them. */
   --check-row-height: var(--tech-row);
-  --day-column-hour: var(--tech-time);
+  --day-column-hour: calc(var(--sp-48) + var(--sp-4)); /* Schedule's hours, as the prototype draws them */
   /* A toast just over a job's action bar: its 64 px button and 12 px above and below, as the prototype sets it. */
   --toast-lift: calc(var(--tech-primary) + var(--sp-24) + env(safe-area-inset-bottom));
   --check-box-size: var(--tech-box);

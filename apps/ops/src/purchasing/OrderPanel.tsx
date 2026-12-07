@@ -1,6 +1,7 @@
 // One purchase order beneath the list (docs/decisions/0166-purchase-orders.md): its lines and total, and what can be
 // done with it now: approved, by a second manager where it needs one; marked sent; cancelled with why; printed.
 
+import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { plainDate } from "@maneman/web-kit/plain-date";
@@ -178,7 +179,7 @@ function LinesTable({ order, named }: { order: Order; named: (code: string) => s
       <tbody>
         {order.lines.map((line) => (
           <tr key={line.id}>
-            <RowHead>{named(line.consumable_code)}</RowHead>
+            <RowHead>{keptWhole(named(line.consumable_code))}</RowHead>
             <td className={FIGURE}>{line.quantity}</td>
             <td className={FIGURE}>{inCurrency(line.unit_price, order.currency)}</td>
             <td className={FIGURE}>{inCurrency(line.unit_price * line.quantity, order.currency)}</td>

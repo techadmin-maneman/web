@@ -6,6 +6,7 @@ import { EditableRow } from "@maneman/ui/EditableRow";
 import { DateInput, Select } from "@maneman/ui/Field";
 import { columnWidth, Table, TableScroll } from "@maneman/ui/Table";
 import { fullDate, indiaDate } from "@maneman/web-kit/dates";
+import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { rupees } from "@maneman/web-kit/money";
 import { errorText } from "@maneman/web-kit/refusal";
 import type { TechnicianPay } from "../api.ts";
@@ -172,7 +173,7 @@ export function RateHistory({ pay, gradeId }: { readonly pay: TechnicianPay; rea
                 <td>{fullDate(each.effective_from)}</td>
                 <td>{technicianPay.kinds[each.kind]}</td>
                 <td>{each.city ?? words.everyCity}</td>
-                <td>{each.amount === null ? words.none : rupees(each.amount)}</td>
+                <td>{each.amount === null ? words.none : keptWhole(rupees(each.amount))}</td>
                 <td className={styles.setBy}>{copy.history.setOn(each.set_by, fullDate(indiaDate(each.set_at)))}</td>
               </tr>
             ))}

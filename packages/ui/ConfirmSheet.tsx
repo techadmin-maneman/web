@@ -15,6 +15,16 @@ import { classes } from "./classes.ts";
 import { Sheet } from "./Sheet.tsx";
 import styles from "./confirm-sheet.module.css";
 
+type Ground =
+  | { readonly onPaper?: false; readonly safeLast?: never; readonly quietYes?: never }
+  | {
+      readonly onPaper: true;
+      /** The risky answer first and the safe one last, filled. */
+      readonly safeLast?: boolean;
+      /** The answer that cannot be taken back in the error's words on a control's quiet edge, not a red one. */
+      readonly quietYes?: boolean;
+    };
+
 export function ConfirmSheet({
   title,
   body,
@@ -32,12 +42,7 @@ export function ConfirmSheet({
   readonly no: string;
   readonly onYes: () => void;
   readonly onNo: () => void;
-  readonly onPaper?: boolean;
-  /** On paper, the risky answer first and the safe one last, filled. */
-  readonly safeLast?: boolean;
-  /** On paper, the answer that cannot be taken back in the error's words on a control's quiet edge, not a red one. */
-  readonly quietYes?: boolean;
-}) {
+} & Ground) {
   const titleId = useId();
   const safe = useRef<HTMLButtonElement>(null);
 

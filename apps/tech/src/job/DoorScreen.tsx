@@ -19,7 +19,7 @@ import type { Job } from "../api.ts";
 import { DoorCamera } from "../camera/index.ts";
 import { notHome as copy, job as jobCopy } from "../content.ts";
 import { JobFailed } from "../frame/JobFailed.tsx";
-import { Loading } from "../frame/States.tsx";
+import { ScreenLoading } from "../frame/States.tsx";
 import { callLink } from "../lib/navigate.ts";
 import { buzz } from "../lib/haptics.ts";
 import { outcomeOf, stageOf, theWait } from "../lib/progress.ts";
@@ -368,7 +368,7 @@ function AtTheDoor({ job, queued }: { job: Job; queued: readonly Queued[] }) {
 export function DoorScreen({ id }: { id: string }) {
   const waiting = useOutbox();
   const [loaded, retry] = useJob(id, signatureOf(waiting));
-  if (loaded.state === "loading") return <Loading onPaper />;
-  if (loaded.state === "failed") return <JobFailed failed={loaded} onRetry={retry} onPaper />;
+  if (loaded.state === "loading") return <ScreenLoading />;
+  if (loaded.state === "failed") return <JobFailed failed={loaded} onRetry={retry} />;
   return <AtTheDoor job={loaded.value} queued={waiting.events} />;
 }

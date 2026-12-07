@@ -513,8 +513,10 @@
 
   /* On a touch screen each unruled line is a finger's height, its words at the middle, and is pressed anywhere in it. */
   @media (pointer: coarse) {
+    /* The first line's own padding stands it off its legend, in the group's top margin's place. */
     .unruled:has(.checkLine) {
       row-gap: 0;
+      margin-top: 0;
     }
 
     .unruled .checkLine {

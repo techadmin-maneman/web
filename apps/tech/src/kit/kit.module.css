@@ -184,6 +184,12 @@
   gap: var(--sp-8);
 }
 
+/* What goes back to ops, the two alike in width: side by side, or one above the other where a label would break. */
+.handBack {
+  flex: 1 0 calc((100% - var(--sp-8)) / 2);
+  min-width: max-content;
+}
+
 .rest {
   margin-top: var(--sp-8);
 }

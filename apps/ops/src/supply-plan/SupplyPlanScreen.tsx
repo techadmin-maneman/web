@@ -3,6 +3,7 @@
 // quantity or rejected with why; and the plan drafted again from the latest forecast. Beneath, the forecast itself and
 // the events calendar it reads.
 
+import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Toast } from "@maneman/ui/Toast";
 import { Panel } from "@maneman/ui/Panel";
@@ -40,7 +41,7 @@ function LineRow({ line, kind, onOpen }: { line: Line; kind: "transfer" | "order
     <tr>
       <RowHead>
         <TextButton compact aria-label={copy.openLine(line.name)} onClick={onOpen}>
-          {line.name}
+          {keptWhole(line.name)}
         </TextButton>
         <span className={styles.why}>{copy.why(line)}</span>
       </RowHead>
@@ -135,7 +136,7 @@ function Lines({
       </ListTools>
       {opened !== undefined && (
         <FormDrawer
-          title={opened.name}
+          title={keptWhole(opened.name)}
           onClose={() => {
             setOpen(null);
           }}

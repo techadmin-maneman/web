@@ -48,18 +48,9 @@
   margin-top: var(--sp-12);
 }
 
-/* The block's last way on: as high as its words, where a finger's square would have centred them, and pressed in a
-   finger's height about them, so the block's words stand midway between its rules. */
+/* The block's last way on, as high as its words, so the block's words stand midway between its rules. */
 .block > .link:last-child {
-  position: relative;
-  min-height: 0;
   margin-top: calc(var(--sp-12) + (var(--tap) - 1lh) / 2);
-}
-
-.block > .link:last-child::after {
-  content: "";
-  position: absolute;
-  inset: min(0%, calc((100% - var(--tap)) / 2)) 0;
 }
 
 .form {
@@ -136,6 +127,11 @@ a.secondary {
 
 .card > .secondary {
   width: 100%;
+}
+
+/* Beneath a list of rows, off its last rule. */
+.card > .consents + .secondary {
+  margin-top: var(--sp-16);
 }
 
 .card > a.secondary + .secondary {

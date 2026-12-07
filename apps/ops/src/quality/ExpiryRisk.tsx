@@ -1,6 +1,7 @@
 // Value at risk on the Quality page (docs/decisions/0188-failure-rates-and-value-at-risk.md): each lot that will not
 // all be used before it expires at its place's pace, valued at its landed cost, with what to do about it.
 
+import { keptWhole } from "@maneman/web-kit/kept-whole";
 import type { Success } from "@maneman/web-kit/api";
 import { plainDate } from "@maneman/web-kit/plain-date";
 import { EmptyState } from "@maneman/ui/EmptyState";
@@ -54,7 +55,7 @@ function LotTable({ lots }: { lots: readonly Lot[] }) {
             {view.shown.map((lot) => (
               <tr key={`${lot.place_id}-${lot.lot_code}-${lot.consumable_code}`}>
                 <RowHead>{lot.place}</RowHead>
-                <td>{lot.name}</td>
+                <td>{keptWhole(lot.name)}</td>
                 <td>{lot.lot_code}</td>
                 <td>{plainDate(lot.expires_on)}</td>
                 <td className={FIGURE}>{quantity(lot.quantity)}</td>

@@ -82,6 +82,9 @@
   --nav-text-current: var(--navy-900);
   --nav-label: var(--ink-500);
   --tab-mark: var(--navy-900);
+  --tab-mark-inset: 30%;
+  /* A toast, over the tab bar, as the design sets it. */
+  --toast-lift: calc(var(--sp-72) + var(--sp-12) + env(safe-area-inset-bottom));
   /* A tab's count boxed in navy, as the bell's is. */
   --nav-count-ground: var(--navy-900);
   --nav-count-text: var(--white-000);
@@ -110,6 +113,8 @@
   --row-lead-colour: var(--ink-900);
   --row-lead-wrap: normal;
   --row-lead-align: flex-start;
+  --row-lead-width: auto;
+  --choice-rule-top: var(--hairline) solid var(--line-200);
   --row-title-text: var(--fs-16);
   --row-title-weight: var(--weight-medium);
   --row-meta-text: var(--fs-14);
@@ -175,6 +180,15 @@ dialog[open] {
 
 dialog::backdrop {
   background: transparent;
+}
+
+/* On a screen wider than the column, the page either side of the frame is as dark. */
+@media (min-width: 601px) {
+  dialog[open] {
+    --local-scrim-reach: 100vmax;
+
+    box-shadow: 0 0 0 var(--local-scrim-reach) var(--sheet-scrim);
+  }
 }
 
 /* Plex is loaded at 400, 500 and 600, so the strong words of a line are its semibold. */

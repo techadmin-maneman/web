@@ -7,6 +7,7 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { answer, empty, fails, json, type Answers, type OpsReply } from "./fixtures.ts";
+import { wordsStart } from "./words-start.ts";
 import { roles as copy } from "../../apps/ops/src/content/roles.ts";
 import { settings as settingsCopy } from "../../apps/ops/src/content/settings.ts";
 import { EDITING } from "../../apps/ops/src/content/common.ts";
@@ -172,7 +173,10 @@ test("reads each person's roles in one line, and what their roles let them see",
   await expect(lead).toContainText(copy.person.held("Night desk", "Gurgaon"));
 
   const record = await staffRecord(page, "gurgaon.lead@maneman.in");
-  await expect(record.getByRole("heading", { name: copy.person.title })).toBeVisible();
+  const title = record.getByRole("heading", { name: copy.person.title });
+  // Each role at the drawer's edge, under the heading.
+  const held = record.getByText("Night desk", { exact: true });
+  expect(await wordsStart(held)).toBe(await wordsStart(title));
   const sight = record.getByRole("region", { name: copy.sight.title });
   await expect(sight).toContainText("Gurgaon");
   await expect(sight).toContainText(copy.sight.entries.dispatch);

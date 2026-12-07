@@ -1,6 +1,7 @@
 // Operations · Counts (docs/decisions/0185-cycle-counts.md): the count tasks in the caller's places, each opened to be
 // counted, counted again or signed off; and each item's count class.
 
+import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { todayInIndia } from "@maneman/web-kit/dates";
 import { Badge, type BadgeTone } from "@maneman/ui/Badge";
@@ -66,7 +67,7 @@ function Tasks({ countTasks, opener }: { countTasks: CountTasks; opener: RowOpen
           {view.shown.map((task) => (
             <tr key={task.id}>
               <RowHead>{task.place}</RowHead>
-              <td>{whatOf(task)}</td>
+              <td>{keptWhole(whatOf(task))}</td>
               <td>
                 {task.state !== "done" && task.due_on < todayInIndia(apiNow())
                   ? copy.overdue(plainDate(task.due_on))

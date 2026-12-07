@@ -308,6 +308,9 @@
     var(--site-bar-pad-top) + var(--site-button-h) + var(--site-bar-pad-bottom)
   ); /* the phone's sticky bar */
   --bar-reserve: var(--sp-72); /* the space the home page keeps for the sticky bar */
+  --bar-drawn: calc(
+    var(--bar-h) + var(--hairline) + var(--site-safe-bottom)
+  ); /* the same with its top rule and a notched phone's inset, until its script measures it */
   --foot-bar-h: var(--site-none); /* the bar fixed at the foot, where a page shows one: the cookie bar sits above it */
   --split-min: 300px;
   --split-min-mid: 340px;
@@ -349,6 +352,7 @@
 
   /* ---- Try-on ------------------------------------------------------------ */
   --try-picture-w: var(--measure-hero-body); /* a laptop's picture beside each step, 4:3: 600 px */
+  --try-camera-line: 1.2; /* the empty picture's camera, drawn at 64 px */
   --try-column-w: var(--measure-form); /* a laptop's step beside its picture: 440 px */
   --try-look-ratio: 648 / 467; /* the look beside the photograph, as the boards draw it */
   --try-title: clamp(26px, calc(23.77px + 0.5714vw), 32px); /* a step's title: 26 on a phone, 32 on a laptop */

@@ -1,6 +1,7 @@
 // How right the forecast was, beneath it on the Supply plan (docs/decisions/0183-forecast-accuracy.md): the city's last
 // measured periods, and each item across them, the furthest off first.
 
+import { keptWhole } from "@maneman/web-kit/kept-whole";
 import type { Success } from "@maneman/web-kit/api";
 import { quantity } from "@maneman/web-kit/figures";
 import { EmptyState } from "@maneman/ui/EmptyState";
@@ -74,7 +75,7 @@ function Measured({ accuracy }: { accuracy: Accuracy }) {
           <tbody>
             {accuracy.items.map((item) => (
               <tr key={item.consumable_code}>
-                <RowHead>{item.name}</RowHead>
+                <RowHead>{keptWhole(item.name)}</RowHead>
                 <td className={FIGURE}>{quantity(item.expected)}</td>
                 <td className={FIGURE}>{quantity(item.actual)}</td>
                 <td className={FIGURE}>{percentOf(item.error_percent)}</td>

@@ -21,9 +21,11 @@
   color: var(--white-000);
 }
 
+/* The step's name in the middle of the screen, with a torch beside it or without. */
 .top {
-  display: flex;
+  display: grid;
   flex-shrink: 0;
+  grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr);
   gap: var(--sp-8);
   align-items: center;
   padding: var(--sp-4) var(--sp-16);
@@ -36,8 +38,6 @@
 }
 
 .titles {
-  flex: 1;
-  min-width: 0;
   text-align: center;
 }
 
@@ -58,7 +58,7 @@
 }
 
 .torch {
-  flex-shrink: 0;
+  justify-self: end;
 }
 
 .compareBar {

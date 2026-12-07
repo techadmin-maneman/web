@@ -180,13 +180,16 @@
     display: none;
   }
 
-  /* The search and the person signed in at the top right, on the title's line. */
+  /* The search and the person signed in at the top right, on the title's line; the search keeps its place while who is
+     signed in is read. */
   .phoneTools {
     position: absolute;
     top: var(--sp-16);
     right: var(--sp-16);
     display: flex;
+    justify-content: space-between;
     gap: var(--sp-8);
+    min-width: calc(var(--tap) * 2 + var(--sp-8));
   }
 
   /* The title's line keeps clear of them; the tabs and lines beneath it take the head's whole width. */

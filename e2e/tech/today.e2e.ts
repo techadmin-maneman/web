@@ -154,7 +154,7 @@ test("says there are no jobs when the day is empty", async ({ page }) => {
   await fakeTech(page, true);
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1, name: techCopy.today.noJobs })).toBeVisible();
-  await expect(page.getByText(techCopy.today.noMore)).toBeVisible();
+  await expect(page.getByText(techCopy.today.nothingBooked, { exact: true })).toBeVisible();
   expect(await axeViolations(page)).toEqual([]);
 });
 

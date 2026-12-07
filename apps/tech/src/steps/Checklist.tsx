@@ -15,7 +15,7 @@ import type { EventBody, Job } from "../api.ts";
 import { clientRecord, oneVisit, steps as copy, visit } from "../content.ts";
 import { fitsNothingToday } from "../lib/progress.ts";
 import { JobFailed } from "../frame/JobFailed.tsx";
-import { Loading } from "../frame/States.tsx";
+import { ScreenLoading } from "../frame/States.tsx";
 import { put, remove } from "../store/db.ts";
 import { taskFor } from "../visit/index.ts";
 import { TaskGuide } from "./TaskGuide.tsx";
@@ -131,7 +131,7 @@ export function Checklist({ id }: { id: string }) {
   const { loaded, retry, refused, queued, finish, back } = useStep(id, "checklist");
   const kept = useDraft("checklist_draft", id);
 
-  if (loaded.state === "loading" || !kept.read) return <Loading />;
+  if (loaded.state === "loading" || !kept.read) return <ScreenLoading />;
   if (loaded.state === "failed") {
     return <JobFailed failed={loaded} onRetry={retry} />;
   }

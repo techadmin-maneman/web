@@ -51,6 +51,8 @@ export interface CityChoice {
   readonly city: string | null;
   /** The cities the person's roles reach, in the console's order, once the API has said. */
   readonly cities: readonly string[];
+  /** Whether the API has yet to say which. */
+  readonly reading: boolean;
   /** Whether the person may look at every city at once: their roles reach everywhere, or more than one city. */
   readonly everyCity: boolean;
   readonly choose: (city: string | null) => void;
@@ -71,6 +73,7 @@ export function useCity(): CityChoice {
   return {
     city: only ?? (stands ? kept.city : null),
     cities,
+    reading: loaded.state === "loading",
     everyCity,
     choose: (city) => {
       if (who === null) return;

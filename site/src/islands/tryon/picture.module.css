@@ -34,6 +34,13 @@
   color: var(--stone);
 }
 
+/* Its camera at the board's size and line, larger than the icon set's. */
+.empty > svg {
+  width: var(--sp-64);
+  height: var(--sp-64);
+  stroke-width: var(--try-camera-line);
+}
+
 @media (min-width: 761px) {
   .picture {
     display: flex;

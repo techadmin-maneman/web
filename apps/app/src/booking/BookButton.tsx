@@ -61,7 +61,7 @@ function WithOps(props: {
   return (
     <>
       {props.quiet ? (
-        <TextButton tone="brass" className={props.className} onClick={onClick}>
+        <TextButton tone="brass" tight className={props.className} onClick={onClick}>
           {props.label}
         </TextButton>
       ) : (
@@ -133,7 +133,7 @@ export function BookButton({
   // A sheet already open stays open when the connection drops, with its hold and any payment under way.
   if (offline && !open) {
     return quiet ? (
-      <TextButton tone="brass" className={className} disabled>
+      <TextButton tone="brass" tight className={className} disabled>
         {label}
       </TextButton>
     ) : (
@@ -153,7 +153,7 @@ export function BookButton({
   return (
     <>
       {quiet ? (
-        <TextButton tone="brass" className={className} onClick={onClick}>
+        <TextButton tone="brass" tight className={className} onClick={onClick}>
           {label}
         </TextButton>
       ) : (

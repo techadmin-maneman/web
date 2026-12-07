@@ -14,7 +14,7 @@ import { oneVisit, options, signOff, steps as copy, visit } from "../content.ts"
 import { GoingAheadRows, Result, Summary } from "./OutcomeParts.tsx";
 import { choiceOf, done, type ClientChoice } from "../lib/progress.ts";
 import { JobFailed } from "../frame/JobFailed.tsx";
-import { Loading } from "../frame/States.tsx";
+import { ScreenLoading } from "../frame/States.tsx";
 import { put } from "../store/db.ts";
 import type { Queued } from "../store/outbox.ts";
 import { DiscountCode } from "./DiscountCode.tsx";
@@ -398,7 +398,7 @@ export function Outcome({ id }: { id: string }) {
   const { loaded, retry, refused, queued, finish, back } = useStep(id, "outcome");
   const kept = useDraft("options_draft", id);
 
-  if (loaded.state === "loading" || !kept.read) return <Loading />;
+  if (loaded.state === "loading" || !kept.read) return <ScreenLoading />;
   if (loaded.state === "failed") {
     return <JobFailed failed={loaded} onRetry={retry} />;
   }

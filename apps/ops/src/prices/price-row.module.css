@@ -46,11 +46,19 @@
 .line {
   display: flex;
   grid-column: 2;
-  flex-wrap: wrap;
   align-items: center;
   gap: var(--sp-12);
   font-size: var(--fs-14);
   color: var(--ui-text-muted);
+}
+
+/* Its words run on where they must, Withdraw staying at their right. */
+.line > span {
+  min-width: 0;
+}
+
+.line > button {
+  flex: none;
 }
 
 /* On a page, beneath the price at its row's end. */

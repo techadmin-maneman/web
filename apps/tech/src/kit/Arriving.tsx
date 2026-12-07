@@ -99,7 +99,7 @@ function Scanner({ onScan }: { readonly onScan: (label: string) => void }) {
               />
             )}
           </Field>
-          <Button variant="outline" size="small" disabled={labelOf(typed) === ""} onClick={add}>
+          <Button variant="outline" size="action" disabled={labelOf(typed) === ""} onClick={add}>
             {copy.scan.add}
           </Button>
         </div>

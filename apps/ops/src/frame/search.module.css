@@ -1,4 +1,9 @@
-/* The search on a phone's sheet (./Search.tsx): the box across the sheet's width. */
+/* The search on a phone (./Search.tsx): its button on the page's head, then the sheet's box across the sheet's width. */
+
+.field {
+  border-radius: var(--ui-radius-box);
+  background: var(--surface);
+}
 
 .sheet {
   --search-width: 100%;

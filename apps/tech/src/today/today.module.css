@@ -128,9 +128,11 @@
   margin-top: var(--sp-16);
 }
 
+/* Navigate gives up its padding before the row runs past the gutter, at 360 px with larger text. */
 .navigate {
   flex: 1;
   gap: var(--sp-8);
+  padding-inline: var(--sp-8);
 }
 
 /* Message and Call: icons alone, as wide as they are tall. */

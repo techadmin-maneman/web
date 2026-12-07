@@ -21,7 +21,7 @@ import { routeOf, usePath, type Route } from "./route.ts";
 import { SessionContext, useOnline, type Session } from "./session.ts";
 import { ErrorBoundary } from "./frame/ErrorBoundary.tsx";
 import { drawnLight, hasTabs, Tabs } from "./frame/Tabs.tsx";
-import { Loading } from "./frame/States.tsx";
+import { Loading, ScreenLoading } from "./frame/States.tsx";
 import { TodayScreen } from "./today/TodayScreen.tsx";
 import { WaitingScreen } from "./waiting/WaitingScreen.tsx";
 import styles from "./app.module.css";
@@ -155,14 +155,14 @@ function SignedIn({ session, path }: { session: Session; path: string }) {
           <>
             <div className={drawnLight(route.page) ? classes(styles.tabbed, light.ground) : styles.tabbed}>
               <ErrorBoundary key={path}>
-                <Suspense fallback={<Loading />}>{pageFor(route)}</Suspense>
+                <Suspense fallback={<ScreenLoading />}>{pageFor(route)}</Suspense>
               </ErrorBoundary>
             </div>
             <Tabs page={route.page} />
           </>
         ) : (
           <ErrorBoundary key={path}>
-            <Suspense fallback={<Loading />}>{pageFor(route)}</Suspense>
+            <Suspense fallback={<ScreenLoading />}>{pageFor(route)}</Suspense>
           </ErrorBoundary>
         )}
       </OutboxContext>

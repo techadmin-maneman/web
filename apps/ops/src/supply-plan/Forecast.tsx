@@ -1,6 +1,7 @@
 // The forecast on the Supply plan (docs/decisions/0182-the-events-calendar.md): one city at a time, each item's expected
 // use in each period of the latest run, with its high case; and beneath, how right the forecasts before it were.
 
+import { keptWhole } from "@maneman/web-kit/kept-whole";
 import type { Success } from "@maneman/web-kit/api";
 import { plainDate } from "@maneman/web-kit/plain-date";
 import { addDays, dayMonth, todayInIndia } from "@maneman/web-kit/dates";
@@ -67,7 +68,7 @@ function Periods({ forecast, city }: { forecast: Forecast; city: string }) {
           <tbody>
             {[...items].map(([code, item]) => (
               <tr key={code}>
-                <RowHead>{item.name}</RowHead>
+                <RowHead>{keptWhole(item.name)}</RowHead>
                 {periods.map((period) => {
                   const line = item.periods.get(period);
                   return (

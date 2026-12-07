@@ -6,10 +6,12 @@ import { FormDrawer } from "@maneman/ui/FormDrawer";
 import { Toast } from "@maneman/ui/Toast";
 import type { Success } from "@maneman/web-kit/api";
 import { Button } from "@maneman/ui/Button";
+import { classes } from "@maneman/ui/classes";
 import { Field, TextInput } from "@maneman/ui/Field";
 import { Note } from "@maneman/ui/Note";
 import { columnWidth, FIGURE, Table } from "@maneman/ui/Table";
 import { useLoad } from "@maneman/ui/useLoad";
+import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { errorText, type Failure } from "@maneman/web-kit/refusal";
 import { useCallback, useState } from "react";
 import type { paths } from "../api-schema.ts";
@@ -23,6 +25,7 @@ import { Refusal } from "@maneman/ui/Refusal";
 import { RowHead } from "@maneman/ui/RowHead";
 import { FormActions } from "@maneman/ui/FormActions";
 import { countsApi } from "./counts-api.ts";
+import styles from "./counts.module.css";
 import { WholeWords } from "@maneman/ui/WholeWords";
 
 type Task = Success<paths["/api/count-tasks/{id}"]["get"]>;
@@ -120,7 +123,7 @@ function SignOff({ task, onAnswer }: { task: Task; onAnswer: (answer: Answer, sa
   if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
   return (
     <div className={form.group}>
-      <Table controls>
+      <Table>
         <thead>
           <tr>
             {copy.differencesColumns.map((column, at) => (
@@ -133,7 +136,7 @@ function SignOff({ task, onAnswer }: { task: Task; onAnswer: (answer: Answer, sa
         <tbody>
           {loaded.value.lines.map((line) => (
             <tr key={line.consumable_code}>
-              <RowHead>{line.name}</RowHead>
+              <RowHead>{keptWhole(line.name)}</RowHead>
               <td className={FIGURE}>{stock.held(line.held, line.unit)}</td>
               <td className={FIGURE}>{stock.held(line.counted, line.unit)}</td>
               <td className={FIGURE}>{line.recounted === null ? "" : stock.held(line.recounted, line.unit)}</td>
@@ -145,17 +148,16 @@ function SignOff({ task, onAnswer }: { task: Task; onAnswer: (answer: Answer, sa
         (line) =>
           (line.missing_labels.length > 0 || line.unknown_labels.length > 0) && (
             <Note key={line.consumable_code}>
-              {line.name}:{" "}
+              {keptWhole(line.name)}:{" "}
               {line.missing_labels.length > 0 && <WholeWords text={copy.notScanned(line.missing_labels)} />}{" "}
               {line.unknown_labels.length > 0 && <WholeWords text={copy.notHeld(line.unknown_labels)} />}
             </Note>
           ),
       )}
-      <Field label={copy.why} className={form.field}>
+      <Field label={copy.why} className={classes(form.field, styles.why)}>
         {(control) => (
           <TextInput
             {...control}
-            width="figure"
             maxLength={200}
             value={note}
             onChange={(event) => {
@@ -242,7 +244,7 @@ export function CountTaskPanel({
           (item) =>
             item.unknown_labels.length > 0 && (
               <Note key={item.consumable_code}>
-                {item.name}: <WholeWords text={copy.notHeld(item.unknown_labels)} />
+                {keptWhole(item.name)}: <WholeWords text={copy.notHeld(item.unknown_labels)} />
               </Note>
             ),
         )}

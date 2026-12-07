@@ -9,4 +9,9 @@
     line-height: var(--lh-160);
     color: var(--ui-text-muted);
   }
+
+  /* Over a table, as far from its head as from what stands over it. */
+  .note:has(+ [data-table]) {
+    margin-bottom: var(--sp-8);
+  }
 }

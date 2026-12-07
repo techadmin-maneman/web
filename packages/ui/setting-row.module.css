@@ -7,7 +7,7 @@
 
 @layer ui {
   .row {
-    padding: var(--sp-12) var(--sp-20);
+    padding: var(--sp-12) var(--row-inset);
     border-bottom: var(--hairline) solid var(--ui-line);
   }
 

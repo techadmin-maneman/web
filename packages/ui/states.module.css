@@ -47,12 +47,13 @@
   }
 }
 
-/* A console panel waiting for its data, and one whose data did not come, at a panel's padding. */
+/* A console panel waiting for its data, and one whose data did not come, at a panel's padding; in a drawer, at the edge
+   the drawer sets its body in from (./drawer.module.css). */
 .panel {
-  padding: var(--sp-24);
+  padding: var(--sp-24) var(--state-inset);
 }
 
 .panelFailed {
-  padding: var(--sp-24);
+  padding: var(--sp-24) var(--state-inset);
   font-size: var(--fs-15);
 }

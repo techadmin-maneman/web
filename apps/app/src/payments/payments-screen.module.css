@@ -81,6 +81,14 @@
   margin-top: var(--sp-8);
 }
 
+/* The row is the link; its way to pay reads as Home's does. */
+.payNow {
+  display: block;
+  min-height: 0;
+  margin-top: var(--sp-8);
+  font-size: var(--fs-14);
+}
+
 .money {
   flex-shrink: 0;
   text-align: right;

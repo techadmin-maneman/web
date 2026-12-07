@@ -1,6 +1,7 @@
 // Operations · Quality (docs/decisions/0187-recalls.md, 0188-failure-rates-and-value-at-risk.md): every recall, each
 // opened to where its lot is and who wears it, and a lot recalled with why; failure rates; and the value at risk.
 
+import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Toast } from "@maneman/ui/Toast";
 import { indiaDate } from "@maneman/web-kit/dates";
@@ -62,7 +63,7 @@ function Recalls({ quality, opener, onOpen }: { quality: Quality; opener: RowOpe
           label={copy.title}
           row={(recall) => ({
             key: recall.id,
-            title: `${copy.number(recall.number)} · ${recall.name}`,
+            title: keptWhole(`${copy.number(recall.number)} · ${recall.name}`),
             meta: `${recall.lot_code} · ${plainDate(indiaDate(recall.raised_at))}`,
             end: standingOf(recall),
             endTone: recall.closed_at === null ? "attention" : "muted",
@@ -99,7 +100,7 @@ function Recalls({ quality, opener, onOpen }: { quality: Quality; opener: RowOpe
                   {copy.number(recall.number)}
                 </TextButton>
               </RowHead>
-              <td>{recall.name}</td>
+              <td>{keptWhole(recall.name)}</td>
               <td>{recall.lot_code}</td>
               <td>{plainDate(indiaDate(recall.raised_at))}</td>
               <td>

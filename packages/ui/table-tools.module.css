@@ -34,4 +34,12 @@
     font-size: var(--fs-14);
     color: var(--ui-text-muted);
   }
+
+  /* Over a phone's cards, in from the edge as they are: none of its own in a drawer. */
+  @media (max-width: 600px) {
+    .bar,
+    .end {
+      margin-inline: var(--row-inset);
+    }
+  }
 }

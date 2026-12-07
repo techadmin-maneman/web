@@ -3,6 +3,7 @@
 // left can send it back before it arrives. A hair system's pieces that arrived are scanned, and those not scanned
 // went missing on the way (docs/decisions/0162-scanning-labels.md).
 
+import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Panel } from "@maneman/ui/Panel";
 import { CancelButton } from "@maneman/ui/CancelButton";
@@ -119,7 +120,7 @@ function TransferRow(props: { stock: Stock; transfer: Transfer; onReceive: () =>
   const to = placeName(stock, transfer.to);
   return (
     <tr>
-      <RowHead>{what}</RowHead>
+      <RowHead>{keptWhole(what)}</RowHead>
       <td className={FIGURE}>
         {transfer.quantity} {unit}
       </td>

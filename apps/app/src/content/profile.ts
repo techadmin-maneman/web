@@ -4,6 +4,9 @@ import { CLIENT_WORDS } from "@maneman/web-kit/client-words";
 import { timeOfDay, UNBROKEN } from "@rules/lib/time-range.ts";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 
+/** What ops typed, ended as a sentence is. */
+const ended = (typed: string): string => (/[.!?]$/.test(typed) ? typed : `${typed}.`);
+
 /** What every visit's photographs are. */
 export const VISIT_PHOTOS =
   "Photos at every visit: five angles, for your record. Only you and your technician see them.";
@@ -152,7 +155,7 @@ export const profile = {
     // What ops decided about the last change, for 30 days after. The reason is ops' own words.
     confirmed: (number: string, date: string) => keptWhole(`Your number was changed to ${number} on ${date}.`),
     rejected: (number: string, date: string) => keptWhole(`On ${date} we didn’t change your number to ${number}.`),
-    why: (reason: string) => keptWhole(`Our reason: ${reason}`),
+    why: (reason: string) => keptWhole(`Our reason: ${ended(reason)}`),
   },
   // Where the client is signed in (docs/decisions/0029-sessions.md).
   sessions: {
@@ -233,7 +236,7 @@ export const profile = {
     failed: "Couldn’t send your request. Try again.",
     // A request ops rejected, shown for 30 days with their reason, which is their own words.
     rejected: (date: string) => keptWhole(`On ${date} we didn’t delete your account.`),
-    why: (reason: string) => keptWhole(`Our reason: ${reason}`),
+    why: (reason: string) => keptWhole(`Our reason: ${ended(reason)}`),
     disagree: "Message us if you disagree, or ask again.",
   },
   // Signing out ends the session on this device.

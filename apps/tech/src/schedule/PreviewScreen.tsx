@@ -29,13 +29,7 @@ export function PreviewScreen({ date, id }: { readonly date: string; readonly id
         {loaded.state === "loading" ? (
           <Loading onPaper />
         ) : (
-          <Failed
-            message={schedule.failed}
-            retry={schedule.retry}
-            onRetry={retry}
-            requestId={loaded.requestId}
-            onPaper
-          />
+          <Failed message={schedule.failed} retry={schedule.retry} onRetry={retry} requestId={loaded.requestId} />
         )}
       </CardFrame>
     );

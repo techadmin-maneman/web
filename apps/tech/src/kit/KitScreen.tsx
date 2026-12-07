@@ -173,6 +173,7 @@ function ReturnToOps(props: { readonly kit: Kit; readonly offline: boolean; read
           <Button
             variant="outline"
             size="action"
+            className={styles.handBack}
             busy={busy}
             disabled={offline}
             onClick={() => void hand({ pieces: kit.returned.map((piece) => piece.piece_code), expired: false })}
@@ -184,6 +185,7 @@ function ReturnToOps(props: { readonly kit: Kit; readonly offline: boolean; read
           <Button
             variant="outline"
             size="action"
+            className={styles.handBack}
             busy={busy}
             disabled={offline}
             onClick={() => void hand({ pieces: [], expired: true })}
@@ -232,7 +234,7 @@ export function KitScreen() {
       </header>
       {kit === null && loaded.state === "loading" && <Loading onPaper />}
       {kit === null && loaded.state === "failed" && (
-        <Failed message={copy.failed} retry={copy.retry} onRetry={retry} requestId={loaded.requestId} onPaper />
+        <Failed message={copy.failed} retry={copy.retry} onRetry={retry} requestId={loaded.requestId} />
       )}
       {kit !== null && (
         <>
@@ -255,7 +257,7 @@ export function KitScreen() {
           <InKit kit={kit} />
         </>
       )}
-      {askOps && <ReachOps className={styles.reach} onPaper />}
+      {askOps && <ReachOps className={styles.reach} />}
     </main>
   );
 }

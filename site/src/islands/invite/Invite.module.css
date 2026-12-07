@@ -330,6 +330,11 @@
   font-size: var(--fs-16);
 }
 
+/* The number whole, its words after it running on to the next line where they must. */
+.number {
+  white-space: nowrap;
+}
+
 .confirmed {
   font-size: var(--fs-14);
   color: var(--site-text-muted);

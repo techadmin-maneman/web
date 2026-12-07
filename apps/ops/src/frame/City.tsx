@@ -1,10 +1,12 @@
 // The city the console is narrowed to (../lib/city.ts): a picker in the header at a desk, and on a phone a row of
 // chips under Today's and Dispatch's titles and on More. Each offers every city, then each city the person's roles
-// reach; a person with one city is offered it alone.
+// reach; a person with one city is offered it alone. Until the cities are read its room is held, so nothing about it
+// moves as they come.
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Popover, PopoverChoice } from "@maneman/ui/Popover";
 import { ToggleButton } from "@maneman/ui/ToggleButton";
+import { classes } from "@maneman/ui/classes";
 import { shell, tables } from "../content.ts";
 import { useCity } from "../lib/city.ts";
 import styles from "./city.module.css";
@@ -14,7 +16,8 @@ const choicesOf = (cities: readonly string[], everyCity: boolean): readonly (str
   !everyCity && cities.length === 1 ? cities : [null, ...cities];
 
 export function CityPicker({ className }: { readonly className?: string }) {
-  const { city, cities, everyCity, choose } = useCity();
+  const { city, cities, reading, everyCity, choose } = useCity();
+  if (reading) return <div className={className} />;
   if (cities.length === 0) return null;
   const shown = city ?? tables.allCities;
   return (
@@ -44,7 +47,13 @@ export function CityPicker({ className }: { readonly className?: string }) {
 }
 
 export function CityChips({ className }: { readonly className?: string }) {
-  const { city, cities, everyCity, choose } = useCity();
+  const { city, cities, reading, everyCity, choose } = useCity();
+  if (reading)
+    return (
+      <div className={className}>
+        <div className={classes(styles.chips, styles.reading)} />
+      </div>
+    );
   if (cities.length === 0) return null;
   return (
     <div className={className} role="radiogroup" aria-label={shell.city.name}>

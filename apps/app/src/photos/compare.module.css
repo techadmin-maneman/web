@@ -61,13 +61,14 @@
    its edge, so an angle's ring is drawn inside it. */
 .angles {
   display: flex;
-  gap: var(--sp-8);
+  gap: calc(var(--sp-4) + var(--sp-2));
   overflow-x: auto;
   scrollbar-width: none;
 }
 
 .angle {
   flex: none;
+  font-size: var(--fs-14);
 }
 
 .angle:focus-visible {

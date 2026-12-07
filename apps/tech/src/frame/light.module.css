@@ -71,6 +71,7 @@
   padding: calc(var(--sp-8) + var(--sp-2)) var(--sp-16);
   background: var(--error);
   color: var(--white-000);
+  font-family: var(--font-plex);
   font-size: var(--fs-14);
   line-height: var(--lh-145);
 }

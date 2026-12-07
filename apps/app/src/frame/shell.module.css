@@ -114,6 +114,11 @@
   background: var(--white-000);
 }
 
+/* A page with no tabs: a toast, drawn outside the page (@maneman/ui/Toast), a little higher, over the page's action. */
+:root:has(.noTabs) {
+  --toast-lift: calc(2 * var(--sp-48) + env(safe-area-inset-bottom));
+}
+
 .noTabs .footer {
   padding-bottom: calc(var(--sp-12) + env(safe-area-inset-bottom));
 }

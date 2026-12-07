@@ -175,13 +175,15 @@ export const purchasing = {
     line: (date: string, invoice: string | null) => keptWhole(invoice === null ? date : `${date} · ${invoice}`),
     /** "Solvent: 24 accepted, 2 damaged · Rs. 55 landed" */
     item: (line: { name: string; received: number; damaged: number; failed: number; landed: string }) =>
-      [
-        `${line.name}: ${String(line.received)} accepted`,
-        line.damaged > 0 ? `${String(line.damaged)} damaged` : null,
-        line.failed > 0 ? `${String(line.failed)} failed check` : null,
-      ]
-        .filter((part) => part !== null)
-        .join(", ") + ` · ${line.landed} landed`,
+      keptWhole(
+        [
+          `${line.name}: ${String(line.received)} accepted`,
+          line.damaged > 0 ? `${String(line.damaged)} damaged` : null,
+          line.failed > 0 ? `${String(line.failed)} failed check` : null,
+        ]
+          .filter((part) => part !== null)
+          .join(", ") + ` · ${line.landed} landed`,
+      ),
   },
   claims: {
     title: "Claims",

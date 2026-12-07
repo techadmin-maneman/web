@@ -59,7 +59,7 @@ function ContactSheet({ city, onClose }: { readonly city: string | null; readonl
         <h2 className={styles.contactTitle} id={titleId}>
           {city === null ? copy.contact : copy.contactTitle(city)}
         </h2>
-        <ReachOps onPaper named />
+        <ReachOps named />
       </SheetPanel>
     </Sheet>
   );

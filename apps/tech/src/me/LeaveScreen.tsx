@@ -171,7 +171,7 @@ function Ask(props: {
 
 /** An ask's days: "6 Nov" for one, "20 to 22 Nov" for more, both months where they differ. */
 function daysOf(from: string, to: string): string {
-  return from === to ? dayMonth(from) : copy.days(...spanEnds(from, to));
+  return from === to ? sayNow(dayMonth(from)) : copy.days(...spanEnds(from, to));
 }
 
 const TONES: Readonly<Record<LeaveRequests["requests"][number]["state"], string | undefined>> = {
@@ -214,7 +214,6 @@ export function LeaveScreen() {
               retry();
             }}
             requestId={loaded.requestId}
-            onPaper
           />
         )}
         {asks !== null &&

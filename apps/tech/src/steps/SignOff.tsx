@@ -14,7 +14,7 @@ import { useEffect, useId, useState } from "react";
 import type { Job } from "../api.ts";
 import { signOff as copy, visit } from "../content.ts";
 import { JobFailed } from "../frame/JobFailed.tsx";
-import { Loading } from "../frame/States.tsx";
+import { ScreenLoading } from "../frame/States.tsx";
 import { stamp } from "../lib/when.ts";
 import { go, stepPath } from "../route.ts";
 import { queue, replay, type Queued } from "../store/outbox.ts";
@@ -168,7 +168,7 @@ function Signing({
 
 export function SignOff({ id }: { id: string }) {
   const { loaded, retry, readAgain, queued, back } = useStep(id, "sign_off");
-  if (loaded.state === "loading") return <Loading />;
+  if (loaded.state === "loading") return <ScreenLoading />;
   if (loaded.state === "failed") return <JobFailed failed={loaded} onRetry={retry} />;
   return <Signing job={loaded.value} queued={queued} readAgain={readAgain} back={back} />;
 }

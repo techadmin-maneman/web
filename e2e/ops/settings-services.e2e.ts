@@ -10,6 +10,7 @@ import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { fails, json, PACKAGES, PRICE_ROWS, SERVICES } from "./fixtures.ts";
 import { open, posted } from "./settings-fixtures.ts";
+import { wordsStart } from "./words-start.ts";
 import { settings as settingsCopy } from "../../apps/ops/src/content/settings.ts";
 import { packagesCopy } from "../../apps/ops/src/content/packages.ts";
 import { EDITING } from "../../apps/ops/src/content/common.ts";
@@ -24,14 +25,6 @@ const shown = (scope: Locator, label: string) => change(scope, label).locator(".
 const dialogBox = (page: Page, label: string) => page.getByRole("dialog").getByLabel(label, { exact: true });
 
 const panel = (page: Page, name: string) => page.getByRole("region", { name, exact: true });
-
-/** Where an element's own words start across the page, its padding aside. */
-const wordsStart = (at: Locator) =>
-  at.evaluate((element) => {
-    const words = document.createRange();
-    words.selectNodeContents(element);
-    return Math.round(words.getBoundingClientRect().left);
-  });
 
 test.describe("the consultation and the late fees", () => {
   test("lists the consultation's name, length and price, and each late fee, and no other kind", async ({ page }) => {

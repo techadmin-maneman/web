@@ -1,7 +1,7 @@
 /* What ./JobScreen.tsx draws above the job: a change ops made under the phone, and where the job stands. */
 
 .changed {
-  margin: var(--sp-20) var(--screen-gutter) 0;
+  margin: var(--sp-20) var(--screen-gutter);
   width: auto;
 }
 
