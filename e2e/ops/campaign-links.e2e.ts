@@ -5,7 +5,7 @@
 
 import type { Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
-import { answer, empty, json, type Answers, type OpsReply } from "./fixtures.ts";
+import { answer, empty, fails, json, type Answers, type OpsReply } from "./fixtures.ts";
 import { campaignLinks as copy } from "../../apps/ops/src/content/campaign-links.ts";
 import { deleting } from "../../packages/ui/words.ts";
 
@@ -177,4 +177,20 @@ test("asks before deleting a link whose visits brought no one, saying they stay"
     .click();
 
   await expect(record(page)).toContainText(copy.deletingWithVisits("Tried once", 4));
+});
+
+// It was told to a screen reader alone: the form named a box for it that it does not draw.
+test("says a society's costs were refused", async ({ page }) => {
+  await open(
+    page,
+    { width: 390, height: 844 },
+    { "POST /api/campaign-links": fails(400, "invalid_request", ["costs.0.amount"]) },
+  );
+  await page.getByRole("button", { name: copy.newSociety }).click();
+  const form = page.getByRole("dialog");
+  await form.getByLabel(copy.society.name, { exact: true }).fill("Green Valley Towers");
+  await form.getByLabel(copy.society.pincode).fill("122002");
+  await form.getByLabel(copy.society.stall).fill("999999999");
+  await form.getByRole("button", { name: copy.make }).click();
+  await expect(form.getByText(copy.errors.amount)).toBeInViewport();
 });

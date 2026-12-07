@@ -22,6 +22,7 @@ import { skusOf } from "@maneman/web-kit/figures";
 import { supplyPlan as copy } from "../content/supply-plan.ts";
 import { PageActions, useHeaderSub } from "../frame/PageHead.tsx";
 import { useAccess } from "../lib/access.ts";
+import { useSaid } from "../lib/said.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import { LineState, PlanLineSteps, type Answer, type Line, type Plan } from "./PlanLine.tsx";
 import { Planning } from "./Planning.tsx";
@@ -158,7 +159,7 @@ function Lines({
 export function SupplyPlanScreen() {
   const [loaded, retry] = useLoad(loadPlan);
   const [plan, setPlan] = useState<Plan | null>(null);
-  const [said, setSaid] = useState<string | null>(null);
+  const [said, say] = useSaid();
   const [failure, setFailure] = useState<Failure | null>(null);
   const access = useAccess();
   const current = plan ?? (loaded.state === "loaded" ? loaded.value : null);
@@ -167,7 +168,7 @@ export function SupplyPlanScreen() {
   const answered = (answer: Answer, words: string) => {
     if (answer.ok) {
       setPlan(answer.body);
-      setSaid(words);
+      say(words);
       setFailure(null);
     } else setFailure({ code: answer.code, fields: answer.fields });
   };
@@ -192,7 +193,7 @@ export function SupplyPlanScreen() {
           )}
           <Lines lines={current.lines} kind="transfer" onAnswer={answered} />
           <Lines lines={current.lines} kind="order" onAnswer={answered} />
-          {said !== null && <Toast>{said}</Toast>}
+          {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
           {failure !== null && <Refusal className={form.error} said={errorText(copy.errors, failure)} />}
           {access.mayCall("POST /api/supply-plan/draft") && (
             <PageActions>

@@ -16,6 +16,7 @@ import { useState } from "react";
 import { purchasing as copy } from "../content/purchasing.ts";
 import form from "@maneman/ui/forms.module.css";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
+import { useSaid } from "../lib/said.ts";
 import { ClaimSteps, type ClaimAnswer } from "./ClaimSteps.tsx";
 import { ReturnedPieces } from "./ReturnedPieces.tsx";
 import type { Claim, SupplierClaims, Orders } from "./types.ts";
@@ -119,14 +120,14 @@ export function Claims({ orders }: { orders: Orders }) {
   const [loaded, retry] = useLoad(loadClaims);
   const [claims, setClaims] = useState<SupplierClaims | null>(null);
   const [open, setOpen] = useState<string | null>(null);
-  const [said, setSaid] = useState<string | null>(null);
+  const [said, say] = useSaid();
   const [failure, setFailure] = useState<Failure | null>(null);
   const current = claims ?? (loaded.state === "loaded" ? loaded.value : null);
   const supplierOf = (id: string) => orders.suppliers.find((each) => each.id === id)?.name ?? id;
   const answered = (answer: ClaimAnswer, words: string) => {
     if (answer.ok) {
       setClaims(answer.body);
-      setSaid(words);
+      say(words);
       setFailure(null);
     } else setFailure({ code: answer.code, fields: answer.fields });
   };
@@ -137,7 +138,7 @@ export function Claims({ orders }: { orders: Orders }) {
   // Each drawn only while it holds something, as the redesign's Purchasing draws neither empty.
   return (
     <>
-      {said !== null && <Toast>{said}</Toast>}
+      {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
       {current.claims.length > 0 && (
         <Panel titleId="claims" title={copy.claims.title}>
           <ClaimsTable claims={current} supplierOf={supplierOf} onOpen={setOpen} />

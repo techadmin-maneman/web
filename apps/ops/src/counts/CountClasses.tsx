@@ -4,6 +4,7 @@
 
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { useSaid } from "../lib/said.ts";
 import styles from "./counts.module.css";
 import { Toast } from "@maneman/ui/Toast";
 import type { Success } from "@maneman/web-kit/api";
@@ -68,13 +69,13 @@ function ClassChoices({
   countTasks: CountTasks;
   onChanged: (countTasks: CountTasks) => void;
 }) {
-  const [said, setSaid] = useState<string | null>(null);
+  const [said, say] = useSaid();
   const [failure, setFailure] = useState<Failure | null>(null);
   const change = async (code: string, chosen: string) => {
     const answer = await countsApi.setCountClass(code, { count_class: chosen === OWN ? null : (chosen as CountClass) });
     if (answer.ok) {
       onChanged(answer.body);
-      setSaid(copy.classSaid);
+      say(copy.classSaid);
       setFailure(null);
     } else setFailure({ code: answer.code, fields: answer.fields });
   };
@@ -102,7 +103,7 @@ function ClassChoices({
           </SettingRow>
         );
       })}
-      {said !== null && <Toast>{said}</Toast>}
+      {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
       {failure !== null && <Refusal className={form.error} said={errorText(copy.errors, failure)} />}
     </>
   );

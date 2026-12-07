@@ -13,12 +13,18 @@ const ERRORS = { place_id: changed("Unknown place."), note: "Say what happened."
 let page: HTMLDivElement;
 let root: Root;
 let refresh: ReturnType<typeof vi.fn<(note: string) => void>>;
+/** What was brought into view, in order. */
+let shown: Element[];
 
 beforeEach(() => {
   page = document.createElement("div");
   document.body.append(page);
   root = createRoot(page);
   refresh = vi.fn<(note: string) => void>();
+  shown = [];
+  Reflect.set(Element.prototype, "scrollIntoView", function (this: Element) {
+    shown.push(this);
+  });
 });
 
 afterEach(() => {
@@ -35,7 +41,9 @@ function draw(fields: readonly string[], boxes: readonly string[]) {
     boxes,
   });
   act(() => {
-    root.render(createElement(PageRefresh.Provider, { value: refresh }, refusal));
+    const marked = (name: string) => createElement("p", null, createElement("input", { name, "aria-invalid": true }));
+    const form = createElement("div", null, marked("its own"), createElement("div", null, refusal));
+    root.render(createElement(PageRefresh.Provider, { value: refresh }, marked("another form's"), form));
   });
 }
 
@@ -49,6 +57,13 @@ describe("a form's refusal", () => {
   it("is told to a screen reader alone when its box says it", () => {
     draw(["note"], ["note"]);
     expect(page.querySelector("[role=alert]")?.textContent).toBe("Say what happened.");
+  });
+
+  it("is brought into view: its own line, or the box it names", () => {
+    draw(["note"], []);
+    expect(shown).toEqual([page.querySelector("[role=alert]")]);
+    draw(["note"], ["note"]);
+    expect(shown.at(-1)).toBe(page.querySelector("[name='its own']"));
   });
 
   it.each([

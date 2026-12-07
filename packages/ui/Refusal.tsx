@@ -5,7 +5,7 @@
 import { InlineMessage } from "./InlineMessage.tsx";
 import { VisuallyHidden } from "./VisuallyHidden.tsx";
 import { errorText, formError, type Failure } from "@maneman/web-kit/refusal";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useId, type ReactNode } from "react";
 import { isChanged, LATEST } from "./words.ts";
 import { useRefreshPage } from "./refresh.ts";
 import form from "./forms.module.css";
@@ -40,10 +40,17 @@ export function Refusal({
   );
 }
 
+/** The first box marked wrong in the smallest part of the page that holds one and this line, a <form> or not. */
+function markedNear(line: Element | null): Element | null {
+  const part = line?.parentElement ?? null;
+  return part === null ? null : (part.querySelector("[aria-invalid]") ?? markedNear(part));
+}
+
 /**
  * A form's refusal: said here, but for one that names a box among `boxes`, which that box's Field says. That one is
  * still told to a screen reader once, as the press it answers sent it, since a Field's own words are read only when
- * the box is reached, and a box's refusal that `changed` named reads the page again as one said here does.
+ * the box is reached, and a box's refusal that `changed` named reads the page again as one said here does. Either is
+ * brought into view, as a long form's box may be far above the button pressed.
  */
 export function FormRefusal(props: {
   readonly errors: Readonly<Record<string, string | undefined>>;
@@ -51,19 +58,30 @@ export function FormRefusal(props: {
   readonly boxes: readonly string[];
   readonly className?: string;
 }) {
-  const said = props.failure === null ? null : errorText(props.errors, props.failure);
+  const { errors, failure, boxes } = props;
+  const id = useId();
+  const said = failure === null ? null : errorText(errors, failure);
+  const atBox = failure !== null && formError(errors, failure, boxes) === null;
   useRereadOnChange(said);
+  useEffect(() => {
+    if (failure === null) return;
+    const line = document.getElementById(id);
+    const box = atBox ? markedNear(line) : null;
+    (box ?? line)?.scrollIntoView({ block: "nearest" });
+  }, [atBox, failure, id]);
   if (said === null) return null;
-  if (formError(props.errors, props.failure, props.boxes) !== null) {
+  if (!atBox) {
     return (
-      <InlineMessage tone="error" className={props.className}>
+      <InlineMessage tone="error" className={props.className} id={id}>
         {said}
       </InlineMessage>
     );
   }
   return (
     <VisuallyHidden>
-      <span role="alert">{said}</span>
+      <span role="alert" id={id}>
+        {said}
+      </span>
     </VisuallyHidden>
   );
 }

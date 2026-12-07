@@ -22,6 +22,7 @@ import { counts as copy } from "../content/counts.ts";
 import { stock } from "../content/stock.ts";
 import { useAccess } from "../lib/access.ts";
 import { notWhole } from "../lib/whole.ts";
+import { useSaid } from "../lib/said.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import { PieceScans } from "../stock/index.ts";
 import { Refusal } from "@maneman/ui/Refusal";
@@ -279,7 +280,7 @@ export function CountTaskPanel({
   const load = useCallback(() => countsApi.countTask(id), [id]);
   const [loaded, retry] = useLoad(load);
   const [task, setTask] = useState<Task | null>(null);
-  const [said, setSaid] = useState<string | null>(null);
+  const [said, say] = useSaid();
   const [failure, setFailure] = useState<Failure | null>(null);
   const current = task ?? (loaded.state === "loaded" ? loaded.value : null);
   const answered = (answer: Answer, words: (waiting: number) => string) => {
@@ -288,7 +289,7 @@ export function CountTaskPanel({
       return;
     }
     setTask(answer.body);
-    setSaid(words(answer.body.items.filter((item) => item.state !== "settled").length));
+    say(words(answer.body.items.filter((item) => item.state !== "settled").length));
     setFailure(null);
     onChanged();
   };
@@ -307,7 +308,7 @@ export function CountTaskPanel({
               </Note>
             ),
         )}
-        {said !== null && <Toast>{said}</Toast>}
+        {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
         {failure !== null && <Refusal className={form.error} said={errorText(copy.errors, failure)} />}
       </div>
     </FormDrawer>

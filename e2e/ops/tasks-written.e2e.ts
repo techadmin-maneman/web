@@ -53,6 +53,26 @@ async function writtenPanel(page: Page) {
   return panel;
 }
 
+test("brings into view that the client chosen was refused, and says it at Change", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 500 });
+  await open(page, TASKS, undefined, {
+    "POST /api/clients/find": json(FOUND),
+    "POST /api/tasks": fails(400, "invalid_request", ["client"]),
+  });
+  await page.getByRole("button", { name: copy.open }).click();
+  const panel = page.getByRole("dialog", { name: copy.title });
+  await panel.getByLabel(copy.what, { exact: true }).fill("Call back about the evening slot");
+  await panel.getByLabel(copy.client, { exact: true }).fill("Rohit");
+  await panel.getByRole("button", { name: copy.find }).click();
+  await panel.getByRole("button", { name: copy.chooseLabel(ROHIT.name) }).click();
+  await panel.getByLabel(copy.time, { exact: true }).scrollIntoViewIfNeeded();
+  const refused = panel.getByRole("paragraph").filter({ hasText: copy.errors.client });
+  await panel.getByRole("button", { name: copy.add }).click();
+  await expect(refused).toBeInViewport();
+  await expect(panel.getByRole("button", { name: copy.change })).toHaveAccessibleDescription(copy.errors.client);
+  expect(await axeViolations(page)).toEqual([]);
+});
+
 test("writes a task for a department about a client found by name, due when chosen, and says it was added", async ({
   page,
 }) => {

@@ -17,7 +17,7 @@ import {
   UNIT_STATES,
   unitFound,
 } from "../../domain/inventory/stock-units.ts";
-import { toolById } from "../../domain/inventory/tools.ts";
+import { TOOL_EVENTS, toolById } from "../../domain/inventory/tools.ts";
 import { actorOf } from "../../http/audit.ts";
 import type { App, AppEnv } from "../../http/context.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
@@ -126,7 +126,9 @@ const UnitFoundSchema = z
         z
           .object({
             at: z.iso.datetime(),
-            state: z.enum(UNIT_STATES),
+            state: z.enum([...UNIT_STATES, ...TOOL_EVENTS]).openapi({
+              description: "The state it moved into, or what else happened to a tool.",
+            }),
             place_id: z.union([PlaceId, z.null()]),
             by: z
               .string()

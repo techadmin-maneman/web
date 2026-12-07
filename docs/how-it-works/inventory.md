@@ -50,5 +50,5 @@ Levels, warning days, count periods and tolerances, kit checks, approval amounts
 - [0155, the stock place tree](../decisions/0155-the-stock-place-tree.md) and [0157, lots and expiry](../decisions/0157-lots-and-expiry.md).
 - [0161, pieces as units](../decisions/0161-pieces-as-units.md) and [0173, matching a client to stock](../decisions/0173-matching-a-client-to-stock.md).
 - [0166, purchase orders](../decisions/0166-purchase-orders.md) and [0167, receipts and landed cost](../decisions/0167-receipts-and-landed-cost.md).
-- [0372, SKUs and supplier GST](../decisions/0372-skus-and-supplier-gst.md) and [0376, tools and kits](../decisions/0378-tools-and-kits.md).
+- [0372, SKUs and supplier GST](../decisions/0372-skus-and-supplier-gst.md) and [0378, tools and kits](../decisions/0378-tools-and-kits.md).
 - [0179, the demand forecast](../decisions/0179-demand-forecast.md) and [0180, the supply plan](../decisions/0180-supply-plan.md).

@@ -18,6 +18,7 @@ import type { paths } from "../api-schema.ts";
 import form from "@maneman/ui/forms.module.css";
 import { supplyPlan } from "../content/supply-plan.ts";
 import { useAccess } from "../lib/access.ts";
+import { useSaid } from "../lib/said.ts";
 import { FormRefusal } from "@maneman/ui/Refusal";
 import { RowHead } from "@maneman/ui/RowHead";
 import { FormActions } from "@maneman/ui/FormActions";
@@ -199,16 +200,16 @@ function EventRow({
 export function EventsPanel({ calendar }: { calendar: Calendar }) {
   const access = useAccess();
   const [demand, setDemand] = useState(calendar);
-  const [said, setSaid] = useState<string | null>(null);
+  const [said, say] = useSaid();
   const [failure, setFailure] = useState<Failure | null>(null);
   const answered = (words: string) => (answer: Answer) => {
     if (!answer.ok) {
       setFailure({ code: answer.code, fields: answer.fields });
-      setSaid(null);
+      say(null);
       return false;
     }
     setDemand(answer.body);
-    setSaid(words);
+    say(words);
     setFailure(null);
     return true;
   };
@@ -250,7 +251,7 @@ export function EventsPanel({ calendar }: { calendar: Calendar }) {
           </tbody>
         </Table>
       )}
-      {said !== null && <Toast>{said}</Toast>}
+      {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
       <FormRefusal className={form.error} errors={copy.errors} failure={failure} boxes={EVENT_BOXES} />
     </Panel>
   );

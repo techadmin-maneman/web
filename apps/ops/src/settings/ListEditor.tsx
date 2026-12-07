@@ -22,6 +22,7 @@ import form from "@maneman/ui/forms.module.css";
 import { EDITING } from "../content/common.ts";
 import { settings } from "../content/settings.ts";
 import { whoWords } from "../lib/who.ts";
+import { useSaid } from "../lib/said.ts";
 import styles from "./list-editor.module.css";
 
 const copy = settings.jobSheet;
@@ -270,7 +271,7 @@ function Removed(props: { off: readonly ListItem[]; shut: boolean; onPutBack: (i
 
 /** The list's writes: each sends it whole; a move, a removal or a putting back says what it came to beneath it. */
 function useListSaves(props: Props) {
-  const [said, setSaid] = useState<string | null>(null);
+  const [said, say] = useSaid();
   const [refused, setRefused] = useState<string | null>(null);
   const [busy, once] = useOneAtATime();
   const errors = {
@@ -286,10 +287,10 @@ function useListSaves(props: Props) {
   };
   const press = (next: readonly Line[]) =>
     once(async () => {
-      setSaid(null);
+      say(null);
       setRefused(null);
       const answer = await send(next);
-      if (answer.ok) setSaid(copy.saved);
+      if (answer.ok) say(copy.saved);
       else setRefused(errorText(errors, answer));
     });
   return { said, refused, busy, errors, send, press };
@@ -394,7 +395,7 @@ export function ListEditor(props: Props) {
             );
           })}
         </ol>
-        {said !== null && <Toast>{said}</Toast>}
+        {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
         {refused !== null && <Refusal className={form.error} said={refused} />}
         {adding && (
           <AddItem

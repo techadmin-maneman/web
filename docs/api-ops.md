@@ -70756,8 +70756,13 @@ Request body:
               "fitted",
               "returned",
               "written_off",
-              "missing"
-            ]
+              "missing",
+              "in_repair",
+              "repaired",
+              "checked",
+              "not_found"
+            ],
+            "description": "The state it moved into, or what else happened to a tool."
           },
           "place_id": {
             "anyOf": [

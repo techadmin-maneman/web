@@ -189,7 +189,7 @@ describe("what a technician's kit is short of, in words", () => {
   });
 
   it("keeps a brand's capitals", () => {
-    expect(kit.shortItem("Walker Ultra hold", 30, "ml")).toBe("30 ml of Walker Ultra hold");
+    expect(kit.shortItem("Kesh Ultra hold", 30, "ml")).toBe("30 ml of Kesh Ultra hold");
   });
 
   it("counts hair systems together, their names being a product's whole spec", () => {

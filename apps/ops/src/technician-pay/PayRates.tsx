@@ -16,6 +16,7 @@ import { DrawerButton } from "@maneman/ui/DrawerButton";
 import { FormDrawer } from "@maneman/ui/FormDrawer";
 import { technicianPay } from "../content/technician-pay.ts";
 import { useCity } from "../lib/city.ts";
+import { useSaid } from "../lib/said.ts";
 import { AddGrade, GradeRecord } from "./PayForms.tsx";
 import { rateLines } from "./pay-rates.ts";
 import shared from "./technician-pay.module.css";
@@ -100,7 +101,7 @@ export function PayRates(props: { pay: TechnicianPay; mayAdd: boolean; onChanged
   // The rates for the city chosen in the header (ADR 0225), every city's standing in where it has none of its own.
   const { city: shown } = useCity();
   const [open, setOpen] = useState<string | null>(null);
-  const [said, setSaid] = useState<string | null>(null);
+  const [said, say] = useSaid();
   const opened = pay.grades.find((grade) => grade.id === open);
   return (
     <>
@@ -111,7 +112,7 @@ export function PayRates(props: { pay: TechnicianPay; mayAdd: boolean; onChanged
               <AddGrade
                 onAdded={(next) => {
                   props.onChanged(next);
-                  setSaid(technicianPay.done.saved);
+                  say(technicianPay.done.saved);
                   close();
                 }}
                 onCancel={close}
@@ -121,7 +122,7 @@ export function PayRates(props: { pay: TechnicianPay; mayAdd: boolean; onChanged
         )}
       </PageActions>
       <Panel titleId="pay-rates" title={copy.title}>
-        {said !== null && <Toast>{said}</Toast>}
+        {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
         {pay.grades.length === 0 ? (
           <EmptyState look="panel" line={copy.none} />
         ) : (
@@ -130,7 +131,7 @@ export function PayRates(props: { pay: TechnicianPay; mayAdd: boolean; onChanged
               pay={pay}
               city={shown}
               onOpen={(id) => {
-                setSaid(null);
+                say(null);
                 setOpen(id);
               }}
             />
@@ -151,7 +152,7 @@ export function PayRates(props: { pay: TechnicianPay; mayAdd: boolean; onChanged
               onDeleted={(next) => {
                 props.onChanged(next);
                 setOpen(null);
-                setSaid(technicianPay.done.deleted);
+                say(technicianPay.done.deleted);
               }}
             />
           </FormDrawer>

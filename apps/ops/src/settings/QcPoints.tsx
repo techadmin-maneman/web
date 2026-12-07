@@ -23,6 +23,7 @@ import type { Success } from "@maneman/web-kit/api";
 import type { paths } from "../api-schema.ts";
 import { purchasing } from "../content/purchasing.ts";
 import { useAccess } from "../lib/access.ts";
+import { useSaid } from "../lib/said.ts";
 import { qcPointsApi } from "./qc-points-api.ts";
 
 const copy = purchasing.points;
@@ -133,7 +134,7 @@ export function QcPoints() {
   const { loaded, reread, retry } = useLiveLoad(qcPointsApi.points, EVERY_MS);
   const access = useAccess();
   const [opened, setOpened] = useState<string | null>(null);
-  const [said, setSaid] = useState<string | null>(null);
+  const [said, say] = useSaid();
   if (loaded.state === "loading") return <PanelLoading />;
   if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
   const points = loaded.value.points;
@@ -147,7 +148,7 @@ export function QcPoints() {
         access.mayCall("POST /api/qc-points") && (
           <AddPoint
             onAdded={async () => {
-              setSaid(copy.added);
+              say(copy.added);
               await reread();
             }}
           />
@@ -169,7 +170,7 @@ export function QcPoints() {
               <RowHead>
                 <RowOpener
                   onOpen={() => {
-                    setSaid(null);
+                    say(null);
                     setOpened(point.id);
                   }}
                 >
@@ -181,7 +182,7 @@ export function QcPoints() {
           ))}
         </tbody>
       </Table>
-      {said !== null && <Toast>{said}</Toast>}
+      {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
       {open !== undefined && (
         <FormDrawer
           title={open.name}
@@ -195,7 +196,7 @@ export function QcPoints() {
             reread={reread}
             onDeleted={() => {
               setOpened(null);
-              setSaid(copy.deleted);
+              say(copy.deleted);
               void reread();
             }}
           />

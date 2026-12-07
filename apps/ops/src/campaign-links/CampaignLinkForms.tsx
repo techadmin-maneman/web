@@ -21,7 +21,7 @@ import { campaignLinks as copy } from "../content/campaign-links.ts";
 import { campaignLinksApi, type CampaignLink, type CampaignLinks, type NewCampaignLink } from "./campaign-links-api.ts";
 import { LandingField, type Landing } from "./LandingField.tsx";
 
-const BOXES = ["name", "pincode", "held_date", "costs", "utm_campaign", "city", "discount_code_id", "landing"];
+const BOXES = ["name", "pincode", "held_date", "utm_campaign", "city", "discount_code_id", "landing"];
 
 /** Whole rupees, or nothing typed. */
 const rupeesOrNone = (typed: string): number | null => (/^\d+$/.test(typed.trim()) ? Number(typed.trim()) : null);

@@ -11,6 +11,7 @@
 
 import { soonestFirst, type LotTake } from "./stock-lots.ts";
 import type { Place } from "./stock-places.ts";
+import type { TOOL_EVENTS } from "./tools.ts";
 
 /** Where a unit stands: held at a place, in transit to one, or gone from the stock. */
 export const UNIT_STATES = ["held", "in_transit", "fitted", "returned", "written_off", "missing"] as const;
@@ -432,7 +433,7 @@ export interface UnitFound {
   readonly lastPlace: Place | null;
   readonly history: readonly {
     readonly at: string;
-    readonly state: UnitState;
+    readonly state: UnitState | (typeof TOOL_EVENTS)[number];
     readonly place: Place | null;
     readonly actor: string;
   }[];
@@ -460,11 +461,10 @@ export async function unitFound(db: D1Database, label: string): Promise<UnitFoun
     .prepare(
       `SELECT e.at, e.state, e.place,
          COALESCE((SELECT label FROM staff_service_tokens WHERE client_id = e.actor), e.actor) AS actor
-       FROM stock_unit_events e
-       WHERE e.unit_id = ?1 AND e.state IN (SELECT value FROM json_each(?2)) ORDER BY e.at, e.rowid`,
+       FROM stock_unit_events e WHERE e.unit_id = ?1 ORDER BY e.at, e.rowid`,
     )
-    .bind(unit.id, JSON.stringify(UNIT_STATES))
-    .all<{ at: string; state: UnitState; place: string | null; actor: string }>();
+    .bind(unit.id)
+    .all<UnitFound["history"][number]>();
   return {
     id: unit.id,
     code: unit.code,

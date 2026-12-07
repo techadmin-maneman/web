@@ -13,6 +13,7 @@ import { useState } from "react";
 import { type Task } from "../api.ts";
 import { tasks } from "../content.ts";
 import { useAccess } from "../lib/access.ts";
+import { useSaid } from "../lib/said.ts";
 import shared from "./tasks.module.css";
 import { tasksApi } from "./tasks-api.ts";
 
@@ -21,7 +22,7 @@ const copy = tasks.link;
 const errorLine = (code: string): string => errorText(copy.errors, { code });
 
 export function PaymentLinkActions({ task, subject }: { task: Task; subject: string }) {
-  const [done, setDone] = useState("");
+  const [said, say] = useSaid();
   const [failed, setFailed] = useState<string | null>(null);
   const [busy, once] = useOneAtATime();
   const mayResend = useAccess().mayCall("POST /api/payment-links/{id}/resend");
@@ -34,19 +35,19 @@ export function PaymentLinkActions({ task, subject }: { task: Task; subject: str
     setFailed(null);
     try {
       await navigator.clipboard.writeText(address);
-      setDone(copy.copied);
+      say(copy.copied);
     } catch {
       // The browser would not copy it, so the address is shown to copy by hand.
-      setDone(address);
+      say(address);
     }
   };
 
   const resend = () =>
     once(async () => {
-      setDone("");
+      say(null);
       setFailed(null);
       const answer = await tasksApi.resendPaymentLink(task.id);
-      if (answer.ok) setDone(copy.outcomes[answer.body.outcome]);
+      if (answer.ok) say(copy.outcomes[answer.body.outcome]);
       else setFailed(errorLine(answer.code));
     });
 
@@ -66,7 +67,7 @@ export function PaymentLinkActions({ task, subject }: { task: Task; subject: str
           </TextButton>
         )}
       </span>
-      {done !== "" && <Toast>{done}</Toast>}
+      {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
       {failed !== null && <Refusal inline said={failed} />}
     </>
   );

@@ -25,6 +25,7 @@ import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import { CloseChat, Composer } from "./Composer.tsx";
 import styles from "./thread.module.css";
 import { phoneWords } from "../lib/phone.ts";
+import { useSaid } from "../lib/said.ts";
 
 const thread = copy.thread;
 
@@ -215,7 +216,7 @@ export function Thread({
   useEffect(() => {
     setChanged(null);
   }, [loaded]);
-  const [said, setSaid] = useState<string | null>(null);
+  const [said, say] = useSaid();
   const mayAct = useAccess().mayCall("POST /api/conversations/{id}/replies");
   if (loaded.state === "loading") return <PanelLoading />;
   if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
@@ -228,7 +229,7 @@ export function Thread({
   const who = whoOf(conversation);
   const applied = (next: ChatThread, words: string) => {
     setChanged(next);
-    setSaid(words);
+    say(words);
     // Read again at once, so a read begun before the change cannot put the chat back as it was.
     refresh();
     onChanged();
@@ -265,7 +266,7 @@ export function Thread({
       ) : (
         <Items items={items} them={themOf(conversation)} who={who} />
       )}
-      {said !== null && <Toast>{said}</Toast>}
+      {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
       {mayAct && (
         <Composer
           conversationId={conversation.id}

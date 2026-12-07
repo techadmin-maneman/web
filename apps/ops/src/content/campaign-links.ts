@@ -143,7 +143,7 @@ export const campaignLinks = {
     landing: "No areas page there. Choose another page.",
     discount_code_id: changed("That discount code is switched off or not for a first fit."),
     utm_campaign: "Use small letters, digits and single hyphens.",
-    amount: "Type whole rupees, Rs. 1 or more.",
+    amount: "One of the costs is too high.",
     invalid_request: "Check the fields marked.",
     not_found: changed("Already retired or deleted."),
     in_use: changed("In use. Retire it instead."),
