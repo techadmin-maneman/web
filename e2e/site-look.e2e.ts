@@ -2,9 +2,9 @@
 // paper or wash.
 
 import type { Locator, Page } from "@playwright/test";
-import { expect, fakeTurnstile, test, visit } from "./support.ts";
+import { expect, fakeTurnstile, test } from "./support.ts";
 import { answerOpen, mockApi, NOON_2_OCTOBER, openDays, openForm } from "./book-fixtures.ts";
-import { PAGES, SCREENS, SCROLLED_TO } from "./site-screens.ts";
+import { openScreen, PAGES, SCREENS } from "./site-screens.ts";
 
 test.beforeEach(async ({ page }) => {
   await fakeTurnstile(page);
@@ -16,9 +16,7 @@ for (const path of PAGES) {
     page.on("request", (request) => {
       if (request.resourceType() === "font") files.push(new URL(request.url()).pathname);
     });
-    // The home page's islands, and the Gurgaon page's, wait to be scrolled to, so they are opened, not visited.
-    if (SCROLLED_TO.includes(path)) await page.goto(path);
-    else await visit(page, path);
+    await openScreen(page, path);
     const families = await page.evaluate(async () => {
       await document.fonts.ready;
       return [...document.fonts]
@@ -97,7 +95,7 @@ async function paperDrawn(page: Page, scope: Locator): Promise<string[]> {
 test.describe("no paper or wash", () => {
   for (const path of SCREENS) {
     test(`on ${path}, at rest or pointed at`, async ({ page }) => {
-      await page.goto(path);
+      await openScreen(page, path);
       await page.evaluate(() => document.fonts.ready);
       expect(await paperDrawn(page, page.locator("body *"))).toEqual([]);
       const controls = page.locator("a:visible, button:visible");
@@ -129,7 +127,7 @@ test.describe("reduced motion", () => {
 
   for (const path of SCREENS) {
     test(`on ${path}, nothing moves`, async ({ page }) => {
-      await page.goto(path);
+      await openScreen(page, path);
       await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 600)));
       const running = await page.evaluate(() =>
         document

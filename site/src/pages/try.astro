@@ -5,10 +5,13 @@
 import { pageDescriptions, pageTitles, teaserPair, type Picture } from "../content/site.ts";
 import TryOn from "../islands/tryon/TryOn.tsx";
 import Site from "../layouts/Site.astro";
-import { ENVIRONMENT, IS_PRODUCTION } from "../lib/build.ts";
+import { ENVIRONMENT, IS_PRODUCTION, isShown } from "../lib/build.ts";
 import { islandPicture } from "../lib/island-picture.ts";
 import { lookThumbnails } from "../lib/look-thumbnails.ts";
 import { TURNSTILE_SITE_KEYS } from "../lib/turnstile.ts";
+
+if (!isShown(teaserPair))
+  throw new Error("The try-on opens on the before and after (teaserPair), which is unpublished.");
 
 const thumbnails = await lookThumbnails();
 const picture = (one: Picture) => islandPicture(one, "(min-width: 761px) 560px, calc(100vw - 40px)", [390, 660, 819]);
@@ -34,6 +37,8 @@ const [before, after] = await Promise.all([picture(teaserPair.before), picture(t
         if (!asleep()) return;
         target.parentElement.style.setProperty("--at", `${target.value}%`);
         target.parentElement.style.setProperty("--at-n", target.value);
+        // Its place in words, which only the try-on keeps: a screen reader says the number instead.
+        target.removeAttribute("aria-valuetext");
       });
       step.addEventListener("click", ({ target }) => {
         const pressed = target.closest("button");

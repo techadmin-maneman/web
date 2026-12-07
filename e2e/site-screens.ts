@@ -1,10 +1,18 @@
 // The site's built pages, and each screen of its flows that opens as a ?state= preview, for the tests that hold every
 // one of them to the redesign's look (./site-look.e2e.ts) and sizes (./site-sizes.e2e.ts).
 
+import type { Page } from "@playwright/test";
 import * as siteCopy from "../site/src/content/site.ts";
+import { visit } from "./support.ts";
 
-/** The pages whose islands wait to be scrolled to, the try-on teaser's slider among them: opened, never visited. */
-export const SCROLLED_TO = ["/", "/areas/gurgaon", "/areas/noida"];
+/** The pages whose islands wait to be scrolled to, the try-on teaser's slider among them. */
+const SCROLLED_TO = ["/", "/areas/gurgaon", "/areas/noida"];
+
+/** Opens a page, and waits for its islands unless they wait to be scrolled to: a ?state= screen shows as one wakes. */
+export async function openScreen(page: Page, path: string): Promise<void> {
+  if (SCROLLED_TO.includes(path)) await page.goto(path);
+  else await visit(page, path);
+}
 
 export const PAGES = [
   "/",

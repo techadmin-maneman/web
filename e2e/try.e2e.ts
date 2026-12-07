@@ -195,6 +195,7 @@ test.describe("the first screen", () => {
       slider.evaluate((range) => getComputedStyle(range.parentElement as Element).getPropertyValue("--at"));
     await slider.press("End");
     expect(await divider()).toBe("100%");
+    await expect(slider).not.toHaveAttribute("aria-valuetext");
     const take = page.getByRole("button", { name: siteCopy.tryOn.upload.camera });
     await page.getByRole("button", { name: siteCopy.tryOn.upload.choose }).click();
     await take.click();
@@ -207,6 +208,7 @@ test.describe("the first screen", () => {
     await expect(page.locator("[data-first-screen] [aria-busy]")).toHaveCount(0);
     await slider.press("ArrowLeft");
     expect(await divider()).toBe("99%");
+    await expect(slider).toHaveAttribute("aria-valuetext", "99% before, 1% after");
   });
 
   test("a Take a photo pressed before it has woken, on a device with no camera, is not called blocked", async ({
@@ -309,6 +311,7 @@ test.describe("upload", () => {
     await take.click();
     await expect(page.getByText(siteCopy.tryOn.upload.blocked)).toBeVisible();
     await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(page.getByRole("status").filter({ hasText: siteCopy.tryOn.upload.blocked })).toBeVisible();
     await expect(take).toHaveAccessibleDescription(siteCopy.tryOn.upload.blocked);
     for (const size of SIZES[testInfo.project.name === "390" ? "phone" : "laptop"]) {
       const [width = 0, height = 0] = size.split("x").map(Number);
