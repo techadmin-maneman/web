@@ -16,7 +16,7 @@ const minutesPastNoon = (page: Page): Promise<number[]> =>
       table.querySelector(`th[data-step="${String(minute)}"]`)?.getBoundingClientRect().left ?? 0;
     const [noon, one] = [left(720), left(780)];
     return [...table.querySelectorAll("tbody tr")].map((row) => {
-      const line = row.querySelector("td line")?.getBoundingClientRect();
+      const line = row.querySelector('[data-line="now"] line')?.getBoundingClientRect();
       return line === undefined ? Number.NaN : Math.round(((line.left - noon) / (one - noon)) * 60);
     });
   });
@@ -39,5 +39,5 @@ test("stands at its minute in every row, and moves as the minutes pass", async (
 
 test("is not drawn outside the hours the day shows", async ({ page }) => {
   await openAt(page, "2025-09-19T07:10:00+05:30");
-  await expect(day(page).locator("line")).toHaveCount(0);
+  await expect(day(page).locator('[data-line="now"]')).toHaveCount(0);
 });

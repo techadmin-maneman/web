@@ -1,4 +1,5 @@
 // Over a list with rows chosen (./useRowSelection.ts): how many, what can be done to them all, and a way to let them go.
+// Buttons alone, on one line: what one of them asks for, as whom to assign, is in the panel it opens (./Popover.tsx).
 //
 //   <SelectionBar count={3} onClear={selection.clear}>
 //     <Button size="control" onClick={takeAll}>{copy.take(3)}</Button>

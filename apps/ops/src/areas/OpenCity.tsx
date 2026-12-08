@@ -133,6 +133,7 @@ function PincodeTicks(props: {
               label={copy.all}
               disabled={free.length === 0}
               checked={free.length > 0 && free.every((each) => ticked.has(each))}
+              some={free.some((each) => ticked.has(each)) && !free.every((each) => ticked.has(each))}
               onChange={(event) => {
                 onTicked(toggled(ticked, free, event.target.checked));
               }}

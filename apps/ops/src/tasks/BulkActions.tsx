@@ -5,12 +5,14 @@
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
-import { Field, Select, TextInput } from "@maneman/ui/Field";
+import { Field, TextInput } from "@maneman/ui/Field";
 import { InlineMessage } from "@maneman/ui/InlineMessage";
-import { describedBy, Missing } from "@maneman/ui/Missing";
+import { describedBy } from "@maneman/ui/Missing";
+import { Popover, PopoverItem } from "@maneman/ui/Popover";
 import { useRefreshPage } from "@maneman/ui/refresh";
 import { SelectionBar } from "@maneman/ui/SelectionBar";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
+import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { isChanged, LATEST } from "@maneman/ui/words";
 import { errorText } from "@maneman/web-kit/refusal";
 import { REASON_MAX_CHARS } from "@rules/policy/decision-reasons.ts";
@@ -22,6 +24,7 @@ import type { Acting } from "./TaskDetail.tsx";
 import { keyOf } from "./TaskTable.tsx";
 import type { Row } from "./task-views.ts";
 import { tasksApi } from "./tasks-api.ts";
+import styles from "./task-actions.module.css";
 
 const copy = tasks.bulk;
 
@@ -82,7 +85,7 @@ function useSaid(signature: string) {
   return [said, say] as const;
 }
 
-/** One reason for every task chosen, where all are of one group that closes. */
+/** One reason for every task chosen, where all are of one group that closes: asked for in the panel Close opens. */
 function CloseAll({
   chosen,
   busy,
@@ -97,83 +100,88 @@ function CloseAll({
   const group = first === undefined ? null : closableAs(first.row.group);
   const one = chosen.every(({ row, acting }) => acting.closable && row.group === first?.row.group);
   if (group === null || !one || CLOSED_ALONE.has(group)) return null;
+  const words = closeWords(group);
   const waiting = reason.trim() === "";
   return (
-    <>
-      <Field label={closeWords(group).label}>
-        {(control) => (
-          <TextInput
-            {...control}
-            maxLength={REASON_MAX_CHARS}
-            value={reason}
-            disabled={busy}
-            onChange={(event) => {
-              setReason(event.currentTarget.value);
-            }}
-          />
-        )}
-      </Field>
-      <Button
-        icon={ACTION_ICONS.circleCheck}
-        variant="outline"
-        size="control"
-        busy={busy}
-        disabled={waiting}
-        aria-describedby={describedBy("close-chosen-why", waiting)}
-        onClick={() => {
-          onClose(reason.trim());
-        }}
-      >
-        {copy.close(chosen.length)}
-      </Button>
-      <Missing id="close-chosen-why" what={waiting ? copy.whyFirst : null} />
-    </>
+    <Popover
+      look="field"
+      align="start"
+      icon={ACTION_ICONS.circleCheck}
+      label={words.open}
+      button={words.open}
+      disabled={busy}
+    >
+      {(close) => (
+        <form
+          className={styles.closeAll}
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (waiting) return;
+            close();
+            onClose(reason.trim());
+          }}
+        >
+          <Field label={words.label}>
+            {(control) => (
+              <TextInput
+                {...control}
+                // The panel opens to be typed in.
+                autoFocus
+                maxLength={REASON_MAX_CHARS}
+                value={reason}
+                onChange={(event) => {
+                  setReason(event.currentTarget.value);
+                }}
+              />
+            )}
+          </Field>
+          <Button
+            type="submit"
+            icon={ACTION_ICONS.circleCheck}
+            variant="outline"
+            size="control"
+            disabled={waiting}
+            aria-describedby={describedBy("close-chosen-why", waiting)}
+          >
+            {copy.close(chosen.length)}
+          </Button>
+          {waiting && <VisuallyHidden id="close-chosen-why">{copy.whyFirst}</VisuallyHidden>}
+        </form>
+      )}
+    </Popover>
   );
 }
 
-/** Someone to give every task chosen to, of those who have used the console lately. */
+/** Someone to give every task chosen to, of those who have used the console lately: a name is all it takes. */
 function AssignAll(props: {
   staff: readonly string[];
   me: string | null;
-  count: number;
   busy: boolean;
   onAssign: (email: string) => void;
 }) {
-  const { staff, me, busy } = props;
-  const [assignee, setAssignee] = useState(staff[0] ?? "");
   return (
-    <>
-      <Field label={copy.assignTo}>
-        {(control) => (
-          <Select
-            {...control}
-            value={assignee}
-            disabled={busy}
-            onChange={(event) => {
-              setAssignee(event.currentTarget.value);
+    <Popover
+      look="field"
+      align="start"
+      icon={ACTION_ICONS.userCheck}
+      label={copy.assignTo}
+      button={copy.assignTo}
+      disabled={props.busy}
+    >
+      {(close) =>
+        props.staff.map((email) => (
+          <PopoverItem
+            key={email}
+            onClick={() => {
+              close();
+              props.onAssign(email);
             }}
           >
-            {staff.map((email) => (
-              <option key={email} value={email}>
-                {email === me ? tasks.owner.you(staffName(email)) : staffName(email)}
-              </option>
-            ))}
-          </Select>
-        )}
-      </Field>
-      <Button
-        icon={ACTION_ICONS.userCheck}
-        variant="outline"
-        size="control"
-        busy={busy}
-        disabled={assignee === ""}
-        onClick={() => {
-          props.onAssign(assignee);
-        }}
-      >
-        {copy.assign(props.count)}
-      </Button>
-    </>
+            {email === props.me ? tasks.owner.you(staffName(email)) : staffName(email)}
+          </PopoverItem>
+        ))
+      }
+    </Popover>
   );
 }
 
@@ -245,13 +253,7 @@ export function BulkActions({
             </Button>
           )}
           {ownable.length > 0 && staff.length > 0 && (
-            <AssignAll
-              staff={staff}
-              me={me}
-              count={ownable.length}
-              busy={busy}
-              onAssign={(email) => void run(ownable, ownedBy(email))}
-            />
+            <AssignAll staff={staff} me={me} busy={busy} onAssign={(email) => void run(ownable, ownedBy(email))} />
           )}
           <CloseAll chosen={chosen} busy={busy} onClose={(why) => void run(chosen, closedFor(why), true)} />
         </SelectionBar>

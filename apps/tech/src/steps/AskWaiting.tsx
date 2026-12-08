@@ -3,22 +3,25 @@
 // goes.
 
 import { classes } from "@maneman/ui/classes";
+import { useUnsent } from "../frame/SyncLabel.tsx";
 import styles from "./ask-waiting.module.css";
 
 export function AskWaiting(props: {
+  readonly jobId: string;
   readonly title: string;
   readonly line: string;
   /** What there is to upload, while the ask is on the phone; null once it has gone. */
   readonly unsent: string | null;
 }) {
   const { title, line, unsent } = props;
+  const { stopped } = useUnsent(props.jobId);
   return (
     <div className={styles.panel}>
       <div className={classes(styles.words, unsent !== null && styles.room)}>
         <p className={styles.title}>{title}</p>
         <p className={styles.line}>{line}</p>
       </div>
-      {unsent !== null && <p className={styles.title}>{unsent}</p>}
+      {unsent !== null && <p className={classes(styles.title, stopped > 0 && styles.stopped)}>{unsent}</p>}
     </div>
   );
 }

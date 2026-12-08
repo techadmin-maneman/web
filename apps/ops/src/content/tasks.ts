@@ -562,7 +562,6 @@ export const tasks = {
     choose: (what: string, subject: string) => keptWhole(`Choose ${what} · ${subject}`),
     take: (count: number) => keptWhole(`Take ${String(count)}`),
     assignTo: "Assign to",
-    assign: (count: number) => keptWhole(`Assign ${String(count)}`),
     close: (count: number) => keptWhole(`Close ${String(count)}`),
     /** After: how many changed; with some not, how many, and why, as the first refused row's own words say. */
     done: (done: number) => keptWhole(`${String(done)} done.`),

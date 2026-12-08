@@ -129,7 +129,9 @@ export const home = {
     paid: "Paid in full. We’re placing your order.",
     ordered: (date: string | null) =>
       keptWhole(date === null ? "Your hair system is being made." : `Your hair system is being made, due by ${date}.`),
-    arrived: "Your hair system has arrived. We’ll message you to book your first fit.",
+    arrived: "Your hair system has arrived.",
+    /** Beside it, until the visit it is fitted at is booked. */
+    toBook: "We’ll message you to book your fitting.",
   },
   /**
    * Home's one prompt, and the invoice line beneath it (src/domain/clients/home-prompt.ts). Visits' record words the

@@ -82,7 +82,7 @@ test("keeps the day's last hours where they fall when the hours scroll", async (
   const day = page.getByRole("table", { name: copy.day.label("Fri 19 Sep") });
   await expect(day.getByRole("rowheader")).toHaveCount(BOARD.technicians.length);
   const last = day.getByRole("columnheader").last();
-  expect(await last.evaluate((head) => getComputedStyle(head).position)).not.toBe("sticky");
+  expect(await last.evaluate((head) => getComputedStyle(head).right)).toBe("auto");
 });
 
 // A proposed move left no mark on the day it would take the visit to.

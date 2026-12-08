@@ -90,6 +90,7 @@ function PincodeTable(props: {
                   <ChooseAll
                     label={copy.chosen.all}
                     checked={shown.length > 0 && shown.every((each) => chosen.has(each))}
+                    some={shown.some((each) => chosen.has(each)) && !shown.every((each) => chosen.has(each))}
                     onChange={(event) => {
                       choose(shown, event.target.checked);
                     }}

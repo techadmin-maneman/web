@@ -252,7 +252,9 @@ export async function recordFromClient(
   const at = latest === null ? now : new Date(Math.max(now.getTime(), Date.parse(latest.recorded_at) + 1));
   const version = { id: crypto.randomUUID(), personId, recordedBy: "client" as const, fit, history, now: at };
   const written = await insertVersion(db, version, latest?.id ?? null).run();
-  if (written.meta.changes === 0) await recordFromClient(db, personId, answers, now);
+  if (written.meta.changes > 0) return;
+  const erased = db.prepare("SELECT 1 FROM people WHERE id = ?1 AND erased_at IS NOT NULL").bind(personId);
+  if ((await erased.first()) === null) await recordFromClient(db, personId, answers, now);
 }
 
 /** Whether the client has answered the questions before a visit. */
@@ -401,9 +403,13 @@ type RecordedBy =
   | { readonly staff: string }
   | "client";
 
+/** The person is the write's second value, and not erased: an erasure in the same instant leaves nothing behind. */
+const NOT_ERASED = "EXISTS (SELECT 1 FROM people WHERE id = ?2 AND erased_at IS NULL)";
+
 /**
- * A version, written once: a second of the same event at a visit is ignored, for the unique index to settle. Given
- * `whileLatestIs`, it is written only while that is the client's latest version's ID (null: while they have none).
+ * A version, written once, and never for a person erased: a second of the same event at a visit is ignored, for the
+ * unique index to settle. Given `whileLatestIs`, it is written only while that is the client's latest version's ID
+ * (null: while they have none).
  */
 function insertVersion(
   db: D1Database,
@@ -450,7 +456,7 @@ function insertVersion(
   if (whileLatestIs === undefined) {
     return db
       .prepare(
-        `INSERT INTO hair_profiles (${columns.join(", ")}) VALUES (${placeholders})
+        `INSERT INTO hair_profiles (${columns.join(", ")}) SELECT ${placeholders} WHERE ${NOT_ERASED}
          ON CONFLICT (appointment_id, event_id) DO NOTHING`,
       )
       .bind(...values);
@@ -460,7 +466,7 @@ function insertVersion(
   return db
     .prepare(
       `INSERT INTO hair_profiles (${columns.join(", ")})
-       SELECT ${placeholders} WHERE (${latestIdQuery("?2")}) IS ${latest}`,
+       SELECT ${placeholders} WHERE ${NOT_ERASED} AND (${latestIdQuery("?2")}) IS ${latest}`,
     )
     .bind(...values, whileLatestIs);
 }

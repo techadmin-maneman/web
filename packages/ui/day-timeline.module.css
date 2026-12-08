@@ -6,7 +6,9 @@
 @layer ui {
   .timeline {
     width: 100%;
-    border-collapse: collapse;
+    /* Each cell draws its own edges, so none is left behind or shows through as the names stay put. */
+    border-collapse: separate;
+    border-spacing: 0;
     table-layout: fixed;
     font-size: var(--fs-13);
   }
@@ -93,8 +95,17 @@
     background: var(--ui-ground);
   }
 
+  thead .corner {
+    top: 0;
+    z-index: var(--z-sticky-corner);
+  }
+
+  /* The hours stay at the top as the rows scroll, the corner over the names with them. */
   .step {
-    padding: var(--sp-4) 0;
+    position: sticky;
+    top: 0;
+    z-index: var(--z-sticky);
+    padding: var(--sp-4) 0 var(--sp-4) var(--sp-8);
     color: var(--ui-text-muted);
     font-weight: var(--weight-regular);
     text-align: start;
@@ -106,7 +117,6 @@
     height: var(--sp-48);
     padding: var(--sp-2);
     border-top: var(--hairline) solid var(--ui-line);
-    border-left: var(--hairline) dashed var(--ui-line);
     vertical-align: middle;
     overflow-wrap: anywhere;
   }
@@ -153,6 +163,11 @@
     background: var(--visit-service-ground);
   }
 
+  /* On the page's own white, edged all round, so it ends where it ends and not at the next hour's line. */
+  .cell.service:not(.done) {
+    box-shadow: inset 0 0 0 var(--hairline) var(--ui-line-control);
+  }
+
   .replacement {
     border-left-color: var(--visit-replacement-edge);
     background: var(--visit-replacement-ground);
@@ -176,8 +191,6 @@
     --ui-text: var(--ui-on-strong);
     --ui-text-muted: var(--ui-on-strong-soft);
     --focus-colour: var(--ui-on-strong);
-    /* Its own edge where it ends, over the next step's dashed one, which would fray the fill. */
-    border-right: var(--hairline) solid var(--ui-strong);
   }
 
   /* Done, whatever its kind: set back. A late one keeps its kind's fill on the warning's rule. */
@@ -221,7 +234,9 @@
     text-align: center;
   }
 
-  /* The minute it is now: a line down the day in the warning's tone, over each row's rule so it runs unbroken. */
+  /* A line down the day, over each row's rule so it runs unbroken: at each hour, as the rows are ruled; and in the
+     warning's tone at the minute it is now. */
+  .hour,
   .now {
     position: absolute;
     top: calc(var(--hairline) * -1);
@@ -232,6 +247,20 @@
     stroke: var(--status-warning);
     stroke-width: var(--rule-strong);
     pointer-events: none;
+  }
+
+  .hour {
+    top: 0;
+    height: 100%;
+    stroke: var(--ui-line);
+    stroke-width: var(--hairline);
+    shape-rendering: crispedges;
+  }
+
+  /* Across a visit's edge too, so it falls where it does in the rows above and beneath. */
+  :is(.busy, .done, .underway, .late) > .now {
+    left: calc(var(--rule-strong) * -1);
+    width: calc(100% + var(--rule-strong));
   }
 
   /* On the strong fill, in the warning that reads on it. */

@@ -314,26 +314,26 @@ export function TextArea({
 export function Checkbox({
   label,
   onInk = false,
+  some = false,
   className,
   ...rest
 }: Omit<InputHTMLAttributes<HTMLInputElement>, "type" | "id"> & {
   readonly label?: ReactNode;
   readonly onInk?: boolean;
+  /** Some of what it ticks is ticked, not all: a dash in place of the tick. */
+  readonly some?: boolean;
 }) {
+  const showSome = (input: HTMLInputElement | null) => {
+    if (input !== null) input.indeterminate = some;
+  };
+  const alone = label === undefined;
   const box = (
-    <span
-      className={classes(
-        styles.tick,
-        onInk && styles.tickOnInk,
-        label === undefined && styles.tickAlone,
-        label === undefined && className,
-      )}
-    >
-      <input {...rest} className={styles.tickInput} type="checkbox" />
-      <Icon className={styles.tickMark} d={ICONS.tick} size="xs" />
+    <span className={classes(styles.tick, onInk && styles.tickOnInk, alone && styles.tickAlone, alone && className)}>
+      <input {...rest} ref={showSome} className={styles.tickInput} type="checkbox" />
+      <Icon className={styles.tickMark} d={some ? ICONS.minus : ICONS.tick} size="xs" />
     </span>
   );
-  if (label === undefined) return box;
+  if (alone) return box;
   return (
     <label className={classes(styles.checkLine, className)}>
       {box}

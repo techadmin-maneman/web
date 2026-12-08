@@ -11,6 +11,7 @@
 
 import { Button } from "@maneman/ui/Button";
 import { ErrorRef } from "@maneman/ui/ErrorRef";
+import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { useState } from "react";
 import { CardFrame } from "../frame/CardFrame.tsx";
 import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
@@ -124,6 +125,7 @@ function WaitingJob(props: {
   onForget: () => void;
 }) {
   const { line, offline } = props;
+  const [trying, once] = useOneAtATime();
   const stopped = line?.stopped ?? null;
   const failed = stopped !== null;
   const state = stateOf(failed, offline);
@@ -150,9 +152,12 @@ function WaitingJob(props: {
           variant="outline"
           size="small"
           className={styles.button}
-          onClick={() => {
-            void replay();
-          }}
+          busy={trying}
+          onClick={() =>
+            void once(async () => {
+              await replay();
+            })
+          }
         >
           {copy.retry}
         </Button>

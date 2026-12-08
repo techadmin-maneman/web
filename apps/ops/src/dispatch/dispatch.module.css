@@ -1,13 +1,3 @@
-/* The console's table row height, which keeps the row as dense as the grid beneath it. */
-
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-4);
-  font-size: var(--fs-13);
-  color: var(--ui-text-muted);
-}
-
 /* ---- The drawer ---------------------------------------------------------- */
 
 /* "Prepaid", the badge at the drawer's head, which keeps its width beside a long name. */
@@ -151,6 +141,7 @@
   gap: 0;
   white-space: nowrap;
   border: var(--hairline) solid var(--ui-line-control);
+  border-radius: var(--ui-radius-box);
   background: var(--ui-box);
 }
 
@@ -159,6 +150,15 @@
   min-height: 0;
   border: 0;
   border-radius: 0;
+}
+
+/* Its ends rounded as the box is, so a press or the keyboard's ring keeps inside it. */
+.stepper > :first-child {
+  border-radius: var(--ui-radius-box) 0 0 var(--ui-radius-box);
+}
+
+.stepper > :last-child {
+  border-radius: 0 var(--ui-radius-box) var(--ui-radius-box) 0;
 }
 
 .stepper > * + * {

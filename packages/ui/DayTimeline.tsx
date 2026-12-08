@@ -1,8 +1,8 @@
 // A day along the hours, a row for each person down: a column for each step of the day, what fills a stretch spanning
-// the steps it holds, and a start someone may take a step of its own. A row's name may carry a line and how much of
-// its day is booked; a row may warn, as the visits with nobody on them do; a visit wears its kind; leave is a band; and
-// a line down the day stands at the minute it is now. Every step is as wide as the next, so the line falls at its time
-// in each row, whatever the row holds there.
+// the steps it holds, and a start someone may take a step of its own. A line down the day marks each hour, behind the
+// visits. A row's name may carry a line and how much of its day is booked; a row may warn, as the visits with nobody on
+// them do; a visit wears its kind; leave is a band; and a line down the day stands at the minute it is now. Every step
+// is as wide as the next, so the line falls at its time in each row, whatever the row holds there.
 //
 //   <DayTimeline label="Thursday's visits" labelledBy="day-title" steps={steps} rows={rows} />
 
@@ -58,22 +58,48 @@ export function KindSwatch({ kind }: { readonly kind: TimelineKind }) {
   return <span className={classes(styles.swatch, KINDS[kind])} aria-hidden="true" />;
 }
 
-/** The row's cells, each with how far across it the line at now stands, in percent; null where now is outside it. */
-function withNow(cells: readonly TimelineCell[], now: number | null): { cell: TimelineCell; nowAt: number | null }[] {
+interface Step {
+  readonly key: string;
+  readonly label: string;
+}
+
+/** A stretch with nothing drawn over it, which the hours' lines run through. */
+const isOpen = ({ look }: TimelineCell) => look === "idle" || look === "free" || look === "chosen";
+
+interface Placed {
+  readonly cell: TimelineCell;
+  /** How far across the cell the line at now stands, in percent; null where now is outside it. */
+  readonly nowAt: number | null;
+  /** How far across it each hour begins. */
+  readonly hoursAt: readonly number[];
+}
+
+/** The row's cells, each with the lines that fall in it: an hour begins at a step that heads its column with words. */
+function placed(cells: readonly TimelineCell[], steps: readonly Step[], now: number | null): Placed[] {
   let at = 0;
   return cells.map((cell) => {
     const from = at;
     at += cell.span;
-    return { cell, nowAt: now !== null && now >= from && now < at ? ((now - from) / cell.span) * 100 : null };
+    const across = (step: number) => ((step - from) / cell.span) * 100;
+    return {
+      cell,
+      nowAt: now !== null && now >= from && now < at ? across(now) : null,
+      hoursAt: isOpen(cell)
+        ? steps.slice(from, at).flatMap((step, each) => (step.label === "" ? [] : [across(from + each)]))
+        : [],
+    };
   });
 }
 
-/** The row's part of the line at now, `at` percent across its cell: over a visit's words, and in the way of no tap. */
-function NowLine({ at }: { readonly at: number }) {
-  const x = `${String(at)}%`;
+/** Lines down a cell, each `at` percent across it, in the way of no tap: the hours', or the minute it is now. */
+function Lines({ at, of }: { readonly at: readonly number[]; readonly of: "hour" | "now" }) {
+  if (at.length === 0) return null;
   return (
-    <svg className={styles.now} aria-hidden="true" focusable="false">
-      <line x1={x} x2={x} y1="0" y2="100%" />
+    <svg className={styles[of]} data-line={of} aria-hidden="true" focusable="false">
+      {at.map((each) => {
+        const x = `${String(each)}%`;
+        return <line key={each} x1={x} x2={x} y1="0" y2="100%" />;
+      })}
     </svg>
   );
 }
@@ -137,8 +163,8 @@ export function DayTimeline({
   readonly label: string;
   /** The heading the scrolling region is named by. */
   readonly labelledBy: string;
-  /** Each step of the day, with the words its column heads with; an empty one heads with none. */
-  readonly steps: readonly { readonly key: string; readonly label: string }[];
+  /** Each step of the day, with the hour its column heads with; one part-way through an hour heads with none. */
+  readonly steps: readonly Step[];
   readonly rows: readonly TimelineRow[];
   /** The step to bring into view along the day, as the start chosen; the chosen cell's own where none is given. */
   readonly at?: string | null;
@@ -179,6 +205,7 @@ export function DayTimeline({
             {steps.map((step) => (
               <th key={step.key} scope="col" className={styles.step} data-step={step.key}>
                 {step.label}
+                {step.label !== "" && <Lines at={[0]} of="hour" />}
               </th>
             ))}
           </tr>
@@ -187,14 +214,15 @@ export function DayTimeline({
           {rows.map((row) => (
             <tr key={row.key}>
               <RowHead row={row} />
-              {withNow(row.cells, now).map(({ cell, nowAt }) => (
+              {placed(row.cells, steps, now).map(({ cell, nowAt, hoursAt }) => (
                 <td
                   key={cell.key}
                   colSpan={cell.span}
                   className={classes(styles.cell, styles[cell.look], cell.kind !== undefined && KINDS[cell.kind])}
                 >
+                  <Lines at={hoursAt} of="hour" />
                   {cell.children}
-                  {nowAt !== null && <NowLine at={nowAt} />}
+                  <Lines at={nowAt === null ? [] : [nowAt]} of="now" />
                 </td>
               ))}
             </tr>

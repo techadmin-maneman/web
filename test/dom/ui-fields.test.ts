@@ -4,7 +4,8 @@
 // way, and most without saying which part was the hint and which the error.
 
 import { readFileSync } from "node:fs";
-import { createElement } from "react";
+import { act, createElement } from "react";
+import { createRoot } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { Checkbox, Field, TextArea, TextInput } from "../../packages/ui/Field.tsx";
@@ -63,6 +64,22 @@ describe("a checkbox", () => {
   it("is a native box, named by the words beside it", () => {
     expect(markup).toContain('type="checkbox"');
     expect(attribute(markup, "label", "for")).toBe(attribute(markup, "input", "id"));
+  });
+
+  it("shows some of what it ticks ticked, then all or none", () => {
+    const page = document.createElement("div");
+    const root = createRoot(page);
+    const show = (some: boolean) => {
+      act(() => {
+        root.render(createElement(Checkbox, { some, checked: false, "aria-label": "All", onChange: () => undefined }));
+      });
+      return page.querySelector("input")?.indeterminate;
+    };
+    expect(show(true)).toBe(true);
+    expect(show(false)).toBe(false);
+    act(() => {
+      root.unmount();
+    });
   });
 });
 
