@@ -109,8 +109,9 @@ function ProfileRows({ profile, previous }: { profile: HairProfileView; previous
   );
 }
 
-/** Who recorded a version: the technician at the visit, or the member of staff who corrected it. */
+/** Who recorded a version: the technician at the visit, the member of staff who corrected it, or the client. */
 function byWhom(version: HairProfileVersion): string {
+  if (version.recorded_by.kind === "client") return copy.byClient;
   if (version.recorded_by.kind === "ops") return copy.byOps(version.recorded_by.staff);
   const name = version.recorded_by.name ?? copy.unnamed;
   const type = version.visit?.type ?? null;

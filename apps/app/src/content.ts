@@ -17,3 +17,4 @@ export * from "./content/refer.ts";
 export * from "./content/photos.ts";
 export * from "./content/payments.ts";
 export * from "./content/profile.ts";
+export * from "./content/questions.ts";

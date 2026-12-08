@@ -49046,6 +49046,18 @@ Request body:
       "type": "string",
       "format": "date-time"
     },
+    "measured_at": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "date-time"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "When a technician or ops last recorded it: before recorded_at where the client has answered the questions before a visit since; null where those answers are all it holds."
+    },
     "fit": {
       "$ref": "#/components/schemas/HairFitSpecRead"
     },
@@ -49064,6 +49076,7 @@ Request body:
   "required": [
     "id",
     "recorded_at",
+    "measured_at",
     "fit",
     "history"
   ],
@@ -49432,6 +49445,18 @@ Request body:
       "type": "string",
       "format": "date-time"
     },
+    "measured_at": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "date-time"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "When a technician or ops last recorded it: before recorded_at where the client has answered the questions before a visit since; null where those answers are all it holds."
+    },
     "fit": {
       "$ref": "#/components/schemas/HairFitSpecRead"
     },
@@ -49494,6 +49519,22 @@ Request body:
           ],
           "additionalProperties": false,
           "description": "The Access e-mail of the member of staff who corrected it."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "client"
+              ]
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "additionalProperties": false,
+          "description": "The client, answering the questions before a visit."
         }
       ]
     },
@@ -49546,12 +49587,13 @@ Request body:
           "type": "null"
         }
       ],
-      "description": "The visit it was taken at; null for a correction."
+      "description": "The visit it was taken at; null for a correction, and for the client's answers."
     }
   },
   "required": [
     "id",
     "recorded_at",
+    "measured_at",
     "fit",
     "history",
     "recorded_by",

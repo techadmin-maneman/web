@@ -158,6 +158,7 @@ export const api = {
   signOutSession: (id: string) => client.delete("/api/sessions/{id}", { path: { id } }),
   signOutOthers: () => client.delete("/api/sessions/others"),
   requestDeletion: () => client.post("/api/deletion-request"),
+  answerHairQuestions: (body: Schemas["HairAnswers"]) => client.post("/api/me/hair-questions", { body }),
   raiseGrievance: (text: string) => client.post("/api/grievances", { body: { text } }),
   refer: () => client.get("/api/refer"),
   revokeCard: () => client.delete("/api/refer/card"),

@@ -1,0 +1,84 @@
+/* The questions before a visit (./QuestionsScreen.tsx): the stages three across, a photograph each, the remedies as
+   chips, and the client's words. */
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-24);
+  padding: var(--sp-16) var(--screen-gutter) var(--sp-24);
+}
+
+/* As a section's title: navy, at the design's 20 px. */
+.question {
+  margin: 0 0 var(--sp-12);
+  color: var(--navy-900);
+  font-size: var(--fs-20);
+  font-weight: var(--weight-semibold);
+}
+
+.stages {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sp-8);
+}
+
+.photo {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* Chosen, the card's heavier edge shows around its photograph too. */
+.stages input:checked + .photo {
+  clip-path: inset(var(--hairline) var(--hairline) 0);
+}
+
+.words {
+  display: flex;
+  flex-direction: column;
+  padding: var(--sp-8);
+}
+
+.stage {
+  color: var(--ink-900);
+  font-size: var(--fs-14);
+  font-weight: var(--weight-semibold);
+}
+
+.name {
+  color: var(--ink-500);
+  font-size: var(--fs-13);
+}
+
+/* No photograph: its words in the middle of the card. */
+.notSure {
+  align-items: center;
+  justify-content: center;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-8);
+}
+
+/* Above Send, in the footer, so it is seen wherever the page is scrolled. */
+.problem {
+  margin: 0 0 var(--sp-8);
+  color: var(--red-700);
+  font-size: var(--fs-14);
+}
+
+.sent:focus {
+  outline: none;
+}
+
+/* Send, the width of the page. */
+.send {
+  width: 100%;
+}
+
+/* What Send waits for, beneath it in the footer. */
+.footerLine {
+  padding-top: var(--sp-8);
+}

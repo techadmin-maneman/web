@@ -827,6 +827,8 @@ export const clients = {
     was: (value: string | null) => keptWhole(value === null ? "was blank" : `was ${value}`),
     atVisit: (name: string, visit: string) => keptWhole(`${name}, at the ${visit.toLowerCase()}`),
     byOps: (staff: string) => keptWhole(`${staff}, correction`),
+    /** The client's own answers to the questions before a visit. */
+    byClient: "Client, before the visit",
     unnamed: "A technician",
     aVisit: "visit",
     fit: "Fit spec",

@@ -8,7 +8,7 @@ import { pricedFor } from "../../domain/booking/client-prices.ts";
 import { offeredTo, retiredPackagesOn } from "../../policy/services.ts";
 import { opsRoute } from "../../http/session-routes.ts";
 import { FormStartSchema, startOnDate } from "../schemas/booking.ts";
-import { latestProfile, recommendedProduct } from "../../domain/clients/hair-profiles.ts";
+import { isMeasured, recommendedProduct } from "../../domain/clients/hair-profiles.ts";
 import { z } from "@hono/zod-openapi";
 import type { Context } from "hono";
 import { BOOKING_DAYS, BOOKING_WINDOWS } from "../../config/scheduling.ts";
@@ -322,7 +322,7 @@ const isClientInReach = async (c: Context<AppEnv>, client: string): Promise<bool
 async function refusedElsewhere(c: Context<AppEnv>, asked: VisitAsked) {
   if (!(await withinRouteReach(c, "client", asked.personId))) return { code: "not_found" } as const;
   // A first fit is fitted to the profile the consultation measured; a one visit measures it there and then.
-  if (asked.kind === "first_fit" && !asked.oneVisit && (await latestProfile(c.env.DB, asked.personId)) === null) {
+  if (asked.kind === "first_fit" && !asked.oneVisit && !(await isMeasured(c.env.DB, asked.personId))) {
     return { code: "no_profile" } as const;
   }
   if (asked.technicianId === undefined) return null;
@@ -358,17 +358,17 @@ async function availability(c: Context<AppEnv>, query: AvailabilityQuery) {
     return c.json(errorBody(refusal, c.var.requestId), 422);
   }
   const reached = await techniciansWithin(db, await routeReach(c));
-  const [strip, credits, onCredit, owed, profile] = await Promise.all([
+  const [strip, credits, onCredit, owed, measured] = await Promise.all([
     windowsOffered({ db, clientId: client, service, days: { start, range }, reached, now }),
     spendableCredits(db, client, now),
     paysByCredit(db, client, kind, now),
     remakesOwed(db, client),
-    kind === "first_fit" ? latestProfile(db, client) : Promise.resolve(null),
+    kind === "first_fit" ? isMeasured(db, client) : Promise.resolve(true),
   ]);
   return c.json(
     {
       kind,
-      needs_profile: kind === "first_fit" && profile === null,
+      needs_profile: !measured,
       services: services.map((each) => ({ ...serviceBody(each), price: each.price })),
       service: serviceBody(service),
       recommended,

@@ -569,6 +569,8 @@ export const job = localised({
   /** "Last visit 12 Oct", at the hair profile's head. */
   lastVisitOn: (date: string) => `Last visit ${date}`,
   fromConsultation: "From the consultation",
+  /** What the client answered before the visit. */
+  fromClient: "From the client",
   booking: {
     title: "Booking",
     bookedVia: "Booked via",
@@ -1232,6 +1234,7 @@ export const profile = localised({
   matchHead: "Match",
   newClient: "New client",
   fromConsultation: (date: string) => `From consultation, ${date}`,
+  fromClient: "From the client",
   history: {
     title: "History",
     remedies: "Remedies tried",

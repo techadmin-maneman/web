@@ -1,0 +1,116 @@
+// The questions before a visit (docs/decisions/0384-the-questions-before-a-visit.md): Home's line, their page, and the
+// answers sent. What is asked of whom, and what is kept, are test/worker/app/hair-questions.test.ts's; Home is answered
+// here as it stands the evening before.
+
+import type { Page } from "@playwright/test";
+import { expect, expectNothingPersonalSent, recordedOnward, test } from "../support.ts";
+import { axeViolations } from "../a11y.ts";
+import { passedThrough } from "./booking-fixtures.ts";
+import { signIn } from "./signed-in.ts";
+import { holds, SIZES } from "./text-sizes.ts";
+import * as appCopy from "../../apps/app/src/content.ts";
+
+const copy = appCopy.questions;
+
+interface Asked {
+  readonly stage: boolean;
+  readonly remedies: boolean;
+  readonly skin: boolean;
+}
+
+/** Home as the local API answers it, with the questions `asked` says; what is sent is kept, and nothing is asked after. */
+async function asking(page: Page, asked: Asked): Promise<unknown[]> {
+  const sent: unknown[] = [];
+  await passedThrough(page, "**/api/me", (me: Record<string, unknown>) =>
+    "first_name" in me ? { ...me, questions: sent.length === 0 ? asked : null } : me,
+  );
+  await page.route("**/api/me/hair-questions", (route) => {
+    sent.push(route.request().postDataJSON());
+    return route.fulfill({ status: 204 });
+  });
+  return sent;
+}
+
+const stage = (page: Page, name: string | RegExp) =>
+  page.getByRole("radiogroup", { name: copy.stage }).getByRole("radio", { name });
+const remedy = (page: Page, name: string) =>
+  page.getByRole("group", { name: copy.remedies }).getByRole("button", { name, exact: true });
+const send = (page: Page) => page.getByRole("button", { name: copy.send });
+/** That they were sent, which takes the keyboard. */
+const thanked = (page: Page) => expect(page.locator("div:focus")).toHaveText(copy.sent.join(""));
+const row = (page: Page) => page.getByRole("link", { name: copy.row });
+
+// A request still passing through when a test ends is let go, rather than failing the test it outlived.
+test.afterEach(async ({ page }) => {
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+});
+
+test("Home asks, and the answers are sent once there is one to each", async ({ page, usage }) => {
+  const sent = await asking(page, { stage: true, remedies: true, skin: true });
+  await signIn(page);
+  await row(page).click();
+  await expect(page.getByRole("heading", { level: 1, name: appCopy.titles.questions })).toBeVisible();
+  await expect(send(page)).toBeDisabled();
+  await expect(page.getByText(appCopy.missing.questions(true, true))).toBeVisible();
+  expect(await axeViolations(page)).toEqual([]);
+
+  await stage(page, /Stage\sIV/).check();
+  await expect(page.getByText(appCopy.missing.questions(false, true))).toBeVisible();
+  await remedy(page, copy.remedyNames.minoxidil).click();
+  await remedy(page, copy.remedyNames.none).click();
+  await expect(remedy(page, copy.remedyNames.minoxidil)).toHaveAttribute("aria-pressed", "false");
+  await remedy(page, copy.remedyNames.transplant).click();
+  await remedy(page, copy.remedyNames.other_systems).click();
+  await expect(remedy(page, copy.remedyNames.none)).toHaveAttribute("aria-pressed", "false");
+  await page.getByRole("textbox", { name: copy.skin }).fill("  Allergic to latex  ");
+  for (const size of SIZES) await holds(page, size, "the questions, answered");
+
+  // Nothing pressed or typed is in a recording: the page is one blank box there.
+  await recordedOnward(page, usage);
+  expectNothingPersonalSent(usage, ["latex", "pressed", /tagName\W+textarea/]);
+
+  await send(page).click();
+  await thanked(page);
+  expect(await axeViolations(page)).toEqual([]);
+  expect(sent).toEqual([
+    { norwood_stage: "IV", remedies: ["transplant", "other_systems"], skin_and_allergies: "Allergic to latex" },
+  ]);
+  await page.getByRole("button", { name: copy.done }).click();
+  await expect(page.getByRole("heading", { name: appCopy.home.consultation.label })).toBeVisible();
+  await expect(row(page)).toHaveCount(0);
+});
+
+test("only what we do not have is asked, and not being sure is an answer", async ({ page }) => {
+  const sent = await asking(page, { stage: true, remedies: false, skin: false });
+  await signIn(page);
+  await row(page).click();
+  await expect(page.getByRole("group", { name: copy.remedies })).toHaveCount(0);
+  await expect(page.getByRole("textbox")).toHaveCount(0);
+  await stage(page, copy.notSure).check();
+  await send(page).click();
+  await thanked(page);
+  expect(sent).toEqual([{ norwood_stage: null, remedies: [], skin_and_allergies: null }]);
+});
+
+test("answers that did not send are kept, to send again", async ({ page }) => {
+  const sent = await asking(page, { stage: false, remedies: true, skin: true });
+  await signIn(page);
+  await row(page).click();
+  await remedy(page, copy.remedyNames.none).click();
+  await page.getByRole("textbox", { name: copy.skin }).fill("Dry scalp");
+  await page.route("**/api/me/hair-questions", (route) => route.abort(), { times: 1 });
+  await send(page).click();
+  await expect(page.getByRole("alert")).toHaveText(copy.failed);
+  await expect(page.getByRole("alert")).toBeInViewport();
+  await send(page).click();
+  await thanked(page);
+  expect(sent).toEqual([{ norwood_stage: null, remedies: ["none"], skin_and_allergies: "Dry scalp" }]);
+});
+
+test("with nothing to ask, their page is Home", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/questions");
+  await expect(page.getByRole("heading", { name: appCopy.home.consultation.label })).toBeVisible();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(row(page)).toHaveCount(0);
+});

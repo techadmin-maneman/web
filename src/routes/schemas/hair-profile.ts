@@ -113,6 +113,10 @@ export const HairProfileSchema = z
   .object({
     id: z.uuid().openapi({ description: "The version's own ID, which a write names as based_on." }),
     recorded_at: z.iso.datetime(),
+    measured_at: z.union([z.iso.datetime(), z.null()]).openapi({
+      description:
+        "When a technician or ops last recorded it: before recorded_at where the client has answered the questions before a visit since; null where those answers are all it holds.",
+    }),
     fit: FitSpecReadSchema,
     history: z.union([HistorySchema, z.null()]).openapi({
       description: "Null where none was recorded.",
@@ -131,6 +135,10 @@ export const HairProfileVersionSchema = HairProfileSchema.extend({
       .object({ kind: z.literal("ops"), staff: z.string() })
       .strict()
       .openapi({ description: "The Access e-mail of the member of staff who corrected it." }),
+    z
+      .object({ kind: z.literal("client") })
+      .strict()
+      .openapi({ description: "The client, answering the questions before a visit." }),
   ]),
   visit: z
     .union([
@@ -143,5 +151,5 @@ export const HairProfileVersionSchema = HairProfileSchema.extend({
         .strict(),
       z.null(),
     ])
-    .openapi({ description: "The visit it was taken at; null for a correction." }),
+    .openapi({ description: "The visit it was taken at; null for a correction, and for the client's answers." }),
 }).openapi("HairProfileVersion");

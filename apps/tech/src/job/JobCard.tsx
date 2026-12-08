@@ -13,7 +13,7 @@ import { SectionHead } from "@maneman/ui/SectionHead";
 import { useAsync, valueOr } from "@maneman/ui/useAsync";
 import { addressLine } from "@maneman/web-kit/address";
 import { firstNameOf } from "@rules/lib/names.ts";
-import { useCallback, useState } from "react";
+import { useCallback, useId, useState } from "react";
 import type { HairProfile, Job } from "../api.ts";
 import { badges, job as copy, options as optionsCopy, profile as profileCopy } from "../content.ts";
 import { theirs } from "../lang/index.ts";
@@ -81,11 +81,33 @@ function blockOf(job: Job): Block | null {
   const profile = job.profile;
   if (profile === null) return null;
   if (job.type === "first_fit") {
-    const recorded = dayMonth(todayInIndia(new Date(profile.recorded_at)));
-    return { title: copy.fromConsultation, meta: recorded, lines: profileLines(profile, true) };
+    if (profile.measured_at === null) return null;
+    const measured = dayMonth(todayInIndia(new Date(profile.measured_at)));
+    return { title: copy.fromConsultation, meta: measured, lines: profileLines(profile, true) };
   }
   const last = job.last_visit === null ? null : copy.lastVisitOn(dayMonth(job.last_visit.date));
   return { title: copy.profileTitle, meta: last, lines: profileLines(profile, false) };
+}
+
+/**
+ * What the client answered before a consultation or a fit, for the technician to prepare
+ * (docs/decisions/0384-the-questions-before-a-visit.md); null where they have not, or it has been recorded since.
+ */
+function answersOf({ type, profile }: Job): Block | null {
+  if (profile === null || (type !== "consultation" && type !== "first_fit")) return null;
+  if (profile.measured_at === profile.recorded_at) return null;
+  const rows = profileCopy.history;
+  const { fit, history } = profile;
+  // A first fit measured at the consultation lists the stage with the rest of it.
+  const stage = type === "first_fit" && profile.measured_at !== null ? null : fit.norwood_stage;
+  const remedies = (history?.remedies ?? []).map((remedy) => profileCopy.remedies[remedy]).join(", ");
+  const skin = history?.skin_and_allergies ?? null;
+  const lines = [
+    stage === null ? null : { key: profileCopy.card.norwood, value: stage },
+    remedies === "" ? null : { key: rows.remedies, value: remedies },
+    skin === null ? null : { key: rows.skin, value: skin },
+  ].filter((line) => line !== null);
+  return { title: copy.fromClient, meta: dayMonth(todayInIndia(new Date(profile.recorded_at))), lines };
 }
 
 function Rows({ lines }: { lines: readonly Line[] }) {
@@ -143,17 +165,12 @@ function WayIn({ notes }: { notes: string }) {
   );
 }
 
-function ClientBlock({ job }: { job: Job }) {
-  const block = blockOf(job);
+function ClientBlock({ block }: { block: Block | null }) {
+  const titleId = useId();
   if (block === null || block.lines.length === 0) return null;
   return (
-    <section className={styles.section} aria-labelledby="client-block-title">
-      <SectionHead
-        title={block.title}
-        size="list"
-        id="client-block-title"
-        {...(block.meta === null ? {} : { end: block.meta })}
-      />
+    <section className={styles.section} aria-labelledby={titleId}>
+      <SectionHead title={block.title} size="list" id={titleId} {...(block.meta === null ? {} : { end: block.meta })} />
       <Rows lines={block.lines} />
     </section>
   );
@@ -191,7 +208,8 @@ export function JobCard({ job }: { job: Job }) {
         <Reschedule job={job} />
       </section>
       <ClientRecord job={job} />
-      <ClientBlock job={job} />
+      <ClientBlock block={answersOf(job)} />
+      <ClientBlock block={blockOf(job)} />
       {job.type === "consultation" && (
         <ListRows className={styles.rowList}>
           <ListRow title={optionsCopy.link} to={`/jobs/${job.id}/options`} end={<Chevron />} />

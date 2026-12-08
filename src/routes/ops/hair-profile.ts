@@ -75,13 +75,16 @@ const correctRoute = opsRoute({
 /** The client's page's section: the latest version, every version, and the products to name. */
 async function pageOf(c: Context<AppEnv>, personId: string): Promise<z.infer<typeof ClientHairProfileSchema>> {
   const versions = await versionsOf(c.env.DB, personId);
-  const latest = versions[0];
+  const latest = versions[0] ?? null;
   const hairSystems = await offeredProducts(c.env.DB, indiaDate(c.var.deps.now()));
   return {
-    latest:
-      latest === undefined
-        ? null
-        : { id: latest.id, recorded_at: latest.recorded_at, fit: latest.fit, history: latest.history },
+    latest: latest && {
+      id: latest.id,
+      recorded_at: latest.recorded_at,
+      measured_at: latest.measured_at,
+      fit: latest.fit,
+      history: latest.history,
+    },
     versions,
     products: hairSystems.map((service) => ({ tier: service.tier, name: service.name })),
   };

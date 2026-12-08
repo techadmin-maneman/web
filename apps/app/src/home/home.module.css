@@ -255,6 +255,12 @@
   border-top: 0;
 }
 
+/* What to expect straight under rows: their rule is the one between them. */
+.home > ul + .expect {
+  padding-top: 0;
+  border-top: 0;
+}
+
 /* Each line beneath the card, ruled from what is above it, so together they read as a list of things to do. */
 .prompt {
   padding-top: var(--sp-16);

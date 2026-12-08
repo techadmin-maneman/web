@@ -261,13 +261,18 @@ export function thirteenthRelease(cards: readonly object[]): Promise<void> {
 }
 
 /** The cards the fourteenth release kept, before a replacement's card said why its piece may have failed. */
-export function fourteenthRelease(cards: readonly object[]): Promise<void> {
+export const fourteenthRelease = (cards: readonly object[]) => cardsKeptBy(14, cards);
+
+/** The cards the fifteenth release kept, before a profile said when it was measured. */
+export const fifteenthRelease = (cards: readonly object[]) => cardsKeptBy(15, cards);
+
+function cardsKeptBy(version: number, cards: readonly object[]): Promise<void> {
   return new Promise((resolve, reject) => {
-    const request = indexedDB.open(DATABASE, 14);
+    const request = indexedDB.open(DATABASE, version);
     request.onupgradeneeded = (event) => {
       const upgrade = request.transaction;
       if (upgrade === null) return;
-      for (const step of UPGRADES.slice(event.oldVersion, 14)) step(request.result, upgrade);
+      for (const step of UPGRADES.slice(event.oldVersion, version)) step(request.result, upgrade);
     };
     request.onsuccess = () => {
       const db = request.result;

@@ -123,9 +123,12 @@ function PageHead({ title, end }: { title: string; end?: string }) {
   return <SectionHead className={styles.pageHead} ruled={false} title={title} end={end} />;
 }
 
-/** Where the measure starts: a new client's empty, or the profile the consultation took, by its day. */
-const startedFrom = (job: Job): string =>
-  job.profile === null ? copy.newClient : copy.fromConsultation(dayMonth(job.profile.recorded_at.slice(0, 10)));
+/** Where the measure starts: a new client's empty, the client's own answers, or the consultation's profile, by its day. */
+function startedFrom({ profile }: Job): string {
+  if (profile === null) return copy.newClient;
+  if (profile.measured_at === null) return copy.fromClient;
+  return copy.fromConsultation(dayMonth(profile.measured_at.slice(0, 10)));
+}
 
 /** The first page: the Norwood stage, then the base's figures, typed off the tape. */
 function MeasureFields({

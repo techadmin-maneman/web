@@ -10481,6 +10481,18 @@ One of the client's try-on looks, under the card's own unlock, never cached
       "type": "string",
       "format": "date-time"
     },
+    "measured_at": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "date-time"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "When a technician or ops last recorded it: before recorded_at where the client has answered the questions before a visit since; null where those answers are all it holds."
+    },
     "fit": {
       "$ref": "#/components/schemas/HairFitSpecRead"
     },
@@ -10499,6 +10511,7 @@ One of the client's try-on looks, under the card's own unlock, never cached
   "required": [
     "id",
     "recorded_at",
+    "measured_at",
     "fit",
     "history"
   ],

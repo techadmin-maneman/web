@@ -363,6 +363,7 @@ export const NO_HAIR_PROFILE = {
 const AT_CONSULTATION = {
   id: "44000000-0000-4000-8000-000000000001",
   recorded_at: "2027-09-21T05:30:00.000Z",
+  measured_at: "2027-09-21T05:30:00.000Z",
   fit: {
     norwood_stage: "IV",
     base_width_in: 8,
@@ -382,6 +383,7 @@ const CORRECTED = {
   ...AT_CONSULTATION,
   id: "44000000-0000-4000-8000-000000000002",
   recorded_at: "2027-09-22T05:30:00.000Z",
+  measured_at: "2027-09-22T05:30:00.000Z",
   fit: { ...AT_CONSULTATION.fit, colour: "2" as const },
 };
 

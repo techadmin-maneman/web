@@ -33159,6 +33159,8 @@ export interface components {
             id: string;
             /** Format: date-time */
             recorded_at: string;
+            /** @description When a technician or ops last recorded it: before recorded_at where the client has answered the questions before a visit since; null where those answers are all it holds. */
+            measured_at: string | null;
             fit: components["schemas"]["HairFitSpecRead"];
             /** @description Null where none was recorded. */
             history: components["schemas"]["HairHistory"] | null;
@@ -33229,6 +33231,8 @@ export interface components {
             id: string;
             /** Format: date-time */
             recorded_at: string;
+            /** @description When a technician or ops last recorded it: before recorded_at where the client has answered the questions before a visit since; null where those answers are all it holds. */
+            measured_at: string | null;
             fit: components["schemas"]["HairFitSpecRead"];
             /** @description Null where none was recorded. */
             history: components["schemas"]["HairHistory"] | null;
@@ -33240,8 +33244,11 @@ export interface components {
                 /** @enum {string} */
                 kind: "ops";
                 staff: string;
+            } | {
+                /** @enum {string} */
+                kind: "client";
             };
-            /** @description The visit it was taken at; null for a correction. */
+            /** @description The visit it was taken at; null for a correction, and for the client's answers. */
             visit: {
                 /** Format: uuid */
                 id: string;

@@ -1592,6 +1592,92 @@ The Home card: who the client is and what is booked
 }
 ```
 
+### POST /api/me/hair-questions
+
+Answer the questions before a visit
+
+Request body:
+
+```json
+{
+  "$ref": "#/components/schemas/HairAnswers"
+}
+```
+
+**204**: Recorded, or we had the answers already
+
+**400**: invalid_request: see error.fields
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**401**: session_required
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "session_required"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
 ### GET /api/profile
 
 The profile: name, number, address, consents, any number change or deletion under way, and the latest concerns raised
@@ -10200,6 +10286,37 @@ Request body:
       ],
       "description": "The next visit that has not happened: a consultation for a lead."
     },
+    "questions": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "stage": {
+              "type": "boolean",
+              "description": "Their hair loss stage."
+            },
+            "remedies": {
+              "type": "boolean",
+              "description": "The remedies they have tried."
+            },
+            "skin": {
+              "type": "boolean",
+              "description": "Their skin conditions and allergies."
+            }
+          },
+          "required": [
+            "stage",
+            "remedies",
+            "skin"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Which of the questions before a visit to ask: from the reminder hour the evening before a consultation or a first fit until it starts, each only where we do not have the answer. Null for none."
+    },
     "consulted": {
       "anyOf": [
         {
@@ -10816,6 +10933,7 @@ Request body:
     "initials",
     "consultation",
     "next_visit",
+    "questions",
     "consulted",
     "being_booked",
     "remake",
@@ -11892,6 +12010,64 @@ Request body:
   ],
   "additionalProperties": false,
   "description": "What a referral earns now, as ops set it: the Refer tab's promise, for a lead as for a fitted client, and the invite's preview say it (docs/decisions/0107-referral-rewards-in-the-console.md)."
+}
+```
+
+### HairAnswers
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "norwood_stage": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "III",
+            "IV",
+            "V",
+            "VI",
+            "VII"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Null where they are not sure, or were not asked."
+    },
+    "remedies": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "none",
+          "minoxidil",
+          "finasteride",
+          "transplant",
+          "other_systems",
+          "other"
+        ]
+      },
+      "maxItems": 6,
+      "description": "Every remedy the client has tried, each once; none, said alone, for none. Empty: not answered."
+    },
+    "skin_and_allergies": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "maxLength": 200
+    }
+  },
+  "required": [
+    "norwood_stage",
+    "remedies",
+    "skin_and_allergies"
+  ],
+  "additionalProperties": false
 }
 ```
 

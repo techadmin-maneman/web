@@ -371,11 +371,18 @@ describe("the client's page in the console", () => {
     const job = await recorded();
     const id = await latestId();
     expect(await read(job)).toEqual({
-      latest: { id, recorded_at: NOW.toISOString(), fit: FIT_AS_READ, history: HISTORY },
+      latest: {
+        id,
+        recorded_at: NOW.toISOString(),
+        measured_at: NOW.toISOString(),
+        fit: FIT_AS_READ,
+        history: HISTORY,
+      },
       versions: [
         {
           id,
           recorded_at: NOW.toISOString(),
+          measured_at: NOW.toISOString(),
           recorded_by: { kind: "technician", name: "Imran" },
           visit: { id: JOB, date: "2026-09-21", type: "consultation" },
           fit: FIT_AS_READ,

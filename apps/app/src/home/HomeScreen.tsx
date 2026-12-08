@@ -46,6 +46,7 @@ import { RemakeCard } from "./RemakeCard.tsx";
 import { Missed, PaymentOwed } from "./HomeNotes.tsx";
 import { HairSystemBlock } from "./HairSystemBlock.tsx";
 import { HomeRows } from "./HomeRows.tsx";
+import { QuestionsRow } from "./QuestionsRow.tsx";
 import { isLive, LiveCard } from "./LiveCard.tsx";
 import styles from "./home.module.css";
 
@@ -86,9 +87,12 @@ function HomeBody({ me, offline }: { me: Me; offline: boolean }) {
   // On its day, or once begun, any visit is the live card: a consultation and a one visit too.
   if (visit !== null && isLive(visit, todayInIndia(apiNow()))) {
     return (
-      <section aria-labelledby="next">
-        <LiveCard visit={visit} label={{ id: "next" }} />
-      </section>
+      <>
+        <section aria-labelledby="next">
+          <LiveCard visit={visit} label={{ id: "next" }} />
+        </section>
+        <QuestionsRow />
+      </>
     );
   }
   if (visit?.type === "consultation") {
@@ -109,9 +113,12 @@ function HomeBody({ me, offline }: { me: Me; offline: boolean }) {
   if (visit !== null && oneVisitOf(visit) !== null) return <OneVisit visit={visit} />;
   if (visit !== null) {
     return (
-      <section aria-labelledby="next">
-        <VisitCard visit={visit} label={{ id: "next", text: labelOf(visit) }} />
-      </section>
+      <>
+        <section aria-labelledby="next">
+          <VisitCard visit={visit} label={{ id: "next", text: labelOf(visit) }} />
+        </section>
+        <QuestionsRow />
+      </>
     );
   }
   if (me.consultation !== null) return <ProposedConsultation consultation={me.consultation} />;
@@ -220,6 +227,7 @@ function Consultation(props: {
           )}
         </div>
       </section>
+      <QuestionsRow />
       {!begun && (
         <WhatToExpect
           label={oneVisit ? home.expect.labelOneVisit : home.expect.label}
@@ -242,6 +250,7 @@ function OneVisit({ visit }: { visit: NonNullable<Me["next_visit"]> }) {
       <section aria-labelledby="next">
         <VisitCard visit={visit} label={{ id: "next", text: home.oneVisit.label }} />
       </section>
+      <QuestionsRow />
       {!hasBegun(visit) && <WhatToExpect label={home.expect.labelOneVisit} steps={oneVisitExpected(me)} />}
     </>
   );

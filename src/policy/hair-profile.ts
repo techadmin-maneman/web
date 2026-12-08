@@ -26,6 +26,10 @@ export type Density = (typeof DENSITIES)[number];
 export const ATTACHMENTS = ["tape", "glue", "both"] as const;
 export type Attachment = (typeof ATTACHMENTS)[number];
 
+/** The stages a client may say their own is, as the site's hair loss stages page draws them. */
+export const CLIENT_STAGES = ["III", "IV", "V", "VI", "VII"] as const satisfies readonly NorwoodStage[];
+export type ClientStage = (typeof CLIENT_STAGES)[number];
+
 export const REMEDIES = ["none", "minoxidil", "finasteride", "transplant", "other_systems", "other"] as const;
 export type Remedy = (typeof REMEDIES)[number];
 
@@ -74,6 +78,26 @@ export const FIRST_TRANSPLANT_YEAR = 1970;
  */
 export function takesProfile(type: VisitType, oneVisit: boolean): boolean {
   return oneVisit || type === "consultation" || type === "first_fit";
+}
+
+/** Which of the questions before a visit a client is still asked (docs/decisions/0384-the-questions-before-a-visit.md). */
+export interface HairQuestions {
+  readonly stage: boolean;
+  readonly remedies: boolean;
+  /** Their skin conditions and allergies, asked with the remedies: one left empty may be none, so it is not asked alone. */
+  readonly skin: boolean;
+}
+
+/** What is still to ask, given the profile as it stands; null for nothing. A client who has answered is not asked again. */
+export function questionsLeft(
+  latest: { readonly fit: { readonly norwood_stage: string | null }; readonly history: History | null } | null,
+  answered: boolean,
+): HairQuestions | null {
+  if (answered) return null;
+  const stage = (latest?.fit.norwood_stage ?? null) === null;
+  const remedies = (latest?.history?.remedies ?? []).length === 0;
+  const skin = remedies && (latest?.history?.skin_and_allergies ?? null) === null;
+  return stage || remedies ? { stage, remedies, skin } : null;
 }
 
 interface History {

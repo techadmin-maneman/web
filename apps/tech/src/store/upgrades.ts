@@ -396,4 +396,16 @@ export const UPGRADES: readonly ((db: IDBDatabase, upgrade: IDBTransaction) => v
       return card.failure_reasons === undefined ? { ...card, failure_reasons: [] } : null;
     });
   },
+  // Version 16: a card's profile says when it was last measured, apart from the client's own answers
+  // (docs/decisions/0384-the-questions-before-a-visit.md). Every one kept before was measured when it was recorded.
+  (_db, upgrade) => {
+    eachAgain(upgrade.objectStore("cards"), (value) => {
+      // What an earlier build wrote, whose profile may lack the field this step adds.
+      const card = value as {
+        readonly profile?: { readonly recorded_at: string; readonly measured_at?: string } | null;
+      };
+      if (card.profile === undefined || card.profile === null || card.profile.measured_at !== undefined) return null;
+      return { ...card, profile: { ...card.profile, measured_at: card.profile.recorded_at } };
+    });
+  },
 ];
