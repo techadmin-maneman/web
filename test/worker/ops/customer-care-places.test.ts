@@ -138,17 +138,11 @@ const errorCode = async (res: Response) => (await res.json<{ error: { code: stri
 const CORRECTION = {
   fit: {
     norwood_stage: "IV",
-    head_circumference_in: 22.6,
-    front_to_nape_in: 14.2,
-    ear_to_ear_in: 13.2,
-    temple_to_temple_in: 13.4,
     base_width_in: 8,
     base_length_in: 10,
     colour: "1B",
     grey_percent: 20,
     density_percent: 120,
-    wave: "slight_wave",
-    hairline: "natural",
     product: null,
     attachment: "tape",
   },

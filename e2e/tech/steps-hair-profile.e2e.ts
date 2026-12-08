@@ -31,18 +31,11 @@ test.describe("the client’s hair profile", () => {
     const fake = await atTheProfile(page);
     expect(await axeViolations(page)).toEqual([]);
     await page.getByRole("radio", { name: techCopy.profile.stages.IV, exact: true }).click();
-    await page.getByRole("textbox", { name: techCopy.profile.measurements.head_circumference_in }).fill("22.6");
     await page.getByRole("textbox", { name: techCopy.profile.measurements.base_width_in }).fill("8");
     await page.getByRole("textbox", { name: techCopy.profile.measurements.base_length_in }).fill("10");
     // Measured, then matched: the colour and style are a page of their own.
     await next(page).click();
     await expect(page.getByRole("heading", { level: 1, name: techCopy.profile.match.title })).toBeVisible();
-    // Each field's choices are one group named by its title, so "Straight" says whether it is the wave or the hairline.
-    for (const field of ["Wave", "Hairline"]) {
-      await expect(
-        page.getByRole("radiogroup", { name: field }).getByRole("radio", { name: techCopy.profile.waves.straight }),
-      ).toHaveCount(1);
-    }
     // The suppliers' order, not #1 … #8 then #1B.
     await expect(
       page.getByRole("radiogroup", { name: techCopy.profile.sections.colour, exact: true }).getByRole("radio"),
@@ -78,17 +71,11 @@ test.describe("the client’s hair profile", () => {
     expect(writesTo(fake, "profile")[0]?.body).toEqual({
       fit: {
         norwood_stage: "IV",
-        head_circumference_in: 22.6,
-        front_to_nape_in: null,
-        ear_to_ear_in: null,
-        temple_to_temple_in: null,
         base_width_in: 8,
         base_length_in: 10,
         colour: "1B",
         grey_percent: null,
         density_percent: 120,
-        wave: null,
-        hairline: null,
         product: "natural",
         attachment: "tape",
       },
@@ -101,7 +88,6 @@ test.describe("the client’s hair profile", () => {
   test("keeps what was typed when the app closes part-way, and lets it go once sent", async ({ page }) => {
     const fake = await atTheProfile(page);
     await page.getByRole("radio", { name: techCopy.profile.stages.IV, exact: true }).click();
-    await page.getByRole("textbox", { name: techCopy.profile.measurements.head_circumference_in }).fill("22.6");
     await page.getByRole("textbox", { name: techCopy.profile.measurements.base_width_in }).fill("8");
     await page.getByRole("textbox", { name: techCopy.profile.measurements.base_length_in }).fill("10");
     // Each part names the part after it.
@@ -121,9 +107,7 @@ test.describe("the client’s hair profile", () => {
     await page.getByRole("button", { name: techCopy.steps.back }).click();
     await expect(page.getByRole("radio", { name: "Mane Man Natural" })).toBeChecked();
     await page.getByRole("button", { name: techCopy.steps.back }).click();
-    await expect(page.getByRole("textbox", { name: techCopy.profile.measurements.head_circumference_in })).toHaveValue(
-      "22.6",
-    );
+    await expect(page.getByRole("textbox", { name: techCopy.profile.measurements.base_width_in })).toHaveValue("8");
     await expect(page.getByRole("radio", { name: techCopy.profile.stages.IV, exact: true })).toBeChecked();
 
     await next(page).click();
@@ -131,9 +115,7 @@ test.describe("the client’s hair profile", () => {
     await next(page).click();
     await expect.poll(() => writesTo(fake, "profile").length).toBe(1);
     await page.goto(`/jobs/${JOB_ID}/profile`);
-    await expect(page.getByRole("textbox", { name: techCopy.profile.measurements.head_circumference_in })).toHaveValue(
-      "",
-    );
+    await expect(page.getByRole("textbox", { name: techCopy.profile.measurements.base_width_in })).toHaveValue("");
   });
 
   test("keeps Next dim until the Norwood stage is chosen", async ({ page }) => {
@@ -169,27 +151,24 @@ test.describe("the client’s hair profile", () => {
   test("keeps Next dim on a figure out of its range, and says the range", async ({ page }) => {
     await atTheProfile(page);
     await page.getByRole("radio", { name: techCopy.profile.stages.IV, exact: true }).click();
-    const circumference = page.getByRole("textbox", { name: techCopy.profile.measurements.head_circumference_in });
-    // A figure says nothing beneath it until it is out of range.
-    // Inches, as the section's title says: "15.5–28 in".
-    const range = techCopy.profile.range(15.5, 28);
-    await expect(circumference).toHaveAccessibleDescription("");
+    const width = page.getByRole("textbox", { name: techCopy.profile.measurements.base_width_in });
+    // A figure says no range until it is out of it.
+    // Inches, as the section's title says: "2–12 in".
+    const range = techCopy.profile.range(2, 12);
     await expect(page.getByText(range)).toHaveCount(0);
-    await circumference.fill("90");
-    await expect(circumference).toHaveAccessibleDescription(range);
-    const named = techCopy.profile.checkFigure(techCopy.profile.measurements.head_circumference_in);
+    await width.fill("90");
+    await expect(width).toHaveAccessibleDescription(new RegExp(range));
+    const named = techCopy.profile.checkFigure(techCopy.profile.measurements.base_width_in);
     await expect(page.getByText(named, { exact: true })).toBeVisible();
     await expect(stepAction(page)).toBeDisabled();
-    await circumference.fill("22.6");
+    await width.fill("8");
     await expect(next(page)).toBeEnabled();
   });
 
   test("starts from the profile as it stands, names it, and sends no history where none was said", async ({ page }) => {
     const fake = await atTheProfile(page, { ...ROHITS_PROFILE, history: null });
     await expect(page.getByRole("radio", { name: techCopy.profile.stages.IV, exact: true })).toBeChecked();
-    await expect(page.getByRole("textbox", { name: techCopy.profile.measurements.head_circumference_in })).toHaveValue(
-      "22.6",
-    );
+    await expect(page.getByRole("textbox", { name: techCopy.profile.measurements.base_width_in })).toHaveValue("8");
     await next(page).click();
     await next(page).click();
     await next(page).click();

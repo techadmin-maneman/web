@@ -1,6 +1,5 @@
 // A client's hair profile (docs/decisions/0106-a-clients-hair-profile.md): the technician records the fit spec and the
-// history at a consultation, at a one visit and at a first fit, on no consent of its own, the head in inches; every
-// change is a new version; ops read every version and correct the latest on the client's page; an erasure blanks them, and the export
+// history at a consultation, at a one visit and at a first fit, on no consent of its own; every change is a new version; ops read every version and correct the latest on the client's page; an erasure blanks them, and the export
 // carries them. None of it reaches FSM, a log line or the audit log. NOW is Monday 21 September 2026, 12 noon in
 // India; the visit is today at 13:00. Every name and number is made up.
 
@@ -16,17 +15,11 @@ const CONSOLE = `/api/clients/${PERSON}/hair-profile`;
 
 const FIT = {
   norwood_stage: "IV",
-  head_circumference_in: 22.6,
-  front_to_nape_in: 14.2,
-  ear_to_ear_in: 13.2,
-  temple_to_temple_in: 13.4,
   base_width_in: 8,
   base_length_in: 10,
   colour: "1B",
   grey_percent: 20,
   density_percent: 120,
-  wave: "slight_wave",
-  hairline: "natural",
   product: "standard",
   attachment: "tape",
 };
@@ -35,24 +28,16 @@ const FIT = {
 const SKIN = "Dry at the crown, allergic to latex";
 const HISTORY = { remedies: ["minoxidil", "transplant"], transplant_year: 2019, skin_and_allergies: SKIN };
 
-/** The head in centimetres too, for a phone of the build before, from the inches to one decimal. */
-const FIT_AS_READ = {
-  ...FIT,
-  product_name: "First fit",
-  head_circumference_cm: 57.4,
-  front_to_nape_cm: 36.1,
-  ear_to_ear_cm: 33.5,
-  temple_to_temple_cm: 34,
-};
+const FIT_AS_READ = { ...FIT, product_name: "First fit" };
 
-/** The head as a phone of the build before measured it, in centimetres. */
-const { head_circumference_in, front_to_nape_in, ear_to_ear_in, temple_to_temple_in, ...FIT_BUT_THE_HEAD } = FIT;
-const FIT_IN_CENTIMETRES = {
-  ...FIT_BUT_THE_HEAD,
-  head_circumference_cm: 57.5,
-  front_to_nape_cm: 36,
-  ear_to_ear_cm: 33.5,
-  temple_to_temple_cm: 34,
+/** What a phone or a console of the build before also sends, which a profile no longer records. */
+const RETIRED = {
+  head_circumference_in: 22.6,
+  front_to_nape_in: 14.2,
+  ear_to_ear_in: 13.2,
+  temple_to_temple_in: 13.4,
+  wave: "slight_wave",
+  hairline: "natural",
 };
 
 let logs: ReturnType<typeof captureLogs>;
@@ -128,63 +113,31 @@ describe("the technician's profile step", () => {
     expect(await card(job)).toMatchObject({ profile: { fit: FIT_AS_READ } });
   });
 
-  it("takes the head in centimetres from a phone of the build before, and keeps it in inches", async () => {
+  it("takes what a phone of the build before still sends, and keeps none of the fields taken off", async () => {
     const job = await consultation();
-    const answer = await job.post(PROFILE, fromPhone(FIT_IN_CENTIMETRES, null), "event-profile-01");
+    const answer = await job.post(PROFILE, fromPhone({ ...FIT, ...RETIRED }, null), "event-profile-01");
 
     expect(answer.status).toBe(202);
-    expect(await card(job)).toMatchObject({ profile: { fit: FIT_AS_READ } });
-    expect(
-      await env.DB.prepare("SELECT head_circumference_in, head_circumference_cm FROM hair_profiles").first(),
-    ).toEqual({ head_circumference_in: 22.6, head_circumference_cm: 57.4 });
+    expect((await card(job)).profile).toMatchObject({ fit: FIT_AS_READ });
+    const fit = ((await card(job)).profile as { fit: object }).fit;
+    for (const field of Object.keys(RETIRED)) expect(fit).not.toHaveProperty(field);
+    expect(await env.DB.prepare(`SELECT ${Object.keys(RETIRED).join(", ")} FROM hair_profiles`).first()).toEqual(
+      Object.fromEntries(Object.keys(RETIRED).map((field) => [field, null])),
+    );
   });
 
-  it.each([
-    ["in both inches and centimetres", { ...FIT, head_circumference_cm: 57.5 }, ["fit.head_circumference_in"]],
-    [
-      "in neither",
-      FIT_BUT_THE_HEAD,
-      ["fit.head_circumference_in", "fit.front_to_nape_in", "fit.ear_to_ear_in", "fit.temple_to_temple_in"],
-    ],
-    [
-      "in centimetres outside the range in inches",
-      { ...FIT_IN_CENTIMETRES, head_circumference_cm: 90 },
-      ["fit.head_circumference_cm"],
-    ],
-  ])("refuses a head measured %s", async (_, fit, fields) => {
-    const job = await consultation();
-    const answer = await job.post(PROFILE, fromPhone(fit, null), "event-profile-01");
-
-    expect(answer.status).toBe(400);
-    expect(await answer.json()).toMatchObject({ error: { fields } });
-    expect((await versions()).results).toEqual([]);
-  });
-
-  it("gives a version only the release before wrote, in centimetres, in inches", async () => {
+  it("shows none of the fields taken off on a version that holds them", async () => {
     const job = await consultation();
     await env.DB.prepare(
-      `INSERT INTO hair_profiles (id, person_id, staff, created_at, head_circumference_cm, front_to_nape_cm)
-       VALUES ('00000000-0000-4000-8000-0000000000aa', ?1, 'ops@maneman.in', ?2, 57.5, 36)`,
+      `INSERT INTO hair_profiles (id, person_id, staff, created_at, norwood_stage, head_circumference_in, wave)
+       VALUES ('00000000-0000-4000-8000-0000000000aa', ?1, 'ops@maneman.in', ?2, 'IV', 22.6, 'wavy')`,
     )
       .bind(PERSON, NOW.toISOString())
       .run();
-    expect(await card(job)).toMatchObject({
-      profile: {
-        fit: {
-          head_circumference_in: 22.6,
-          front_to_nape_in: 14.2,
-          ear_to_ear_in: null,
-          head_circumference_cm: 57.5,
-        },
-      },
-    });
-  });
-
-  it("takes back the centimetres it gave, from a console or phone of the build before", async () => {
-    const job = await consultation();
-    // 15.5 inches, the least, is 39.4 centimetres: below the build before's 40, and taken all the same.
-    const fit = { ...FIT_IN_CENTIMETRES, head_circumference_cm: 39.4 };
-    expect((await job.post(PROFILE, fromPhone(fit, null), "event-profile-01")).status).toBe(202);
+    const fit = ((await card(job)).profile as { fit: object }).fit;
+    expect(fit).toMatchObject({ norwood_stage: "IV" });
+    expect(fit).not.toHaveProperty("head_circumference_in");
+    expect(fit).not.toHaveProperty("wave");
   });
 
   it("is not a step of a service visit, and its card still carries the latest profile", async () => {
@@ -287,11 +240,7 @@ describe("the technician's profile step", () => {
   });
 
   it.each([
-    [
-      "a measurement past its range",
-      { fit: { ...FIT, head_circumference_in: 90 }, history: null },
-      "fit.head_circumference_in",
-    ],
+    ["a measurement past its range", { fit: { ...FIT, base_length_in: 90 }, history: null }, "fit.base_length_in"],
     ["a measurement to two decimals", { fit: { ...FIT, base_width_in: 8.25 }, history: null }, "fit.base_width_in"],
     ["a colour not on the list", { fit: { ...FIT, colour: "9Z" }, history: null }, "fit.colour"],
     ["a density not on the list", { fit: { ...FIT, density_percent: 110 }, history: null }, "fit.density_percent"],
@@ -468,8 +417,8 @@ describe("the client's page in the console", () => {
 
   it("refuses a value off the lists, as the phone's is", async () => {
     const job = await working("consultation");
-    const answer = await job.opsPost(CONSOLE, await fromOps({ ...FIT, wave: "frizzy" }, null));
-    expect(await answer.json()).toMatchObject({ error: { fields: ["fit.wave"] } });
+    const answer = await job.opsPost(CONSOLE, await fromOps({ ...FIT, attachment: "staples" }, null));
+    expect(await answer.json()).toMatchObject({ error: { fields: ["fit.attachment"] } });
   });
 
   it("knows no erased client, nor one never seen", async () => {

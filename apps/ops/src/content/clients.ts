@@ -835,17 +835,11 @@ export const clients = {
     groups: { head: "Head", base: "Base", hair: "Hair", product: "Product", history: "Health history" },
     rows: {
       norwood_stage: "Norwood stage",
-      head_circumference_in: "Circumference, in",
-      front_to_nape_in: "Front to nape, in",
-      ear_to_ear_in: "Ear to ear, in",
-      temple_to_temple_in: "Temple to temple, in",
       base_width_in: "Base width, in",
       base_length_in: "Base length, in",
       colour: "Colour",
       grey_percent: "Grey, %",
       density_percent: "Density",
-      wave: "Wave",
-      hairline: "Hairline",
       product: "Product",
       attachment: "Tape or glue",
       remedies: "Remedies tried",
@@ -858,8 +852,6 @@ export const clients = {
       (typeof DENSITIES)[number],
       string
     >,
-    waves: { straight: "Straight", slight_wave: "Slight wave", wavy: "Wavy", curly: "Curly" },
-    hairlines: { natural: "Natural", receded: "Receded", straight: "Straight", widows_peak: "Widow’s peak" },
     attachments: { tape: "Tape", glue: "Glue", both: "Tape and glue" },
     remedies: {
       none: "None",

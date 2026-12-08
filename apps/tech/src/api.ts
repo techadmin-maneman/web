@@ -71,7 +71,7 @@ type PhotoTaken = Schema["TechnicianPhotoTaken"];
 export type HairProfile = Schema["HairProfile"];
 export type FitSpec = Schema["HairFitSpec"];
 export type History = Schema["HairHistory"];
-/** The profile as this build sends it: the head in inches, which the API takes centimetres for from the build before. */
+/** The profile as this build sends it, with nothing the API takes from the build before alone. */
 export type ProfileRequest = Omit<Schema["TechnicianProfileRequest"], "fit"> & { fit: FitSpec };
 export type ChecklistRequest = Schema["ChecklistRequest"];
 export type PieceFitted = Schema["PieceFitted"];

@@ -7,17 +7,12 @@ import {
   ATTACHMENTS,
   COLOURS,
   DENSITIES,
-  HAIRLINES,
   historyProblems,
   MEASUREMENTS,
-  CENTIMETRES,
-  centimetresOf,
-  inchesOf,
   NORWOOD_STAGES,
   REMEDIES,
   SKIN_AND_ALLERGIES_MAX,
   takesProfile,
-  WAVES,
 } from "../../../src/policy/hair-profile.ts";
 import { cardStepsFor, stepsFor } from "../../../src/policy/in-job-steps.ts";
 
@@ -30,37 +25,14 @@ const history = (remedies: string[], transplantYear: number | null = null) => ({
 });
 
 describe("a client's hair profile", () => {
-  it("records the fit spec: Norwood stage, measurements, base, colour, density, wave, hairline and attachment", () => {
+  it("records the fit spec: Norwood stage, base, colour, density and attachment", () => {
     expect(NORWOOD_STAGES).toEqual(["I", "II", "III", "IV", "V", "VI", "VII"]);
-    expect(Object.keys(MEASUREMENTS)).toEqual([
-      "head_circumference_in",
-      "front_to_nape_in",
-      "ear_to_ear_in",
-      "temple_to_temple_in",
-      "base_width_in",
-      "base_length_in",
-    ]);
+    expect(Object.keys(MEASUREMENTS)).toEqual(["base_width_in", "base_length_in"]);
     expect(COLOURS.slice(0, 3)).toEqual(["1", "1B", "2"]);
     expect(DENSITIES).toEqual([80, 100, 120, 130, 140]);
-    expect(WAVES).toEqual(["straight", "slight_wave", "wavy", "curly"]);
-    expect(HAIRLINES.length).toBeGreaterThan(0);
     expect(ATTACHMENTS).toEqual(["tape", "glue", "both"]);
-    // A range a head or a base can have, never one a typo can reach.
+    // A range a base can have, never one a typo can reach.
     for (const range of Object.values(MEASUREMENTS)) expect(range.min).toBeLessThan(range.max);
-    expect(MEASUREMENTS.head_circumference_in.min).toBeGreaterThan(MEASUREMENTS.base_length_in.max);
-  });
-
-  it("measures the head in inches, and turns the build before's centimetres into them to one decimal", () => {
-    expect(inchesOf(57.5)).toBe(22.6);
-    expect(inchesOf(36)).toBe(14.2);
-    expect(centimetresOf(22.6)).toBe(57.4);
-    // Every centimetre the build before took (40 to 70 round the head, 20 to 50 over it) lands inside its range in
-    // inches.
-    for (const [cm, inches] of Object.entries(CENTIMETRES)) {
-      const [least, most] = cm === "head_circumference_cm" ? [40, 70] : [20, 50];
-      expect(inchesOf(least)).toBeGreaterThanOrEqual(MEASUREMENTS[inches].min);
-      expect(inchesOf(most)).toBeLessThanOrEqual(MEASUREMENTS[inches].max);
-    }
   });
 
   it("takes the remedies tried, none said alone and each named once, with short notes on skin and allergies", () => {

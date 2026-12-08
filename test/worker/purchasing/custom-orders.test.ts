@@ -46,7 +46,6 @@ const raise = (over: Record<string, unknown> = {}) =>
     supplier_price: 15_000,
     amount: 4_500_000,
     promised_on: "2026-10-20",
-    wave: "slight_wave",
     note: null,
     ...over,
   });
@@ -393,7 +392,6 @@ describe("a custom order's piece", () => {
       supplier_price: 15_000,
       amount: 4_500_000,
       promised_on: null,
-      wave: null,
       note: null,
     });
     const order = (await raised.json<Orders>()).orders[0]?.id ?? "";

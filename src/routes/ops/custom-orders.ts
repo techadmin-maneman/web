@@ -21,7 +21,6 @@ import type { App, AppEnv } from "../../http/context.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
 import { clientInReach } from "../../http/staff-access.ts";
-import { WAVES } from "../../policy/hair-profile.ts";
 import { MAX_NOTE } from "../../config/consumables.ts";
 import { written } from "../../http/audit.ts";
 import { paymentsTab } from "../../domain/platform/alerts.ts";
@@ -43,7 +42,6 @@ const OrderSchema = z.object({
   colour: z.string(),
   grey_percent: z.number().int(),
   density_percent: z.number().int(),
-  wave: z.string().nullable(),
   note: z.string().nullable(),
   supplier_id: z.string(),
   supplier_price: z.number().int(),
@@ -112,7 +110,10 @@ const raiseRoute = opsRoute({
               .max(100_000_000)
               .openapi({ description: "What the client pays, in paise." }),
             promised_on: z.iso.date().nullable(),
-            wave: z.enum(WAVES).nullable(),
+            wave: z.string().max(20).nullish().openapi({
+              deprecated: true,
+              description: "Taken and not kept, for one release.",
+            }),
             note: Note.nullable(),
           })
           .strict()
@@ -153,7 +154,6 @@ const orderOut = (order: CustomOrder) => ({
   colour: order.colour,
   grey_percent: order.greyPercent,
   density_percent: order.densityPercent,
-  wave: order.wave,
   note: order.note,
   supplier_id: order.supplierId,
   supplier_price: order.supplierPrice,
@@ -256,7 +256,6 @@ export function registerOpsCustomOrders(app: App): void {
         supplierPrice: body.supplier_price,
         amount: body.amount,
         promisedOn: body.promised_on,
-        wave: body.wave,
         note: body.note,
       },
       written(c),

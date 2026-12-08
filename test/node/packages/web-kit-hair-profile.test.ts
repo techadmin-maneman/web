@@ -17,15 +17,15 @@ import {
   type FitForm,
 } from "../../../packages/web-kit/hair-profile.ts";
 
-const HEAD = MEASUREMENTS.head_circumference_in;
+const WIDTH = MEASUREMENTS.base_width_in;
 
 describe("the profile form", () => {
   it("takes a figure in the ranges the API takes, to one decimal", () => {
-    expect(figureOf("22.5", HEAD)).toBe(22.5);
-    expect(figureOf(" 22 ", HEAD)).toBe(22);
-    expect(figureOf("", HEAD)).toBeNull();
+    expect(figureOf("8.5", WIDTH)).toBe(8.5);
+    expect(figureOf(" 8 ", WIDTH)).toBe(8);
+    expect(figureOf("", WIDTH)).toBeNull();
     // Centimetres typed for inches are out of range.
-    for (const typed of ["22.55", "57.5", "2.2e1", "-22", "fifty"]) expect(figureOf(typed, HEAD)).toBe("invalid");
+    for (const typed of ["8.25", "20.3", "8e0", "-8", "eight"]) expect(figureOf(typed, WIDTH)).toBe("invalid");
   });
 
   it("sends the fit spec only once every figure is one the API takes", () => {
@@ -81,16 +81,17 @@ describe("the console's correction, on the same form", () => {
   // The console checked only that a figure was a number, and left its range to the API.
   it("names each figure typed that the API would refuse", () => {
     const { figures } = fitFormOf(null);
-    expect(
-      refusedFigures({ ...figures, head_circumference_in: "90", grey_percent: "50", base_width_in: "abc" }),
-    ).toEqual(["head_circumference_in", "base_width_in"]);
+    expect(refusedFigures({ ...figures, base_width_in: "abc", grey_percent: "50", base_length_in: "90" })).toEqual([
+      "base_width_in",
+      "base_length_in",
+    ]);
   });
 
   it("takes a choice from a list's control only as one of the list, and an empty one as none", () => {
     const { choices } = fitFormOf(null);
     expect(choicesWith(choices, "density_percent", "120").density_percent).toBe(120);
     expect(choicesWith(choices, "colour", "1B").colour).toBe("1B");
-    expect(choicesWith(choices, "wave", "frizzy").wave).toBeNull();
+    expect(choicesWith(choices, "attachment", "staples").attachment).toBeNull();
     expect(choicesWith(choices, "product", "").product).toBeNull();
     expect(choicesWith(choices, "product", "natural").product).toBe("natural");
   });

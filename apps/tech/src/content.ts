@@ -1181,23 +1181,16 @@ type Words<Field extends keyof FitSpec> = Record<NonNullable<FitSpec[Field]>, st
 export const profile = localised({
   sections: {
     stage: "Norwood stage",
-    head: "Head, inches",
     base: "Base, inches",
     // Which way each runs, as a stock code reads them, width by length: 8×10 is 8 side to side and 10 front to back.
     baseHow: "Width runs side to side, length front to back.",
     colour: "Colour",
     grey: "Grey (%)",
     density: "Density",
-    wave: "Wave",
-    hairline: "Hairline",
     product: "Product",
     attachment: "Fixing",
   },
   measurements: {
-    head_circumference_in: "Circumference",
-    front_to_nape_in: "Front to nape",
-    ear_to_ear_in: "Ear to ear",
-    temple_to_temple_in: "Temple to temple",
     base_width_in: "Width",
     base_length_in: "Length",
   },
@@ -1214,13 +1207,6 @@ export const profile = localised({
     "8": "#8",
   } satisfies Words<"colour">,
   densities: { 80: "80%", 100: "100%", 120: "120%", 130: "130%", 140: "140%" } satisfies Words<"density_percent">,
-  waves: { straight: "Straight", slight_wave: "Slight wave", wavy: "Wavy", curly: "Curly" } satisfies Words<"wave">,
-  hairlines: {
-    natural: "Natural",
-    receded: "Receded",
-    straight: "Straight",
-    widows_peak: "Widow’s peak",
-  } satisfies Words<"hairline">,
   attachments: { tape: "Tape", glue: "Glue", both: "Tape and glue" } satisfies Words<"attachment">,
   remedies: {
     none: "None",
@@ -1230,7 +1216,7 @@ export const profile = localised({
     other_systems: "Other hair systems",
     other: "Other",
   } satisfies Record<History["remedies"][number], string>,
-  /** "15.5–28 in" */
+  /** "2–12 in" */
   range: (min: number, max: number) => `${String(min)}–${String(max)} in`,
   greyRange: (min: number, max: number) => `${String(min)}–${String(max)}%`,
   yearRange: (first: number, last: number) => `${String(first)}–${String(last)}`,
@@ -1423,7 +1409,7 @@ export const guides = localised({
   what: {
     before_photos: "Front, top, left, right, hair",
     tasks: "",
-    hair_profile: "Norwood stage, head and base",
+    hair_profile: "Norwood stage and base",
     hair_system: "Scan the new piece",
     consumables: "Record what you used",
     after_photos: "Same 5 shots",

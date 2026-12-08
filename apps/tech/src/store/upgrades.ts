@@ -3,7 +3,6 @@
 // never edited: some phone somewhere has not run it yet. A record an earlier build kept is put into today's shape
 // here, once, and never as it is read.
 
-import { CENTIMETRES, inchesOf } from "@maneman/web-kit/hair-profile";
 import type { Job, JobState, JobSummary, Me } from "../api.ts";
 import type { KeptArrival, KeptClosure, KeptDay, KeptStart } from "./records.ts";
 import type { Queued } from "./replay.ts";
@@ -115,7 +114,15 @@ function moved(record: JobsRecord): [string, KeptDay | Job | KeptArrival | KeptC
 }
 
 /** Each of the head's measurements in centimetres, by its twin in inches. */
-const TWIN_IN_INCHES = new Map<string, string>(Object.entries(CENTIMETRES));
+const TWIN_IN_INCHES: ReadonlyMap<string, string> = new Map([
+  ["head_circumference_cm", "head_circumference_in"],
+  ["front_to_nape_cm", "front_to_nape_in"],
+  ["ear_to_ear_cm", "ear_to_ear_in"],
+  ["temple_to_temple_cm", "temple_to_temple_in"],
+]);
+
+/** Centimetres in inches, to one decimal. */
+const inchesOf = (cm: number): number => Math.round((cm / 2.54) * 10) / 10;
 
 /** One of the head's figures an earlier build kept in centimetres, in inches: a number, or a figure as typed. */
 const figureInInches = (figure: unknown): unknown => {

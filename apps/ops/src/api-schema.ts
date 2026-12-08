@@ -33167,14 +33167,6 @@ export interface components {
         HairFitSpecRead: {
             /** @enum {string|null} */
             norwood_stage: "I" | "II" | "III" | "IV" | "V" | "VI" | "VII" | null;
-            /** @description In inches, 15.5 to 28, to one decimal. */
-            head_circumference_in: number | null;
-            /** @description In inches, 7.5 to 20, to one decimal. */
-            front_to_nape_in: number | null;
-            /** @description In inches, over the top, 7.5 to 20, to one decimal. */
-            ear_to_ear_in: number | null;
-            /** @description In inches, 7.5 to 20, to one decimal. */
-            temple_to_temple_in: number | null;
             /** @description In inches, 2 to 12, to one decimal. */
             base_width_in: number | null;
             /** @description In inches, 2 to 14, to one decimal. */
@@ -33187,10 +33179,6 @@ export interface components {
             grey_percent: number | null;
             /** @description In per cent. */
             density_percent: 80 | 100 | 120 | 130 | 140 | null;
-            /** @enum {string|null} */
-            wave: "straight" | "slight_wave" | "wavy" | "curly" | null;
-            /** @enum {string|null} */
-            hairline: "natural" | "receded" | "straight" | "widows_peak" | null;
             /** @description The product, by the tier of its first-fit service: one the services table holds, retired or not. */
             product: string | null;
             /**
@@ -33200,39 +33188,11 @@ export interface components {
             attachment: "tape" | "glue" | "both" | null;
             /** @description The product's name, never its price. */
             product_name: string | null;
-            /**
-             * @deprecated
-             * @description head_circumference_in in centimetres, for one release.
-             */
-            head_circumference_cm?: number | null;
-            /**
-             * @deprecated
-             * @description front_to_nape_in in centimetres, for one release.
-             */
-            front_to_nape_cm?: number | null;
-            /**
-             * @deprecated
-             * @description ear_to_ear_in in centimetres, for one release.
-             */
-            ear_to_ear_cm?: number | null;
-            /**
-             * @deprecated
-             * @description temple_to_temple_in in centimetres, for one release.
-             */
-            temple_to_temple_cm?: number | null;
         };
         /** @description Every field is sent, null where it was not taken. */
         HairFitSpec: {
             /** @enum {string|null} */
             norwood_stage: "I" | "II" | "III" | "IV" | "V" | "VI" | "VII" | null;
-            /** @description In inches, 15.5 to 28, to one decimal. */
-            head_circumference_in: number | null;
-            /** @description In inches, 7.5 to 20, to one decimal. */
-            front_to_nape_in: number | null;
-            /** @description In inches, over the top, 7.5 to 20, to one decimal. */
-            ear_to_ear_in: number | null;
-            /** @description In inches, 7.5 to 20, to one decimal. */
-            temple_to_temple_in: number | null;
             /** @description In inches, 2 to 12, to one decimal. */
             base_width_in: number | null;
             /** @description In inches, 2 to 14, to one decimal. */
@@ -33245,10 +33205,6 @@ export interface components {
             grey_percent: number | null;
             /** @description In per cent. */
             density_percent: 80 | 100 | 120 | 130 | 140 | null;
-            /** @enum {string|null} */
-            wave: "straight" | "slight_wave" | "wavy" | "curly" | null;
-            /** @enum {string|null} */
-            hairline: "natural" | "receded" | "straight" | "widows_peak" | null;
             /** @description The product, by the tier of its first-fit service: one the services table holds, retired or not. */
             product: string | null;
             /**
@@ -33301,18 +33257,10 @@ export interface components {
             /** @description The id of the version the form started from: the latest as it was read; null where there was none. */
             based_on: string | null;
         };
-        /** @description Every field is sent, null where it was not taken; the head in inches, or in centimetres for one release. */
+        /** @description Every field is sent, null where it was not taken. */
         HairFitSpecWrite: {
             /** @enum {string|null} */
             norwood_stage: "I" | "II" | "III" | "IV" | "V" | "VI" | "VII" | null;
-            /** @description In inches, 15.5 to 28, to one decimal. */
-            head_circumference_in?: number | null;
-            /** @description In inches, 7.5 to 20, to one decimal. */
-            front_to_nape_in?: number | null;
-            /** @description In inches, over the top, 7.5 to 20, to one decimal. */
-            ear_to_ear_in?: number | null;
-            /** @description In inches, 7.5 to 20, to one decimal. */
-            temple_to_temple_in?: number | null;
             /** @description In inches, 2 to 12, to one decimal. */
             base_width_in: number | null;
             /** @description In inches, 2 to 14, to one decimal. */
@@ -33325,10 +33273,6 @@ export interface components {
             grey_percent: number | null;
             /** @description In per cent. */
             density_percent: 80 | 100 | 120 | 130 | 140 | null;
-            /** @enum {string|null} */
-            wave: "straight" | "slight_wave" | "wavy" | "curly" | null;
-            /** @enum {string|null} */
-            hairline: "natural" | "receded" | "straight" | "widows_peak" | null;
             /** @description The product, by the tier of its first-fit service: one the services table holds, retired or not. */
             product: string | null;
             /**
@@ -33338,24 +33282,54 @@ export interface components {
             attachment: "tape" | "glue" | "both" | null;
             /**
              * @deprecated
-             * @description head_circumference_in in centimetres, for one release.
+             * @description Taken and not kept, for one release.
              */
-            head_circumference_cm?: number | null;
+            head_circumference_in?: number | string | null;
             /**
              * @deprecated
-             * @description front_to_nape_in in centimetres, for one release.
+             * @description Taken and not kept, for one release.
              */
-            front_to_nape_cm?: number | null;
+            front_to_nape_in?: number | string | null;
             /**
              * @deprecated
-             * @description ear_to_ear_in in centimetres, for one release.
+             * @description Taken and not kept, for one release.
              */
-            ear_to_ear_cm?: number | null;
+            ear_to_ear_in?: number | string | null;
             /**
              * @deprecated
-             * @description temple_to_temple_in in centimetres, for one release.
+             * @description Taken and not kept, for one release.
              */
-            temple_to_temple_cm?: number | null;
+            temple_to_temple_in?: number | string | null;
+            /**
+             * @deprecated
+             * @description Taken and not kept, for one release.
+             */
+            wave?: number | string | null;
+            /**
+             * @deprecated
+             * @description Taken and not kept, for one release.
+             */
+            hairline?: number | string | null;
+            /**
+             * @deprecated
+             * @description Taken and not kept, for one release.
+             */
+            head_circumference_cm?: number | string | null;
+            /**
+             * @deprecated
+             * @description Taken and not kept, for one release.
+             */
+            front_to_nape_cm?: number | string | null;
+            /**
+             * @deprecated
+             * @description Taken and not kept, for one release.
+             */
+            ear_to_ear_cm?: number | string | null;
+            /**
+             * @deprecated
+             * @description Taken and not kept, for one release.
+             */
+            temple_to_temple_cm?: number | string | null;
         };
         StaffNotes: {
             /** @description The notes still on, newest first. */
@@ -33625,7 +33599,6 @@ export interface components {
                 colour: string;
                 grey_percent: number;
                 density_percent: number;
-                wave: string | null;
                 note: string | null;
                 supplier_id: string;
                 supplier_price: number;
@@ -33667,8 +33640,11 @@ export interface components {
             amount: number;
             /** Format: date */
             promised_on: string | null;
-            /** @enum {string|null} */
-            wave: "straight" | "slight_wave" | "wavy" | "curly" | null;
+            /**
+             * @deprecated
+             * @description Taken and not kept, for one release.
+             */
+            wave?: string | null;
             note: string | null;
         };
         ForecastAccuracy: {

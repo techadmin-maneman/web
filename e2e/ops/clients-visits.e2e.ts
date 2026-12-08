@@ -414,7 +414,6 @@ test.describe("the client’s custom orders", () => {
           colour: "1B",
           grey_percent: 30,
           density_percent: 120,
-          wave: "slight_wave",
           note: null,
           supplier_id: "sup-1",
           supplier_price: 15000,
@@ -440,7 +439,6 @@ test.describe("the client’s custom orders", () => {
     await section.getByRole("button", { name: customCopy.raise.open }).click();
     await section.getByLabel(customCopy.raise.supplierPrice("USD")).fill("150");
     await section.getByLabel(customCopy.raise.amount).fill("45000");
-    await section.getByLabel(customCopy.raise.wave).selectOption("slight_wave");
     const sent = page.waitForRequest(
       (request) => request.method() === "POST" && request.url().endsWith("/custom-orders"),
     );
@@ -450,11 +448,10 @@ test.describe("the client’s custom orders", () => {
       supplier_price: 15000,
       amount: 4500000,
       promised_on: null,
-      wave: "slight_wave",
       note: null,
     });
     const row = section.getByRole("row").filter({ hasText: "CU-0001" });
-    await expect(row).toContainText("7.5×9 in, 1B, 30% grey, 120% density, slight wave");
+    await expect(row).toContainText("7.5×9 in, 1B, 30% grey, 120% density");
     await expect(row).toContainText(customCopy.statuses.awaiting_payment);
     await expect(row.getByRole("link", { name: customCopy.link })).toHaveAttribute("href", "https://rzp.io/i/abc");
     expect(await axeViolations(page)).toEqual([]);

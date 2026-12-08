@@ -21,7 +21,7 @@ import {
   HairProfileSchema,
   HairProfileVersionSchema,
   HistorySchema,
-  fitInInches,
+  fitSent,
 } from "../schemas/hair-profile.ts";
 import { clientInReach } from "../../http/staff-access.ts";
 
@@ -105,7 +105,7 @@ export function registerOpsHairProfile(app: App): void {
     const written = await correctByOps(c.env.DB, {
       personId: id,
       staff: staff.id,
-      fit: fitInInches(fit),
+      fit: fitSent(fit),
       history,
       basedOn: based_on,
       now: deps.now(),

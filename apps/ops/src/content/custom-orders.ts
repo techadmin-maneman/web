@@ -12,17 +12,15 @@ export const customOrders = {
   actions: "Actions",
   /** "CU-0007" */
   number: (number: number) => keptWhole(`CU-${String(number).padStart(4, "0")}`),
-  /** "8x10 1B, 20% grey, 100%, slight wave" */
+  /** "8×10 in, 1B, 20% grey, 100% density" */
   spec: (order: {
     base_width_in: number;
     base_length_in: number;
     colour: string;
     grey_percent: number;
     density_percent: number;
-    wave: string | null;
   }) =>
-    `${String(order.base_width_in)}×${String(order.base_length_in)} in, ${order.colour}, ${String(order.grey_percent)}% grey, ${String(order.density_percent)}% density` +
-    (order.wave === null ? "" : `, ${order.wave.replace("_", " ")}`),
+    `${String(order.base_width_in)}×${String(order.base_length_in)} in, ${order.colour}, ${String(order.grey_percent)}% grey, ${String(order.density_percent)}% density`,
   statuses: {
     awaiting_payment: "Awaiting payment",
     paid: "Paid, being ordered",
@@ -63,8 +61,6 @@ export const customOrders = {
     supplierPrice: (currency: string) => keptWhole(`Supplier’s price, ${currency}`),
     amount: "Price to the client, Rs.",
     promised: "Promised by (optional)",
-    wave: "Wave",
-    noWave: "As the profile says",
     note: "Note (optional)",
     send: "Raise and send the link",
     raised: "Raised. The payment link is on its way to them.",

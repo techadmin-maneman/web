@@ -1,7 +1,7 @@
 // The client's hair profile, which no board draws (docs/decisions/0106-a-clients-hair-profile.md): a consultation's
 // step, and a one visit's and a first fit's once the piece is chosen and fitted, just before the after photographs.
 //
-// Three pages under the one step, by what the technician does: measure (the Norwood stage, the head and the base),
+// Three pages under the one step, by what the technician does: measure (the Norwood stage and the base),
 // match (the colour and style the hair system is made to), then the history, the remedies the client has tried and
 // their skin conditions and allergies, which need no consent of their own. Each page starts from the client's
 // profile as it stands, or from what the API refused, and the step sends the profile whole: each version is the
@@ -52,12 +52,6 @@ type Page = "measure" | "match" | "history";
 
 type Draft = DraftOf<"profile_draft">;
 
-const HEAD: readonly Measurement[] = [
-  "head_circumference_in",
-  "front_to_nape_in",
-  "ear_to_ear_in",
-  "temple_to_temple_in",
-];
 const BASE: readonly Measurement[] = ["base_width_in", "base_length_in"];
 
 /** The name of the first of these figures typed outside its range; null if none is. */
@@ -70,7 +64,7 @@ function outOfRange(form: FitForm, keys: readonly (Measurement | "grey_percent")
 
 /** What holds Next back on the measure page: a figure out of its range, then the Norwood stage, which every profile needs. */
 function measureUnfinished(form: FitForm): string | null {
-  const figure = outOfRange(form, [...HEAD, ...BASE]);
+  const figure = outOfRange(form, BASE);
   if (figure !== null) return copy.checkFigure(figure);
   return form.choices.norwood_stage === null ? copy.chooseStage : null;
 }
@@ -133,7 +127,7 @@ function PageHead({ title, end }: { title: string; end?: string }) {
 const startedFrom = (job: Job): string =>
   job.profile === null ? copy.newClient : copy.fromConsultation(dayMonth(job.profile.recorded_at.slice(0, 10)));
 
-/** The first page: the Norwood stage, then the head's and the base's figures, typed off the tape. */
+/** The first page: the Norwood stage, then the base's figures, typed off the tape. */
 function MeasureFields({
   form,
   from,
@@ -145,14 +139,13 @@ function MeasureFields({
   onChange: (form: FitForm) => void;
 }) {
   const typed = typedFigures(form.figures);
-  const headId = useId();
   const baseId = useId();
   const howId = useId();
   const { choose, chosen } = choosing(form, onChange);
   const figure = (key: Measurement) => (
     <Figure
       key={key}
-      describedBy={BASE.includes(key) ? howId : undefined}
+      describedBy={howId}
       label={copy.measurements[key]}
       value={form.figures[key]}
       invalid={typed[key] === "invalid"}
@@ -172,12 +165,6 @@ function MeasureFields({
         isChosen={chosen("norwood_stage")}
         onChoose={choose("norwood_stage")}
       />
-      <section className={shared.field} aria-labelledby={headId}>
-        <h2 className={capsLook(shared.fieldTitle)} id={headId}>
-          {copy.sections.head}
-        </h2>
-        <div className={styles.figures}>{HEAD.map(figure)}</div>
-      </section>
       <section className={shared.field} aria-labelledby={baseId}>
         <h2 className={capsLook(shared.fieldTitle)} id={baseId}>
           {copy.sections.base}
@@ -228,18 +215,6 @@ function MatchFields({
         options={densityOptions()}
         isChosen={chosen("density_percent")}
         onChoose={choose("density_percent")}
-      />
-      <Chips
-        title={copy.sections.wave}
-        options={optionsOf(copy.waves)}
-        isChosen={chosen("wave")}
-        onChoose={choose("wave")}
-      />
-      <Chips
-        title={copy.sections.hairline}
-        options={optionsOf(copy.hairlines)}
-        isChosen={chosen("hairline")}
-        onChoose={choose("hairline")}
       />
       {products.length > 0 && (
         <Chips
