@@ -48,7 +48,7 @@ import { bookedMinutes } from "../booking/occupancy.ts";
 import { isOneOf } from "../../lib/one-of.ts";
 import { MINUTE_MS } from "../../lib/durations.ts";
 import { drivesTo, nextJobs, type NextJob } from "../../policy/next-job.ts";
-import { drivingOf, pinOf, type JobRules } from "./day-drives.ts";
+import { drivingOf, pinOf, type JobRules } from "../dispatch/day-drives.ts";
 import { storedOutcomeOf } from "./job-event-bodies.ts";
 import { creditSpentOn } from "../visits/visit-facts.ts";
 import { tierOf } from "../../config/visit-types.ts";

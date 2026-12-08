@@ -9,7 +9,7 @@ import { isOneOf } from "../../lib/one-of.ts";
 import { drivesTo } from "../../policy/next-job.ts";
 import { bookedMinutes } from "../booking/occupancy.ts";
 import type { AppointmentStatus } from "../visits/visit-status.ts";
-import { drivingOf, pinOf, type JobRules } from "./day-drives.ts";
+import { drivingOf, pinOf, type JobRules } from "../dispatch/day-drives.ts";
 import { SHOWN, startsAndOutcomesOn, stateOf, type JobState } from "./tech-jobs.ts";
 
 interface PastJob {

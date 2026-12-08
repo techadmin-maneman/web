@@ -22,6 +22,8 @@ import { latestConsentSql } from "../privacy/consents.ts";
 import { creditSpentOn } from "../visits/visit-facts.ts";
 import type { AppointmentStatus } from "../visits/visit-status.ts";
 import { boardCities } from "../cities/cities.ts";
+import { boardDrives, learnedDrives } from "./board-drives.ts";
+import type { JobRules } from "./day-drives.ts";
 import { leaveBetween } from "./leave.ts";
 import { boardProposalOf, openProposalJson, type BoardProposedMove } from "../visits/open-proposals.ts";
 import { tierOf } from "../../config/visit-types.ts";
@@ -80,6 +82,8 @@ interface Block extends Visit {
   readonly proposal: BoardProposedMove | null;
   /** Its technician is a draft the evening's re-plan may change, fixed the evening before (ADR 0290). */
   readonly draft: boolean;
+  /** The drive to it by our estimate (./board-drives.ts); null for a day's first from a home with no pin. */
+  readonly drive_minutes: number | null;
 }
 
 interface BoardDay {
@@ -176,7 +180,7 @@ const landed = (kind: string): string =>
 const BOARD_JOBS = `
   SELECT a.id, a.type, a.tier, a.one_visit, a.status, a.window_start, a.window_end, a.technician_id, a.service_city,
     a.technician_draft,
-    a.service_pincode, a.asked_window, a.person_id, a.client_note, d.locality, sp.area, s.minutes AS service_minutes,
+    a.service_pincode, a.asked_window, a.person_id, a.client_note, d.locality, d.lat, d.lng, sp.area, s.minutes AS service_minutes,
     s.name AS service_name,
     p.name AS client_name, p.mobile_e164 AS client_mobile, p.erased_at AS client_erased_at,
     t.name AS technician_name, t.active AS technician_active,
@@ -205,18 +209,22 @@ const BOARD_JOBS = `
 /** The board's seven days from `from`. */
 export const weekFrom = (from: string): string[] =>
   Array.from({ length: BOARD_DAYS }, (_, index) => addDays(from, index));
-/** A technician as the board reads them: the day their training ends, and reached 1 within reach. */
+/** A technician as the board reads them: the day their training ends, where their home is, and reached 1 within reach. */
 interface TechnicianRow {
   id: string;
   name: string;
   initials: string;
   zone: string | null;
   training_until: string | null;
+  city: string | null;
+  lat: number | null;
+  lng: number | null;
   reached: number;
 }
 
 /** The technicians on the board, each with whether staff access by place reaches them (1) or not (0). */
-const BOARD_TECHNICIANS = `SELECT id, name, initials, zone, training_end_date AS training_until,
+const BOARD_TECHNICIANS = `SELECT id, name, initials, zone, training_end_date AS training_until, city,
+    home_lat AS lat, home_lng AS lng,
     ${withinReach("technician", "t", "?1")} AS reached
   FROM technicians t WHERE active = 1 ORDER BY name`;
 const EVERYWHERE: PlacesReached = { kind: "everywhere" };
@@ -238,16 +246,21 @@ export async function visitDay(db: D1Database, appointmentId: string): Promise<s
   return row === null ? null : indiaDate(new Date(row.window_start));
 }
 
-/**
- * The board for seven days from `from`, optionally narrowed to one city. `noticeHours` is the notice in force, which a
- * visit no hold sold is changed under (src/domain/visits/visit-changes.ts).
- *
- * `reach` keeps it to the caller's cities: their visits, and the technicians there or holding one of those visits.
- */
-export async function dispatchBoard(
-  db: D1Database,
-  options: { from: string; city: string | null; noticeHours?: number; reach?: PlacesReached; now?: Date },
-): Promise<Board> {
+interface BoardAsked {
+  readonly from: string;
+  /** The city it is narrowed to; null for every city. */
+  readonly city: string | null;
+  /** The notice in force, which a visit no hold sold is changed under (src/domain/visits/visit-changes.ts). */
+  readonly noticeHours?: number;
+  /** Keeps it to the caller's cities: their visits, and the technicians there or holding one of those visits. */
+  readonly reach?: PlacesReached;
+  readonly now?: Date;
+  /** Gives each visit the drive to it; a board read without them gives none. */
+  readonly driveRules?: JobRules;
+}
+
+/** The board for seven days from `from`. */
+export async function dispatchBoard(db: D1Database, options: BoardAsked): Promise<Board> {
   const now = options.now ?? new Date();
   const reach = options.reach ?? EVERYWHERE;
   const dates = weekFrom(options.from);
@@ -257,7 +270,7 @@ export async function dispatchBoard(
 
   // Read before the board, so a change made while it is read moves the version past this one.
   const version = await boardVersion(db);
-  const [technicians, scheduled, untold, cities, schedule, onLeave] = await Promise.all([
+  const [technicians, scheduled, untold, cities, schedule, onLeave, learned] = await Promise.all([
     db.prepare(BOARD_TECHNICIANS).bind(reachBinding(reach)).all<TechnicianRow>(),
     db
       .prepare(BOARD_JOBS)
@@ -275,6 +288,7 @@ export async function dispatchBoard(
     boardCities(db),
     loadSlotSchedule(db),
     leaveBetween(db, options.from, last),
+    options.driveRules === undefined ? [] : learnedDrives(db),
   ]);
   const untoldOf = (appointmentId: string) => {
     const move = untold.results.find((each) => each.appointment_id === appointmentId);
@@ -283,13 +297,21 @@ export async function dispatchBoard(
 
   const holding = new Set(scheduled.results.map((job) => job.technician_id));
   const shown = technicians.results.filter((technician) => technician.reached === 1 || holding.has(technician.id));
+  const drives =
+    options.driveRules === undefined
+      ? null
+      : boardDrives({ visits: scheduled.results, technicians: shown, learned }, options.driveRules);
   const rows = shown.map((technician): BoardRow => {
     const days = dates.map((date) => ({
       date,
       blocks: scheduled.results
         .filter((job) => job.technician_id === technician.id && indiaDate(new Date(job.window_start)) === date)
         .map((job) => {
-          const about = { untold: untoldOf(job.id), proposal: boardProposalOf(job.proposal, now, schedule) };
+          const about = {
+            untold: untoldOf(job.id),
+            proposal: boardProposalOf(job.proposal, now, schedule),
+            drive: drives?.get(job.id) ?? null,
+          };
           return blockOf(job, about, options.noticeHours ?? FREE_CHANGE_NOTICE_HOURS, schedule);
         }),
     }));
@@ -307,15 +329,7 @@ export async function dispatchBoard(
     .filter((job) => isNobodys(job) && job.status !== "completed")
     .map((job) => unassignedOf(job, schedule));
   const onTheBoard = (period: { technician_id: string }) => shown.some((row) => row.id === period.technician_id);
-  const leave = onLeave.filter(onTheBoard).map((period) => ({
-    technician_id: period.technician_id,
-    // Clipped to the week, so the board draws the days it has columns for and no others.
-    from: period.from < options.from ? options.from : period.from,
-    to: period.to > last ? last : period.to,
-    from_time: period.from_time,
-    to_time: period.to_time,
-    note: period.note,
-  }));
+  const leave = leaveInWeek(onLeave.filter(onTheBoard), options.from, last);
   return {
     version,
     from: options.from,
@@ -328,6 +342,17 @@ export async function dispatchBoard(
     leave,
   };
 }
+
+/** Leave clipped to the week, so the board draws the days it has columns for and no others. */
+const leaveInWeek = (periods: Awaited<ReturnType<typeof leaveBetween>>, first: string, last: string): Board["leave"] =>
+  periods.map((period) => ({
+    technician_id: period.technician_id,
+    from: period.from < first ? first : period.from,
+    to: period.to > last ? last : period.to,
+    from_time: period.from_time,
+    to_time: period.to_time,
+    note: period.note,
+  }));
 
 interface BoardJobRow {
   id: string;
@@ -348,6 +373,8 @@ interface BoardJobRow {
   asked_window: BookingWindow | null;
   person_id: string;
   locality: string | null;
+  lat: number | null;
+  lng: number | null;
   area: string | null;
   client_name: string;
   client_mobile: string;
@@ -405,10 +432,11 @@ function clientOf(job: BoardJobRow): BoardClient | null {
   };
 }
 
-/** What the board knows of a visit beyond its own row: a move its client has not heard of, and one they are asked. */
+/** What the board knows of a visit beyond its own row: a move untold, one the client is asked, and the drive to it. */
 interface AboutTheVisit {
   readonly untold: Block["untold"];
   readonly proposal: Block["proposal"];
+  readonly drive: Block["drive_minutes"];
 }
 
 function blockOf(job: BoardJobRow, about: AboutTheVisit, noticeInForce: number, schedule: SlotSchedule): Block {
@@ -425,6 +453,7 @@ function blockOf(job: BoardJobRow, about: AboutTheVisit, noticeInForce: number, 
     begun: begunFrom({ checkIn: job.checked_in === 1, start: job.started === 1, outcome: job.closed === 1 }),
     proposal: about.proposal,
     draft: job.technician_draft === 1,
+    drive_minutes: about.drive,
   };
 }
 

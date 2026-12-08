@@ -18,7 +18,7 @@ import { refuse } from "../../http/errors.ts";
 import { technicianOf } from "../../http/technician-session.ts";
 import { indiaDate } from "../../lib/india-time.ts";
 import { listableDate, pastWeekFrom } from "../../policy/job-visibility.ts";
-import type { JobRules } from "../../domain/field/day-drives.ts";
+import { driveRulesOf } from "../../domain/dispatch/day-drives.ts";
 import { pastWeek } from "../../domain/field/past-jobs.ts";
 import { inputsIn, rulesOfVisit } from "../../domain/cities/city-rules.ts";
 import { opsInputs } from "../../http/ops-inputs.ts";
@@ -89,14 +89,6 @@ async function recordedJob(
 
 /** A checklist as the phone shows it: the technician's words, not the client's. */
 const forThePhone = (items: readonly JobSheetItem[]) => items.map(({ id, label }) => ({ id, label }));
-
-/** What the drives of a technician's days are worked out with, as ops set it. */
-const driveRulesOf = (inputs: Awaited<ReturnType<typeof opsInputs>>): JobRules => ({
-  booking: inputs.bookingRules,
-  drive: inputs.driveEstimate,
-  times: inputs.driveTimes,
-  learning: inputs.driveLearning,
-});
 
 export function registerTechJobReads(app: App): void {
   app.openapi(jobsRoute, async (c) => {

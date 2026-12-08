@@ -97,6 +97,8 @@ export const dispatch = {
           .filter((part) => part !== null)
           .join(" · "),
       ),
+    /** The drive to a visit, from the technician's visit before or their home: "24 min drive". */
+    drive: (minutes: number) => keptWhole(`${String(minutes)} min drive`),
     /** A visit past its start with nobody there yet. */
     late: "Running late",
     /** On a phone, over one technician's visits: "Imran Qureshi · 4 visits". */
@@ -274,6 +276,7 @@ export const dispatch = {
       length: "Length",
       service: "Service",
       area: "Area",
+      drive: "Drive",
       state: "Status",
       referred: "Referred by",
       // The board draws no note; the technician reads it on the client's card.
@@ -284,6 +287,8 @@ export const dispatch = {
     /** "Sector 65 · 122018": the area the visit's pincode is in, and the pincode. */
     area: (area: string, pincode: string | null) =>
       keptWhole(pincode === null ? areaWhole(area) : `${areaWhole(area)} · ${pincode}`),
+    /** The drive to it: "24 min". */
+    drive: (minutes: number) => keptWhole(`${String(minutes)} min`),
     // The board draws a scheduled visit only, and names no state.
     states: {
       scheduled: "Scheduled",

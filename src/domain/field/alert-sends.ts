@@ -11,7 +11,7 @@ import { addDays, indiaDate, indiaInstant } from "../../lib/india-time.ts";
 import { INBOX_DAYS, leaveDue, PUSH_TTL_SECONDS, runsOver, type AlertKind } from "../../policy/tech-alerts.ts";
 import type { Push } from "../../providers/web-push.ts";
 import { alertSettingsOf } from "./alert-settings.ts";
-import type { JobRules } from "./day-drives.ts";
+import type { JobRules } from "../dispatch/day-drives.ts";
 import { jobsOn, type DayJob } from "./tech-jobs.ts";
 
 /** A job still to do, as a query asks. */

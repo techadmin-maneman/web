@@ -129,13 +129,16 @@ test("says a technician's leave on the day as on the week", async ({ page }) => 
   await expect(faizan.getByText(dispatch.routes.none)).toHaveCount(0);
 });
 
-test("draws a visit where a proposed move would take it, on the day and the week", async ({ page }) => {
+test("draws a visit where a proposed move would take it, on the day and the week, the drive where it is", async ({
+  page,
+}) => {
   const board = structuredClone(BOARD);
   const rohit = board.technicians[0]?.days[0]?.blocks[0];
   if (rohit === undefined) throw new Error("the board has Rohit's visit");
   const date = BOARD.dates[0];
   const proposed = {
     ...rohit,
+    drive_minutes: 24,
     proposal: {
       id: "79000000-0000-4000-8000-000000000001",
       date,
@@ -159,10 +162,13 @@ test("draws a visit where a proposed move would take it, on the day and the week
   );
   for (const view of ["day", "week"] as const) {
     await open(page, view, { [READ_BOARD]: json({ ...board, technicians }) });
-    await expect(visit(page, "9 am · Rohit M.").first()).toContainText(dispatch.chips.proposal);
+    const booked = visit(page, "9 am · Rohit M.").first();
+    await expect(booked).toContainText(dispatch.chips.proposal);
+    await expect(booked).toContainText(dispatch.day.drive(24));
     await technicianSelect(page).selectOption({ label: "Sandeep Yadav" });
     const ghost = visit(page, "4 pm · Rohit M.");
     await expect(ghost).toContainText(dispatch.chips.proposed);
+    await expect(ghost).not.toContainText(dispatch.day.drive(24));
     await ghost.click();
     await expect(page.getByRole("dialog", { name: "Rohit Malhotra" })).toBeVisible();
   }

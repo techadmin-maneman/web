@@ -1,7 +1,8 @@
 // The board's day along the hours (./DispatchScreen.tsx), which it opens on: the visits nobody is on, pinned at the top;
-// then each technician's visits that day in their kind's look, done, under way or late marked, beneath their name the
-// visits and hours booked and how full the day is, a day off as a band; a line down it at the minute it is now. A visit
-// opens its drawer. While a job is in hand, each start it could take is a button that places it (../lib/day-cells.ts).
+// then each technician's visits that day in their kind's look with the drive to each, done, under way or late marked,
+// beneath their name the visits and hours booked and how full the day is, a day off as a band; a line down it at the
+// minute it is now. A visit opens its drawer. While a job is in hand, each start it could take is a button that places
+// it (../lib/day-cells.ts).
 
 import { inTraining } from "@rules/policy/training.ts";
 import { kindOfBlock, ofKind, TIMELINE_KINDS, type BoardKind } from "./kinds.ts";
@@ -144,6 +145,10 @@ function rowCells(props: Props, row: BoardRow, steps: readonly number[], visits:
             {ghostOf !== undefined && <VisuallyHidden>{`, ${dispatch.chips.proposed}`}</VisuallyHidden>}
           </TextButton>
           <span className={styles.dayVisitWhat}>{what === null ? at : `${at} · ${what}`}</span>
+          {/* The drive is to where the visit is booked, not to where a move would put it. */}
+          {ghostOf === undefined && block.drive_minutes !== null && (
+            <span className={styles.dayVisitWhat}>{copy.drive(block.drive_minutes)}</span>
+          )}
         </span>
       ),
     };
